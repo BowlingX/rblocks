@@ -1,43 +1,42 @@
-// components/cms/BlocksNodeDefinition.tsx (Client Component)
+// components/cms/BlocksNodeDefinition.tsx
 'use client'
 
 import { useEffect } from 'react'
 
-// --- Define Types ---
 export interface IBlocksNode extends HTMLElement {
   nodeId: string | null
+  blocksNodeType: string | null // Add type
   setHovered(hovered: boolean): void
+
   setSelected(selected: boolean): void
+
+  setDragging(dragging: boolean): void // New method
   applyStyleProperty(prop: string, value: string | null): void
+
   applyCssVariable(variableName: string, value: string | null): void
 }
 
-// Type for the props this component now accepts
 interface BlocksNodeDefinitionProps {
   onNodeConnected: (nodeId: string, element: IBlocksNode) => void
   onNodeDisconnected: (nodeId: string) => void
 }
 
-// This component now receives callbacks as props
 const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
   onNodeConnected,
   onNodeDisconnected,
 }) => {
   useEffect(() => {
-    // Define the custom element only once, embedding the callbacks
     if (
       typeof window !== 'undefined' &&
       !window.customElements.get('blocks-node')
     ) {
-      console.log(
-        'Client: Defining <blocks-node> custom element with callbacks.',
-      )
+      console.log('Client: Defining <blocks-node> custom element (v2).')
 
-      // --- The class definition now uses the callbacks directly ---
       class BlocksNode extends HTMLElement implements IBlocksNode {
         static formAssociated = true
         private internals: ElementInternals
         public nodeId: string | null = null
+        public blocksNodeType: string | null = null // Store type
 
         constructor() {
           super()
@@ -46,48 +45,50 @@ const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
 
         connectedCallback() {
           this.nodeId = this.getAttribute('data-node-id')
-          this.style.display = 'block'
-          this.style.position = 'relative'
+          this.draggable = true // Not draggable if not selected
 
-          // Call the provided callback directly on connect
+          this.blocksNodeType = this.getAttribute('data-node-type') // Get type
+          // position: relative is often needed for children/overlays
+          // but grid items don't strictly need it unless using z-index etc.
+          // Let's remove it for now to avoid potential conflicts with grid positioning.
+          // this.style.position = 'relative';
+
           if (this.nodeId) {
-            try {
-              onNodeConnected(this.nodeId, this) // Use the callback prop
-            } catch (error) {
-              console.error(
-                `Error during onNodeConnected for ${this.nodeId}:`,
-                error,
-              )
-            }
+            onNodeConnected(this.nodeId, this)
           }
         }
 
         disconnectedCallback() {
-          // Call the provided callback directly on disconnect
           if (this.nodeId) {
-            try {
-              onNodeDisconnected(this.nodeId) // Use the callback prop
-            } catch (error) {
-              console.error(
-                `Error during onNodeDisconnected for ${this.nodeId}:`,
-                error,
-              )
-            }
+            onNodeDisconnected(this.nodeId)
           }
-          // Clear states just in case
           this.internals.states.delete('hovered')
           this.internals.states.delete('selected')
+          this.internals.states.delete('dragging') // Clean up dragging state
         }
 
-        // --- Public Methods (remain the same) ---
+        // --- Public Methods ---
         setHovered(hovered: boolean): void {
           if (hovered) this.internals.states.add('hovered')
           else this.internals.states.delete('hovered')
         }
 
         setSelected(selected: boolean): void {
-          if (selected) this.internals.states.add('selected')
-          else this.internals.states.delete('selected')
+          if (selected) {
+            this.internals.states.add('selected')
+           // this.draggable = true // Make selected elements draggable
+          } else {
+            this.internals.states.delete('selected')
+           // this.draggable = false // Not draggable if not selected
+          }
+        }
+
+        setDragging(dragging: boolean): void {
+          if (dragging) {
+            this.internals.states.add('dragging')
+          } else {
+            this.internals.states.delete('dragging')
+          }
         }
 
         applyStyleProperty(prop: string, value: string | null): void {
@@ -101,14 +102,9 @@ const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
 
       window.customElements.define('blocks-node', BlocksNode)
     }
-    // Note: We rely on the fact that customElements.define only runs ONCE.
-    // The callbacks captured here are the ones passed during the *first* render
-    // where the definition happens. This is generally fine if EditLayer doesn't
-    // frequently remount or change these callback identities drastically.
-    // Using useCallback in EditLayer helps ensure stability.
-  }, [onNodeConnected, onNodeDisconnected]) // Add callbacks to dependency array
+  }, [onNodeConnected, onNodeDisconnected])
 
-  return null // Still renders no visible UI itself
+  return null
 }
 
 export default BlocksNodeDefinition

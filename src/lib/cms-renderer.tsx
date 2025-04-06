@@ -11,7 +11,7 @@ type ComponentMap = {
 export const renderNode = async (
   nodeData: CmsNode | null,
   components: ComponentMap,
-  parentType?: string, // Pass parent type to know if we are inside a grid
+  parentType?: string,
 ): Promise<React.ReactNode | null> => {
   if (!nodeData) {
     return null
@@ -28,47 +28,33 @@ export const renderNode = async (
     ? await Promise.all(
         nodeData.children.map((child) =>
           renderNode(child, components, nodeData.type),
-        ), // Pass current type as parentType
+        ),
       )
     : []
 
-  // Prepare the props for the specific component (passing the 'data' object)
-  const componentProps = {
-    data: nodeData.data,
-    // Pass rendered children TO THE COMPONENT if it expects them (like Grid)
-    ...(nodeData.type === 'grid' && { children: children }),
-  }
+  const componentProps = { data: nodeData.data }
+  // Pass children ONLY to Grid component (or others that expect structure)
+  const childrenToPass = nodeData.type === 'grid' ? children : undefined
 
-  // Create the actual component element
   const renderedComponent = React.createElement(
     Component,
     { key: nodeData.id, ...componentProps },
-    // Children are passed via props for Grid, otherwise typically not needed here
+    childrenToPass, // Pass children here if needed by the component
   )
 
-  // Determine layout styles IF this node is a direct child of a grid
-  const layoutStyles: React.CSSProperties = {}
-  if (parentType === 'grid' && nodeData.layout) {
-    const { gridColumnStart, gridColumnSpan, gridRowStart, gridRowSpan } =
-      nodeData.layout
-    if (gridColumnStart && gridColumnSpan) {
-      layoutStyles.gridColumn = `${gridColumnStart} / span ${gridColumnSpan}`
-    }
-    if (gridRowStart && gridRowSpan) {
-      layoutStyles.gridRow = `${gridRowStart} / span ${gridRowSpan}`
-    }
-    layoutStyles.border = '1px dotted green' // Visual aid for grid items
-    layoutStyles.padding = '5px'
-  }
+  // --- No need to calculate layoutStyles here anymore ---
+  // The wrapper now handles this based on nodeData.layout
 
-  // Wrap the rendered component with our custom element wrapper
+  // Wrap the rendered component
   return React.createElement(
     BlocksNodeWrapper,
     {
-      key: `${nodeData.id}-wrapper`, // Ensure wrapper has a unique key too
+      key: `${nodeData.id}-wrapper`,
       nodeId: nodeData.id,
-      style: layoutStyles, // Apply layout styles to the wrapper
+      nodeData: nodeData.data,
+      nodeType: nodeData.type, // Pass node type
+      layout: parentType === 'grid' ? nodeData.layout : undefined, // Pass layout ONLY if child of grid
     },
-    renderedComponent, // The actual RSC (Image, Text, Grid) goes inside
+    renderedComponent,
   )
 }

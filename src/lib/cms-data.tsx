@@ -15,11 +15,12 @@ export interface ImageData {
 
 export interface GridData {
   columns: number
+  rows: number,
   gap: string
 }
 
 // Layout properties specifically for children within a Grid
-interface GridItemLayout {
+export interface GridItemLayout {
   gridColumnStart: number
   gridColumnSpan: number
   gridRowStart: number
@@ -35,7 +36,7 @@ export interface CmsNode {
   type: 'grid' | 'text' | 'image' // The type of component to render
   data: NodeData // Data conforming to the node type's schema
   layout?: Partial<GridItemLayout> // Optional layout properties (used by grid children)
-  children?: CmsNode[]
+  children?: this[]
 }
 
 // Example page structure
@@ -45,6 +46,7 @@ const examplePageTree: () => CmsNode = () => ({
   data: {
     columns: 12,
     gap: '1rem',
+    rows: 4
   } as GridData,
   children: [
     {
@@ -94,6 +96,38 @@ const examplePageTree: () => CmsNode = () => ({
         gridRowSpan: 1,
       },
       children: [], // Text usually doesn't have CMS children
+    },
+    {
+      id: 'grid-2',
+      type: 'grid',
+      data: {
+        columns: 2,
+        rows: 2,
+        gap: '1rem',
+      } as GridData,
+      layout: {
+        gridColumnStart: 1,
+        gridColumnSpan: 6,
+        gridRowStart: 3,
+        gridRowSpan: 2,
+      },
+      children: [
+        {
+          id: 'text-4',
+          type: 'text',
+          data: {
+            content: 'This text component includes a client-side interaction.',
+            tag: 'p',
+          },
+          layout: {
+            gridColumnStart: 1,
+            gridColumnSpan: 1,
+            gridRowStart: 1,
+            gridRowSpan: 1,
+          },
+          children: [], // Text usually doesn't have CMS children
+        },
+      ], // Text usually doesn't have CMS children
     },
   ],
 })

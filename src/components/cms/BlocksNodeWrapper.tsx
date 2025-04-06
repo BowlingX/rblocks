@@ -1,28 +1,70 @@
 // components/cms/BlocksNodeWrapper.tsx (RSC)
 import React from 'react'
+import type { GridItemLayout, GridData } from '@/lib/cms-data'
 
 interface BlocksNodeWrapperProps {
   nodeId: string
-  style?: React.CSSProperties // To apply layout styles
+  nodeType: string
+  nodeData: any
+  layout?: Partial<GridItemLayout>
   children?: React.ReactNode
 }
 
-// This runs on the server
 const BlocksNodeWrapper: React.FC<BlocksNodeWrapperProps> = ({
   nodeId,
-  style,
+  nodeType,
+  nodeData,
+  layout,
   children,
 }) => {
-  // We always render the custom element tag, regardless of edit mode (as per request)
-  // The custom element definition itself will be loaded client-side
-  console.log(`RSC: Wrapping node ${nodeId} in <blocks-node>`)
+  let wrapperStyle: React.CSSProperties = {}
+  const dataAttributes: { [key: string]: string } = {
+    'data-node-id': nodeId,
+    'data-node-type': nodeType,
+  }
+
+  // --- Handle Grid Items ---
+  if (layout) {
+    // ... (setting CSS vars --grid-col-start etc. remains the same) ...
+    if (layout.gridColumnStart)
+      wrapperStyle['--grid-col-start'] = layout.gridColumnStart.toString()
+    if (layout.gridColumnSpan)
+      wrapperStyle['--grid-col-span'] = layout.gridColumnSpan.toString()
+    if (layout.gridRowStart)
+      wrapperStyle['--grid-row-start'] = layout.gridRowStart.toString()
+    if (layout.gridRowSpan)
+      wrapperStyle['--grid-row-span'] = layout.gridRowSpan.toString()
+
+    // Apply initial grid positioning via CSS vars
+    const colSpan = layout.gridColumnSpan || 1
+    const rowSpan = layout.gridRowSpan || 1
+    wrapperStyle.gridColumn = `var(--grid-col-start, auto) / span var(--grid-col-span, ${colSpan})`
+    wrapperStyle.gridRow = `var(--grid-row-start, auto) / span var(--grid-row-span, ${rowSpan})`
+  }
+
+  // --- Add Data Attributes for Grid Containers ---
+  if (nodeType === 'grid') {
+    const gridData = nodeData as GridData
+    wrapperStyle = {
+      ...wrapperStyle,
+      display: 'grid',
+      gridTemplateRows: `repeat(${gridData.rows}, 125px)`,
+      gridTemplateColumns: `repeat(${gridData.columns}, 1fr)`,
+      gap: gridData.gap,
+    }
+    if (gridData.columns) {
+      dataAttributes['data-grid-columns'] = gridData.columns.toString()
+    }
+    // --- REMOVED data-grid-gap attribute ---
+  }
+
   return React.createElement(
     'blocks-node',
     {
-      'data-node-id': nodeId,
-      style: style, // Apply grid layout styles directly here
+      ...dataAttributes,
+      style: wrapperStyle,
     },
-    children, // The actual RSC content goes inside
+    children,
   )
 }
 

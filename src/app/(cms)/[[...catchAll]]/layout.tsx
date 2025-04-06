@@ -30,25 +30,14 @@ export default function RootLayout({
           type="text/css"
           dangerouslySetInnerHTML={{
             __html: `
-        /* Target the custom element when its internal 'hovered' state is true */
-        blocks-node:state(hovered) {
-        outline: 2px dashed orange; /* Different color for state-based outline */
-        cursor: pointer;
-      }
 
-        /* Target the custom element when its internal 'selected' state is true */
-        blocks-node:state(selected) {
-        outline: 3px solid blue;
-        /* Add a subtle inner shadow or background change if desired */
-        box-shadow: inset 0 0 0 3px rgba(0, 0, 255, 0.1);
-      }
-
-        /* Base styles */
-        blocks-node {
-        display: block;
-        position: relative;
-        /* Add a transition for smoother outline changes */
-        transition: outline 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+        blocks-node:state(hovered) *:not(blocks-node) {
+          pointer-events: none;
+        }
+        blocks-node:state(dragging) {
+          outline: 2px solid red;
+          opacity: .45;
+        }
       }
         `,
           }}

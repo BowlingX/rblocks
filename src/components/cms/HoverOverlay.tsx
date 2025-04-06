@@ -1,0 +1,37 @@
+// components/cms/HoverOverlay.tsx (Client Component)
+'use client'
+
+import React from 'react'
+
+interface HoverOverlayProps {
+  rect: DOMRect | null // The position and dimensions of the target element
+}
+
+const HoverOverlay: React.FC<HoverOverlayProps> = ({ rect }) => {
+  if (!rect) {
+    return null // Don't render anything if there's no target rect
+  }
+
+  // Style the overlay
+  const overlayStyle: React.CSSProperties = {
+    position: 'fixed', // Position relative to the viewport
+    top: `${rect.top}px`,
+    left: `${rect.left}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    border: '2px solid #a7c7e7', // A nice pastel blueish color (Baby Blue Eyes)
+    // Or try: #b0e0e6 (Powder Blue), #add8e6 (Light Blue)
+    borderRadius: '3px', // Slightly rounded corners
+    pointerEvents: 'none', // IMPORTANT: Allow clicks/hovers to pass through to elements underneath
+    zIndex: 999, // Ensure it's above most content but below the main EditLayer UI potentially
+    boxSizing: 'border-box', // Include border in width/height calculation
+  }
+
+  return (
+    <div style={overlayStyle} data-testid="hover-overlay">
+      {/* We can add handles or labels here later */}
+    </div>
+  )
+}
+
+export default HoverOverlay
