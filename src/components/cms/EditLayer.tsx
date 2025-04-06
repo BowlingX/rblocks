@@ -2,35 +2,9 @@
 'use client'
 
 import React, { useEffect, useRef, useState, useCallback } from 'react'
+import HoverOverlay from './HoverOverlay'
 import BlocksNodeDefinition, { IBlocksNode } from './BlocksNodeDefinition'
-import HoverOverlay from './HoverOverlay' // Keep using HoverOverlay, it's just a visual box
-
-// --- Helper to parse computed track sizes (e.g., "100px 100px 150px") ---
-// (Unchanged - used for both columns and rows now)
-const parseComputedTrackSizes = (
-  tracksString: string | undefined | null,
-): number[] => {
-  if (!tracksString || tracksString === 'none') return [] // Handle 'none' case
-  // Split by space and parse parseFloat (assuming 'px')
-  return tracksString
-    .split(/\s+/)
-    .map((size) => parseFloat(size))
-    .filter((size) => !isNaN(size) && size > 0)
-}
-
-// --- Helper to calculate cumulative offsets (Unchanged) ---
-const calculateCumulativeOffsets = (
-  sizes: number[],
-  gapPx: number,
-): number[] => {
-  const cumulativeOffsets: number[] = [0]
-  let currentOffset = 0
-  for (let i = 0; i < sizes.length - 1; i++) {
-    currentOffset += sizes[i] + gapPx
-    cumulativeOffsets.push(currentOffset)
-  }
-  return cumulativeOffsets
-}
+import { createDragState } from '@/lib/math/grid' // Keep using HoverOverlay, it's just a visual box
 
 const EditLayer: React.FC = () => {
   const nodeRegistry = useRef<Map<string, IBlocksNode>>(new Map())
@@ -247,109 +221,18 @@ const EditLayer: React.FC = () => {
         return
       }
 
-      // --- Calculate Offset from mouse to element top-left ---
-      const rect = target.getBoundingClientRect()
-      const offsetX = event.clientX - rect.left
-      const offsetY = event.clientY - rect.top
-      // --- End Calculate Offset ---
+      const state = createDragState(event, target)
 
-      // --- Get Computed Styles and Parse ---
-      const computedStyle = window.getComputedStyle(parentGridElement)
-
-      // Columns Parsing
-      const colsString = computedStyle.gridTemplateColumns
-      const parentGridColWidthsPx = parseComputedTrackSizes(colsString) // Use helper
-      const parentGridTotalCols = parentGridColWidthsPx.length
-      const colGapString = computedStyle.columnGap
-      let parentGridColGapPx = 0
-      if (colGapString && colGapString !== 'normal') {
-        parentGridColGapPx = parseFloat(colGapString)
-        if (isNaN(parentGridColGapPx)) parentGridColGapPx = 0
-      }
-      // Calculate cumulative left offsets for column starts
-      const parentGridColCumulativeLeftsPx = calculateCumulativeOffsets(
-        parentGridColWidthsPx,
-        parentGridColGapPx,
-      )
-
-      // Rows Parsing (Attempting from computed style)
-      const rowsString = computedStyle.gridTemplateRows
-      const parentGridRowHeightsPx = parseComputedTrackSizes(rowsString) // Use same helper
-      const parentGridTotalRows = parentGridRowHeightsPx.length
-      const rowGapString = computedStyle.rowGap
-      let parentGridRowGapPx = 0
-      if (rowGapString && rowGapString !== 'normal') {
-        parentGridRowGapPx = parseFloat(rowGapString)
-        if (isNaN(parentGridRowGapPx)) parentGridRowGapPx = 0
-      }
-      // Calculate cumulative top offsets for row starts
-      const parentGridRowCumulativeTopsPx = calculateCumulativeOffsets(
-        parentGridRowHeightsPx,
-        parentGridRowGapPx,
-      )
-      // --- End Computed Styles Parsing ---
-
-      // --- Crucial Warnings & Checks ---
-      if (parentGridTotalCols === 0) {
-        console.error(
-          `CRITICAL: Could not parse computed gridTemplateColumns ("${colsString}"). Cannot initiate drag accurately.`,
-        )
-        event.preventDefault() // Prevent drag if columns can't be determined.
+      if (!state) {
+        event.preventDefault()
         return
       }
-      if (parentGridTotalRows === 0 && rowsString && rowsString !== 'none') {
-        console.warn(
-          `WARNING: Could not parse computed gridTemplateRows ("${rowsString}") into pixel values. ` +
-            `This often happens with 'auto', 'fr', or 'minmax'. Row positioning during drag will likely be inaccurate or default to row 1.`,
-        )
-        // Proceed, but expect potential row issues.
-      }
-      // --- End Warnings ---
-
-      // --- Read dragged element's current spans from CSS Vars ---
-      const draggedComputedStyle = window.getComputedStyle(target)
-      let draggedColSpan = parseInt(
-        draggedComputedStyle.getPropertyValue('--grid-col-span') || '1',
-        10,
-      )
-      let draggedRowSpan = parseInt(
-        draggedComputedStyle.getPropertyValue('--grid-row-span') || '1',
-        10,
-      )
-      if (isNaN(draggedColSpan) || draggedColSpan < 1) draggedColSpan = 1 // Ensure at least 1
-      if (isNaN(draggedRowSpan) || draggedRowSpan < 1) draggedRowSpan = 1 // Ensure at least 1
-      // --- End reading spans ---
-
-      // Log detailed start info
-      console.log(
-        `Drag Start: Node ${targetNodeId} (Span: ${draggedColSpan}x${draggedRowSpan}, Offset: ${offsetX.toFixed(0)}, ${offsetY.toFixed(0)}) ` +
-          `from Grid ${parentGridElement.nodeId} (Cols: ${parentGridTotalCols} [${parentGridColWidthsPx.map((w) => w.toFixed(1)).join(' ')}], ` +
-          `Rows: ${parentGridTotalRows} [${parentGridRowHeightsPx.map((h) => h.toFixed(1)).join(' ')}], ` +
-          `ColGap: ${parentGridColGapPx}px, RowGap: ${parentGridRowGapPx}px)`,
-      )
-
       // Set drag state
       setIsDragging(true)
       setDraggedNodeId(targetNodeId)
       draggedElementRef.current = target
-      dragContextRef.current = {
-        // Store all parsed and calculated context
-        parentGridElement,
-        parentGridColWidthsPx,
-        parentGridColCumulativeLeftsPx,
-        parentGridTotalCols,
-        parentGridColGapPx,
-        parentGridRowHeightsPx,
-        parentGridRowCumulativeTopsPx,
-        parentGridTotalRows,
-        parentGridRowGapPx,
-        draggedColSpan,
-        draggedRowSpan,
-        offsetX,
-        offsetY,
-      }
+      dragContextRef.current = state
 
-      console.log(dragContextRef.current)
       // Update element state and DataTransfer
       target.setDragging(true)
       event.dataTransfer.setData('text/plain', targetNodeId) // Necessary for drag operation
@@ -616,7 +499,7 @@ const EditLayer: React.FC = () => {
       />
 
       {/* Renders the overlay based on the unified active rect state */}
-      <HoverOverlay rect={activeOverlayRect} />
+      <HoverOverlay selectedNodeId={selectedNodeId} rect={activeOverlayRect} />
 
       {/* The visible editor UI placeholder */}
       <div

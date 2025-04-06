@@ -76,10 +76,10 @@ const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
         setSelected(selected: boolean): void {
           if (selected) {
             this.internals.states.add('selected')
-           // this.draggable = true // Make selected elements draggable
+            // this.draggable = true // Make selected elements draggable
           } else {
             this.internals.states.delete('selected')
-           // this.draggable = false // Not draggable if not selected
+            // this.draggable = false // Not draggable if not selected
           }
         }
 

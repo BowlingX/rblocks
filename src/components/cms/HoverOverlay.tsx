@@ -5,9 +5,13 @@ import React from 'react'
 
 interface HoverOverlayProps {
   rect: DOMRect | null // The position and dimensions of the target element
+  selectedNodeId?: string | null
 }
 
-const HoverOverlay: React.FC<HoverOverlayProps> = ({ rect }) => {
+const HoverOverlay: React.FC<HoverOverlayProps> = ({
+  rect,
+  selectedNodeId,
+}) => {
   if (!rect) {
     return null // Don't render anything if there's no target rect
   }
@@ -28,7 +32,7 @@ const HoverOverlay: React.FC<HoverOverlayProps> = ({ rect }) => {
   }
 
   return (
-    <div style={overlayStyle} data-testid="hover-overlay">
+    <div style={overlayStyle}>
       {/* We can add handles or labels here later */}
     </div>
   )

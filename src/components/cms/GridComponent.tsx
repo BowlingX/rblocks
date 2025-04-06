@@ -11,7 +11,6 @@ interface GridComponentProps {
 const GridComponent: React.FC<GridComponentProps> = ({ data, children }) => {
   console.log(`RSC: Rendering Grid with ${data.columns} columns`)
 
-
   return <>{children}</>
 }
 

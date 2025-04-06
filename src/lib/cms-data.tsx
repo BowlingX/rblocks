@@ -15,7 +15,7 @@ export interface ImageData {
 
 export interface GridData {
   columns: number
-  rows: number,
+  rows: number
   gap: string
 }
 
@@ -46,7 +46,7 @@ const examplePageTree: () => CmsNode = () => ({
   data: {
     columns: 12,
     gap: '1rem',
-    rows: 4
+    rows: 4,
   } as GridData,
   children: [
     {
