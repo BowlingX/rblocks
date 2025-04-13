@@ -31,6 +31,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
 
+        blocks-node:state(selected) {
+          cursor: move;
+        }
         blocks-node:state(hovered) *:not(blocks-node) {
           pointer-events: none;
         }

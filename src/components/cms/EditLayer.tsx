@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import HoverOverlay from './HoverOverlay'
 import BlocksNodeDefinition, { IBlocksNode } from './BlocksNodeDefinition'
-import { createDragState } from '@/lib/math/grid' // Keep using HoverOverlay, it's just a visual box
+import { createDragState, estimateNextGridPosition } from '@/lib/math/grid' // Keep using HoverOverlay, it's just a visual box
 
 const EditLayer: React.FC = () => {
   const nodeRegistry = useRef<Map<string, IBlocksNode>>(new Map())
@@ -202,6 +202,7 @@ const EditLayer: React.FC = () => {
       const target = event.target as IBlocksNode // Drag starts directly on the blocks-node
       const targetNodeId = target.nodeId
       setSelectedNodeId(null)
+      nodeRegistry.current.get(selectedNodeId)?.setSelected(false)
       // Ensure it's a draggable node, it's selected, and dataTransfer exists
       if (!targetNodeId || !event.dataTransfer) {
         console.log('Drag prevented: Not selected or no dataTransfer.')
@@ -284,112 +285,21 @@ const EditLayer: React.FC = () => {
         event.preventDefault() // CRUCIAL: Allows the 'drop' event to fire
         event.dataTransfer.dropEffect = 'move' // Indicate a valid drop target
 
-        // Get dimensions of the grid container
-        const gridRect = parentGridElement.getBoundingClientRect()
-
-        // Calculate the adjusted pointer position (effective top-left of dragged element)
-        const adjustedX = event.clientX - offsetX
-        const adjustedY = event.clientY - offsetY
-
-        // --- Column Calculation using Cumulative Offsets ---
-        let targetColStart = 1 // Default to first column
-        const relativeX = adjustedX - gridRect.left // X position relative to grid content box left
-
-        // Find the column index where the relativeX falls
-        let colIndex = 0
-        // Iterate through the START positions of each column
-        for (let i = 0; i < parentGridColCumulativeLeftsPx.length; i++) {
-          // If relativeX is at or after the start of this column's offset
-          if (relativeX >= parentGridColCumulativeLeftsPx[i]) {
-            colIndex = i // This is a potential column index (0-based)
-          } else {
-            break // We've gone past the target column's start
-          }
-        }
-
-        // Refine snapping: Check if pointer is past the midpoint of the identified column
-        // Ensure colIndex is valid for accessing widths array
-        if (
-          colIndex < parentGridColWidthsPx.length &&
-          parentGridColWidthsPx[colIndex] > 0
-        ) {
-          const colLeft = parentGridColCumulativeLeftsPx[colIndex]
-          const colWidth = parentGridColWidthsPx[colIndex]
-          const midPoint = colLeft + colWidth / 2
-          // If past the midpoint AND there is a next column
-          if (relativeX > midPoint && colIndex + 1 < parentGridTotalCols) {
-            colIndex = colIndex + 1 // Snap to the start of the next column
-          }
-        }
-        // Clamp colIndex to valid range [0, totalCols - 1]
-        colIndex = Math.max(0, Math.min(colIndex, parentGridTotalCols - 1))
-
-        // Convert 0-based index to 1-based grid column start line
-        targetColStart = colIndex + 1
-
-        // Apply Column Constraint (prevent element overflow)
-        const maxColStart = Math.max(
-          1,
-          parentGridTotalCols - draggedColSpan + 1,
+        const { targetRowStart, targetColStart } = estimateNextGridPosition(
+          parentGridElement,
+          event.clientX,
+          event.clientY,
+          offsetX,
+          offsetY,
+          parentGridColCumulativeLeftsPx,
+          parentGridRowCumulativeTopsPx,
+          parentGridRowHeightsPx,
+          parentGridColWidthsPx,
+          parentGridTotalCols,
+          parentGridTotalRows,
+          draggedColSpan,
+          draggedRowSpan,
         )
-        targetColStart = Math.max(1, Math.min(targetColStart, maxColStart))
-        // --- End Column Calculation ---
-
-        // --- Row Calculation (using cumulative offsets - mirrors column logic) ---
-        let targetRowStart = 1 // Default to first row
-        const relativeY = adjustedY - gridRect.top // Y position relative to grid content box top
-
-        // Find the row index where the relativeY falls using cumulative tops
-        let rowIndex = 0
-        // Check if row parsing was successful before calculating
-        if (
-          parentGridTotalRows > 0 &&
-          parentGridRowCumulativeTopsPx.length > 0
-        ) {
-          // Iterate through the START positions of each row
-          for (let i = 0; i < parentGridRowCumulativeTopsPx.length; i++) {
-            // If relativeY is at or after the start of this row's offset
-            if (relativeY >= parentGridRowCumulativeTopsPx[i]) {
-              rowIndex = i // This is a potential row index (0-based)
-            } else {
-              break // We've gone past the target row's start
-            }
-          }
-
-          // Refine snapping: Check if pointer is past the midpoint of the identified row
-          // Ensure rowIndex is valid for accessing heights array
-          if (
-            rowIndex < parentGridRowHeightsPx.length &&
-            parentGridRowHeightsPx[rowIndex] > 0
-          ) {
-            const rowTop = parentGridRowCumulativeTopsPx[rowIndex]
-            const rowHeight = parentGridRowHeightsPx[rowIndex]
-            const midPoint = rowTop + rowHeight / 2
-            // If past the midpoint AND there is a next row defined
-            if (relativeY > midPoint && rowIndex + 1 < parentGridTotalRows) {
-              rowIndex = rowIndex + 1 // Snap to the start of the next row
-            }
-          }
-          // Clamp rowIndex to valid range [0, totalRows - 1]
-          rowIndex = Math.max(0, Math.min(rowIndex, parentGridTotalRows - 1))
-        }
-        // If row parsing failed or relativeY is negative, rowIndex remains 0, targetRowStart will be 1.
-
-        // Convert 0-based index to 1-based grid row start line
-        targetRowStart = rowIndex + 1
-
-        // Apply Row Constraint (only if totalRows could be determined)
-        if (parentGridTotalRows > 0) {
-          const maxRowStart = Math.max(
-            1,
-            parentGridTotalRows - draggedRowSpan + 1,
-          )
-          targetRowStart = Math.max(1, Math.min(targetRowStart, maxRowStart))
-        } else {
-          // Fallback if rows are unknown - just ensure it's at least 1
-          targetRowStart = Math.max(1, targetRowStart)
-        }
-        // --- End Row Calculation ---
 
         // --- Apply CSS Variables to the element being dragged ---
         // This provides the visual feedback during the drag
@@ -427,7 +337,7 @@ const EditLayer: React.FC = () => {
           draggedElementRef.current.style.getPropertyValue('--grid-col-start')
         const finalRow =
           draggedElementRef.current.style.getPropertyValue('--grid-row-start')
-        alert(
+        console.log(
           `SAVE NEEDED: Update ${draggedNodeId} layout to Col ${finalCol}, Row ${finalRow}`,
         )
       }
