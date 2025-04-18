@@ -19,10 +19,11 @@ const HoverOverlay: React.FC<HoverOverlayProps> = ({
   // Style the overlay
   const overlayStyle: React.CSSProperties = {
     position: 'fixed', // Position relative to the viewport
-    top: `${rect.top}px`,
-    left: `${rect.left}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
+    width: `anchor-size(width)`,
+    height: `anchor-size(height)`,
+    bottom: `anchor(bottom)`,
+    left: `anchor(left)`,
+    positionAnchor: `--node-${selectedNodeId}`,
     border: '2px solid #a7c7e7', // A nice pastel blueish color (Baby Blue Eyes)
     // Or try: #b0e0e6 (Powder Blue), #add8e6 (Light Blue)
     borderRadius: '3px', // Slightly rounded corners

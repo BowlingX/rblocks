@@ -1,6 +1,7 @@
 // components/cms/BlocksNodeWrapper.tsx (RSC)
 import React from 'react'
 import type { GridItemLayout, GridData } from '@/lib/cms-data'
+import styles from './bocks-node.module.css'
 
 interface BlocksNodeWrapperProps {
   nodeId: string
@@ -42,6 +43,11 @@ const BlocksNodeWrapper: React.FC<BlocksNodeWrapperProps> = ({
     wrapperStyle.gridRow = `var(--grid-row-start, auto) / span var(--grid-row-span, ${rowSpan})`
   }
 
+  wrapperStyle = {
+    ...wrapperStyle,
+    anchorName: `--node-${nodeId}`,
+  }
+
   // --- Add Data Attributes for Grid Containers ---
   if (nodeType === 'grid') {
     const gridData = nodeData as GridData
@@ -62,6 +68,7 @@ const BlocksNodeWrapper: React.FC<BlocksNodeWrapperProps> = ({
     'blocks-node',
     {
       ...dataAttributes,
+      className: styles.test,
       style: wrapperStyle,
     },
     children,

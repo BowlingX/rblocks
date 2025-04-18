@@ -1,0 +1,54 @@
+<svg width="856" height="125" xmlns="http://www.w3.org/2000/svg"><rect
+        x="1"
+        y="1"
+        width="854"
+        height="123"
+        rx="4"
+        fill="#3b82f6"
+        fill-opacity="0.7"
+        stroke="#1d4ed8"
+        stroke-width="2"
+/><defs>
+    <pattern id="grid" width="12.5" height="12.5" patternUnits="userSpaceOnUse">
+        <path d="M 12.5 0 L 0 0 0 12.5" fill="none" stroke="#1d4ed8" stroke-opacity="0.3" stroke-width="1"/>
+    </pattern>
+</defs>
+    <rect
+            x="2"
+            y="2"
+            width="852"
+            height="121"
+            fill="url(#grid)"
+    /><rect
+            x="832"
+            y="101"
+            width="20"
+            height="20"
+            fill="#ffffff"
+            fill-opacity="0.5"
+            rx="2"
+    /><line
+            x1="835"
+            y1="106"
+            x2="849"
+            y2="106"
+            stroke="#1d4ed8"
+            stroke-width="2"
+            stroke-linecap="round"
+    /><line
+            x1="835"
+            y1="111"
+            x2="849"
+            y2="111"
+            stroke="#1d4ed8"
+            stroke-width="2"
+            stroke-linecap="round"
+    /><line
+            x1="835"
+            y1="116"
+            x2="849"
+            y2="116"
+            stroke="#1d4ed8"
+            stroke-width="2"
+            stroke-linecap="round"
+    /></svg>

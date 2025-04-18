@@ -4,7 +4,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import HoverOverlay from './HoverOverlay'
 import BlocksNodeDefinition, { IBlocksNode } from './BlocksNodeDefinition'
-import { createDragState, estimateNextGridPosition } from '@/lib/math/grid' // Keep using HoverOverlay, it's just a visual box
+import { createDragState, estimateNextGridPosition } from '@/lib/math/grid'
+import { createDragImageFromSvg, createSvgPlaceholder } from '@/lib/drag-drop' // Keep using HoverOverlay, it's just a visual box
 
 const EditLayer: React.FC = () => {
   const nodeRegistry = useRef<Map<string, IBlocksNode>>(new Map())
@@ -236,9 +237,19 @@ const EditLayer: React.FC = () => {
 
       // Update element state and DataTransfer
       target.setDragging(true)
+      const react = target.getBoundingClientRect()
+      const svgString = createSvgPlaceholder(react.width,react.height)
+      const img = createDragImageFromSvg(svgString)
+      document.body.appendChild(img)
+      requestAnimationFrame(() => {
+        document.body.removeChild(img)
+      })
+      const offsetX = event.clientX - react.left
+      const offsetY = event.clientY - react.top
+
+      event.dataTransfer.setDragImage(img, offsetX, offsetY)
       event.dataTransfer.setData('text/plain', targetNodeId) // Necessary for drag operation
       event.dataTransfer.effectAllowed = 'move'
-
       // Hide overlay during drag
       setActiveOverlayRect(null)
 
@@ -409,7 +420,10 @@ const EditLayer: React.FC = () => {
       />
 
       {/* Renders the overlay based on the unified active rect state */}
-      <HoverOverlay selectedNodeId={selectedNodeId} rect={activeOverlayRect} />
+      <HoverOverlay
+        selectedNodeId={selectedNodeId || hoveredNodeId}
+        rect={activeOverlayRect}
+      />
 
       {/* The visible editor UI placeholder */}
       <div

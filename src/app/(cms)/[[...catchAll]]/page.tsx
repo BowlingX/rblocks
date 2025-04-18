@@ -16,18 +16,11 @@ export default async function Home() {
   const cmsContent = await renderNode(cmsTree, cmsComponents)
 
   return (
-    <main style={{ padding: '20px', fontFamily: 'sans-serif' }}>
+    <main>
       <h1>My CMS Page (Rendered with RSCs)</h1>
-      <div
-        style={{
-          marginTop: '20px',
-          border: '2px solid black',
-          padding: '10px',
-        }}
-      >
+
         {/* The rendered CMS content */}
         {cmsContent}
-      </div>
 
       {/* The Editor UI Layer (Client Component) */}
       <EditLayer />
