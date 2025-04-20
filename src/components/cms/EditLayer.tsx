@@ -238,7 +238,7 @@ const EditLayer: React.FC = () => {
       // Update element state and DataTransfer
       target.setDragging(true)
       const react = target.getBoundingClientRect()
-      const svgString = createSvgPlaceholder(react.width,react.height)
+      const svgString = createSvgPlaceholder(react.width, react.height)
       const img = createDragImageFromSvg(svgString)
       document.body.appendChild(img)
       requestAnimationFrame(() => {

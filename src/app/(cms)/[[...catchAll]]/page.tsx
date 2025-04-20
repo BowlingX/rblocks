@@ -19,8 +19,8 @@ export default async function Home() {
     <main>
       <h1>My CMS Page (Rendered with RSCs)</h1>
 
-        {/* The rendered CMS content */}
-        {cmsContent}
+      {/* The rendered CMS content */}
+      {cmsContent}
 
       {/* The Editor UI Layer (Client Component) */}
       <EditLayer />
