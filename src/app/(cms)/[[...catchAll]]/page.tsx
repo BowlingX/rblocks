@@ -3,8 +3,7 @@ import React from 'react'
 import { getTree } from '@/lib/cms-data'
 import { renderNode } from '@/lib/cms-renderer'
 import { cmsComponents } from '@/lib/components' // Import the component map
-import BlocksNodeDefinition from '@/components/cms/BlocksNodeDefinition' // Import the definition component
-import EditLayer from '@/components/cms/EditLayer' // Import the editor layer
+import { IFrame } from '@/components/cms/IFrameTest' // Import the editor layer
 
 // This is the main Server Component for the page
 export default async function Home() {
@@ -18,12 +17,8 @@ export default async function Home() {
   return (
     <main>
       <h1>My CMS Page (Rendered with RSCs)</h1>
-
       {/* The rendered CMS content */}
-      {cmsContent}
-
-      {/* The Editor UI Layer (Client Component) */}
-      <EditLayer />
+      <IFrame>{cmsContent}</IFrame>
     </main>
   )
 }

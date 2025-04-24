@@ -19,20 +19,21 @@ export interface IBlocksNode extends HTMLElement {
 interface BlocksNodeDefinitionProps {
   onNodeConnected: (nodeId: string, element: IBlocksNode) => void
   onNodeDisconnected: (nodeId: string) => void
+  window: Window
 }
 
 const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
   onNodeConnected,
   onNodeDisconnected,
+  window
 }) => {
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
       !window.customElements.get('blocks-node')
     ) {
-      console.log('Client: Defining <blocks-node> custom element (v2).')
-
-      class BlocksNode extends HTMLElement implements IBlocksNode {
+      const WHTMLElement = (window as unknown as typeof global).HTMLElement
+      class BlocksNode extends WHTMLElement implements IBlocksNode {
         static formAssociated = true
         private internals: ElementInternals
         public nodeId: string | null = null
@@ -102,7 +103,7 @@ const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
 
       window.customElements.define('blocks-node', BlocksNode)
     }
-  }, [onNodeConnected, onNodeDisconnected])
+  }, [onNodeConnected, onNodeDisconnected, window])
 
   return null
 }

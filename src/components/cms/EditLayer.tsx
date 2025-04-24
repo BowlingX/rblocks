@@ -7,7 +7,11 @@ import BlocksNodeDefinition, { IBlocksNode } from './BlocksNodeDefinition'
 import { createDragState, estimateNextGridPosition } from '@/lib/math/grid'
 import { createDragImageFromSvg, createSvgPlaceholder } from '@/lib/drag-drop' // Keep using HoverOverlay, it's just a visual box
 
-const EditLayer: React.FC = () => {
+interface Props {
+  window: Window
+}
+const EditLayer = ({ window }: Props) => {
+  const document = window.document
   const nodeRegistry = useRef<Map<string, IBlocksNode>>(new Map())
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -401,20 +405,14 @@ const EditLayer: React.FC = () => {
       document.body.removeEventListener('drop', handleDrop)
       document.body.removeEventListener('dragend', handleDragEnd)
     }
-  }, [
-    hoveredNodeId,
-    selectedNodeId,
-    handleNodeConnected,
-    handleNodeDisconnected,
-    isDragging,
-    draggedNodeId,
-  ]) // Ensure all dependencies are listed
+  }, [hoveredNodeId, selectedNodeId, handleNodeConnected, handleNodeDisconnected, isDragging, draggedNodeId, document.body]) // Ensure all dependencies are listed
 
   // --- Render ---
   return (
     <>
       {/* Defines the <blocks-node> element and registers instances */}
       <BlocksNodeDefinition
+        window={window}
         onNodeConnected={handleNodeConnected}
         onNodeDisconnected={handleNodeDisconnected}
       />
