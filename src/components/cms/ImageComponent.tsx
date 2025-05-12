@@ -1,21 +1,28 @@
 // components/cms/ImageComponent.tsx (RSC)
 import React from 'react'
-import type { ImageData } from '@/lib/cms-data'
+import { z } from 'zod'
+
+
+const schema = z.object({
+  src: z.string(),
+  alt: z.string().optional(),
+  width: z.number().optional(),
+  height: z.number().optional()
+})
 
 interface ImageComponentProps {
-  data: ImageData
+  data: z.infer<typeof schema>
 }
 
 // This is a Server Component by default
-const ImageComponent: React.FC<ImageComponentProps> = ({ data }) => {
-  console.log(`RSC: Rendering Image ${data.src}`)
+const ImageComponent: React.FC<ImageComponentProps> = async ({ data }) => {
   return (
     <img
       src={data.src}
       alt={data.alt}
       width={data.width}
       height={data.height}
-      style={{ maxWidth: '100%', height: 'auto' }} // Basic responsive style
+      className="aspect-video object-cover max-h-full min-w-full"
     />
   )
 }

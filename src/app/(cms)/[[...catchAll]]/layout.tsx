@@ -25,28 +25,29 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen`}
-      >
+      <head>
         <style
           type="text/css"
           dangerouslySetInnerHTML={{
             __html: `
-
-        blocks-node:state(selected) {
-          cursor: move;
-        }
-        blocks-node:state(hovered) *:not(blocks-node) {
-          pointer-events: none;
-        }
-        blocks-node:state(dragging) {
-          outline: 2px solid red;
-          opacity: .45;
-        }
-      }
+            blocks-node:state(selected) {
+              cursor: move;
+            }
+            blocks-node:state(hovered) *:not(blocks-node) {
+              pointer-events: none;
+            }
+            blocks-node:state(dragging) {
+              outline: 2px solid blue;
+              opacity: .45;
+            }
+          }
         `,
           }}
         ></style>
+      </head>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen`}
+      >
         {children}
       </body>
     </html>

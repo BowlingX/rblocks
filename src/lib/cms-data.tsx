@@ -69,7 +69,7 @@ const examplePageTree: () => CmsNode = () => ({
       id: 'image-1',
       type: 'image',
       data: {
-        src: 'https://via.placeholder.com/400x200?text=Image+1',
+        src: 'https://placehold.co/400x200/EEE/31343C',
         alt: 'Placeholder Image 1',
         width: 400,
         height: 200,

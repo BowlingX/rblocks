@@ -5,7 +5,7 @@ import {
   findIntersectingElements,
   normalizeRect,
   ElementPosition,
-} from '@/lib/components/selector-utils'
+} from './selector-utils'
 
 interface SelectorProps {
   /**

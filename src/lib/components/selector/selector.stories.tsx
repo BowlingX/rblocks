@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import { Selector } from '@/lib/components/selector'
+import { Selector } from '@/lib/components/selector/selector'
 
 const meta: Meta<typeof Selector> = {
   title: 'Components/Selector',
