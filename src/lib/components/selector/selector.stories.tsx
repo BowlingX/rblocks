@@ -5,9 +5,6 @@ import { Selector } from '@/lib/components/selector/selector'
 const meta: Meta<typeof Selector> = {
   title: 'Components/Selector',
   component: Selector,
-  parameters: {
-    layout: 'centered',
-  },
 }
 
 export default meta
