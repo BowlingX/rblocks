@@ -102,10 +102,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
 
   useGesture(
     {
-      onDrag: ({ active, movement: [mx, my], event, first, last }) => {
-        if (!active) {
-          return
-        }
+      onDrag: ({ movement: [mx, my], event, first, last }) => {
         if (first || last) {
           isPanningRef.current = first
         }
@@ -122,29 +119,26 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
           to: {
             x: animation.x.get() + mx - (animation.dragX.get() || 0),
             y: animation.y.get() + my - (animation.dragY.get() || 0),
-            dragX: mx,
-            dragY: my,
+            dragX: last ? 0 : mx,
+            dragY: last ? 0 : my,
           },
         })
       },
-      onDragEnd: () => {
+      onWheel: ({ movement: [mx, my], event, first, last }) => {
+        if (!canvasRef.current) {
+          return
+        }
         sprintApi.start({
           immediate: true,
           to: {
-            x: animation.x.get(),
-            y: animation.y.get(),
-            dragX: 0,
-            dragY: 0,
+            x: animation.x.get() - mx - (animation.dragX.get() || 0),
+            y: animation.y.get() - my - (animation.dragY.get() || 0),
+            dragY: last ? 0 : my * -1,
+            dragX: last ? 0 : mx * -1,
           },
         })
-        if (isPanningRef.current) {
-          isPanningRef.current = false
-          if (canvasRef.current) {
-            canvasRef.current.style.cursor = 'grab'
-          }
-        }
       },
-      onPinch: ({ offset: [s], origin, event, first, memo }) => {
+      onPinch: ({ offset: [s], origin, first, memo }) => {
         if (!canvasRef.current) {
           return
         }
@@ -174,6 +168,10 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
           buttons: [1],
         },
       },
+      wheel: {
+        enabled: !isSpacePressed,
+        from: () => [animation.x.get(), animation.y.get()],
+      },
       pinch: {
         modifierKey: ['metaKey', 'ctrlKey'],
         scaleBounds: { min: minZoom, max: maxZoom }, // Can also set bounds here
@@ -195,7 +193,7 @@ const InfiniteCanvas: React.FC<InfiniteCanvasProps> = ({
         width: '100vw',
         height: '100vh',
         touchAction: 'none',
-        userSelect: 'none',
+        userSelect: isSpacePressed ? 'none' : 'initial',
         ...style,
       }}
     >
