@@ -10,6 +10,7 @@ import { createDragImageFromSvg, createSvgPlaceholder } from '@/lib/drag-drop' /
 interface Props {
   window: Window
 }
+
 const EditLayer = ({ window }: Props) => {
   const document = window.document
   const nodeRegistry = useRef<Map<string, IBlocksNode>>(new Map())
@@ -92,8 +93,6 @@ const EditLayer = ({ window }: Props) => {
 
   // --- Delegated Event Handlers ---
   useEffect(() => {
-    console.log('Client: EditLayer mounted. Attaching delegated listeners.')
-
     const handleMouseOver = (event: MouseEvent) => {
       if (isDragging) return // Ignore hover when dragging
 
@@ -396,7 +395,6 @@ const EditLayer = ({ window }: Props) => {
 
     // Cleanup delegated listeners
     return () => {
-      console.log('Client: EditLayer unmounting. Removing delegated listeners.')
       document.body.removeEventListener('mouseover', handleMouseOver)
       document.body.removeEventListener('mouseout', handleMouseOut)
       document.body.removeEventListener('click', handleClick, true)
@@ -405,7 +403,15 @@ const EditLayer = ({ window }: Props) => {
       document.body.removeEventListener('drop', handleDrop)
       document.body.removeEventListener('dragend', handleDragEnd)
     }
-  }, [hoveredNodeId, selectedNodeId, handleNodeConnected, handleNodeDisconnected, isDragging, draggedNodeId, document.body]) // Ensure all dependencies are listed
+  }, [
+    hoveredNodeId,
+    selectedNodeId,
+    handleNodeConnected,
+    handleNodeDisconnected,
+    isDragging,
+    draggedNodeId,
+    document.body,
+  ]) // Ensure all dependencies are listed
 
   // --- Render ---
   return (

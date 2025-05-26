@@ -3,7 +3,8 @@ import React from 'react'
 import { getTree } from '@/lib/cms-data'
 import { renderNode } from '@/lib/cms-renderer'
 import { cmsComponents } from '@/lib/components' // Import the component map
-import { IFrame } from '@/components/cms/IFrameTest' // Import the editor layer
+import { IFrame } from '@/components/cms/IFrameTest'
+import InfiniteCanvas from '@/lib/components/ui/canvas/infinite-canvas' // Import the editor layer
 
 // This is the main Server Component for the page
 export default async function Home() {
@@ -18,7 +19,9 @@ export default async function Home() {
     <main>
       <h1>My CMS Page (Rendered with RSCs)</h1>
       {/* The rendered CMS content */}
-      <IFrame>{cmsContent}</IFrame>
+      <InfiniteCanvas>
+        <IFrame>{cmsContent}</IFrame>
+      </InfiniteCanvas>
     </main>
   )
 }
