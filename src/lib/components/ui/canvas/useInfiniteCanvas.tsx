@@ -1,15 +1,35 @@
 'use client'
 
-import { RefObject, use, useMemo } from 'react'
+import { RefObject, use, useMemo, useRef } from 'react'
 import { SpringValue, SpringRef } from '@react-spring/web'
 import { createContext, useCallback, useEffect, useState } from 'react'
 import { useGesture } from '@use-gesture/react'
+import { transformIframeCoordinatesToParent } from '@/lib/math/transform'
+
+class GestureEvent extends Event {
+  constructor(type: string, eventInitDict?: CustomEventInit) {
+    super(type, eventInitDict)
+
+    this.scale = eventInitDict.scale
+    this.which = eventInitDict.which
+    this.rotation = eventInitDict.rotation
+    this.pageX = eventInitDict.pageX
+    this.pageY = eventInitDict.pageY
+
+    this.clientX = eventInitDict.clientX
+    this.clientY = eventInitDict.clientY
+
+    this.screenX = eventInitDict.screenX
+    this.screenY = eventInitDict.screenY
+  }
+}
 
 type CanvasContext = {
   springApi?: SpringRef
   minZoom: number
   maxZoom: number
-  outerCanvas?: RefObject<HTMLElement>
+  outerCanvas?: RefObject<HTMLElement | null>
+  frameRef?: RefObject<HTMLElement | null>
   state?: {
     x: SpringValue<number>
     y: SpringValue<number>
@@ -27,6 +47,7 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
   springApi,
   canvasRef,
   outerCanvas,
+  frameRef,
   minZoom = 0.1,
   maxZoom = 10,
   window = global.window,
@@ -37,6 +58,7 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
   window?: Window | null
 } & CanvasContext) => {
   const [dragModeEnabled, setDragModeEnabled] = useState(false)
+  const pinchStartRef = useRef<{ offset: DOMPoint; matrix: DOMMatrix }>(null)
   useEffect(() => {
     const controller = new AbortController()
     // to prevent page zoom in safari,
@@ -89,7 +111,12 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
   }, [window])
 
   const updateZoom = useCallback(
-    (newScaleAttempt: number, zoomCenterX: number, zoomCenterY: number) => {
+    (
+      newScaleAttempt: number,
+      zoomCenterX: number,
+      zoomCenterY: number,
+      smooth: boolean,
+    ) => {
       if (!state || !springApi) {
         return
       }
@@ -105,7 +132,7 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
       const newY = zoomCenterY - scaleRatio * (zoomCenterY - state.y.get())
 
       springApi.start({
-        immediate: true,
+        immediate: !smooth,
         to: {
           scale: newScale,
           x: newX,
@@ -139,23 +166,56 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
           },
         })
       },
-      onWheel: ({ movement: [mx, my], event, first, last }) => {
+      onWheel: ({
+        movement: [mx, my],
+        event,
+        first,
+        last,
+        ctrlKey,
+        metaKey,
+      }) => {
         if (!canvasRef.current || !state || !springApi) {
           return
         }
 
-        if (
-          state.currentWindow?.get() &&
-          state.currentWindow?.get() !== window?.location.href.length
-        ) {
-          springApi.start({
-            immediate: true,
-            to: {
-              currentWindow: window?.location.href.length,
-              dragY: 0,
-              dragX: 0,
-            },
-          })
+        if (metaKey || ctrlKey) {
+          return
+        }
+
+        if (outerCanvas?.current && frameRef?.current) {
+          if (first) {
+            pinchStartRef.current = transformIframeCoordinatesToParent(
+              frameRef.current,
+              outerCanvas.current,
+            )
+          }
+          if (!last) {
+            const clientXY = pinchStartRef.current.matrix.transformPoint(
+              new DOMPoint(event.clientX, event.clientY),
+            )
+
+            const outerEvent = new WheelEvent(event.type, {
+              cancelable: true,
+              deltaMode: event.deltaMode,
+              deltaX: event.deltaX,
+              deltaY: event.deltaY,
+              deltaZ: event.deltaZ,
+              clientX: clientXY.x,
+              clientY: clientXY.y,
+              shiftKey: event.shiftKey,
+              altKey: event.altKey,
+              metaKey: event.metaKey,
+              ctrlKey: event.ctrlKey,
+              screenY: event.screenY,
+              screenX: event.screenX,
+            })
+
+            outerCanvas?.current?.dispatchEvent(outerEvent)
+
+            if (outerEvent.defaultPrevented) {
+              event.preventDefault()
+            }
+          }
           return
         }
 
@@ -166,46 +226,102 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
             y: state.y.get() - my - (state.dragY.get() || 0),
             dragY: last ? 0 : my * -1,
             dragX: last ? 0 : mx * -1,
-            currentWindow: window?.location.href.length,
           },
         })
       },
-      onPinch: ({ offset: [s], origin, first, memo }) => {
+      onPinch: ({ offset: [s], origin, event, first, memo }) => {
         if (!canvasRef.current || !state) {
           return
         }
 
-        const currentScale = state.scale.get() || memo
-        const pinchScaleFactor = s / currentScale // s is the new absolute scale from the gesture
+        if (outerCanvas?.current && frameRef?.current) {
+          if (first) {
+            pinchStartRef.current = transformIframeCoordinatesToParent(
+              frameRef.current,
+              outerCanvas.current,
+            )
+          }
 
-        const newScaleAttempt = first ? s : currentScale * pinchScaleFactor
+          const clientXY = pinchStartRef.current.matrix.transformPoint(
+            new DOMPoint(event.clientX, event.clientY),
+          )
+          if (event.type !== 'wheel' && pinchStartRef.current) {
+            const t = new GestureEvent(event.type, {
+              cancelable: true,
+              scale: event.scale,
+              screenX: event.screenX,
+              screenY: event.screenY,
+              clientX: clientXY.x,
+              clientY: clientXY.y,
+              rotation: event.rotation,
+              pageX: event.pageX,
+              pageY: event.pageY,
+              layerX: event.layerX,
+              layerY: event.layerY,
+              which: event.which,
+            })
+            outerCanvas?.current?.dispatchEvent(t)
+            if (t.defaultPrevented) {
+              event.preventDefault()
+            }
+          }
+          if (event.type === 'wheel') {
+            const eventToDispatch = new WheelEvent(event.type, {
+              cancelable: true,
+              deltaMode: event.deltaMode,
+              deltaX: event.deltaX,
+              deltaY: event.deltaY,
+              deltaZ: event.deltaZ,
+              clientX: clientXY.x,
+              clientY: clientXY.y,
+              shiftKey: event.shiftKey,
+              altKey: event.altKey,
+              metaKey: event.metaKey,
+              ctrlKey: event.ctrlKey,
+              screenY: event.screenY,
+              screenX: event.screenX,
+            })
+
+            outerCanvas?.current?.dispatchEvent(eventToDispatch)
+
+            if (eventToDispatch.defaultPrevented) {
+              event.preventDefault()
+            }
+          }
+          return s
+        }
 
         const rect = canvasRef.current.getBoundingClientRect()
         const pinchCenterX = origin[0] - rect.left
         const pinchCenterY = origin[1] - rect.top
 
-        updateZoom(newScaleAttempt, pinchCenterX, pinchCenterY)
-        return currentScale
+        let next = memo || s
+
+        updateZoom(next, pinchCenterX, pinchCenterY, false)
+
+        return s
       },
     },
     {
-      target: window!,
+      target: canvasRef,
       drag: {
         enabled: dragModeEnabled,
         filterTaps: true,
         preventScroll: true,
         eventOptions: { passive: false },
-        from: state ? () => [state.x.get(), state.y.get()] : undefined,
+        from: () => [state?.x.get() || 0, state?.y.get() || 0],
         pointer: {
           buttons: [1],
         },
       },
       wheel: {
+        eventOptions: { passive: false },
         enabled: !dragModeEnabled,
-        from: state ? () => [state.x.get(), state.y.get()] : undefined,
+        from: () => [state?.x.get() || 0, state?.y.get() || 0],
       },
       pinch: {
-        from: state ? () => [state?.scale.get(), 0] : undefined,
+        eventOptions: { passive: false },
+        from: () => [state?.scale.get() || 0, 0],
         modifierKey: ['metaKey', 'ctrlKey'],
         scaleBounds: { min: minZoom, max: maxZoom }, // Can also set bounds here
       },
@@ -217,7 +333,7 @@ export const useInfiniteCanvas = <T extends HTMLElement | null>({
 export const useParentInfiniteCanvas = (
   options: Pick<
     Parameters<typeof useInfiniteCanvas>[0],
-    'canvasRef' | 'window'
+    'canvasRef' | 'window' | 'frameRef'
   >,
 ) => {
   const context = use(CanvasContext)

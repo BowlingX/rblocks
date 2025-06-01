@@ -1,15 +1,23 @@
 import { useParentInfiniteCanvas } from '@/lib/components/ui/canvas/useInfiniteCanvas'
-import { PropsWithChildren, useRef } from 'react'
+import { PropsWithChildren, RefObject, useRef } from 'react'
 
 export const CanvasProxy = ({
   window,
   children,
-}: PropsWithChildren<{ window?: Window | null }>) => {
+  frameRef,
+  mouseCoordRef,
+}: PropsWithChildren<{
+  window?: Window | null
+  frameRef?: RefObject<HTMLElement | null>
+  mouseCoordRef?: RefObject<{ x: number; y: number } | null>
+}>) => {
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   const { isSpacePressed } = useParentInfiniteCanvas({
     window,
     canvasRef: wrapperRef,
+    frameRef,
+    mouseCoordRef,
   })
 
   return (

@@ -36,7 +36,7 @@ export const IFrame = ({ children, ...props }: React.PropsWithChildren) => {
       {mountNode &&
         contentWindow &&
         createPortal(
-          <CanvasProxy window={contentWindow}>
+          <CanvasProxy frameRef={frameRef} window={contentWindow}>
             {children}
             <EditLayer window={contentWindow} />
           </CanvasProxy>,

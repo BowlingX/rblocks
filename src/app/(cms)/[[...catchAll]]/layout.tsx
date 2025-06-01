@@ -37,7 +37,7 @@ export default function RootLayout({
               pointer-events: none;
             }
             blocks-node:state(dragging) {
-              outline: 2px solid blue;
+              border: 2px solid blue;
               opacity: .45;
             }
           }

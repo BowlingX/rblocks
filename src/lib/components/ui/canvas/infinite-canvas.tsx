@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useRef, useMemo } from 'react'
+import React, { useRef, useMemo, useEffect } from 'react'
 import { useSpring, animated, useSpringRef } from '@react-spring/web'
 import {
   CanvasContext,
@@ -75,7 +75,7 @@ const InfiniteCanvas = ({
         position: 'fixed',
         top: '0',
         left: '0',
-        width: '100vw',
+        width: '50vw',
         height: '100vh',
         touchAction: 'none',
         userSelect: isSpacePressed ? 'none' : 'initial',
