@@ -93,5 +93,5 @@ export const useSyncWindowHeadNodes = (
         observer?.disconnect()
       }
     }
-  }, [])
+  }, [frameRef, replicateNodesSelector])
 }

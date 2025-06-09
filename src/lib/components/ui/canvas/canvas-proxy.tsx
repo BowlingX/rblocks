@@ -5,19 +5,16 @@ export const CanvasProxy = ({
   window,
   children,
   frameRef,
-  mouseCoordRef,
 }: PropsWithChildren<{
   window?: Window | null
   frameRef?: RefObject<HTMLElement | null>
-  mouseCoordRef?: RefObject<{ x: number; y: number } | null>
 }>) => {
   const wrapperRef = useRef<HTMLDivElement>(null)
 
-  const { isSpacePressed } = useParentInfiniteCanvas({
+  const { dragModeEnabled } = useParentInfiniteCanvas({
     window,
     canvasRef: wrapperRef,
     frameRef,
-    mouseCoordRef,
   })
 
   return (
@@ -25,8 +22,8 @@ export const CanvasProxy = ({
       ref={wrapperRef}
       style={{
         touchAction: 'none',
-        cursor: isSpacePressed ? 'grab' : 'initial',
-        userSelect: isSpacePressed ? 'none' : 'initial',
+        cursor: dragModeEnabled ? 'grab' : 'initial',
+        userSelect: dragModeEnabled ? 'none' : 'initial',
       }}
       className="min-h-screen"
     >

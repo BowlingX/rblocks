@@ -27,7 +27,7 @@ export const findIntersectingElements = (
       observer.disconnect()
     })
 
-    elements.forEach((element, id) => {
+    elements.forEach((element) => {
       observer.observe(element)
       checked++
     })

@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useRef, useMemo, useEffect } from 'react'
+import React, { useRef, useMemo } from 'react'
 import { useSpring, animated, useSpringRef } from '@react-spring/web'
 import {
   CanvasContext,
   useInfiniteCanvas,
 } from '@/lib/components/ui/canvas/useInfiniteCanvas'
+import clsx from 'clsx'
 
 interface InfiniteCanvasProps {
   children: React.ReactNode
@@ -31,6 +32,7 @@ const InfiniteCanvas = ({
   initialTranslateY = 0,
 }: InfiniteCanvasProps) => {
   const canvasRef = useRef<HTMLDivElement>(null)
+  const transformedRef = useRef<HTMLDivElement>(null)
   const springApi = useSpringRef()
   const state = useSpring({
     ref: springApi,
@@ -40,11 +42,10 @@ const InfiniteCanvas = ({
       scale: initialScale,
       dragX: 0,
       dragY: 0,
-      currentWindow: 0,
     },
   })
 
-  const { isSpacePressed } = useInfiniteCanvas({
+  const { dragModeEnabled, isDragging } = useInfiniteCanvas({
     canvasRef,
     maxZoom,
     minZoom,
@@ -55,40 +56,46 @@ const InfiniteCanvas = ({
   const contextValue = useMemo(
     () => ({
       springApi,
+      transformedRef,
       state,
       minZoom,
       maxZoom,
       outerCanvas: canvasRef,
     }),
-    [state, minZoom, maxZoom, canvasRef],
+    [state, minZoom, maxZoom, canvasRef, springApi],
   )
 
   return (
     <div
       tabIndex={0}
       ref={canvasRef}
-      className={className}
+      className={clsx(
+        className,
+        'touch-none overflow-hidden focus-visible:outline-none',
+      )}
       style={{
-        overflow: 'hidden',
-        cursor: isSpacePressed ? 'grab' : 'initial',
-        border: '2px solid red',
+        cursor: dragModeEnabled
+          ? isDragging
+            ? 'grabbing'
+            : 'grab'
+          : 'initial',
         position: 'fixed',
         top: '0',
         left: '0',
         width: '50vw',
         height: '100vh',
-        touchAction: 'none',
-        userSelect: isSpacePressed ? 'none' : 'initial',
+        userSelect: dragModeEnabled ? 'none' : 'initial',
         ...style,
       }}
     >
       <animated.div
+        ref={transformedRef}
         className={contentClassName}
         style={{
           x: state.x,
           y: state.y,
           scale: state.scale,
-          pointerEvents: isSpacePressed ? 'none' : 'all',
+          pointerEvents: dragModeEnabled ? 'none' : 'all',
           transformOrigin: '0 0',
         }}
       >
