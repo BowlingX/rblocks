@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Select as BaseSelect } from '@base-ui-components/react/select'
-import { ComponentProps, ReactNode } from 'react'
+import { ComponentProps, ReactNode, useCallback, useMemo } from 'react'
 import ChevronUpDownIcon from '@heroicons/react/24/solid/ChevronUpDownIcon'
 import CheckIcon from '@heroicons/react/24/solid/CheckIcon'
 import ChevronUpIcon from '@heroicons/react/24/solid/ChevronUpIcon'
@@ -48,32 +48,60 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   </BaseSelect.Item>
 )
 
+const getSelectedOption = <T,>(
+  value: T | undefined | null,
+  options: Options<T>[],
+): Option<T> | undefined => {
+  if (typeof value === 'undefined') {
+    return undefined
+  }
+  return options.find((option) => {
+    if ('groupLabel' in option) {
+      return getSelectedOption(value, option.options)
+    }
+    if (value === option.value) {
+      return option
+    }
+  }) as Option<T> | undefined
+}
+
 export default function Select<Value>({
   options,
   placeholder,
+  value,
+  defaultValue,
   ...rest
 }: Props<Value>) {
+  const selectedItemLabel = useMemo(
+    () => getSelectedOption(value || defaultValue || null, options)?.label,
+    [options, value, defaultValue],
+  )
+
+  const valueRenderer = useCallback(
+    (label?: ReactNode, value?: Value) =>
+      value === null ? (
+        <span className="text-neutral-500 dark:text-neutral-400">
+          {label || selectedItemLabel}
+        </span>
+      ) : (
+        <>{label || selectedItemLabel}</>
+      ),
+    [selectedItemLabel],
+  )
+
   return (
-    <BaseSelect.Root {...rest}>
-      <BaseSelect.Trigger className="flex h-8 min-w-36 cursor-pointer items-center justify-between gap-3 rounded-md border border-gray-200 bg-gray-50 pr-2 pl-2.5 text-xs text-gray-900 select-none hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-blue-500 active:bg-gray-100 data-[popup-open]:bg-gray-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-600 dark:focus-visible:outline-blue-500 dark:active:bg-neutral-700 dark:data-[popup-open]:bg-neutral-700">
+    <BaseSelect.Root value={value} defaultValue={defaultValue} {...rest}>
+      <BaseSelect.Trigger className="data-[focused]-outline-offset-1 flex h-8 min-w-36 cursor-pointer items-center justify-between gap-3 rounded-md border border-gray-200 bg-gray-50 pr-2 pl-2.5 text-xs text-gray-900 select-none hover:bg-gray-100 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-blue-500 active:bg-gray-100 data-[focused]:outline-2 data-[focused]:outline-blue-500 data-[popup-open]:bg-gray-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-600 dark:focus-visible:outline-blue-500 dark:active:bg-neutral-700 dark:data-[focused]:outline-blue-500 dark:data-[popup-open]:bg-neutral-700 [&[data-invalid]>[data-icon]]:hidden">
         <BaseSelect.Value placeholder={placeholder}>
-          {(label, value) =>
-            value === null ? (
-              <span className="text-neutral-500 dark:text-neutral-400">
-                {label}
-              </span>
-            ) : (
-              <>{label}</>
-            )
-          }
+          {valueRenderer}
         </BaseSelect.Value>
-        <BaseSelect.Icon className="flex">
+        <BaseSelect.Icon data-icon className="flex">
           <ChevronUpDownIcon className="size-4" />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner className="outline-none" sideOffset={8}>
-          <BaseSelect.ScrollUpArrow className="top-0 z-[1] flex h-6 w-full cursor-default items-center justify-center rounded-md bg-[canvas] text-center text-xs before:absolute before:top-[-100%] before:left-0 before:h-full before:w-full before:content-[''] data-[direction=down]:bottom-0 data-[direction=down]:before:bottom-[-100%] dark:bg-neutral-800 dark:text-neutral-300">
+          <BaseSelect.ScrollUpArrow className="top-0 z-[1] flex h-6 w-full cursor-default items-center justify-center rounded-t-md bg-[canvas] text-center text-xs before:absolute before:top-[-100%] before:left-0 before:h-full before:w-full before:content-[''] data-[direction=down]:bottom-0 data-[direction=down]:before:bottom-[-100%] dark:border-t-1 dark:border-r-1 dark:border-l-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
             <ChevronUpIcon className="size-4" />
           </BaseSelect.ScrollUpArrow>
           <BaseSelect.Popup className="group [max-height:var(--available-height)] origin-[var(--transform-origin)] overflow-y-auto rounded-md bg-[canvas] py-1 text-gray-900 shadow-lg shadow-gray-200 outline outline-1 outline-gray-200 transition-[transform,scale,opacity] data-[ending-style]:scale-90 data-[ending-style]:scale-100 data-[ending-style]:opacity-0 data-[ending-style]:opacity-100 data-[ending-style]:transition-none data-[starting-style]:scale-90 data-[starting-style]:opacity-0 data-[side=none]:data-[starting-style]:scale-100 data-[side=none]:data-[starting-style]:opacity-100 data-[side=none]:data-[starting-style]:transition-none dark:bg-neutral-800 dark:text-neutral-300 dark:shadow-none dark:-outline-offset-1 dark:outline-neutral-700">
@@ -93,7 +121,7 @@ export default function Select<Value>({
               return <OptionItem option={option} key={String(option.value)} />
             })}
           </BaseSelect.Popup>
-          <BaseSelect.ScrollDownArrow className="bottom-0 z-[1] flex h-6 w-full cursor-default items-center justify-center rounded-md bg-[canvas] text-center text-xs before:absolute before:top-[-100%] before:left-0 before:h-full before:w-full before:content-[''] data-[direction=down]:bottom-0 data-[direction=down]:before:bottom-[-100%] dark:bg-neutral-800 dark:text-neutral-300">
+          <BaseSelect.ScrollDownArrow className="bottom-0 z-[1] flex h-6 w-full cursor-default items-center justify-center rounded-b-md bg-[canvas] text-center text-xs before:absolute before:top-[-100%] before:left-0 before:h-full before:w-full before:content-[''] data-[direction=down]:bottom-0 data-[direction=down]:before:bottom-[-100%] dark:border-r-1 dark:border-b-1 dark:border-l-1 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
             <ChevronDownIcon className="size-4" />
           </BaseSelect.ScrollDownArrow>
         </BaseSelect.Positioner>

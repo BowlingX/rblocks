@@ -22,17 +22,18 @@ interface BlocksNodeDefinitionProps {
   window: Window
 }
 
-const BlocksNodeDefinition: React.FC<BlocksNodeDefinitionProps> = ({
+const BlocksNodeDefinition = ({
   onNodeConnected,
   onNodeDisconnected,
-  window
-}) => {
+  window,
+}: BlocksNodeDefinitionProps) => {
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
       !window.customElements.get('blocks-node')
     ) {
       const WHTMLElement = (window as unknown as typeof global).HTMLElement
+
       class BlocksNode extends WHTMLElement implements IBlocksNode {
         static formAssociated = true
         private internals: ElementInternals

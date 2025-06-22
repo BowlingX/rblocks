@@ -68,7 +68,7 @@ const BlocksNodeWrapper: React.FC<BlocksNodeWrapperProps> = ({
     'blocks-node',
     {
       ...dataAttributes,
-      className: styles.test,
+      className: styles.root,
       style: wrapperStyle,
     },
     children,

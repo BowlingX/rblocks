@@ -24,7 +24,7 @@ const HoverOverlay: React.FC<HoverOverlayProps> = ({
     bottom: `anchor(bottom)`,
     left: `anchor(left)`,
     positionAnchor: `--node-${selectedNodeId}`,
-    border: '2px solid #a7c7e7', // A nice pastel blueish color (Baby Blue Eyes)
+    border: '4px solid #a7c7e7', // A nice pastel blueish color (Baby Blue Eyes)
     // Or try: #b0e0e6 (Powder Blue), #add8e6 (Light Blue)
     borderRadius: '3px', // Slightly rounded corners
     pointerEvents: 'none', // IMPORTANT: Allow clicks/hovers to pass through to elements underneath

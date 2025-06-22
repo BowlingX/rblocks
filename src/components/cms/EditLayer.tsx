@@ -240,17 +240,22 @@ const EditLayer = ({ window }: Props) => {
 
       // Update element state and DataTransfer
       target.setDragging(true)
-      const react = target.getBoundingClientRect()
-      const svgString = createSvgPlaceholder(react.width, react.height)
+      const rect = target.getBoundingClientRect()
+      const svgString = createSvgPlaceholder(rect.width, rect.height)
       const img = createDragImageFromSvg(svgString)
-      document.body.appendChild(img)
+      const t = document.createElement('div')
+      t.className = 'bg-blue-200'
+      t.style.width = `${rect.width}px`
+      t.style.height = `${rect.height}px`
+      t.style.pointerEvents = 'none'
+      document.body.appendChild(t)
       requestAnimationFrame(() => {
-        document.body.removeChild(img)
+        document.body.removeChild(t)
       })
-      const offsetX = event.clientX - react.left
-      const offsetY = event.clientY - react.top
+      const offsetX = event.clientX - rect.left
+      const offsetY = event.clientY - rect.top
 
-      event.dataTransfer.setDragImage(img, offsetX, offsetY)
+      event.dataTransfer.setDragImage(t, offsetX, offsetY)
       event.dataTransfer.setData('text/plain', targetNodeId) // Necessary for drag operation
       event.dataTransfer.effectAllowed = 'move'
       // Hide overlay during drag

@@ -1,5 +1,7 @@
 @reference "../../globals.css";
 
-.test {
-  @apply text-red-500;
+
+.root *:not(.root) {
+  pointer-events: none;
+
 }

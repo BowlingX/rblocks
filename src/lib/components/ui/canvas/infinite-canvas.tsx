@@ -71,7 +71,7 @@ const InfiniteCanvas = ({
       ref={canvasRef}
       className={clsx(
         className,
-        'touch-none overflow-hidden focus-visible:outline-none',
+        'fixed touch-none overflow-hidden focus-visible:outline-none',
       )}
       style={{
         cursor: dragModeEnabled
@@ -79,10 +79,9 @@ const InfiniteCanvas = ({
             ? 'grabbing'
             : 'grab'
           : 'initial',
-        position: 'fixed',
         top: '0',
         left: '0',
-        width: '50vw',
+        width: '100vw',
         height: '100vh',
         userSelect: dragModeEnabled ? 'none' : 'initial',
         ...style,
@@ -96,7 +95,7 @@ const InfiniteCanvas = ({
           y: state.y,
           scale: state.scale,
           pointerEvents: dragModeEnabled ? 'none' : 'all',
-          transformOrigin: '0 0',
+          transformOrigin: '0px 0px',
         }}
       >
         <CanvasContext value={contextValue}>{children}</CanvasContext>

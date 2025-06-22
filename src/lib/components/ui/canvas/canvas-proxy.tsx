@@ -21,11 +21,10 @@ export const CanvasProxy = ({
     <div
       ref={wrapperRef}
       style={{
-        touchAction: 'none',
         cursor: dragModeEnabled ? 'grab' : 'initial',
         userSelect: dragModeEnabled ? 'none' : 'initial',
       }}
-      className="min-h-screen"
+      className="min-h-screen touch-none"
     >
       {children}
     </div>
