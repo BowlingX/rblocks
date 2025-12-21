@@ -2,13 +2,15 @@ import { ThemeProps } from '@rjsf/core'
 import { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import { generateTemplates } from './templates'
+import { generateWidgets } from './widgets'
 
 export function generateTheme<
-  T = any,
+  T,
   S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = any,
+  F extends FormContextType = FormContextType,
 >(): ThemeProps<T, S, F> {
   return {
+    widgets: generateWidgets<T, S, F>(),
     templates: generateTemplates<T, S, F>(),
   }
 }

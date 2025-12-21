@@ -35,8 +35,8 @@ export const AsSelect: StoryObj<typeof Field> = {
       <Select
         required
         options={[
-          { label: 'hello', value: 'world' },
           { value: null, label: 'Please select' },
+          { label: 'hello', value: 'world' },
         ]}
         placeholder="My placeholder"
       />

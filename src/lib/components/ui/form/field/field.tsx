@@ -1,4 +1,11 @@
-import React, { createContext, ReactNode, use, useState } from 'react'
+import React, {
+  ComponentProps,
+  createContext,
+  ReactNode,
+  use,
+  useCallback,
+  useState,
+} from 'react'
 import { Field as BaseField } from '@base-ui-components/react/field'
 import ExclamationTriangleIcon from '@heroicons/react/24/solid/ExclamationTriangleIcon'
 import InformationCircleIcon from '@heroicons/react/24/solid/InformationCircleIcon'
@@ -24,20 +31,27 @@ const FieldError = () => {
   return (
     <BaseField.Error className="absolute top-1/2 right-2 flex -translate-y-1/2 align-middle">
       <Tooltip
-        portalProps={{ keepMounted: true }}
         open={opened || focused}
         onOpenChange={(open) => {
           setOpened(open)
         }}
+        triggerProps={{ tabIndex: -1 }}
         trigger={
           <ExclamationTriangleIcon className="size-5 cursor-help text-red-500 dark:text-red-300" />
         }
       >
-        <BaseField.Validity children={(state) => state.error} />
+        <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
     </BaseField.Error>
   )
 }
+
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+type Renderer<T> = T extends Function ? T : never
+
+type RootRenderFunction = Renderer<
+  ComponentProps<typeof BaseField.Root>['render']
+>
 
 export default function Field({
   label,
@@ -47,19 +61,24 @@ export default function Field({
   children,
   ...rest
 }: Props) {
+  const rootRenderer: RootRenderFunction = useCallback(
+    ({ children, ...rest }) => {
+      return (
+        <FieldContext
+          value={{
+            focused: Object.hasOwn(rest, 'data-focused'),
+          }}
+        >
+          <div {...rest}>{children}</div>
+        </FieldContext>
+      )
+    },
+    [],
+  )
+
   return (
     <BaseField.Root
-      render={({ children, ...rest }) => {
-        return (
-          <FieldContext
-            value={{
-              focused: Object.hasOwn(rest, 'data-focused'),
-            }}
-          >
-            <div {...rest}>{children}</div>
-          </FieldContext>
-        )
-      }}
+      render={rootRenderer}
       className="grid w-full grid-cols-[minmax(100px,.8fr)_2fr] gap-1"
       {...rest}
     >

@@ -51,3 +51,11 @@ export const WithDefaultValue: Story = {
     options: defaultOptions,
   },
 }
+
+export const Multiple: Story = {
+  args: {
+    multiple: true,
+    placeholder: 'Please choose...',
+    options: defaultOptions,
+  },
+}

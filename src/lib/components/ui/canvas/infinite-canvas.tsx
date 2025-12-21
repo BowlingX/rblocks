@@ -1,9 +1,8 @@
 'use client'
 
-import React, { useRef, useMemo } from 'react'
+import React, { useRef } from 'react'
 import { useSpring, animated, useSpringRef } from '@react-spring/web'
 import {
-  CanvasContext,
   useInfiniteCanvas,
 } from '@/lib/components/ui/canvas/useInfiniteCanvas'
 import clsx from 'clsx'
@@ -53,18 +52,6 @@ const InfiniteCanvas = ({
     springApi,
   })
 
-  const contextValue = useMemo(
-    () => ({
-      springApi,
-      transformedRef,
-      state,
-      minZoom,
-      maxZoom,
-      outerCanvas: canvasRef,
-    }),
-    [state, minZoom, maxZoom, canvasRef, springApi],
-  )
-
   return (
     <div
       tabIndex={0}
@@ -98,7 +85,7 @@ const InfiniteCanvas = ({
           transformOrigin: '0px 0px',
         }}
       >
-        <CanvasContext value={contextValue}>{children}</CanvasContext>
+        {children}
       </animated.div>
     </div>
   )

@@ -28,7 +28,7 @@ const simpleSchema: RJSFSchema = {
     },
     lastName: {
       type: 'string',
-      title: 'Last Name', 
+      title: 'Last Name',
       description: 'Enter your last name',
     },
   },
@@ -55,6 +55,7 @@ export const Simple: Story = {
 // More complex schema for demonstration
 const userProfileSchema: RJSFSchema = {
   type: 'object',
+  title: 'User Profile',
   properties: {
     email: {
       type: 'string',
@@ -69,8 +70,26 @@ const userProfileSchema: RJSFSchema = {
       minLength: 3,
       maxLength: 20,
     },
+    someField: {
+      type: ['string', 'null'],
+      title: 'Some Field',
+      oneOf: [
+        {
+          const: null,
+          title: 'Please choose...',
+        },
+        {
+          const: 'arg',
+          title: 'Foo',
+        },
+        {
+          const: 'bla',
+          title: 'Bar',
+        },
+      ],
+    },
   },
-  required: ['email', 'username'],
+  required: ['email', 'username', 'someField'],
 }
 
 /**

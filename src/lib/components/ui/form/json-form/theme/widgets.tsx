@@ -1,0 +1,19 @@
+import {
+  FormContextType,
+  RegistryWidgetsType,
+  RJSFSchema,
+  StrictRJSFSchema,
+} from '@rjsf/utils'
+import SelectWidget from './widgets/select-widget'
+
+export function generateWidgets<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>(): RegistryWidgetsType<T, S, F> {
+  return {
+    SelectWidget,
+  }
+}
+
+export default generateWidgets()

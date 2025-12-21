@@ -10,14 +10,15 @@ import Field from '@/lib/components/ui/form/field/field'
 import React, { useCallback } from 'react'
 
 export default function FieldTemplate<
-  T = any,
+  T,
   S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = any,
+  F extends FormContextType = FormContextType,
 >({
   id,
   children,
   rawErrors = [],
   description,
+  rawDescription,
   classNames,
   style,
   disabled,
@@ -38,13 +39,14 @@ export default function FieldTemplate<
     S,
     F
   >('WrapIfAdditionalTemplate', registry, uiOptions)
-  if (hidden) {
-    return <div className="hidden">{children}</div>
-  }
 
   const validate = useCallback(() => {
     return rawErrors[0] || null
   }, [rawErrors])
+
+  if (hidden) {
+    return <div className="hidden">{children}</div>
+  }
 
   return (
     <WrapIfAdditionalTemplate
@@ -64,7 +66,11 @@ export default function FieldTemplate<
       {id === 'root' ? (
         children
       ) : (
-        <Field validate={validate} label={label} helperText={description}>
+        <Field
+          validate={validate}
+          label={label}
+          helperText={rawDescription ? description : null}
+        >
           {children}
         </Field>
       )}

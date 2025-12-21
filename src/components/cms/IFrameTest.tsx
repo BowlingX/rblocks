@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import EditLayer from '@/components/cms/EditLayer'
 import { useSyncWindowHeadNodes } from '@/lib/components/frame/sync'
-import { CanvasProxy } from '@/lib/components/ui/canvas/canvas-proxy'
 
 export const IFrame = ({ children, ...props }: React.PropsWithChildren) => {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -25,6 +24,7 @@ export const IFrame = ({ children, ...props }: React.PropsWithChildren) => {
     <iframe
       title="page preview"
       style={{
+        pointerEvents: 'none',
         width: '1024px',
         height: '768px',
         position: 'absolute',
@@ -36,10 +36,10 @@ export const IFrame = ({ children, ...props }: React.PropsWithChildren) => {
       {mountNode &&
         contentWindow &&
         createPortal(
-          <CanvasProxy frameRef={frameRef} window={contentWindow}>
+          <>
             {children}
             <EditLayer window={contentWindow} />
-          </CanvasProxy>,
+          </>,
           mountNode,
         )}
     </iframe>
