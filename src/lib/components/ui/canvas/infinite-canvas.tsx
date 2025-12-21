@@ -145,6 +145,7 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
     const gestureRef = useRef<{
       startScale: number
       startTransform: Transform
+      centerPoint: { x: number; y: number }
     } | null>(null)
     const pinchRef = useRef<{
       lastDistance: number
@@ -401,6 +402,27 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
 
       let isInGesture = false
 
+      // Track the center point of the most recent touch gesture for Safari
+      let lastTouchCenter: { x: number; y: number } | null = null
+
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 2) {
+            const rect = canvas.getBoundingClientRect()
+            const t1 = e.touches[0]
+            const t2 = e.touches[1]
+            const centerX = (t1.clientX + t2.clientX) / 2
+            const centerY = (t1.clientY + t2.clientY) / 2
+            lastTouchCenter = {
+              x: centerX - rect.left,
+              y: centerY - rect.top,
+            }
+          }
+        },
+        { signal, capture: true },
+      )
+
       // ----- Safari gesture events on canvas -----
       canvas.addEventListener(
         'gesturestart',
@@ -415,9 +437,18 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
             clientX: number
             clientY: number
           }
+
+          // Use the touch center if available, otherwise fall back to gesture event coords
+          const rect = canvas.getBoundingClientRect()
+          const centerPoint = lastTouchCenter || {
+            x: ge.clientX - rect.left,
+            y: ge.clientY - rect.top,
+          }
+
           gestureRef.current = {
             startScale: ge.scale,
             startTransform: { ...transformRef.current },
+            centerPoint,
           }
         },
         { signal },
@@ -436,17 +467,15 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
             clientX: number
             clientY: number
           }
-          const rect = canvas.getBoundingClientRect()
-          const pointX = ge.clientX - rect.left
-          const pointY = ge.clientY - rect.top
 
           const scaleDelta = ge.scale / gestureRef.current.startScale
           const newScale = gestureRef.current.startTransform.scale * scaleDelta
 
+          // Use the stored center point from gesture start
           zoomAtPoint(
             newScale,
-            pointX,
-            pointY,
+            gestureRef.current.centerPoint.x,
+            gestureRef.current.centerPoint.y,
             gestureRef.current.startTransform,
           )
         },
@@ -460,6 +489,7 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
           e.stopPropagation()
           isInGesture = false
           gestureRef.current = null
+          lastTouchCenter = null
         },
         { signal },
       )
