@@ -118,7 +118,6 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       y: initialTranslateY,
       scale: initialScale,
     })
-    const [, forceRender] = useState({})
 
     const setTransform = useCallback(
       (newTransform: Transform | ((prev: Transform) => Transform)) => {
@@ -127,12 +126,15 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
         } else {
           transformRef.current = newTransform
         }
-        forceRender({})
+
+        // Update DOM directly without triggering React rerender
+        if (contentRef.current) {
+          const { x, y, scale } = transformRef.current
+          contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+        }
       },
       [],
     )
-
-    const transform = transformRef.current
 
     // Interaction state
     const [dragModeEnabled, setDragModeEnabled] = useState(false)
@@ -702,6 +704,14 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       [dragModeEnabled, isDragging],
     )
 
+    // Set initial transform on mount
+    useEffect(() => {
+      if (contentRef.current) {
+        const { x, y, scale } = transformRef.current
+        contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+      }
+    }, [])
+
     // ========================================================================
     // Render
     // ========================================================================
@@ -749,7 +759,6 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
             ref={contentRef}
             className={contentClassName}
             style={{
-              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
               transformOrigin: '0 0',
               pointerEvents: dragModeEnabled ? 'none' : 'auto',
             }}
