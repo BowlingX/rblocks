@@ -1,0 +1,72 @@
+'use client'
+
+import React, { useRef, useCallback } from 'react'
+import type { Transform } from './useCanvasGestures'
+
+function lerp(start: number, end: number, t: number): number {
+  return start + (end - start) * t
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3)
+}
+
+interface UseCanvasAnimationOptions {
+  transformRef: React.RefObject<Transform>
+  setTransform: (
+    transform: Transform | ((prev: Transform) => Transform),
+  ) => void
+}
+
+export function useCanvasAnimation({
+  transformRef,
+  setTransform,
+}: UseCanvasAnimationOptions) {
+  const animationRef = useRef<number | null>(null)
+
+  const animateTransform = useCallback(
+    (target: Partial<Transform>, immediate = false, duration = 300) => {
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current)
+      }
+
+      if (immediate) {
+        setTransform((prev) => ({ ...prev, ...target }))
+        return
+      }
+
+      const startTime = performance.now()
+      const startTransform = { ...transformRef.current }
+
+      const animate = (currentTime: number) => {
+        const elapsed = currentTime - startTime
+        const progress = Math.min(elapsed / duration, 1)
+        const eased = easeOutCubic(progress)
+
+        setTransform({
+          x:
+            target.x !== undefined
+              ? lerp(startTransform.x, target.x, eased)
+              : startTransform.x,
+          y:
+            target.y !== undefined
+              ? lerp(startTransform.y, target.y, eased)
+              : startTransform.y,
+          scale:
+            target.scale !== undefined
+              ? lerp(startTransform.scale, target.scale, eased)
+              : startTransform.scale,
+        })
+
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animate)
+        }
+      }
+
+      animationRef.current = requestAnimationFrame(animate)
+    },
+    [setTransform, transformRef],
+  )
+
+  return { animateTransform }
+}

@@ -4,11 +4,11 @@
 import React, { useState, useEffect } from 'react'
 
 interface TextClientComponentProps {
-  initialContent: string
+  initialContent?: string
 }
 
 const TextClientComponent: React.FC<TextClientComponentProps> = ({
-  initialContent,
+  initialContent = 'bla',
 }) => {
   const [count, setCount] = useState(0)
 
