@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { createPortal } from 'react-dom'
 import { IFrame } from '@/components/cms/IFrameTest'
 
 // =============================================================================
@@ -76,7 +75,30 @@ function MockGrid({
   )
 }
 
-// The component tree rendered inside the iframe
+function MockRow({
+  nodeId,
+  children,
+}: {
+  nodeId: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div
+      data-node-id={nodeId}
+      data-node-type="row"
+      data-accepts-children="true"
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        gap: '16px',
+        padding: '16px',
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
 function PageContent() {
   return (
     <div
@@ -86,11 +108,20 @@ function PageContent() {
       style={{ fontFamily: 'system-ui, sans-serif' }}
     >
       <MockHeadline nodeId="headline-1" />
+      <MockRow nodeId="row-1">
+        <MockCard nodeId="card-row-1">
+          <MockText nodeId="text-row-1">Row card 1</MockText>
+        </MockCard>
+        <MockCard nodeId="card-row-2">
+          <MockText nodeId="text-row-2">Row card 2</MockText>
+        </MockCard>
+        <MockCard nodeId="card-row-3">
+          <MockText nodeId="text-row-3">Row card 3</MockText>
+        </MockCard>
+      </MockRow>
       <MockGrid nodeId="grid-1">
         <MockCard nodeId="card-1">
-          <MockText nodeId="text-1">
-            This is the first card with some text content.
-          </MockText>
+          <MockText nodeId="text-1">First card with some text.</MockText>
         </MockCard>
         <MockCard nodeId="card-2">
           <MockText nodeId="text-2">This is the second card.</MockText>
@@ -118,13 +149,94 @@ interface OverlayRect {
 }
 
 type DropPosition = 'before' | 'after' | 'inside'
+type LayoutDirection = 'horizontal' | 'vertical'
 
 interface DropTarget {
   nodeId: string
   position: DropPosition
   rect: OverlayRect
+  direction: LayoutDirection
 }
 
+interface HoveredElement {
+  nodeId: string
+  rect: OverlayRect
+  element: Element
+}
+
+// =============================================================================
+// SIBLING-BASED LAYOUT DETECTION
+// =============================================================================
+
+function getSiblingDirection(element: Element): LayoutDirection {
+  const rect = element.getBoundingClientRect()
+
+  // Check previous sibling
+  const prevSibling = element.previousElementSibling
+  if (prevSibling) {
+    const prevRect = prevSibling.getBoundingClientRect()
+
+    // Calculate overlap
+    const verticalOverlap = Math.max(
+      0,
+      Math.min(rect.bottom, prevRect.bottom) - Math.max(rect.top, prevRect.top),
+    )
+    const horizontalOverlap = Math.max(
+      0,
+      Math.min(rect.right, prevRect.right) - Math.max(rect.left, prevRect.left),
+    )
+
+    // If there's significant vertical overlap and prev is to the left → horizontal
+    if (
+      verticalOverlap > Math.min(rect.height, prevRect.height) * 0.5 &&
+      prevRect.right <= rect.left + 5
+    ) {
+      return 'horizontal'
+    }
+
+    // If there's significant horizontal overlap and prev is above → vertical
+    if (
+      horizontalOverlap > Math.min(rect.width, prevRect.width) * 0.5 &&
+      prevRect.bottom <= rect.top + 5
+    ) {
+      return 'vertical'
+    }
+  }
+
+  // Check next sibling
+  const nextSibling = element.nextElementSibling
+  if (nextSibling) {
+    const nextRect = nextSibling.getBoundingClientRect()
+
+    const verticalOverlap = Math.max(
+      0,
+      Math.min(rect.bottom, nextRect.bottom) - Math.max(rect.top, nextRect.top),
+    )
+    const horizontalOverlap = Math.max(
+      0,
+      Math.min(rect.right, nextRect.right) - Math.max(rect.left, nextRect.left),
+    )
+
+    // If there's significant vertical overlap and next is to the right → horizontal
+    if (
+      verticalOverlap > Math.min(rect.height, nextRect.height) * 0.5 &&
+      rect.right <= nextRect.left + 5
+    ) {
+      return 'horizontal'
+    }
+
+    // If there's significant horizontal overlap and next is below → vertical
+    if (
+      horizontalOverlap > Math.min(rect.width, nextRect.width) * 0.5 &&
+      rect.bottom <= nextRect.top + 5
+    ) {
+      return 'vertical'
+    }
+  }
+
+  // Default to vertical
+  return 'vertical'
+}
 // =============================================================================
 // OVERLAY COMPONENTS
 // =============================================================================
@@ -175,14 +287,8 @@ function SelectionOverlay({
   )
 }
 
-function DropIndicator({
-  target,
-  containerRect,
-}: {
-  target: DropTarget
-  containerRect: OverlayRect
-}) {
-  const { rect, position } = target
+function DropIndicator({ target }: { target: DropTarget }) {
+  const { rect, position, direction } = target
 
   if (position === 'inside') {
     return (
@@ -203,9 +309,7 @@ function DropIndicator({
     )
   }
 
-  // Line indicator for before/after
-  const isVertical = rect.width > rect.height * 2 // Heuristic: wide elements get horizontal lines
-
+  const lineThickness = 4
   const lineStyle: React.CSSProperties = {
     position: 'absolute',
     background: '#3b82f6',
@@ -213,48 +317,52 @@ function DropIndicator({
     pointerEvents: 'none',
   }
 
-  if (position === 'before') {
+  if (direction === 'horizontal') {
+    // Vertical lines for horizontal layout
     return (
       <div
         style={{
           ...lineStyle,
-          top: rect.top - 2,
-          left: rect.left,
-          width: rect.width,
-          height: 4,
+          top: rect.top,
+          left:
+            position === 'before'
+              ? rect.left - lineThickness / 2
+              : rect.left + rect.width - lineThickness / 2,
+          width: lineThickness,
+          height: rect.height,
         }}
       />
     )
   }
 
-  // after
+  // Horizontal lines for vertical layout
   return (
     <div
       style={{
         ...lineStyle,
-        top: rect.top + rect.height - 2,
+        top:
+          position === 'before'
+            ? rect.top - lineThickness / 2
+            : rect.top + rect.height - lineThickness / 2,
         left: rect.left,
         width: rect.width,
-        height: 4,
+        height: lineThickness,
       }}
     />
   )
 }
 
 // =============================================================================
-// DRAG PREVIEW GENERATION
+// DRAG PREVIEW
 // =============================================================================
 
-function createDragPreview(element: Element, iframeDoc: Document): HTMLElement {
+function createDragPreview(element: Element): HTMLElement {
   const rect = element.getBoundingClientRect()
-
-  // Clone the actual DOM node
   const clone = element.cloneNode(true) as HTMLElement
 
   clone.style.width = `${rect.width}px`
   clone.style.height = `${rect.height}px`
 
-  // Create a container to hold the clone with proper styling
   const container = document.createElement('div')
   container.style.cssText = `
     position: fixed;
@@ -272,48 +380,36 @@ function createDragPreview(element: Element, iframeDoc: Document): HTMLElement {
 }
 
 // =============================================================================
-// MAIN POC COMPONENT
+// MAIN COMPONENT
 // =============================================================================
 
 export function IframeEditorPOC() {
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
-  const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
   const [iframeReady, setIframeReady] = useState(false)
 
-  // Interaction state
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [hoveredRect, setHoveredRect] = useState<OverlayRect | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [selectedRect, setSelectedRect] = useState<OverlayRect | null>(null)
 
-  // Drag state
   const [isDragging, setIsDragging] = useState(false)
   const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const dragPreviewRef = useRef<HTMLElement | null>(null)
-  // Store hovered element info for drag start (refs to avoid stale closure)
-  const hoveredRef = useRef<{
-    nodeId: string
-    rect: OverlayRect
-    element: Element
-  } | null>(null)
+  const hoveredRef = useRef<HoveredElement | null>(null)
 
-  // Log for debugging
   const [logs, setLogs] = useState<string[]>([])
   const log = useCallback((msg: string) => {
     setLogs((prev) => [...prev.slice(-4), msg])
   }, [])
 
-  // Initialize iframe mount point
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
 
     const handleLoad = () => {
-      const doc = iframe.contentWindow?.document
-      if (doc) {
-        setMountNode(doc.body)
+      if (iframe.contentWindow?.document) {
         setIframeReady(true)
       }
     }
@@ -326,7 +422,6 @@ export function IframeEditorPOC() {
     }
   }, [])
 
-  // Auto-resize iframe
   useEffect(() => {
     if (!iframeReady || !iframeRef.current?.contentWindow) return
 
@@ -345,68 +440,117 @@ export function IframeEditorPOC() {
     return () => resizeObserver.disconnect()
   }, [iframeReady])
 
-  // Get element at point (shared logic)
-  const getElementAtPoint = useCallback((clientX: number, clientY: number) => {
+  const toIframeCoords = useCallback((clientX: number, clientY: number) => {
     const iframe = iframeRef.current
-    const container = containerRef.current
-    if (!iframe?.contentWindow || !container) return null
+    if (!iframe) return null
 
     const iframeRect = iframe.getBoundingClientRect()
-
-    const iframeX = clientX - iframeRect.left
-    const iframeY = clientY - iframeRect.top
-
-    if (
-      iframeX < 0 ||
-      iframeY < 0 ||
-      iframeX > iframeRect.width ||
-      iframeY > iframeRect.height
-    ) {
-      return null
+    return {
+      x: clientX - iframeRect.left,
+      y: clientY - iframeRect.top,
     }
-
-    const element = iframe.contentWindow.document.elementFromPoint(
-      iframeX,
-      iframeY,
-    )
-    if (!element) return null
-
-    const nodeElement = element.closest('[data-node-id]')
-    if (!nodeElement) return null
-
-    const elementRect = nodeElement.getBoundingClientRect()
-    const overlayRect: OverlayRect = {
-      top: elementRect.top,
-      left: elementRect.left,
-      width: elementRect.width,
-      height: elementRect.height,
-    }
-
-    return { element: nodeElement, rect: overlayRect }
   }, [])
 
-  // Calculate drop position based on mouse position within element
-  const getDropPosition = useCallback(
-    (
-      clientY: number,
-      rect: OverlayRect,
-      acceptsChildren: boolean,
-    ): DropPosition => {
-      const relativeY = clientY - rect.top
-      const threshold = rect.height * 0.25
+  const getElementAtPoint = useCallback(
+    (clientX: number, clientY: number) => {
+      const iframe = iframeRef.current
+      const container = containerRef.current
+      if (!iframe?.contentWindow || !container) return null
 
-      if (acceptsChildren) {
-        if (relativeY < threshold) return 'before'
-        if (relativeY > rect.height - threshold) return 'after'
-        return 'inside'
+      const iframeCoords = toIframeCoords(clientX, clientY)
+      if (!iframeCoords) return null
+
+      const { x: iframeX, y: iframeY } = iframeCoords
+      const iframeRect = iframe.getBoundingClientRect()
+
+      if (
+        iframeX < 0 ||
+        iframeY < 0 ||
+        iframeX > iframeRect.width ||
+        iframeY > iframeRect.height
+      ) {
+        return null
       }
 
-      return relativeY < rect.height / 2 ? 'before' : 'after'
+      const element = iframe.contentWindow.document.elementFromPoint(
+        iframeX,
+        iframeY,
+      )
+      if (!element) return null
+
+      const nodeElement = element.closest('[data-node-id]')
+      if (!nodeElement) return null
+
+      const elementRect = nodeElement.getBoundingClientRect()
+
+      // Return rect in iframe-relative coordinates (matching what elementFromPoint uses)
+      return {
+        element: nodeElement,
+        rect: {
+          top: elementRect.top,
+          left: elementRect.left,
+          width: elementRect.width,
+          height: elementRect.height,
+        },
+      }
     },
-    [],
+    [toIframeCoords],
   )
 
-  // Mouse move (hover when not dragging)
+  const getDropInfo = useCallback(
+    (
+      clientX: number,
+      clientY: number,
+      element: Element,
+      rect: OverlayRect,
+      acceptsChildren: boolean,
+    ): { position: DropPosition; direction: LayoutDirection } => {
+      // Convert client coords to iframe coords for comparison with rect
+      const iframeCoords = toIframeCoords(clientX, clientY)
+      if (!iframeCoords) {
+        return { position: 'after', direction: 'vertical' }
+      }
+
+      const { x: iframeX, y: iframeY } = iframeCoords
+      const direction = getSiblingDirection(element)
+
+      // Now compare iframe-relative pointer position with iframe-relative rect
+      if (direction === 'horizontal') {
+        const relativeX = iframeX - rect.left
+        const threshold = rect.width * 0.3
+
+        if (acceptsChildren) {
+          if (relativeX < threshold) return { position: 'before', direction }
+          if (relativeX > rect.width - threshold)
+            return { position: 'after', direction }
+          return { position: 'inside', direction }
+        }
+
+        return {
+          position: relativeX < rect.width / 2 ? 'before' : 'after',
+          direction,
+        }
+      }
+
+      // Vertical
+      const relativeY = iframeY - rect.top
+      const threshold = rect.height * 0.3
+
+      if (acceptsChildren) {
+        if (relativeY < threshold) return { position: 'before', direction }
+        if (relativeY > rect.height - threshold)
+          return { position: 'after', direction }
+        return { position: 'inside', direction }
+      }
+
+      return {
+        position: relativeY < rect.height / 2 ? 'before' : 'after',
+        direction,
+      }
+    },
+    [toIframeCoords],
+  )
+
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (isDragging) return
@@ -430,8 +574,6 @@ export function IframeEditorPOC() {
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
-      // Update hovered element on pointer down (important for touch)
-      // Touch devices don't have "hover" before tap, so we need to detect on down
       const result = getElementAtPoint(e.clientX, e.clientY)
       if (result) {
         const nodeId = result.element.getAttribute('data-node-id')
@@ -469,8 +611,6 @@ export function IframeEditorPOC() {
     }
   }, [isDragging])
 
-
-  // Drag start
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
       const hovered = hoveredRef.current
@@ -479,17 +619,7 @@ export function IframeEditorPOC() {
         return
       }
 
-      const iframe = iframeRef.current
-      if (!iframe?.contentWindow) {
-        e.preventDefault()
-        return
-      }
-
-      // Create and set drag preview from hovered element
-      const preview = createDragPreview(
-        hovered.element,
-        iframe.contentWindow.document,
-      )
+      const preview = createDragPreview(hovered.element)
       dragPreviewRef.current = preview
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
@@ -497,10 +627,8 @@ export function IframeEditorPOC() {
 
       setIsDragging(true)
       setDraggedNodeId(hovered.nodeId)
-      // Also select the dragged element
       setSelectedNodeId(hovered.nodeId)
       setSelectedRect(hovered.rect)
-      // Clear hover state
       setHoveredNodeId(null)
       setHoveredRect(null)
 
@@ -509,11 +637,13 @@ export function IframeEditorPOC() {
     [log],
   )
 
-  // Drag over (find drop target)
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault()
       e.dataTransfer.dropEffect = 'move'
+
+      const iframe = iframeRef.current
+      if (!iframe?.contentWindow) return
 
       const result = getElementAtPoint(e.clientX, e.clientY)
       if (!result) {
@@ -521,40 +651,44 @@ export function IframeEditorPOC() {
         return
       }
 
-      const nodeId = result.element.getAttribute('data-node-id')
-      if (!nodeId || nodeId === draggedNodeId) {
+      const targetElement = result.element
+      const targetRect = result.rect
+      const nodeId = targetElement.getAttribute('data-node-id')
+
+      // If hovering over the dragged element itself or its children, show no drop target
+      const draggedEl = iframe.contentWindow.document.querySelector(
+        `[data-node-id="${draggedNodeId}"]`,
+      )
+
+      if (
+        draggedEl &&
+        (nodeId === draggedNodeId || draggedEl.contains(targetElement))
+      ) {
         setDropTarget(null)
         return
       }
 
-      // Check if this element is a child of the dragged element (can't drop into self)
-      const iframe = iframeRef.current
-      if (iframe?.contentWindow) {
-        const draggedEl = iframe.contentWindow.document.querySelector(
-          `[data-node-id="${draggedNodeId}"]`,
-        )
-        if (draggedEl?.contains(result.element)) {
-          setDropTarget(null)
-          return
-        }
+      if (!nodeId) {
+        setDropTarget(null)
+        return
       }
 
       const acceptsChildren =
-        result.element.getAttribute('data-accepts-children') === 'true'
-      const position = getDropPosition(e.clientY, result.rect, acceptsChildren)
+        targetElement.getAttribute('data-accepts-children') === 'true'
+      const { position, direction } = getDropInfo(
+        e.clientX,
+        e.clientY,
+        targetElement,
+        targetRect,
+        acceptsChildren,
+      )
 
-      setDropTarget({
-        nodeId,
-        position,
-        rect: result.rect,
-      })
+      setDropTarget({ nodeId, position, rect: targetRect, direction })
     },
-    [getElementAtPoint, draggedNodeId, getDropPosition],
+    [getElementAtPoint, draggedNodeId, getDropInfo],
   )
 
-  // Drag end / drop
   const handleDragEnd = useCallback(() => {
-    // Cleanup preview
     if (dragPreviewRef.current) {
       dragPreviewRef.current.remove()
       dragPreviewRef.current = null
@@ -562,7 +696,7 @@ export function IframeEditorPOC() {
 
     if (dropTarget && draggedNodeId) {
       log(
-        `Drop: "${draggedNodeId}" → ${dropTarget.position} "${dropTarget.nodeId}"`,
+        `Drop: "${draggedNodeId}" → ${dropTarget.position} "${dropTarget.nodeId}" (${dropTarget.direction})`,
       )
     }
 
@@ -575,22 +709,22 @@ export function IframeEditorPOC() {
     <div style={{ padding: '32px' }}>
       <h2 style={{ marginBottom: '16px' }}>Iframe Editor POC — Drag & Drop</h2>
 
-      {/* Instructions */}
       <div style={{ marginBottom: '16px', fontSize: '14px', color: '#666' }}>
         <p style={{ margin: '0 0 8px' }}>
-          <strong>Instructions:</strong> Hover over an element and drag directly
-          to reorder. Click to select.
+          <strong>Instructions:</strong> Hover and drag. Layout direction
+          detected from sibling positions.
         </p>
         <div>Hovered: {hoveredNodeId ?? 'none'}</div>
         <div>Selected: {selectedNodeId ?? 'none'}</div>
         <div>Dragging: {isDragging ? draggedNodeId : 'no'}</div>
         <div>
-          Drop target:{' '}
-          {dropTarget ? `${dropTarget.position} ${dropTarget.nodeId}` : 'none'}
+          Drop:{' '}
+          {dropTarget
+            ? `${dropTarget.position} "${dropTarget.nodeId}" (${dropTarget.direction})`
+            : 'none'}
         </div>
       </div>
 
-      {/* Event log */}
       <div
         style={{
           marginBottom: '16px',
@@ -607,7 +741,6 @@ export function IframeEditorPOC() {
         ))}
       </div>
 
-      {/* Main container */}
       <div
         style={{
           width: '800px',
@@ -615,20 +748,11 @@ export function IframeEditorPOC() {
           borderRadius: '8px',
         }}
       >
-        <div
-          ref={containerRef}
-          style={{
-            position: 'relative',
-            width: '100%',
-          }}
-        >
-          {/* Iframe */}
-
+        <div ref={containerRef} style={{ position: 'relative', width: '100%' }}>
           <IFrame style={{ width: '100%', height: '200px' }} ref={iframeRef}>
             <PageContent />
           </IFrame>
 
-          {/* Interaction overlay */}
           <div
             style={{
               position: 'absolute',
@@ -639,7 +763,7 @@ export function IframeEditorPOC() {
                 : hoveredNodeId
                   ? 'grab'
                   : 'default',
-              touchAction: 'none', // Allow pointer events to work properly on touch
+              touchAction: 'none',
             }}
             draggable={!!hoveredNodeId}
             onPointerMove={handlePointerMove}
@@ -652,7 +776,6 @@ export function IframeEditorPOC() {
             onDrop={handleDragEnd}
           />
 
-          {/* Hover overlay */}
           {hoveredRect && hoveredNodeId !== selectedNodeId && !isDragging && (
             <SelectionOverlay
               rect={hoveredRect}
@@ -661,7 +784,6 @@ export function IframeEditorPOC() {
             />
           )}
 
-          {/* Selection overlay */}
           {selectedRect && (
             <SelectionOverlay
               rect={selectedRect}
@@ -671,13 +793,7 @@ export function IframeEditorPOC() {
             />
           )}
 
-          {/* Drop indicator */}
-          {dropTarget && (
-            <DropIndicator
-              target={dropTarget}
-              containerRect={{ top: 0, left: 0, width: 800, height: 500 }}
-            />
-          )}
+          {dropTarget && <DropIndicator target={dropTarget} />}
         </div>
       </div>
     </div>
