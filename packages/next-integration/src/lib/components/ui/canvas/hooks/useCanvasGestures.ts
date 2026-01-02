@@ -97,7 +97,7 @@ export function useCanvasGestures({
 
   // Set initial transform on mount
   useEffect(() => {
-    onChange(transformStateRef.current)
+    onChange(transformStateRef.current, false)
   }, [onChange])
 
   useEffect(() => {
