@@ -120,13 +120,15 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
     }, [onTransformEnd])
 
     const onGestureChange = useCallback(
-      (transform: Transform) => {
+      (transform: Transform, isDragging: boolean) => {
         if (contentRef.current) {
           const { x, y, scale } = transform
           contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
 
           handleTransformStart()
-          handleTransformEnd()
+          if (!isDragging) {
+            handleTransformEnd()
+          }
         }
       },
       [handleTransformEnd, handleTransformStart],
@@ -158,6 +160,13 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       minZoom,
       maxZoom,
     })
+
+    useEffect(() => {
+      if (dragModeEnabled) {
+        return onTransformStart?.()
+      }
+      onTransformEnd?.()
+    }, [dragModeEnabled, onTransformEnd, onTransformStart])
 
     // Animation
     const { animateTransform } = useCanvasAnimation({

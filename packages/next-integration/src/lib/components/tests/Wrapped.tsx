@@ -16,6 +16,7 @@ import { getDomMatrix } from '@/lib/math/transform'
 import InfiniteCanvas, {
   InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas'
+import { PageContent1, PageContent2 } from '@/lib/components/tests/mock-data'
 
 // =============================================================================
 // TYPES
@@ -67,6 +68,15 @@ interface EditorContextValue {
   transformedElementRef: React.RefObject<HTMLElement | null>
   screenToLocal: (screenX: number, screenY: number) => { x: number; y: number }
   getScale: () => number
+
+  // Pointer tracking
+  lastPointerPosition: React.RefObject<{ x: number; y: number } | null>
+
+  // Element detection
+  getElementAtPoint: (
+    clientX: number,
+    clientY: number,
+  ) => ElementAtPointResult | null
 
   // Canvas transform state
   isCanvasTransforming: boolean
@@ -143,6 +153,9 @@ const EditorProvider = forwardRef<EditorProviderRef, EditorProviderProps>(
     const iframesRef = useRef<Map<string, RegisteredIframe>>(new Map())
     // Canvas transform state
     const [isCanvasTransforming, setIsCanvasTransforming] = useState(false)
+
+    // Pointer tracking
+    const lastPointerPosition = useRef<{ x: number; y: number } | null>(null)
 
     // State
     const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
@@ -227,12 +240,12 @@ const EditorProvider = forwardRef<EditorProviderRef, EditorProviderProps>(
         setHoveredIframeId(hovered.iframeId)
         setHoveredRect(hovered.rect)
         hoveredRef.current = hovered
-      } else {
-        setHoveredNodeId(null)
-        setHoveredIframeId(null)
-        setHoveredRect(null)
-        hoveredRef.current = null
+        return
       }
+      setHoveredNodeId(null)
+      setHoveredIframeId(null)
+      setHoveredRect(null)
+      hoveredRef.current = null
     }, [])
 
     const setSelected = useCallback(
@@ -283,32 +296,118 @@ const EditorProvider = forwardRef<EditorProviderRef, EditorProviderProps>(
       [getScale],
     )
 
-    // Recalculate overlay positions
-    const recalculateOverlayPositions = useCallback(() => {
-      // Recalculate hovered element position
-      if (hoveredNodeId && hoveredIframeId) {
-        const rect = calculateScreenRect(hoveredIframeId, hoveredNodeId)
-        if (rect) {
-          setHoveredRect(rect)
-          if (hoveredRef.current) {
-            hoveredRef.current.rect = rect
+    // Helper to get element at a screen point (shared logic)
+    const getElementAtPoint = useCallback(
+      (clientX: number, clientY: number): ElementAtPointResult | null => {
+        const iframes = iframesRef.current
+        const scale = getScale()
+
+        for (const { id, iframeRef } of iframes.values()) {
+          const iframe = iframeRef.current
+          if (!iframe?.contentWindow) continue
+
+          const iframeRect = iframe.getBoundingClientRect()
+
+          if (
+            clientX < iframeRect.left ||
+            clientX > iframeRect.right ||
+            clientY < iframeRect.top ||
+            clientY > iframeRect.bottom
+          ) {
+            continue
+          }
+
+          const localCoords = screenToLocal(clientX, clientY)
+          const iframeLocalPos = screenToLocal(iframeRect.left, iframeRect.top)
+
+          const iframeX = localCoords.x - iframeLocalPos.x
+          const iframeY = localCoords.y - iframeLocalPos.y
+
+          const iframeWidth = iframeRect.width / scale
+          const iframeHeight = iframeRect.height / scale
+
+          if (
+            iframeX < 0 ||
+            iframeY < 0 ||
+            iframeX > iframeWidth ||
+            iframeY > iframeHeight
+          ) {
+            continue
+          }
+
+          const element = iframe.contentWindow.document.elementFromPoint(
+            iframeX,
+            iframeY,
+          )
+          if (!element) continue
+
+          const nodeElement = element.closest('[data-node-id]')
+          if (!nodeElement) continue
+
+          const nodeId = nodeElement.getAttribute('data-node-id')
+          if (!nodeId) continue
+
+          const elementRectInIframe = nodeElement.getBoundingClientRect()
+
+          const screenRect: OverlayRect = {
+            top: iframeRect.top + elementRectInIframe.top * scale,
+            left: iframeRect.left + elementRectInIframe.left * scale,
+            width: elementRectInIframe.width * scale,
+            height: elementRectInIframe.height * scale,
+          }
+
+          return {
+            iframeId: id,
+            element: nodeElement,
+            nodeId,
+            rect: screenRect,
           }
         }
-      }
 
-      // Recalculate selected element position
+        return null
+      },
+      [getScale, screenToLocal],
+    )
+
+    // Recalculate overlay positions
+    const recalculateOverlayPositions = useCallback(() => {
+      // Recalculate selected element position (always update if selected)
       if (selectedNodeId && selectedIframeId) {
         const rect = calculateScreenRect(selectedIframeId, selectedNodeId)
         if (rect) {
           setSelectedRect(rect)
         }
       }
+
+      // For hovered element, verify it's still under the pointer
+      if (lastPointerPosition.current) {
+        const { x, y } = lastPointerPosition.current
+        const result = getElementAtPoint(x, y)
+
+        if (result) {
+          // Update to whatever is now under the pointer
+          setHoveredNodeId(result.nodeId)
+          setHoveredIframeId(result.iframeId)
+          setHoveredRect(result.rect)
+          hoveredRef.current = {
+            iframeId: result.iframeId,
+            nodeId: result.nodeId,
+            rect: result.rect,
+            element: result.element,
+          }
+          return
+        }
+        // Nothing under pointer anymore
+        setHoveredNodeId(null)
+        setHoveredIframeId(null)
+        setHoveredRect(null)
+        hoveredRef.current = null
+      }
     }, [
-      hoveredNodeId,
-      hoveredIframeId,
       selectedNodeId,
       selectedIframeId,
       calculateScreenRect,
+      getElementAtPoint,
     ])
 
     // Expose methods via ref
@@ -329,6 +428,8 @@ const EditorProvider = forwardRef<EditorProviderRef, EditorProviderProps>(
         transformedElementRef,
         screenToLocal,
         getScale,
+        getElementAtPoint,
+        lastPointerPosition,
         registerIframe,
         unregisterIframe,
         getIframes,
@@ -357,6 +458,7 @@ const EditorProvider = forwardRef<EditorProviderRef, EditorProviderProps>(
         transformedElementRef,
         screenToLocal,
         getScale,
+        getElementAtPoint,
         registerIframe,
         unregisterIframe,
         getIframes,
@@ -575,6 +677,8 @@ function createDragPreview(element: Element, scale: number): HTMLElement {
   clone.style.transform = 'none'
 
   const container = document.createElement('div')
+
+  /** TODO: On safari/ios the background is black */
   container.style.cssText = `
     position: fixed;
     left: -99999px;
@@ -597,8 +701,10 @@ function createDragPreview(element: Element, scale: number): HTMLElement {
 function EditorEventLayer() {
   const ctx = useEditorContext()
   const {
-    screenToLocal,
+    getElementAtPoint,
+    lastPointerPosition,
     getScale,
+    selectedNodeId,
     getIframes,
     hoveredNodeId,
     setHovered,
@@ -610,87 +716,54 @@ function EditorEventLayer() {
     setDropTarget,
     hoveredRef,
     dragPreviewRef,
+    isCanvasTransforming,
     log,
   } = ctx
 
-  // Get element at point across all iframes
-  const getElementAtPoint = useCallback(
-    (clientX: number, clientY: number): ElementAtPointResult | null => {
-      const iframes = getIframes()
-      const scale = getScale()
+  const handleClick = useCallback(
+    (e: MouseEvent) => {
+      if (isDragging || isCanvasTransforming) return
 
-      for (const { id, iframeRef } of iframes.values()) {
-        const iframe = iframeRef.current
-        if (!iframe?.contentWindow) continue
-
-        const iframeRect = iframe.getBoundingClientRect()
-
-        if (
-          clientX < iframeRect.left ||
-          clientX > iframeRect.right ||
-          clientY < iframeRect.top ||
-          clientY > iframeRect.bottom
-        ) {
-          continue
-        }
-
-        const localCoords = screenToLocal(clientX, clientY)
-        const iframeLocalPos = screenToLocal(iframeRect.left, iframeRect.top)
-
-        const iframeX = localCoords.x - iframeLocalPos.x
-        const iframeY = localCoords.y - iframeLocalPos.y
-
-        const iframeWidth = iframeRect.width / scale
-        const iframeHeight = iframeRect.height / scale
-
-        if (
-          iframeX < 0 ||
-          iframeY < 0 ||
-          iframeX > iframeWidth ||
-          iframeY > iframeHeight
-        ) {
-          continue
-        }
-
-        const element = iframe.contentWindow.document.elementFromPoint(
-          iframeX,
-          iframeY,
-        )
-        if (!element) continue
-
-        const nodeElement = element.closest('[data-node-id]')
-        if (!nodeElement) continue
-
-        const nodeId = nodeElement.getAttribute('data-node-id')
-        if (!nodeId) continue
-
-        // Get element rect relative to iframe viewport (unscaled coordinates)
-        const elementRectInIframe = nodeElement.getBoundingClientRect()
-
-        // Convert to screen coordinates:
-        // The iframe content is rendered at the canvas scale, so we need to:
-        // 1. Take the element's position within the iframe (unscaled)
-        // 2. Scale it by the canvas scale
-        // 3. Add the iframe's screen position
-        const screenRect: OverlayRect = {
-          top: iframeRect.top + elementRectInIframe.top * scale,
-          left: iframeRect.left + elementRectInIframe.left * scale,
-          width: elementRectInIframe.width * scale,
-          height: elementRectInIframe.height * scale,
-        }
-
-        return {
-          iframeId: id,
-          element: nodeElement,
-          nodeId,
-          rect: screenRect,
-        }
+      const result = getElementAtPoint(e.clientX, e.clientY)
+      if (selectedNodeId === result?.nodeId) {
+        return setSelected(null, null, null)
       }
-
-      return null
+      if (result) {
+        return setSelected(result.iframeId, result.nodeId, result.rect)
+      }
+      setSelected(null, null, null)
     },
-    [getIframes, getScale, screenToLocal],
+    [
+      getElementAtPoint,
+      isCanvasTransforming,
+      isDragging,
+      selectedNodeId,
+      setSelected,
+    ],
   )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    // globally capture drag and pointermove to keep track of the last pointer position
+    window.addEventListener(
+      'pointermove',
+      (e: PointerEvent) => {
+        lastPointerPosition.current = { x: e.clientX, y: e.clientY }
+      },
+      { signal: controller.signal },
+    )
+    window.addEventListener(
+      'dragover',
+      (e: DragEvent) => {
+        lastPointerPosition.current = { x: e.clientX, y: e.clientY }
+      },
+      { signal: controller.signal },
+    )
+    window.addEventListener('click', handleClick, { signal: controller.signal })
+    return () => {
+      controller.abort()
+    }
+  }, [handleClick, lastPointerPosition])
 
   const getDropInfo = useCallback(
     (
@@ -771,20 +844,6 @@ function EditorEventLayer() {
     [getElementAtPoint, setHovered],
   )
 
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      if (isDragging) return
-
-      const result = getElementAtPoint(e.clientX, e.clientY)
-      if (result) {
-        setSelected(result.iframeId, result.nodeId, result.rect)
-      } else {
-        setSelected(null, null, null)
-      }
-    },
-    [getElementAtPoint, isDragging, setSelected],
-  )
-
   const handlePointerLeave = useCallback(() => {
     if (!isDragging) {
       setHovered(null)
@@ -827,7 +886,6 @@ function EditorEventLayer() {
     (e: React.DragEvent) => {
       e.preventDefault()
       e.dataTransfer.dropEffect = 'move'
-
       const result = getElementAtPoint(e.clientX, e.clientY)
       if (!result || !draggedIframeId) {
         setDropTarget(null)
@@ -883,15 +941,22 @@ function EditorEventLayer() {
     ],
   )
 
-  const handleDragEnd = useCallback(() => {
-    if (dragPreviewRef.current) {
-      dragPreviewRef.current.remove()
-      dragPreviewRef.current = null
-    }
+  const handleDragEnd = useCallback(
+    (e: React.DragEvent) => {
+      if (dragPreviewRef.current) {
+        dragPreviewRef.current.remove()
+        dragPreviewRef.current = null
+      }
 
-    setDragState(false, null, null)
-    setDropTarget(null)
-  }, [dragPreviewRef, setDragState, setDropTarget])
+      // no native action
+      e.preventDefault()
+
+      setDragState(false, null, null)
+      setDropTarget(null)
+      setSelected(null, null, null)
+    },
+    [dragPreviewRef, setDragState, setDropTarget, setSelected],
+  )
 
   return (
     <div
@@ -906,7 +971,6 @@ function EditorEventLayer() {
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
-      onClick={handleClick}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
@@ -1096,6 +1160,8 @@ function EditorIframe({ id, children, style, className }: EditorIframeProps) {
         borderRadius: '8px',
         minHeight: '200px',
         overflow: 'hidden',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
         ...style,
       }}
     >
@@ -1103,155 +1169,13 @@ function EditorIframe({ id, children, style, className }: EditorIframeProps) {
         ref={iframeRef}
         style={{
           width: '100%',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
           pointerEvents: 'none',
         }}
       >
         {children}
       </IFrame>
-    </div>
-  )
-}
-
-// =============================================================================
-// MOCK PAGE CONTENT (for testing)
-// =============================================================================
-
-function MockHeadline({ nodeId }: { nodeId: string }) {
-  return (
-    <h1
-      data-node-id={nodeId}
-      data-node-type="headline"
-      style={{ margin: 0, padding: '16px', fontSize: '2rem' }}
-    >
-      Welcome to My Page
-    </h1>
-  )
-}
-
-function MockCard({
-  nodeId,
-  children,
-}: {
-  nodeId: string
-  children?: React.ReactNode
-}) {
-  return (
-    <div
-      data-node-id={nodeId}
-      data-node-type="card"
-      data-accepts-children="true"
-      style={{
-        padding: '16px',
-        border: '1px solid #ddd',
-        borderRadius: '8px',
-        background: '#fafafa',
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
-function MockText({ nodeId, children }: { nodeId: string; children: string }) {
-  return (
-    <p data-node-id={nodeId} data-node-type="text" style={{ margin: 0 }}>
-      {children}
-    </p>
-  )
-}
-
-function MockGrid({
-  nodeId,
-  children,
-}: {
-  nodeId: string
-  children?: React.ReactNode
-}) {
-  return (
-    <div
-      data-node-id={nodeId}
-      data-node-type="grid"
-      data-accepts-children="true"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, 1fr)',
-        gap: '16px',
-        padding: '16px',
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
-function MockRow({
-  nodeId,
-  children,
-}: {
-  nodeId: string
-  children?: React.ReactNode
-}) {
-  return (
-    <div
-      data-node-id={nodeId}
-      data-node-type="row"
-      data-accepts-children="true"
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        gap: '16px',
-        padding: '16px',
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
-function PageContent1() {
-  return (
-    <div
-      data-node-id="root-1"
-      data-node-type="root"
-      data-accepts-children="true"
-      style={{ fontFamily: 'system-ui, sans-serif' }}
-    >
-      <MockHeadline nodeId="headline-1" />
-      <MockRow nodeId="row-1">
-        <MockCard nodeId="card-row-1">
-          <MockText nodeId="text-row-1">Row card 1</MockText>
-        </MockCard>
-        <MockCard nodeId="card-row-2">
-          <MockText nodeId="text-row-2">Row card 2</MockText>
-        </MockCard>
-      </MockRow>
-      <MockGrid nodeId="grid-1">
-        <MockCard nodeId="card-1">
-          <MockText nodeId="text-1">First card</MockText>
-        </MockCard>
-        <MockCard nodeId="card-2">
-          <MockText nodeId="text-2">Second card</MockText>
-        </MockCard>
-      </MockGrid>
-    </div>
-  )
-}
-
-function PageContent2() {
-  return (
-    <div
-      data-node-id="root-2"
-      data-node-type="root"
-      data-accepts-children="true"
-      style={{ fontFamily: 'system-ui, sans-serif' }}
-    >
-      <MockHeadline nodeId="headline-2" />
-      <MockCard nodeId="card-a">
-        <MockText nodeId="text-a">Card A content</MockText>
-      </MockCard>
-      <MockCard nodeId="card-b">
-        <MockText nodeId="text-b">Card B content</MockText>
-      </MockCard>
     </div>
   )
 }

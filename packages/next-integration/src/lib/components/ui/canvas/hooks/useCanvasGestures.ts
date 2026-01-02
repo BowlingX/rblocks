@@ -10,7 +10,7 @@ export interface Transform {
 
 interface UseCanvasGesturesOptions {
   canvasRef: React.RefObject<HTMLDivElement | null>
-  onChange: (change: Transform) => void
+  onChange: (change: Transform, isDragging: boolean) => void
   initialX: number
   initialY: number
   initialScale: number
@@ -71,10 +71,9 @@ export function useCanvasGestures({
       } else {
         transformStateRef.current = newTransform
       }
-
-      onChange(transformStateRef.current)
+      onChange(transformStateRef.current, isDragging)
     },
-    [onChange],
+    [onChange, isDragging],
   )
 
   const zoomAtPoint = useCallback(
