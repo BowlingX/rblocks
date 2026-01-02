@@ -7,8 +7,7 @@ import {
   DocumentConsumer,
   TestHocuspocus,
 } from '@/components/cms/TestHocuspocus'
-import { IframeEditorPOC } from '@/lib/components/tests/IFrameMock'
-import InfiniteCanvas from '@/lib/components/ui/canvas/infinite-canvas'
+import Wrapped from '@/lib/components/tests/Wrapped'
 
 // This is the main Server Component for the page
 export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
@@ -24,13 +23,10 @@ export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
 
   return (
     <main>
-      <h1>My CMS Page (Rendered with RSCs)</h1>
       {/*<TestHocuspocus id={id}>
         <DocumentConsumer />
       </TestHocuspocus>*/}
-      <InfiniteCanvas>
-        <IframeEditorPOC />
-      </InfiniteCanvas>
+      <Wrapped />
       <br />
       <br />
       {/* The rendered CMS content

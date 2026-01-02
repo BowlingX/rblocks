@@ -7,6 +7,7 @@ import React, {
   useContext,
   useImperativeHandle,
   forwardRef,
+  useEffect,
 } from 'react'
 import clsx from 'clsx'
 import { useCanvasAnimation } from './hooks/useCanvasAnimation'
@@ -46,6 +47,8 @@ interface InfiniteCanvasProps {
   showGrid?: boolean
   gridSize?: number
   gridColor?: string
+  onTransformStart?: () => void
+  onTransformEnd?: () => void
 }
 
 // ============================================================================
@@ -81,16 +84,59 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       showGrid = false,
       gridSize = 20,
       gridColor = 'rgba(200, 200, 200, 0.3)',
+      onTransformEnd,
+      onTransformStart,
     },
     ref,
   ) => {
     const canvasRef = useRef<HTMLDivElement>(null)
     const contentRef = useRef<HTMLDivElement>(null)
 
-    const onGestureChange = useCallback((transform: Transform) => {
-      if (contentRef.current) {
-        const { x, y, scale } = transform
-        contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+    // Track if we're currently transforming
+    const isTransformingRef = useRef(false)
+    const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+    const handleTransformStart = useCallback(() => {
+      if (!isTransformingRef.current) {
+        isTransformingRef.current = true
+        onTransformStart?.()
+      }
+      // Clear any pending end timeout
+      if (transformEndTimeoutRef.current) {
+        clearTimeout(transformEndTimeoutRef.current)
+        transformEndTimeoutRef.current = null
+      }
+    }, [onTransformStart])
+
+    const handleTransformEnd = useCallback(() => {
+      // Debounce the end event to avoid flickering during rapid transforms
+      if (transformEndTimeoutRef.current) {
+        clearTimeout(transformEndTimeoutRef.current)
+      }
+      transformEndTimeoutRef.current = setTimeout(() => {
+        isTransformingRef.current = false
+        onTransformEnd?.()
+        transformEndTimeoutRef.current = null
+      }, 150)
+    }, [onTransformEnd])
+
+    const onGestureChange = useCallback(
+      (transform: Transform) => {
+        if (contentRef.current) {
+          const { x, y, scale } = transform
+          contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+
+          handleTransformStart()
+          handleTransformEnd()
+        }
+      },
+      [handleTransformEnd, handleTransformStart],
+    )
+
+    useEffect(() => {
+      return () => {
+        if (transformEndTimeoutRef.current) {
+          clearTimeout(transformEndTimeoutRef.current)
+        }
       }
     }, [])
 
