@@ -124,9 +124,8 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
         if (contentRef.current) {
           const { x, y, scale } = transform
           contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
-
-          handleTransformStart()
           if (!isDragging) {
+            handleTransformStart()
             handleTransformEnd()
           }
         }
@@ -343,6 +342,7 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
             left: 0,
             width: '100vw',
             height: '100vh',
+            WebkitUserSelect: dragModeEnabled ? 'none' : 'auto',
             userSelect: dragModeEnabled ? 'none' : 'auto',
             touchAction: 'none',
             ...gridBackground,
