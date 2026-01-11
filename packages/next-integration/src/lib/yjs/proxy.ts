@@ -1,0 +1,387 @@
+import * as Y from 'yjs'
+import type { ReactNode } from 'react'
+
+// =============================================================================
+// RichText wrapper
+// =============================================================================
+
+const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext')
+
+export class RichText {
+  readonly [RICH_TEXT_SYMBOL] = true
+  readonly #fragment: Y.XmlFragment
+  readonly #renderer: RichTextRenderer | null = null
+
+  constructor(fragment: Y.XmlFragment, renderer?: RichTextRenderer) {
+    this.#fragment = fragment
+    this.#renderer = renderer ?? null
+  }
+
+  get fragment(): Y.XmlFragment {
+    return this.#fragment
+  }
+
+  toReactNode(): ReactNode {
+    if (!this.#renderer) {
+      return this.#fragment.toString()
+    }
+    return this.#renderer(this.#fragment)
+  }
+
+  toString(): string {
+    return this.#fragment.toString()
+  }
+
+  get isEmpty(): boolean {
+    return this.#fragment.length === 0
+  }
+
+  toJSON(): string {
+    return this.toString()
+  }
+}
+
+export function isRichText(value: unknown): value is RichText {
+  return (
+    value !== null && typeof value === 'object' && RICH_TEXT_SYMBOL in value
+  )
+}
+
+export type RichTextRenderer = (fragment: Y.XmlFragment) => ReactNode
+
+// =============================================================================
+// Proxy Configuration
+// =============================================================================
+
+export interface ProxyConfig {
+  doc: Y.Doc
+  richTextRenderer?: RichTextRenderer
+}
+
+// =============================================================================
+// Caches
+// =============================================================================
+
+const proxyCache = new WeakMap<Y.Map<unknown>, object>()
+const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>()
+const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
+
+// =============================================================================
+// Y.Map Proxy
+// =============================================================================
+
+export function createYMapProxy<T extends Record<string, unknown>>(
+  ymap: Y.Map<unknown>,
+  config: ProxyConfig,
+): T {
+  const cached = proxyCache.get(ymap)
+  if (cached) return cached as T
+
+  const proxy = new Proxy({} as T, {
+    get(_, prop) {
+      // Handle Symbol.toStringTag for console.log
+      if (prop === Symbol.toStringTag) {
+        return 'YMapProxy'
+      }
+      // Handle Symbol.toPrimitive for string coercion
+      if (prop === Symbol.toPrimitive) {
+        return () => `[YMapProxy ${JSON.stringify(ymap.toJSON())}]`
+      }
+      // Handle toJSON for JSON.stringify
+      if (prop === 'toJSON') {
+        return () => ymap.toJSON()
+      }
+
+      const value = ymap.get(prop as string)
+      return fromYjs(value, config)
+    },
+
+    set(_, prop: string, value: unknown) {
+      config.doc.transact(() => {
+        ymap.set(prop, toYjs(value, config.doc))
+      })
+      return true
+    },
+
+    deleteProperty(_, prop: string) {
+      config.doc.transact(() => {
+        ymap.delete(prop)
+      })
+      return true
+    },
+
+    has(_, prop: string) {
+      return ymap.has(prop)
+    },
+
+    ownKeys() {
+      return Array.from(ymap.keys())
+    },
+
+    getOwnPropertyDescriptor(_, prop: string) {
+      if (ymap.has(prop)) {
+        return { enumerable: true, configurable: true, writable: true }
+      }
+      return undefined
+    },
+  })
+
+  proxyCache.set(ymap, proxy)
+  return proxy
+}
+
+// =============================================================================
+// Y.Array Proxy
+// =============================================================================
+
+function createYArrayProxy<T>(
+  yarray: Y.Array<unknown>,
+  config: ProxyConfig,
+): T[] {
+  const cached = arrayProxyCache.get(yarray)
+  if (cached) return cached as T[]
+
+  const proxy = new Proxy([] as T[], {
+    get(_, prop) {
+      // Handle Symbol.toStringTag for console.log
+      if (prop === Symbol.toStringTag) {
+        return 'YArrayProxy'
+      }
+
+      // Handle Symbol.toPrimitive for string coercion
+      if (prop === Symbol.toPrimitive) {
+        return () => `[YArrayProxy ${JSON.stringify(yarray.toJSON())}]`
+      }
+
+      // Handle toJSON for JSON.stringify
+      if (prop === 'toJSON') {
+        return () => yarray.toJSON()
+      }
+
+      if (prop === 'length') return yarray.length
+
+      if (prop === 'push') {
+        return (...items: unknown[]) => {
+          config.doc.transact(() => {
+            yarray.push(items.map((i) => toYjs(i, config.doc)))
+          })
+          return yarray.length
+        }
+      }
+
+      if (prop === 'pop') {
+        return () => {
+          if (yarray.length === 0) return undefined
+          const lastIndex = yarray.length - 1
+          const value = fromYjs(yarray.get(lastIndex), config)
+          config.doc.transact(() => {
+            yarray.delete(lastIndex, 1)
+          })
+          return value
+        }
+      }
+
+      if (prop === 'shift') {
+        return () => {
+          if (yarray.length === 0) return undefined
+          const value = fromYjs(yarray.get(0), config)
+          config.doc.transact(() => {
+            yarray.delete(0, 1)
+          })
+          return value
+        }
+      }
+
+      if (prop === 'unshift') {
+        return (...items: unknown[]) => {
+          config.doc.transact(() => {
+            yarray.insert(
+              0,
+              items.map((i) => toYjs(i, config.doc)),
+            )
+          })
+          return yarray.length
+        }
+      }
+
+      if (prop === 'splice') {
+        return (start: number, deleteCount?: number, ...items: unknown[]) => {
+          const deleted: unknown[] = []
+          config.doc.transact(() => {
+            const actualDeleteCount = deleteCount ?? yarray.length - start
+            for (
+              let i = 0;
+              i < actualDeleteCount && start + i < yarray.length;
+              i++
+            ) {
+              deleted.push(fromYjs(yarray.get(start + i), config))
+            }
+            yarray.delete(start, actualDeleteCount)
+            if (items.length > 0) {
+              yarray.insert(
+                start,
+                items.map((i) => toYjs(i, config.doc)),
+              )
+            }
+          })
+          return deleted
+        }
+      }
+
+      if (prop === Symbol.iterator) {
+        return function* () {
+          for (let i = 0; i < yarray.length; i++) {
+            yield fromYjs(yarray.get(i), config)
+          }
+        }
+      }
+
+      if (prop === 'map') {
+        return <U>(fn: (item: T, index: number, array: T[]) => U): U[] => {
+          const result: U[] = []
+          for (let i = 0; i < yarray.length; i++) {
+            result.push(fn(fromYjs(yarray.get(i), config) as T, i, proxy))
+          }
+          return result
+        }
+      }
+
+      if (prop === 'filter') {
+        return (fn: (item: T, index: number, array: T[]) => boolean): T[] => {
+          const result: T[] = []
+          for (let i = 0; i < yarray.length; i++) {
+            const item = fromYjs(yarray.get(i), config) as T
+            if (fn(item, i, proxy)) result.push(item)
+          }
+          return result
+        }
+      }
+
+      if (prop === 'find') {
+        return (
+          fn: (item: T, index: number, array: T[]) => boolean,
+        ): T | undefined => {
+          for (let i = 0; i < yarray.length; i++) {
+            const item = fromYjs(yarray.get(i), config) as T
+            if (fn(item, i, proxy)) return item
+          }
+          return undefined
+        }
+      }
+
+      if (prop === 'findIndex') {
+        return (
+          fn: (item: T, index: number, array: T[]) => boolean,
+        ): number => {
+          for (let i = 0; i < yarray.length; i++) {
+            const item = fromYjs(yarray.get(i), config) as T
+            if (fn(item, i, proxy)) return i
+          }
+          return -1
+        }
+      }
+
+      if (prop === 'forEach') {
+        return (fn: (item: T, index: number, array: T[]) => void): void => {
+          for (let i = 0; i < yarray.length; i++) {
+            fn(fromYjs(yarray.get(i), config) as T, i, proxy)
+          }
+        }
+      }
+
+      if (prop === 'some') {
+        return (
+          fn: (item: T, index: number, array: T[]) => boolean,
+        ): boolean => {
+          for (let i = 0; i < yarray.length; i++) {
+            if (fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return true
+          }
+          return false
+        }
+      }
+
+      if (prop === 'every') {
+        return (
+          fn: (item: T, index: number, array: T[]) => boolean,
+        ): boolean => {
+          for (let i = 0; i < yarray.length; i++) {
+            if (!fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return false
+          }
+          return true
+        }
+      }
+
+      const index = Number(prop)
+      if (!isNaN(index) && index >= 0) {
+        return fromYjs(yarray.get(index), config)
+      }
+
+      return undefined
+    },
+
+    set(_, prop, value) {
+      const index = Number(prop)
+      if (!isNaN(index) && index >= 0) {
+        config.doc.transact(() => {
+          if (index < yarray.length) {
+            yarray.delete(index, 1)
+          }
+          yarray.insert(index, [toYjs(value, config.doc)])
+        })
+        return true
+      }
+      return false
+    },
+  })
+
+  arrayProxyCache.set(yarray, proxy)
+  return proxy
+}
+
+// =============================================================================
+// Conversion Helpers
+// =============================================================================
+
+function toYjs(value: unknown, doc: Y.Doc): unknown {
+  if (value === null || value === undefined) return value
+  if (typeof value !== 'object') return value
+
+  // Handle RichText wrapper -> store the fragment directly
+  if (isRichText(value)) {
+    return value.fragment
+  }
+
+  if (Array.isArray(value)) {
+    const arr = new Y.Array()
+    arr.push(value.map((v) => toYjs(v, doc)))
+    return arr
+  }
+
+  const map = new Y.Map()
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    map.set(k, toYjs(v, doc))
+  }
+  return map
+}
+
+function fromYjs(value: unknown, config: ProxyConfig): unknown {
+  // XmlFragment -> wrap in RichText
+  if (value instanceof Y.XmlFragment) {
+    let rt = richtextCache.get(value)
+    if (!rt) {
+      rt = new RichText(value, config.richTextRenderer)
+      richtextCache.set(value, rt)
+    }
+    return rt
+  }
+
+  if (value instanceof Y.Map) {
+    return createYMapProxy(value, config)
+  }
+
+  if (value instanceof Y.Array) {
+    return createYArrayProxy(value, config)
+  }
+
+  return value
+}

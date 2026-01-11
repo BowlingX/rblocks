@@ -2,7 +2,10 @@
 // MOCK PAGE CONTENT (for testing)
 // =============================================================================
 
-import React from 'react'
+import React, { useEffect, useMemo } from 'react'
+import { createExampleDocument } from '@/lib/cms/example'
+import { PageRenderer } from '@/lib/cms/renderer'
+import { componentRegistry } from '@/lib/cms/registry'
 
 export function MockHeadline({ nodeId }: { nodeId: string }) {
   return (
@@ -103,32 +106,21 @@ export function MockRow({
 }
 
 export function PageContent1() {
-  return (
-    <div
-      data-node-id="root-1"
-      data-node-type="root"
-      data-accepts-children="true"
-      style={{ fontFamily: 'system-ui, sans-serif' }}
-    >
-      <MockHeadline nodeId="headline-1" />
-      <MockRow nodeId="row-1">
-        <MockCard nodeId="card-row-1">
-          <MockText nodeId="text-row-1">Row card 1</MockText>
-        </MockCard>
-        <MockCard nodeId="card-row-2">
-          <MockText nodeId="text-row-2">Row card 2</MockText>
-        </MockCard>
-      </MockRow>
-      <MockGrid nodeId="grid-1">
-        <MockCard nodeId="card-1">
-          <MockText nodeId="text-1">First card</MockText>
-        </MockCard>
-        <MockCard nodeId="card-2">
-          <MockText nodeId="text-2">Second card</MockText>
-        </MockCard>
-      </MockGrid>
-    </div>
-  )
+  const { doc } = useMemo(() => createExampleDocument(), [])
+
+
+  useEffect(() => {
+    setTimeout(() => {
+
+      const wrapperId = doc.tree.getNodeChildrenFromKey('root')[0]
+      const childSlot = doc.tree.getNodeChildrenFromKey(wrapperId)[0]
+      const firstText = doc.tree.getNodeChildrenFromKey(childSlot)[0]
+
+      doc.getNodeProps(firstText).content = 'bla'
+    }, 1000)
+  }, [doc])
+
+  return <PageRenderer doc={doc} registry={componentRegistry} />
 }
 
 export function PageContent2() {

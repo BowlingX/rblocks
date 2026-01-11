@@ -13,7 +13,13 @@ const dirname =
 // More info at: https://storybook.js.org/docs/writing-tests/test-addon
 export default defineConfig({
   test: {
-    workspace: [
+    projects: [
+      {
+        extends: true,
+        test: {
+          include: ['**/*.spec.{ts,tsx}'],
+        },
+      },
       {
         extends: true,
         plugins: [
@@ -26,7 +32,11 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            name: 'chromium',
+            instances: [
+              {
+                browser: 'chromium',
+              },
+            ],
             provider: 'playwright',
           },
           setupFiles: ['.storybook/vitest.setup.ts'],
