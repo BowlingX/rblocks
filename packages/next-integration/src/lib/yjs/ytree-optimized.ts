@@ -17,6 +17,9 @@ export class YTreeOptimized<T = unknown> {
   // Local cache of node → parent relationships for handling remote deletes
   #parentCache: Map<string, string> = new Map()
 
+  // Local cache of parent → children for O(1) child lookup
+  #childrenIndex: Map<string, Set<string>> = new Map()
+
   readonly #rootId: string
   #structureObservers: Set<TreeObserver> = new Set()
   #childrenObservers: Map<string, Set<TreeObserver>> = new Map()
@@ -41,12 +44,13 @@ export class YTreeOptimized<T = unknown> {
       this.#values.set(rootId, null)
     }
 
-    // Initialize parent cache from existing structure
+    // Initialize caches from existing structure
     // This is critical for late-joining peers that receive synced data
     this.#structure.forEach((nodeMap, nodeKey) => {
       const parentKey = nodeMap.get('parentKey')
       if (parentKey) {
         this.#parentCache.set(nodeKey, parentKey)
+        this.#addToChildrenIndex(parentKey, nodeKey)
       }
     })
 
@@ -54,7 +58,7 @@ export class YTreeOptimized<T = unknown> {
     this.#structure.observeDeep((events) => {
       this.#structureVersion++
 
-      // Update parent cache and extract affected parents BEFORE notifying
+      // Update caches and extract affected parents BEFORE notifying
       const affectedParents = this.#processStructureEvents(events)
 
       this.#notifyStructureObservers()
@@ -73,6 +77,29 @@ export class YTreeOptimized<T = unknown> {
     })
   }
 
+  // ==========================================================================
+  // Children index helpers
+  // ==========================================================================
+
+  #addToChildrenIndex(parentKey: string, childKey: string): void {
+    let children = this.#childrenIndex.get(parentKey)
+    if (!children) {
+      children = new Set()
+      this.#childrenIndex.set(parentKey, children)
+    }
+    children.add(childKey)
+  }
+
+  #removeFromChildrenIndex(parentKey: string, childKey: string): void {
+    const children = this.#childrenIndex.get(parentKey)
+    if (children) {
+      children.delete(childKey)
+      if (children.size === 0) {
+        this.#childrenIndex.delete(parentKey)
+      }
+    }
+  }
+
   #processStructureEvents(
     events: Y.YEvent<Y.Map<Y.Map<string>>>[],
   ): Set<string> {
@@ -83,11 +110,12 @@ export class YTreeOptimized<T = unknown> {
         // Top-level changes on structure map
         for (const [nodeKey, change] of event.changes.keys) {
           if (change.action === 'add') {
-            // New node added - update cache and notify parent
+            // New node added - update caches and notify parent
             const nodeMap = this.#structure.get(nodeKey)
             const parentKey = nodeMap?.get('parentKey')
             if (parentKey) {
               this.#parentCache.set(nodeKey, parentKey)
+              this.#addToChildrenIndex(parentKey, nodeKey)
               affectedParents.add(parentKey)
             }
           } else if (change.action === 'delete') {
@@ -95,8 +123,10 @@ export class YTreeOptimized<T = unknown> {
             const parentKey = this.#parentCache.get(nodeKey)
             if (parentKey) {
               affectedParents.add(parentKey)
+              this.#removeFromChildrenIndex(parentKey, nodeKey)
             }
             this.#parentCache.delete(nodeKey)
+            this.#childrenIndex.delete(nodeKey)
             // Clean up observers for deleted node
             this.#nodeObservers.delete(nodeKey)
             this.#childrenObservers.delete(nodeKey)
@@ -114,6 +144,7 @@ export class YTreeOptimized<T = unknown> {
               const oldParent = change.oldValue as string | undefined
               if (oldParent) {
                 affectedParents.add(oldParent)
+                this.#removeFromChildrenIndex(oldParent, nodeKey)
               }
 
               const nodeMap = this.#structure.get(nodeKey)
@@ -121,6 +152,7 @@ export class YTreeOptimized<T = unknown> {
               if (newParent) {
                 affectedParents.add(newParent)
                 this.#parentCache.set(nodeKey, newParent)
+                this.#addToChildrenIndex(newParent, nodeKey)
               }
             } else if (key === 'orderIndex') {
               // Order changed - notify parent
@@ -206,15 +238,20 @@ export class YTreeOptimized<T = unknown> {
       return cached
     }
 
+    const childSet = this.#childrenIndex.get(key)
+    if (!childSet || childSet.size === 0) {
+      this.#sortedChildrenCache.set(key, [])
+      return []
+    }
+
     const children: Array<{ key: string; order: string }> = []
-    this.#structure.forEach((nodeMap, nodeKey) => {
-      if (nodeMap.get('parentKey') === key) {
-        children.push({
-          key: nodeKey,
-          order: nodeMap.get('orderIndex') ?? 'a0',
-        })
-      }
-    })
+    for (const childKey of childSet) {
+      const nodeMap = this.#structure.get(childKey)
+      children.push({
+        key: childKey,
+        order: nodeMap?.get('orderIndex') ?? 'a0',
+      })
+    }
 
     children.sort((a, b) => {
       if (a.order < b.order) return -1
@@ -270,17 +307,26 @@ export class YTreeOptimized<T = unknown> {
       throw new Error(`Parent ${parentKey} does not exist`)
     }
 
+    // Use children index to find highest order among siblings
+    const siblingSet = this.#childrenIndex.get(parentKey)
     let highestOrder: string | null = null
-    this.#structure.forEach((nodeMap) => {
-      if (nodeMap.get('parentKey') === parentKey) {
-        const order = nodeMap.get('orderIndex')
+
+    if (siblingSet) {
+      for (const siblingKey of siblingSet) {
+        const siblingMap = this.#structure.get(siblingKey)
+        const order = siblingMap?.get('orderIndex')
         if (order && (highestOrder === null || order > highestOrder)) {
           highestOrder = order
         }
       }
-    })
+    }
 
     const orderIndex = generateKeyBetween(highestOrder, null)
+
+    // Update local caches immediately (before Y.js observer fires)
+    // This ensures correct behavior within transactions
+    this.#parentCache.set(nodeKey, parentKey)
+    this.#addToChildrenIndex(parentKey, nodeKey)
 
     const nodeYMap = new Y.Map<string>()
     nodeYMap.set('parentKey', parentKey)
@@ -401,17 +447,20 @@ export class YTreeOptimized<T = unknown> {
     const parentKey = nodeMap.get('parentKey')
     if (!parentKey) return
 
+    const siblingSet = this.#childrenIndex.get(parentKey)
+    if (!siblingSet) return
+
     let firstOrder: string | null = null
     let firstKey: string | null = null
-    this.#structure.forEach((siblingMap, siblingKey) => {
-      if (siblingMap.get('parentKey') === parentKey) {
-        const order = siblingMap.get('orderIndex') ?? 'a0'
-        if (firstOrder === null || order < firstOrder) {
-          firstOrder = order
-          firstKey = siblingKey
-        }
+
+    for (const siblingKey of siblingSet) {
+      const siblingMap = this.#structure.get(siblingKey)
+      const order = siblingMap?.get('orderIndex') ?? 'a0'
+      if (firstOrder === null || order < firstOrder) {
+        firstOrder = order
+        firstKey = siblingKey
       }
-    })
+    }
 
     if (firstKey === key) return
 
@@ -426,17 +475,20 @@ export class YTreeOptimized<T = unknown> {
     const parentKey = nodeMap.get('parentKey')
     if (!parentKey) return
 
+    const siblingSet = this.#childrenIndex.get(parentKey)
+    if (!siblingSet) return
+
     let lastOrder: string | null = null
     let lastKey: string | null = null
-    this.#structure.forEach((siblingMap, siblingKey) => {
-      if (siblingMap.get('parentKey') === parentKey) {
-        const order = siblingMap.get('orderIndex') ?? 'a0'
-        if (lastOrder === null || order > lastOrder) {
-          lastOrder = order
-          lastKey = siblingKey
-        }
+
+    for (const siblingKey of siblingSet) {
+      const siblingMap = this.#structure.get(siblingKey)
+      const order = siblingMap?.get('orderIndex') ?? 'a0'
+      if (lastOrder === null || order > lastOrder) {
+        lastOrder = order
+        lastKey = siblingKey
       }
-    })
+    }
 
     if (lastKey === key) return
 
@@ -459,12 +511,15 @@ export class YTreeOptimized<T = unknown> {
     if (!nodeParent) return
 
     const afterOrderIndex = afterMap.get('orderIndex') ?? 'a0'
+    const siblingSet = this.#childrenIndex.get(nodeParent)
 
     let nextOrder: string | null = null
-    this.#structure.forEach((siblingMap, siblingKey) => {
-      if (siblingKey === key) return
-      if (siblingMap.get('parentKey') === nodeParent) {
-        const order = siblingMap.get('orderIndex') ?? 'a0'
+
+    if (siblingSet) {
+      for (const siblingKey of siblingSet) {
+        if (siblingKey === key) continue
+        const siblingMap = this.#structure.get(siblingKey)
+        const order = siblingMap?.get('orderIndex') ?? 'a0'
         if (
           order > afterOrderIndex &&
           (nextOrder === null || order < nextOrder)
@@ -472,7 +527,7 @@ export class YTreeOptimized<T = unknown> {
           nextOrder = order
         }
       }
-    })
+    }
 
     const newOrderIndex = generateKeyBetween(afterOrderIndex, nextOrder)
     nodeMap.set('orderIndex', newOrderIndex)
@@ -493,12 +548,15 @@ export class YTreeOptimized<T = unknown> {
     if (!nodeParent) return
 
     const beforeOrderIndex = beforeMap.get('orderIndex') ?? 'a0'
+    const siblingSet = this.#childrenIndex.get(nodeParent)
 
     let prevOrder: string | null = null
-    this.#structure.forEach((siblingMap, siblingKey) => {
-      if (siblingKey === key) return
-      if (siblingMap.get('parentKey') === nodeParent) {
-        const order = siblingMap.get('orderIndex') ?? 'a0'
+
+    if (siblingSet) {
+      for (const siblingKey of siblingSet) {
+        if (siblingKey === key) continue
+        const siblingMap = this.#structure.get(siblingKey)
+        const order = siblingMap?.get('orderIndex') ?? 'a0'
         if (
           order < beforeOrderIndex &&
           (prevOrder === null || order > prevOrder)
@@ -506,7 +564,7 @@ export class YTreeOptimized<T = unknown> {
           prevOrder = order
         }
       }
-    })
+    }
 
     const newOrderIndex = generateKeyBetween(prevOrder, beforeOrderIndex)
     nodeMap.set('orderIndex', newOrderIndex)
