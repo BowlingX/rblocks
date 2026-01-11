@@ -11,8 +11,6 @@ export class YTreeOptimized<T = unknown> {
   readonly #values: Y.Map<T | null>
 
   #sortedChildrenCache: Map<string, string[]> = new Map()
-  #cacheVersion: number = 0
-  #structureVersion: number = 0
 
   // Local cache of node → parent relationships for handling remote deletes
   #parentCache: Map<string, string> = new Map()
@@ -56,10 +54,13 @@ export class YTreeOptimized<T = unknown> {
 
     // Single observer on structure for structural changes
     this.#structure.observeDeep((events) => {
-      this.#structureVersion++
-
       // Update caches and extract affected parents BEFORE notifying
       const affectedParents = this.#processStructureEvents(events)
+
+      // Invalidate sorted children cache only for affected parents
+      for (const parentKey of affectedParents) {
+        this.#sortedChildrenCache.delete(parentKey)
+      }
 
       this.#notifyStructureObservers()
 
@@ -196,17 +197,6 @@ export class YTreeOptimized<T = unknown> {
   }
 
   // ==========================================================================
-  // Cache management
-  // ==========================================================================
-
-  #invalidateCacheIfNeeded(): void {
-    if (this.#cacheVersion !== this.#structureVersion) {
-      this.#sortedChildrenCache.clear()
-      this.#cacheVersion = this.#structureVersion
-    }
-  }
-
-  // ==========================================================================
   // Public accessors
   // ==========================================================================
 
@@ -231,8 +221,6 @@ export class YTreeOptimized<T = unknown> {
   }
 
   getNodeChildrenFromKey(key: string): string[] {
-    this.#invalidateCacheIfNeeded()
-
     const cached = this.#sortedChildrenCache.get(key)
     if (cached !== undefined) {
       return cached
@@ -327,6 +315,8 @@ export class YTreeOptimized<T = unknown> {
     // This ensures correct behavior within transactions
     this.#parentCache.set(nodeKey, parentKey)
     this.#addToChildrenIndex(parentKey, nodeKey)
+    // Invalidate sorted cache for this parent
+    this.#sortedChildrenCache.delete(parentKey)
 
     const nodeYMap = new Y.Map<string>()
     nodeYMap.set('parentKey', parentKey)
@@ -399,11 +389,11 @@ export class YTreeOptimized<T = unknown> {
     }
 
     // Now delete descendants and clean up observers
-    for (let i = descendants.length - 1; i >= 0; i--) {
-      this.#nodeObservers.delete(descendants[i])
-      this.#childrenObservers.delete(descendants[i])
-      this.#structure.delete(descendants[i])
-      this.#values.delete(descendants[i])
+    for (const descendant of descendants) {
+      this.#nodeObservers.delete(descendant)
+      this.#childrenObservers.delete(descendant)
+      this.#structure.delete(descendant)
+      this.#values.delete(descendant)
     }
 
     // Delete the node itself and clean up its observers
@@ -432,6 +422,16 @@ export class YTreeOptimized<T = unknown> {
       const parentKey = currentMap?.get('parentKey')
       current = parentKey && parentKey !== '' ? parentKey : null
     }
+
+    // Update local caches immediately for transaction support
+    const oldParent = this.#parentCache.get(childKey)
+    if (oldParent) {
+      this.#removeFromChildrenIndex(oldParent, childKey)
+      this.#sortedChildrenCache.delete(oldParent)
+    }
+    this.#parentCache.set(childKey, newParentKey)
+    this.#addToChildrenIndex(newParentKey, childKey)
+    this.#sortedChildrenCache.delete(newParentKey)
 
     childYMap.set('parentKey', newParentKey)
   }
@@ -465,6 +465,8 @@ export class YTreeOptimized<T = unknown> {
     if (firstKey === key) return
 
     const newOrderIndex = generateKeyBetween(null, firstOrder)
+    // Invalidate sorted cache since order is changing
+    this.#sortedChildrenCache.delete(parentKey)
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
@@ -493,6 +495,8 @@ export class YTreeOptimized<T = unknown> {
     if (lastKey === key) return
 
     const newOrderIndex = generateKeyBetween(lastOrder, null)
+    // Invalidate sorted cache since order is changing
+    this.#sortedChildrenCache.delete(parentKey)
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
@@ -530,6 +534,8 @@ export class YTreeOptimized<T = unknown> {
     }
 
     const newOrderIndex = generateKeyBetween(afterOrderIndex, nextOrder)
+    // Invalidate sorted cache since order is changing
+    this.#sortedChildrenCache.delete(nodeParent)
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
@@ -567,6 +573,8 @@ export class YTreeOptimized<T = unknown> {
     }
 
     const newOrderIndex = generateKeyBetween(prevOrder, beforeOrderIndex)
+    // Invalidate sorted cache since order is changing
+    this.#sortedChildrenCache.delete(nodeParent)
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
