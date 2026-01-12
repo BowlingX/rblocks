@@ -26,7 +26,9 @@ export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
       {/*<TestHocuspocus id={id}>
         <DocumentConsumer />
       </TestHocuspocus>*/}
-      <Wrapped />
+      <TestHocuspocus id={id}>
+        <Wrapped />
+      </TestHocuspocus>
       <br />
       <br />
       {/* The rendered CMS content

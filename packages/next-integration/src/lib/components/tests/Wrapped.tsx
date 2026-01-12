@@ -1,8 +1,9 @@
 'use client'
+import { PageRenderer } from '@/lib/cms/renderer'
+import { componentRegistry } from '@/lib/cms/registry'
 
 import React, {
   createContext,
-  useContext,
   useRef,
   useState,
   useCallback,
@@ -10,13 +11,18 @@ import React, {
   useMemo,
   forwardRef,
   useImperativeHandle,
+  use,
 } from 'react'
 import { IFrame } from '@/components/cms/IFrameTest'
 import { getDomMatrix } from '@/lib/math/transform'
 import InfiniteCanvas, {
   InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas'
-import { PageContent1, PageContent2 } from '@/lib/components/tests/mock-data'
+import { PageContent2 } from '@/lib/components/tests/mock-data'
+import { createExampleDocument } from '@/lib/cms/example'
+import { useDocument } from '@/components/cms/TestHocuspocus'
+import { FormTest } from '@/lib/components/tests/FormTest'
+import { NodeMoveHandler } from '@/lib/components/tests/move-handler'
 
 // =============================================================================
 // TYPES
@@ -126,8 +132,8 @@ interface EditorContextValue {
 
 const EditorContext = createContext<EditorContextValue | null>(null)
 
-function useEditorContext() {
-  const ctx = useContext(EditorContext)
+export function useEditorContext() {
+  const ctx = use(EditorContext)
   if (!ctx)
     throw new Error('useEditorContext must be used within EditorProvider')
   return ctx
@@ -688,7 +694,11 @@ function createDragPreview(element: Element, scale: number): HTMLElement {
 // EDITOR EVENT LAYER (inside canvas - handles events)
 // =============================================================================
 
-function EditorEventLayer() {
+interface EditorEventLayerProps {
+  canvasRef: React.RefObject<InfiniteCanvasRef | null>
+}
+
+function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
   const ctx = useEditorContext()
   const {
     getElementAtPoint,
@@ -712,7 +722,16 @@ function EditorEventLayer() {
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
-      if (isDragging || isCanvasTransforming) return
+      if (
+        e.target &&
+        !canvasRef.current?.canvasElement?.contains?.(e.target as Node)
+      ) {
+        return
+      }
+
+      if (isDragging || isCanvasTransforming) {
+        return
+      }
 
       const result = getElementAtPoint(e.clientX, e.clientY)
       if (selectedNodeId === result?.nodeId) {
@@ -729,6 +748,7 @@ function EditorEventLayer() {
       isDragging,
       selectedNodeId,
       setSelected,
+      canvasRef,
     ],
   )
 
@@ -1187,6 +1207,14 @@ export default function Wrapped() {
     editorRef.current?.recalculateOverlayPositions()
   }, [])
 
+  const { document, synced } = useDocument()
+
+  // FIXME: Won't stay in here
+  const { doc } = useMemo(
+    () => (synced && document ? createExampleDocument(document) : {}),
+    [document, synced],
+  )
+
   return (
     <EditorProvider
       ref={editorRef}
@@ -1198,18 +1226,19 @@ export default function Wrapped() {
     >
       {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
       <EditorVisualOverlay />
-
+      {doc && <FormTest doc={doc} registry={componentRegistry} />}
+      {doc && <NodeMoveHandler doc={doc} />}
       <InfiniteCanvas
         ref={canvasRef}
         onTransformStart={handleTransformStart}
         onTransformEnd={handleTransformEnd}
       >
         {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
-        <EditorEventLayer />
+        <EditorEventLayer canvasRef={canvasRef} />
 
         <div style={{ display: 'flex', gap: 32, padding: 32 }}>
           <EditorIframe id="page-1" style={{ width: 600 }}>
-            <PageContent1 />
+            {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
           </EditorIframe>
 
           <EditorIframe id="page-2" style={{ width: 400 }}>

@@ -398,6 +398,15 @@ export function useCanvasGestures({
       'keydown',
       (e) => {
         if (e.code === 'Space' && !e.repeat) {
+          if (document.activeElement) {
+            // TODO: Check if there are other cases we have to respect
+            if (
+              document.activeElement !== document.body &&
+              !canvasRef.current?.contains(document.activeElement)
+            ) {
+              return
+            }
+          }
           e.preventDefault()
           if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur()
@@ -420,7 +429,7 @@ export function useCanvasGestures({
     )
 
     return () => controller.abort()
-  }, [])
+  }, [canvasRef])
 
   // ========================================================================
   // Pointer events for drag (Space + mouse)

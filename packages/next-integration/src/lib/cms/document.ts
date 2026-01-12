@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import type { z } from 'zod'
 
 import { YTreeOptimized } from '@/lib/yjs/ytree-optimized'
-import { createYMapProxy, type ProxyConfig } from '@/lib/yjs/proxy'
+import { createYMapProxy, type ProxyConfig, YMapProxy } from '@/lib/yjs/proxy'
 import { cms, ComponentSchemaInput } from '@/lib/schema/cms'
 
 /** A registry mapping component type names to their schemas */
@@ -10,6 +10,10 @@ export type SchemaRegistry = Record<string, ComponentSchemaInput>
 
 /** Extract props type from a schema */
 type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>
+
+type AnyPropsOf<TRegistry extends SchemaRegistry> = {
+  [K in keyof TRegistry]: SchemaProps<TRegistry[K]>
+}[keyof TRegistry]
 
 /** Extract props type for a component type from the registry */
 type PropsForType<
@@ -19,7 +23,7 @@ type PropsForType<
 
 export interface NodeData<TType extends string = string> {
   type: TType | '$slot'
-  props: Record<string, unknown>
+  props: YMapProxy<Record<string, unknown>> | null
   slotName?: string
 }
 
@@ -36,30 +40,34 @@ function initializePropsFromSchema(
   schema: ComponentSchemaInput,
   providedProps: Record<string, unknown>,
 ): Y.Map<unknown> {
-  const propsMap = new Y.Map<unknown>()
   const shape = schema.props.shape
   const explicitDefaults = schema.defaultValues?.() ?? {}
+
+  // Build all entries first, then create the Y.Map with initial values
+  const entries: [string, unknown][] = []
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny
     const meta = cms.get(zodField)
 
     if (key in providedProps) {
-      propsMap.set(key, providedProps[key])
+      entries.push([key, providedProps[key]])
     } else if (key in explicitDefaults) {
-      propsMap.set(key, explicitDefaults[key])
+      entries.push([key, explicitDefaults[key]])
     } else if (meta?.yjs) {
-      propsMap.set(key, meta.yjs.init())
+      entries.push([key, meta.yjs.init()])
     }
   }
 
+  // Add any extra provided props not in schema
   for (const [key, value] of Object.entries(providedProps)) {
-    if (!propsMap.has(key)) {
-      propsMap.set(key, value)
+    if (!entries.some(([k]) => k === key)) {
+      entries.push([key, value])
     }
   }
 
-  return propsMap
+  // Create Y.Map with all entries at once - avoids "not integrated" warning
+  return new Y.Map(entries)
 }
 
 // =============================================================================
@@ -99,7 +107,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
       return {
         type,
-        props: propsMap ? createYMapProxy(propsMap, proxyConfig) : {},
+        props: propsMap ? createYMapProxy(propsMap, proxyConfig) : null,
         slotName: nodeMap.get('slotName') as string | undefined,
       }
     },
@@ -108,14 +116,14 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       return tree.getNodeChildrenFromKey(nodeId)
     },
 
-    getNodeProps<T extends Record<string, unknown>>(nodeId: string): T | null {
+    getNodeProps(nodeId: string): AnyPropsOf<TRegistry> | null {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
       const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined
       if (!propsMap) return null
 
-      return createYMapProxy<T>(propsMap, proxyConfig)
+      return createYMapProxy<AnyPropsOf<TRegistry>>(propsMap, proxyConfig)
     },
 
     /**
@@ -132,15 +140,16 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       ydoc.transact(() => {
         tree.createNode(parentId, nodeId, null)
 
-        const nodeMap = new Y.Map<unknown>()
-        nodeMap.set('type', type)
-        nodeMap.set(
-          'props',
-          initializePropsFromSchema(
-            schema,
-            (props ?? {}) as Record<string, unknown>,
-          ),
+        const propsMap = initializePropsFromSchema(
+          schema,
+          (props ?? {}) as Record<string, unknown>,
         )
+
+        // Create nodeMap with initial entries to avoid "not integrated" warning
+        const nodeMap = new Y.Map<unknown>([
+          ['type', type],
+          ['props', propsMap],
+        ])
 
         values.set(nodeId, nodeMap)
 
@@ -149,11 +158,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
             const slotId = `${nodeId}:${slotName}`
             tree.createNode(nodeId, slotId, null)
 
-            const slotMap = new Y.Map<unknown>()
-            slotMap.set('type', '$slot')
-            slotMap.set('slotName', slotName)
-            slotMap.set('ownerNodeId', nodeId)
-            slotMap.set('props', new Y.Map())
+            // Create slotMap with initial entries
+            const slotMap = new Y.Map<unknown>([
+              ['type', '$slot'],
+              ['slotName', slotName],
+              ['props', new Y.Map()],
+            ])
 
             values.set(slotId, slotMap)
           }

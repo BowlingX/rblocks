@@ -2,10 +2,7 @@
 // MOCK PAGE CONTENT (for testing)
 // =============================================================================
 
-import React, { useEffect, useMemo } from 'react'
-import { createExampleDocument } from '@/lib/cms/example'
-import { PageRenderer } from '@/lib/cms/renderer'
-import { componentRegistry } from '@/lib/cms/registry'
+import React from 'react'
 
 export function MockHeadline({ nodeId }: { nodeId: string }) {
   return (
@@ -103,24 +100,6 @@ export function MockRow({
       {children}
     </div>
   )
-}
-
-export function PageContent1() {
-  const { doc } = useMemo(() => createExampleDocument(), [])
-
-
-  useEffect(() => {
-    setTimeout(() => {
-
-      const wrapperId = doc.tree.getNodeChildrenFromKey('root')[0]
-      const childSlot = doc.tree.getNodeChildrenFromKey(wrapperId)[0]
-      const firstText = doc.tree.getNodeChildrenFromKey(childSlot)[0]
-
-      doc.getNodeProps(firstText).content = 'bla'
-    }, 1000)
-  }, [doc])
-
-  return <PageRenderer doc={doc} registry={componentRegistry} />
 }
 
 export function PageContent2() {

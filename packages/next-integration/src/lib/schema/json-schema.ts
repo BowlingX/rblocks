@@ -6,7 +6,7 @@ import { cms, type ComponentSchemaInput } from './cms'
 // Convert CMS component schema to JSON Schema + UI Schema
 // =============================================================================
 
-interface ConvertedSchema {
+export interface ConvertedSchema {
   jsonSchema: RJSFSchema
   uiSchema: UiSchema
 }

@@ -66,6 +66,23 @@ const proxyCache = new WeakMap<Y.Map<unknown>, object>()
 const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>()
 const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
 
+/** Methods added by the Y.Map proxy */
+export interface YMapProxyMethods<T extends Record<string, unknown>> {
+  toJSON(): T
+}
+
+/** Methods added by the Y.Array proxy */
+export interface YArrayProxyMethods<T> {
+  toJSON(): T[]
+}
+
+/** A proxied Y.Map with additional methods */
+export type YMapProxy<T extends Record<string, unknown>> = T &
+  YMapProxyMethods<T>
+
+/** A proxied Y.Array with additional methods */
+export type YArrayProxy<T> = T[] & YArrayProxyMethods<T>
+
 // =============================================================================
 // Y.Map Proxy
 // =============================================================================
@@ -73,11 +90,11 @@ const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
 export function createYMapProxy<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
   config: ProxyConfig,
-): T {
+): YMapProxy<T> {
   const cached = proxyCache.get(ymap)
-  if (cached) return cached as T
+  if (cached) return cached as YMapProxy<T>
 
-  const proxy = new Proxy({} as T, {
+  const proxy = new Proxy({} as YMapProxy<T>, {
     get(_, prop) {
       // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
@@ -137,11 +154,11 @@ export function createYMapProxy<T extends Record<string, unknown>>(
 function createYArrayProxy<T>(
   yarray: Y.Array<unknown>,
   config: ProxyConfig,
-): T[] {
+): YArrayProxy<T> {
   const cached = arrayProxyCache.get(yarray)
-  if (cached) return cached as T[]
+  if (cached) return cached as YArrayProxy<T>
 
-  const proxy = new Proxy([] as T[], {
+  const proxy = new Proxy([] as unknown as YArrayProxy<T>, {
     get(_, prop) {
       // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
@@ -352,16 +369,20 @@ function toYjs(value: unknown, doc: Y.Doc): unknown {
   }
 
   if (Array.isArray(value)) {
-    const arr = new Y.Array()
-    arr.push(value.map((v) => toYjs(v, doc)))
-    return arr
+    // Recursively convert children first
+    const converted = value.map((v) => toYjs(v, doc))
+    // Use Y.Array constructor with initial content to avoid "not integrated" warning
+    // Cast needed because Y.Array.from expects specific types but we know our values are valid
+    return Y.Array.from(converted as Y.ContentType[])
   }
 
-  const map = new Y.Map()
+  // For maps, we need to build entries and use constructor
+  const entries: [string, unknown][] = []
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    map.set(k, toYjs(v, doc))
+    entries.push([k, toYjs(v, doc)])
   }
-  return map
+  // Create Y.Map with initial entries
+  return new Y.Map(entries)
 }
 
 function fromYjs(value: unknown, config: ProxyConfig): unknown {

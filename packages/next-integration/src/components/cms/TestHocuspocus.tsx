@@ -26,14 +26,17 @@ import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import type { JSONContent } from '@tiptap/core'
 import styles from './styles.module.css'
 
-const DocumentContext = createContext<Y.Doc | null>(null)
+const DocumentContext = createContext<{
+  document: Y.Doc | null
+  synced: boolean
+} | null>(null)
 
 export const useDocument = () => {
-  const doc = use(DocumentContext)
+  const ctx = use(DocumentContext)
 
-  if (!doc) throw new Error('No document context')
+  if (!ctx?.document) throw new Error('No document context')
 
-  return doc
+  return ctx
 }
 
 type Props = PropsWithChildren & {
@@ -83,12 +86,16 @@ const ParagraphRenderer = ({
 
 export const TestHocuspocus = ({ children, id }: Props) => {
   const document = useRef(new Y.Doc())
+  const [synced, setSynced] = useState(false)
 
   useEffect(() => {
     const provider = new HocuspocusProvider({
-      url: 'ws://127.0.0.1:9000',
+      url: `ws://${location.hostname}:9000`,
       name: id || crypto.randomUUID(),
       document: document.current,
+      onSynced: () => {
+        setSynced(true)
+      },
     })
     return () => {
       provider.detach()
@@ -96,7 +103,7 @@ export const TestHocuspocus = ({ children, id }: Props) => {
   }, [id])
 
   return (
-    <DocumentContext.Provider value={document.current}>
+    <DocumentContext.Provider value={{ document: document.current, synced }}>
       {children}
     </DocumentContext.Provider>
   )

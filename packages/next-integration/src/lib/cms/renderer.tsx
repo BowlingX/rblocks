@@ -124,56 +124,61 @@ function useRendererContext() {
   }
   return ctx
 }
-interface CachedNode {
-  version: number
-  node: NodeData | null
-}
-// =============================================================================
-// Hooks
-// =============================================================================
 
-// ... existing imports and code ...
-
-// =============================================================================
-// Hooks
-// =============================================================================
-
-function useNode<T extends SchemaRegistry>(
+export function useNode<T extends SchemaRegistry>(
   doc: PageDocument<T>,
-  nodeId: string,
+  nodeId?: string | null,
 ) {
-  const cacheRef = useRef<{ node: NodeData | null; version: number }>({
+  const cacheRef = useRef<{
+    node: NodeData | null
+    version: number
+    nodeId: string | null | undefined
+  }>({
     node: null,
     version: -1,
+    nodeId: undefined,
   })
   const versionRef = useRef(0)
 
   const subscribe = useCallback(
     (callback: () => void) => {
+      if (!nodeId) {
+        // No subscription when nodeId is null/undefined
+        // Return a no-op cleanup
+        return () => {}
+      }
+
       const wrappedCallback = () => {
         versionRef.current++
         callback()
       }
       doc.tree.observeNode(nodeId, wrappedCallback)
-      return () => doc.tree.unobserveNode(nodeId, wrappedCallback)
+      return () => {
+        doc.tree.unobserveNode(nodeId, wrappedCallback)
+      }
     },
     [doc, nodeId],
   )
 
   const getSnapshot = useCallback(() => {
+    // Invalidate cache if nodeId changed
+    if (cacheRef.current.nodeId !== nodeId) {
+      cacheRef.current = { node: null, version: -1, nodeId }
+      versionRef.current = 0
+    }
+
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.node
     }
 
-    const node = doc.getNode(nodeId)
+    const node = nodeId ? doc.getNode(nodeId) : null
 
-    cacheRef.current = { node, version: versionRef.current }
+    cacheRef.current = { node, version: versionRef.current, nodeId }
     return node
   }, [doc, nodeId])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
-
 // ... rest stays the same ...
 
 function useChildren<T extends SchemaRegistry>(
@@ -277,7 +282,7 @@ const SlotRenderer = memo(function SlotRenderer({
 // Main Export
 // =============================================================================
 
-interface PageRendererProps<TRegistry extends SchemaRegistry> {
+export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
 }
@@ -288,12 +293,14 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
 }: PageRendererProps<TRegistry>) {
   const rootChildren = useChildren(doc, 'root')
 
+  const contextValue = useMemo(
+    () =>
+      ({ doc, registry }) as unknown as RendererContextValue<SchemaRegistry>,
+    [doc, registry],
+  )
+
   return (
-    <RendererContext.Provider
-      value={
-        { doc, registry } as unknown as RendererContextValue<SchemaRegistry>
-      }
-    >
+    <RendererContext.Provider value={contextValue}>
       {rootChildren.map((nodeId) => (
         <NodeRenderer key={nodeId} nodeId={nodeId} />
       ))}
