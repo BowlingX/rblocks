@@ -9,6 +9,7 @@ interface SelectionOverlayProps {
   color: string
   label?: string
   isDragging?: boolean
+  showToolbar?: boolean
 }
 
 export function SelectionOverlay({
@@ -16,6 +17,7 @@ export function SelectionOverlay({
   color,
   label,
   isDragging,
+  showToolbar = false,
 }: SelectionOverlayProps) {
   return (
     <div
@@ -48,6 +50,50 @@ export function SelectionOverlay({
         >
           {label}
         </span>
+      )}
+
+      {/* Toolbar - always render but hide visually during drag to keep DOM stable */}
+      {showToolbar && (
+        <div
+          style={{
+            position: 'absolute',
+            top: -32,
+            right: 0,
+            display: 'flex',
+            gap: '4px',
+            pointerEvents: 'auto',
+            opacity: isDragging ? 0 : 1,
+          }}
+        >
+          {/* Drag Handle */}
+          <div
+            draggable
+            data-toolbar-drag-handle="true"
+            style={{
+              background: color,
+              color: 'white',
+              border: 'none',
+              borderRadius: '3px',
+              padding: '4px 8px',
+              fontSize: '11px',
+              cursor: 'grab',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+            title="Drag node"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <circle cx="3" cy="3" r="1.5" />
+              <circle cx="9" cy="3" r="1.5" />
+              <circle cx="3" cy="6" r="1.5" />
+              <circle cx="9" cy="6" r="1.5" />
+              <circle cx="3" cy="9" r="1.5" />
+              <circle cx="9" cy="9" r="1.5" />
+            </svg>
+            Drag
+          </div>
+        </div>
       )}
     </div>
   )

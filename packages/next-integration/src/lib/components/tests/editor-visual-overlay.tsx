@@ -122,6 +122,7 @@ export function EditorVisualOverlay() {
           color="#22c55e"
           label={selectedNodeId ?? undefined}
           isDragging={isDragging}
+          showToolbar={true}
         />
       )}
 

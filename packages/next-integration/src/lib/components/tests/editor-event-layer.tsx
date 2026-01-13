@@ -4,13 +4,7 @@ import React, { useCallback, useEffect, type RefObject } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas'
 import { useEditorStore } from './editor-store'
-import {
-  getElementAtPoint,
-  getScale,
-  getDropInfo,
-  createDragPreview,
-  calculateScreenRect,
-} from './editor-utils'
+import { getElementAtPoint, calculateScreenRect } from './editor-utils'
 
 // =============================================================================
 // EDITOR EVENT LAYER (handles pointer events and drag/drop)
@@ -48,10 +42,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
   const setLastPointerPosition = useEditorStore((s) => s.setLastPointerPosition)
   const setHovered = useEditorStore((s) => s.setHovered)
   const setSelected = useEditorStore((s) => s.setSelected)
-  const setDragState = useEditorStore((s) => s.setDragState)
-  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement)
-  const setDropTarget = useEditorStore((s) => s.setDropTarget)
-  const log = useEditorStore((s) => s.log)
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -168,136 +158,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     }
   }, [isDragging, setHovered])
 
-  const handleDragStart = useCallback(
-    (e: React.DragEvent) => {
-      if (!transformedElementRef) {
-        e.preventDefault()
-        return
-      }
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        e.clientX,
-        e.clientY,
-      )
-
-      if (!result) {
-        e.preventDefault()
-        return
-      }
-
-      const { iframeId, nodeId, rect, element } = result
-
-      const scale = getScale(transformedElementRef)
-      const preview = createDragPreview(element, scale)
-      setDragPreviewElement(preview)
-      e.dataTransfer.setDragImage(preview, 0, 0)
-      e.dataTransfer.effectAllowed = 'move'
-      e.dataTransfer.setData('text/plain', nodeId)
-
-      setDragState(true, iframeId, nodeId)
-      setSelected(iframeId, nodeId, rect)
-      setHovered(null)
-
-      log(`Drag started: ${nodeId}`)
-    },
-    [
-      transformedElementRef,
-      iframes,
-      setDragPreviewElement,
-      setDragState,
-      setSelected,
-      setHovered,
-      log,
-    ],
-  )
-
-  const handleDragOver = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
-
-      if (!transformedElementRef || !draggedIframeId) {
-        setDropTarget(null)
-        return
-      }
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        e.clientX,
-        e.clientY,
-      )
-      if (!result) {
-        setDropTarget(null)
-        return
-      }
-
-      if (
-        result.iframeId === draggedIframeId &&
-        result.nodeId === draggedNodeId
-      ) {
-        setDropTarget(null)
-        return
-      }
-
-      const draggedIframe = iframes.get(draggedIframeId)
-      if (draggedIframe?.iframeRef.current?.contentWindow) {
-        const draggedEl =
-          draggedIframe.iframeRef.current.contentWindow.document.querySelector(
-            `[data-node-id="${draggedNodeId}"]`,
-          )
-        if (draggedEl?.contains(result.element)) {
-          setDropTarget(null)
-          return
-        }
-      }
-
-      const acceptsChildren =
-        result.element.getAttribute('data-accepts-children') === 'true'
-      const { position, direction } = getDropInfo(
-        e.clientX,
-        e.clientY,
-        result.element,
-        result.rect,
-        acceptsChildren,
-      )
-
-      setDropTarget({
-        iframeId: result.iframeId,
-        nodeId: result.nodeId,
-        position,
-        direction,
-        rect: result.rect,
-      })
-    },
-    [
-      transformedElementRef,
-      iframes,
-      draggedIframeId,
-      draggedNodeId,
-      setDropTarget,
-    ],
-  )
-
-  const handleDragEnd = useCallback(
-    (e: React.DragEvent) => {
-      const dragPreview = useEditorStore.getState().dragPreviewElement
-      if (dragPreview) {
-        dragPreview.remove()
-        setDragPreviewElement(null)
-      }
-
-      // no native action
-      e.preventDefault()
-
-      setDragState(false, null, null)
-      setDropTarget(null)
-      setSelected(null, null, null)
-    },
-    [setDragPreviewElement, setDragState, setDropTarget, setSelected],
-  )
 
   // Recalculate overlay positions when canvas transform ends
   useEffect(() => {
@@ -357,10 +217,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDragEnd}
     />
   )
 }

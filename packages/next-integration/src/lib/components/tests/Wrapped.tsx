@@ -12,6 +12,7 @@ import { useDocument } from '@/components/cms/TestHocuspocus'
 import { FormTest } from '@/lib/components/tests/FormTest'
 import { NodeMoveHandler } from '@/lib/components/tests/move-handler'
 import { EditorProvider } from './editor-provider'
+import { EditorDragWrapper } from './editor-drag-wrapper'
 import { EditorVisualOverlay } from './editor-visual-overlay'
 import { EditorEventLayer } from './editor-event-layer'
 import { EditorIframe } from './editor-iframe'
@@ -49,28 +50,30 @@ export default function Wrapped() {
         },
       }}
     >
-      {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
-      <EditorVisualOverlay />
-      {doc && <FormTest doc={doc} registry={componentRegistry} />}
-      {doc && <NodeMoveHandler doc={doc} />}
-      <InfiniteCanvas
-        ref={canvasRef}
-        onTransformStart={handleTransformStart}
-        onTransformEnd={handleTransformEnd}
-      >
-        {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
-        <EditorEventLayer canvasRef={canvasRef} />
+      <EditorDragWrapper>
+        {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
+        <EditorVisualOverlay />
+        {doc && <FormTest doc={doc} registry={componentRegistry} />}
+        {doc && <NodeMoveHandler doc={doc} />}
+        <InfiniteCanvas
+          ref={canvasRef}
+          onTransformStart={handleTransformStart}
+          onTransformEnd={handleTransformEnd}
+        >
+          {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
+          <EditorEventLayer canvasRef={canvasRef} />
 
-        <div style={{ display: 'flex', gap: 32, padding: 32 }}>
-          <EditorIframe id="page-1" style={{ width: 600 }}>
-            {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
-          </EditorIframe>
+          <div style={{ display: 'flex', gap: 32, padding: 32 }}>
+            <EditorIframe id="page-1" style={{ width: 600 }}>
+              {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
+            </EditorIframe>
 
-          <EditorIframe id="page-2" style={{ width: 400 }}>
-            <PageContent2 />
-          </EditorIframe>
-        </div>
-      </InfiniteCanvas>
+            <EditorIframe id="page-2" style={{ width: 400 }}>
+              <PageContent2 />
+            </EditorIframe>
+          </div>
+        </InfiniteCanvas>
+      </EditorDragWrapper>
     </EditorProvider>
   )
 }
