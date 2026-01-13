@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { RefObject } from 'react'
+import { getSelectionInfo } from './editor-selection'
 
 // =============================================================================
 // TYPES
@@ -69,6 +70,8 @@ interface EditorState {
   selectedNodeId: string | null
   selectedIframeId: string | null
   selectedRect: OverlayRect | null
+  selectedParentNodeId: string | null
+  selectedParentRect: OverlayRect | null
 
   // Drag state
   isDragging: boolean
@@ -107,7 +110,10 @@ interface EditorActions {
     iframeId: string | null,
     nodeId: string | null,
     rect: OverlayRect | null,
+    parentNodeId?: string | null,
+    parentRect?: OverlayRect | null,
   ) => void
+  selectParent: () => void
 
   // Drag actions
   setDragState: (
@@ -145,6 +151,8 @@ const initialState: EditorState = {
   selectedNodeId: null,
   selectedIframeId: null,
   selectedRect: null,
+  selectedParentNodeId: null,
+  selectedParentRect: null,
   isDragging: false,
   draggedNodeId: null,
   draggedIframeId: null,
@@ -186,12 +194,43 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }),
 
   // Selection actions
-  setSelected: (iframeId, nodeId, rect) =>
+  setSelected: (iframeId, nodeId, rect, parentNodeId, parentRect) =>
     set({
       selectedIframeId: iframeId,
       selectedNodeId: nodeId,
       selectedRect: rect,
+      selectedParentNodeId: parentNodeId ?? null,
+      selectedParentRect: parentRect ?? null,
     }),
+
+  selectParent: () => {
+    const state = useEditorStore.getState()
+    if (
+      !state.selectedParentNodeId ||
+      !state.selectedParentRect ||
+      !state.transformedElementRef ||
+      !state.selectedIframeId
+    )
+      return
+
+    // Use the selection API to get full parent info
+    const parentInfo = getSelectionInfo(
+      state.transformedElementRef,
+      state.iframes,
+      state.selectedIframeId,
+      state.selectedParentNodeId,
+    )
+
+    if (parentInfo) {
+      set({
+        selectedIframeId: parentInfo.iframeId,
+        selectedNodeId: parentInfo.nodeId,
+        selectedRect: parentInfo.rect,
+        selectedParentNodeId: parentInfo.parent?.nodeId ?? null,
+        selectedParentRect: parentInfo.parent?.rect ?? null,
+      })
+    }
+  },
 
   // Drag actions
   setDragState: (dragging, iframeId, nodeId) =>

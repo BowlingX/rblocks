@@ -139,35 +139,6 @@ export function getElementAtPoint(
   return null
 }
 
-export function calculateScreenRect(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<
-    string,
-    { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
-  >,
-  iframeId: string,
-  nodeId: string,
-): OverlayRect | null {
-  const iframe = iframes.get(iframeId)
-  if (!iframe?.iframeRef.current?.contentWindow) return null
-
-  const element = iframe.iframeRef.current.contentWindow.document.querySelector(
-    `[data-node-id="${nodeId}"]`,
-  )
-  if (!element) return null
-
-  const iframeRect = iframe.iframeRef.current.getBoundingClientRect()
-  const elementRectInIframe = element.getBoundingClientRect()
-  const scale = getScale(transformedElementRef)
-
-  return {
-    top: iframeRect.top + elementRectInIframe.top * scale,
-    left: iframeRect.left + elementRectInIframe.left * scale,
-    width: elementRectInIframe.width * scale,
-    height: elementRectInIframe.height * scale,
-  }
-}
-
 // =============================================================================
 // LAYOUT DETECTION
 // =============================================================================
@@ -304,10 +275,7 @@ export function getDropInfo(
 // DRAG PREVIEW
 // =============================================================================
 
-export function createDragPreview(
-  element: Element,
-  scale: number,
-): HTMLElement {
+export function createDragPreview(element: Element): HTMLElement {
   const rect = element.getBoundingClientRect()
   const clone = element.cloneNode(true) as HTMLElement
 

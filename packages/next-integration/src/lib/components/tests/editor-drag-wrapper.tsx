@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { OverlayRect, useEditorStore } from './editor-store'
 import {
   getElementAtPoint,
-  getScale,
   getDropInfo,
   createDragPreview,
 } from './editor-utils'
@@ -103,9 +102,7 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
         rect = result.rect
       }
 
-      // Create drag preview and setup drag state
-      const scale = getScale(transformedElementRef)
-      const preview = createDragPreview(element, scale)
+      const preview = createDragPreview(element)
 
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'

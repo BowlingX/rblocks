@@ -10,6 +10,8 @@ interface SelectionOverlayProps {
   label?: string
   isDragging?: boolean
   showToolbar?: boolean
+  onSelectParent?: () => void
+  isDotted?: boolean
 }
 
 export function SelectionOverlay({
@@ -18,6 +20,8 @@ export function SelectionOverlay({
   label,
   isDragging,
   showToolbar = false,
+  onSelectParent,
+  isDotted = false,
 }: SelectionOverlayProps) {
   return (
     <div
@@ -27,11 +31,11 @@ export function SelectionOverlay({
         left: rect.left,
         width: rect.width,
         height: rect.height,
-        outline: `2px solid ${color}`,
+        outline: isDotted ? `2px dotted ${color}` : `2px solid ${color}`,
         pointerEvents: 'none',
         boxSizing: 'border-box',
-        opacity: isDragging ? 0.5 : 1,
-        zIndex: 1001,
+        opacity: isDragging ? 0.5 : isDotted ? 0.6 : 1,
+        zIndex: isDotted ? 1000 : 1001,
       }}
     >
       {label && (
@@ -65,6 +69,38 @@ export function SelectionOverlay({
             opacity: isDragging ? 0 : 1,
           }}
         >
+          {/* Select Parent Button */}
+          {onSelectParent && (
+            <button
+              onClick={onSelectParent}
+              style={{
+                background: color,
+                color: 'white',
+                border: 'none',
+                borderRadius: '3px',
+                padding: '4px 8px',
+                fontSize: '11px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+              title="Select parent node"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <path d="M6 9 L6 3 M3 6 L6 3 L9 6" />
+              </svg>
+              Parent
+            </button>
+          )}
+
           {/* Drag Handle */}
           <div
             draggable

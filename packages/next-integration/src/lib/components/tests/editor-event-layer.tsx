@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, type RefObject } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas'
 import { useEditorStore } from './editor-store'
-import { getElementAtPoint, calculateScreenRect } from './editor-utils'
+import { getElementAtPoint } from './editor-utils'
+import { getSelectionInfo } from './editor-selection'
 
 // =============================================================================
 // EDITOR EVENT LAYER (handles pointer events and drag/drop)
@@ -21,8 +22,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     iframes,
     isCanvasTransforming,
     isDragging,
-    draggedNodeId,
-    draggedIframeId,
     hoveredNodeId,
     selectedNodeId,
   } = useEditorStore(
@@ -31,8 +30,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       iframes: s.iframes,
       isCanvasTransforming: s.isCanvasTransforming,
       isDragging: s.isDragging,
-      draggedNodeId: s.draggedNodeId,
-      draggedIframeId: s.draggedIframeId,
       hoveredNodeId: s.hoveredNodeId,
       selectedNodeId: s.selectedNodeId,
     })),
@@ -68,7 +65,22 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
         return setSelected(null, null, null)
       }
       if (result) {
-        return setSelected(result.iframeId, result.nodeId, result.rect)
+        // Get full selection info including parent
+        const selectionInfo = getSelectionInfo(
+          transformedElementRef,
+          iframes,
+          result.iframeId,
+          result.nodeId,
+        )
+        if (selectionInfo) {
+          return setSelected(
+            selectionInfo.iframeId,
+            selectionInfo.nodeId,
+            selectionInfo.rect,
+            selectionInfo.parent?.nodeId,
+            selectionInfo.parent?.rect,
+          )
+        }
       }
       setSelected(null, null, null)
     },
@@ -158,7 +170,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     }
   }, [isDragging, setHovered])
 
-
   // Recalculate overlay positions when canvas transform ends
   useEffect(() => {
     if (isCanvasTransforming || !transformedElementRef) return
@@ -167,16 +178,22 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     const selectedIframeId = useEditorStore.getState().selectedIframeId
     const lastPointerPosition = useEditorStore.getState().lastPointerPosition
 
-    // Recalculate selected element position
+    // Recalculate selected element position and parent
     if (selectedNodeId && selectedIframeId) {
-      const rect = calculateScreenRect(
+      const selectionInfo = getSelectionInfo(
         transformedElementRef,
         iframes,
         selectedIframeId,
         selectedNodeId,
       )
-      if (rect) {
-        setSelected(selectedIframeId, selectedNodeId, rect)
+      if (selectionInfo) {
+        setSelected(
+          selectionInfo.iframeId,
+          selectionInfo.nodeId,
+          selectionInfo.rect,
+          selectionInfo.parent?.nodeId,
+          selectionInfo.parent?.rect,
+        )
       }
     }
 

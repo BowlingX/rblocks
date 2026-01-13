@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useEditorStore } from './editor-store'
 import { SelectionOverlay, DropIndicator } from './editor-overlays'
@@ -11,7 +12,6 @@ import { getScale } from './editor-utils'
 
 export function EditorVisualOverlay() {
   const {
-    transformedElementRef,
     isCanvasTransforming,
     hoveredNodeId,
     hoveredIframeId,
@@ -19,6 +19,8 @@ export function EditorVisualOverlay() {
     selectedNodeId,
     selectedIframeId,
     selectedRect,
+    selectedParentNodeId,
+    selectedParentRect,
     isDragging,
     draggedNodeId,
     draggedIframeId,
@@ -26,7 +28,6 @@ export function EditorVisualOverlay() {
     logs,
   } = useEditorStore(
     useShallow((s) => ({
-      transformedElementRef: s.transformedElementRef,
       isCanvasTransforming: s.isCanvasTransforming,
       hoveredNodeId: s.hoveredNodeId,
       hoveredIframeId: s.hoveredIframeId,
@@ -34,6 +35,8 @@ export function EditorVisualOverlay() {
       selectedNodeId: s.selectedNodeId,
       selectedIframeId: s.selectedIframeId,
       selectedRect: s.selectedRect,
+      selectedParentNodeId: s.selectedParentNodeId,
+      selectedParentRect: s.selectedParentRect,
       isDragging: s.isDragging,
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
@@ -41,6 +44,9 @@ export function EditorVisualOverlay() {
       logs: s.logs,
     })),
   )
+
+  const selectParent = useEditorStore((s) => s.selectParent)
+  const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
 
   const scale = transformedElementRef ? getScale(transformedElementRef) : 1
 
@@ -115,6 +121,17 @@ export function EditorVisualOverlay() {
           />
         )}
 
+      {/* Parent overlay (dotted outline) */}
+      {showOverlays && selectedParentRect && (
+        <SelectionOverlay
+          rect={selectedParentRect}
+          color="#9ca3af"
+          label={selectedParentNodeId ?? undefined}
+          isDragging={isDragging}
+          isDotted={true}
+        />
+      )}
+
       {/* Selection overlay */}
       {showOverlays && selectedRect && (
         <SelectionOverlay
@@ -123,6 +140,7 @@ export function EditorVisualOverlay() {
           label={selectedNodeId ?? undefined}
           isDragging={isDragging}
           showToolbar={true}
+          onSelectParent={selectedParentNodeId ? selectParent : undefined}
         />
       )}
 
