@@ -233,7 +233,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           } else {
             tree.setNodeAfter(nodeId, otherSiblings[index - 1])
           }
+          return
         }
+        // move to end if no index specified
+        tree.setNodeOrderToEnd(nodeId)
       })
     },
 

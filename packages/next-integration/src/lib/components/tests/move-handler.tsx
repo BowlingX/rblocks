@@ -49,12 +49,18 @@ export function NodeMoveHandler<TRegistry extends SchemaRegistry>({
       // If either is missing, don't execute the move
       if (!nodeId || !target) return
 
-      const { nodeId: targetNodeId, position } = target
+      const { nodeId: targetNodeId, position, slotName } = target
 
       try {
         if (position === 'inside') {
-          doc.moveNode(nodeId, targetNodeId)
-          log?.(`Moved ${nodeId} inside ${targetNodeId}`)
+          // If slot name exists, append it to the target node ID
+          const targetWithSlot = slotName
+            ? `${targetNodeId}:${slotName}`
+            : targetNodeId
+          doc.moveNode(nodeId, targetWithSlot)
+          log?.(
+            `Moved ${nodeId} inside ${targetWithSlot}${slotName ? ` (slot: ${slotName})` : ''}`,
+          )
         } else {
           const targetParent = doc.tree.getNodeParentFromKey(targetNodeId)
           if (!targetParent) {

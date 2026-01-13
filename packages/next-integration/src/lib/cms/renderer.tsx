@@ -20,6 +20,7 @@ import type { PageDocument, SchemaRegistry, NodeData } from './document'
 import type { ComponentSchemaInput, PropsOf } from '@/lib/schema/cms'
 import { isRichText } from '@/lib/yjs/proxy'
 import { ParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer'
+import styles from './renderer.module.css'
 
 // =============================================================================
 // Types
@@ -274,13 +275,11 @@ const SlotRenderer = memo(function SlotRenderer({
   slotId: string
   slotName: string
 }) {
-  // FIXME: Handle empty slots with placeholder elements?
-
   const { doc } = useRendererContext()
   const slotChildren = useChildren(doc, slotId)
 
   return (
-    <div data-slot={slotName} style={{ display: 'contents' }}>
+    <div data-slot={slotName} className={styles.slot}>
       {slotChildren.map((childId) => (
         <NodeRenderer key={childId} nodeId={childId} />
       ))}

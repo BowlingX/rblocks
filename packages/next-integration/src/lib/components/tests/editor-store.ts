@@ -21,6 +21,7 @@ export interface DropTarget {
   position: DropPosition
   direction: LayoutDirection
   rect: OverlayRect // Screen coordinates
+  slotName?: string // Only present when position is 'inside' and element has data-slot
 }
 
 export interface HoveredElement {
@@ -38,6 +39,7 @@ export interface RegisteredIframe {
 export interface ElementAtPointResult {
   iframeId: string
   element: Element
+  slotElement: Element | null
   nodeId: string
   rect: OverlayRect // Screen coordinates
 }

@@ -57,7 +57,10 @@ export function getScale(
 
 export function getElementAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }>,
+  iframes: Map<
+    string,
+    { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
+  >,
   clientX: number,
   clientY: number,
 ): ElementAtPointResult | null {
@@ -107,6 +110,8 @@ export function getElementAtPoint(
     if (!element) continue
 
     const nodeElement = element.closest('[data-node-id]')
+    const slotElement =
+      element.closest('[data-slot]') || element.querySelector('[data-slot]')
     if (!nodeElement) continue
 
     const nodeId = nodeElement.getAttribute('data-node-id')
@@ -124,6 +129,7 @@ export function getElementAtPoint(
     return {
       iframeId: id,
       element: nodeElement,
+      slotElement: slotElement,
       nodeId,
       rect: screenRect,
     }
@@ -134,7 +140,10 @@ export function getElementAtPoint(
 
 export function calculateScreenRect(
   transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }>,
+  iframes: Map<
+    string,
+    { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
+  >,
   iframeId: string,
   nodeId: string,
 ): OverlayRect | null {
@@ -294,7 +303,10 @@ export function getDropInfo(
 // DRAG PREVIEW
 // =============================================================================
 
-export function createDragPreview(element: Element, scale: number): HTMLElement {
+export function createDragPreview(
+  element: Element,
+  scale: number,
+): HTMLElement {
   const rect = element.getBoundingClientRect()
   const clone = element.cloneNode(true) as HTMLElement
 
