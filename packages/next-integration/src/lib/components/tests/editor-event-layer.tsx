@@ -30,7 +30,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     draggedNodeId,
     draggedIframeId,
     hoveredNodeId,
-    hoveredElement,
     selectedNodeId,
   } = useEditorStore(
     useShallow((s) => ({
@@ -41,7 +40,6 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
       hoveredNodeId: s.hoveredNodeId,
-      hoveredElement: s.hoveredElement,
       selectedNodeId: s.selectedNodeId,
     })),
   )
@@ -172,37 +170,41 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
-      if (!hoveredElement || !hoveredNodeId || !transformedElementRef) {
+      if (!transformedElementRef) {
         e.preventDefault()
         return
       }
 
-      // Get current hovered state
-      const hoveredIframeId = useEditorStore.getState().hoveredIframeId
-      const hoveredRect = useEditorStore.getState().hoveredRect
+      const result = getElementAtPoint(
+        transformedElementRef,
+        iframes,
+        e.clientX,
+        e.clientY,
+      )
 
-      if (!hoveredIframeId || !hoveredRect) {
+      if (!result) {
         e.preventDefault()
         return
       }
+
+      const { iframeId, nodeId, rect, element } = result
 
       const scale = getScale(transformedElementRef)
-      const preview = createDragPreview(hoveredElement, scale)
+      const preview = createDragPreview(element, scale)
       setDragPreviewElement(preview)
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
-      e.dataTransfer.setData('text/plain', hoveredNodeId)
+      e.dataTransfer.setData('text/plain', nodeId)
 
-      setDragState(true, hoveredIframeId, hoveredNodeId)
-      setSelected(hoveredIframeId, hoveredNodeId, hoveredRect)
+      setDragState(true, iframeId, nodeId)
+      setSelected(iframeId, nodeId, rect)
       setHovered(null)
 
-      log(`Drag started: ${hoveredNodeId}`)
+      log(`Drag started: ${nodeId}`)
     },
     [
       transformedElementRef,
-      hoveredElement,
-      hoveredNodeId,
+      iframes,
       setDragPreviewElement,
       setDragState,
       setSelected,
@@ -351,7 +353,7 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
         cursor: isDragging ? 'grabbing' : hoveredNodeId ? 'grab' : 'default',
         touchAction: 'none',
       }}
-      draggable={!!hoveredNodeId}
+      draggable
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
