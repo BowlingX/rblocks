@@ -248,14 +248,20 @@ const NodeRenderer = memo(function NodeRenderer({
     slots = {}
     for (const slotName of Object.keys(schema.slots)) {
       const slotId = `${nodeId}:${slotName}`
-      slots[slotName] = <SlotRenderer key={slotId} slotId={slotId} />
+      slots[slotName] = (
+        <SlotRenderer slotName={slotName} key={slotId} slotId={slotId} />
+      )
     }
   }
 
   const props = { ...processedProps, ...(slots && { slots }) }
 
   return (
-    <div className="node" data-node-id={nodeId}>
+    <div
+      data-accepts-children={!!slots ? 'true' : 'false'}
+      className="node"
+      data-node-id={nodeId}
+    >
       <Component {...(props as PropsOf<typeof schema>)} />
     </div>
   )
@@ -263,18 +269,22 @@ const NodeRenderer = memo(function NodeRenderer({
 
 const SlotRenderer = memo(function SlotRenderer({
   slotId,
+  slotName,
 }: {
   slotId: string
+  slotName: string
 }) {
+  // FIXME: Handle empty slots with placeholder elements?
+
   const { doc } = useRendererContext()
   const slotChildren = useChildren(doc, slotId)
 
   return (
-    <>
+    <div data-slot={slotName} style={{ display: 'contents' }}>
       {slotChildren.map((childId) => (
         <NodeRenderer key={childId} nodeId={childId} />
       ))}
-    </>
+    </div>
   )
 })
 
