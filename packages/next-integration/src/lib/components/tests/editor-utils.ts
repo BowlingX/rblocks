@@ -112,6 +112,7 @@ export function getElementAtPoint(
     const nodeElement = element.closest('[data-node-id]')
     const slotElement =
       element.closest('[data-slot]') || element.querySelector('[data-slot]')
+
     if (!nodeElement) continue
 
     const nodeId = nodeElement.getAttribute('data-node-id')

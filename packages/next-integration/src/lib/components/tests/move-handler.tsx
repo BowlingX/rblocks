@@ -52,11 +52,9 @@ export function NodeMoveHandler<TRegistry extends SchemaRegistry>({
       const { nodeId: targetNodeId, position, slotName } = target
 
       try {
-        if (position === 'inside') {
-          // If slot name exists, append it to the target node ID
-          const targetWithSlot = slotName
-            ? `${targetNodeId}:${slotName}`
-            : targetNodeId
+        // in case our node accepts children, we move it into the target slot
+        if (position === 'inside' && slotName) {
+          const targetWithSlot = `${targetNodeId}:${slotName}`
           doc.moveNode(nodeId, targetWithSlot)
           log?.(
             `Moved ${nodeId} inside ${targetWithSlot}${slotName ? ` (slot: ${slotName})` : ''}`,
