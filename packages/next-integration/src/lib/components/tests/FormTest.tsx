@@ -5,10 +5,10 @@ import {
 import JsonForm from '@/lib/components/ui/form/json-form/json-form'
 import type { SchemaRegistry } from '@/lib/cms/document'
 import { PageRendererProps, useNode } from '@/lib/cms/renderer'
-import { useEditorContext } from '@/lib/components/tests/Wrapped'
 import { useMemo, useCallback } from 'react'
 import type { IChangeEvent } from '@rjsf/core'
 import { get, set } from 'es-toolkit/compat'
+import { useEditorStore } from '@/lib/components/tests/editor-store'
 
 /**
  * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField"
@@ -32,7 +32,7 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
     return schemasByType
   }, [registry])
 
-  const { selectedNodeId } = useEditorContext()
+  const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
 
   const node = useNode(doc, selectedNodeId)
 
