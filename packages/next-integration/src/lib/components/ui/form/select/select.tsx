@@ -44,7 +44,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
     {...rest}
   >
     <BaseSelect.ItemIndicator className={styles.itemIndicator}>
-      <CheckIcon className={styles.icon} />
+      <CheckIcon className={styles.iconSmall} />
     </BaseSelect.ItemIndicator>
     <BaseSelect.ItemText className={styles.itemText}>
       {option.label}
@@ -144,39 +144,48 @@ export default function Select<
     >
       <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
         <BaseSelect.Value>{valueRenderer}</BaseSelect.Value>
-        <BaseSelect.Icon data-icon className={styles.triggerIcon}>
+        <BaseSelect.Icon className={styles.triggerIcon}>
           <ChevronUpDownIcon className={styles.icon} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner
+          alignItemWithTrigger={false}
           className={styles.positioner}
           sideOffset={8}
-          alignItemWithTrigger={false}
         >
-          <BaseSelect.ScrollUpArrow className={styles.scrollUpArrow}>
-            <ChevronUpIcon className={styles.icon} />
-          </BaseSelect.ScrollUpArrow>
           <BaseSelect.Popup className={styles.popup}>
-            {options.map((option) => {
-              if ('groupLabel' in option) {
-                return (
-                  <BaseSelect.Group key={option.groupLabel}>
-                    <BaseSelect.GroupLabel className={styles.groupLabel}>
-                      {option.groupLabel}
-                    </BaseSelect.GroupLabel>
-                    {option.options.map((option) => (
-                      <OptionItem option={option} key={String(option.value)} />
-                    ))}
-                  </BaseSelect.Group>
-                )
-              }
-              return <OptionItem option={option} key={String(option.value)} />
-            })}
+            <BaseSelect.ScrollUpArrow
+              className={`${styles.scrollArrow} ${styles.scrollUpArrow}`}
+            >
+              <ChevronUpIcon className={styles.iconSmall} />
+            </BaseSelect.ScrollUpArrow>
+            <BaseSelect.List className={styles.list}>
+              {options.map((option) => {
+                if ('groupLabel' in option) {
+                  return (
+                    <BaseSelect.Group key={option.groupLabel}>
+                      <BaseSelect.GroupLabel className={styles.groupLabel}>
+                        {option.groupLabel}
+                      </BaseSelect.GroupLabel>
+                      {option.options.map((option) => (
+                        <OptionItem
+                          option={option}
+                          key={String(option.value)}
+                        />
+                      ))}
+                    </BaseSelect.Group>
+                  )
+                }
+                return <OptionItem option={option} key={String(option.value)} />
+              })}
+            </BaseSelect.List>
+            <BaseSelect.ScrollDownArrow
+              className={`${styles.scrollArrow} ${styles.scrollDownArrow}`}
+            >
+              <ChevronDownIcon className={styles.iconSmall} />
+            </BaseSelect.ScrollDownArrow>
           </BaseSelect.Popup>
-          <BaseSelect.ScrollDownArrow className={styles.scrollDownArrow}>
-            <ChevronDownIcon className={styles.icon} />
-          </BaseSelect.ScrollDownArrow>
         </BaseSelect.Positioner>
       </BaseSelect.Portal>
     </BaseSelect.Root>

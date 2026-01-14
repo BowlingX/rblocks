@@ -1,0 +1,93 @@
+/* packages/next-integration/src/lib/components/ui/form/tooltip/styles.module.css */
+
+/**
+ * Base UI Tooltip - CSS Variables Reference
+ *
+ * Base UI sets the following CSS custom properties on tooltip elements:
+ *
+ * On Positioner/Popup:
+ *   --anchor-width        Width of the trigger element
+ *   --anchor-height       Height of the trigger element
+ *   --available-width     Available width in viewport for positioning
+ *   --available-height    Available height in viewport
+ *   --transform-origin    Computed transform origin based on placement (e.g., "bottom center")
+ *
+ * Data attributes for state:
+ *   [data-side]           Placement side: "top" | "bottom" | "left" | "right"
+ *   [data-starting-style] Present during enter animation (element just mounted)
+ *   [data-ending-style]   Present during exit animation (element about to unmount)
+ *   [data-instant]        Present when tooltip should appear instantly (no animation)
+ *   [data-open]           Present when tooltip is open
+ */
+
+/* Popup */
+.popup {
+    box-sizing: border-box;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    display: flex;
+    flex-direction: column;
+    max-width: 50ch;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: canvas;
+    color: var(--color-gray-900);
+    text-wrap: pretty;
+    hyphens: auto;
+    transform-origin: var(--transform-origin);
+    transition:
+            transform 150ms,
+            opacity 150ms;
+    outline: 1px solid var(--color-gray-200);
+    box-shadow:
+            0 10px 15px -3px var(--color-gray-200),
+            0 4px 6px -4px var(--color-gray-200);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+
+    &[data-instant] {
+        transition: none;
+    }
+}
+
+/* Arrow container */
+.arrow {
+    display: flex;
+
+    &[data-side='top'] {
+        bottom: -8px;
+        rotate: 180deg;
+    }
+
+    &[data-side='bottom'] {
+        top: -8px;
+        rotate: 0deg;
+    }
+
+    &[data-side='left'] {
+        right: -13px;
+        rotate: 90deg;
+    }
+
+    &[data-side='right'] {
+        left: -13px;
+        rotate: -90deg;
+    }
+}
+
+/* Arrow SVG parts */
+.arrowFill {
+    fill: canvas;
+}
+
+.arrowOuterStroke {
+    fill: var(--color-gray-200);
+}
+
+.arrowInnerStroke {
+    fill: transparent;
+}

@@ -1,7 +1,7 @@
 
 :root {
-    /* Accent color */
-    --color-accent: light-dark(oklch(45% 0.3 264), oklch(69% 0.3 264));
+    /* Accent color - vibrant purple */
+    --color-accent: light-dark(oklch(50% 0.25 300), oklch(70% 0.2 300));
     --color-accent-hover: oklch(from var(--color-accent) calc(l + 0.05) c h);
     --color-accent-active: oklch(from var(--color-accent) calc(l - 0.05) c h);
 
@@ -22,13 +22,13 @@
     --color-gray-900: light-dark(oklch(15% 0.002 264), oklch(95% 0.004 264));
     --color-gray-950: light-dark(oklch(10% 0.002 264), oklch(98% 0.003 264));
 
-    /* Neutral scale for text */
+    /* Neutral scale for muted/placeholder text - must meet 4.5:1 contrast */
     --color-neutral-300: light-dark(oklch(70% 0.005 264), oklch(75% 0.008 264));
-    --color-neutral-400: light-dark(oklch(60% 0.005 264), oklch(65% 0.008 264));
-    --color-neutral-500: light-dark(oklch(50% 0.005 264), oklch(55% 0.008 264));
-    --color-neutral-600: light-dark(oklch(40% 0.005 264), oklch(45% 0.008 264));
-    --color-neutral-700: light-dark(oklch(30% 0.005 264), oklch(35% 0.008 264));
-    --color-neutral-800: light-dark(oklch(20% 0.005 264), oklch(25% 0.008 264));
+    --color-neutral-400: light-dark(oklch(60% 0.005 264), oklch(70% 0.008 264));
+    --color-neutral-500: light-dark(oklch(50% 0.005 264), oklch(65% 0.008 264));
+    --color-neutral-600: light-dark(oklch(40% 0.005 264), oklch(55% 0.008 264));
+    --color-neutral-700: light-dark(oklch(30% 0.005 264), oklch(45% 0.008 264));
+    --color-neutral-800: light-dark(oklch(20% 0.005 264), oklch(35% 0.008 264));
 
     color-scheme: light dark;
 }
