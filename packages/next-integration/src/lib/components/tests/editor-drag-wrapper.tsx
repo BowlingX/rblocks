@@ -188,7 +188,6 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
       )
 
       // Get slot name if dropping inside an element with slots
-      // The slot element might be between the pointer position and the target node
       let slotName: string | undefined
 
       if (position === 'inside' && result.slotElement) {

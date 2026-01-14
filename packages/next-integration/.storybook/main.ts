@@ -15,6 +15,7 @@ const config: StorybookConfig = {
     '@storybook/addon-vitest',
     '@storybook/addon-docs',
     '@storybook/addon-a11y',
+    '@storybook/addon-themes',
   ],
   framework: {
     name: '@storybook/nextjs-vite',

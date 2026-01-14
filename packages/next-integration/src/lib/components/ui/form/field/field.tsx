@@ -6,7 +6,7 @@ import React, {
   useCallback,
   useState,
 } from 'react'
-import { Field as BaseField } from '@base-ui-components/react/field'
+import { Field as BaseField } from '@base-ui/react/field'
 import ExclamationTriangleIcon from '@heroicons/react/24/solid/ExclamationTriangleIcon'
 import InformationCircleIcon from '@heroicons/react/24/solid/InformationCircleIcon'
 import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'

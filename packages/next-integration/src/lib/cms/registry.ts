@@ -3,7 +3,6 @@ import { textSchema } from './schemas/text.schema'
 import { stackSchema } from './schemas/stack.schema'
 import { Text } from './components/Text'
 import { Stack } from './components/Stack'
-import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema'
 
 /** Schema-only registry for document layer */
 export const schemaRegistry = {

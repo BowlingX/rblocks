@@ -2,7 +2,7 @@ import { ComponentProps } from 'react'
 import Form from './theme/form'
 import validator from '@rjsf/validator-ajv8'
 import { RJSFSchema, UiSchema } from '@rjsf/utils'
-import { Form as BaseUiForm } from '@base-ui-components/react/form'
+import { Form as BaseUiForm } from '@base-ui/react/form'
 
 interface JsonFormProps
   extends Omit<

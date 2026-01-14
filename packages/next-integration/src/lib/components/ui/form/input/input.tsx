@@ -1,4 +1,4 @@
-import { Input as BaseInput } from '@base-ui-components/react/input'
+import { Input as BaseInput } from '@base-ui/react/input'
 import clsx from 'clsx'
 
 export default function Input({ className, ...rest }: BaseInput.Props) {
