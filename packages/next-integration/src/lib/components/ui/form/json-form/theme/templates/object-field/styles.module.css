@@ -1,7 +1,7 @@
 .root {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-xs);
+    gap: var(--blocks-spacing-sm);
 }
 
 .nested {
@@ -24,20 +24,15 @@
     display: none;
 }
 
-.accordionRoot {
-    margin-top: var(--blocks-spacing-sm);
+/* Container for collapsible sections */
+.collapsibleList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
 }
 
-/* Accordion title and error icon positioning */
-.accordionTitle {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.accordionErrorIcon {
+/* Error icon used in collapsible suffix */
+.errorIcon {
     flex-shrink: 0;
     width: 1rem;
     height: 1rem;
@@ -84,13 +79,6 @@
     display: flex;
     transform: translateY(-50%);
     align-items: center;
-}
-
-.errorIcon {
-    width: 1rem;
-    height: 1rem;
-    cursor: help;
-    color: var(--blocks-color-red);
 }
 
 /* Preview input - styled to look clickable */

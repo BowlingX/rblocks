@@ -10,8 +10,8 @@ import {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import { Accordion as BaseAccordion } from '@base-ui/react/accordion'
-import { AccordionItem } from '@/lib/components/ui/accordion/accordion'
+import { Collapsible } from '@/lib/components/ui/collapsible'
+import { Panel } from '@/lib/components/ui/panel'
 import ObjectPreview from './object-preview'
 import styles from './styles.module.css'
 import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'
@@ -90,9 +90,9 @@ function getFirstError<T>(
 const tooltipTriggerProps = { render: <span /> }
 
 /**
- * ObjectFieldTemplate that renders nested objects as accordions or popovers.
- * - Root object (depth 0): renders primitive fields directly, object fields in accordions
- * - First-level nested objects (depth 1): rendered inside accordions
+ * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
+ * - Root object (depth 0): primitives in Panel, object fields in Collapsibles
+ * - First-level nested objects (depth 1): rendered inside collapsibles
  * - Deeper nesting (depth 2+): rendered as popover with preview
  */
 export default function ObjectFieldTemplate<
@@ -148,28 +148,29 @@ export default function ObjectFieldTemplate<
     )
   })
 
-  // Root level (depth 0): primitives first, then objects in accordions
+  // Root level (depth 0): primitives in Panel, then objects in Collapsibles
   if (depth === 0) {
+    const rootTitle = title || schema.title || 'Properties'
+
     return (
       <div className={styles.root}>
         {primitiveProperties.length > 0 && (
-          <div className={styles.fields}>
-            {primitiveProperties.map((prop, index) => (
-              <div
-                key={index}
-                className={prop.hidden ? styles.hidden : styles.field}
-              >
-                {prop.content}
-              </div>
-            ))}
-          </div>
+          <Panel title={rootTitle}>
+            <div className={styles.fields}>
+              {primitiveProperties.map((prop, index) => (
+                <div
+                  key={index}
+                  className={prop.hidden ? styles.hidden : styles.field}
+                >
+                  {prop.content}
+                </div>
+              ))}
+            </div>
+          </Panel>
         )}
 
         {objectProperties.length > 0 && (
-          <BaseAccordion.Root
-            defaultValue={objectProperties.map((prop) => prop.name)}
-            className={styles.accordionRoot}
-          >
+          <div className={styles.collapsibleList}>
             {objectProperties.map((prop) => {
               const propSchema = schemaProperties[prop.name] as RJSFSchema
               const propTitle =
@@ -183,30 +184,29 @@ export default function ObjectFieldTemplate<
               const errorMessage = getFirstError(propErrorSchema)
 
               return (
-                <AccordionItem
+                <Collapsible
                   key={prop.name}
-                  value={prop.name}
-                  title={
-                    <>
-                      <span className={styles.accordionTitle}>{propTitle}</span>
-                      {propHasErrors && errorMessage && (
-                        <Tooltip
-                          triggerProps={tooltipTriggerProps}
-                          trigger={
-                            <AlertTriangle className={styles.accordionErrorIcon} />
-                          }
-                        >
-                          {errorMessage}
-                        </Tooltip>
-                      )}
-                    </>
+                  title={propTitle}
+                  defaultOpen
+                  hasErrors={propHasErrors}
+                  suffix={
+                    propHasErrors && errorMessage ? (
+                      <Tooltip
+                        triggerProps={tooltipTriggerProps}
+                        trigger={
+                          <AlertTriangle className={styles.errorIcon} />
+                        }
+                      >
+                        {errorMessage}
+                      </Tooltip>
+                    ) : undefined
                   }
                 >
                   {prop.content}
-                </AccordionItem>
+                </Collapsible>
               )
             })}
-          </BaseAccordion.Root>
+          </div>
         )}
 
         {canExpand<T, S, F>(schema, uiSchema, formData) && (
@@ -225,7 +225,7 @@ export default function ObjectFieldTemplate<
     )
   }
 
-  // Depth 1 (inside accordion): render fields directly
+  // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
     return (
       <div className={styles.nested}>
