@@ -1,0 +1,73 @@
+import { Popover as BasePopover } from '@base-ui/react/popover'
+import * as React from 'react'
+import { memo, PropsWithChildren, ReactNode } from 'react'
+import styles from './styles.module.css'
+import { ArrowSvg } from '../shared/icons/arrow'
+
+type BaseProps = PropsWithChildren<{
+  title?: ReactNode
+  description?: ReactNode
+  triggerProps?: Omit<
+    React.ComponentProps<typeof BasePopover.Trigger>,
+    'render'
+  >
+  portalProps?: React.ComponentProps<typeof BasePopover.Portal>
+}> &
+  BasePopover.Root.Props
+
+type WithTrigger = BaseProps & {
+  /** Content to render inside the default button trigger */
+  trigger: ReactNode
+  renderTrigger?: never
+}
+
+type WithRenderTrigger = BaseProps & {
+  /** Custom element to render as trigger (e.g., input) */
+  renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render']
+  /** Content to render inside the custom trigger element */
+  triggerContent?: ReactNode
+  trigger?: never
+}
+
+type Props = WithTrigger | WithRenderTrigger
+
+const Popover = memo(function InnerPopover(props: Props) {
+  const { children, title, description, triggerProps, portalProps, ...rest } =
+    props
+
+  return (
+    <BasePopover.Root {...rest}>
+      {'renderTrigger' in props && props.renderTrigger ? (
+        <BasePopover.Trigger render={props.renderTrigger} {...triggerProps}>
+          {props.triggerContent}
+        </BasePopover.Trigger>
+      ) : (
+        <BasePopover.Trigger className={styles.trigger} {...triggerProps}>
+          {'trigger' in props && props.trigger}
+        </BasePopover.Trigger>
+      )}
+      <BasePopover.Portal {...portalProps}>
+        <BasePopover.Positioner sideOffset={10} className={styles.positioner}>
+          <BasePopover.Popup className={styles.popup}>
+            <BasePopover.Arrow className={styles.arrow}>
+              <ArrowSvg />
+            </BasePopover.Arrow>
+            {title && (
+              <BasePopover.Title className={styles.title}>
+                {title}
+              </BasePopover.Title>
+            )}
+            {description && (
+              <BasePopover.Description className={styles.description}>
+                {description}
+              </BasePopover.Description>
+            )}
+            <div className={styles.content}>{children}</div>
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
+  )
+})
+
+export default Popover

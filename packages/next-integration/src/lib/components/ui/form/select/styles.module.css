@@ -14,6 +14,8 @@
  *   [data-side]           Placement side: "top" | "bottom" | "left" | "right" | "none"
  *                         "none" is used when alignItemWithTrigger is true
  *   [data-popup-open]     Present on trigger when popup is open
+ *   [data-focused]        Present on trigger when focused
+ *   [data-disabled]       Present when the select is disabled
  *   [data-starting-style] Present during enter animation (element just mounted)
  *   [data-ending-style]   Present during exit animation (element about to unmount)
  *   [data-highlighted]    Present on currently highlighted/focused item
@@ -43,6 +45,7 @@
     user-select: none;
     min-width: 9rem;
     cursor: pointer;
+    width: 100%;
 
     @media (hover: hover) {
         &:hover {
@@ -54,9 +57,15 @@
         background-color: var(--color-gray-100);
     }
 
+    &[data-focused],
     &:focus-visible {
         outline: 2px solid var(--color-accent);
         outline-offset: -1px;
+    }
+
+    &[data-disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 }
 

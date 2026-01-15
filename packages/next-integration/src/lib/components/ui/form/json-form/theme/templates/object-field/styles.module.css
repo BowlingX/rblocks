@@ -1,0 +1,93 @@
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.nested {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.field {
+    width: 100%;
+}
+
+.hidden {
+    display: none;
+}
+
+.accordionRoot {
+    margin-top: 0.5rem;
+}
+
+.addButtonWrapper {
+    margin-top: 0.5rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Object Preview - mirrors Field component layout */
+.previewRoot {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(100px, 0.8fr) 2fr;
+    gap: 0.25rem;
+}
+
+.previewLabel {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    color: var(--color-gray-900);
+
+    &[data-invalid] {
+        color: var(--color-red);
+    }
+}
+
+.previewControlWrapper {
+    position: relative;
+}
+
+.previewError {
+    position: absolute;
+    top: 50%;
+    right: 0.625rem;
+    display: flex;
+    transform: translateY(-50%);
+    align-items: center;
+}
+
+.errorIcon {
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
+    color: var(--color-red);
+}
+
+/* Preview input - styled to look clickable */
+.previewInput {
+    cursor: pointer;
+    caret-color: transparent;
+    text-align: left;
+    color: var(--color-gray-600);
+    &:hover {
+        background-color: var(--color-gray-50);
+        border-color: var(--color-gray-300);
+    }
+
+    &[data-invalid] {
+        padding-right: 2rem;
+    }
+}

@@ -1,0 +1,12 @@
+
+.arrowFill {
+    fill: canvas;
+}
+
+.arrowOuterStroke {
+    fill: var(--color-gray-200);
+}
+
+.arrowInnerStroke {
+    fill: transparent;
+}

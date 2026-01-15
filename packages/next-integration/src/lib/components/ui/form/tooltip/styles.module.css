@@ -1,5 +1,3 @@
-/* packages/next-integration/src/lib/components/ui/form/tooltip/styles.module.css */
-
 /**
  * Base UI Tooltip - CSS Variables Reference
  *
@@ -35,13 +33,11 @@
     text-wrap: pretty;
     hyphens: auto;
     transform-origin: var(--transform-origin);
-    transition:
-            transform 150ms,
-            opacity 150ms;
+    transition: transform 150ms,
+    opacity 150ms;
     outline: 1px solid var(--color-gray-200);
-    box-shadow:
-            0 10px 15px -3px var(--color-gray-200),
-            0 4px 6px -4px var(--color-gray-200);
+    box-shadow: 0 10px 15px -3px var(--color-gray-200),
+    0 4px 6px -4px var(--color-gray-200);
 
     &[data-starting-style],
     &[data-ending-style] {
@@ -77,17 +73,4 @@
         left: -13px;
         rotate: -90deg;
     }
-}
-
-/* Arrow SVG parts */
-.arrowFill {
-    fill: canvas;
-}
-
-.arrowOuterStroke {
-    fill: var(--color-gray-200);
-}
-
-.arrowInnerStroke {
-    fill: transparent;
 }

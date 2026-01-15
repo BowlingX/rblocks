@@ -1,0 +1,103 @@
+/**
+ * Base UI Popover - CSS Variables Reference
+ *
+ * On Positioner/Popup:
+ *   --anchor-width        Width of the trigger element
+ *   --anchor-height       Height of the trigger element
+ *   --available-width     Available width in viewport for positioning
+ *   --available-height    Available height in viewport
+ *   --transform-origin    Computed transform origin based on placement (e.g., "bottom center")
+ *
+ * Data attributes for state:
+ *   [data-side]           Placement side: "top" | "bottom" | "left" | "right"
+ *   [data-starting-style] Present during enter animation (element just mounted)
+ *   [data-ending-style]   Present during exit animation (element about to unmount)
+ *   [data-open]           Present when popover is open
+ *   [data-popup-open]     Present on trigger when popup is open
+ */
+
+.trigger {
+    display: inline-flex;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    width: 100%;
+}
+
+.positioner {
+    outline: none;
+    z-index: 50;
+}
+
+.popup {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 16rem;
+    max-width: min(calc(100vw - 2rem), 24rem);
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    background-color: canvas;
+    color: var(--color-gray-900);
+    transform-origin: var(--transform-origin);
+    transition: transform 150ms, opacity 150ms;
+    outline: 1px solid var(--color-gray-200);
+    box-shadow: 0 10px 15px -3px var(--color-gray-200),
+    0 4px 6px -4px var(--color-gray-200);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}
+
+.title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--color-gray-900);
+}
+
+.description {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--color-neutral-500);
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+/* Arrow container */
+.arrow {
+    display: flex;
+
+    &[data-side='top'] {
+        bottom: -8px;
+        rotate: 180deg;
+    }
+
+    &[data-side='bottom'] {
+        top: -8px;
+        rotate: 0deg;
+    }
+
+    &[data-side='left'] {
+        right: -13px;
+        rotate: 90deg;
+    }
+
+    &[data-side='right'] {
+        left: -13px;
+        rotate: -90deg;
+    }
+}

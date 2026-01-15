@@ -6,7 +6,7 @@ import {
 } from '@rjsf/utils'
 import FieldTemplate from './templates/field-template'
 import BaseInputTemplate from './templates/base-input-template'
-
+import ObjectFieldTemplate from './templates/object-field/object-field'
 export function generateTemplates<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -15,6 +15,16 @@ export function generateTemplates<
   return {
     FieldTemplate,
     BaseInputTemplate,
+    ObjectFieldTemplate,
+    // TODO: Check what Buttons we need
+    ButtonTemplates: {
+      AddButton: () => null,
+      CopyButton: () => null,
+      MoveUpButton: () => null,
+      MoveDownButton: () => null,
+      RemoveButton: () => null,
+      SubmitButton: () => null,
+    },
   }
 }
 

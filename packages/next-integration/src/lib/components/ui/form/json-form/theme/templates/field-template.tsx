@@ -8,6 +8,7 @@ import {
 } from '@rjsf/utils'
 import Field from '@/lib/components/ui/form/field/field'
 import React, { useCallback } from 'react'
+import styles from './field-template.module.css'
 
 export default function FieldTemplate<
   T,
@@ -45,7 +46,7 @@ export default function FieldTemplate<
   }, [rawErrors])
 
   if (hidden) {
-    return <div className="hidden">{children}</div>
+    return <div className={styles.hidden}>{children}</div>
   }
 
   return (
@@ -63,11 +64,12 @@ export default function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {id === 'root' ? (
+      {schema.type === 'object' ? (
         children
       ) : (
         <Field
           validate={validate}
+          validationMode="onBlur"
           label={label}
           helperText={rawDescription ? description : null}
         >

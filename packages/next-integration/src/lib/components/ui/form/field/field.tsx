@@ -7,10 +7,12 @@ import React, {
   useState,
 } from 'react'
 import { Field as BaseField } from '@base-ui/react/field'
-import ExclamationTriangleIcon from '@heroicons/react/24/solid/ExclamationTriangleIcon'
-import InformationCircleIcon from '@heroicons/react/24/solid/InformationCircleIcon'
+import { InfoCircle } from '@untitledui/icons/InfoCircle'
+import { AlertTriangle } from '@untitledui/icons/AlertTriangle'
+
 import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'
 import Input from '@/lib/components/ui/form/input/input'
+import styles from './styles.module.css'
 
 interface Props extends Omit<BaseField.Root.Props, 'children'> {
   label: ReactNode
@@ -29,16 +31,14 @@ const FieldError = () => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
   return (
-    <BaseField.Error className="absolute top-1/2 right-2 flex -translate-y-1/2 align-middle">
+    <BaseField.Error className={styles.error}>
       <Tooltip
         open={opened || focused}
         onOpenChange={(open) => {
           setOpened(open)
         }}
-        triggerProps={{ tabIndex: -1 }}
-        trigger={
-          <ExclamationTriangleIcon className="size-5 cursor-help text-red-500 dark:text-red-300" />
-        }
+        triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
+        trigger={<AlertTriangle className={styles.errorIcon} />}
       >
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
@@ -77,25 +77,20 @@ export default function Field({
   )
 
   return (
-    <BaseField.Root
-      render={rootRenderer}
-      className="grid w-full grid-cols-[minmax(100px,.8fr)_2fr] gap-1"
-      {...rest}
-    >
-      <BaseField.Label className="flex items-center gap-1 text-xs font-medium text-gray-900 data-[invalid]:text-red-500 dark:text-neutral-300 dark:data-[invalid]:text-red-300">
+    <BaseField.Root render={rootRenderer} className={styles.root} {...rest}>
+      <BaseField.Label className={styles.label}>
         {label}
         {helperText && (
           <Tooltip
+            triggerProps={{ 'aria-label': 'Helper text' }}
             portalProps={{ keepMounted: true }}
-            trigger={
-              <InformationCircleIcon className="size-5 cursor-help text-gray-500 dark:text-neutral-400" />
-            }
+            trigger={<InfoCircle className={styles.helperIcon} />}
           >
             {helperText}
           </Tooltip>
         )}
       </BaseField.Label>
-      <div className="relative">
+      <div className={styles.controlWrapper}>
         {children ? (
           children
         ) : (

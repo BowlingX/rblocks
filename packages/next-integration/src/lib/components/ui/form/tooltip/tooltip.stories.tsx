@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import Tooltip from './tooltip'
-import InformationCircleIcon from '@heroicons/react/24/solid/InformationCircleIcon'
-import QuestionMarkCircleIcon from '@heroicons/react/24/solid/QuestionMarkCircleIcon'
-import ExclamationTriangleIcon from '@heroicons/react/24/solid/ExclamationTriangleIcon'
+import { InfoCircle } from '@untitledui/icons/InfoCircle'
 
 /**
  * A tooltip component that displays contextual information on hover or focus
@@ -26,9 +24,8 @@ export const Simple: Story = {
   args: {
     open: true,
     trigger: (
-      <InformationCircleIcon className="size-5 cursor-help text-gray-500 dark:text-neutral-400" />
+      <InfoCircle />
     ),
-    children:
-      'This is a helpful tooltip message. This is very cool, and whats up... anad asod a iasodjo iasjdisdjsijdisjdsijdijss wasserschalteanlage',
+    children: 'This is a helpful tooltip message.',
   },
 }

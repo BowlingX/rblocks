@@ -1,10 +1,10 @@
 import * as React from 'react'
 import { Select as BaseSelect } from '@base-ui/react/select'
 import { ComponentProps, ReactNode, useCallback } from 'react'
-import ChevronUpDownIcon from '@heroicons/react/24/solid/ChevronUpDownIcon'
-import CheckIcon from '@heroicons/react/24/solid/CheckIcon'
-import ChevronUpIcon from '@heroicons/react/24/solid/ChevronUpIcon'
-import ChevronDownIcon from '@heroicons/react/24/solid/ChevronDownIcon'
+import { ChevronDown } from '@untitledui/icons/ChevronDown'
+import { ChevronUp } from '@untitledui/icons/ChevronUp'
+import { Check } from '@untitledui/icons/Check'
+
 import styles from './styles.module.css'
 
 type Option<Value> = {
@@ -44,7 +44,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
     {...rest}
   >
     <BaseSelect.ItemIndicator className={styles.itemIndicator}>
-      <CheckIcon className={styles.iconSmall} />
+      <Check className={styles.iconSmall} />
     </BaseSelect.ItemIndicator>
     <BaseSelect.ItemText className={styles.itemText}>
       {option.label}
@@ -145,7 +145,7 @@ export default function Select<
       <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
         <BaseSelect.Value>{valueRenderer}</BaseSelect.Value>
         <BaseSelect.Icon className={styles.triggerIcon}>
-          <ChevronUpDownIcon className={styles.icon} />
+          <ChevronDown className={styles.icon} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
@@ -158,7 +158,7 @@ export default function Select<
             <BaseSelect.ScrollUpArrow
               className={`${styles.scrollArrow} ${styles.scrollUpArrow}`}
             >
-              <ChevronUpIcon className={styles.iconSmall} />
+              <ChevronUp className={styles.iconSmall} />
             </BaseSelect.ScrollUpArrow>
             <BaseSelect.List className={styles.list}>
               {options.map((option) => {
@@ -183,7 +183,7 @@ export default function Select<
             <BaseSelect.ScrollDownArrow
               className={`${styles.scrollArrow} ${styles.scrollDownArrow}`}
             >
-              <ChevronDownIcon className={styles.iconSmall} />
+              <ChevronDown className={styles.iconSmall} />
             </BaseSelect.ScrollDownArrow>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>

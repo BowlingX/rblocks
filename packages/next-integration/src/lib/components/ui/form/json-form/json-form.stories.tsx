@@ -31,8 +31,39 @@ const simpleSchema: RJSFSchema = {
       title: 'Last Name',
       description: 'Enter your last name',
     },
+    more: {
+      type: 'object',
+      title: 'This is an object',
+      properties: {
+        bla: {
+          type: 'string',
+          title: 'Bla',
+        },
+        blub: {
+          type: 'object',
+          description: 'This is an object with a nested object',
+          properties: {
+            foo: {
+              type: 'string',
+              title: 'Foo',
+            },
+            blub: {
+              type: 'object',
+              properties: {
+                foo: {
+                  type: 'string',
+                  title: 'Foo',
+                },
+              },
+            },
+          },
+          required: ['foo'],
+        },
+      },
+      required: ['bla'],
+    },
   },
-  required: ['firstName', 'lastName'],
+  required: ['firstName', 'lastName', 'more'],
 }
 
 const simpleInitialData = {
