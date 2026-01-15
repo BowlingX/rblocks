@@ -1,5 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
+import {
+  Squares2X2Icon,
+  ListBulletIcon,
+  TableCellsIcon,
+  SunIcon,
+  MoonIcon,
+  ComputerDesktopIcon,
+} from '@heroicons/react/20/solid'
 import RadioSegmentButtons from './radio-segment-buttons'
 
 /**
@@ -120,6 +128,74 @@ export const ManyOptions: Story = {
       { label: 'Pending', value: 'pending' },
       { label: 'Done', value: 'done' },
       { label: 'Archived', value: 'archived' },
+    ],
+  },
+}
+
+const iconStyle = { width: '1rem', height: '1rem' }
+
+/**
+ * With icons only (no text labels)
+ */
+export const IconsOnly: Story = {
+  args: {
+    defaultValue: 'grid',
+    options: [
+      { label: <ListBulletIcon style={iconStyle} />, value: 'list' },
+      { label: <Squares2X2Icon style={iconStyle} />, value: 'grid' },
+      { label: <TableCellsIcon style={iconStyle} />, value: 'table' },
+    ],
+  },
+}
+
+/**
+ * Icons with text labels
+ */
+export const IconsWithLabels: Story = {
+  args: {
+    defaultValue: 'list',
+    options: [
+      {
+        label: (
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+            <ListBulletIcon style={iconStyle} />
+            List
+          </span>
+        ),
+        value: 'list',
+      },
+      {
+        label: (
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+            <Squares2X2Icon style={iconStyle} />
+            Grid
+          </span>
+        ),
+        value: 'grid',
+      },
+      {
+        label: (
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+            <TableCellsIcon style={iconStyle} />
+            Table
+          </span>
+        ),
+        value: 'table',
+      },
+    ],
+  },
+}
+
+/**
+ * Theme switcher with icons
+ */
+export const ThemeSwitcher: Story = {
+  args: {
+    defaultValue: 'system',
+    options: [
+      { label: <SunIcon style={iconStyle} />, value: 'light' },
+      { label: <ComputerDesktopIcon style={iconStyle} />, value: 'system' },
+      { label: <MoonIcon style={iconStyle} />, value: 'dark' },
     ],
   },
 }

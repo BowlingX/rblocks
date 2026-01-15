@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { ReactNode, useCallback, useId, useRef, useState, useEffect } from 'react'
+import { ReactNode, useCallback, useRef, useState, useEffect, useLayoutEffect } from 'react'
 
 import styles from './styles.module.css'
 
@@ -22,80 +22,103 @@ interface Props<Value>
   onValueChange?: (value: Value) => void
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
 export default function RadioSegmentButtons<Value extends string | number>({
   options,
-  value,
+  value: controlledValue,
   defaultValue,
   onValueChange,
   disabled,
   className,
   ...rest
 }: Props<Value>) {
-  const groupId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
-  const [indicatorStyle, setIndicatorStyle] = useState<React.CSSProperties>({})
 
-  // Track the current value for indicator positioning
-  const currentValue = value ?? defaultValue
+  // Internal state for uncontrolled mode
+  const [internalValue, setInternalValue] = useState<Value | undefined>(defaultValue)
 
+  // Use controlled value if provided, otherwise use internal state
+  const isControlled = controlledValue !== undefined
+  const currentValue = isControlled ? controlledValue : internalValue
+
+  const handleValueChange = useCallback(
+    (newValue: string | number) => {
+      const typedValue = newValue as Value
+
+      // Always update internal state (for uncontrolled mode)
+      if (!isControlled) {
+        setInternalValue(typedValue)
+      }
+
+      // Call external handler if provided
+      onValueChange?.(typedValue)
+    },
+    [isControlled, onValueChange],
+  )
+
+  // Update CSS custom properties for indicator positioning
   const updateIndicatorPosition = useCallback(() => {
-    if (!containerRef.current || currentValue === undefined) {
-      setIndicatorStyle({ opacity: 0 })
-      return
-    }
+    if (!containerRef.current) return
 
     const container = containerRef.current
     const activeButton = container.querySelector(
-      `[data-value="${currentValue}"]`,
+      `[data-checked]`,
     ) as HTMLElement | null
 
     if (activeButton) {
-      const containerRect = container.getBoundingClientRect()
-      const buttonRect = activeButton.getBoundingClientRect()
+      const label = activeButton.closest(`.${styles.label}`) as HTMLElement | null
+      if (label) {
+        const containerRect = container.getBoundingClientRect()
+        const labelRect = label.getBoundingClientRect()
 
-      setIndicatorStyle({
-        opacity: 1,
-        width: buttonRect.width,
-        transform: `translateX(${buttonRect.left - containerRect.left}px)`,
-      })
+        container.style.setProperty(
+          '--indicator-left',
+          `${labelRect.left - containerRect.left}px`,
+        )
+        container.style.setProperty('--indicator-width', `${labelRect.width}px`)
+        container.style.setProperty('--indicator-opacity', '1')
+      }
+    } else {
+      container.style.setProperty('--indicator-opacity', '0')
     }
-  }, [currentValue])
+  }, [])
 
-  // Update indicator position when value changes or on mount
-  useEffect(() => {
+  // Update indicator position when value changes
+  useIsomorphicLayoutEffect(() => {
     updateIndicatorPosition()
-  }, [updateIndicatorPosition])
+  }, [currentValue, updateIndicatorPosition])
 
-  // Also update on resize
+  // Update on resize
   useEffect(() => {
     const handleResize = () => updateIndicatorPosition()
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [updateIndicatorPosition])
 
-  const handleValueChange = useCallback(
-    (newValue: string | number) => {
-      onValueChange?.(newValue as Value)
-    },
-    [onValueChange],
-  )
+  // Initial position update after mount (for SSR hydration)
+  useEffect(() => {
+    // Small delay to ensure DOM is fully rendered
+    const timeoutId = requestAnimationFrame(updateIndicatorPosition)
+    return () => cancelAnimationFrame(timeoutId)
+  }, [updateIndicatorPosition])
 
   return (
     <RadioGroup
       ref={containerRef}
       className={`${styles.root} ${className ?? ''}`}
-      value={value !== undefined ? String(value) : undefined}
-      defaultValue={defaultValue !== undefined ? String(defaultValue) : undefined}
+      value={isControlled ? String(controlledValue) : undefined}
+      defaultValue={!isControlled && defaultValue !== undefined ? String(defaultValue) : undefined}
       onValueChange={handleValueChange}
       disabled={disabled}
       {...rest}
     >
-      <div className={styles.indicator} style={indicatorStyle} aria-hidden="true" />
+      <div className={styles.indicator} aria-hidden="true" />
       {options.map((option) => (
         <label
           key={String(option.value)}
           className={styles.label}
-          data-value={option.value}
           data-disabled={option.disabled || disabled || undefined}
         >
           <Radio.Root

@@ -27,16 +27,18 @@
     }
 }
 
-/* Sliding indicator background */
+/* Sliding indicator background - positioned via CSS custom properties */
 .indicator {
     position: absolute;
     top: 2px;
-    left: 0;
+    left: var(--indicator-left, 0);
+    width: var(--indicator-width, 0);
     height: calc(100% - 4px);
+    opacity: var(--indicator-opacity, 0);
     background-color: canvas;
     border-radius: calc(var(--blocks-radius-sm) - 1px);
     box-shadow: 0 1px 2px 0 var(--blocks-color-gray-200);
-    transition: transform var(--blocks-transition-fast),
+    transition: left var(--blocks-transition-fast),
                 width var(--blocks-transition-fast),
                 opacity var(--blocks-transition-fast);
     pointer-events: none;
