@@ -14,20 +14,20 @@
     display: grid;
     width: 100%;
     grid-template-columns: minmax(100px, 0.8fr) 2fr;
-    gap: 0.25rem;
+    gap: var(--blocks-spacing-xs);
 }
 
 .label {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.75rem;
+    gap: var(--blocks-spacing-xs);
+    font-size: var(--blocks-font-size-sm);
     font-weight: 500;
-    line-height: 1rem;
-    color: var(--color-gray-900);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-gray-900);
 
     &[data-invalid] {
-        color: var(--color-red);
+        color: var(--blocks-color-red);
     }
 }
 
@@ -35,7 +35,7 @@
     width: 1rem;
     height: 1rem;
     cursor: help;
-    color: var(--color-neutral-500);
+    color: var(--blocks-color-neutral-500);
 }
 
 .controlWrapper {
@@ -55,5 +55,5 @@
     width: 1rem;
     height: 1em;
     cursor: help;
-    color: var(--color-red);
+    color: var(--blocks-color-red);
 }
