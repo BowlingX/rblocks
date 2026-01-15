@@ -188,12 +188,12 @@ export default function ObjectFieldTemplate<
                   value={prop.name}
                   title={
                     <>
-                      {propTitle}
+                      <span className={styles.accordionTitle}>{propTitle}</span>
                       {propHasErrors && errorMessage && (
                         <Tooltip
                           triggerProps={tooltipTriggerProps}
                           trigger={
-                            <AlertTriangle className={styles.errorIcon} />
+                            <AlertTriangle className={styles.accordionErrorIcon} />
                           }
                         >
                           {errorMessage}

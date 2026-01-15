@@ -17,12 +17,20 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    gap: var(--blocks-spacing-sm);
     color: var(--blocks-color-gray-900);
 }
 
 .item {
-    border-bottom: 1px solid var(--blocks-color-gray-200);
+    box-sizing: border-box;
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    overflow: hidden;
+
+    &[data-disabled] {
+        opacity: 0.5;
+    }
 }
 
 .header {
@@ -34,17 +42,17 @@
     position: relative;
     display: flex;
     width: 100%;
-    gap: var(--blocks-spacing-lg);
+    gap: var(--blocks-spacing-xs);
     align-items: center;
-    justify-content: space-between;
-    padding-block: var(--blocks-spacing-sm);
-    padding-inline: var(--blocks-spacing-md) var(--blocks-spacing-xs);
+    justify-content: flex-start;
+    padding-block: var(--blocks-spacing-xs);
+    padding-inline: var(--blocks-spacing-sm);
     color: var(--blocks-color-gray-900);
     font-family: inherit;
     font-weight: 500;
-    font-size: var(--blocks-font-size-md);
-    line-height: var(--blocks-line-height-normal);
-    background: var(--blocks-color-gray-50);
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    background: transparent;
     border: none;
     outline: none;
     text-align: left;
@@ -52,17 +60,17 @@
 
     @media (hover: hover) {
         &:hover {
-            background-color: var(--blocks-color-gray-100);
+            background-color: var(--blocks-color-gray-50);
         }
     }
 
     &:focus-visible {
         outline: 2px solid var(--blocks-color-accent);
+        outline-offset: -2px;
         z-index: 1;
     }
 
     &[data-disabled] {
-        opacity: 0.5;
         cursor: not-allowed;
     }
 
@@ -74,8 +82,10 @@
 .triggerTitle {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--blocks-spacing-sm);
     flex: 1;
+    min-width: 0;
 }
 
 .triggerIcon {
@@ -83,11 +93,15 @@
     flex-shrink: 0;
     width: var(--blocks-font-size-sm);
     height: var(--blocks-font-size-sm);
-    margin-right: var(--blocks-spacing-sm);
+    color: var(--blocks-color-neutral-500);
     transition: transform var(--blocks-transition-fast);
 
     [data-panel-open] > & {
-        transform: rotate(45deg) scale(1.1);
+        transform: rotate(90deg);
+    }
+
+    [data-has-errors] > & {
+        color: var(--blocks-color-red);
     }
 }
 
@@ -95,15 +109,18 @@
     box-sizing: border-box;
     height: var(--accordion-panel-height);
     overflow: hidden;
-    color: var(--blocks-color-gray-600);
+    color: var(--blocks-color-gray-900);
+    border-top: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-color-gray-50);
     transition: height var(--blocks-transition-fast);
 
     &[data-starting-style],
     &[data-ending-style] {
         height: 0;
+        border-top-color: transparent;
     }
 }
 
 .content {
-    padding: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-sm);
 }

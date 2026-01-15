@@ -1,5 +1,5 @@
 import { Accordion as BaseAccordion } from '@base-ui/react/accordion'
-import { PlusIcon } from '@heroicons/react/24/solid'
+import { ChevronRight } from '@untitledui/icons/ChevronRight'
 import { ComponentProps, ReactNode } from 'react'
 import styles from './styles.module.css'
 
@@ -29,8 +29,8 @@ export function AccordionItem({
     >
       <BaseAccordion.Header className={styles.header}>
         <BaseAccordion.Trigger className={styles.trigger}>
+          <ChevronRight className={styles.triggerIcon} />
           <span className={styles.triggerTitle}>{title}</span>
-          <PlusIcon className={styles.triggerIcon} />
         </BaseAccordion.Trigger>
       </BaseAccordion.Header>
       <BaseAccordion.Panel className={styles.panel}>

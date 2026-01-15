@@ -28,6 +28,23 @@
     margin-top: var(--blocks-spacing-sm);
 }
 
+/* Accordion title and error icon positioning */
+.accordionTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.accordionErrorIcon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
+    color: var(--blocks-color-red);
+}
+
 .addButtonWrapper {
     margin-top: var(--blocks-spacing-sm);
     display: flex;
