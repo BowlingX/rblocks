@@ -10,7 +10,6 @@
  *   [data-starting-style]      Present during enter animation
  *   [data-ending-style]        Present during exit animation
  *   [data-disabled]            Present when disabled
- *   [data-has-errors]          Custom: Present when the collapsible contains invalid fields
  */
 
 .root {
@@ -61,10 +60,6 @@
     &[data-disabled] {
         cursor: not-allowed;
     }
-
-    &[data-has-errors] {
-        color: var(--blocks-color-red);
-    }
 }
 
 .triggerTitle {
@@ -94,10 +89,6 @@
 
     [data-open] > & {
         transform: rotate(90deg);
-    }
-
-    [data-has-errors] > & {
-        color: var(--blocks-color-red);
     }
 }
 

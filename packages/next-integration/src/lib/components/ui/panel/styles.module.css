@@ -2,9 +2,6 @@
  * Panel - Non-collapsible container with header and content
  *
  * Styled to match Collapsible for visual consistency in forms.
- *
- * Data attributes for state:
- *   [data-has-errors]    Custom: Present when the panel contains invalid fields
  */
 
 .root {
@@ -30,10 +27,6 @@
     line-height: var(--blocks-line-height-tight);
     background: transparent;
     border-bottom: 1px solid var(--blocks-color-gray-200);
-
-    &[data-has-errors] {
-        color: var(--blocks-color-red);
-    }
 }
 
 .headerTitle {

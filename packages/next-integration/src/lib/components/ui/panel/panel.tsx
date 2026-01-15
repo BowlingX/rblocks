@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { ComponentProps, ReactNode } from 'react'
 import styles from './styles.module.css'
 
@@ -8,25 +9,18 @@ interface PanelProps extends ComponentProps<'div'> {
   suffix?: ReactNode
   /** The panel content */
   children: ReactNode
-  /** Whether to show error styling */
-  hasErrors?: boolean
 }
 
 export default function Panel({
   title,
   suffix,
   children,
-  hasErrors,
   className,
   ...rest
 }: PanelProps) {
   return (
-    <div
-      className={`${styles.root} ${className ?? ''}`}
-      data-has-errors={hasErrors || undefined}
-      {...rest}
-    >
-      <div className={styles.header} data-has-errors={hasErrors || undefined}>
+    <div className={clsx(styles.root, className)} {...rest}>
+      <div className={styles.header}>
         <span className={styles.headerTitle}>{title}</span>
         {suffix}
       </div>

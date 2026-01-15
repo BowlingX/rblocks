@@ -188,7 +188,6 @@ export default function ObjectFieldTemplate<
                   key={prop.name}
                   title={propTitle}
                   defaultOpen
-                  hasErrors={propHasErrors}
                   suffix={
                     propHasErrors && errorMessage ? (
                       <Tooltip
