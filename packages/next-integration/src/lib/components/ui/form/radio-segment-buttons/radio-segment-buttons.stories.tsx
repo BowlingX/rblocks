@@ -43,7 +43,7 @@ export const Simple: Story = {
  * Controlled component with external state
  */
 export const Controlled: Story = {
-  render: () => {
+  render: function Inner() {
     const [value, setValue] = useState<string>('list')
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -56,7 +56,12 @@ export const Controlled: Story = {
             { label: 'Board', value: 'board' },
           ]}
         />
-        <p style={{ fontSize: '0.75rem', color: 'var(--blocks-color-neutral-500)' }}>
+        <p
+          style={{
+            fontSize: '0.75rem',
+            color: 'var(--blocks-color-neutral-500)',
+          }}
+        >
           Selected: {value}
         </p>
       </div>
@@ -157,7 +162,9 @@ export const IconsWithLabels: Story = {
     options: [
       {
         label: (
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+          <span
+            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+          >
             <ListBulletIcon style={iconStyle} />
             List
           </span>
@@ -166,7 +173,9 @@ export const IconsWithLabels: Story = {
       },
       {
         label: (
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+          <span
+            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+          >
             <Squares2X2Icon style={iconStyle} />
             Grid
           </span>
@@ -175,7 +184,9 @@ export const IconsWithLabels: Story = {
       },
       {
         label: (
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+          <span
+            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+          >
             <TableCellsIcon style={iconStyle} />
             Table
           </span>

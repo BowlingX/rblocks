@@ -1,31 +1,149 @@
 import * as React from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { ReactNode, useCallback, useRef, useState, useEffect, useLayoutEffect } from 'react'
+import { ReactNode, useCallback, useRef, useState, useEffect } from 'react'
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 
 import styles from './styles.module.css'
 
 type Option<Value> = {
-  value: Value
-  label: ReactNode
-  disabled?: boolean
+  readonly value: Value
+  readonly label: ReactNode
+  readonly disabled?: boolean
 }
 
-interface Props<Value>
-  extends Omit<
+type ExtractValue<T> = T extends Option<infer V> ? V : never
+
+interface IndicatorPosition {
+  left: number
+  width: number
+}
+
+interface SegmentIndicatorProps {
+  containerRef: React.RefObject<HTMLDivElement | null>
+  activeSelector: string
+  labelClassName: string
+  /** Used to trigger recalculation when the active element changes */
+  activeValue: unknown
+}
+
+/**
+ * SegmentIndicator - Handles the sliding indicator positioning
+ *
+ * Uses ResizeObserver to track size changes and positions the indicator
+ * without animation on initial mount for a smooth experience.
+ */
+function SegmentIndicator({
+  containerRef,
+  activeSelector,
+  labelClassName,
+  activeValue,
+}: SegmentIndicatorProps) {
+  const [position, setPosition] = useState<IndicatorPosition | null>(null)
+  const [isInitialRender, setIsInitialRender] = useState(true)
+  const indicatorRef = useRef<HTMLDivElement>(null)
+
+  const calculatePosition = useCallback((): IndicatorPosition | null => {
+    const container = containerRef.current
+    if (!container) return null
+
+    const activeButton = container.querySelector(
+      activeSelector,
+    ) as HTMLElement | null
+
+    if (!activeButton) return null
+
+    const label = activeButton.closest(`.${labelClassName}`) as HTMLElement | null
+    if (!label) return null
+
+    const containerRect = container.getBoundingClientRect()
+    const labelRect = label.getBoundingClientRect()
+
+    // Only return valid positions
+    if (labelRect.width <= 0) return null
+
+    return {
+      left: labelRect.left - containerRect.left,
+      width: labelRect.width,
+    }
+  }, [containerRef, activeSelector, labelClassName])
+
+  // Calculate position synchronously on layout to prevent flash
+  // activeValue is included to trigger recalculation when selection changes
+  useIsoLayoutEffect(() => {
+    const newPosition = calculatePosition()
+    setPosition(newPosition)
+  }, [calculatePosition, activeValue])
+
+  // Mark initial render as complete after first paint
+  useEffect(() => {
+    if (position && isInitialRender) {
+      // Use requestAnimationFrame to ensure the initial position is painted
+      // before enabling transitions
+      const frameId = requestAnimationFrame(() => {
+        setIsInitialRender(false)
+      })
+      return () => cancelAnimationFrame(frameId)
+    }
+  }, [position, isInitialRender])
+
+  // Set up ResizeObserver to track container and content size changes
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const resizeObserver = new ResizeObserver(() => {
+      const newPosition = calculatePosition()
+      setPosition(newPosition)
+    })
+
+    // Observe the container
+    resizeObserver.observe(container)
+
+    // Also observe all labels for individual size changes
+    const labels = container.querySelectorAll(`.${labelClassName}`)
+    labels.forEach((label) => resizeObserver.observe(label))
+
+    return () => resizeObserver.disconnect()
+  }, [containerRef, labelClassName, calculatePosition])
+
+  // Don't render until we have valid dimensions
+  if (!position || position.width <= 0) {
+    return null
+  }
+
+  return (
+    <div
+      ref={indicatorRef}
+      className={styles.indicator}
+      aria-hidden="true"
+      style={{
+        left: position.left,
+        width: position.width,
+        // Disable transition on initial render to prevent animation flash
+        transition: isInitialRender ? 'none' : undefined,
+      }}
+    />
+  )
+}
+
+interface Props<
+  TOption extends Option<string | number>,
+  Value = ExtractValue<TOption>,
+> extends Omit<
     React.ComponentProps<typeof RadioGroup>,
     'value' | 'defaultValue' | 'onValueChange' | 'children'
   > {
-  options: Option<Value>[]
+  options: readonly TOption[]
   value?: Value
   defaultValue?: Value
   onValueChange?: (value: Value) => void
 }
 
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect
-
-export default function RadioSegmentButtons<Value extends string | number>({
+export default function RadioSegmentButtons<
+  TOption extends Option<string | number>,
+  Value extends ExtractValue<TOption> = ExtractValue<TOption>,
+>({
   options,
   value: controlledValue,
   defaultValue,
@@ -33,18 +151,21 @@ export default function RadioSegmentButtons<Value extends string | number>({
   disabled,
   className,
   ...rest
-}: Props<Value>) {
+}: Props<TOption, Value>) {
+
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Internal state for uncontrolled mode
-  const [internalValue, setInternalValue] = useState<Value | undefined>(defaultValue)
+  const [internalValue, setInternalValue] = useState<Value | undefined>(
+    defaultValue,
+  )
 
   // Use controlled value if provided, otherwise use internal state
   const isControlled = controlledValue !== undefined
   const currentValue = isControlled ? controlledValue : internalValue
 
   const handleValueChange = useCallback(
-    (newValue: string | number) => {
+    (newValue: unknown) => {
       const typedValue = newValue as Value
 
       // Always update internal state (for uncontrolled mode)
@@ -58,63 +179,26 @@ export default function RadioSegmentButtons<Value extends string | number>({
     [isControlled, onValueChange],
   )
 
-  // Update CSS custom properties for indicator positioning
-  const updateIndicatorPosition = useCallback(() => {
-    if (!containerRef.current) return
-
-    const container = containerRef.current
-    const activeButton = container.querySelector(
-      `[data-checked]`,
-    ) as HTMLElement | null
-
-    if (activeButton) {
-      const label = activeButton.closest(`.${styles.label}`) as HTMLElement | null
-      if (label) {
-        const containerRect = container.getBoundingClientRect()
-        const labelRect = label.getBoundingClientRect()
-
-        container.style.setProperty(
-          '--indicator-left',
-          `${labelRect.left - containerRect.left}px`,
-        )
-        container.style.setProperty('--indicator-width', `${labelRect.width}px`)
-        container.style.setProperty('--indicator-opacity', '1')
-      }
-    } else {
-      container.style.setProperty('--indicator-opacity', '0')
-    }
-  }, [])
-
-  // Update indicator position when value changes
-  useIsomorphicLayoutEffect(() => {
-    updateIndicatorPosition()
-  }, [currentValue, updateIndicatorPosition])
-
-  // Update on resize
-  useEffect(() => {
-    const handleResize = () => updateIndicatorPosition()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [updateIndicatorPosition])
-
-  // Initial position update after mount (for SSR hydration)
-  useEffect(() => {
-    // Small delay to ensure DOM is fully rendered
-    const timeoutId = requestAnimationFrame(updateIndicatorPosition)
-    return () => cancelAnimationFrame(timeoutId)
-  }, [updateIndicatorPosition])
-
   return (
     <RadioGroup
       ref={containerRef}
       className={`${styles.root} ${className ?? ''}`}
       value={isControlled ? String(controlledValue) : undefined}
-      defaultValue={!isControlled && defaultValue !== undefined ? String(defaultValue) : undefined}
+      defaultValue={
+        !isControlled && defaultValue !== undefined
+          ? String(defaultValue)
+          : undefined
+      }
       onValueChange={handleValueChange}
       disabled={disabled}
       {...rest}
     >
-      <div className={styles.indicator} aria-hidden="true" />
+      <SegmentIndicator
+        containerRef={containerRef}
+        activeSelector="[data-checked]"
+        labelClassName={styles.label}
+        activeValue={currentValue}
+      />
       {options.map((option) => (
         <label
           key={String(option.value)}

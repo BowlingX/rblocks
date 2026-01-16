@@ -8,22 +8,36 @@ import { Check } from '@untitledui/icons/Check'
 import styles from './styles.module.css'
 
 type Option<Value> = {
-  value: Value
-  label: ReactNode
+  readonly value: Value
+  readonly label: ReactNode
 }
 
-type Options<Value> =
-  | Option<Value>
-  | {
-      groupLabel: string
-      options: Option<Value>[]
-    }
+type OptionGroup<Value> = {
+  readonly groupLabel: string
+  readonly options: readonly Option<Value>[]
+}
 
-interface Props<Value, Multiple extends boolean | undefined = false>
-  extends React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>> {
+type Options<Value> = Option<Value> | OptionGroup<Value>
+
+type ExtractValue<T> = T extends Option<infer V>
+  ? V
+  : T extends OptionGroup<infer V>
+    ? V
+    : never
+
+interface Props<
+  TOption extends Options<unknown>,
+  Multiple extends boolean | undefined = false,
+  Value = ExtractValue<TOption>,
+> extends Omit<
+    React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>>,
+    'value' | 'defaultValue'
+  > {
   placeholder?: string
-  options: Options<Value>[]
+  options: readonly TOption[]
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
+  value?: Multiple extends true ? Value[] : Value | null
+  defaultValue?: Multiple extends true ? Value[] : Value
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
@@ -54,7 +68,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
 
 const getSelectedOption = <T,>(
   value: T | undefined | null,
-  options: Options<T>[],
+  options: readonly Options<T>[],
 ): Option<T> | undefined => {
   if (typeof value === 'undefined') {
     return undefined
@@ -71,7 +85,7 @@ const getSelectedOption = <T,>(
 
 const getSelectedOptions = <T,>(
   value: T[] | undefined | null,
-  options: Options<T>[],
+  options: readonly Options<T>[],
 ): Option<T>[] | undefined => {
   if (typeof value === 'undefined') {
     return undefined
@@ -89,8 +103,9 @@ const getSelectedOptions = <T,>(
 const emptyMultipleValue = [] as const
 
 export default function Select<
-  Value,
+  TOption extends Options<unknown>,
   Multiple extends boolean | undefined = false,
+  Value extends ExtractValue<TOption> = ExtractValue<TOption>,
 >({
   options,
   placeholder,
@@ -99,25 +114,25 @@ export default function Select<
   triggerProps,
   multiple,
   ...rest
-}: Props<Value, Multiple>) {
+}: Props<TOption, Multiple, Value>) {
   const valueRenderer = useCallback(
-    (value: Value) => {
+    (val: Value) => {
       if (multiple) {
-        if ((value as Value[])?.length === 0) {
+        if ((val as Value[])?.length === 0) {
           return <span className={styles.placeholder}>{placeholder}</span>
         }
         const selectedOptions = getSelectedOptions(
-          (value || defaultValue) as Value[],
-          options,
+          (val || defaultValue) as Value[],
+          options as readonly Options<Value>[],
         )
         return selectedOptions?.map((option) => option.label).join(', ')
       }
 
       const label = getSelectedOption(
-        (value || defaultValue || null) as Value,
-        options,
+        (val || defaultValue || null) as Value,
+        options as readonly Options<Value>[],
       )?.label
-      return value === EMPTY_STR_VALUE ? (
+      return val === EMPTY_STR_VALUE ? (
         <span className={styles.placeholder}>{label || placeholder}</span>
       ) : (
         <>{label}</>
@@ -127,17 +142,16 @@ export default function Select<
   )
 
   return (
-    <BaseSelect.Root
+    <BaseSelect.Root<Value, Multiple>
       value={
         value === null
-          ? ((multiple
-              ? emptyMultipleValue
-              : (EMPTY_STR_VALUE as Value)) as typeof value)
-          : value
+          ? ((multiple ? emptyMultipleValue : EMPTY_STR_VALUE) as Value &
+              Value[])
+          : (value as Value & Value[])
       }
       defaultValue={
-        defaultValue ??
-        ((multiple ? emptyMultipleValue : EMPTY_STR_VALUE) as typeof value)
+        (defaultValue ??
+          (multiple ? emptyMultipleValue : EMPTY_STR_VALUE)) as Value & Value[]
       }
       multiple={multiple}
       {...rest}
@@ -161,18 +175,15 @@ export default function Select<
               <ChevronUp className={styles.iconSmall} />
             </BaseSelect.ScrollUpArrow>
             <BaseSelect.List className={styles.list}>
-              {options.map((option) => {
+              {(options as readonly Options<Value>[]).map((option) => {
                 if ('groupLabel' in option) {
                   return (
                     <BaseSelect.Group key={option.groupLabel}>
                       <BaseSelect.GroupLabel className={styles.groupLabel}>
                         {option.groupLabel}
                       </BaseSelect.GroupLabel>
-                      {option.options.map((option) => (
-                        <OptionItem
-                          option={option}
-                          key={String(option.value)}
-                        />
+                      {option.options.map((opt) => (
+                        <OptionItem option={opt} key={String(opt.value)} />
                       ))}
                     </BaseSelect.Group>
                   )
