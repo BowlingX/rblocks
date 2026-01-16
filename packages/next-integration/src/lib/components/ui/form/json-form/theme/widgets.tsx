@@ -7,7 +7,6 @@ import {
 import SelectWidget from './widgets/select-widget'
 import RadioWidget from './widgets/radio-widget'
 import CheckboxWidget from './widgets/checkbox-widget'
-import UpDownWidget from './widgets/updown-widget'
 
 export function generateWidgets<
   T,
@@ -18,7 +17,6 @@ export function generateWidgets<
     SelectWidget,
     RadioWidget,
     CheckboxWidget,
-    UpDownWidget,
   }
 }
 
