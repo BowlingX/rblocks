@@ -1,93 +1,13 @@
 import {
-  buttonId,
-  canExpand,
-  descriptionId,
-  ErrorSchema,
   FormContextType,
-  getTemplate,
-  getUiOptions,
   ObjectFieldTemplateProps,
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import { Collapsible } from '@/lib/components/ui/collapsible'
-import { Panel } from '@/lib/components/ui/panel'
-import ObjectPreview from './object-preview'
-import styles from './styles.module.css'
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle'
-
-/**
- * Calculates nesting depth from fieldPathId
- * root = 0, root_foo = 1, root_foo_bar = 2, etc.
- */
-function getDepth(fieldPathId: string): number {
-  if (fieldPathId === 'root') return 0
-  return fieldPathId.split('_').length - 1
-}
-
-/**
- * Checks if an errorSchema has any errors (recursively)
- */
-function hasErrors<T>(errorSchema: ErrorSchema<T> | undefined): boolean {
-  if (!errorSchema) return false
-
-  // Check for direct errors on this field
-  if (
-    errorSchema.__errors &&
-    Array.isArray(errorSchema.__errors) &&
-    errorSchema.__errors.length > 0
-  ) {
-    return true
-  }
-
-  // Check nested properties for errors
-  for (const key of Object.keys(errorSchema)) {
-    if (key === '__errors') continue
-    const nested = errorSchema[key as keyof typeof errorSchema]
-    if (
-      nested &&
-      typeof nested === 'object' &&
-      hasErrors(nested as ErrorSchema<unknown>)
-    ) {
-      return true
-    }
-  }
-
-  return false
-}
-
-/**
- * Gets the first error message from an errorSchema (recursively)
- */
-function getFirstError<T>(
-  errorSchema: ErrorSchema<T> | undefined,
-): string | undefined {
-  if (!errorSchema) return undefined
-
-  // Check for direct errors on this field
-  if (
-    errorSchema.__errors &&
-    Array.isArray(errorSchema.__errors) &&
-    errorSchema.__errors.length > 0
-  ) {
-    return errorSchema.__errors[0]
-  }
-
-  // Check nested properties for errors
-  for (const key of Object.keys(errorSchema)) {
-    if (key === '__errors') continue
-    const nested = errorSchema[key as keyof typeof errorSchema]
-    if (nested && typeof nested === 'object') {
-      const nestedError = getFirstError(nested as ErrorSchema<unknown>)
-      if (nestedError) return nestedError
-    }
-  }
-
-  return undefined
-}
-
-const tooltipTriggerProps = { render: <span /> }
+import { getDepth } from './utils'
+import { RootObject } from './root-object'
+import { NestedObject } from './nested-object'
+import { DeepNestedObject } from './deep-nested-object'
 
 /**
  * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
@@ -114,192 +34,65 @@ export default function ObjectFieldTemplate<
   readonly,
   registry,
 }: ObjectFieldTemplateProps<T, S, F>) {
-  const uiOptions = getUiOptions<T, S, F>(uiSchema)
-  const DescriptionFieldTemplate = getTemplate<
-    'DescriptionFieldTemplate',
-    T,
-    S,
-    F
-  >('DescriptionFieldTemplate', registry, uiOptions)
-
-  const {
-    ButtonTemplates: { AddButton },
-  } = registry.templates
-
   const depth = getDepth(fieldPathId.$id)
   const schemaProperties = schema.properties || {}
-
-  // Separate object properties from primitive properties based on schema
-  const objectProperties = properties.filter((prop) => {
-    const propSchema = schemaProperties[prop.name]
-    return (
-      propSchema &&
-      typeof propSchema === 'object' &&
-      propSchema.type === 'object'
-    )
-  })
-
-  const primitiveProperties = properties.filter((prop) => {
-    const propSchema = schemaProperties[prop.name]
-    return (
-      !propSchema ||
-      typeof propSchema !== 'object' ||
-      propSchema.type !== 'object'
-    )
-  })
 
   // Root level (depth 0): primitives in Panel, then objects in Collapsibles
   if (depth === 0) {
     const rootTitle = title || schema.title || 'Properties'
 
     return (
-      <div className={styles.root}>
-        {primitiveProperties.length > 0 && (
-          <Panel title={rootTitle}>
-            <div className={styles.fields}>
-              {primitiveProperties.map((prop, index) => (
-                <div
-                  key={index}
-                  className={prop.hidden ? styles.hidden : styles.field}
-                >
-                  {prop.content}
-                </div>
-              ))}
-            </div>
-          </Panel>
-        )}
-
-        {objectProperties.length > 0 && (
-          <div className={styles.collapsibleList}>
-            {objectProperties.map((prop) => {
-              const propSchema = schemaProperties[prop.name] as RJSFSchema
-              const propTitle =
-                typeof propSchema === 'object' && propSchema.title
-                  ? propSchema.title
-                  : prop.name
-              const propErrorSchema = (
-                errorSchema as Record<string, ErrorSchema<unknown>> | undefined
-              )?.[prop.name]
-              const propHasErrors = hasErrors(propErrorSchema)
-              const errorMessage = getFirstError(propErrorSchema)
-
-              return (
-                <Collapsible
-                  key={prop.name}
-                  title={propTitle}
-                  defaultOpen
-                  suffix={
-                    propHasErrors && errorMessage ? (
-                      <Tooltip
-                        triggerProps={tooltipTriggerProps}
-                        trigger={
-                          <AlertTriangle className={styles.errorIcon} />
-                        }
-                      >
-                        {errorMessage}
-                      </Tooltip>
-                    ) : undefined
-                  }
-                >
-                  {prop.content}
-                </Collapsible>
-              )
-            })}
-          </div>
-        )}
-
-        {canExpand<T, S, F>(schema, uiSchema, formData) && (
-          <div className={styles.addButtonWrapper}>
-            <AddButton
-              id={buttonId(fieldPathId, 'add')}
-              className="object-property-expand"
-              onClick={onAddClick(schema)}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        )}
-      </div>
+      <RootObject
+        title={rootTitle}
+        properties={properties}
+        schemaProperties={schemaProperties}
+        schema={schema}
+        uiSchema={uiSchema}
+        formData={formData}
+        errorSchema={errorSchema}
+        fieldPathId={fieldPathId}
+        disabled={disabled}
+        readonly={readonly}
+        registry={registry}
+        onAddClick={onAddClick}
+      />
     )
   }
 
   // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
     return (
-      <div className={styles.nested}>
-        {description && (
-          <DescriptionFieldTemplate
-            id={descriptionId(fieldPathId)}
-            description={description}
-            schema={schema}
-            uiSchema={uiSchema}
-            registry={registry}
-          />
-        )}
-        <div className={styles.fields}>
-          {properties.map((prop, index) => (
-            <div
-              key={index}
-              className={prop.hidden ? styles.hidden : styles.field}
-            >
-              {prop.content}
-            </div>
-          ))}
-        </div>
-        {canExpand<T, S, F>(schema, uiSchema, formData) && (
-          <div className={styles.addButtonWrapper}>
-            <AddButton
-              id={buttonId(fieldPathId, 'add')}
-              className="object-property-expand"
-              onClick={onAddClick(schema)}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        )}
-      </div>
+      <NestedObject
+        description={description}
+        properties={properties}
+        schema={schema}
+        uiSchema={uiSchema}
+        formData={formData}
+        fieldPathId={fieldPathId}
+        disabled={disabled}
+        readonly={readonly}
+        registry={registry}
+        onAddClick={onAddClick}
+      />
     )
   }
 
-  // Depth 2+: render as popover with preview using Field component
-  const objectHasErrors = hasErrors(errorSchema)
-  const errorMessage = getFirstError(errorSchema)
-
+  // Depth 2+: render as popover with preview
   return (
-    <ObjectPreview
+    <DeepNestedObject
       title={title || 'Object'}
       description={description}
-      formData={formData as Record<string, unknown> | undefined}
+      properties={properties}
+      schema={schema}
+      uiSchema={uiSchema}
+      formData={formData}
+      errorSchema={errorSchema}
+      fieldPathId={fieldPathId}
+      disabled={disabled}
+      readonly={readonly}
       required={required}
-      hasErrors={objectHasErrors}
-      errorMessage={errorMessage}
-    >
-      <div className={styles.nested}>
-        <div className={styles.fields}>
-          {properties.map((prop, index) => (
-            <div
-              key={index}
-              className={prop.hidden ? styles.hidden : styles.field}
-            >
-              {prop.content}
-            </div>
-          ))}
-        </div>
-        {canExpand<T, S, F>(schema, uiSchema, formData) && (
-          <div className={styles.addButtonWrapper}>
-            <AddButton
-              id={buttonId(fieldPathId, 'add')}
-              className="object-property-expand"
-              onClick={onAddClick(schema)}
-              disabled={disabled || readonly}
-              uiSchema={uiSchema}
-              registry={registry}
-            />
-          </div>
-        )}
-      </div>
-    </ObjectPreview>
+      registry={registry}
+      onAddClick={onAddClick}
+    />
   )
 }
