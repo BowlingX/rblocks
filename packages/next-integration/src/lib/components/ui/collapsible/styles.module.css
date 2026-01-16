@@ -87,7 +87,7 @@
     color: var(--blocks-color-neutral-500);
     transition: transform var(--blocks-transition-fast);
 
-    [data-open] > & {
+    .trigger[data-open] > & {
         transform: rotate(90deg);
     }
 }
