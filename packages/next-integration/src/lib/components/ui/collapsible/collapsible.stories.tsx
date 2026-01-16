@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import Collapsible from './collapsible'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import Collapsible from './collapsible';
 
 /**
  * A collapsible component with a trigger that expands/collapses content.
@@ -8,11 +8,11 @@ import Collapsible from './collapsible'
 const meta: Meta<typeof Collapsible> = {
   title: 'UI/Collapsible',
   component: Collapsible,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof Collapsible>
+type Story = StoryObj<typeof Collapsible>;
 
 /**
  * Basic collapsible, closed by default
@@ -26,7 +26,7 @@ export const Default: Story = {
       </p>
     ),
   },
-}
+};
 
 /**
  * Collapsible that starts open
@@ -43,7 +43,7 @@ export const DefaultOpen: Story = {
       </div>
     ),
   },
-}
+};
 
 /**
  * With suffix content (e.g., badge or icon)
@@ -73,7 +73,7 @@ export const WithSuffix: Story = {
       </div>
     ),
   },
-}
+};
 
 /**
  * Disabled state
@@ -84,7 +84,7 @@ export const Disabled: Story = {
     disabled: true,
     children: <p style={{ margin: 0 }}>This content is not accessible.</p>,
   },
-}
+};
 
 /**
  * Long title with truncation
@@ -103,7 +103,7 @@ export const LongTitle: Story = {
       </div>
     ),
   ],
-}
+};
 
 /**
  * Multiple collapsibles stacked
@@ -122,4 +122,4 @@ export const Stacked: Story = {
       </Collapsible>
     </div>
   ),
-}
+};

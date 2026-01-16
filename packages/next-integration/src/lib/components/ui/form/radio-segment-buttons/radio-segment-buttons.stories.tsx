@@ -1,14 +1,15 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { useState } from 'react'
 import {
-  Squares2X2Icon,
-  ListBulletIcon,
-  TableCellsIcon,
-  SunIcon,
-  MoonIcon,
   ComputerDesktopIcon,
-} from '@heroicons/react/20/solid'
-import RadioSegmentButtons from './radio-segment-buttons'
+  ListBulletIcon,
+  MoonIcon,
+  Squares2X2Icon,
+  SunIcon,
+  TableCellsIcon,
+} from '@heroicons/react/20/solid';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+import Field from '@/lib/components/ui/form/field/field';
+import RadioSegmentButtons from './radio-segment-buttons';
 
 /**
  * A segmented radio button component with a sliding indicator.
@@ -17,17 +18,17 @@ import RadioSegmentButtons from './radio-segment-buttons'
 const meta: Meta<typeof RadioSegmentButtons> = {
   title: 'UI/Form/RadioSegmentButtons',
   component: RadioSegmentButtons,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof RadioSegmentButtons>
+type Story = StoryObj<typeof RadioSegmentButtons>;
 
 const viewOptions = [
   { label: 'Day', value: 'day' },
   { label: 'Week', value: 'week' },
   { label: 'Month', value: 'month' },
-]
+];
 
 /**
  * Basic example with three options
@@ -37,14 +38,54 @@ export const Simple: Story = {
     defaultValue: 'week',
     options: viewOptions,
   },
-}
+};
+
+/**
+ * Without a default selection - indicator only appears after user interaction
+ */
+export const Unselected: Story = {
+  args: {
+    options: viewOptions,
+  },
+};
+
+/**
+ * Nested inside a Field component with label
+ */
+export const WithField: Story = {
+  render: () => (
+    <Field
+      label="Calendar View"
+      helperText="Choose how to display your calendar"
+    >
+      <RadioSegmentButtons defaultValue="week" options={viewOptions} />
+    </Field>
+  ),
+};
+
+/**
+ * Field with unselected state
+ */
+export const WithFieldUnselected: Story = {
+  render: () => (
+    <Field label="Display Mode" helperText="Select your preferred view">
+      <RadioSegmentButtons
+        options={[
+          { label: 'Compact', value: 'compact' },
+          { label: 'Default', value: 'default' },
+          { label: 'Expanded', value: 'expanded' },
+        ]}
+      />
+    </Field>
+  ),
+};
 
 /**
  * Controlled component with external state
  */
 export const Controlled: Story = {
   render: function Inner() {
-    const [value, setValue] = useState<string>('list')
+    const [value, setValue] = useState<string>('list');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <RadioSegmentButtons
@@ -65,9 +106,9 @@ export const Controlled: Story = {
           Selected: {value}
         </p>
       </div>
-    )
+    );
   },
-}
+};
 
 /**
  * With disabled options
@@ -81,7 +122,7 @@ export const WithDisabledOption: Story = {
       { label: 'Archived', value: 'archived', disabled: true },
     ],
   },
-}
+};
 
 /**
  * Entire group disabled
@@ -92,7 +133,7 @@ export const Disabled: Story = {
     disabled: true,
     options: viewOptions,
   },
-}
+};
 
 /**
  * With numeric values
@@ -106,7 +147,7 @@ export const NumericValues: Story = {
       { label: '48h', value: 48 },
     ],
   },
-}
+};
 
 /**
  * Two options (toggle-style)
@@ -119,7 +160,7 @@ export const Toggle: Story = {
       { label: 'Dark', value: 'dark' },
     ],
   },
-}
+};
 
 /**
  * Many options
@@ -135,9 +176,9 @@ export const ManyOptions: Story = {
       { label: 'Archived', value: 'archived' },
     ],
   },
-}
+};
 
-const iconStyle = { width: '1rem', height: '1rem' }
+const iconStyle = { width: '1rem', height: '1rem' };
 
 /**
  * With icons only (no text labels)
@@ -151,7 +192,7 @@ export const IconsOnly: Story = {
       { label: <TableCellsIcon style={iconStyle} />, value: 'table' },
     ],
   },
-}
+};
 
 /**
  * Icons with text labels
@@ -195,7 +236,7 @@ export const IconsWithLabels: Story = {
       },
     ],
   },
-}
+};
 
 /**
  * Theme switcher with icons
@@ -209,4 +250,4 @@ export const ThemeSwitcher: Story = {
       { label: <MoonIcon style={iconStyle} />, value: 'dark' },
     ],
   },
-}
+};

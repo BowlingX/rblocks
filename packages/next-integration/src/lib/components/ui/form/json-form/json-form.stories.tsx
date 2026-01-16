@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import JsonForm from './json-form'
-import { RJSFSchema } from '@rjsf/utils'
+import type { RJSFSchema, UiSchema } from '@rjsf/utils';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import JsonForm from './json-form';
 
 /**
  * A JSON form renderer that generates forms from JSON Schema using RJSF and custom field components
@@ -11,11 +11,11 @@ const meta: Meta<typeof JsonForm> = {
   parameters: {
     layout: 'padded',
   },
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof JsonForm>
+type Story = StoryObj<typeof JsonForm>;
 
 // Example schema with 2 simple text fields
 const simpleSchema: RJSFSchema = {
@@ -64,12 +64,12 @@ const simpleSchema: RJSFSchema = {
     },
   },
   required: ['firstName', 'lastName', 'more'],
-}
+};
 
 const simpleInitialData = {
   firstName: '',
   lastName: '',
-}
+};
 
 /**
  * Basic JSON form with two text fields
@@ -81,7 +81,7 @@ export const Simple: Story = {
     onChange: (data) => console.log('Form data changed:', data),
     onError: (errors) => console.log('Form errors:', errors),
   },
-}
+};
 
 // More complex schema for demonstration
 const userProfileSchema: RJSFSchema = {
@@ -121,7 +121,7 @@ const userProfileSchema: RJSFSchema = {
     },
   },
   required: ['email', 'username', 'someField'],
-}
+};
 
 /**
  * Form with validation and formatting requirements
@@ -136,7 +136,7 @@ export const WithValidation: Story = {
     onChange: (data) => console.log('User profile data:', data),
     onError: (errors) => console.log('Validation errors:', errors),
   },
-}
+};
 
 /**
  * Form with pre-filled data
@@ -150,7 +150,7 @@ export const WithInitialData: Story = {
     },
     onChange: (data) => console.log('Updated data:', data),
   },
-}
+};
 
 /**
  * Form with submit functionality
@@ -164,11 +164,11 @@ export const WithSubmit: Story = {
     },
     onChange: (data) => console.log('Form data changed:', data),
     onSubmit: (data) => {
-      console.log('Form submitted:', data)
-      alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`)
+      console.log('Form submitted:', data);
+      alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`);
     },
   },
-}
+};
 
 // Schema demonstrating radio widget with enum
 const radioEnumSchema: RJSFSchema = {
@@ -204,7 +204,7 @@ const radioEnumSchema: RJSFSchema = {
       ],
     },
   },
-}
+};
 
 /**
  * Form with radio segment buttons for enum fields
@@ -219,7 +219,75 @@ export const WithRadioEnums: Story = {
     },
     onChange: (data) => console.log('Settings changed:', data),
   },
-}
+};
+
+// Schema with enum that defaults to select widget
+const selectableFieldSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Display Settings',
+  properties: {
+    theme: {
+      type: 'string',
+      title: 'Theme',
+      description: 'Choose your preferred theme',
+      oneOf: [
+        { const: 'light', title: 'Light' },
+        { const: 'dark', title: 'Dark' },
+        { const: 'system', title: 'System' },
+      ],
+    },
+    density: {
+      type: 'string',
+      title: 'Density',
+      description: 'UI density setting',
+      oneOf: [
+        { const: 'compact', title: 'Compact' },
+        { const: 'comfortable', title: 'Comfortable' },
+        { const: 'spacious', title: 'Spacious' },
+      ],
+    },
+    language: {
+      type: 'string',
+      title: 'Language',
+      description: 'Select your language',
+      oneOf: [
+        { const: 'en', title: 'English' },
+        { const: 'de', title: 'German' },
+        { const: 'fr', title: 'French' },
+        { const: 'es', title: 'Spanish' },
+      ],
+    },
+  },
+};
+
+// UI Schema to override widget type to radio
+const radioUiSchema: UiSchema = {
+  theme: {
+    'ui:widget': 'RadioWidget',
+  },
+  density: {
+    'ui:widget': 'RadioWidget',
+  },
+  // language uses default SelectWidget (more than 3 options)
+};
+
+/**
+ * Form using UI Schema to explicitly select the radio widget.
+ * The `ui:widget: "RadioWidget"` property controls which widget renders the field.
+ * Theme and Density use RadioSegmentButtons, Language uses the default Select.
+ */
+export const WithUiSchemaRadio: Story = {
+  args: {
+    schema: selectableFieldSchema,
+    uiSchema: radioUiSchema,
+    formData: {
+      theme: 'system',
+      density: 'comfortable',
+      language: 'en',
+    },
+    onChange: (data) => console.log('Display settings:', data),
+  },
+};
 
 // Schema demonstrating boolean switch widget
 const booleanSchema: RJSFSchema = {
@@ -247,7 +315,7 @@ const booleanSchema: RJSFSchema = {
       description: 'Receive promotional content and offers',
     },
   },
-}
+};
 
 /**
  * Form with switch toggles for boolean fields
@@ -263,7 +331,7 @@ export const WithBooleans: Story = {
     },
     onChange: (data) => console.log('Notification settings:', data),
   },
-}
+};
 
 // Schema demonstrating number field widget
 const numberSchema: RJSFSchema = {
@@ -300,7 +368,7 @@ const numberSchema: RJSFSchema = {
       multipleOf: 0.5,
     },
   },
-}
+};
 
 /**
  * Form with number fields for numeric inputs
@@ -316,7 +384,7 @@ export const WithNumbers: Story = {
     },
     onChange: (data) => console.log('Product config:', data),
   },
-}
+};
 
 // Combined schema showcasing all widget types
 const combinedSchema: RJSFSchema = {
@@ -370,7 +438,7 @@ const combinedSchema: RJSFSchema = {
     },
   },
   required: ['productName', 'quantity', 'price'],
-}
+};
 
 /**
  * Combined form showcasing all widget types (radio, switch, number)
@@ -389,4 +457,4 @@ export const CombinedWidgets: Story = {
     },
     onChange: (data) => console.log('Order data:', data),
   },
-}
+};

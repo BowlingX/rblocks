@@ -1,15 +1,15 @@
-import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
-import * as React from 'react'
-import { memo, PropsWithChildren, ReactNode } from 'react'
-import styles from './styles.module.css'
-import { ArrowSvg } from '../../shared/icons/arrow'
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
+import type * as React from 'react';
+import { memo, type PropsWithChildren, type ReactNode } from 'react';
+import { ArrowSvg } from '../../shared/icons/arrow';
+import styles from './styles.module.css';
 
 type Props = PropsWithChildren<{
-  trigger: ReactNode
-  triggerProps?: React.ComponentProps<typeof BaseTooltip.Trigger>
-  portalProps?: React.ComponentProps<typeof BaseTooltip.Portal>
+  trigger: ReactNode;
+  triggerProps?: React.ComponentProps<typeof BaseTooltip.Trigger>;
+  portalProps?: React.ComponentProps<typeof BaseTooltip.Portal>;
 }> &
-  BaseTooltip.Root.Props
+  BaseTooltip.Root.Props;
 
 const Tooltip = memo(function InnerTooltip({
   children,
@@ -32,7 +32,7 @@ const Tooltip = memo(function InnerTooltip({
         </BaseTooltip.Positioner>
       </BaseTooltip.Portal>
     </BaseTooltip.Root>
-  )
-})
+  );
+});
 
-export default Tooltip
+export default Tooltip;

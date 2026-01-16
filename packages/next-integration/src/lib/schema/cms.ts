@@ -1,6 +1,6 @@
-import { z } from 'zod'
-import type { ReactNode } from 'react'
-import * as Y from 'yjs'
+import type { ReactNode } from 'react';
+import * as Y from 'yjs';
+import { z } from 'zod';
 
 // =============================================================================
 // Y.js Field Handler
@@ -8,9 +8,9 @@ import * as Y from 'yjs'
 
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
-  init: () => TYjsType
+  init: () => TYjsType;
   /** Check if a Y.js value matches this field type */
-  isMatch: (value: unknown) => value is TYjsType
+  isMatch: (value: unknown) => value is TYjsType;
 }
 
 // =============================================================================
@@ -18,64 +18,64 @@ export interface YjsFieldHandler<TYjsType = unknown> {
 // =============================================================================
 
 interface BaseFieldMeta {
-  label?: string
-  description?: string
+  label?: string;
+  description?: string;
   /** Optional Y.js-specific initialization and handling */
-  yjs?: YjsFieldHandler
+  yjs?: YjsFieldHandler;
 }
 
 interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text' | 'textarea'
-  placeholder?: string
-  maxLength?: number
+  widget?: 'text' | 'textarea';
+  placeholder?: string;
+  maxLength?: number;
 }
 
 interface NumberFieldMeta extends BaseFieldMeta {
-  widget?: 'number' | 'slider' | 'range'
-  min?: number
-  max?: number
-  step?: number
+  widget?: 'number' | 'slider' | 'range';
+  min?: number;
+  max?: number;
+  step?: number;
 }
 
 interface BooleanFieldMeta extends BaseFieldMeta {
-  widget?: 'checkbox' | 'switch'
+  widget?: 'checkbox' | 'switch';
 }
 
 interface EnumFieldMeta extends BaseFieldMeta {
-  widget?: 'select' | 'radio' | 'segmented'
+  widget?: 'select' | 'radio' | 'segmented';
 }
 
 interface ColorFieldMeta extends BaseFieldMeta {
-  widget: 'color'
-  format?: 'hex' | 'rgb' | 'hsl'
+  widget: 'color';
+  format?: 'hex' | 'rgb' | 'hsl';
 }
 
 interface DateFieldMeta extends BaseFieldMeta {
-  widget: 'date' | 'datetime'
-  minDate?: string
-  maxDate?: string
+  widget: 'date' | 'datetime';
+  minDate?: string;
+  maxDate?: string;
 }
 
 interface RichTextFieldMeta extends BaseFieldMeta {
-  widget: 'richtext'
-  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[]
-  placeholder?: string
+  widget: 'richtext';
+  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[];
+  placeholder?: string;
 }
 
 interface ImageFieldMeta extends BaseFieldMeta {
-  widget: 'image'
-  accept?: string[]
-  maxSize?: number
+  widget: 'image';
+  accept?: string[];
+  maxSize?: number;
 }
 
 interface ObjectFieldMeta extends BaseFieldMeta {
-  widget?: 'object' | 'collapsed'
+  widget?: 'object' | 'collapsed';
 }
 
 interface ArrayFieldMeta extends BaseFieldMeta {
-  widget?: 'array' | 'tags'
-  minItems?: number
-  maxItems?: number
+  widget?: 'array' | 'tags';
+  minItems?: number;
+  maxItems?: number;
 }
 
 // Union of all field metas
@@ -89,24 +89,24 @@ export type CMSFieldMeta =
   | RichTextFieldMeta
   | ImageFieldMeta
   | ObjectFieldMeta
-  | ArrayFieldMeta
+  | ArrayFieldMeta;
 
-export const cms = z.registry<CMSFieldMeta>()
+export const cms = z.registry<CMSFieldMeta>();
 
 // =============================================================================
 // Branded Types for Special Fields
 // =============================================================================
 
-declare const RichTextBrand: unique symbol
-export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }
+declare const RichTextBrand: unique symbol;
+export type RichTextField = ReactNode & { readonly [RichTextBrand]: true };
 
-declare const ImageBrand: unique symbol
+declare const ImageBrand: unique symbol;
 export type ImageField = { src: string; alt?: string } & {
-  readonly [ImageBrand]: true
-}
+  readonly [ImageBrand]: true;
+};
 
-declare const ColorBrand: unique symbol
-export type ColorField = string & { readonly [ColorBrand]: true }
+declare const ColorBrand: unique symbol;
+export type ColorField = string & { readonly [ColorBrand]: true };
 
 // =============================================================================
 // Y.js Field Handler for RichText
@@ -115,7 +115,7 @@ export type ColorField = string & { readonly [ColorBrand]: true }
 export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
   init: () => new Y.XmlFragment(),
   isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
-}
+};
 
 // =============================================================================
 // Field helpers
@@ -178,16 +178,16 @@ export const field = {
       ...meta,
       widget: 'datetime',
     }),
-}
+};
 
 // =============================================================================
 // Slot & Component Definition
 // =============================================================================
 
 interface SlotDef {
-  label?: string
-  optional?: boolean
-  allowedTypes?: string[]
+  label?: string;
+  optional?: boolean;
+  allowedTypes?: string[];
 }
 
 export interface ComponentSchemaInput<
@@ -195,41 +195,39 @@ export interface ComponentSchemaInput<
   TProps extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, SlotDef>,
 > {
-  type: TType
-  props: TProps
-  slots?: TSlots
-  defaultValues?: () => Partial<z.infer<TProps>>
+  type: TType;
+  props: TProps;
+  slots?: TSlots;
+  defaultValues?: () => Partial<z.infer<TProps>>;
 }
 
 export type InferSlots<TSlots extends Record<string, SlotDef>> = {
   [K in keyof TSlots]: TSlots[K]['optional'] extends true
     ? ReactNode | undefined
-    : ReactNode
-}
+    : ReactNode;
+};
 
 export function defineComponent<
   TType extends string,
   TProps extends z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, never>,
 >(input: ComponentSchemaInput<TType, TProps, TSlots>) {
-  return input
+  return input;
 }
 
 export type PropsOf<T> = T extends {
-  props: infer P extends z.ZodType
-  slots?: infer S extends Record<string, SlotDef>
+  props: infer P extends z.ZodType;
+  slots?: infer S extends Record<string, SlotDef>;
 }
   ? z.infer<P> & (keyof S extends never ? object : { slots: InferSlots<S> })
-  : never
+  : never;
 
 export function getFieldWidget(schema: z.ZodType) {
-  const meta = cms.get(schema)
-  return meta?.widget
+  const meta = cms.get(schema);
+  return meta?.widget;
 }
 
-export function getFieldYjsHandler(
-  schema: z.ZodType,
-) {
-  const meta = cms.get(schema)
-  return meta?.yjs
+export function getFieldYjsHandler(schema: z.ZodType) {
+  const meta = cms.get(schema);
+  return meta?.yjs;
 }

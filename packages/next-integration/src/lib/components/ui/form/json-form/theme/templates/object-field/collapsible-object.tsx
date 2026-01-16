@@ -1,18 +1,18 @@
-import { memo, ReactNode } from 'react'
-import { ErrorSchema, RJSFSchema } from '@rjsf/utils'
-import { Collapsible } from '@/lib/components/ui/collapsible'
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle'
-import { hasErrors, getFirstError } from './utils'
-import styles from './styles.module.css'
+import type { ErrorSchema, RJSFSchema } from '@rjsf/utils';
+import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
+import { memo, type ReactNode } from 'react';
+import { Collapsible } from '@/lib/components/ui/collapsible';
+import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
+import styles from './styles.module.css';
+import { getFirstError, hasErrors } from './utils';
 
-const tooltipTriggerProps = { render: <span /> }
+const tooltipTriggerProps = { render: <span /> };
 
 interface CollapsibleObjectProps {
-  name: string
-  propSchema: RJSFSchema
-  errorSchema: ErrorSchema<unknown> | undefined
-  children: ReactNode
+  name: string;
+  propSchema: RJSFSchema;
+  errorSchema: ErrorSchema<unknown> | undefined;
+  children: ReactNode;
 }
 
 /**
@@ -27,9 +27,9 @@ function CollapsibleObjectComponent({
   const propTitle =
     typeof propSchema === 'object' && propSchema.title
       ? propSchema.title
-      : name
-  const propHasErrors = hasErrors(errorSchema)
-  const errorMessage = getFirstError(errorSchema)
+      : name;
+  const propHasErrors = hasErrors(errorSchema);
+  const errorMessage = getFirstError(errorSchema);
 
   return (
     <Collapsible
@@ -48,7 +48,7 @@ function CollapsibleObjectComponent({
     >
       {children}
     </Collapsible>
-  )
+  );
 }
 
-export const CollapsibleObject = memo(CollapsibleObjectComponent)
+export const CollapsibleObject = memo(CollapsibleObjectComponent);

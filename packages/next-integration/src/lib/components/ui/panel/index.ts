@@ -1,1 +1,1 @@
-export { default, Panel } from './panel'
+export { default, Panel } from './panel';

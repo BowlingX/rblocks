@@ -1,6 +1,6 @@
-import { ReactNode } from 'react'
-import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
-import type { Node } from '@tiptap/pm/model'
+import type { Node } from '@tiptap/pm/model';
+import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react';
+import type { ReactNode } from 'react';
 
 /**
  * Custom paragraph renderer that handles empty paragraphs and trailing line breaks.
@@ -14,25 +14,25 @@ export const ParagraphRenderer = ({
   children,
   node,
 }: {
-  children?: ReactNode
-  node: Node
+  children?: ReactNode;
+  node: Node;
 }) => {
   const childArray = Array.isArray(children)
     ? children
     : children
       ? [children]
-      : []
+      : [];
 
-  const isEmpty = childArray.length === 0
+  const isEmpty = childArray.length === 0;
 
-  const lastChild = childArray[childArray.length - 1]
+  const lastChild = childArray[childArray.length - 1];
   const lastChildIsBr =
     lastChild &&
     typeof lastChild === 'object' &&
     'props' in lastChild &&
-    lastChild.props?.node?.type?.name === 'hardBreak'
+    lastChild.props?.node?.type?.name === 'hardBreak';
 
-  const { key, ...attributes } = mapAttrsToHTMLAttributes(node.attrs)
+  const { key, ...attributes } = mapAttrsToHTMLAttributes(node.attrs);
   return (
     <p key={key} {...attributes}>
       {children}
@@ -40,5 +40,5 @@ export const ParagraphRenderer = ({
         <br className="ProseMirror-trailingBreak" />
       )}
     </p>
-  )
-}
+  );
+};

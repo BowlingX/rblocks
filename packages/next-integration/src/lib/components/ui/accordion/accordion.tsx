@@ -1,18 +1,18 @@
-import { Accordion as BaseAccordion } from '@base-ui/react/accordion'
-import { ChevronRight } from '@untitledui/icons/ChevronRight'
-import { ComponentProps, ReactNode } from 'react'
-import styles from './styles.module.css'
+import { Accordion as BaseAccordion } from '@base-ui/react/accordion';
+import { ChevronRight } from '@untitledui/icons/ChevronRight';
+import type { ComponentProps, ReactNode } from 'react';
+import styles from './styles.module.css';
 
 export interface AccordionItemData {
-  value: string
-  title: ReactNode
-  children: ReactNode
-  disabled?: boolean
+  value: string;
+  title: ReactNode;
+  children: ReactNode;
+  disabled?: boolean;
 }
 
 interface AccordionProps
   extends Omit<ComponentProps<typeof BaseAccordion.Root>, 'children'> {
-  items: AccordionItemData[]
+  items: AccordionItemData[];
 }
 
 export function AccordionItem({
@@ -37,7 +37,7 @@ export function AccordionItem({
         <div className={styles.content}>{children}</div>
       </BaseAccordion.Panel>
     </BaseAccordion.Item>
-  )
+  );
 }
 
 export default function Accordion({ items, ...rest }: AccordionProps) {
@@ -47,5 +47,5 @@ export default function Accordion({ items, ...rest }: AccordionProps) {
         <AccordionItem key={item.value} {...item} />
       ))}
     </BaseAccordion.Root>
-  )
+  );
 }

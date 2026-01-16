@@ -1,8 +1,8 @@
-import { ComponentProps } from 'react'
-import Form from './theme/form'
-import validator from '@rjsf/validator-ajv8'
-import { RJSFSchema, UiSchema } from '@rjsf/utils'
-import { Form as BaseUiForm } from '@base-ui/react/form'
+import { Form as BaseUiForm } from '@base-ui/react/form';
+import type { RJSFSchema, UiSchema } from '@rjsf/utils';
+import validator from '@rjsf/validator-ajv8';
+import type { ComponentProps } from 'react';
+import Form from './theme/form';
 
 interface JsonFormProps
   extends Omit<
@@ -15,8 +15,8 @@ interface JsonFormProps
     | 'liveValidate'
     | 'showErrorList'
   > {
-  schema: RJSFSchema
-  uiSchema?: UiSchema
+  schema: RJSFSchema;
+  uiSchema?: UiSchema;
 }
 
 export default function JsonForm({
@@ -39,5 +39,5 @@ export default function JsonForm({
         {...rest}
       />
     </div>
-  )
+  );
 }

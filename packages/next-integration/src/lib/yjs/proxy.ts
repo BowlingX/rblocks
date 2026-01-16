@@ -1,87 +1,87 @@
-import * as Y from 'yjs'
-import type { ReactNode } from 'react'
+import type { ReactNode } from 'react';
+import * as Y from 'yjs';
 
 // =============================================================================
 // RichText wrapper
 // =============================================================================
 
-const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext')
+const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext');
 
 export class RichText {
-  readonly [RICH_TEXT_SYMBOL] = true
-  readonly #fragment: Y.XmlFragment
-  readonly #renderer: RichTextRenderer | null = null
+  readonly [RICH_TEXT_SYMBOL] = true;
+  readonly #fragment: Y.XmlFragment;
+  readonly #renderer: RichTextRenderer | null = null;
 
   constructor(fragment: Y.XmlFragment, renderer?: RichTextRenderer) {
-    this.#fragment = fragment
-    this.#renderer = renderer ?? null
+    this.#fragment = fragment;
+    this.#renderer = renderer ?? null;
   }
 
   get fragment(): Y.XmlFragment {
-    return this.#fragment
+    return this.#fragment;
   }
 
   toReactNode(): ReactNode {
     if (!this.#renderer) {
-      return this.#fragment.toString()
+      return this.#fragment.toString();
     }
-    return this.#renderer(this.#fragment)
+    return this.#renderer(this.#fragment);
   }
 
   toString(): string {
-    return this.#fragment.toString()
+    return this.#fragment.toString();
   }
 
   get isEmpty(): boolean {
-    return this.#fragment.length === 0
+    return this.#fragment.length === 0;
   }
 
   toJSON(): string {
-    return this.toString()
+    return this.toString();
   }
 }
 
 export function isRichText(value: unknown): value is RichText {
   return (
     value !== null && typeof value === 'object' && RICH_TEXT_SYMBOL in value
-  )
+  );
 }
 
-export type RichTextRenderer = (fragment: Y.XmlFragment) => ReactNode
+export type RichTextRenderer = (fragment: Y.XmlFragment) => ReactNode;
 
 // =============================================================================
 // Proxy Configuration
 // =============================================================================
 
 export interface ProxyConfig {
-  doc: Y.Doc
-  richTextRenderer?: RichTextRenderer
+  doc: Y.Doc;
+  richTextRenderer?: RichTextRenderer;
 }
 
 // =============================================================================
 // Caches
 // =============================================================================
 
-const proxyCache = new WeakMap<Y.Map<unknown>, object>()
-const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>()
-const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
+const proxyCache = new WeakMap<Y.Map<unknown>, object>();
+const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>();
+const richtextCache = new WeakMap<Y.XmlFragment, RichText>();
 
 /** Methods added by the Y.Map proxy */
 export interface YMapProxyMethods<T extends Record<string, unknown>> {
-  toJSON(): T
+  toJSON(): T;
 }
 
 /** Methods added by the Y.Array proxy */
 export interface YArrayProxyMethods<T> {
-  toJSON(): T[]
+  toJSON(): T[];
 }
 
 /** A proxied Y.Map with additional methods */
 export type YMapProxy<T extends Record<string, unknown>> = T &
-  YMapProxyMethods<T>
+  YMapProxyMethods<T>;
 
 /** A proxied Y.Array with additional methods */
-export type YArrayProxy<T> = T[] & YArrayProxyMethods<T>
+export type YArrayProxy<T> = T[] & YArrayProxyMethods<T>;
 
 // =============================================================================
 // Y.Map Proxy
@@ -91,60 +91,60 @@ export function createYMapProxy<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
   config: ProxyConfig,
 ): YMapProxy<T> {
-  const cached = proxyCache.get(ymap)
-  if (cached) return cached as YMapProxy<T>
+  const cached = proxyCache.get(ymap);
+  if (cached) return cached as YMapProxy<T>;
 
   const proxy = new Proxy({} as YMapProxy<T>, {
     get(_, prop) {
       // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
-        return 'YMapProxy'
+        return 'YMapProxy';
       }
       // Handle Symbol.toPrimitive for string coercion
       if (prop === Symbol.toPrimitive) {
-        return () => `[YMapProxy ${JSON.stringify(ymap.toJSON())}]`
+        return () => `[YMapProxy ${JSON.stringify(ymap.toJSON())}]`;
       }
       // Handle toJSON for JSON.stringify
       if (prop === 'toJSON') {
-        return () => ymap.toJSON()
+        return () => ymap.toJSON();
       }
 
-      const value = ymap.get(prop as string)
-      return fromYjs(value, config)
+      const value = ymap.get(prop as string);
+      return fromYjs(value, config);
     },
 
     set(_, prop: string, value: unknown) {
       config.doc.transact(() => {
-        ymap.set(prop, toYjs(value, config.doc))
-      })
-      return true
+        ymap.set(prop, toYjs(value, config.doc));
+      });
+      return true;
     },
 
     deleteProperty(_, prop: string) {
       config.doc.transact(() => {
-        ymap.delete(prop)
-      })
-      return true
+        ymap.delete(prop);
+      });
+      return true;
     },
 
     has(_, prop: string) {
-      return ymap.has(prop)
+      return ymap.has(prop);
     },
 
     ownKeys() {
-      return Array.from(ymap.keys())
+      return Array.from(ymap.keys());
     },
 
     getOwnPropertyDescriptor(_, prop: string) {
       if (ymap.has(prop)) {
-        return { enumerable: true, configurable: true, writable: true }
+        return { enumerable: true, configurable: true, writable: true };
       }
-      return undefined
+      return undefined;
     },
-  })
+  });
 
-  proxyCache.set(ymap, proxy)
-  return proxy
+  proxyCache.set(ymap, proxy);
+  return proxy;
 }
 
 // =============================================================================
@@ -155,58 +155,58 @@ function createYArrayProxy<T>(
   yarray: Y.Array<unknown>,
   config: ProxyConfig,
 ): YArrayProxy<T> {
-  const cached = arrayProxyCache.get(yarray)
-  if (cached) return cached as YArrayProxy<T>
+  const cached = arrayProxyCache.get(yarray);
+  if (cached) return cached as YArrayProxy<T>;
 
   const proxy = new Proxy([] as unknown as YArrayProxy<T>, {
     get(_, prop) {
       // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
-        return 'YArrayProxy'
+        return 'YArrayProxy';
       }
 
       // Handle Symbol.toPrimitive for string coercion
       if (prop === Symbol.toPrimitive) {
-        return () => `[YArrayProxy ${JSON.stringify(yarray.toJSON())}]`
+        return () => `[YArrayProxy ${JSON.stringify(yarray.toJSON())}]`;
       }
 
       // Handle toJSON for JSON.stringify
       if (prop === 'toJSON') {
-        return () => yarray.toJSON()
+        return () => yarray.toJSON();
       }
 
-      if (prop === 'length') return yarray.length
+      if (prop === 'length') return yarray.length;
 
       if (prop === 'push') {
         return (...items: unknown[]) => {
           config.doc.transact(() => {
-            yarray.push(items.map((i) => toYjs(i, config.doc)))
-          })
-          return yarray.length
-        }
+            yarray.push(items.map((i) => toYjs(i, config.doc)));
+          });
+          return yarray.length;
+        };
       }
 
       if (prop === 'pop') {
         return () => {
-          if (yarray.length === 0) return undefined
-          const lastIndex = yarray.length - 1
-          const value = fromYjs(yarray.get(lastIndex), config)
+          if (yarray.length === 0) return undefined;
+          const lastIndex = yarray.length - 1;
+          const value = fromYjs(yarray.get(lastIndex), config);
           config.doc.transact(() => {
-            yarray.delete(lastIndex, 1)
-          })
-          return value
-        }
+            yarray.delete(lastIndex, 1);
+          });
+          return value;
+        };
       }
 
       if (prop === 'shift') {
         return () => {
-          if (yarray.length === 0) return undefined
-          const value = fromYjs(yarray.get(0), config)
+          if (yarray.length === 0) return undefined;
+          const value = fromYjs(yarray.get(0), config);
           config.doc.transact(() => {
-            yarray.delete(0, 1)
-          })
-          return value
-        }
+            yarray.delete(0, 1);
+          });
+          return value;
+        };
       }
 
       if (prop === 'unshift') {
@@ -215,63 +215,63 @@ function createYArrayProxy<T>(
             yarray.insert(
               0,
               items.map((i) => toYjs(i, config.doc)),
-            )
-          })
-          return yarray.length
-        }
+            );
+          });
+          return yarray.length;
+        };
       }
 
       if (prop === 'splice') {
         return (start: number, deleteCount?: number, ...items: unknown[]) => {
-          const deleted: unknown[] = []
+          const deleted: unknown[] = [];
           config.doc.transact(() => {
-            const actualDeleteCount = deleteCount ?? yarray.length - start
+            const actualDeleteCount = deleteCount ?? yarray.length - start;
             for (
               let i = 0;
               i < actualDeleteCount && start + i < yarray.length;
               i++
             ) {
-              deleted.push(fromYjs(yarray.get(start + i), config))
+              deleted.push(fromYjs(yarray.get(start + i), config));
             }
-            yarray.delete(start, actualDeleteCount)
+            yarray.delete(start, actualDeleteCount);
             if (items.length > 0) {
               yarray.insert(
                 start,
                 items.map((i) => toYjs(i, config.doc)),
-              )
+              );
             }
-          })
-          return deleted
-        }
+          });
+          return deleted;
+        };
       }
 
       if (prop === Symbol.iterator) {
         return function* () {
           for (let i = 0; i < yarray.length; i++) {
-            yield fromYjs(yarray.get(i), config)
+            yield fromYjs(yarray.get(i), config);
           }
-        }
+        };
       }
 
       if (prop === 'map') {
         return <U>(fn: (item: T, index: number, array: T[]) => U): U[] => {
-          const result: U[] = []
+          const result: U[] = [];
           for (let i = 0; i < yarray.length; i++) {
-            result.push(fn(fromYjs(yarray.get(i), config) as T, i, proxy))
+            result.push(fn(fromYjs(yarray.get(i), config) as T, i, proxy));
           }
-          return result
-        }
+          return result;
+        };
       }
 
       if (prop === 'filter') {
         return (fn: (item: T, index: number, array: T[]) => boolean): T[] => {
-          const result: T[] = []
+          const result: T[] = [];
           for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
-            if (fn(item, i, proxy)) result.push(item)
+            const item = fromYjs(yarray.get(i), config) as T;
+            if (fn(item, i, proxy)) result.push(item);
           }
-          return result
-        }
+          return result;
+        };
       }
 
       if (prop === 'find') {
@@ -279,11 +279,11 @@ function createYArrayProxy<T>(
           fn: (item: T, index: number, array: T[]) => boolean,
         ): T | undefined => {
           for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
-            if (fn(item, i, proxy)) return item
+            const item = fromYjs(yarray.get(i), config) as T;
+            if (fn(item, i, proxy)) return item;
           }
-          return undefined
-        }
+          return undefined;
+        };
       }
 
       if (prop === 'findIndex') {
@@ -291,19 +291,19 @@ function createYArrayProxy<T>(
           fn: (item: T, index: number, array: T[]) => boolean,
         ): number => {
           for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
-            if (fn(item, i, proxy)) return i
+            const item = fromYjs(yarray.get(i), config) as T;
+            if (fn(item, i, proxy)) return i;
           }
-          return -1
-        }
+          return -1;
+        };
       }
 
       if (prop === 'forEach') {
         return (fn: (item: T, index: number, array: T[]) => void): void => {
           for (let i = 0; i < yarray.length; i++) {
-            fn(fromYjs(yarray.get(i), config) as T, i, proxy)
+            fn(fromYjs(yarray.get(i), config) as T, i, proxy);
           }
-        }
+        };
       }
 
       if (prop === 'some') {
@@ -311,10 +311,10 @@ function createYArrayProxy<T>(
           fn: (item: T, index: number, array: T[]) => boolean,
         ): boolean => {
           for (let i = 0; i < yarray.length; i++) {
-            if (fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return true
+            if (fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return true;
           }
-          return false
-        }
+          return false;
+        };
       }
 
       if (prop === 'every') {
@@ -322,37 +322,38 @@ function createYArrayProxy<T>(
           fn: (item: T, index: number, array: T[]) => boolean,
         ): boolean => {
           for (let i = 0; i < yarray.length; i++) {
-            if (!fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return false
+            if (!fn(fromYjs(yarray.get(i), config) as T, i, proxy))
+              return false;
           }
-          return true
-        }
+          return true;
+        };
       }
 
-      const index = Number(prop)
-      if (!isNaN(index) && index >= 0) {
-        return fromYjs(yarray.get(index), config)
+      const index = Number(prop);
+      if (!Number.isNaN(index) && index >= 0) {
+        return fromYjs(yarray.get(index), config);
       }
 
-      return undefined
+      return undefined;
     },
 
     set(_, prop, value) {
-      const index = Number(prop)
-      if (!isNaN(index) && index >= 0) {
+      const index = Number(prop);
+      if (!Number.isNaN(index) && index >= 0) {
         config.doc.transact(() => {
           if (index < yarray.length) {
-            yarray.delete(index, 1)
+            yarray.delete(index, 1);
           }
-          yarray.insert(index, [toYjs(value, config.doc)])
-        })
-        return true
+          yarray.insert(index, [toYjs(value, config.doc)]);
+        });
+        return true;
       }
-      return false
+      return false;
     },
-  })
+  });
 
-  arrayProxyCache.set(yarray, proxy)
-  return proxy
+  arrayProxyCache.set(yarray, proxy);
+  return proxy;
 }
 
 // =============================================================================
@@ -360,49 +361,49 @@ function createYArrayProxy<T>(
 // =============================================================================
 
 function toYjs(value: unknown, doc: Y.Doc): unknown {
-  if (value === null || value === undefined) return value
-  if (typeof value !== 'object') return value
+  if (value === null || value === undefined) return value;
+  if (typeof value !== 'object') return value;
 
   // Handle RichText wrapper -> store the fragment directly
   if (isRichText(value)) {
-    return value.fragment
+    return value.fragment;
   }
 
   if (Array.isArray(value)) {
     // Recursively convert children first
-    const converted = value.map((v) => toYjs(v, doc))
+    const converted = value.map((v) => toYjs(v, doc));
     // Use Y.Array constructor with initial content to avoid "not integrated" warning
     // Cast needed because Y.Array.from expects specific types but we know our values are valid
-    return Y.Array.from(converted as Y.ContentType[])
+    return Y.Array.from(converted as Y.ContentType[]);
   }
 
   // For maps, we need to build entries and use constructor
-  const entries: [string, unknown][] = []
+  const entries: [string, unknown][] = [];
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    entries.push([k, toYjs(v, doc)])
+    entries.push([k, toYjs(v, doc)]);
   }
   // Create Y.Map with initial entries
-  return new Y.Map(entries)
+  return new Y.Map(entries);
 }
 
 function fromYjs(value: unknown, config: ProxyConfig): unknown {
   // XmlFragment -> wrap in RichText
   if (value instanceof Y.XmlFragment) {
-    let rt = richtextCache.get(value)
+    let rt = richtextCache.get(value);
     if (!rt) {
-      rt = new RichText(value, config.richTextRenderer)
-      richtextCache.set(value, rt)
+      rt = new RichText(value, config.richTextRenderer);
+      richtextCache.set(value, rt);
     }
-    return rt
+    return rt;
   }
 
   if (value instanceof Y.Map) {
-    return createYMapProxy(value, config)
+    return createYMapProxy(value, config);
   }
 
   if (value instanceof Y.Array) {
-    return createYArrayProxy(value, config)
+    return createYArrayProxy(value, config);
   }
 
-  return value
+  return value;
 }

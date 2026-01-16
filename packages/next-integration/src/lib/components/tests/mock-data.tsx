@@ -2,7 +2,7 @@
 // MOCK PAGE CONTENT (for testing)
 // =============================================================================
 
-import React from 'react'
+import type React from 'react';
 
 export function MockHeadline({ nodeId }: { nodeId: string }) {
   return (
@@ -13,15 +13,15 @@ export function MockHeadline({ nodeId }: { nodeId: string }) {
     >
       Welcome to My Page
     </h1>
-  )
+  );
 }
 
 export function MockCard({
   nodeId,
   children,
 }: {
-  nodeId: string
-  children?: React.ReactNode
+  nodeId: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div
@@ -37,29 +37,29 @@ export function MockCard({
     >
       {children}
     </div>
-  )
+  );
 }
 
 export function MockText({
   nodeId,
   children,
 }: {
-  nodeId: string
-  children: string
+  nodeId: string;
+  children: string;
 }) {
   return (
     <p data-node-id={nodeId} data-node-type="text" style={{ margin: 0 }}>
       {children}
     </p>
-  )
+  );
 }
 
 export function MockGrid({
   nodeId,
   children,
 }: {
-  nodeId: string
-  children?: React.ReactNode
+  nodeId: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div
@@ -75,15 +75,15 @@ export function MockGrid({
     >
       {children}
     </div>
-  )
+  );
 }
 
 export function MockRow({
   nodeId,
   children,
 }: {
-  nodeId: string
-  children?: React.ReactNode
+  nodeId: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div
@@ -99,7 +99,7 @@ export function MockRow({
     >
       {children}
     </div>
-  )
+  );
 }
 
 export function PageContent2() {
@@ -118,5 +118,5 @@ export function PageContent2() {
         <MockText nodeId="text-b">Card B content</MockText>
       </MockCard>
     </div>
-  )
+  );
 }

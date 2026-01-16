@@ -1,14 +1,14 @@
-import clsx from 'clsx'
-import { ComponentProps, ReactNode } from 'react'
-import styles from './styles.module.css'
+import clsx from 'clsx';
+import type { ComponentProps, ReactNode } from 'react';
+import styles from './styles.module.css';
 
 interface PanelProps extends ComponentProps<'div'> {
   /** The title displayed in the header */
-  title: ReactNode
+  title: ReactNode;
   /** Optional content to display at the end of the header (e.g., actions, badges) */
-  suffix?: ReactNode
+  suffix?: ReactNode;
   /** The panel content */
-  children: ReactNode
+  children: ReactNode;
 }
 
 export default function Panel({
@@ -26,7 +26,7 @@ export default function Panel({
       </div>
       <div className={styles.content}>{children}</div>
     </div>
-  )
+  );
 }
 
-export { Panel }
+export { Panel };

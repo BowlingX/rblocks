@@ -1,15 +1,15 @@
 import {
-  BaseInputTemplateProps,
+  type BaseInputTemplateProps,
   examplesId,
-  FormContextType,
+  type FormContextType,
   getInputProps,
-  InputPropsType,
-  RJSFSchema,
-  StrictRJSFSchema,
-} from '@rjsf/utils'
-import { ChangeEvent, FocusEvent, useCallback } from 'react'
-import Input from '@/lib/components/ui/form/input/input'
-import NumberField from '@/lib/components/ui/form/number-field'
+  type InputPropsType,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+} from '@rjsf/utils';
+import { type ChangeEvent, type FocusEvent, useCallback } from 'react';
+import Input from '@/lib/components/ui/form/input/input';
+import NumberField from '@/lib/components/ui/form/number-field';
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -42,34 +42,34 @@ export default function BaseInputTemplate<
   const inputProps: InputPropsType = {
     ...extraProps,
     ...getInputProps<T, S, F>(schema, type, options),
-  }
+  };
 
   const _onChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
-    onChange(value === '' ? options.emptyValue : value)
+    onChange(value === '' ? options.emptyValue : value);
   const _onBlur = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onBlur(id, target && target.value)
+    onBlur(id, target?.value);
   const _onFocus = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onFocus(id, target && target.value)
+    onFocus(id, target?.value);
 
   // Handlers for NumberField
   const handleNumberChange = useCallback(
     (newValue: number | null) => {
-      onChange(newValue === null ? options.emptyValue : newValue)
+      onChange(newValue === null ? options.emptyValue : newValue);
     },
     [onChange, options.emptyValue],
-  )
+  );
 
   const handleNumberBlur = useCallback(() => {
-    onBlur(id, value)
-  }, [id, onBlur, value])
+    onBlur(id, value);
+  }, [id, onBlur, value]);
 
   const handleNumberFocus = useCallback(() => {
-    onFocus(id, value)
-  }, [id, onFocus, value])
+    onFocus(id, value);
+  }, [id, onFocus, value]);
 
   if (inputProps.type === 'number') {
     return (
-      <div className="p-0.5">
+      <>
         <NumberField
           id={id}
           placeholder={placeholder}
@@ -86,12 +86,12 @@ export default function BaseInputTemplate<
           }
         />
         {children}
-      </div>
-    )
+      </>
+    );
   }
 
   return (
-    <div className="p-0.5">
+    <>
       <Input
         id={id}
         name={id}
@@ -117,10 +117,10 @@ export default function BaseInputTemplate<
                 : [],
             )
             .map((example) => {
-              return <option key={example} value={example} />
+              return <option key={example} value={example} />;
             })}
         </datalist>
       ) : null}
-    </div>
-  )
+    </>
+  );
 }

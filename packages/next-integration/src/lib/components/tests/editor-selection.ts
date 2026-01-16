@@ -1,21 +1,21 @@
-import type { RefObject } from 'react'
-import type { OverlayRect, RegisteredIframe } from './editor-store'
-import { getScale } from './editor-utils'
+import type { RefObject } from 'react';
+import type { OverlayRect, RegisteredIframe } from './editor-store';
+import { getScale } from './editor-utils';
 
 // =============================================================================
 // SELECTION INFO (includes parent information)
 // =============================================================================
 
 export interface SelectionInfo {
-  iframeId: string
-  nodeId: string
-  rect: OverlayRect
-  element: Element
+  iframeId: string;
+  nodeId: string;
+  rect: OverlayRect;
+  element: Element;
   parent: {
-    nodeId: string
-    rect: OverlayRect
-    element: Element
-  } | null
+    nodeId: string;
+    rect: OverlayRect;
+    element: Element;
+  } | null;
 }
 
 // =============================================================================
@@ -30,15 +30,15 @@ function calculateElementRect(
   iframe: HTMLIFrameElement,
   scale: number,
 ): OverlayRect {
-  const iframeRect = iframe.getBoundingClientRect()
-  const elementRect = element.getBoundingClientRect()
+  const iframeRect = iframe.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
 
   return {
     top: iframeRect.top + elementRect.top * scale,
     left: iframeRect.left + elementRect.left * scale,
     width: elementRect.width * scale,
     height: elementRect.height * scale,
-  }
+  };
 }
 
 /**
@@ -50,34 +50,36 @@ export function getSelectionInfo(
   iframeId: string,
   nodeId: string,
 ): SelectionInfo | null {
-  const iframe = iframes.get(iframeId)
+  const iframe = iframes.get(iframeId);
   if (
     !iframe?.iframeRef.current?.contentWindow ||
     !transformedElementRef.current
   )
-    return null
+    return null;
 
   const element = iframe.iframeRef.current.contentWindow.document.querySelector(
     `[data-node-id="${nodeId}"]`,
-  )
-  if (!element) return null
+  );
+  if (!element) return null;
 
-  const scale = getScale(transformedElementRef)
-  const rect = calculateElementRect(element, iframe.iframeRef.current, scale)
+  const scale = getScale(transformedElementRef);
+  const rect = calculateElementRect(element, iframe.iframeRef.current, scale);
 
   // Find parent node using closest (skip current element by starting from parent)
-  const parentElement = element.parentElement?.closest('[data-node-id]')
-  const parent = parentElement
-    ? {
-        nodeId: parentElement.getAttribute('data-node-id')!,
-        element: parentElement,
-        rect: calculateElementRect(
-          parentElement,
-          iframe.iframeRef.current,
-          scale,
-        ),
-      }
-    : null
+  const parentElement = element.parentElement?.closest('[data-node-id]');
+  const parentNodeId = parentElement?.getAttribute('data-node-id');
+  const parent =
+    parentElement && parentNodeId
+      ? {
+          nodeId: parentNodeId,
+          element: parentElement,
+          rect: calculateElementRect(
+            parentElement,
+            iframe.iframeRef.current,
+            scale,
+          ),
+        }
+      : null;
 
   return {
     iframeId,
@@ -85,5 +87,5 @@ export function getSelectionInfo(
     rect,
     element,
     parent,
-  }
+  };
 }

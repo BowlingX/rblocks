@@ -1,14 +1,13 @@
 import {
   enumOptionsIndexForValue,
   enumOptionsValueForIndex,
-  FormContextType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  WidgetProps,
-} from '@rjsf/utils'
-
-import Select from '@/lib/components/ui/form/select/select'
-import { useCallback, useMemo } from 'react'
+  type FormContextType,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  type WidgetProps,
+} from '@rjsf/utils';
+import { useCallback, useMemo } from 'react';
+import Select from '@/lib/components/ui/form/select/select';
 
 /** The `SelectWidget` is a widget for rendering dropdowns.
  *  It is typically used with string properties constrained with enum options.
@@ -34,22 +33,22 @@ export default function SelectWidget<
   defaultValue,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, enumDisabled, emptyValue = null } = options
+  const { enumOptions, enumDisabled, emptyValue = null } = options;
 
   const _onFocus = useCallback(() => {
-    onFocus(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
-  }, [emptyValue, enumOptions, id, onFocus, value])
+    onFocus(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue));
+  }, [emptyValue, enumOptions, id, onFocus, value]);
 
   const _onBlur = useCallback(() => {
-    onBlur(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
-  }, [emptyValue, enumOptions, id, onBlur, value])
+    onBlur(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue));
+  }, [emptyValue, enumOptions, id, onBlur, value]);
 
   const items =
     enumOptions?.map(({ value, label }, index: number) => ({
       value: multiple ? value : value === null ? null : index.toString(),
       label: label,
       disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
-    })) || []
+    })) || [];
 
   const triggerProps = useMemo(
     () => ({
@@ -58,29 +57,27 @@ export default function SelectWidget<
       autoFocus: autofocus,
     }),
     [_onFocus, _onBlur, autofocus],
-  )
+  );
   return (
-    <div className="p-0.5">
-      <Select
-        multiple={multiple}
-        options={items}
-        value={
-          enumOptionsIndexForValue<S>(
-            value ?? defaultValue,
-            enumOptions,
-            multiple,
-          ) || emptyValue
-        }
-        onValueChange={(selectedValue) => {
-          onChange(
-            enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
-          )
-        }}
-        disabled={disabled || readonly}
-        required={required}
-        placeholder={placeholder}
-        triggerProps={triggerProps}
-      />
-    </div>
-  )
+    <Select
+      multiple={multiple}
+      options={items}
+      value={
+        enumOptionsIndexForValue<S>(
+          value ?? defaultValue,
+          enumOptions,
+          multiple,
+        ) || emptyValue
+      }
+      onValueChange={(selectedValue) => {
+        onChange(
+          enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
+        );
+      }}
+      disabled={disabled || readonly}
+      required={required}
+      placeholder={placeholder}
+      triggerProps={triggerProps}
+    />
+  );
 }

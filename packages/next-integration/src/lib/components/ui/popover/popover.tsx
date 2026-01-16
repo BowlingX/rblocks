@@ -1,39 +1,39 @@
-import { Popover as BasePopover } from '@base-ui/react/popover'
-import * as React from 'react'
-import { memo, PropsWithChildren, ReactNode } from 'react'
-import styles from './styles.module.css'
-import { ArrowSvg } from '../shared/icons/arrow'
+import { Popover as BasePopover } from '@base-ui/react/popover';
+import type * as React from 'react';
+import { memo, type PropsWithChildren, type ReactNode } from 'react';
+import { ArrowSvg } from '../shared/icons/arrow';
+import styles from './styles.module.css';
 
 type BaseProps = PropsWithChildren<{
-  title?: ReactNode
-  description?: ReactNode
+  title?: ReactNode;
+  description?: ReactNode;
   triggerProps?: Omit<
     React.ComponentProps<typeof BasePopover.Trigger>,
     'render'
-  >
-  portalProps?: React.ComponentProps<typeof BasePopover.Portal>
+  >;
+  portalProps?: React.ComponentProps<typeof BasePopover.Portal>;
 }> &
-  BasePopover.Root.Props
+  BasePopover.Root.Props;
 
 type WithTrigger = BaseProps & {
   /** Content to render inside the default button trigger */
-  trigger: ReactNode
-  renderTrigger?: never
-}
+  trigger: ReactNode;
+  renderTrigger?: never;
+};
 
 type WithRenderTrigger = BaseProps & {
   /** Custom element to render as trigger (e.g., input) */
-  renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render']
+  renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render'];
   /** Content to render inside the custom trigger element */
-  triggerContent?: ReactNode
-  trigger?: never
-}
+  triggerContent?: ReactNode;
+  trigger?: never;
+};
 
-type Props = WithTrigger | WithRenderTrigger
+type Props = WithTrigger | WithRenderTrigger;
 
 const Popover = memo(function InnerPopover(props: Props) {
   const { children, title, description, triggerProps, portalProps, ...rest } =
-    props
+    props;
 
   return (
     <BasePopover.Root {...rest}>
@@ -67,7 +67,7 @@ const Popover = memo(function InnerPopover(props: Props) {
         </BasePopover.Positioner>
       </BasePopover.Portal>
     </BasePopover.Root>
-  )
-})
+  );
+});
 
-export default Popover
+export default Popover;

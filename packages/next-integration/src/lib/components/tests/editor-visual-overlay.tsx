@@ -1,10 +1,9 @@
-'use client'
+'use client';
 
-import { useCallback } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import { useEditorStore } from './editor-store'
-import { SelectionOverlay, DropIndicator } from './editor-overlays'
-import { getScale } from './editor-utils'
+import { useShallow } from 'zustand/react/shallow';
+import { DropIndicator, SelectionOverlay } from './editor-overlays';
+import { useEditorStore } from './editor-store';
+import { getScale } from './editor-utils';
 
 // =============================================================================
 // EDITOR VISUAL OVERLAY (renders selection/drop indicators)
@@ -43,15 +42,15 @@ export function EditorVisualOverlay() {
       dropTarget: s.dropTarget,
       logs: s.logs,
     })),
-  )
+  );
 
-  const selectParent = useEditorStore((s) => s.selectParent)
-  const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
+  const selectParent = useEditorStore((s) => s.selectParent);
+  const transformedElementRef = useEditorStore((s) => s.transformedElementRef);
 
-  const scale = transformedElementRef ? getScale(transformedElementRef) : 1
+  const scale = transformedElementRef ? getScale(transformedElementRef) : 1;
 
   // Hide overlays during canvas transform
-  const showOverlays = !isCanvasTransforming
+  const showOverlays = !isCanvasTransforming;
 
   return (
     <>
@@ -104,6 +103,7 @@ export function EditorVisualOverlay() {
           }}
         >
           {logs.map((l, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: unimportant
             <div key={i}>{l}</div>
           ))}
         </div>
@@ -147,5 +147,5 @@ export function EditorVisualOverlay() {
       {/* Drop indicator */}
       {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
     </>
-  )
+  );
 }

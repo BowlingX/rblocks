@@ -1,38 +1,38 @@
-import { memo, useMemo } from 'react'
 import {
   buttonId,
   canExpand,
-  ErrorSchema,
-  FieldPathId,
-  FormContextType,
-  ObjectFieldTemplatePropertyType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  UiSchema,
-  Registry,
-} from '@rjsf/utils'
-import { Panel } from '@/lib/components/ui/panel'
-import { PropertyFields } from './property-fields'
-import { CollapsibleObject } from './collapsible-object'
-import styles from './styles.module.css'
+  type ErrorSchema,
+  type FieldPathId,
+  type FormContextType,
+  type ObjectFieldTemplatePropertyType,
+  type Registry,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  type UiSchema,
+} from '@rjsf/utils';
+import { memo, useMemo } from 'react';
+import { Panel } from '@/lib/components/ui/panel';
+import { CollapsibleObject } from './collapsible-object';
+import { PropertyFields } from './property-fields';
+import styles from './styles.module.css';
 
 interface RootObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 > {
-  title: string
-  properties: ObjectFieldTemplatePropertyType[]
-  schemaProperties: Record<string, unknown>
-  schema: S
-  uiSchema?: UiSchema<T, S, F>
-  formData?: T
-  errorSchema?: ErrorSchema<T>
-  fieldPathId: FieldPathId
-  disabled?: boolean
-  readonly?: boolean
-  registry: Registry<T, S, F>
-  onAddClick: (schema: S) => () => void
+  title: string;
+  properties: ObjectFieldTemplatePropertyType[];
+  schemaProperties: Record<string, unknown>;
+  schema: S;
+  uiSchema?: UiSchema<T, S, F>;
+  formData?: T;
+  errorSchema?: ErrorSchema<T>;
+  fieldPathId: FieldPathId;
+  disabled?: boolean;
+  readonly?: boolean;
+  registry: Registry<T, S, F>;
+  onAddClick: (schema: S) => () => void;
 }
 
 /**
@@ -59,30 +59,30 @@ function RootObjectComponent<
 }: RootObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates
+  } = registry.templates;
 
   // Memoize property separation to avoid recalculation on every render
   const { primitiveProperties, objectProperties } = useMemo(() => {
-    const primitives: ObjectFieldTemplatePropertyType[] = []
-    const objects: ObjectFieldTemplatePropertyType[] = []
+    const primitives: ObjectFieldTemplatePropertyType[] = [];
+    const objects: ObjectFieldTemplatePropertyType[] = [];
 
     for (const prop of properties) {
-      const propSchema = schemaProperties[prop.name]
+      const propSchema = schemaProperties[prop.name];
       if (
         propSchema &&
         typeof propSchema === 'object' &&
         (propSchema as RJSFSchema).type === 'object'
       ) {
-        objects.push(prop)
+        objects.push(prop);
       } else {
-        primitives.push(prop)
+        primitives.push(prop);
       }
     }
 
-    return { primitiveProperties: primitives, objectProperties: objects }
-  }, [properties, schemaProperties])
+    return { primitiveProperties: primitives, objectProperties: objects };
+  }, [properties, schemaProperties]);
 
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
 
   return (
     <div className={styles.root}>
@@ -95,10 +95,10 @@ function RootObjectComponent<
       {objectProperties.length > 0 && (
         <div className={styles.collapsibleList}>
           {objectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema
+            const propSchema = schemaProperties[prop.name] as RJSFSchema;
             const propErrorSchema = (
               errorSchema as Record<string, ErrorSchema<unknown>> | undefined
-            )?.[prop.name]
+            )?.[prop.name];
 
             return (
               <CollapsibleObject
@@ -109,7 +109,7 @@ function RootObjectComponent<
               >
                 {prop.content}
               </CollapsibleObject>
-            )
+            );
           })}
         </div>
       )}
@@ -127,7 +127,9 @@ function RootObjectComponent<
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export const RootObject = memo(RootObjectComponent) as typeof RootObjectComponent
+export const RootObject = memo(
+  RootObjectComponent,
+) as typeof RootObjectComponent;

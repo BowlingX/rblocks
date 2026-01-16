@@ -1,52 +1,54 @@
-'use client'
+'use client';
 
-import { useRef, useCallback, useMemo } from 'react'
-import { PageRenderer } from '@/lib/cms/renderer'
-import { componentRegistry } from '@/lib/cms/registry'
+import { useCallback, useMemo, useRef } from 'react';
+import { useDocument } from '@/components/cms/TestHocuspocus';
+import { createExampleDocument } from '@/lib/cms/example';
+import { componentRegistry } from '@/lib/cms/registry';
+import { PageRenderer } from '@/lib/cms/renderer';
+import { FormTest } from '@/lib/components/tests/FormTest';
+import { PageContent2 } from '@/lib/components/tests/mock-data';
+import { NodeMoveHandler } from '@/lib/components/tests/move-handler';
 import InfiniteCanvas, {
-  InfiniteCanvasRef,
-} from '@/lib/components/ui/canvas/infinite-canvas'
-import { PageContent2 } from '@/lib/components/tests/mock-data'
-import { createExampleDocument } from '@/lib/cms/example'
-import { useDocument } from '@/components/cms/TestHocuspocus'
-import { FormTest } from '@/lib/components/tests/FormTest'
-import { NodeMoveHandler } from '@/lib/components/tests/move-handler'
-import { EditorProvider } from './editor-provider'
-import { EditorDragWrapper } from './editor-drag-wrapper'
-import { EditorVisualOverlay } from './editor-visual-overlay'
-import { EditorEventLayer } from './editor-event-layer'
-import { EditorIframe } from './editor-iframe'
-import { useEditorStore } from './editor-store'
+  type InfiniteCanvasRef,
+} from '@/lib/components/ui/canvas/infinite-canvas';
+import { EditorDragWrapper } from './editor-drag-wrapper';
+import { EditorEventLayer } from './editor-event-layer';
+import { EditorIframe } from './editor-iframe';
+import { EditorProvider } from './editor-provider';
+import { useEditorStore } from './editor-store';
+import { EditorVisualOverlay } from './editor-visual-overlay';
 
 // =============================================================================
 // WRAPPED COMPONENT (main export)
 // =============================================================================
 
 export default function Wrapped() {
-  const canvasRef = useRef<InfiniteCanvasRef>(null)
-  const setIsCanvasTransforming = useEditorStore((s) => s.setIsCanvasTransforming)
+  const canvasRef = useRef<InfiniteCanvasRef>(null);
+  const setIsCanvasTransforming = useEditorStore(
+    (s) => s.setIsCanvasTransforming,
+  );
 
   const handleTransformStart = useCallback(() => {
-    setIsCanvasTransforming(true)
-  }, [setIsCanvasTransforming])
+    setIsCanvasTransforming(true);
+  }, [setIsCanvasTransforming]);
 
   const handleTransformEnd = useCallback(() => {
-    setIsCanvasTransforming(false)
-  }, [setIsCanvasTransforming])
+    setIsCanvasTransforming(false);
+  }, [setIsCanvasTransforming]);
 
-  const { document, synced } = useDocument()
+  const { document, synced } = useDocument();
 
   // FIXME: Won't stay in here
   const { doc } = useMemo(
     () => (synced && document ? createExampleDocument(document) : {}),
     [document, synced],
-  )
+  );
 
   return (
     <EditorProvider
       transformedElementRef={{
         get current() {
-          return canvasRef.current?.contentElement ?? null
+          return canvasRef.current?.contentElement ?? null;
         },
       }}
     >
@@ -75,5 +77,5 @@ export default function Wrapped() {
         </InfiniteCanvas>
       </EditorDragWrapper>
     </EditorProvider>
-  )
+  );
 }

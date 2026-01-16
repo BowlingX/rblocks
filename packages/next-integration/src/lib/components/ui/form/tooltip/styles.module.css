@@ -20,55 +20,56 @@
 
 /* Popup */
 .popup {
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    display: flex;
-    flex-direction: column;
-    max-width: 50ch;
-    padding: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
-    border-radius: var(--blocks-radius-sm);
-    background-color: canvas;
-    color: var(--blocks-color-gray-900);
-    text-wrap: pretty;
-    hyphens: auto;
-    transform-origin: var(--transform-origin);
-    transition: transform var(--blocks-transition-fast),
+  font-size: var(--blocks-font-size-sm);
+  line-height: var(--blocks-line-height-tight);
+  display: flex;
+  flex-direction: column;
+  max-width: 50ch;
+  padding: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
+  border-radius: var(--blocks-radius-sm);
+  background-color: canvas;
+  color: var(--blocks-color-gray-900);
+  text-wrap: pretty;
+  hyphens: auto;
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--blocks-transition-fast),
     opacity var(--blocks-transition-fast);
-    outline: 1px solid var(--blocks-color-gray-200);
-    box-shadow: var(--blocks-shadow-popup);
+  outline: 1px solid var(--blocks-color-gray-200);
+  box-shadow: var(--blocks-shadow-popup);
 
-    &[data-starting-style],
-    &[data-ending-style] {
-        opacity: 0;
-        transform: scale(0.9);
-    }
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.9);
+  }
 
-    &[data-instant] {
-        transition: none;
-    }
+  &[data-instant] {
+    transition: none;
+  }
 }
 
 /* Arrow container */
 .arrow {
-    display: flex;
+  display: flex;
 
-    &[data-side='top'] {
-        bottom: -8px;
-        rotate: 180deg;
-    }
+  &[data-side="top"] {
+    bottom: -8px;
+    rotate: 180deg;
+  }
 
-    &[data-side='bottom'] {
-        top: -8px;
-        rotate: 0deg;
-    }
+  &[data-side="bottom"] {
+    top: -8px;
+    rotate: 0deg;
+  }
 
-    &[data-side='left'] {
-        right: -13px;
-        rotate: 90deg;
-    }
+  &[data-side="left"] {
+    right: -13px;
+    rotate: 90deg;
+  }
 
-    &[data-side='right'] {
-        left: -13px;
-        rotate: -90deg;
-    }
+  &[data-side="right"] {
+    left: -13px;
+    rotate: -90deg;
+  }
 }

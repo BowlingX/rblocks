@@ -4,13 +4,13 @@
  * while using the new zustand store internally
  */
 
-export { useEditorStore as useEditorContext } from './editor-store'
 export type {
-  OverlayRect,
   DropPosition,
-  LayoutDirection,
   DropTarget,
-  HoveredElement,
-  RegisteredIframe,
   ElementAtPointResult,
-} from './editor-store'
+  HoveredElement,
+  LayoutDirection,
+  OverlayRect,
+  RegisteredIframe,
+} from './editor-store';
+export { useEditorStore as useEditorContext } from './editor-store';

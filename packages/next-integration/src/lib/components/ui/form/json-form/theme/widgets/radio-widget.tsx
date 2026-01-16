@@ -1,13 +1,11 @@
-import {
-  enumOptionsValueForIndex,
+import type {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
-} from '@rjsf/utils'
-
-import RadioSegmentButtons from '@/lib/components/ui/form/radio-segment-buttons'
-import { useCallback, useMemo } from 'react'
+} from '@rjsf/utils';
+import { useCallback, useMemo } from 'react';
+import RadioSegmentButtons from '@/lib/components/ui/form/radio-segment-buttons';
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
@@ -27,7 +25,7 @@ export default function RadioWidget<
   onBlur,
   onFocus,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue } = options
+  const { enumOptions, emptyValue } = options;
 
   const items = useMemo(
     () =>
@@ -36,29 +34,35 @@ export default function RadioWidget<
         label,
       })) || [],
     [enumOptions],
-  )
+  );
 
   const handleChange = useCallback(
     (selectedValue: string) => {
-      onChange(enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue))
+      // Find the option by comparing stringified values to handle type coercion correctly
+      const option = enumOptions?.find(
+        (opt) => String(opt.value) === selectedValue,
+      );
+      onChange(option?.value ?? emptyValue);
     },
     [enumOptions, emptyValue, onChange],
-  )
+  );
 
   const handleFocus = useCallback(() => {
-    onFocus(id, value)
-  }, [id, onFocus, value])
+    onFocus(id, value);
+  }, [id, onFocus, value]);
 
   const handleBlur = useCallback(() => {
-    onBlur(id, value)
-  }, [id, onBlur, value])
+    onBlur(id, value);
+  }, [id, onBlur, value]);
 
   // Find the current value's index
   const currentValue = useMemo(() => {
-    if (value === undefined || value === null) return undefined
-    const index = enumOptions?.findIndex((opt) => opt.value === value)
-    return index !== undefined && index >= 0 ? String(enumOptions?.[index].value) : undefined
-  }, [value, enumOptions])
+    if (value === undefined || value === null) return undefined;
+    const index = enumOptions?.findIndex((opt) => opt.value === value);
+    return index !== undefined && index >= 0
+      ? String(enumOptions?.[index].value)
+      : undefined;
+  }, [value, enumOptions]);
 
   return (
     <RadioSegmentButtons
@@ -69,5 +73,5 @@ export default function RadioWidget<
       onFocus={handleFocus}
       onBlur={handleBlur}
     />
-  )
+  );
 }

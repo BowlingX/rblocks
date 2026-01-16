@@ -1,18 +1,18 @@
-'use client'
+'use client';
 
-import React, { useCallback, useEffect, type RefObject } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas'
-import { useEditorStore } from './editor-store'
-import { getElementAtPoint } from './editor-utils'
-import { getSelectionInfo } from './editor-selection'
+import React, { type RefObject, useCallback, useEffect } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
+import { getSelectionInfo } from './editor-selection';
+import { useEditorStore } from './editor-store';
+import { getElementAtPoint } from './editor-utils';
 
 // =============================================================================
 // EDITOR EVENT LAYER (handles pointer events and drag/drop)
 // =============================================================================
 
 interface EditorEventLayerProps {
-  canvasRef: RefObject<InfiniteCanvasRef | null>
+  canvasRef: RefObject<InfiniteCanvasRef | null>;
 }
 
 export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
@@ -33,12 +33,14 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       hoveredNodeId: s.hoveredNodeId,
       selectedNodeId: s.selectedNodeId,
     })),
-  )
+  );
 
   // Actions are stable, so we can select them separately
-  const setLastPointerPosition = useEditorStore((s) => s.setLastPointerPosition)
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const setSelected = useEditorStore((s) => s.setSelected)
+  const setLastPointerPosition = useEditorStore(
+    (s) => s.setLastPointerPosition,
+  );
+  const setHovered = useEditorStore((s) => s.setHovered);
+  const setSelected = useEditorStore((s) => s.setSelected);
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -46,23 +48,23 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
         e.target &&
         !canvasRef.current?.canvasElement?.contains?.(e.target as Node)
       ) {
-        return
+        return;
       }
 
       if (isDragging || isCanvasTransforming) {
-        return
+        return;
       }
 
-      if (!transformedElementRef) return
+      if (!transformedElementRef) return;
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
         e.clientX,
         e.clientY,
-      )
+      );
       if (selectedNodeId === result?.nodeId) {
-        return setSelected(null, null, null)
+        return setSelected(null, null, null);
       }
       if (result) {
         // Get full selection info including parent
@@ -71,7 +73,7 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
           iframes,
           result.iframeId,
           result.nodeId,
-        )
+        );
         if (selectionInfo) {
           return setSelected(
             selectionInfo.iframeId,
@@ -79,10 +81,10 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
             selectionInfo.rect,
             selectionInfo.parent?.nodeId,
             selectionInfo.parent?.rect,
-          )
+          );
         }
       }
-      setSelected(null, null, null)
+      setSelected(null, null, null);
     },
     [
       transformedElementRef,
@@ -93,90 +95,92 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       setSelected,
       canvasRef,
     ],
-  )
+  );
 
   useEffect(() => {
-    const controller = new AbortController()
+    const controller = new AbortController();
     // globally capture drag and pointermove to keep track of the last pointer position
     window.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY })
+        setLastPointerPosition({ x: e.clientX, y: e.clientY });
       },
       { signal: controller.signal },
-    )
+    );
     window.addEventListener(
       'dragover',
       (e: DragEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY })
+        setLastPointerPosition({ x: e.clientX, y: e.clientY });
       },
       { signal: controller.signal },
-    )
-    window.addEventListener('click', handleClick, { signal: controller.signal })
+    );
+    window.addEventListener('click', handleClick, {
+      signal: controller.signal,
+    });
     return () => {
-      controller.abort()
-    }
-  }, [handleClick, setLastPointerPosition])
+      controller.abort();
+    };
+  }, [handleClick, setLastPointerPosition]);
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (isDragging || !transformedElementRef) return
+      if (isDragging || !transformedElementRef) return;
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
         e.clientX,
         e.clientY,
-      )
+      );
       if (result) {
         setHovered({
           iframeId: result.iframeId,
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
-        })
+        });
       } else {
-        setHovered(null)
+        setHovered(null);
       }
     },
     [transformedElementRef, iframes, isDragging, setHovered],
-  )
+  );
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (!transformedElementRef) return
+      if (!transformedElementRef) return;
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
         e.clientX,
         e.clientY,
-      )
+      );
       if (result) {
         setHovered({
           iframeId: result.iframeId,
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
-        })
+        });
       }
     },
     [transformedElementRef, iframes, setHovered],
-  )
+  );
 
   const handlePointerLeave = useCallback(() => {
     if (!isDragging) {
-      setHovered(null)
+      setHovered(null);
     }
-  }, [isDragging, setHovered])
+  }, [isDragging, setHovered]);
 
   // Recalculate overlay positions when canvas transform ends
   useEffect(() => {
-    if (isCanvasTransforming || !transformedElementRef) return
+    if (isCanvasTransforming || !transformedElementRef) return;
 
-    const selectedNodeId = useEditorStore.getState().selectedNodeId
-    const selectedIframeId = useEditorStore.getState().selectedIframeId
-    const lastPointerPosition = useEditorStore.getState().lastPointerPosition
+    const selectedNodeId = useEditorStore.getState().selectedNodeId;
+    const selectedIframeId = useEditorStore.getState().selectedIframeId;
+    const lastPointerPosition = useEditorStore.getState().lastPointerPosition;
 
     // Recalculate selected element position and parent
     if (selectedNodeId && selectedIframeId) {
@@ -185,7 +189,7 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
         iframes,
         selectedIframeId,
         selectedNodeId,
-      )
+      );
       if (selectionInfo) {
         setSelected(
           selectionInfo.iframeId,
@@ -193,14 +197,14 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
           selectionInfo.rect,
           selectionInfo.parent?.nodeId,
           selectionInfo.parent?.rect,
-        )
+        );
       }
     }
 
     // For hovered element, verify it's still under the pointer
     if (lastPointerPosition) {
-      const { x, y } = lastPointerPosition
-      const result = getElementAtPoint(transformedElementRef, iframes, x, y)
+      const { x, y } = lastPointerPosition;
+      const result = getElementAtPoint(transformedElementRef, iframes, x, y);
 
       if (result) {
         setHovered({
@@ -208,9 +212,9 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
-        })
+        });
       } else {
-        setHovered(null)
+        setHovered(null);
       }
     }
   }, [
@@ -219,7 +223,7 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
     iframes,
     setHovered,
     setSelected,
-  ])
+  ]);
 
   return (
     <div
@@ -235,5 +239,5 @@ export function EditorEventLayer({ canvasRef }: EditorEventLayerProps) {
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
     />
-  )
+  );
 }

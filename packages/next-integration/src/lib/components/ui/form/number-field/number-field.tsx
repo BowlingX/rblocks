@@ -1,16 +1,16 @@
-import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
-import { ChevronUp } from '@untitledui/icons/ChevronUp'
-import { ChevronDown } from '@untitledui/icons/ChevronDown'
-import clsx from 'clsx'
-import { ComponentProps, forwardRef } from 'react'
-import styles from './styles.module.css'
+import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
+import { ChevronDown } from '@untitledui/icons/ChevronDown';
+import { ChevronUp } from '@untitledui/icons/ChevronUp';
+import clsx from 'clsx';
+import { type ComponentProps, forwardRef } from 'react';
+import styles from './styles.module.css';
 
 interface NumberFieldProps
   extends Omit<ComponentProps<typeof BaseNumberField.Root>, 'children'> {
   /** Placeholder text for the input */
-  placeholder?: string
+  placeholder?: string;
   /** Whether to show increment/decrement buttons */
-  showButtons?: boolean
+  showButtons?: boolean;
 }
 
 const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
@@ -48,9 +48,9 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           )}
         </BaseNumberField.Group>
       </BaseNumberField.Root>
-    )
+    );
   },
-)
+);
 
-export default NumberField
-export { NumberField }
+export default NumberField;
+export { NumberField };

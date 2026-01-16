@@ -1,1 +1,1 @@
-export { default, NumberField } from './number-field'
+export { default, NumberField } from './number-field';

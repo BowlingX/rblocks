@@ -1,17 +1,17 @@
-import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible'
-import { ChevronRight } from '@untitledui/icons/ChevronRight'
-import clsx from 'clsx'
-import { ComponentProps, ReactNode } from 'react'
-import styles from './styles.module.css'
+import { Collapsible as BaseCollapsible } from '@base-ui/react/collapsible';
+import { ChevronRight } from '@untitledui/icons/ChevronRight';
+import clsx from 'clsx';
+import type { ComponentProps, ReactNode } from 'react';
+import styles from './styles.module.css';
 
 interface CollapsibleProps
   extends Omit<ComponentProps<typeof BaseCollapsible.Root>, 'children'> {
   /** The title displayed in the trigger */
-  title: ReactNode
+  title: ReactNode;
   /** Optional content to display at the end of the trigger (e.g., error icon) */
-  suffix?: ReactNode
+  suffix?: ReactNode;
   /** The collapsible content */
-  children: ReactNode
+  children: ReactNode;
 }
 
 export default function Collapsible({
@@ -41,7 +41,7 @@ export default function Collapsible({
         <div className={styles.content}>{children}</div>
       </BaseCollapsible.Panel>
     </BaseCollapsible.Root>
-  )
+  );
 }
 
-export { Collapsible }
+export { Collapsible };

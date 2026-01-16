@@ -1,4 +1,4 @@
-import { defineComponent, field, PropsOf } from '@/lib/schema/cms'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const textSchema = defineComponent({
   type: 'text',
@@ -6,6 +6,6 @@ export const textSchema = defineComponent({
     content: field.string({ label: 'Content' }),
     tag: field.enum(['p', 'h1', 'h2', 'h3', 'span'] as const, { label: 'Tag' }),
   }),
-})
+});
 
-export type TextProps = PropsOf<typeof textSchema>
+export type TextProps = PropsOf<typeof textSchema>;

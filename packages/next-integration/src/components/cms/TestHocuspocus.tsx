@@ -1,92 +1,46 @@
-'use client'
+'use client';
 
-import { useEditor, EditorContent } from '@tiptap/react'
-import { BubbleMenu } from '@tiptap/react/menus'
+import { HocuspocusProvider } from '@hocuspocus/provider';
+import type { JSONContent } from '@tiptap/core';
 
-import Collaboration from '@tiptap/extension-collaboration'
-import {
-  renderToReactElement,
-  mapAttrsToHTMLAttributes,
-} from '@tiptap/static-renderer/pm/react'
-import { Node } from '@tiptap/pm/model'
-
-import { StarterKit } from '@tiptap/starter-kit'
-import { HocuspocusProvider } from '@hocuspocus/provider'
+import Collaboration from '@tiptap/extension-collaboration';
+import { EditorContent, useEditor } from '@tiptap/react';
+import { BubbleMenu } from '@tiptap/react/menus';
+import { StarterKit } from '@tiptap/starter-kit';
+import { renderToReactElement } from '@tiptap/static-renderer/pm/react';
 import {
   createContext,
-  PropsWithChildren,
+  type PropsWithChildren,
+  use,
   useEffect,
   useRef,
-  use,
   useState,
-  ReactNode,
-} from 'react'
-import * as Y from 'yjs'
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-import type { JSONContent } from '@tiptap/core'
-import styles from './styles.module.css'
+} from 'react';
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
+import * as Y from 'yjs';
+import { ParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
+import styles from './styles.module.css';
 
 const DocumentContext = createContext<{
-  document: Y.Doc | null
-  synced: boolean
-} | null>(null)
+  document: Y.Doc | null;
+  synced: boolean;
+} | null>(null);
 
 export const useDocument = () => {
-  const ctx = use(DocumentContext)
+  const ctx = use(DocumentContext);
 
-  if (!ctx?.document) throw new Error('No document context')
+  if (!ctx?.document) throw new Error('No document context');
 
-  return ctx
-}
+  return ctx;
+};
 
 type Props = PropsWithChildren & {
-  id: string
-}
-
-/**
- * Custom paragraph renderer that handles empty paragraphs and trailing line breaks.
- *
- * This addresses the TipTap issue where empty paragraphs in the editor contain <br> tags
- * for visual height, but getHTML() doesn't include them, causing visual discrepancies.
- *
- * @see https://github.com/ueberdosis/tiptap/issues/412
- */
-const ParagraphRenderer = ({
-  children,
-  node,
-}: {
-  children?: ReactNode
-  node: Node
-}) => {
-  const childArray = Array.isArray(children)
-    ? children
-    : children
-      ? [children]
-      : []
-
-  const isEmpty = childArray.length === 0
-
-  const lastChild = childArray[childArray.length - 1]
-  const lastChildIsBr =
-    lastChild &&
-    typeof lastChild === 'object' &&
-    'props' in lastChild &&
-    lastChild.props?.node?.type?.name === 'hardBreak'
-
-  const { key, ...attributes } = mapAttrsToHTMLAttributes(node.attrs)
-  return (
-    <p key={key} {...attributes}>
-      {children}
-      {(lastChildIsBr || isEmpty) && (
-        <br className="ProseMirror-trailingBreak" />
-      )}
-    </p>
-  )
-}
+  id: string;
+};
 
 export const TestHocuspocus = ({ children, id }: Props) => {
-  const document = useRef(new Y.Doc())
-  const [synced, setSynced] = useState(false)
+  const document = useRef(new Y.Doc());
+  const [synced, setSynced] = useState(false);
 
   useEffect(() => {
     const provider = new HocuspocusProvider({
@@ -94,55 +48,55 @@ export const TestHocuspocus = ({ children, id }: Props) => {
       name: id || crypto.randomUUID(),
       document: document.current,
       onSynced: () => {
-        setSynced(true)
+        setSynced(true);
       },
-    })
+    });
     return () => {
-      provider.detach()
-    }
-  }, [id])
+      provider.detach();
+    };
+  }, [id]);
 
   return (
     <DocumentContext.Provider value={{ document: document.current, synced }}>
       {children}
     </DocumentContext.Provider>
-  )
-}
+  );
+};
 
 export const DocumentConsumer = () => {
-  const doc = useDocument()
-  const [json, setJson] = useState<null | JSONContent>(null)
+  const doc = useDocument();
+  const [json, setJson] = useState<null | JSONContent>(null);
   const extensions = [
     StarterKit.configure({
       undoRedo: false,
     }),
     Collaboration.configure({
-      fragment: doc.getXmlFragment('text'),
+      fragment: doc.document?.getXmlFragment('text'),
     }),
-  ]
+  ];
   const editor = useEditor({
     immediatelyRender: false,
     extensions,
-  })
+  });
 
   useEffect(() => {
-    const fragment = doc.getXmlFragment('text')
+    const fragment = doc.document?.getXmlFragment('text');
 
     const onChange = () => {
-      if (editor) {
+      if (editor && fragment) {
         setJson(
           yXmlFragmentToProseMirrorRootNode(fragment, editor.schema).toJSON(),
-        )
+        );
       }
-    }
-    fragment.observeDeep(onChange)
+    };
+    fragment?.observeDeep(onChange);
     return () => {
-      fragment.unobserveDeep(onChange)
-    }
-  }, [doc, editor])
+      fragment?.unobserveDeep(onChange);
+    };
+  }, [doc, editor]);
 
   if (!editor) {
-    return null
+    return null;
   }
   return (
     <>
@@ -171,5 +125,5 @@ export const DocumentConsumer = () => {
         </div>
       )}
     </>
-  )
-}
+  );
+};

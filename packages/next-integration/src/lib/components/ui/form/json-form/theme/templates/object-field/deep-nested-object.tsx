@@ -1,39 +1,39 @@
-import { memo, ReactElement } from 'react'
 import {
   buttonId,
   canExpand,
-  ErrorSchema,
-  FieldPathId,
-  FormContextType,
-  ObjectFieldTemplatePropertyType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  UiSchema,
-  Registry,
-} from '@rjsf/utils'
-import ObjectPreview from './object-preview'
-import { PropertyFields } from './property-fields'
-import { hasErrors, getFirstError } from './utils'
-import styles from './styles.module.css'
+  type ErrorSchema,
+  type FieldPathId,
+  type FormContextType,
+  type ObjectFieldTemplatePropertyType,
+  type Registry,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  type UiSchema,
+} from '@rjsf/utils';
+import { memo, type ReactElement } from 'react';
+import ObjectPreview from './object-preview';
+import { PropertyFields } from './property-fields';
+import styles from './styles.module.css';
+import { getFirstError, hasErrors } from './utils';
 
 interface DeepNestedObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 > {
-  title: string
-  description?: string | ReactElement
-  properties: ObjectFieldTemplatePropertyType[]
-  schema: S
-  uiSchema?: UiSchema<T, S, F>
-  formData?: T
-  errorSchema?: ErrorSchema<T>
-  fieldPathId: FieldPathId
-  disabled?: boolean
-  readonly?: boolean
-  required?: boolean
-  registry: Registry<T, S, F>
-  onAddClick: (schema: S) => () => void
+  title: string;
+  description?: string | ReactElement;
+  properties: ObjectFieldTemplatePropertyType[];
+  schema: S;
+  uiSchema?: UiSchema<T, S, F>;
+  formData?: T;
+  errorSchema?: ErrorSchema<T>;
+  fieldPathId: FieldPathId;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  registry: Registry<T, S, F>;
+  onAddClick: (schema: S) => () => void;
 }
 
 /**
@@ -61,11 +61,11 @@ function DeepNestedObjectComponent<
 }: DeepNestedObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates
+  } = registry.templates;
 
-  const objectHasErrors = hasErrors(errorSchema)
-  const errorMessage = getFirstError(errorSchema)
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const objectHasErrors = hasErrors(errorSchema);
+  const errorMessage = getFirstError(errorSchema);
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
 
   return (
     <ObjectPreview
@@ -92,7 +92,9 @@ function DeepNestedObjectComponent<
         )}
       </div>
     </ObjectPreview>
-  )
+  );
 }
 
-export const DeepNestedObject = memo(DeepNestedObjectComponent) as typeof DeepNestedObjectComponent
+export const DeepNestedObject = memo(
+  DeepNestedObjectComponent,
+) as typeof DeepNestedObjectComponent;

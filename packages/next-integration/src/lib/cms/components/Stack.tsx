@@ -1,5 +1,5 @@
 // lib/cms/components/Stack.tsx
-import type { StackProps } from '../schemas/stack.schema'
+import type { StackProps } from '../schemas/stack.schema';
 
 export function Stack({ gap, direction, slots }: StackProps) {
   return (
@@ -12,5 +12,5 @@ export function Stack({ gap, direction, slots }: StackProps) {
     >
       {slots.children}
     </div>
-  )
+  );
 }

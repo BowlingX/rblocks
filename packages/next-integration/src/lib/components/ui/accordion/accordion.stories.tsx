@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import Accordion from './accordion'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import Accordion from './accordion';
 
 /**
  * An accordion component for collapsible content sections
@@ -7,11 +7,11 @@ import Accordion from './accordion'
 const meta: Meta<typeof Accordion> = {
   title: 'UI/Form/Accordion',
   component: Accordion,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof Accordion>
+type Story = StoryObj<typeof Accordion>;
 
 const defaultItems = [
   {
@@ -29,7 +29,7 @@ const defaultItems = [
     title: 'Appearance',
     children: <p>Customize the look and feel of your application.</p>,
   },
-]
+];
 
 /**
  * Default accordion with multiple items
@@ -38,7 +38,7 @@ export const Default: Story = {
   args: {
     items: defaultItems,
   },
-}
+};
 
 /**
  * Accordion with first item open by default
@@ -48,7 +48,7 @@ export const WithDefaultOpen: Story = {
     items: defaultItems,
     defaultValue: ['item-1'],
   },
-}
+};
 
 /**
  * Accordion with multiple items open by default
@@ -58,7 +58,7 @@ export const MultipleOpen: Story = {
     items: defaultItems,
     defaultValue: ['item-1', 'item-3'],
   },
-}
+};
 
 /**
  * Accordion with a disabled item
@@ -71,4 +71,4 @@ export const WithDisabledItem: Story = {
       defaultItems[2],
     ],
   },
-}
+};

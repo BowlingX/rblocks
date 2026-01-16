@@ -1,19 +1,20 @@
-import React, { ReactNode, useCallback, useMemo } from 'react'
-import Popover from '@/lib/components/ui/popover/popover'
-import Input from '@/lib/components/ui/form/input/input'
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip'
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle'
-import styles from './styles.module.css'
-import { Field as BaseField } from '@base-ui/react/field'
+import { Field as BaseField } from '@base-ui/react/field';
+import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
+import type React from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
+import Input from '@/lib/components/ui/form/input/input';
+import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
+import Popover from '@/lib/components/ui/popover/popover';
+import styles from './styles.module.css';
 
 interface ObjectPreviewProps {
-  title: ReactNode
-  description?: ReactNode
-  formData: Record<string, unknown> | undefined
-  required?: boolean
-  hasErrors?: boolean
-  errorMessage?: string
-  children: ReactNode
+  title: ReactNode;
+  description?: ReactNode;
+  formData: Record<string, unknown> | undefined;
+  required?: boolean;
+  hasErrors?: boolean;
+  errorMessage?: string;
+  children: ReactNode;
 }
 
 /**
@@ -21,27 +22,27 @@ interface ObjectPreviewProps {
  */
 function stringifyPreview(data: Record<string, unknown> | undefined): string {
   if (!data || typeof data !== 'object') {
-    return ''
+    return '';
   }
 
-  const entries = Object.entries(data)
+  const entries = Object.entries(data);
   if (entries.length === 0) {
-    return ''
+    return '';
   }
 
   return entries
     .map(([key, value]) => {
       if (value === null || value === undefined || value === '') {
-        return null
+        return null;
       }
       if (typeof value === 'object') {
-        return `${key}: {...}`
+        return `${key}: {...}`;
       }
-      const strValue = String(value)
-      return `${key}: ${strValue.length > 15 ? strValue.slice(0, 15) + '…' : strValue}`
+      const strValue = String(value);
+      return `${key}: ${strValue.length > 15 ? `${strValue.slice(0, 15)}…` : strValue}`;
     })
     .filter(Boolean)
-    .join(', ')
+    .join(', ');
 }
 
 export default function ObjectPreview({
@@ -52,7 +53,7 @@ export default function ObjectPreview({
   errorMessage,
   children,
 }: ObjectPreviewProps) {
-  const preview = useMemo(() => stringifyPreview(formData), [formData])
+  const preview = useMemo(() => stringifyPreview(formData), [formData]);
 
   const renderTrigger = useCallback(
     (triggerProps: React.ComponentPropsWithRef<'input'>) => (
@@ -66,7 +67,7 @@ export default function ObjectPreview({
       </div>
     ),
     [preview],
-  )
+  );
 
   return (
     <BaseField.Root className={styles.previewRoot}>
@@ -96,5 +97,5 @@ export default function ObjectPreview({
         )}
       </div>
     </BaseField.Root>
-  )
+  );
 }

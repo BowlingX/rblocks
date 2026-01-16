@@ -1,18 +1,24 @@
-'use client'
+'use client';
 
-import { useEffect, useRef, useState, ReactNode, CSSProperties } from 'react'
-import { IFrame } from '@/components/cms/IFrameTest'
-import { useEditorStore } from './editor-store'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { IFrame } from '@/components/cms/IFrameTest';
+import { useEditorStore } from './editor-store';
 
 // =============================================================================
 // EDITOR IFRAME
 // =============================================================================
 
 interface EditorIframeProps {
-  id: string
-  children: ReactNode
-  style?: CSSProperties
-  className?: string
+  id: string;
+  children: ReactNode;
+  style?: CSSProperties;
+  className?: string;
 }
 
 export function EditorIframe({
@@ -21,57 +27,57 @@ export function EditorIframe({
   style,
   className,
 }: EditorIframeProps) {
-  const registerIframe = useEditorStore((s) => s.registerIframe)
-  const unregisterIframe = useEditorStore((s) => s.unregisterIframe)
+  const registerIframe = useEditorStore((s) => s.registerIframe);
+  const unregisterIframe = useEditorStore((s) => s.unregisterIframe);
 
-  const iframeRef = useRef<HTMLIFrameElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [iframeReady, setIframeReady] = useState(false)
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [iframeReady, setIframeReady] = useState(false);
 
   // Register iframe on mount
   useEffect(() => {
-    registerIframe({ id, iframeRef })
-    return () => unregisterIframe(id)
-  }, [id, registerIframe, unregisterIframe])
+    registerIframe({ id, iframeRef });
+    return () => unregisterIframe(id);
+  }, [id, registerIframe, unregisterIframe]);
 
   // Handle iframe load
   useEffect(() => {
-    const iframe = iframeRef.current
-    if (!iframe) return
+    const iframe = iframeRef.current;
+    if (!iframe) return;
 
     const handleLoad = () => {
       if (iframe.contentWindow?.document) {
-        setIframeReady(true)
+        setIframeReady(true);
       }
-    }
+    };
 
     if (iframe.contentWindow?.document.readyState === 'complete') {
-      handleLoad()
+      handleLoad();
     } else {
-      iframe.addEventListener('load', handleLoad)
-      return () => iframe.removeEventListener('load', handleLoad)
+      iframe.addEventListener('load', handleLoad);
+      return () => iframe.removeEventListener('load', handleLoad);
     }
-  }, [])
+  }, []);
 
   // Auto-resize iframe
   useEffect(() => {
-    if (!iframeReady || !iframeRef.current?.contentWindow) return
+    if (!iframeReady || !iframeRef.current?.contentWindow) return;
 
-    const iframe = iframeRef.current
-    const iframeDoc = iframe?.contentWindow?.document
+    const iframe = iframeRef.current;
+    const iframeDoc = iframe?.contentWindow?.document;
 
     const resizeObserver = new ResizeObserver(() => {
       if (iframeDoc?.body && containerRef.current) {
-        const height = iframeDoc.body.scrollHeight
-        iframe.style.height = `${height}px`
-        containerRef.current.style.height = `${height}px`
+        const height = iframeDoc.body.scrollHeight;
+        iframe.style.height = `${height}px`;
+        containerRef.current.style.height = `${height}px`;
       }
-    })
+    });
     if (iframeDoc?.body) {
-      resizeObserver.observe(iframeDoc.body)
+      resizeObserver.observe(iframeDoc.body);
     }
-    return () => resizeObserver.disconnect()
-  }, [iframeReady])
+    return () => resizeObserver.disconnect();
+  }, [iframeReady]);
 
   return (
     <div
@@ -99,5 +105,5 @@ export function EditorIframe({
         {children}
       </IFrame>
     </div>
-  )
+  );
 }

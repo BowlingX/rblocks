@@ -1,15 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react'
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { Selector } from '@/lib/components/selector/selector'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useEffect, useRef, useState } from 'react';
+import { Selector } from '@/lib/components/selector/selector';
 
 const meta: Meta<typeof Selector> = {
   title: 'Components/Selector',
   component: Selector,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof Selector>
+type Story = StoryObj<typeof Selector>;
 
 // Create some example elements
 const elements = [
@@ -58,33 +58,33 @@ const elements = [
     color: 'bg-purple-200',
     zIndex: 100,
   },
-]
+];
 
 const SelectorDemo = () => {
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [elementsMap, setElementsMap] = useState<Map<string, HTMLElement>>(
     new Map(),
-  )
-  const elementsRef = useRef<{ [key: string]: HTMLElement | null }>({})
+  );
+  const elementsRef = useRef<{ [key: string]: HTMLElement | null }>({});
 
   useEffect(() => {
-    const newMap = new Map<string, HTMLElement>()
+    const newMap = new Map<string, HTMLElement>();
 
     elements.forEach((element) => {
-      const el = elementsRef.current[element.id]
+      const el = elementsRef.current[element.id];
       if (el) {
-        newMap.set(element.id, el)
+        newMap.set(element.id, el);
       }
-    })
+    });
 
-    setElementsMap(newMap)
-  }, [])
+    setElementsMap(newMap);
+  }, []);
 
   const handleSelectionComplete = async (ids: Promise<HTMLElement[]>) => {
-    setSelectedIds((await ids).map((el) => el.id))
-  }
+    setSelectedIds((await ids).map((el) => el.id));
+  };
 
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement>(null);
 
   return (
     <div
@@ -101,7 +101,9 @@ const SelectorDemo = () => {
         <div
           key={element.id}
           id={element.id}
-          ref={(el) => void (elementsRef.current[element.id] = el)}
+          ref={(el) => {
+            elementsRef.current[element.id] = el;
+          }}
           className={`absolute ${element.color} ${
             selectedIds.includes(element.id) ? 'ring-2 ring-blue-500' : ''
           } ${element.id === 'overlay' ? 'shadow-lg' : ''}`}
@@ -127,10 +129,10 @@ const SelectorDemo = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
 // Define the story
 export const Default: Story = {
   render: () => <SelectorDemo />,
-}
+};

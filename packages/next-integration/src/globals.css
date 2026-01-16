@@ -1,7 +1,2 @@
-@import 'tailwindcss';
-@import './lib/components/ui/theme/theme.css';
-
-@plugin "tailwindcss-motion";
-
-/* this will only be temporary for storybook */
-@custom-variant dark (&:where(.dark, .dark *));
+@import "./lib/components/ui/theme/theme.css";
+@import "tailwindcss/preflight.css";

@@ -1,28 +1,33 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { useState } from 'react'
-import Switch from './switch'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+import Field from '@/lib/components/ui/form/field/field';
+import Switch from './switch';
 
 /**
  * A toggle switch component for boolean inputs.
- * Based on Base UI Switch component.
  */
 const meta: Meta<typeof Switch> = {
   title: 'UI/Form/Switch',
   component: Switch,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof Switch>
+type Story = StoryObj<typeof Switch>;
 
 /**
- * Basic switch without label
+ * Basic switch nested within `Field`.
  */
 export const Simple: Story = {
+  render: (args) => (
+    <Field label="Simple switch">
+      <Switch {...args} />
+    </Field>
+  ),
   args: {
     defaultChecked: false,
   },
-}
+};
 
 /**
  * Switch with a label
@@ -32,7 +37,7 @@ export const WithLabel: Story = {
     label: 'Enable notifications',
     defaultChecked: false,
   },
-}
+};
 
 /**
  * Switch in checked state
@@ -42,7 +47,7 @@ export const Checked: Story = {
     label: 'Feature enabled',
     defaultChecked: true,
   },
-}
+};
 
 /**
  * Disabled switch
@@ -53,7 +58,7 @@ export const Disabled: Story = {
     disabled: true,
     defaultChecked: false,
   },
-}
+};
 
 /**
  * Disabled and checked switch
@@ -64,14 +69,14 @@ export const DisabledChecked: Story = {
     disabled: true,
     defaultChecked: true,
   },
-}
+};
 
 /**
  * Controlled switch with external state
  */
 export const Controlled: Story = {
   render: () => {
-    const [checked, setChecked] = useState(false)
+    const [checked, setChecked] = useState(false);
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <Switch
@@ -88,9 +93,9 @@ export const Controlled: Story = {
           Status: {checked ? 'On' : 'Off'}
         </p>
       </div>
-    )
+    );
   },
-}
+};
 
 /**
  * Multiple switches in a group
@@ -104,6 +109,6 @@ export const SwitchGroup: Story = {
         <Switch label="SMS notifications" disabled />
         <Switch label="Marketing emails" defaultChecked={false} />
       </div>
-    )
+    );
   },
-}
+};

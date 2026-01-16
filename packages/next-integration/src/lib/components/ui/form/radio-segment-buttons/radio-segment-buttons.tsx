@@ -1,30 +1,36 @@
-import * as React from 'react'
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
-import { ReactNode, useCallback, useRef, useState, useEffect } from 'react'
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { Radio } from '@base-ui/react/radio';
+import { RadioGroup } from '@base-ui/react/radio-group';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
+import type * as React from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import styles from './styles.module.css'
+import styles from './styles.module.css';
 
 type Option<Value> = {
-  readonly value: Value
-  readonly label: ReactNode
-  readonly disabled?: boolean
-}
+  readonly value: Value;
+  readonly label: ReactNode;
+  readonly disabled?: boolean;
+};
 
-type ExtractValue<T> = T extends Option<infer V> ? V : never
+type ExtractValue<T> = T extends Option<infer V> ? V : never;
 
 interface IndicatorPosition {
-  left: number
-  width: number
+  left: number;
+  width: number;
 }
 
 interface SegmentIndicatorProps {
-  containerRef: React.RefObject<HTMLDivElement | null>
-  activeSelector: string
-  labelClassName: string
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  activeSelector: string;
+  labelClassName: string;
   /** Used to trigger recalculation when the active element changes */
-  activeValue: unknown
+  activeValue: unknown;
 }
 
 /**
@@ -39,41 +45,43 @@ function SegmentIndicator({
   labelClassName,
   activeValue,
 }: SegmentIndicatorProps) {
-  const [position, setPosition] = useState<IndicatorPosition | null>(null)
-  const [isInitialRender, setIsInitialRender] = useState(true)
-  const indicatorRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<IndicatorPosition | null>(null);
+  const [isInitialRender, setIsInitialRender] = useState(true);
+  const indicatorRef = useRef<HTMLDivElement>(null);
 
   const calculatePosition = useCallback((): IndicatorPosition | null => {
-    const container = containerRef.current
-    if (!container) return null
+    const container = containerRef.current;
+    if (!container) return null;
 
     const activeButton = container.querySelector(
       activeSelector,
-    ) as HTMLElement | null
+    ) as HTMLElement | null;
 
-    if (!activeButton) return null
+    if (!activeButton) return null;
 
-    const label = activeButton.closest(`.${labelClassName}`) as HTMLElement | null
-    if (!label) return null
+    const label = activeButton.closest(
+      `.${labelClassName}`,
+    ) as HTMLElement | null;
+    if (!label) return null;
 
-    const containerRect = container.getBoundingClientRect()
-    const labelRect = label.getBoundingClientRect()
+    const containerRect = container.getBoundingClientRect();
+    const labelRect = label.getBoundingClientRect();
 
     // Only return valid positions
-    if (labelRect.width <= 0) return null
+    if (labelRect.width <= 0) return null;
 
     return {
       left: labelRect.left - containerRect.left,
       width: labelRect.width,
-    }
-  }, [containerRef, activeSelector, labelClassName])
+    };
+  }, [containerRef, activeSelector, labelClassName]);
 
   // Calculate position synchronously on layout to prevent flash
   // activeValue is included to trigger recalculation when selection changes
   useIsoLayoutEffect(() => {
-    const newPosition = calculatePosition()
-    setPosition(newPosition)
-  }, [calculatePosition, activeValue])
+    const newPosition = calculatePosition();
+    setPosition(newPosition);
+  }, [calculatePosition, activeValue]);
 
   // Mark initial render as complete after first paint
   useEffect(() => {
@@ -81,35 +89,35 @@ function SegmentIndicator({
       // Use requestAnimationFrame to ensure the initial position is painted
       // before enabling transitions
       const frameId = requestAnimationFrame(() => {
-        setIsInitialRender(false)
-      })
-      return () => cancelAnimationFrame(frameId)
+        setIsInitialRender(false);
+      });
+      return () => cancelAnimationFrame(frameId);
     }
-  }, [position, isInitialRender])
+  }, [position, isInitialRender]);
 
   // Set up ResizeObserver to track container and content size changes
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
+    const container = containerRef.current;
+    if (!container) return;
 
     const resizeObserver = new ResizeObserver(() => {
-      const newPosition = calculatePosition()
-      setPosition(newPosition)
-    })
+      const newPosition = calculatePosition();
+      setPosition(newPosition);
+    });
 
     // Observe the container
-    resizeObserver.observe(container)
+    resizeObserver.observe(container);
 
     // Also observe all labels for individual size changes
-    const labels = container.querySelectorAll(`.${labelClassName}`)
-    labels.forEach((label) => resizeObserver.observe(label))
+    const labels = container.querySelectorAll(`.${labelClassName}`);
+    labels.forEach((label) => void resizeObserver.observe(label));
 
-    return () => resizeObserver.disconnect()
-  }, [containerRef, labelClassName, calculatePosition])
+    return () => resizeObserver.disconnect();
+  }, [containerRef, labelClassName, calculatePosition]);
 
   // Don't render until we have valid dimensions
   if (!position || position.width <= 0) {
-    return null
+    return null;
   }
 
   return (
@@ -124,7 +132,7 @@ function SegmentIndicator({
         transition: isInitialRender ? 'none' : undefined,
       }}
     />
-  )
+  );
 }
 
 interface Props<
@@ -134,10 +142,10 @@ interface Props<
     React.ComponentProps<typeof RadioGroup>,
     'value' | 'defaultValue' | 'onValueChange' | 'children'
   > {
-  options: readonly TOption[]
-  value?: Value
-  defaultValue?: Value
-  onValueChange?: (value: Value) => void
+  options: readonly TOption[];
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
 }
 
 export default function RadioSegmentButtons<
@@ -152,32 +160,31 @@ export default function RadioSegmentButtons<
   className,
   ...rest
 }: Props<TOption, Value>) {
-
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Internal state for uncontrolled mode
   const [internalValue, setInternalValue] = useState<Value | undefined>(
     defaultValue,
-  )
+  );
 
   // Use controlled value if provided, otherwise use internal state
-  const isControlled = controlledValue !== undefined
-  const currentValue = isControlled ? controlledValue : internalValue
+  const isControlled = controlledValue !== undefined;
+  const currentValue = isControlled ? controlledValue : internalValue;
 
   const handleValueChange = useCallback(
     (newValue: unknown) => {
-      const typedValue = newValue as Value
+      const typedValue = newValue as Value;
 
       // Always update internal state (for uncontrolled mode)
       if (!isControlled) {
-        setInternalValue(typedValue)
+        setInternalValue(typedValue);
       }
 
       // Call external handler if provided
-      onValueChange?.(typedValue)
+      onValueChange?.(typedValue);
     },
     [isControlled, onValueChange],
-  )
+  );
 
   return (
     <RadioGroup
@@ -200,6 +207,7 @@ export default function RadioSegmentButtons<
         activeValue={currentValue}
       />
       {options.map((option) => (
+        // biome-ignore lint/a11y/noLabelWithoutControl: `Radio.Root` is an `input` element`
         <label
           key={String(option.value)}
           className={styles.label}
@@ -216,5 +224,5 @@ export default function RadioSegmentButtons<
         </label>
       ))}
     </RadioGroup>
-  )
+  );
 }

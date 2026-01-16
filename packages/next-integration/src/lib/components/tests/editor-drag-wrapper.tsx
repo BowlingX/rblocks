@@ -1,16 +1,16 @@
-'use client'
+'use client';
 
-import React, { useCallback, type ReactNode } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import { OverlayRect, useEditorStore } from './editor-store'
+import React, { type ReactNode, useCallback } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { type OverlayRect, useEditorStore } from './editor-store';
 import {
-  getElementAtPoint,
-  getDropInfo,
   createDragPreview,
-} from './editor-utils'
+  getDropInfo,
+  getElementAtPoint,
+} from './editor-utils';
 
 interface EditorDragWrapperProps {
-  children: ReactNode
+  children: ReactNode;
 }
 
 /**
@@ -32,55 +32,55 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
     })),
-  )
+  );
 
-  const setDropTarget = useEditorStore((s) => s.setDropTarget)
-  const setDragState = useEditorStore((s) => s.setDragState)
-  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement)
-  const setSelected = useEditorStore((s) => s.setSelected)
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const log = useEditorStore((s) => s.log)
+  const setDropTarget = useEditorStore((s) => s.setDropTarget);
+  const setDragState = useEditorStore((s) => s.setDragState);
+  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement);
+  const setSelected = useEditorStore((s) => s.setSelected);
+  const setHovered = useEditorStore((s) => s.setHovered);
+  const log = useEditorStore((s) => s.log);
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
       if (!transformedElementRef) {
-        e.preventDefault()
-        return
+        e.preventDefault();
+        return;
       }
 
       // Determine drag source and get node info
-      const target = e.target as HTMLElement
-      const isToolbarDrag = target.closest('[data-toolbar-drag-handle]')
+      const target = e.target as HTMLElement;
+      const isToolbarDrag = target.closest('[data-toolbar-drag-handle]');
 
-      let iframeId: string
-      let nodeId: string
-      let element: Element
-      let rect: DOMRect | OverlayRect | undefined
+      let iframeId: string;
+      let nodeId: string;
+      let element: Element;
+      let rect: DOMRect | OverlayRect | undefined;
 
       if (isToolbarDrag) {
         // Drag from toolbar button - use selected node
-        const selectedNodeId = useEditorStore.getState().selectedNodeId
-        const selectedIframeId = useEditorStore.getState().selectedIframeId
+        const selectedNodeId = useEditorStore.getState().selectedNodeId;
+        const selectedIframeId = useEditorStore.getState().selectedIframeId;
 
         if (!selectedNodeId || !selectedIframeId) {
-          e.preventDefault()
-          return
+          e.preventDefault();
+          return;
         }
 
-        const iframe = iframes.get(selectedIframeId)
+        const iframe = iframes.get(selectedIframeId);
         const foundElement =
           iframe?.iframeRef.current?.contentWindow?.document.querySelector(
             `[data-node-id="${selectedNodeId}"]`,
-          )
+          );
 
         if (!foundElement) {
-          e.preventDefault()
-          return
+          e.preventDefault();
+          return;
         }
 
-        iframeId = selectedIframeId
-        nodeId = selectedNodeId
-        element = foundElement
+        iframeId = selectedIframeId;
+        nodeId = selectedNodeId;
+        element = foundElement;
         // rect is undefined for toolbar drag, will update selection state
       } else {
         // Drag from canvas - detect element at pointer position
@@ -89,37 +89,37 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
           iframes,
           e.clientX,
           e.clientY,
-        )
+        );
 
         if (!result) {
-          e.preventDefault()
-          return
+          e.preventDefault();
+          return;
         }
 
-        iframeId = result.iframeId
-        nodeId = result.nodeId
-        element = result.element
-        rect = result.rect
+        iframeId = result.iframeId;
+        nodeId = result.nodeId;
+        element = result.element;
+        rect = result.rect;
       }
 
-      const preview = createDragPreview(element)
+      const preview = createDragPreview(element);
 
-      e.dataTransfer.setDragImage(preview, 0, 0)
-      e.dataTransfer.effectAllowed = 'move'
-      e.dataTransfer.setData('text/plain', nodeId)
+      e.dataTransfer.setDragImage(preview, 0, 0);
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', nodeId);
 
-      setDragPreviewElement(preview)
-      setDragState(true, iframeId, nodeId)
-      setHovered(null)
+      setDragPreviewElement(preview);
+      setDragState(true, iframeId, nodeId);
+      setHovered(null);
 
       // Update selection if dragging from canvas
       if (rect) {
-        setSelected(iframeId, nodeId, rect)
+        setSelected(iframeId, nodeId, rect);
       }
 
       log(
         `Drag started from ${isToolbarDrag ? 'toolbar' : 'canvas'}: ${nodeId}`,
-      )
+      );
     },
     [
       transformedElementRef,
@@ -130,18 +130,18 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
       setHovered,
       log,
     ],
-  )
+  );
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
-      if (!isDragging) return
+      if (!isDragging) return;
 
-      e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
 
       if (!transformedElementRef || !draggedIframeId) {
-        setDropTarget(null)
-        return
+        setDropTarget(null);
+        return;
       }
 
       const result = getElementAtPoint(
@@ -149,49 +149,49 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
         iframes,
         e.clientX,
         e.clientY,
-      )
+      );
 
       if (!result) {
-        setDropTarget(null)
-        return
+        setDropTarget(null);
+        return;
       }
 
       if (
         result.iframeId === draggedIframeId &&
         result.nodeId === draggedNodeId
       ) {
-        setDropTarget(null)
-        return
+        setDropTarget(null);
+        return;
       }
 
-      const draggedIframe = iframes.get(draggedIframeId)
+      const draggedIframe = iframes.get(draggedIframeId);
       if (draggedIframe?.iframeRef.current?.contentWindow) {
         const draggedEl =
           draggedIframe.iframeRef.current.contentWindow.document.querySelector(
             `[data-node-id="${draggedNodeId}"]`,
-          )
+          );
         if (draggedEl?.contains(result.element)) {
-          setDropTarget(null)
-          return
+          setDropTarget(null);
+          return;
         }
       }
 
       // FIXME: Replace with schema check
       const acceptsChildren =
-        result.element.getAttribute('data-accepts-children') === 'true'
+        result.element.getAttribute('data-accepts-children') === 'true';
       const { position, direction } = getDropInfo(
         e.clientX,
         e.clientY,
         result.element,
         result.rect,
         acceptsChildren,
-      )
+      );
 
       // Get slot name if dropping inside an element with slots
-      let slotName: string | undefined
+      let slotName: string | undefined | null;
 
       if (position === 'inside' && result.slotElement) {
-        slotName = result.slotElement.getAttribute('data-slot')!
+        slotName = result.slotElement.getAttribute('data-slot');
       }
 
       setDropTarget({
@@ -201,7 +201,7 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
         direction,
         rect: result.rect,
         slotName,
-      })
+      });
     },
     [
       isDragging,
@@ -211,23 +211,23 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
       draggedNodeId,
       setDropTarget,
     ],
-  )
+  );
 
   const handleDragEnd = useCallback(
     (e: React.DragEvent) => {
-      if (!isDragging) return
+      if (!isDragging) return;
 
-      e.preventDefault()
+      e.preventDefault();
 
-      const dragPreview = useEditorStore.getState().dragPreviewElement
+      const dragPreview = useEditorStore.getState().dragPreviewElement;
       if (dragPreview) {
-        dragPreview.remove()
-        setDragPreviewElement(null)
+        dragPreview.remove();
+        setDragPreviewElement(null);
       }
 
-      setDragState(false, null, null)
-      setDropTarget(null)
-      setSelected(null, null, null)
+      setDragState(false, null, null);
+      setDropTarget(null);
+      setSelected(null, null, null);
     },
     [
       isDragging,
@@ -236,10 +236,11 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
       setDropTarget,
       setSelected,
     ],
-  )
+  );
 
   return (
     <div
+      role="application"
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
@@ -252,5 +253,5 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
     >
       {children}
     </div>
-  )
+  );
 }

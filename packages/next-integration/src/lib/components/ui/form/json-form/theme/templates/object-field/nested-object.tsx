@@ -1,36 +1,36 @@
-import { memo, ReactElement } from 'react'
 import {
   buttonId,
   canExpand,
   descriptionId,
-  FieldPathId,
-  FormContextType,
+  type FieldPathId,
+  type FormContextType,
   getTemplate,
   getUiOptions,
-  ObjectFieldTemplatePropertyType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  UiSchema,
-  Registry,
-} from '@rjsf/utils'
-import { PropertyFields } from './property-fields'
-import styles from './styles.module.css'
+  type ObjectFieldTemplatePropertyType,
+  type Registry,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  type UiSchema,
+} from '@rjsf/utils';
+import { memo, type ReactElement } from 'react';
+import { PropertyFields } from './property-fields';
+import styles from './styles.module.css';
 
 interface NestedObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 > {
-  description?: string | ReactElement
-  properties: ObjectFieldTemplatePropertyType[]
-  schema: S
-  uiSchema?: UiSchema<T, S, F>
-  formData?: T
-  fieldPathId: FieldPathId
-  disabled?: boolean
-  readonly?: boolean
-  registry: Registry<T, S, F>
-  onAddClick: (schema: S) => () => void
+  description?: string | ReactElement;
+  properties: ObjectFieldTemplatePropertyType[];
+  schema: S;
+  uiSchema?: UiSchema<T, S, F>;
+  formData?: T;
+  fieldPathId: FieldPathId;
+  disabled?: boolean;
+  readonly?: boolean;
+  registry: Registry<T, S, F>;
+  onAddClick: (schema: S) => () => void;
 }
 
 /**
@@ -53,19 +53,19 @@ function NestedObjectComponent<
   registry,
   onAddClick,
 }: NestedObjectProps<T, S, F>) {
-  const uiOptions = getUiOptions<T, S, F>(uiSchema)
+  const uiOptions = getUiOptions<T, S, F>(uiSchema);
   const DescriptionFieldTemplate = getTemplate<
     'DescriptionFieldTemplate',
     T,
     S,
     F
-  >('DescriptionFieldTemplate', registry, uiOptions)
+  >('DescriptionFieldTemplate', registry, uiOptions);
 
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates
+  } = registry.templates;
 
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
 
   return (
     <div className={styles.nested}>
@@ -92,7 +92,9 @@ function NestedObjectComponent<
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export const NestedObject = memo(NestedObjectComponent) as typeof NestedObjectComponent
+export const NestedObject = memo(
+  NestedObjectComponent,
+) as typeof NestedObjectComponent;

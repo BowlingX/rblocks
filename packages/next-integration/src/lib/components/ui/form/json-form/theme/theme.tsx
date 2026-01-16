@@ -1,8 +1,12 @@
-import { ThemeProps } from '@rjsf/core'
-import { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import type { ThemeProps } from '@rjsf/core';
+import type {
+  FormContextType,
+  RJSFSchema,
+  StrictRJSFSchema,
+} from '@rjsf/utils';
 
-import { generateTemplates } from './templates'
-import { generateWidgets } from './widgets'
+import { generateTemplates } from './templates';
+import { generateWidgets } from './widgets';
 
 export function generateTheme<
   T,
@@ -12,7 +16,7 @@ export function generateTheme<
   return {
     widgets: generateWidgets<T, S, F>(),
     templates: generateTemplates<T, S, F>(),
-  }
+  };
 }
 
-export default generateTheme()
+export default generateTheme();

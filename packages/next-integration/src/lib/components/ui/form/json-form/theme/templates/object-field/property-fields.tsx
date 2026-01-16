@@ -1,9 +1,9 @@
-import { memo } from 'react'
-import { ObjectFieldTemplatePropertyType } from '@rjsf/utils'
-import styles from './styles.module.css'
+import type { ObjectFieldTemplatePropertyType } from '@rjsf/utils';
+import { memo } from 'react';
+import styles from './styles.module.css';
 
 interface PropertyFieldsProps {
-  properties: ObjectFieldTemplatePropertyType[]
+  properties: ObjectFieldTemplatePropertyType[];
 }
 
 /**
@@ -15,14 +15,14 @@ function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
     <div className={styles.fields}>
       {properties.map((prop, index) => (
         <div
-          key={index}
+          key={`${prop.name}-${index}`}
           className={prop.hidden ? styles.hidden : styles.field}
         >
           {prop.content}
         </div>
       ))}
     </div>
-  )
+  );
 }
 
-export const PropertyFields = memo(PropertyFieldsComponent)
+export const PropertyFields = memo(PropertyFieldsComponent);

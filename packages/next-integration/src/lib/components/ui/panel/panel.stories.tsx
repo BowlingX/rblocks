@@ -1,6 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import Panel from './panel'
-import Collapsible from '../collapsible'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import Collapsible from '../collapsible';
+import Panel from './panel';
+
 /**
  * A non-collapsible panel with header and content sections.
  * Styled to match Collapsible for visual consistency.
@@ -8,11 +9,11 @@ import Collapsible from '../collapsible'
 const meta: Meta<typeof Panel> = {
   title: 'UI/Panel',
   component: Panel,
-}
+};
 
-export default meta
+export default meta;
 
-type Story = StoryObj<typeof Panel>
+type Story = StoryObj<typeof Panel>;
 
 /**
  * Basic panel with title and content
@@ -27,7 +28,7 @@ export const Default: Story = {
       </div>
     ),
   },
-}
+};
 
 /**
  * With suffix content (e.g., action button or badge)
@@ -37,6 +38,7 @@ export const WithSuffix: Story = {
     title: 'User Info',
     suffix: (
       <button
+        type="button"
         style={{
           fontSize: '0.625rem',
           padding: '0.125rem 0.5rem',
@@ -56,7 +58,7 @@ export const WithSuffix: Story = {
       </div>
     ),
   },
-}
+};
 
 /**
  * Long title with truncation
@@ -74,7 +76,7 @@ export const LongTitle: Story = {
       </div>
     ),
   ],
-}
+};
 
 /**
  * Panels and Collapsibles together for visual alignment
@@ -108,9 +110,9 @@ export const WithCollapsible: Story = {
           </div>
         </Collapsible>
       </div>
-    )
+    );
   },
-}
+};
 
 /**
  * Multiple panels stacked
@@ -129,4 +131,4 @@ export const Stacked: Story = {
       </Panel>
     </div>
   ),
-}
+};

@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useRef } from 'react';
 import InfiniteCanvas, {
   CanvasItem,
   CanvasLayout,
+  type InfiniteCanvasRef,
   useCanvasControls,
-  InfiniteCanvasRef,
-} from './infinite-canvas'
-import { useRef } from 'react'
+} from './infinite-canvas';
 
 const meta: Meta<typeof InfiniteCanvas> = {
   title: 'UI/InfiniteCanvas',
@@ -13,10 +13,10 @@ const meta: Meta<typeof InfiniteCanvas> = {
   parameters: {
     layout: 'fullscreen',
   },
-}
+};
 
-export default meta
-type Story = StoryObj<typeof InfiniteCanvas>
+export default meta;
+type Story = StoryObj<typeof InfiniteCanvas>;
 
 // Demo card component
 const Card = ({
@@ -24,9 +24,9 @@ const Card = ({
   color,
   id,
 }: {
-  title: string
-  color: string
-  id?: string
+  title: string;
+  color: string;
+  id?: string;
 }) => (
   <div
     id={id}
@@ -35,29 +35,29 @@ const Card = ({
   >
     <h3 className="text-lg font-bold text-white">{title}</h3>
   </div>
-)
+);
 
 // Navigation controls component
 const NavigationControls = ({
   items,
 }: {
-  items: { id: string; label: string }[]
+  items: { id: string; label: string }[];
 }) => {
-  const controls = useCanvasControls()
+  const controls = useCanvasControls();
 
   const handleNavigate = (id: string) => {
-    const element = document.getElementById(id)
+    const element = document.getElementById(id);
     if (element) {
-      controls.animateToElement(element, { padding: 100 })
+      controls.animateToElement(element, { padding: 100 });
     }
-  }
+  };
 
   const handleFit = (id: string) => {
-    const element = document.getElementById(id)
+    const element = document.getElementById(id);
     if (element) {
-      controls.fitToElement(element, { padding: 100 })
+      controls.fitToElement(element, { padding: 100 });
     }
-  }
+  };
 
   return (
     <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 rounded-lg bg-white p-4 shadow-xl">
@@ -65,12 +65,14 @@ const NavigationControls = ({
       {items.map((item) => (
         <div key={item.id} className="flex gap-2">
           <button
+            type="button"
             onClick={() => handleNavigate(item.id)}
             className="rounded bg-blue-500 px-3 py-1 text-sm text-white hover:bg-blue-600"
           >
             {item.label}
           </button>
           <button
+            type="button"
             onClick={() => handleFit(item.id)}
             className="rounded bg-green-500 px-3 py-1 text-sm text-white hover:bg-green-600"
           >
@@ -81,18 +83,21 @@ const NavigationControls = ({
       <hr className="my-2" />
       <div className="flex gap-2">
         <button
+          type="button"
           onClick={() => controls.zoomTo(0.5)}
           className="rounded bg-gray-500 px-3 py-1 text-sm text-white hover:bg-gray-600"
         >
           50%
         </button>
         <button
+          type="button"
           onClick={() => controls.zoomTo(1)}
           className="rounded bg-gray-500 px-3 py-1 text-sm text-white hover:bg-gray-600"
         >
           100%
         </button>
         <button
+          type="button"
           onClick={() => controls.zoomTo(2)}
           className="rounded bg-gray-500 px-3 py-1 text-sm text-white hover:bg-gray-600"
         >
@@ -100,14 +105,15 @@ const NavigationControls = ({
         </button>
       </div>
       <button
+        type="button"
         onClick={() => controls.resetView()}
         className="mt-2 rounded bg-red-500 px-3 py-1 text-sm text-white hover:bg-red-600"
       >
         Reset View
       </button>
     </div>
-  )
-}
+  );
+};
 
 export const Default: Story = {
   render: () => (
@@ -131,7 +137,7 @@ export const Default: Story = {
       />
     </InfiniteCanvas>
   ),
-}
+};
 
 export const GridLayout: Story = {
   render: () => (
@@ -147,6 +153,7 @@ export const GridLayout: Story = {
       >
         {Array.from({ length: 12 }).map((_, i) => (
           <Card
+            // biome-ignore lint/suspicious/noArrayIndexKey: ignore
             key={i}
             title={`Item ${i + 1}`}
             color={`hsl(${i * 30}, 70%, 50%)`}
@@ -164,7 +171,7 @@ export const GridLayout: Story = {
       />
     </InfiniteCanvas>
   ),
-}
+};
 
 export const HorizontalLayout: Story = {
   render: () => (
@@ -179,6 +186,7 @@ export const HorizontalLayout: Story = {
       >
         {Array.from({ length: 8 }).map((_, i) => (
           <Card
+            // biome-ignore lint/suspicious/noArrayIndexKey: ignore
             key={i}
             title={`Slide ${i + 1}`}
             color={`hsl(${200 + i * 20}, 60%, 45%)`}
@@ -195,7 +203,7 @@ export const HorizontalLayout: Story = {
       />
     </InfiniteCanvas>
   ),
-}
+};
 
 export const MixedContent: Story = {
   render: () => (
@@ -223,11 +231,12 @@ export const MixedContent: Story = {
         itemWidth={150}
         itemHeight={100}
       >
-        {['Red', 'Green', 'Blue', 'Yellow'].map((color, i) => (
+        {['Red', 'Green', 'Blue', 'Yellow'].map((color, _i) => (
           <Card
             key={color}
             title={color}
             color={
+              // biome-ignore lint/style/noNonNullAssertion: ignore
               {
                 Red: '#ef4444',
                 Green: '#22c55e',
@@ -270,19 +279,19 @@ export const MixedContent: Story = {
       />
     </InfiniteCanvas>
   ),
-}
+};
 
 // Using ref for external control
 export const WithRef: Story = {
   render: function WithRefStory() {
-    const canvasRef = useRef<InfiniteCanvasRef>(null)
+    const canvasRef = useRef<InfiniteCanvasRef>(null);
 
     const handleNavigate = (id: string) => {
-      const element = document.getElementById(id)
+      const element = document.getElementById(id);
       if (element && canvasRef.current) {
-        canvasRef.current.animateToElement(element, { padding: 50 })
+        canvasRef.current.animateToElement(element, { padding: 50 });
       }
-    }
+    };
 
     return (
       <>
@@ -299,18 +308,21 @@ export const WithRef: Story = {
           <h4 className="mb-2 font-semibold">External Controls (via ref)</h4>
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => handleNavigate('ref-card-1')}
               className="rounded bg-indigo-500 px-3 py-1 text-white"
             >
               Go to A
             </button>
             <button
+              type="button"
               onClick={() => handleNavigate('ref-card-2')}
               className="rounded bg-pink-500 px-3 py-1 text-white"
             >
               Go to B
             </button>
             <button
+              type="button"
               onClick={() => canvasRef.current?.resetView()}
               className="rounded bg-gray-500 px-3 py-1 text-white"
             >
@@ -319,6 +331,6 @@ export const WithRef: Story = {
           </div>
         </div>
       </>
-    )
+    );
   },
-}
+};

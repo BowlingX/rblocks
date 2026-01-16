@@ -1,29 +1,26 @@
-import * as React from 'react'
-import { Select as BaseSelect } from '@base-ui/react/select'
-import { ComponentProps, ReactNode, useCallback } from 'react'
-import { ChevronDown } from '@untitledui/icons/ChevronDown'
-import { ChevronUp } from '@untitledui/icons/ChevronUp'
-import { Check } from '@untitledui/icons/Check'
+import { Select as BaseSelect } from '@base-ui/react/select';
+import { Check } from '@untitledui/icons/Check';
+import { ChevronDown } from '@untitledui/icons/ChevronDown';
+import { ChevronUp } from '@untitledui/icons/ChevronUp';
+import type * as React from 'react';
+import { type ComponentProps, type ReactNode, useCallback } from 'react';
 
-import styles from './styles.module.css'
+import styles from './styles.module.css';
 
 type Option<Value> = {
-  readonly value: Value
-  readonly label: ReactNode
-}
+  readonly value: Value;
+  readonly label: ReactNode;
+};
 
 type OptionGroup<Value> = {
-  readonly groupLabel: string
-  readonly options: readonly Option<Value>[]
-}
+  readonly groupLabel: string;
+  readonly options: readonly Option<Value>[];
+};
 
-type Options<Value> = Option<Value> | OptionGroup<Value>
+type Options<Value> = Option<Value> | OptionGroup<Value>;
 
-type ExtractValue<T> = T extends Option<infer V>
-  ? V
-  : T extends OptionGroup<infer V>
-    ? V
-    : never
+type ExtractValue<T> =
+  T extends Option<infer V> ? V : T extends OptionGroup<infer V> ? V : never;
 
 interface Props<
   TOption extends Options<unknown>,
@@ -33,18 +30,18 @@ interface Props<
     React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>>,
     'value' | 'defaultValue'
   > {
-  placeholder?: string
-  options: readonly TOption[]
-  triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
-  value?: Multiple extends true ? Value[] : Value | null
-  defaultValue?: Multiple extends true ? Value[] : Value
+  placeholder?: string;
+  options: readonly TOption[];
+  triggerProps?: ComponentProps<typeof BaseSelect.Trigger>;
+  value?: Multiple extends true ? Value[] : Value | null;
+  defaultValue?: Multiple extends true ? Value[] : Value;
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
-  option: Option<Value>
-}
+  option: Option<Value>;
+};
 
-const EMPTY_STR_VALUE = ''
+const EMPTY_STR_VALUE = '';
 
 const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   <BaseSelect.Item
@@ -52,7 +49,7 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
     value={option.value || EMPTY_STR_VALUE}
     {...(option.value === null
       ? {
-          ['data-is-empty-option']: true,
+          'data-is-empty-option': true,
         }
       : {})}
     {...rest}
@@ -64,43 +61,45 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
       {option.label}
     </BaseSelect.ItemText>
   </BaseSelect.Item>
-)
+);
 
 const getSelectedOption = <T,>(
   value: T | undefined | null,
   options: readonly Options<T>[],
 ): Option<T> | undefined => {
   if (typeof value === 'undefined') {
-    return undefined
+    return undefined;
   }
   return options.find((option) => {
     if ('groupLabel' in option) {
-      return getSelectedOption(value, option.options)
+      return getSelectedOption(value, option.options);
     }
     if (value === option.value) {
-      return option
+      return option;
     }
-  }) as Option<T> | undefined
-}
+    return false;
+  }) as Option<T> | undefined;
+};
 
 const getSelectedOptions = <T,>(
   value: T[] | undefined | null,
   options: readonly Options<T>[],
 ): Option<T>[] | undefined => {
   if (typeof value === 'undefined') {
-    return undefined
+    return undefined;
   }
   return options.filter((option) => {
     if ('groupLabel' in option) {
-      return getSelectedOptions(value, option.options)
+      return getSelectedOptions(value, option.options);
     }
     if (value?.includes(option.value)) {
-      return option
+      return option;
     }
-  }) as Option<T>[] | undefined
-}
+    return false;
+  }) as Option<T>[] | undefined;
+};
 
-const emptyMultipleValue = [] as const
+const emptyMultipleValue = [] as const;
 
 export default function Select<
   TOption extends Options<unknown>,
@@ -119,27 +118,27 @@ export default function Select<
     (val: Value) => {
       if (multiple) {
         if ((val as Value[])?.length === 0) {
-          return <span className={styles.placeholder}>{placeholder}</span>
+          return <span className={styles.placeholder}>{placeholder}</span>;
         }
         const selectedOptions = getSelectedOptions(
           (val || defaultValue) as Value[],
           options as readonly Options<Value>[],
-        )
-        return selectedOptions?.map((option) => option.label).join(', ')
+        );
+        return selectedOptions?.map((option) => option.label).join(', ');
       }
 
       const label = getSelectedOption(
         (val || defaultValue || null) as Value,
         options as readonly Options<Value>[],
-      )?.label
+      )?.label;
       return val === EMPTY_STR_VALUE ? (
         <span className={styles.placeholder}>{label || placeholder}</span>
       ) : (
-        <>{label}</>
-      )
+        label
+      );
     },
     [multiple, defaultValue, options, placeholder],
-  )
+  );
 
   return (
     <BaseSelect.Root<Value, Multiple>
@@ -186,9 +185,11 @@ export default function Select<
                         <OptionItem option={opt} key={String(opt.value)} />
                       ))}
                     </BaseSelect.Group>
-                  )
+                  );
                 }
-                return <OptionItem option={option} key={String(option.value)} />
+                return (
+                  <OptionItem option={option} key={String(option.value)} />
+                );
               })}
             </BaseSelect.List>
             <BaseSelect.ScrollDownArrow
@@ -200,5 +201,5 @@ export default function Select<
         </BaseSelect.Positioner>
       </BaseSelect.Portal>
     </BaseSelect.Root>
-  )
+  );
 }

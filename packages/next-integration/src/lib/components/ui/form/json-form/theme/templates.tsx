@@ -1,12 +1,12 @@
-import {
+import type {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   TemplatesType,
-} from '@rjsf/utils'
-import FieldTemplate from './templates/field-template'
-import BaseInputTemplate from './templates/base-input-template'
-import ObjectFieldTemplate from './templates/object-field/object-field'
+} from '@rjsf/utils';
+import BaseInputTemplate from './templates/base-input-template';
+import FieldTemplate from './templates/field-template';
+import ObjectFieldTemplate from './templates/object-field/object-field';
 export function generateTemplates<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -25,7 +25,7 @@ export function generateTemplates<
       RemoveButton: () => null,
       SubmitButton: () => null,
     },
-  }
+  };
 }
 
-export default generateTemplates()
+export default generateTemplates();

@@ -1,4 +1,4 @@
-import { defineComponent, field, PropsOf } from '@/lib/schema/cms'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const stackSchema = defineComponent({
   type: 'stack',
@@ -9,6 +9,6 @@ export const stackSchema = defineComponent({
   slots: {
     children: { label: 'Children' },
   },
-})
+});
 
-export type StackProps = PropsOf<typeof stackSchema>
+export type StackProps = PropsOf<typeof stackSchema>;
