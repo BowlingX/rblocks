@@ -14,7 +14,6 @@
  */
 
 .accordion {
-    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-sm);
@@ -22,7 +21,6 @@
 }
 
 .item {
-    box-sizing: border-box;
     border: 1px solid var(--blocks-color-gray-200);
     border-radius: var(--blocks-radius-sm);
     background-color: canvas;
@@ -38,7 +36,6 @@
 }
 
 .trigger {
-    box-sizing: border-box;
     position: relative;
     display: flex;
     width: 100%;
@@ -89,7 +86,6 @@
 }
 
 .triggerIcon {
-    box-sizing: border-box;
     flex-shrink: 0;
     width: var(--blocks-font-size-sm);
     height: var(--blocks-font-size-sm);
@@ -106,7 +102,6 @@
 }
 
 .panel {
-    box-sizing: border-box;
     height: var(--accordion-panel-height);
     overflow: hidden;
     color: var(--blocks-color-gray-900);

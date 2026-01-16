@@ -1,3 +1,12 @@
+/**
+ * Minimal reset - ensures consistent box model across all elements
+ * This replaces Tailwind's preflight when Tailwind is removed
+ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
 :root {
     /* Base font size - scale this to proportionally adjust all typography */

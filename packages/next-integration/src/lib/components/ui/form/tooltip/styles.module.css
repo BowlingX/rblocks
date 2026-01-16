@@ -20,7 +20,6 @@
 
 /* Popup */
 .popup {
-    box-sizing: border-box;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
     display: flex;
