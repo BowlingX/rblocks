@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import Panel from './panel'
-
+import Collapsible from '../collapsible'
 /**
  * A non-collapsible panel with header and content sections.
  * Styled to match Collapsible for visual consistency.
@@ -81,7 +81,6 @@ export const LongTitle: Story = {
  */
 export const WithCollapsible: Story = {
   render: () => {
-    const Collapsible = require('../collapsible').default
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <Panel title="Basic Properties">
