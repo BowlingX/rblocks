@@ -1,0 +1,52 @@
+import {
+  FormContextType,
+  RJSFSchema,
+  StrictRJSFSchema,
+  WidgetProps,
+} from '@rjsf/utils'
+
+import Switch from '@/lib/components/ui/form/switch'
+import { useCallback } from 'react'
+
+/**
+ * CheckboxWidget using Switch component for a modern toggle appearance.
+ * Used for boolean fields.
+ */
+export default function CheckboxWidget<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>({
+  id,
+  disabled,
+  readonly,
+  value,
+  onChange,
+  onBlur,
+  onFocus,
+}: WidgetProps<T, S, F>) {
+  const handleChange = useCallback(
+    (checked: boolean) => {
+      onChange(checked)
+    },
+    [onChange],
+  )
+
+  const handleFocus = useCallback(() => {
+    onFocus(id, value)
+  }, [id, onFocus, value])
+
+  const handleBlur = useCallback(() => {
+    onBlur(id, value)
+  }, [id, onBlur, value])
+
+  return (
+    <Switch
+      checked={value ?? false}
+      onCheckedChange={handleChange}
+      disabled={disabled || readonly}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    />
+  )
+}

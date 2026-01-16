@@ -169,3 +169,224 @@ export const WithSubmit: Story = {
     },
   },
 }
+
+// Schema demonstrating radio widget with enum
+const radioEnumSchema: RJSFSchema = {
+  type: 'object',
+  title: 'View Settings',
+  properties: {
+    viewMode: {
+      type: 'string',
+      title: 'View Mode',
+      description: 'Choose how to display items',
+      oneOf: [
+        { const: 'list', title: 'List View' },
+        { const: 'grid', title: 'Grid View' },
+        { const: 'board', title: 'Board View' },
+      ],
+    },
+    sortOrder: {
+      type: 'string',
+      title: 'Sort Order',
+      oneOf: [
+        { const: 'asc', title: 'Ascending' },
+        { const: 'desc', title: 'Descending' },
+      ],
+    },
+    timeRange: {
+      type: 'string',
+      title: 'Time Range',
+      oneOf: [
+        { const: 'day', title: 'Day' },
+        { const: 'week', title: 'Week' },
+        { const: 'month', title: 'Month' },
+        { const: 'year', title: 'Year' },
+      ],
+    },
+  },
+}
+
+/**
+ * Form with radio segment buttons for enum fields
+ */
+export const WithRadioEnums: Story = {
+  args: {
+    schema: radioEnumSchema,
+    formData: {
+      viewMode: 'list',
+      sortOrder: 'asc',
+      timeRange: 'week',
+    },
+    onChange: (data) => console.log('Settings changed:', data),
+  },
+}
+
+// Schema demonstrating boolean switch widget
+const booleanSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Notification Settings',
+  properties: {
+    emailNotifications: {
+      type: 'boolean',
+      title: 'Email Notifications',
+      description: 'Receive updates via email',
+    },
+    pushNotifications: {
+      type: 'boolean',
+      title: 'Push Notifications',
+      description: 'Receive push notifications on your device',
+    },
+    smsNotifications: {
+      type: 'boolean',
+      title: 'SMS Notifications',
+      description: 'Receive text message alerts',
+    },
+    marketingEmails: {
+      type: 'boolean',
+      title: 'Marketing Emails',
+      description: 'Receive promotional content and offers',
+    },
+  },
+}
+
+/**
+ * Form with switch toggles for boolean fields
+ */
+export const WithBooleans: Story = {
+  args: {
+    schema: booleanSchema,
+    formData: {
+      emailNotifications: true,
+      pushNotifications: true,
+      smsNotifications: false,
+      marketingEmails: false,
+    },
+    onChange: (data) => console.log('Notification settings:', data),
+  },
+}
+
+// Schema demonstrating number field widget
+const numberSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Product Configuration',
+  properties: {
+    quantity: {
+      type: 'integer',
+      title: 'Quantity',
+      description: 'Number of items',
+      minimum: 1,
+      maximum: 100,
+    },
+    price: {
+      type: 'number',
+      title: 'Price',
+      description: 'Price per unit',
+      minimum: 0,
+      multipleOf: 0.01,
+    },
+    discount: {
+      type: 'integer',
+      title: 'Discount (%)',
+      description: 'Discount percentage',
+      minimum: 0,
+      maximum: 100,
+    },
+    rating: {
+      type: 'number',
+      title: 'Rating',
+      description: 'Product rating (0-5)',
+      minimum: 0,
+      maximum: 5,
+      multipleOf: 0.5,
+    },
+  },
+}
+
+/**
+ * Form with number fields for numeric inputs
+ */
+export const WithNumbers: Story = {
+  args: {
+    schema: numberSchema,
+    formData: {
+      quantity: 1,
+      price: 29.99,
+      discount: 0,
+      rating: 4.5,
+    },
+    onChange: (data) => console.log('Product config:', data),
+  },
+}
+
+// Combined schema showcasing all widget types
+const combinedSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Order Form',
+  properties: {
+    productName: {
+      type: 'string',
+      title: 'Product Name',
+    },
+    category: {
+      type: 'string',
+      title: 'Category',
+      oneOf: [
+        { const: 'electronics', title: 'Electronics' },
+        { const: 'clothing', title: 'Clothing' },
+        { const: 'books', title: 'Books' },
+        { const: 'home', title: 'Home & Garden' },
+      ],
+    },
+    quantity: {
+      type: 'integer',
+      title: 'Quantity',
+      minimum: 1,
+      maximum: 99,
+    },
+    price: {
+      type: 'number',
+      title: 'Unit Price',
+      minimum: 0,
+      multipleOf: 0.01,
+    },
+    priority: {
+      type: 'string',
+      title: 'Shipping Priority',
+      oneOf: [
+        { const: 'standard', title: 'Standard' },
+        { const: 'express', title: 'Express' },
+        { const: 'overnight', title: 'Overnight' },
+      ],
+    },
+    giftWrap: {
+      type: 'boolean',
+      title: 'Gift Wrap',
+      description: 'Wrap item as a gift',
+    },
+    includeReceipt: {
+      type: 'boolean',
+      title: 'Include Receipt',
+      description: 'Include a printed receipt in the package',
+    },
+  },
+  required: ['productName', 'quantity', 'price'],
+}
+
+/**
+ * Combined form showcasing all widget types (radio, switch, number)
+ */
+export const CombinedWidgets: Story = {
+  args: {
+    schema: combinedSchema,
+    formData: {
+      productName: '',
+      category: 'electronics',
+      quantity: 1,
+      price: 0,
+      priority: 'standard',
+      giftWrap: false,
+      includeReceipt: true,
+    },
+    onChange: (data) => console.log('Order data:', data),
+  },
+}
