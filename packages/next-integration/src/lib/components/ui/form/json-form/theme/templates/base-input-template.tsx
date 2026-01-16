@@ -3,6 +3,7 @@ import {
   examplesId,
   FormContextType,
   getInputProps,
+  InputPropsType,
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
@@ -38,7 +39,7 @@ export default function BaseInputTemplate<
   children,
   extraProps,
 }: BaseInputTemplateProps<T, S, F>) {
-  const inputProps = {
+  const inputProps: InputPropsType = {
     ...extraProps,
     ...getInputProps<T, S, F>(schema, type, options),
   }
@@ -66,8 +67,7 @@ export default function BaseInputTemplate<
     onFocus(id, value)
   }, [id, onFocus, value])
 
-  // Render NumberField for number/integer types
-  if (type === 'number') {
+  if (inputProps.type === 'number') {
     return (
       <div className="p-0.5">
         <NumberField
@@ -81,7 +81,9 @@ export default function BaseInputTemplate<
           onFocus={handleNumberFocus}
           min={schema.minimum}
           max={schema.maximum}
-          step={schema.multipleOf}
+          step={
+            typeof inputProps.step === 'number' ? inputProps.step : undefined
+          }
         />
         {children}
       </div>
@@ -93,7 +95,6 @@ export default function BaseInputTemplate<
       <Input
         id={id}
         name={id}
-        type={type}
         placeholder={placeholder}
         autoFocus={autofocus}
         required={required}
