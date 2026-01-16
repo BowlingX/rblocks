@@ -106,11 +106,6 @@
         height: 0;
         border-top-color: transparent;
     }
-
-    &[data-closed] {
-        height: 0;
-        border-top-color: transparent;
-    }
 }
 
 .content {

@@ -37,7 +37,7 @@ export default function Collapsible({
           {suffix}
         </span>
       </BaseCollapsible.Trigger>
-      <BaseCollapsible.Panel className={styles.panel}>
+      <BaseCollapsible.Panel className={styles.panel} keepMounted>
         <div className={styles.content}>{children}</div>
       </BaseCollapsible.Panel>
     </BaseCollapsible.Root>
