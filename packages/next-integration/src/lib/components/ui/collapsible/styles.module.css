@@ -94,7 +94,7 @@
     color: var(--blocks-color-gray-900);
     border-top: 1px solid var(--blocks-color-gray-200);
     background-color: var(--blocks-color-gray-50);
-    transition: height var(--blocks-transition-fast);
+    transition: border-top-color var(--blocks-transition-fast), height var(--blocks-transition-fast);
 
     &[data-starting-style],
     &[data-ending-style] {
