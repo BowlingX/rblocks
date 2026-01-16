@@ -4,7 +4,7 @@
 }
 
 .arrowOuterStroke {
-    fill: var(--color-gray-200);
+    fill: var(--blocks-color-gray-200);
 }
 
 .arrowInnerStroke {
