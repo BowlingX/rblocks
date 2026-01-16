@@ -5,6 +5,8 @@ import {
   StrictRJSFSchema,
 } from '@rjsf/utils'
 import SelectWidget from './widgets/select-widget'
+import RadioWidget from './widgets/radio-widget'
+import CheckboxWidget from './widgets/checkbox-widget'
 
 export function generateWidgets<
   T,
@@ -13,6 +15,8 @@ export function generateWidgets<
 >(): RegistryWidgetsType<T, S, F> {
   return {
     SelectWidget,
+    RadioWidget,
+    CheckboxWidget,
   }
 }
 

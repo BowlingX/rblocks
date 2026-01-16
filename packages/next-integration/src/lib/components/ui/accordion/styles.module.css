@@ -14,15 +14,21 @@
  */
 
 .accordion {
-    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    color: var(--color-gray-900);
+    gap: var(--blocks-spacing-sm);
+    color: var(--blocks-color-gray-900);
 }
 
 .item {
-    border-bottom: 1px solid var(--color-gray-200);
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    overflow: hidden;
+
+    &[data-disabled] {
+        opacity: 0.5;
+    }
 }
 
 .header {
@@ -30,21 +36,20 @@
 }
 
 .trigger {
-    box-sizing: border-box;
     position: relative;
     display: flex;
     width: 100%;
-    gap: 1rem;
+    gap: var(--blocks-spacing-xs);
     align-items: center;
-    justify-content: space-between;
-    padding-block: 0.5rem;
-    padding-inline: 0.75rem 0.25rem;
-    color: var(--color-gray-900);
+    justify-content: flex-start;
+    padding-block: var(--blocks-spacing-xs);
+    padding-inline: var(--blocks-spacing-sm);
+    color: var(--blocks-color-gray-900);
     font-family: inherit;
     font-weight: 500;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-    background: var(--color-gray-50);
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    background: transparent;
     border: none;
     outline: none;
     text-align: left;
@@ -52,58 +57,65 @@
 
     @media (hover: hover) {
         &:hover {
-            background-color: var(--color-gray-100);
+            background-color: var(--blocks-color-gray-50);
         }
     }
 
     &:focus-visible {
-        outline: 2px solid var(--color-blue);
+        outline: 2px solid var(--blocks-color-accent);
+        outline-offset: -2px;
         z-index: 1;
     }
 
     &[data-disabled] {
-        opacity: 0.5;
         cursor: not-allowed;
     }
 
     &[data-has-errors] {
-        color: var(--color-red);
+        color: var(--blocks-color-red);
     }
 }
 
 .triggerTitle {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-sm);
     flex: 1;
+    min-width: 0;
 }
 
 .triggerIcon {
-    box-sizing: border-box;
     flex-shrink: 0;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-right: 0.5rem;
-    transition: transform 150ms ease-out;
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+    color: var(--blocks-color-neutral-500);
+    transition: transform var(--blocks-transition-fast);
 
     [data-panel-open] > & {
-        transform: rotate(45deg) scale(1.1);
+        transform: rotate(90deg);
+    }
+
+    [data-has-errors] > & {
+        color: var(--blocks-color-red);
     }
 }
 
 .panel {
-    box-sizing: border-box;
     height: var(--accordion-panel-height);
     overflow: hidden;
-    color: var(--color-gray-600);
-    transition: height 150ms ease-out;
+    color: var(--blocks-color-gray-900);
+    border-top: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-color-gray-50);
+    transition: height var(--blocks-transition-fast);
 
     &[data-starting-style],
     &[data-ending-style] {
         height: 0;
+        border-top-color: transparent;
     }
 }
 
 .content {
-    padding: 0.75rem;
+    padding: var(--blocks-spacing-sm);
 }

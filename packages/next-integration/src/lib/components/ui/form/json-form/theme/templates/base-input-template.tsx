@@ -3,11 +3,13 @@ import {
   examplesId,
   FormContextType,
   getInputProps,
+  InputPropsType,
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import { ChangeEvent, FocusEvent } from 'react'
+import { ChangeEvent, FocusEvent, useCallback } from 'react'
 import Input from '@/lib/components/ui/form/input/input'
+import NumberField from '@/lib/components/ui/form/number-field'
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -37,10 +39,11 @@ export default function BaseInputTemplate<
   children,
   extraProps,
 }: BaseInputTemplateProps<T, S, F>) {
-  const inputProps = {
+  const inputProps: InputPropsType = {
     ...extraProps,
     ...getInputProps<T, S, F>(schema, type, options),
   }
+
   const _onChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
     onChange(value === '' ? options.emptyValue : value)
   const _onBlur = ({ target }: FocusEvent<HTMLInputElement>) =>
@@ -48,12 +51,50 @@ export default function BaseInputTemplate<
   const _onFocus = ({ target }: FocusEvent<HTMLInputElement>) =>
     onFocus(id, target && target.value)
 
+  // Handlers for NumberField
+  const handleNumberChange = useCallback(
+    (newValue: number | null) => {
+      onChange(newValue === null ? options.emptyValue : newValue)
+    },
+    [onChange, options.emptyValue],
+  )
+
+  const handleNumberBlur = useCallback(() => {
+    onBlur(id, value)
+  }, [id, onBlur, value])
+
+  const handleNumberFocus = useCallback(() => {
+    onFocus(id, value)
+  }, [id, onFocus, value])
+
+  if (inputProps.type === 'number') {
+    return (
+      <div className="p-0.5">
+        <NumberField
+          id={id}
+          placeholder={placeholder}
+          disabled={disabled}
+          readOnly={readonly}
+          value={value as number | null}
+          onValueChange={handleNumberChange}
+          onBlur={handleNumberBlur}
+          onFocus={handleNumberFocus}
+          min={schema.minimum}
+          max={schema.maximum}
+          step={
+            typeof inputProps.step === 'number' ? inputProps.step : undefined
+          }
+        />
+        {children}
+      </div>
+    )
+  }
+
   return (
     <div className="p-0.5">
       <Input
         id={id}
         name={id}
-        type={type}
         placeholder={placeholder}
         autoFocus={autofocus}
         required={required}

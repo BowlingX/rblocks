@@ -1,0 +1,41 @@
+/**
+ * Panel - Non-collapsible container with header and content
+ *
+ * Styled to match Collapsible for visual consistency in forms.
+ */
+
+.root {
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    overflow: hidden;
+}
+
+.header {
+    display: flex;
+    width: 100%;
+    gap: var(--blocks-spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--blocks-spacing-xs);
+    padding-inline: var(--blocks-spacing-sm);
+    color: var(--blocks-color-gray-900);
+    font-weight: 500;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    background: transparent;
+    border-bottom: 1px solid var(--blocks-color-gray-200);
+}
+
+.headerTitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.content {
+    padding: var(--blocks-spacing-sm);
+    background-color: var(--blocks-color-gray-50);
+}
