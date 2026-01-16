@@ -15,11 +15,21 @@ interface NumberFieldProps
 
 const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
   function NumberField(
-    { placeholder, showButtons = true, className, ...rest },
+    {
+      placeholder,
+      showButtons = true,
+      allowWheelScrub = true,
+      className,
+      ...rest
+    },
     ref,
   ) {
     return (
-      <BaseNumberField.Root className={clsx(styles.root, className)} {...rest}>
+      <BaseNumberField.Root
+        allowWheelScrub={allowWheelScrub}
+        className={clsx(styles.root, className)}
+        {...rest}
+      >
         <BaseNumberField.Group className={styles.group}>
           <BaseNumberField.Input
             ref={ref}
