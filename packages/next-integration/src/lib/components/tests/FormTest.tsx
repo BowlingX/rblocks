@@ -69,7 +69,7 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
   return (
     <div
       style={{
-        zIndex: 9,
+        zIndex: 1,
         position: 'fixed',
         bottom: 0,
         right: 0,

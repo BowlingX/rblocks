@@ -4,6 +4,7 @@ import { ChevronDown } from '@untitledui/icons/ChevronDown';
 import { ChevronUp } from '@untitledui/icons/ChevronUp';
 import type * as React from 'react';
 import { type ComponentProps, type ReactNode, useCallback } from 'react';
+import { usePortalContainer } from '@/lib/components/ui/theme';
 
 import styles from './styles.module.css';
 
@@ -114,6 +115,7 @@ export default function Select<
   multiple,
   ...rest
 }: Props<TOption, Multiple, Value>) {
+  const portalContainer = usePortalContainer();
   const valueRenderer = useCallback(
     (val: Value) => {
       if (multiple) {
@@ -161,7 +163,7 @@ export default function Select<
           <ChevronDown className={styles.icon} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
-      <BaseSelect.Portal>
+      <BaseSelect.Portal container={portalContainer}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}
           className={styles.positioner}

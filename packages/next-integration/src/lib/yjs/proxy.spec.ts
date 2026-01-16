@@ -414,8 +414,21 @@ describe('Yjs Proxy', () => {
       it('should support findIndex()', () => {
         const proxy = createArrayProxy([10, 20, 30]);
 
+        // biome-ignore lint/complexity/useIndexOf: part of proxy
+        expect(proxy.findIndex((x) => x === 20)).toBe(1);
+        // biome-ignore lint/complexity/useIndexOf: part of proxy
+        expect(proxy.findIndex((x) => x === 100)).toBe(-1);
+      });
+
+      it('should support indexOf()', () => {
+        const proxy = createArrayProxy([10, 20, 30, 20, 40]);
+
         expect(proxy.indexOf(20)).toBe(1);
+        expect(proxy.indexOf(30)).toBe(2);
         expect(proxy.indexOf(100)).toBe(-1);
+        expect(proxy.indexOf(20, 2)).toBe(3);
+        expect(proxy.indexOf(20, -3)).toBe(3);
+        expect(proxy.indexOf(10, 1)).toBe(-1);
       });
 
       it('should support forEach()', () => {

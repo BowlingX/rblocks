@@ -1,15 +1,22 @@
-import type { Preview } from '@storybook/nextjs-vite'
-import { withThemeByClassName } from '@storybook/addon-themes'
+import type { Decorator, Preview } from '@storybook/nextjs-vite'
+import { ThemeProvider } from '@/lib/components/ui/theme'
 
-import '@/globals.css'
+const withThemeProvider: Decorator = (Story, context) => {
+  const theme = context.globals.theme || 'dark'
+  return (
+    <ThemeProvider theme={theme as 'light' | 'dark'}>
+      <Story />
+    </ThemeProvider>
+  )
+}
 
 const preview: Preview = {
   globalTypes: {
     theme: {
       description: 'Global theme for components',
       toolbar: {
-        title: 'Theme',
-        icon: 'circlehollow',
+        title: 'Theme (system)',
+        icon: 'paintbrush',
         items: ['light', 'dark'],
         dynamicTitle: true,
       },
@@ -33,15 +40,7 @@ const preview: Preview = {
   },
 }
 
-export const decorators = [
-  withThemeByClassName({
-    themes: {
-      light: 'light',
-      dark: 'dark',
-    },
-    defaultTheme: 'dark',
-  }),
-]
+export const decorators = [withThemeProvider]
 
 export const tags = ['autodocs']
 

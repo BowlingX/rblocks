@@ -1,0 +1,170 @@
+# Project: Blocks
+
+A full-stack collaborative document editing CMS built with real-time CRDT synchronization.
+
+## Tech Stack
+
+- **Frontend:** Next.js 16.1 (App Router) + React 19 + TypeScript
+- **Backend:** PostGraphile 5 (GraphQL for PostgreSQL) + Hocuspocus (WebSocket)
+- **Database:** PostgreSQL 18 with PostGIS
+- **Styling:** Tailwind CSS 4 (application) + CSS Modules (CMS/editor)
+- **State:** Zustand
+- **Validation:** Zod
+- **Real-time Sync:** Yjs (CRDT) + Hocuspocus
+- **Package Manager:** pnpm 10.26
+- **Linting/Formatting:** Biome
+
+## Monorepo Structure
+
+```
+blocks/
+├── packages/
+│   ├── next-integration/   # Frontend Next.js app
+│   ├── backend/            # GraphQL + WebSocket server
+│   └── ui-components/      # Shared UI (placeholder)
+├── postgres/               # DB initialization scripts
+└── docker-compose.yaml     # Local PostgreSQL
+```
+
+## Commands
+
+### Development
+```bash
+# Frontend (from packages/next-integration)
+pnpm dev                    # Next.js with Turbopack
+
+# Backend (from packages/backend)
+pnpm dev                    # tsx watch mode (port 9000)
+```
+
+### Code Quality
+```bash
+pnpm qa                     # Biome lint check
+pnpm fix                    # Biome auto-fix (including unsafe)
+pnpm lint-ts                # TypeScript type check (tsc --noEmit)
+```
+
+### Testing
+```bash
+pnpm test                   # Vitest (unit + Storybook tests)
+pnpm storybook              # Component development (port 6006)
+```
+
+### Database
+```bash
+pnpm migrate                # Run graphile-migrate
+pnpm migrate:watch          # Watch mode for migrations
+docker compose up -d        # Start PostgreSQL (port 5556)
+```
+
+### Build
+```bash
+pnpm build                  # Next.js production build
+pnpm storybook:build        # Storybook static export
+```
+
+## Key Directories
+
+### Frontend (`packages/next-integration/src/`)
+- `app/` - Next.js App Router pages
+- `lib/cms/` - CMS components, schemas, and registry
+- `lib/components/ui/` - Reusable UI component library
+- `lib/yjs/` - Custom Yjs CRDT implementations
+- `lib/schema/` - Zod schemas with CMS metadata
+- `components/` - Page-level components
+
+### Backend (`packages/backend/src/`)
+- `server.ts` - Main entry point (PostGraphile + Hocuspocus)
+
+## Architecture Patterns
+
+### Schema-Driven UI
+Components are paired with Zod schemas that define both TypeScript types and UI metadata:
+```typescript
+const schema = z.object({
+  title: z.string().cms({ label: 'Title', widget: 'input' })
+});
+type Props = PropsOf<typeof schema>;
+```
+
+### State Management
+- Zustand stores with `useShallow()` for optimized subscriptions
+- Context export pattern for backward compatibility
+
+### Real-time Collaboration
+- `YTreeOptimized` - Custom CRDT tree with fractional indexing
+- Hocuspocus server syncs Yjs state to PostgreSQL
+- RichText fields use Y.XmlFragment for collaborative editing
+
+### Component Registry
+- Schema registry for validation
+- Component registry for rendering
+- Slot-based composition for nested components
+
+### Styling Architecture
+The project uses two styling approaches:
+
+**Tailwind CSS** - For application-level components only:
+- Page layouts in `app/`
+- Application chrome (navigation, headers, etc.)
+- Non-CMS related UI
+
+**CSS Modules + Design System** - For CMS/editor components:
+- All components in `lib/components/ui/`
+- Uses CSS cascade layers (`@layer blocks-reset, blocks-tokens, blocks-components`)
+- Scoped via `BlocksProvider` component from `lib/components/ui/theme`
+- Design tokens defined as CSS custom properties (`--blocks-*`)
+- Ensures editor styles are isolated and portable
+
+**ClassName merging** - Use `clsx` for combining class names:
+```typescript
+import clsx from 'clsx';
+
+<div className={clsx(styles.root, isActive && styles.active, className)} />
+```
+
+## Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `biome.json` | Linting and formatting rules |
+| `tsconfig.json` | TypeScript configuration (ES2024, strict) |
+| `next.config.ts` | Next.js configuration |
+| `vitest.config.ts` | Test configuration (unit + Storybook) |
+| `.storybook/` | Storybook configuration |
+| `pnpm-workspace.yaml` | Monorepo workspace definition |
+
+## Path Aliases
+
+- `@/*` → `./src/*` (in next-integration)
+
+## Database
+
+PostgreSQL runs on port **5556** locally via Docker.
+
+Tables:
+- `app_public.document` - Document state and collaboration data
+
+Roles:
+- `owner` - Superuser for migrations
+- `client` - Restricted access for app
+
+## Testing Strategy
+
+All tests run via Vitest (`pnpm test`):
+
+- **Unit tests:** `*.spec.ts` files for logic (Yjs/CRDT, utilities, etc.)
+- **Component tests:** Storybook stories (`*.stories.tsx`) - automatically tested by Vitest via `@storybook/addon-vitest`
+- **Browser tests:** Playwright integration for E2E scenarios
+
+When adding new components:
+1. Create a `*.stories.tsx` file with representative stories
+2. Stories serve as both documentation and tests
+3. Accessibility checks run automatically on all stories
+
+## Notes
+
+- Uses Next.js App Router (not Pages Router)
+- Server Components + Client Components pattern
+- Build ignores TypeScript errors (`typescript.ignoreBuildErrors: true`)
+- Biome replaces ESLint/Prettier for all linting/formatting

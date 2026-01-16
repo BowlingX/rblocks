@@ -1,12 +1,5 @@
-import {
-  ComputerDesktopIcon,
-  ListBulletIcon,
-  MoonIcon,
-  Squares2X2Icon,
-  SunIcon,
-  TableCellsIcon,
-} from '@heroicons/react/20/solid';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Grid01, List, Monitor01, Moon01, Sun, Table } from '@untitledui/icons';
 import { useState } from 'react';
 import Field from '@/lib/components/ui/form/field/field';
 import RadioSegmentButtons from './radio-segment-buttons';
@@ -187,9 +180,9 @@ export const IconsOnly: Story = {
   args: {
     defaultValue: 'grid',
     options: [
-      { label: <ListBulletIcon style={iconStyle} />, value: 'list' },
-      { label: <Squares2X2Icon style={iconStyle} />, value: 'grid' },
-      { label: <TableCellsIcon style={iconStyle} />, value: 'table' },
+      { label: <List style={iconStyle} />, value: 'list' },
+      { label: <Grid01 style={iconStyle} />, value: 'grid' },
+      { label: <Table style={iconStyle} />, value: 'table' },
     ],
   },
 };
@@ -206,7 +199,7 @@ export const IconsWithLabels: Story = {
           <span
             style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
           >
-            <ListBulletIcon style={iconStyle} />
+            <List style={iconStyle} />
             List
           </span>
         ),
@@ -217,7 +210,7 @@ export const IconsWithLabels: Story = {
           <span
             style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
           >
-            <Squares2X2Icon style={iconStyle} />
+            <Grid01 style={iconStyle} />
             Grid
           </span>
         ),
@@ -228,7 +221,7 @@ export const IconsWithLabels: Story = {
           <span
             style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
           >
-            <TableCellsIcon style={iconStyle} />
+            <Table style={iconStyle} />
             Table
           </span>
         ),
@@ -245,9 +238,9 @@ export const ThemeSwitcher: Story = {
   args: {
     defaultValue: 'system',
     options: [
-      { label: <SunIcon style={iconStyle} />, value: 'light' },
-      { label: <ComputerDesktopIcon style={iconStyle} />, value: 'system' },
-      { label: <MoonIcon style={iconStyle} />, value: 'dark' },
+      { label: <Sun style={iconStyle} />, value: 'light' },
+      { label: <Monitor01 style={iconStyle} />, value: 'system' },
+      { label: <Moon01 style={iconStyle} />, value: 'dark' },
     ],
   },
 };

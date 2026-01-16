@@ -298,6 +298,18 @@ function createYArrayProxy<T>(
         };
       }
 
+      if (prop === 'indexOf') {
+        return (searchElement: T, fromIndex = 0): number => {
+          const startIndex =
+            fromIndex < 0 ? Math.max(0, yarray.length + fromIndex) : fromIndex;
+          for (let i = startIndex; i < yarray.length; i++) {
+            const item = fromYjs(yarray.get(i), config) as T;
+            if (item === searchElement) return i;
+          }
+          return -1;
+        };
+      }
+
       if (prop === 'forEach') {
         return (fn: (item: T, index: number, array: T[]) => void): void => {
           for (let i = 0; i < yarray.length; i++) {

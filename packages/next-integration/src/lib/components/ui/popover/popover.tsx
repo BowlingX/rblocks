@@ -1,6 +1,7 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import type * as React from 'react';
 import { memo, type PropsWithChildren, type ReactNode } from 'react';
+import { usePortalContainer } from '@/lib/components/ui/theme';
 import { ArrowSvg } from '../shared/icons/arrow';
 import styles from './styles.module.css';
 
@@ -34,6 +35,7 @@ type Props = WithTrigger | WithRenderTrigger;
 const Popover = memo(function InnerPopover(props: Props) {
   const { children, title, description, triggerProps, portalProps, ...rest } =
     props;
+  const portalContainer = usePortalContainer();
 
   return (
     <BasePopover.Root {...rest}>
@@ -46,7 +48,7 @@ const Popover = memo(function InnerPopover(props: Props) {
           {'trigger' in props && props.trigger}
         </BasePopover.Trigger>
       )}
-      <BasePopover.Portal {...portalProps}>
+      <BasePopover.Portal container={portalContainer} {...portalProps}>
         <BasePopover.Positioner sideOffset={10} className={styles.positioner}>
           <BasePopover.Popup className={styles.popup}>
             <BasePopover.Arrow className={styles.arrow}>

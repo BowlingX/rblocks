@@ -1,2 +1,6 @@
-@import "./lib/components/ui/theme/theme.css";
-@import "tailwindcss/preflight.css";
+/**
+ * Note: Tailwind should only be used for application-level components
+ * All Editor/CMS Specific styles should use CSS Modules
+ */
+@import "tailwindcss";
+@plugin "tailwindcss-motion";
