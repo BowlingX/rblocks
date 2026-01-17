@@ -64,7 +64,7 @@ export default function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {schema.type === 'object' ? (
+      {schema.type === 'object' || schema.type === 'array' ? (
         children
       ) : (
         <Field

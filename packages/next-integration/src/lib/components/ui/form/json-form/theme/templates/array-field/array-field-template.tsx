@@ -19,20 +19,35 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils';
+import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import { Plus } from '@untitledui/icons/Plus';
 import { Trash01 } from '@untitledui/icons/Trash01';
 import { useCallback, useMemo } from 'react';
+import { Collapsible } from '@/lib/components/ui/collapsible';
+import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
 import { IconButton } from '@/lib/components/ui/icon-button';
+import { getFirstError, hasErrors } from '../object-field/utils';
 import { SortableItem } from './sortable-item';
 import styles from './styles.module.css';
+
+const tooltipTriggerProps = { render: <span /> };
 
 export default function ArrayFieldTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >(props: ArrayFieldTemplateProps<T, S, F>) {
-  const { canAdd, disabled, items, onAddClick, readonly, title, schema } =
-    props;
+  const {
+    canAdd,
+    disabled,
+    items,
+    onAddClick,
+    readonly,
+    title,
+    schema,
+    errorSchema,
+    rawErrors,
+  } = props;
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -57,7 +72,6 @@ export default function ArrayFieldTemplate<
         const newIndex = items.findIndex((item) => item.key === over.id);
 
         if (oldIndex !== -1 && newIndex !== -1) {
-          // Use RJSF's reorder function
           items[oldIndex].buttonsProps.onReorderClick(oldIndex, newIndex)();
         }
       }
@@ -68,22 +82,42 @@ export default function ArrayFieldTemplate<
   const isDisabled = disabled || readonly;
   const description = schema.description;
 
-  return (
-    <div className={styles.root}>
-      <div className={styles.header}>
-        {title && <span className={styles.title}>{title}</span>}
-        {canAdd && !isDisabled && (
-          <IconButton
-            size="sm"
-            variant="ghost"
-            onClick={onAddClick}
-            aria-label={`Add ${title || 'item'}`}
-          >
-            <Plus />
-          </IconButton>
-        )}
-      </div>
+  // Check for errors from both rawErrors and errorSchema
+  const hasRawErrors = rawErrors && rawErrors.length > 0;
+  const hasSchemaErrors = hasErrors(errorSchema);
+  const arrayHasErrors = hasRawErrors || hasSchemaErrors;
+  const errorMessage = hasRawErrors ? rawErrors[0] : getFirstError(errorSchema);
 
+  const suffix = (
+    <div className={styles.suffix}>
+      {arrayHasErrors && errorMessage && (
+        <Tooltip
+          triggerProps={tooltipTriggerProps}
+          trigger={<AlertTriangle className={styles.errorIcon} />}
+        >
+          {errorMessage}
+        </Tooltip>
+      )}
+      {canAdd && !isDisabled && (
+        <IconButton
+          size="sm"
+          variant="ghost"
+          onClick={onAddClick}
+          aria-label={`Add ${title || 'item'}`}
+        >
+          <Plus />
+        </IconButton>
+      )}
+    </div>
+  );
+
+  return (
+    <Collapsible
+      title={title || 'Items'}
+      defaultOpen
+      suffix={suffix}
+      className={styles.root}
+    >
       {description && <p className={styles.description}>{description}</p>}
 
       {items.length === 0 ? (
@@ -110,7 +144,7 @@ export default function ArrayFieldTemplate<
           </SortableContext>
         </DndContext>
       )}
-    </div>
+    </Collapsible>
   );
 }
 
