@@ -110,20 +110,12 @@ export default function ArrayFieldTemplate<
     ButtonTemplates: { AddButton },
   } = registry.templates;
 
-  // Handle add click - prevent event from bubbling to collapsible trigger
-  const handleAddClick = useCallback(
-    (e: MouseEvent) => {
-      e.stopPropagation();
-      onAddClick(e);
-    },
-    [onAddClick],
-  );
-
   const suffix = canAdd && (
     <div className={styles.suffix}>
       <AddButton
+        className={styles.addButton}
         id={buttonId(fieldPathId, 'add')}
-        onClick={handleAddClick}
+        onClick={onAddClick}
         disabled={disabled || readonly}
         uiSchema={uiSchema}
         registry={registry}
@@ -147,7 +139,7 @@ export default function ArrayFieldTemplate<
       }
       defaultOpen
       suffix={suffix}
-      className={styles.root}
+      contentClassName={styles.collapsibleContent}
     >
       <ArrayFieldDescriptionTemplate
         fieldPathId={fieldPathId}

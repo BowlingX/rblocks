@@ -39,7 +39,7 @@ pnpm dev                    # tsx watch mode (port 9000)
 
 ### Code Quality
 ```bash
-pnpm qa                     # Biome lint check
+pnpm qa                     # Run all linting (Typescript + Biome)
 pnpm fix                    # Biome auto-fix (including unsafe)
 pnpm lint-ts                # TypeScript type check (tsc --noEmit)
 ```

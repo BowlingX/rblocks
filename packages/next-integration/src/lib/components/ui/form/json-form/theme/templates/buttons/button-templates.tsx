@@ -15,7 +15,7 @@ export function AddButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({ uiSchema, registry, className, ...props }: IconButtonProps<T, S, F>) {
+>({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
   const { translateString } = registry;
 
   return (
@@ -34,7 +34,7 @@ export function RemoveButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({ uiSchema, registry, className, ...props }: IconButtonProps<T, S, F>) {
+>({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
   const { translateString } = registry;
 
   return (
@@ -53,7 +53,7 @@ export function CopyButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({ uiSchema, registry, className, ...props }: IconButtonProps<T, S, F>) {
+>({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
   const { translateString } = registry;
 
   return (
@@ -72,7 +72,7 @@ export function ClearButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
->({ uiSchema, registry, className, ...props }: IconButtonProps<T, S, F>) {
+>({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
   const { translateString } = registry;
 
   return (

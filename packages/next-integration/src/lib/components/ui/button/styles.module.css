@@ -47,17 +47,6 @@
   line-height: var(--blocks-line-height-tight);
 }
 
-/* Icon-only button adjustments */
-.iconOnly.sm {
-  width: 1.5rem;
-  padding: 0;
-}
-
-.iconOnly.md {
-  width: 2rem;
-  padding: 0;
-}
-
 /* Primary variant */
 .primary {
   background-color: var(--blocks-color-accent);
@@ -70,7 +59,7 @@
   }
 
   &:active:not([data-disabled]) {
-    background-color: var(--blocks-color-accent-hover);
+    background-color: var(--blocks-color-accent-active);
   }
 }
 
@@ -87,7 +76,7 @@
   }
 
   &:active:not([data-disabled]) {
-    background-color: var(--blocks-color-gray-200);
+    background-color: var(--blocks-color-gray-300);
   }
 }
 
@@ -105,6 +94,7 @@
 
   &:active:not([data-disabled]) {
     background-color: var(--blocks-color-gray-200);
+    color: var(--blocks-color-gray-900);
   }
 }
 

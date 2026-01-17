@@ -1,7 +1,10 @@
 import {
   buttonId,
   canExpand,
+  descriptionId,
   type FormContextType,
+  getTemplate,
+  getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
 } from '@rjsf/utils';
@@ -63,11 +66,28 @@ function DeepNestedObjectComponent<
   const objectHasErrors = hasErrors(errorSchema);
   const errorMessage = getFirstError(errorSchema);
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
+  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const DescriptionFieldTemplate = getTemplate<
+    'DescriptionFieldTemplate',
+    T,
+    S,
+    F
+  >('DescriptionFieldTemplate', registry, uiOptions);
 
   return (
     <ObjectPreview
       title={title}
-      description={description}
+      description={
+        description && (
+          <DescriptionFieldTemplate
+            id={descriptionId(fieldPathId)}
+            description={description}
+            schema={schema}
+            uiSchema={uiSchema}
+            registry={registry}
+          />
+        )
+      }
       formData={formData}
       required={required}
       hasErrors={objectHasErrors}

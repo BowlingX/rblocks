@@ -1,21 +1,18 @@
-/**
- * Array Field Template Styles
- *
- * Data attributes:
- *   [data-dragging]    Present on the container when any item is being dragged
- *   [data-over]        Present on an item when another item is dragged over it
- */
-
-/* Root - uses Collapsible, no extra styling needed */
-.root {
-  /* Inherits from Collapsible */
+/* Suffix container for error icon and add button */
+.collapsibleContent {
+  gap: var(--blocks-spacing-sm);
+  display: flex;
+  flex-direction: column;
 }
 
-/* Suffix container for error icon and add button */
 .suffix {
   display: flex;
   align-items: center;
   gap: var(--blocks-spacing-xs);
+}
+
+.addButton {
+  border-radius: 0;
 }
 
 /* Error icon in suffix */
@@ -30,8 +27,7 @@
 .description {
   font-size: var(--blocks-font-size-xs);
   color: var(--blocks-color-gray-600);
-  margin: 0;
-  margin-bottom: var(--blocks-spacing-sm);
+  margin: 0 0 var(--blocks-spacing-sm);
 }
 
 .items {
@@ -79,27 +75,7 @@
 }
 
 .dragHandle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--blocks-color-gray-400);
   cursor: grab;
-  border-radius: var(--blocks-radius-xs);
-  transition:
-    color var(--blocks-transition-fast),
-    background-color var(--blocks-transition-fast);
-  touch-action: none;
-
-  &:hover {
-    color: var(--blocks-color-gray-600);
-    background-color: var(--blocks-color-gray-200);
-  }
 
   &:active {
     cursor: grabbing;
@@ -107,15 +83,7 @@
 
   &[data-disabled] {
     cursor: not-allowed;
-    opacity: 0.5;
   }
-}
-
-/* Ensure icon SVG is properly sized */
-.dragHandleIcon {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex-shrink: 0;
 }
 
 .itemContent {

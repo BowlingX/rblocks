@@ -6,10 +6,6 @@ interface PropertyFieldsProps {
   properties: ObjectFieldTemplatePropertyType[];
 }
 
-/**
- * Memoized component for rendering a list of property fields.
- * This helps prevent unnecessary re-renders when parent state changes.
- */
 function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
   return (
     <div className={styles.fields}>

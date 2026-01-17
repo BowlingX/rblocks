@@ -1,8 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DotsGrid } from '@untitledui/icons/DotsGrid';
-import clsx from 'clsx';
 import type { ReactNode } from 'react';
+import { IconButton } from '@/lib/components/ui/icon-button';
 import styles from './styles.module.css';
 
 interface SortableItemProps {
@@ -41,21 +41,21 @@ export function SortableItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={clsx(styles.item)}
+      className={styles.item}
       data-dragging={isDragging || undefined}
       data-over={isOver || undefined}
     >
-      <button
+      <IconButton
         ref={setActivatorNodeRef}
         type="button"
         className={styles.dragHandle}
-        data-disabled={disabled || undefined}
+        disabled={disabled}
         {...attributes}
         {...listeners}
         aria-label="Drag to reorder"
       >
-        <DotsGrid className={styles.dragHandleIcon} />
-      </button>
+        <DotsGrid />
+      </IconButton>
       <div className={styles.itemContent}>{children}</div>
       {actions && <div className={styles.itemActions}>{actions}</div>}
     </div>

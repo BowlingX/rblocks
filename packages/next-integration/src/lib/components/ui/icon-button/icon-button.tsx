@@ -1,44 +1,35 @@
-import { Button as BaseButton } from '@base-ui/react/button';
 import clsx from 'clsx';
-import { type ComponentProps, forwardRef, type ReactElement } from 'react';
+import { type ComponentProps, forwardRef } from 'react';
+import { Button } from '../button/button';
 import styles from './styles.module.css';
 
-type IconButtonVariant = 'primary' | 'secondary' | 'ghost';
-type IconButtonSize = 'sm' | 'md';
-
-interface IconButtonProps extends ComponentProps<typeof BaseButton> {
-  /** Visual style variant */
-  variant?: IconButtonVariant;
-  /** Size of the button */
-  size?: IconButtonSize;
-  /** The icon to render */
-  children: ReactElement;
-  /** Accessible label for the button */
+interface IconButtonProps
+  extends Omit<ComponentProps<typeof Button>, 'startIcon' | 'endIcon'> {
   'aria-label': string;
 }
 
+/**
+ * Icon-only button component.
+ * Wrapper around Button with square sizing and required aria-label.
+ *
+ */
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   function IconButton(
-    { variant = 'ghost', size = 'sm', disabled, className, children, ...rest },
+    { variant = 'ghost', size = 'sm', className, children, ...rest },
     ref,
   ) {
     return (
-      <BaseButton
+      <Button
         ref={ref}
-        disabled={disabled}
-        className={clsx(styles.root, styles[variant], styles[size], className)}
+        variant={variant}
+        size={size}
+        className={clsx(styles.root, styles[size], className)}
+        startIcon={children}
         {...rest}
-      >
-        <span className={styles.icon}>{children}</span>
-      </BaseButton>
+      />
     );
   },
 );
 
 export default IconButton;
-export {
-  IconButton,
-  type IconButtonProps,
-  type IconButtonVariant,
-  type IconButtonSize,
-};
+export { IconButton, type IconButtonProps };

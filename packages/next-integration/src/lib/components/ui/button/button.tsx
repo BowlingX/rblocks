@@ -15,8 +15,6 @@ interface ButtonProps extends ComponentProps<typeof BaseButton> {
   startIcon?: ReactNode;
   /** Icon to display after the label */
   endIcon?: ReactNode;
-  /** If true, renders as icon-only button (square) */
-  iconOnly?: boolean;
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -25,7 +23,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     size = 'md',
     startIcon,
     endIcon,
-    iconOnly = false,
     disabled,
     className,
     children,
@@ -37,13 +34,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     <BaseButton
       ref={ref}
       disabled={disabled}
-      className={clsx(
-        styles.root,
-        styles[variant],
-        styles[size],
-        iconOnly && styles.iconOnly,
-        className,
-      )}
+      className={clsx(styles.root, styles[variant], styles[size], className)}
       {...rest}
     >
       {startIcon && <span className={styles.icon}>{startIcon}</span>}

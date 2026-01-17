@@ -15,6 +15,9 @@ interface CollapsibleProps
   suffix?: ReactNode;
   /** The collapsible content */
   children: ReactNode;
+  /** Optional class name to apply to the content container */
+  contentClassName?: string;
+  triggerProps?: ComponentProps<typeof BaseCollapsible.Trigger>;
 }
 
 export default function Collapsible({
@@ -24,8 +27,12 @@ export default function Collapsible({
   defaultOpen,
   disabled,
   className,
+  contentClassName,
+  triggerProps,
   ...rest
 }: CollapsibleProps) {
+  const { className: triggerClassName, ...restTriggerProps } =
+    triggerProps || {};
   return (
     <BaseCollapsible.Root
       defaultOpen={defaultOpen}
@@ -33,15 +40,20 @@ export default function Collapsible({
       className={clsx(styles.root, className)}
       {...rest}
     >
-      <BaseCollapsible.Trigger className={styles.trigger}>
-        <ChevronRight className={styles.triggerIcon} />
-        <span className={styles.triggerTitle}>
-          <span className={styles.triggerTitleText}>{title}</span>
-          {suffix}
-        </span>
-      </BaseCollapsible.Trigger>
+      <div className={styles.triggerWrapper}>
+        <BaseCollapsible.Trigger
+          className={clsx(styles.trigger, triggerClassName)}
+          {...restTriggerProps}
+        >
+          <ChevronRight className={styles.triggerIcon} />
+          <span className={styles.triggerTitle}>
+            <span className={styles.triggerTitleText}>{title}</span>
+          </span>
+        </BaseCollapsible.Trigger>
+        {suffix}
+      </div>
       <BaseCollapsible.Panel className={styles.panel}>
-        <div className={styles.content}>{children}</div>
+        <div className={clsx(styles.content, contentClassName)}>{children}</div>
       </BaseCollapsible.Panel>
     </BaseCollapsible.Root>
   );

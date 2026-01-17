@@ -98,29 +98,6 @@ export const WithEndIcon: Story = {
 };
 
 /**
- * Icon-only button (square)
- */
-export const IconOnly: Story = {
-  args: {
-    iconOnly: true,
-    children: <Plus />,
-    'aria-label': 'Add item',
-  },
-};
-
-/**
- * Icon-only ghost button
- */
-export const IconOnlyGhost: Story = {
-  args: {
-    variant: 'ghost',
-    iconOnly: true,
-    children: <Trash01 />,
-    'aria-label': 'Delete item',
-  },
-};
-
-/**
  * Disabled button
  */
 export const Disabled: Story = {
