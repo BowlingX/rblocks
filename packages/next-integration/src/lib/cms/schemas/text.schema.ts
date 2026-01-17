@@ -9,6 +9,7 @@ export const textSchema = defineComponent({
     blub: field.object({
       bar: field.string({ label: 'Bar' }),
       baz: field.number({ label: 'Baz' }),
+      xyz: field.array(field.object({ qux: field.array(field.string()) })),
     }),
   }),
 });

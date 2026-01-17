@@ -1,12 +1,6 @@
 /**
- * Button Component Styles
- *
- * Data attributes for state:
- *   [data-disabled]   Present when the button is disabled
- *   [data-pressed]    Present when the button is pressed
- *
- * Variants: primary, secondary, ghost
- * Sizes: sm, md
+ * Button
+ * See https://base-ui.com/react/components/button#api-reference
  */
 
 .root {

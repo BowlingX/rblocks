@@ -6,7 +6,7 @@ type TreeObserver = () => void;
 /**
  * Optimized CRDT Tree following https://madebyevan.com/algos/crdt-mutable-tree-hierarchy/
  */
-export class YTreeOptimized<T = unknown> {
+export class Ytree<T = unknown> {
   readonly #structure: Y.Map<Y.Map<string>>;
   readonly #values: Y.Map<T | null>;
 

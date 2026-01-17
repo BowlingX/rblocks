@@ -1,26 +1,41 @@
 import { Field as BaseField } from '@base-ui/react/field';
+import type {
+  FormContextType,
+  RJSFSchema,
+  StrictRJSFSchema,
+} from '@rjsf/utils';
 import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import type React from 'react';
-import { type ReactNode, useCallback, useMemo } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useMemo,
+} from 'react';
 import Input from '@/lib/components/ui/form/input/input';
+import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
 import Popover from '@/lib/components/ui/popover/popover';
 import styles from './styles.module.css';
 
-interface ObjectPreviewProps {
-  title: ReactNode;
-  description?: ReactNode;
-  formData: Record<string, unknown> | undefined;
-  required?: boolean;
+type ObjectPreviewProps<
+  T = unknown,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+> = Pick<
+  ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+  'formData' | 'description' | 'required'
+> & {
   hasErrors?: boolean;
   errorMessage?: string;
   children: ReactNode;
-}
+  title?: ReactNode;
+};
 
 /**
  * Stringifies object values for preview display
  */
-function stringifyPreview(data: Record<string, unknown> | undefined): string {
+function stringifyPreview(data: unknown): string {
   if (!data || typeof data !== 'object') {
     return '';
   }

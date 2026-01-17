@@ -5,7 +5,10 @@ import type { ComponentProps, ReactNode } from 'react';
 import styles from './styles.module.css';
 
 interface CollapsibleProps
-  extends Omit<ComponentProps<typeof BaseCollapsible.Root>, 'children'> {
+  extends Omit<
+    ComponentProps<typeof BaseCollapsible.Root>,
+    'children' | 'title'
+  > {
   /** The title displayed in the trigger */
   title: ReactNode;
   /** Optional content to display at the end of the trigger (e.g., error icon) */

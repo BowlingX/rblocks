@@ -6,7 +6,7 @@ import {
   type ProxyConfig,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
-import { YTreeOptimized } from '@/lib/yjs/ytree-optimized';
+import { Ytree } from '@/lib/yjs/ytree';
 
 /** A registry mapping component type names to their schemas */
 export type SchemaRegistry = Record<string, ComponentSchemaInput>;
@@ -86,7 +86,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
   const structure = ydoc.getMap<Y.Map<string>>('structure');
   const values = ydoc.getMap<Y.Map<unknown> | null>('values');
-  const tree = new YTreeOptimized(structure, values);
+  const tree = new Ytree(structure, values);
 
   const proxyConfig: ProxyConfig = { doc: ydoc };
 

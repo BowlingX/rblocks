@@ -1,19 +1,6 @@
 /**
- * Base UI Popover - CSS Variables Reference
- *
- * On Positioner/Popup:
- *   --anchor-width        Width of the trigger element
- *   --anchor-height       Height of the trigger element
- *   --available-width     Available width in viewport for positioning
- *   --available-height    Available height in viewport
- *   --transform-origin    Computed transform origin based on placement (e.g., "bottom center")
- *
- * Data attributes for state:
- *   [data-side]           Placement side: "top" | "bottom" | "left" | "right"
- *   [data-starting-style] Present during enter animation (element just mounted)
- *   [data-ending-style]   Present during exit animation (element about to unmount)
- *   [data-open]           Present when popover is open
- *   [data-popup-open]     Present on trigger when popup is open
+ * Popover
+ * See https://base-ui.com/react/components/popover#api-reference
  */
 
 .trigger {
@@ -28,6 +15,7 @@
 }
 
 .positioner {
+  z-index: 1;
   outline: none;
 }
 

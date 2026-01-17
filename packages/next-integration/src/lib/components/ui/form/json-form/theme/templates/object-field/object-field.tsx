@@ -1,8 +1,11 @@
-import type {
-  FormContextType,
-  ObjectFieldTemplateProps,
-  RJSFSchema,
-  StrictRJSFSchema,
+import {
+  type FormContextType,
+  getTemplate,
+  getUiOptions,
+  type ObjectFieldTemplateProps,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  titleId,
 } from '@rjsf/utils';
 import { DeepNestedObject } from './deep-nested-object';
 import { NestedObject } from './nested-object';
@@ -20,41 +23,56 @@ export default function ObjectFieldTemplate<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({
-  description,
-  title,
-  properties,
-  required,
-  uiSchema,
   fieldPathId,
   schema,
-  formData,
-  errorSchema,
-  onAddClick,
-  disabled,
-  readonly,
+  title,
+  uiSchema,
   registry,
+  required,
+  readonly,
+  optionalDataControl,
+  disabled,
+  ...rest
 }: ObjectFieldTemplateProps<T, S, F>) {
   const depth = getDepth(fieldPathId.$id);
   const schemaProperties = schema.properties || {};
 
+  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const TitleFieldTemplate = getTemplate<'TitleFieldTemplate', T, S, F>(
+    'TitleFieldTemplate',
+    registry,
+    uiOptions,
+  );
+  const showOptionalDataControlInTitle = !readonly && !disabled;
+
   // Root level (depth 0): primitives in Panel, then objects in Collapsibles
   if (depth === 0) {
-    const rootTitle = title || schema.title || 'Properties';
-
-    return (
-      <RootObject
-        title={rootTitle}
-        properties={properties}
-        schemaProperties={schemaProperties}
+    const rootTitle = (
+      <TitleFieldTemplate
+        id={titleId(fieldPathId)}
+        // TODO: Translate
+        title={title || 'Properties'}
+        required={required}
         schema={schema}
         uiSchema={uiSchema}
-        formData={formData}
-        errorSchema={errorSchema}
-        fieldPathId={fieldPathId}
-        disabled={disabled}
-        readonly={readonly}
         registry={registry}
-        onAddClick={onAddClick}
+        optionalDataControl={
+          showOptionalDataControlInTitle ? optionalDataControl : undefined
+        }
+      />
+    );
+
+    return (
+      <RootObject<T, S, F>
+        title={rootTitle}
+        registry={registry}
+        fieldPathId={fieldPathId}
+        uiSchema={uiSchema}
+        readonly={readonly}
+        disabled={disabled}
+        schemaProperties={schemaProperties}
+        schema={schema}
+        {...rest}
       />
     );
   }
@@ -62,37 +80,24 @@ export default function ObjectFieldTemplate<
   // Depth 1 (inside collapsible): render fields directly
   if (depth === 1) {
     return (
-      <NestedObject
-        description={description}
-        properties={properties}
+      <NestedObject<T, S, F>
+        registry={registry}
         schema={schema}
         uiSchema={uiSchema}
-        formData={formData}
         fieldPathId={fieldPathId}
-        disabled={disabled}
-        readonly={readonly}
-        registry={registry}
-        onAddClick={onAddClick}
+        {...rest}
       />
     );
   }
 
-  // Depth 2+: render as popover with preview
+  // Depth 2+: render as a popover with preview
   return (
-    <DeepNestedObject
+    <DeepNestedObject<T, S, F>
       title={title || 'Object'}
-      description={description}
-      properties={properties}
       schema={schema}
-      uiSchema={uiSchema}
-      formData={formData}
-      errorSchema={errorSchema}
-      fieldPathId={fieldPathId}
-      disabled={disabled}
-      readonly={readonly}
-      required={required}
       registry={registry}
-      onAddClick={onAddClick}
+      fieldPathId={fieldPathId}
+      {...rest}
     />
   );
 }

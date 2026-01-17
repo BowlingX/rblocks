@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
 import * as Y from 'yjs';
 
-// =============================================================================
-// RichText wrapper
-// =============================================================================
-
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext');
 
 export class RichText {
@@ -127,8 +123,14 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       return true;
     },
 
-    has(_, prop: string) {
-      return ymap.has(prop);
+    has(_, prop) {
+      if (prop === 'toJSON') {
+        return true;
+      }
+      if (typeof prop === 'symbol') {
+        return prop === Symbol.toStringTag || prop === Symbol.toPrimitive;
+      }
+      return ymap.has(prop as string);
     },
 
     ownKeys() {
@@ -168,8 +170,8 @@ function createYArrayProxy<T>(
       }
 
       // Handle Symbol.toPrimitive for string coercion
-      if (prop === Symbol.toPrimitive) {
-        return () => `[YArrayProxy ${JSON.stringify(yarray.toJSON())}]`;
+      if (prop === 'toString' || prop === Symbol.toPrimitive) {
+        return () => yarray.toJSON().toString();
       }
 
       // Handle toJSON for JSON.stringify
@@ -177,7 +179,9 @@ function createYArrayProxy<T>(
         return () => yarray.toJSON();
       }
 
-      if (prop === 'length') return yarray.length;
+      if (prop === 'length') {
+        return yarray.length;
+      }
 
       if (prop === 'push') {
         return (...items: unknown[]) => {
@@ -348,7 +352,9 @@ function createYArrayProxy<T>(
         return fromYjs(yarray.get(index), config);
       }
 
-      return undefined;
+      throw new Error(
+        `[YMapArrayProxy] ${String(prop)} is not yet implemented.`,
+      );
     },
 
     set(_, prop, value) {
@@ -357,12 +363,83 @@ function createYArrayProxy<T>(
         config.doc.transact(() => {
           if (index < yarray.length) {
             yarray.delete(index, 1);
+            yarray.insert(index, [toYjs(value, config.doc)]);
+          } else {
+            // When setting beyond the current length, we need to handle the gap
+            // Fill with nulls if there's a gap, then add the new value
+            const gap = index - yarray.length;
+            if (gap > 0) {
+              const fillers = new Array(gap).fill(null);
+              yarray.push(fillers);
+            }
+            yarray.push([toYjs(value, config.doc)]);
           }
-          yarray.insert(index, [toYjs(value, config.doc)]);
         });
         return true;
       }
+      // Handle setting 'length' property (e.g., arr.length = 5)
+      if (prop === 'length') {
+        const newLength = Number(value);
+        if (!Number.isNaN(newLength) && newLength >= 0) {
+          config.doc.transact(() => {
+            if (newLength < yarray.length) {
+              // Truncate
+              yarray.delete(newLength, yarray.length - newLength);
+            }
+            // Growing the array is handled by actual element sets
+          });
+          return true;
+        }
+      }
       return false;
+    },
+
+    has(_, prop) {
+      if (prop === 'length') {
+        return true;
+      }
+      // Handle Symbols
+      if (typeof prop === 'symbol') {
+        return prop === Symbol.iterator || prop === Symbol.toStringTag;
+      }
+      // At this point prop is a string
+      const index = Number(prop);
+      if (!Number.isNaN(index) && index >= 0) {
+        return index < yarray.length;
+      }
+      // Check for array methods and toJSON
+      return prop in Array.prototype || prop === 'toJSON';
+    },
+
+    ownKeys() {
+      // Return numeric indices as strings, plus 'length'
+      const keys: (string | symbol)[] = [];
+      for (let i = 0; i < yarray.length; i++) {
+        keys.push(String(i));
+      }
+      keys.push('length');
+      return keys;
+    },
+
+    getOwnPropertyDescriptor(_, prop) {
+      if (prop === 'length') {
+        return {
+          value: yarray.length,
+          writable: true,
+          enumerable: false,
+          configurable: false,
+        };
+      }
+      const index = Number(prop);
+      if (!Number.isNaN(index) && index >= 0 && index < yarray.length) {
+        return {
+          value: fromYjs(yarray.get(index), config),
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        };
+      }
+      return undefined;
     },
   });
 

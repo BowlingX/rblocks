@@ -37,7 +37,6 @@
     opacity var(--blocks-transition-fast);
   outline: 1px solid var(--blocks-color-gray-200);
   box-shadow: var(--blocks-shadow-popup);
-
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
@@ -47,6 +46,10 @@
   &[data-instant] {
     transition: none;
   }
+}
+
+.positioner {
+  z-index: 1;
 }
 
 /* Arrow container */

@@ -1,40 +1,37 @@
 import {
   buttonId,
   canExpand,
-  type ErrorSchema,
-  type FieldPathId,
   type FormContextType,
-  type ObjectFieldTemplatePropertyType,
-  type Registry,
   type RJSFSchema,
   type StrictRJSFSchema,
-  type UiSchema,
 } from '@rjsf/utils';
-import { memo, type ReactElement } from 'react';
+import { type ComponentProps, memo } from 'react';
+import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import ObjectPreview from './object-preview';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 import { getFirstError, hasErrors } from './utils';
 
-interface DeepNestedObjectProps<
+type DeepNestedObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
-> {
-  title: string;
-  description?: string | ReactElement;
-  properties: ObjectFieldTemplatePropertyType[];
-  schema: S;
-  uiSchema?: UiSchema<T, S, F>;
-  formData?: T;
-  errorSchema?: ErrorSchema<T>;
-  fieldPathId: FieldPathId;
-  disabled?: boolean;
-  readonly?: boolean;
-  required?: boolean;
-  registry: Registry<T, S, F>;
-  onAddClick: (schema: S) => () => void;
-}
+> = Pick<
+  ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+  | 'title'
+  | 'uiSchema'
+  | 'schema'
+  | 'formData'
+  | 'errorSchema'
+  | 'fieldPathId'
+  | 'disabled'
+  | 'readonly'
+  | 'registry'
+  | 'onAddProperty'
+  | 'properties'
+  | 'description'
+  | 'required'
+>;
 
 /**
  * Component for rendering deeply nested objects (depth 2+).
@@ -57,7 +54,7 @@ function DeepNestedObjectComponent<
   readonly,
   required,
   registry,
-  onAddClick,
+  onAddProperty,
 }: DeepNestedObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
@@ -69,9 +66,9 @@ function DeepNestedObjectComponent<
 
   return (
     <ObjectPreview
-      title={title || 'Object'}
+      title={title}
       description={description}
-      formData={formData as Record<string, unknown> | undefined}
+      formData={formData}
       required={required}
       hasErrors={objectHasErrors}
       errorMessage={errorMessage}
@@ -83,7 +80,7 @@ function DeepNestedObjectComponent<
             <AddButton
               id={buttonId(fieldPathId, 'add')}
               className="object-property-expand"
-              onClick={onAddClick(schema)}
+              onClick={onAddProperty}
               disabled={disabled || readonly}
               uiSchema={uiSchema}
               registry={registry}

@@ -34,7 +34,7 @@ export default function JsonForm({
         noHtml5Validate
         tagName={BaseUiForm}
         validator={validator}
-        liveValidate
+        liveValidate="onChange"
         showErrorList={false}
         {...rest}
       />

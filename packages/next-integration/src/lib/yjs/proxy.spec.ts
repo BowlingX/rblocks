@@ -1,3 +1,4 @@
+import { get, set } from 'es-toolkit/compat';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import {
@@ -19,6 +20,38 @@ describe('Yjs Proxy', () => {
 
   describe('createYMapProxy', () => {
     describe('basic operations', () => {
+      it('should throw on unsupported operations', () => {
+        const ymap = doc.getMap('myMap');
+        ymap.set('name', 'John');
+        ymap.set('array', Y.Array.from([1, 2, 3]));
+
+        const proxy = createYMapProxy<{
+          name: string;
+          array: unknown[];
+        }>(ymap, config);
+
+        // @ts-expect-error: unsupported operation, testing that throws
+        expect(() => proxy.array.someMethod()).toThrowError(
+          new Error('[YMapArrayProxy] someMethod is not yet implemented.'),
+        );
+      });
+
+      it('should coerce type', () => {
+        const ymap = doc.getMap('test');
+        ymap.set('name', 'John');
+        ymap.set('array', Y.Array.from([1, 2, 3]));
+
+        const proxy = createYMapProxy<{
+          name: string;
+          array: number[];
+        }>(ymap, config);
+
+        expect(`${proxy}`).toBe('[YMapProxy {"name":"John","array":[1,2,3]}]');
+
+        expect(`${proxy.array}`).toBe('1,2,3');
+
+        expect(proxy.array.toString()).toBe('1,2,3');
+      });
       it('should get primitive values from Y.Map', () => {
         const ymap = doc.getMap('test');
         ymap.set('name', 'John');
@@ -203,6 +236,20 @@ describe('Yjs Proxy', () => {
         expect(Object.prototype.toString.call(proxy)).toBe(
           '[object YMapProxy]',
         );
+      });
+
+      it('should report toJSON exists via "in" operator', () => {
+        const ymap = doc.getMap('test');
+        const proxy = createYMapProxy(ymap, config);
+
+        expect('toJSON' in proxy).toBe(true);
+      });
+
+      it('should report Symbol.toStringTag exists via "in" operator', () => {
+        const ymap = doc.getMap('test');
+        const proxy = createYMapProxy(ymap, config);
+
+        expect(Symbol.toStringTag in proxy).toBe(true);
       });
     });
   });
@@ -488,6 +535,182 @@ describe('Yjs Proxy', () => {
       });
     });
 
+    describe('deeply nested arrays within objects', () => {
+      // Test case for: { xyz: [{ qux: ["abc"] }, { qux: ["sa", "s"] }] }
+      type NestedStructure = {
+        bar: string;
+        baz: number;
+        xyz: { qux: string[] }[];
+      };
+
+      it('should set, read, and serialize nested structures', () => {
+        const ymap = doc.getMap('deepNested1');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        const data: NestedStructure = {
+          bar: 'Test',
+          baz: 12222,
+          xyz: [{ qux: ['abc'] }, { qux: ['sa', 's'] }],
+        };
+
+        proxy.bar = data.bar;
+        proxy.baz = data.baz;
+        proxy.xyz = data.xyz;
+
+        // Verify reading
+        expect(proxy.xyz[0].qux[0]).toBe('abc');
+        expect(proxy.xyz[1].qux[1]).toBe('s');
+
+        // Verify JSON serialization
+        expect(JSON.parse(JSON.stringify(proxy))).toEqual(data);
+      });
+
+      it('should read from manually built Yjs structure', () => {
+        const ymap = doc.getMap('deepNested2');
+
+        // Build the structure manually with Y types
+        const innerArr1 = Y.Array.from(['abc']);
+        const innerMap1 = new Y.Map<unknown>([['qux', innerArr1]]);
+        const innerArr2 = Y.Array.from(['sa', 's']);
+        const innerMap2 = new Y.Map<unknown>([['qux', innerArr2]]);
+        const outerArr = Y.Array.from([innerMap1, innerMap2]);
+
+        ymap.set('xyz', outerArr);
+        ymap.set('bar', 'Test');
+        ymap.set('baz', 12222);
+
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        expect(proxy.xyz[0].qux[0]).toBe('abc');
+        expect(proxy.xyz[1].qux[0]).toBe('sa');
+      });
+
+      it('should modify nested arrays (push, set index, replace, splice)', () => {
+        const ymap = doc.getMap('deepNested3');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        proxy.xyz = [{ qux: ['a', 'b', 'c'] }];
+
+        // Push
+        proxy.xyz[0].qux.push('d');
+        expect(proxy.xyz[0].qux[3]).toBe('d');
+
+        // Set index
+        proxy.xyz[0].qux[1] = 'modified';
+        expect(proxy.xyz[0].qux[1]).toBe('modified');
+
+        // Replace entire nested array
+        proxy.xyz[0].qux = ['new1', 'new2'];
+        expect((proxy.xyz[0].qux as YArrayProxy<string>).toJSON()).toEqual([
+          'new1',
+          'new2',
+        ]);
+
+        // Splice
+        proxy.xyz[0].qux.splice(1, 0, 'inserted');
+        expect((proxy.xyz[0].qux as YArrayProxy<string>).toJSON()).toEqual([
+          'new1',
+          'inserted',
+          'new2',
+        ]);
+      });
+
+      it('should handle triple nesting: array > object > array > object > array', () => {
+        type TripleNested = {
+          level1: { level2: { level3: string[] }[] }[];
+        };
+
+        const ymap = doc.getMap('tripleNested');
+        const proxy = createYMapProxy<TripleNested>(ymap, config);
+
+        proxy.level1 = [
+          { level2: [{ level3: ['a', 'b'] }, { level3: ['c'] }] },
+          { level2: [{ level3: ['d', 'e', 'f'] }] },
+        ];
+
+        expect(proxy.level1[0].level2[0].level3[0]).toBe('a');
+        expect(proxy.level1[1].level2[0].level3.length).toBe(3);
+
+        // Modify deeply nested
+        proxy.level1[0].level2[0].level3.push('new');
+        expect(proxy.level1[0].level2[0].level3[2]).toBe('new');
+      });
+
+      it('should overwrite objects containing arrays', () => {
+        const ymap = doc.getMap('overwriteObj');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        proxy.xyz = [{ qux: ['a'] }, { qux: ['b'] }, { qux: ['c'] }];
+
+        // Overwrite at index
+        proxy.xyz[1] = { qux: ['new1', 'new2'] };
+
+        expect(proxy.xyz[0].qux[0]).toBe('a');
+        expect((proxy.xyz[1].qux as YArrayProxy<string>).toJSON()).toEqual([
+          'new1',
+          'new2',
+        ]);
+        expect(proxy.xyz[2].qux[0]).toBe('c');
+      });
+
+      it('should handle replacement after reading (proxy caching)', () => {
+        const ymap = doc.getMap('readThenReplace');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        proxy.xyz = [{ qux: ['original'] }];
+
+        // Read first (creates cached proxies)
+        expect(proxy.xyz[0].qux[0]).toBe('original');
+
+        // Replace parent object
+        proxy.xyz[0] = { qux: ['replaced'] };
+
+        expect(proxy.xyz[0].qux[0]).toBe('replaced');
+      });
+
+      it('should handle proxy-to-proxy assignment', () => {
+        const ymap = doc.getMap('proxyToProxy');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        proxy.bar = 'Test';
+        proxy.baz = 100;
+        proxy.xyz = [{ qux: ['a', 'b'] }];
+
+        // Read value (returns proxy) and set it back
+        const xyzValue = proxy.xyz;
+        proxy.xyz = xyzValue as typeof proxy.xyz;
+
+        expect(proxy.xyz[0].qux[0]).toBe('a');
+      });
+
+      it('should handle read-modify-write pattern (RJSF style)', () => {
+        const ymap = doc.getMap('readModifyWrite');
+        const proxy = createYMapProxy<NestedStructure>(ymap, config);
+
+        proxy.bar = 'Initial';
+        proxy.baz = 1;
+        proxy.xyz = [{ qux: ['original'] }];
+
+        // Read, modify, write back (simulating form state management)
+        const modifiedFormData = {
+          bar: `${proxy.bar} Modified`,
+          baz: proxy.baz + 1,
+          xyz: [...proxy.xyz, { qux: ['new item'] }],
+        };
+
+        for (const key of Object.keys(modifiedFormData)) {
+          proxy[key as keyof NestedStructure] = modifiedFormData[
+            key as keyof typeof modifiedFormData
+          ] as never;
+        }
+
+        expect(proxy.bar).toBe('Initial Modified');
+        expect(proxy.baz).toBe(2);
+        expect(proxy.xyz.length).toBe(2);
+        expect(proxy.xyz[1].qux[0]).toBe('new item');
+      });
+    });
+
     describe('serialization', () => {
       it('should support toJSON()', () => {
         const proxy = createArrayProxy([1, 2, 3]);
@@ -501,6 +724,89 @@ describe('Yjs Proxy', () => {
         expect(Object.prototype.toString.call(proxy)).toBe(
           '[object YArrayProxy]',
         );
+      });
+
+      it('should report toJSON exists via "in" operator', () => {
+        const proxy = createArrayProxy<number>([]);
+
+        expect('toJSON' in proxy).toBe(true);
+      });
+
+      it('should report Symbol.toStringTag exists via "in" operator', () => {
+        const proxy = createArrayProxy<number>([]);
+
+        expect(Symbol.toStringTag in proxy).toBe(true);
+      });
+
+      it('should report Symbol.iterator exists via "in" operator', () => {
+        const proxy = createArrayProxy<number>([]);
+
+        expect(Symbol.iterator in proxy).toBe(true);
+      });
+    });
+
+    describe('has trap', () => {
+      it('should return true for valid indices and false for out-of-bounds', () => {
+        const proxy = createArrayProxy([1, 2, 3]);
+
+        expect(0 in proxy).toBe(true);
+        expect(2 in proxy).toBe(true);
+        expect(3 in proxy).toBe(false);
+        expect(10 in proxy).toBe(false);
+        expect('length' in proxy).toBe(true);
+      });
+
+      it('should return true for array methods', () => {
+        const proxy = createArrayProxy<number>([]);
+
+        expect('push' in proxy).toBe(true);
+        expect('map' in proxy).toBe(true);
+      });
+    });
+
+    describe('sparse arrays and length manipulation', () => {
+      it('should fill gaps with nulls when setting beyond length', () => {
+        const proxy = createArrayProxy<string | null>(['a']);
+
+        proxy[3] = 'd';
+
+        expect(proxy.length).toBe(4);
+        expect(proxy[0]).toBe('a');
+        expect(proxy[1]).toBeNull();
+        expect(proxy[2]).toBeNull();
+        expect(proxy[3]).toBe('d');
+      });
+
+      it('should truncate array when setting length to smaller value', () => {
+        const proxy = createArrayProxy([1, 2, 3, 4, 5]);
+
+        proxy.length = 2;
+
+        expect(proxy.length).toBe(2);
+        expect(proxy.toJSON()).toEqual([1, 2]);
+      });
+
+      it('should support Object.keys() on array proxy', () => {
+        const proxy = createArrayProxy(['a', 'b', 'c']);
+
+        const keys = Object.keys(proxy);
+
+        expect(keys).toEqual(['0', '1', '2']);
+      });
+
+      it('should support Object.getOwnPropertyDescriptor for indices and length', () => {
+        const proxy = createArrayProxy(['a', 'b']);
+
+        const lengthDesc = Object.getOwnPropertyDescriptor(proxy, 'length');
+        expect(lengthDesc?.value).toBe(2);
+        expect(lengthDesc?.enumerable).toBe(false);
+
+        const indexDesc = Object.getOwnPropertyDescriptor(proxy, '0');
+        expect(indexDesc?.value).toBe('a');
+        expect(indexDesc?.enumerable).toBe(true);
+
+        const missingDesc = Object.getOwnPropertyDescriptor(proxy, '10');
+        expect(missingDesc).toBeUndefined();
       });
     });
   });
@@ -607,6 +913,97 @@ describe('Yjs Proxy', () => {
 
       // Each set should be a separate transaction
       expect(transactionCount).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  describe('es-toolkit set/get integration', () => {
+    // Tests es-toolkit/compat's set & get
+    type TextSchemaProps = {
+      content: string;
+      tag: string;
+      foo: string[];
+      blub: {
+        bar: string;
+        baz: number;
+        xyz: { qux: string[] }[];
+      };
+    };
+
+    it('should update nested values via set() preserving siblings', () => {
+      const ymap = doc.getMap('estoolkit1');
+      const proxy = createYMapProxy<TextSchemaProps>(ymap, config);
+
+      proxy.blub = {
+        bar: 'Test',
+        baz: 12222,
+        xyz: [{ qux: ['abc'] }, { qux: ['sa', 's'] }],
+      };
+
+      // Update string
+      set(proxy, ['blub', 'bar'], 'Updated');
+      expect(proxy.blub.bar).toBe('Updated');
+
+      // Update number
+      set(proxy, ['blub', 'baz'], 999);
+      expect(proxy.blub.baz).toBe(999);
+
+      // Critical: nested arrays must still be intact
+      expect(proxy.blub.xyz.length).toBe(2);
+      expect(proxy.blub.xyz[0].qux[0]).toBe('abc');
+      expect(proxy.blub.xyz[1].qux[1]).toBe('s');
+    });
+
+    it('should handle set() with numeric array indices', () => {
+      const ymap = doc.getMap('estoolkit2');
+      const proxy = createYMapProxy<TextSchemaProps>(ymap, config);
+
+      proxy.blub = { bar: 'Test', baz: 100, xyz: [{ qux: ['a', 'b', 'c'] }] };
+
+      // Update with string indices
+      set(proxy, ['blub', 'xyz', '0', 'qux', '0'], 'modified-string');
+      expect(proxy.blub.xyz[0].qux[0]).toBe('modified-string');
+
+      // Update with numeric indices
+      set(proxy, ['blub', 'xyz', 0, 'qux', 1], 'modified-number');
+      expect(proxy.blub.xyz[0].qux[1]).toBe('modified-number');
+
+      // Add new element beyond current length
+      set(proxy, ['blub', 'xyz', 0, 'qux', 3], 'd');
+      expect(proxy.blub.xyz[0].qux.length).toBe(4);
+    });
+
+    it('should handle sequential updates (typing simulation)', () => {
+      const ymap = doc.getMap('estoolkit3');
+      const proxy = createYMapProxy<TextSchemaProps>(ymap, config);
+
+      proxy.blub = { bar: '', baz: 0, xyz: [{ qux: ['test'] }] };
+
+      // Simulate typing character by character
+      for (const text of ['H', 'He', 'Hel', 'Hello']) {
+        set(proxy, ['blub', 'bar'], text);
+
+        // Verify nested arrays preserved after each keystroke
+        expect(proxy.blub.xyz[0].qux[0]).toBe('test');
+        expect(proxy.blub.bar).toBe(text);
+      }
+
+      // Verify final state via toJSON
+      const final = proxy.toJSON();
+      expect(final.blub.bar).toBe('Hello');
+      expect(final.blub.xyz).toEqual([{ qux: ['test'] }]);
+    });
+
+    it('should work with get() and set() together', () => {
+      const ymap = doc.getMap('estoolkit4');
+      const proxy = createYMapProxy<TextSchemaProps>(ymap, config);
+
+      proxy.blub = { bar: 'Test', baz: 100, xyz: [{ qux: ['abc'] }] };
+
+      // Read via get(), modify, write via set()
+      const current = get(proxy, ['blub', 'bar']) as string;
+      set(proxy, ['blub', 'bar'], `${current}!`);
+
+      expect(proxy.blub.bar).toBe('Test!');
     });
   });
 

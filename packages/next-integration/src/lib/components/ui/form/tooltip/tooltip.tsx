@@ -24,7 +24,7 @@ const Tooltip = memo(function InnerTooltip({
     <BaseTooltip.Root {...rest}>
       <BaseTooltip.Trigger {...triggerProps}>{trigger}</BaseTooltip.Trigger>
       <BaseTooltip.Portal container={portalContainer} {...portalProps}>
-        <BaseTooltip.Positioner sideOffset={10}>
+        <BaseTooltip.Positioner className={styles.positioner} sideOffset={10}>
           <BaseTooltip.Popup className={styles.popup}>
             <BaseTooltip.Arrow className={styles.arrow}>
               <ArrowSvg />

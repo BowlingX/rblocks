@@ -12,25 +12,31 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import type {
-  ArrayFieldItemTemplateType,
-  ArrayFieldTemplateProps,
-  FormContextType,
-  RJSFSchema,
-  StrictRJSFSchema,
+import {
+  type ArrayFieldTemplateProps,
+  buttonId,
+  type FormContextType,
+  getTemplate,
+  getUiOptions,
+  type RJSFSchema,
+  type StrictRJSFSchema,
 } from '@rjsf/utils';
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
-import { Plus } from '@untitledui/icons/Plus';
-import { Trash01 } from '@untitledui/icons/Trash01';
-import { useCallback, useMemo } from 'react';
+import {
+  type MouseEvent,
+  type ReactElement,
+  useCallback,
+  useMemo,
+} from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
-import { IconButton } from '@/lib/components/ui/icon-button';
-import { getFirstError, hasErrors } from '../object-field/utils';
-import { SortableItem } from './sortable-item';
 import styles from './styles.module.css';
 
-const tooltipTriggerProps = { render: <span /> };
+interface InternalArrayFieldProps {
+  handleReorderItems: (
+    event: MouseEvent<HTMLButtonElement> | null,
+    index: number,
+    newIndex: number,
+  ) => void;
+}
 
 export default function ArrayFieldTemplate<
   T = unknown,
@@ -41,12 +47,15 @@ export default function ArrayFieldTemplate<
     canAdd,
     disabled,
     items,
+    registry,
+    fieldPathId,
+    uiSchema,
+    required,
     onAddClick,
+    optionalDataControl,
     readonly,
     title,
     schema,
-    errorSchema,
-    rawErrors,
   } = props;
 
   const sensors = useSensors(
@@ -59,9 +68,24 @@ export default function ArrayFieldTemplate<
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+  const showOptionalDataControlInTitle = !readonly && !disabled;
+
+  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const ArrayFieldDescriptionTemplate = getTemplate<
+    'ArrayFieldDescriptionTemplate',
+    T,
+    S,
+    F
+  >('ArrayFieldDescriptionTemplate', registry, uiOptions);
+  const ArrayFieldTitleTemplate = getTemplate<
+    'ArrayFieldTitleTemplate',
+    T,
+    S,
+    F
+  >('ArrayFieldTitleTemplate', registry, uiOptions);
 
   // Create stable IDs for sortable context
-  const itemIds = useMemo(() => items.map((item) => item.key), [items]);
+  const itemIds = useMemo(() => items.map((item) => item.key || ''), [items]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -72,53 +96,66 @@ export default function ArrayFieldTemplate<
         const newIndex = items.findIndex((item) => item.key === over.id);
 
         if (oldIndex !== -1 && newIndex !== -1) {
-          items[oldIndex].buttonsProps.onReorderClick(oldIndex, newIndex)();
+          (
+            items[oldIndex] as ReactElement<InternalArrayFieldProps>
+          ).props.handleReorderItems(null, oldIndex, newIndex);
         }
       }
     },
     [items],
   );
 
-  const isDisabled = disabled || readonly;
-  const description = schema.description;
+  // Button templates are not overridden in the uiSchema
+  const {
+    ButtonTemplates: { AddButton },
+  } = registry.templates;
 
-  // Check for errors from both rawErrors and errorSchema
-  const hasRawErrors = rawErrors && rawErrors.length > 0;
-  const hasSchemaErrors = hasErrors(errorSchema);
-  const arrayHasErrors = hasRawErrors || hasSchemaErrors;
-  const errorMessage = hasRawErrors ? rawErrors[0] : getFirstError(errorSchema);
-
-  const suffix = (
-    <div className={styles.suffix}>
-      {arrayHasErrors && errorMessage && (
-        <Tooltip
-          triggerProps={tooltipTriggerProps}
-          trigger={<AlertTriangle className={styles.errorIcon} />}
-        >
-          {errorMessage}
-        </Tooltip>
-      )}
-      {canAdd && !isDisabled && (
-        <IconButton
-          size="sm"
-          variant="ghost"
-          onClick={onAddClick}
-          aria-label={`Add ${title || 'item'}`}
-        >
-          <Plus />
-        </IconButton>
-      )}
-    </div>
+  // Handle add click - prevent event from bubbling to collapsible trigger
+  const handleAddClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      onAddClick(e);
+    },
+    [onAddClick],
   );
 
+  const suffix = canAdd && (
+    <div className={styles.suffix}>
+      <AddButton
+        id={buttonId(fieldPathId, 'add')}
+        onClick={handleAddClick}
+        disabled={disabled || readonly}
+        uiSchema={uiSchema}
+        registry={registry}
+      />
+    </div>
+  );
   return (
     <Collapsible
-      title={title || 'Items'}
+      title={
+        <ArrayFieldTitleTemplate
+          fieldPathId={fieldPathId}
+          title={uiOptions.title || title}
+          schema={schema}
+          uiSchema={uiSchema}
+          required={required}
+          registry={registry}
+          optionalDataControl={
+            showOptionalDataControlInTitle ? optionalDataControl : undefined
+          }
+        />
+      }
       defaultOpen
       suffix={suffix}
       className={styles.root}
     >
-      {description && <p className={styles.description}>{description}</p>}
+      <ArrayFieldDescriptionTemplate
+        fieldPathId={fieldPathId}
+        description={uiOptions.description || schema.description}
+        schema={schema}
+        uiSchema={uiSchema}
+        registry={registry}
+      />
 
       {items.length === 0 ? (
         <div className={styles.emptyState}>No items</div>
@@ -132,57 +169,10 @@ export default function ArrayFieldTemplate<
             items={itemIds}
             strategy={verticalListSortingStrategy}
           >
-            <div className={styles.items}>
-              {items.map((item: ArrayFieldItemTemplateType<T, S, F>) => (
-                <ArrayFieldItem
-                  key={item.key}
-                  item={item}
-                  disabled={isDisabled}
-                />
-              ))}
-            </div>
+            <div className={styles.items}>{items}</div>
           </SortableContext>
         </DndContext>
       )}
     </Collapsible>
-  );
-}
-
-interface ArrayFieldItemProps<
-  T = unknown,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
-> {
-  item: ArrayFieldItemTemplateType<T, S, F>;
-  disabled?: boolean;
-}
-
-function ArrayFieldItem<
-  T = unknown,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
->({ item, disabled }: ArrayFieldItemProps<T, S, F>) {
-  const { children, buttonsProps, key } = item;
-  const { hasRemove, onDropIndexClick, index } = buttonsProps;
-
-  return (
-    <SortableItem
-      id={key}
-      disabled={disabled}
-      actions={
-        hasRemove && !disabled ? (
-          <IconButton
-            size="sm"
-            variant="ghost"
-            onClick={onDropIndexClick(index)}
-            aria-label="Remove item"
-          >
-            <Trash01 />
-          </IconButton>
-        ) : undefined
-      }
-    >
-      {children}
-    </SortableItem>
   );
 }

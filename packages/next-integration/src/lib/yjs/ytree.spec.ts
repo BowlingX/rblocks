@@ -1,17 +1,16 @@
-// packages/next-integration/src/lib/yjs/ytree-optimized.spec.ts
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { YTreeOptimized } from './ytree-optimized';
+import { Ytree } from './ytree';
 
-describe('YTreeOptimized', () => {
+describe('YTree', () => {
   let ydoc: Y.Doc;
-  let tree: YTreeOptimized<{ name: string }>;
+  let tree: Ytree<{ name: string }>;
 
   beforeEach(() => {
     ydoc = new Y.Doc();
     const structure = ydoc.getMap('structure') as Y.Map<Y.Map<string>>;
     const values = ydoc.getMap('values') as Y.Map<{ name: string } | null>;
-    tree = new YTreeOptimized<{ name: string }>(structure, values);
+    tree = new Ytree<{ name: string }>(structure, values);
   });
 
   describe('initialization', () => {
@@ -27,11 +26,7 @@ describe('YTreeOptimized', () => {
       const customValues = ydoc.getMap('customValues') as Y.Map<{
         name: string;
       } | null>;
-      const customTree = new YTreeOptimized(
-        customStructure,
-        customValues,
-        'customRoot',
-      );
+      const customTree = new Ytree(customStructure, customValues, 'customRoot');
 
       expect(customTree.hasNode('customRoot')).toBe(true);
       expect(customTree.getRootId()).toBe('customRoot');
@@ -537,10 +532,7 @@ describe('YTreeOptimized', () => {
       const values = ydoc.getMap(
         'nestedValues',
       ) as Y.Map<Y.Map<unknown> | null>;
-      const nestedTree = new YTreeOptimized<Y.Map<unknown> | null>(
-        structure,
-        values,
-      );
+      const nestedTree = new Ytree<Y.Map<unknown> | null>(structure, values);
 
       const nodeValue = new Y.Map<unknown>();
       nodeValue.set('name', 'Original');
@@ -879,8 +871,8 @@ describe('YTreeOptimized', () => {
         name: string;
       } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure, values);
-      const tree2 = new YTreeOptimized<{ name: string }>(structure, values);
+      const tree1 = new Ytree<{ name: string }>(structure, values);
+      const tree2 = new Ytree<{ name: string }>(structure, values);
 
       tree1.createNode('root', 'node1', { name: 'From Tree 1' });
 
@@ -899,8 +891,8 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       tree1.createNode('root', 'node1', { name: 'Node 1' });
 
@@ -921,7 +913,7 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'a', { name: 'A' });
       tree1.createNode('root', 'b', { name: 'B' });
@@ -930,7 +922,7 @@ describe('YTreeOptimized', () => {
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Reorder on tree1
       tree1.setNodeOrderToStart('c');
@@ -950,7 +942,7 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'parent1', { name: 'Parent 1' });
       tree1.createNode('root', 'parent2', { name: 'Parent 2' });
@@ -959,7 +951,7 @@ describe('YTreeOptimized', () => {
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Move on tree1
       tree1.moveChildToParent('child', 'parent2');
@@ -982,12 +974,12 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       // Initial sync to get root on tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observer on tree2 (the receiving end)
       const observer = vi.fn();
@@ -1012,13 +1004,13 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'child1', { name: 'Child 1' });
 
       // Initial sync - tree2 must be created AFTER sync to have correct state
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Verify tree2 has the node
       expect(tree2.hasNode('child1')).toBe(true);
@@ -1045,7 +1037,7 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'parent1', { name: 'Parent 1' });
       tree1.createNode('root', 'parent2', { name: 'Parent 2' });
@@ -1054,7 +1046,7 @@ describe('YTreeOptimized', () => {
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observers on tree2
       const observer1 = vi.fn();
@@ -1083,7 +1075,7 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'a', { name: 'A' });
       tree1.createNode('root', 'b', { name: 'B' });
@@ -1092,7 +1084,7 @@ describe('YTreeOptimized', () => {
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observer on tree2
       const observer = vi.fn();
@@ -1117,14 +1109,14 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'node1', { name: 'Original' });
 
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observer on tree2
       const observer = vi.fn();
@@ -1149,14 +1141,14 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'node1', { name: 'Node 1' });
 
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observer on tree2
       const observer = vi.fn();
@@ -1190,7 +1182,7 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       tree1.createNode('root', 'parent', { name: 'Parent' });
       tree1.createNode('parent', 'child1', { name: 'Child 1' });
@@ -1199,7 +1191,7 @@ describe('YTreeOptimized', () => {
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Set up observers on tree2
       const rootObserver = vi.fn();
@@ -1230,12 +1222,12 @@ describe('YTreeOptimized', () => {
       const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>;
       const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
 
       // Create nodes on tree1
       tree1.createNode('root', 'parent', { name: 'Parent' });
@@ -1271,14 +1263,14 @@ describe('YTreeOptimized', () => {
       const structure3 = doc3.getMap('structure') as Y.Map<Y.Map<string>>;
       const values3 = doc3.getMap('values') as Y.Map<{ name: string } | null>;
 
-      const tree1 = new YTreeOptimized<{ name: string }>(structure1, values1);
+      const tree1 = new Ytree<{ name: string }>(structure1, values1);
 
       // Initial sync to all
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1));
       Y.applyUpdate(doc3, Y.encodeStateAsUpdate(doc1));
 
-      const tree2 = new YTreeOptimized<{ name: string }>(structure2, values2);
-      const tree3 = new YTreeOptimized<{ name: string }>(structure3, values3);
+      const tree2 = new Ytree<{ name: string }>(structure2, values2);
+      const tree3 = new Ytree<{ name: string }>(structure3, values3);
 
       // Set up observer on tree3
       const observer = vi.fn();

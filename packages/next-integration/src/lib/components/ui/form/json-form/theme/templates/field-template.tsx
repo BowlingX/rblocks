@@ -25,9 +25,11 @@ export default function FieldTemplate<
   disabled,
   label,
   hidden,
-  onDropPropertyClick,
-  onKeyChange,
+  displayLabel,
   readonly,
+  onRemoveProperty,
+  onKeyRenameBlur,
+  onKeyRename,
   required,
   schema,
   uiSchema,
@@ -56,8 +58,11 @@ export default function FieldTemplate<
       disabled={disabled}
       id={id}
       label={label}
-      onDropPropertyClick={onDropPropertyClick}
-      onKeyChange={onKeyChange}
+      displayLabel={displayLabel}
+      onKeyRename={onKeyRename}
+      onKeyRenameBlur={onKeyRenameBlur}
+      onRemoveProperty={onRemoveProperty}
+      rawDescription={rawDescription}
       readonly={readonly}
       required={required}
       schema={schema}

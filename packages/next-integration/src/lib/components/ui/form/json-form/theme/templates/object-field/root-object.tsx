@@ -2,17 +2,15 @@ import {
   buttonId,
   canExpand,
   type ErrorSchema,
-  type FieldPathId,
   type FormContextType,
   type ObjectFieldTemplatePropertyType,
-  type Registry,
   type RJSFSchema,
   type StrictRJSFSchema,
-  type UiSchema,
 } from '@rjsf/utils';
-import { memo, useMemo } from 'react';
+import { type ComponentProps, memo, type ReactNode, useMemo } from 'react';
 import { Panel } from '@/lib/components/ui/panel';
 import { CollapsibleObject } from './collapsible-object';
+import type ObjectFieldTemplate from './object-field';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 
@@ -20,19 +18,21 @@ interface RootObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
-> {
-  title: string;
-  properties: ObjectFieldTemplatePropertyType[];
+> extends Pick<
+    ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+    | 'uiSchema'
+    | 'schema'
+    | 'formData'
+    | 'errorSchema'
+    | 'fieldPathId'
+    | 'disabled'
+    | 'readonly'
+    | 'registry'
+    | 'onAddProperty'
+    | 'properties'
+  > {
   schemaProperties: Record<string, unknown>;
-  schema: S;
-  uiSchema?: UiSchema<T, S, F>;
-  formData?: T;
-  errorSchema?: ErrorSchema<T>;
-  fieldPathId: FieldPathId;
-  disabled?: boolean;
-  readonly?: boolean;
-  registry: Registry<T, S, F>;
-  onAddClick: (schema: S) => () => void;
+  title?: ReactNode;
 }
 
 /**
@@ -55,7 +55,7 @@ function RootObjectComponent<
   disabled,
   readonly,
   registry,
-  onAddClick,
+  onAddProperty,
 }: RootObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
@@ -119,7 +119,7 @@ function RootObjectComponent<
           <AddButton
             id={buttonId(fieldPathId, 'add')}
             className="object-property-expand"
-            onClick={onAddClick(schema)}
+            onClick={onAddProperty}
             disabled={disabled || readonly}
             uiSchema={uiSchema}
             registry={registry}

@@ -22,7 +22,6 @@ export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-  cp: React.ReactNode;
 }>) {
   return (
     <html lang="en">

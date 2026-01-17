@@ -2,36 +2,35 @@ import {
   buttonId,
   canExpand,
   descriptionId,
-  type FieldPathId,
   type FormContextType,
   getTemplate,
   getUiOptions,
-  type ObjectFieldTemplatePropertyType,
-  type Registry,
   type RJSFSchema,
   type StrictRJSFSchema,
-  type UiSchema,
 } from '@rjsf/utils';
-import { memo, type ReactElement } from 'react';
+import { type ComponentProps, memo } from 'react';
+import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 
-interface NestedObjectProps<
+type NestedObjectProps<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
-> {
-  description?: string | ReactElement;
-  properties: ObjectFieldTemplatePropertyType[];
-  schema: S;
-  uiSchema?: UiSchema<T, S, F>;
-  formData?: T;
-  fieldPathId: FieldPathId;
-  disabled?: boolean;
-  readonly?: boolean;
-  registry: Registry<T, S, F>;
-  onAddClick: (schema: S) => () => void;
-}
+> = Pick<
+  ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+  | 'uiSchema'
+  | 'schema'
+  | 'formData'
+  | 'errorSchema'
+  | 'fieldPathId'
+  | 'disabled'
+  | 'readonly'
+  | 'registry'
+  | 'onAddProperty'
+  | 'properties'
+  | 'description'
+>;
 
 /**
  * Component for rendering nested objects (depth 1).
@@ -51,7 +50,7 @@ function NestedObjectComponent<
   disabled,
   readonly,
   registry,
-  onAddClick,
+  onAddProperty,
 }: NestedObjectProps<T, S, F>) {
   const uiOptions = getUiOptions<T, S, F>(uiSchema);
   const DescriptionFieldTemplate = getTemplate<
@@ -84,7 +83,7 @@ function NestedObjectComponent<
           <AddButton
             id={buttonId(fieldPathId, 'add')}
             className="object-property-expand"
-            onClick={onAddClick(schema)}
+            onClick={onAddProperty}
             disabled={disabled || readonly}
             uiSchema={uiSchema}
             registry={registry}
