@@ -57,14 +57,12 @@ export default function ObjectPreview({
 
   const renderTrigger = useCallback(
     (triggerProps: React.ComponentPropsWithRef<'input'>) => (
-      <div className="pl-0.5">
-        <Input
-          {...triggerProps}
-          readOnly
-          value={preview || '(empty)'}
-          className={styles.previewInput}
-        />
-      </div>
+      <Input
+        {...triggerProps}
+        readOnly
+        value={preview || '(empty)'}
+        className={styles.previewInput}
+      />
     ),
     [preview],
   );

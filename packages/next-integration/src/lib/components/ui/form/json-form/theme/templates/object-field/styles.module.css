@@ -70,6 +70,14 @@
 
 .previewControlWrapper {
   position: relative;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+
+  & > *:not(.previewError) {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .previewError {

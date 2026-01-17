@@ -621,13 +621,46 @@ describe('Yjs Proxy', () => {
       expect(proxy.nullable).toBeNull();
     });
 
-    it('should handle undefined values', () => {
+    it('should convert undefined to null', () => {
       const ymap = doc.getMap('test');
       const proxy = createYMapProxy<{ optional?: string }>(ymap, config);
 
       proxy.optional = undefined;
 
-      expect(ymap.get('optional')).toBeUndefined();
+      expect(ymap.get('optional')).toBeNull();
+      expect(proxy.optional).toBeNull();
+    });
+
+    it('should convert undefined elements in arrays to null', () => {
+      const ymap = doc.getMap('testArrayUndefined');
+      const proxy = createYMapProxy<{ items: (string | null | undefined)[] }>(
+        ymap,
+        config,
+      );
+
+      proxy.items = ['a', undefined, 'b'];
+
+      const arr = ymap.get('items') as Y.Array<unknown>;
+      expect(arr.length).toBe(3);
+      expect(arr.get(0)).toBe('a');
+      expect(arr.get(1)).toBeNull();
+      expect(arr.get(2)).toBe('b');
+    });
+
+    it('should convert undefined to null when pushing to array', () => {
+      const ymap = doc.getMap('testArrayPush');
+      const arr = Y.Array.from([]);
+      ymap.set('items', arr);
+      const proxy = createYMapProxy<{
+        items: YArrayProxy<string | null | undefined>;
+      }>(ymap, config);
+
+      proxy.items.push('a', undefined as unknown as string, 'b');
+
+      expect(arr.length).toBe(3);
+      expect(arr.get(0)).toBe('a');
+      expect(arr.get(1)).toBeNull();
+      expect(arr.get(2)).toBe('b');
     });
   });
 });

@@ -458,3 +458,127 @@ export const CombinedWidgets: Story = {
     onChange: (data) => console.log('Order data:', data),
   },
 };
+
+// Schema demonstrating array field with drag-and-drop reordering
+const arraySchema: RJSFSchema = {
+  type: 'object',
+  title: 'Task List',
+  properties: {
+    tasks: {
+      type: 'array',
+      title: 'Tasks',
+      description: 'Drag items to reorder them',
+      items: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            title: 'Task Title',
+          },
+          priority: {
+            type: 'string',
+            title: 'Priority',
+            oneOf: [
+              { const: 'low', title: 'Low' },
+              { const: 'medium', title: 'Medium' },
+              { const: 'high', title: 'High' },
+            ],
+          },
+          completed: {
+            type: 'boolean',
+            title: 'Completed',
+          },
+        },
+        required: ['title'],
+      },
+    },
+  },
+};
+
+/**
+ * Form with array field supporting drag-and-drop reordering
+ */
+export const WithArray: Story = {
+  args: {
+    schema: arraySchema,
+    formData: {
+      tasks: [
+        { title: 'First task', priority: 'high', completed: false },
+        { title: 'Second task', priority: 'medium', completed: true },
+        { title: 'Third task', priority: 'low', completed: false },
+      ],
+    },
+    onChange: (data) => console.log('Tasks changed:', data),
+  },
+};
+
+// Schema demonstrating simple string array
+const simpleArraySchema: RJSFSchema = {
+  type: 'object',
+  title: 'Tags',
+  properties: {
+    tags: {
+      type: 'array',
+      title: 'Tags',
+      description: 'Add tags to categorize the item',
+      items: {
+        type: 'string',
+        title: 'Tag',
+      },
+    },
+  },
+};
+
+/**
+ * Form with simple string array
+ */
+export const WithSimpleArray: Story = {
+  args: {
+    schema: simpleArraySchema,
+    formData: {
+      tags: ['react', 'typescript', 'design-system'],
+    },
+    onChange: (data) => console.log('Tags changed:', data),
+  },
+};
+
+// Schema demonstrating empty array
+const emptyArraySchema: RJSFSchema = {
+  type: 'object',
+  title: 'Bookmarks',
+  properties: {
+    bookmarks: {
+      type: 'array',
+      title: 'Bookmarks',
+      description: 'Your saved bookmarks will appear here',
+      items: {
+        type: 'object',
+        properties: {
+          name: {
+            type: 'string',
+            title: 'Name',
+          },
+          url: {
+            type: 'string',
+            title: 'URL',
+            format: 'uri',
+          },
+        },
+        required: ['name', 'url'],
+      },
+    },
+  },
+};
+
+/**
+ * Form with empty array showing empty state
+ */
+export const WithEmptyArray: Story = {
+  args: {
+    schema: emptyArraySchema,
+    formData: {
+      bookmarks: [],
+    },
+    onChange: (data) => console.log('Bookmarks changed:', data),
+  },
+};

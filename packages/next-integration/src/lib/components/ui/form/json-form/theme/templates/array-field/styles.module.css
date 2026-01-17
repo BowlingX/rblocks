@@ -1,0 +1,135 @@
+/**
+ * Array Field Template Styles
+ *
+ * Data attributes:
+ *   [data-dragging]    Present on the container when any item is being dragged
+ *   [data-over]        Present on an item when another item is dragged over it
+ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blocks-spacing-sm);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--blocks-spacing-sm);
+}
+
+.title {
+  font-size: var(--blocks-font-size-sm);
+  font-weight: 500;
+  color: var(--blocks-color-gray-900);
+  line-height: var(--blocks-line-height-tight);
+}
+
+.description {
+  font-size: var(--blocks-font-size-xs);
+  color: var(--blocks-color-gray-600);
+  margin-top: var(--blocks-spacing-xs);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blocks-spacing-xs);
+}
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--blocks-spacing-lg);
+  border: 1px dashed var(--blocks-color-gray-300);
+  border-radius: var(--blocks-radius-sm);
+  color: var(--blocks-color-gray-500);
+  font-size: var(--blocks-font-size-sm);
+}
+
+/* Array Item Styles */
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--blocks-spacing-xs);
+  padding: var(--blocks-spacing-sm);
+  background-color: var(--blocks-color-gray-50);
+  border: 1px solid var(--blocks-color-gray-200);
+  border-radius: var(--blocks-radius-sm);
+  transition:
+    box-shadow var(--blocks-transition-fast),
+    border-color var(--blocks-transition-fast),
+    background-color var(--blocks-transition-fast);
+}
+
+.item[data-dragging] {
+  box-shadow: var(--blocks-shadow-popup);
+  border-color: var(--blocks-color-accent);
+  background-color: canvas;
+  z-index: 1;
+}
+
+.item[data-over] {
+  border-color: var(--blocks-color-accent);
+  border-style: dashed;
+}
+
+.dragHandle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--blocks-color-gray-400);
+  cursor: grab;
+  border-radius: var(--blocks-radius-xs);
+  transition:
+    color var(--blocks-transition-fast),
+    background-color var(--blocks-transition-fast);
+  touch-action: none;
+
+  &:hover {
+    color: var(--blocks-color-gray-600);
+    background-color: var(--blocks-color-gray-200);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* Ensure icon SVG is properly sized */
+.dragHandleIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+
+.itemContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemActions {
+  display: flex;
+  align-items: center;
+  gap: var(--blocks-spacing-xs);
+  flex-shrink: 0;
+}
+
+/* Add button container */
+.addButtonContainer {
+  display: flex;
+  justify-content: flex-start;
+}

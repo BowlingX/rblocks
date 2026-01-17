@@ -1,6 +1,6 @@
 import type { IChangeEvent } from '@rjsf/core';
 import { get, set } from 'es-toolkit/compat';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { SchemaRegistry } from '@/lib/cms/document';
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer';
 import { useEditorStore } from '@/lib/components/tests/editor-store';
@@ -36,10 +36,17 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
 
   const node = useNode(doc, selectedNodeId);
 
-  const currentFormData = useMemo(
-    () => node?.props?.toJSON() ?? undefined,
-    [node],
-  );
+  // Pending form data when there are validation errors
+  const [pendingFormData, setPendingFormData] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
+
+  // Reset pending state when selection changes
+  const currentPropsJson = useMemo(() => {
+    setPendingFormData(null);
+    return node?.props?.toJSON() ?? undefined;
+  }, [node]);
 
   const currentSelectedTypeProps = useMemo(
     () => (node?.type ? allSchemas.get(node?.type) : null),
@@ -50,36 +57,47 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
     (data: IChangeEvent, id: string | undefined) => {
       if (!node?.props || !id) return;
 
-      if (data.errors.length > 0) {
-        return;
+      const hasErrors = data.errors.length > 0;
+
+      if (hasErrors) {
+        // Store intermediate state until errors are cleared
+        setPendingFormData(data.formData);
+      } else {
+        if (pendingFormData !== null) {
+          // Errors just cleared — apply the full pending state
+          for (const key of Object.keys(data.formData)) {
+            node.props[key] = data.formData[key];
+          }
+          setPendingFormData(null);
+        } else {
+          // No pending state, apply incremental update
+          const path = rjsfIdToPath(id);
+          if (path.length === 0) return;
+
+          const newValue = get(data.formData, path);
+          set(node.props, path, newValue);
+        }
       }
-
-      const path = rjsfIdToPath(id);
-      if (path.length === 0) return;
-
-      // Get the new value from formData using the path
-      const newValue = get(data.formData as Record<string, unknown>, path);
-
-      // Set the value on the proxy (which will update Y.js)
-      set(node.props, path, newValue);
     },
-    [node?.props],
+    [node?.props, pendingFormData],
   );
+
+  // Use pending data while editing with errors, otherwise use the proxy snapshot
+  const formData = pendingFormData ?? currentPropsJson;
 
   return (
     <div
       style={{
         zIndex: 1,
         position: 'fixed',
-        bottom: 0,
+        top: 0,
         right: 0,
-        width: '300px',
-        height: '300px',
+        width: '350px',
       }}
     >
       {currentSelectedTypeProps && (
         <JsonForm
-          formData={currentFormData}
+          formData={formData}
           schema={currentSelectedTypeProps.jsonSchema}
           uiSchema={currentSelectedTypeProps.uiSchema}
           onChange={handleChange}

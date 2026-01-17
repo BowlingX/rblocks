@@ -5,6 +5,11 @@ export const textSchema = defineComponent({
   props: field.object({
     content: field.string({ label: 'Content' }),
     tag: field.enum(['p', 'h1', 'h2', 'h3', 'span'] as const, { label: 'Tag' }),
+    foo: field.array(field.string(), { label: 'Foo' }),
+    blub: field.object({
+      bar: field.string({ label: 'Bar' }),
+      baz: field.number({ label: 'Baz' }),
+    }),
   }),
 });
 

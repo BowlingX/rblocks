@@ -156,7 +156,9 @@ function createYArrayProxy<T>(
   config: ProxyConfig,
 ): YArrayProxy<T> {
   const cached = arrayProxyCache.get(yarray);
-  if (cached) return cached as YArrayProxy<T>;
+  if (cached) {
+    return cached as YArrayProxy<T>;
+  }
 
   const proxy = new Proxy([] as unknown as YArrayProxy<T>, {
     get(_, prop) {
@@ -373,7 +375,9 @@ function createYArrayProxy<T>(
 // =============================================================================
 
 function toYjs(value: unknown, doc: Y.Doc): unknown {
-  if (value === null || value === undefined) return value;
+  if (value === null || value === undefined) {
+    return null;
+  }
   if (typeof value !== 'object') return value;
 
   // Handle RichText wrapper -> store the fragment directly
