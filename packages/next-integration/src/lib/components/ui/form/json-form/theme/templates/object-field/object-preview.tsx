@@ -4,18 +4,19 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils';
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import type React from 'react';
 import {
   type ComponentProps,
   type ReactNode,
   useCallback,
+  useEffect,
   useMemo,
+  useState,
 } from 'react';
 import Input from '@/lib/components/ui/form/input/input';
 import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import Popover from '@/lib/components/ui/popover';
-import Tooltip from '@/lib/components/ui/tooltip';
+import { useFormNavigationOptional } from '../../form-navigation-context';
 import styles from './styles.module.css';
 
 type ObjectPreviewProps<
@@ -26,8 +27,8 @@ type ObjectPreviewProps<
   ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
   'formData' | 'description' | 'required'
 > & {
-  hasErrors?: boolean;
-  errorMessage?: string;
+  /** The field ID for this popover's contents */
+  fieldId: string;
   children: ReactNode;
   title?: ReactNode;
 };
@@ -60,15 +61,34 @@ function stringifyPreview(data: unknown): string {
     .join(', ');
 }
 
+const triggerProps = { nativeButton: false };
+
 export default function ObjectPreview({
   title,
   description,
   formData,
-  hasErrors,
-  errorMessage,
+  fieldId,
   children,
 }: ObjectPreviewProps) {
+  const navigation = useFormNavigationOptional();
+  const [isOpen, setIsOpen] = useState(false);
   const preview = useMemo(() => stringifyPreview(formData), [formData]);
+
+  const expand = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const isExpanded = useCallback(() => isOpen, [isOpen]);
+
+  // Register this popover with the navigation context
+  useEffect(() => {
+    if (!navigation) return;
+
+    return navigation.registerContainer(fieldId, {
+      expand,
+      isExpanded,
+    });
+  }, [navigation, fieldId, expand, isExpanded]);
 
   const renderTrigger = useCallback(
     (triggerProps: React.ComponentPropsWithRef<'input'>) => (
@@ -84,30 +104,18 @@ export default function ObjectPreview({
 
   return (
     <BaseField.Root className={styles.previewRoot}>
-      <BaseField.Label
-        className={styles.previewLabel}
-        data-invalid={hasErrors || undefined}
-      >
-        {title}
-      </BaseField.Label>
+      <BaseField.Label className={styles.previewLabel}>{title}</BaseField.Label>
       <div className={styles.previewControlWrapper}>
         <Popover
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          triggerProps={triggerProps}
           renderTrigger={renderTrigger}
           title={title}
           description={description}
         >
           {children}
         </Popover>
-        {hasErrors && (
-          <div className={styles.previewError}>
-            <Tooltip
-              triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
-              trigger={<AlertTriangle className={styles.errorIcon} />}
-            >
-              {errorMessage || 'Contains invalid fields'}
-            </Tooltip>
-          </div>
-        )}
       </div>
     </BaseField.Root>
   );

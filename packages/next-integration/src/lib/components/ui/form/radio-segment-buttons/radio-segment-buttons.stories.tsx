@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Grid01, List, Monitor01, Moon01, Sun, Table } from '@untitledui/icons';
 import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import Field from '@/lib/components/ui/form/field/field';
 import RadioSegmentButtons from './radio-segment-buttons';
 
@@ -242,5 +243,51 @@ export const ThemeSwitcher: Story = {
       { label: <Monitor01 style={iconStyle} />, value: 'system' },
       { label: <Moon01 style={iconStyle} />, value: 'dark' },
     ],
+  },
+};
+
+/**
+ * Interaction test for SegmentIndicator positioning
+ */
+export const IndicatorTest: Story = {
+  args: {
+    defaultValue: 'day',
+    options: viewOptions,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const radiogroup = canvas.getByRole('radiogroup');
+
+    // Find the indicator element (direct child div with aria-hidden that has positioning styles)
+    const findIndicator = () =>
+      radiogroup.querySelector<HTMLElement>(':scope > div[aria-hidden="true"]');
+
+    // Wait for indicator to render
+    await waitFor(() => {
+      expect(findIndicator()).toBeTruthy();
+    });
+
+    const indicator = findIndicator();
+    expect(indicator?.style.left).toBeTruthy();
+    expect(indicator?.style.width).toBeTruthy();
+
+    const initialLeft = indicator?.style.left;
+
+    // Click on a different option
+    await userEvent.click(canvas.getByText('Week'));
+
+    // Verify indicator moved
+    await waitFor(() => {
+      expect(findIndicator()?.style.left).not.toBe(initialLeft);
+    });
+
+    // Click on third option
+    const weekLeft = findIndicator()?.style.left;
+    await userEvent.click(canvas.getByText('Month'));
+
+    // Verify indicator moved again
+    await waitFor(() => {
+      expect(findIndicator()?.style.left).not.toBe(weekLeft);
+    });
   },
 };

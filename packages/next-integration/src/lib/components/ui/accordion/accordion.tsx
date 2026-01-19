@@ -8,6 +8,8 @@ export interface AccordionItemData {
   title: ReactNode;
   children: ReactNode;
   disabled?: boolean;
+  /** Optional content to display at the end of the header (e.g., icon button) */
+  suffix?: ReactNode;
 }
 
 interface AccordionProps
@@ -20,6 +22,7 @@ export function AccordionItem({
   title,
   children,
   disabled,
+  suffix,
 }: AccordionItemData) {
   return (
     <BaseAccordion.Item
@@ -27,12 +30,15 @@ export function AccordionItem({
       className={styles.item}
       disabled={disabled}
     >
-      <BaseAccordion.Header className={styles.header}>
-        <BaseAccordion.Trigger className={styles.trigger}>
-          <ChevronRight className={styles.triggerIcon} />
-          <span className={styles.triggerTitle}>{title}</span>
-        </BaseAccordion.Trigger>
-      </BaseAccordion.Header>
+      <div className={styles.headerWrapper}>
+        <BaseAccordion.Header className={styles.header}>
+          <BaseAccordion.Trigger className={styles.trigger}>
+            <ChevronRight className={styles.triggerIcon} />
+            <span className={styles.triggerTitle}>{title}</span>
+          </BaseAccordion.Trigger>
+        </BaseAccordion.Header>
+        {suffix && <div className={styles.suffix}>{suffix}</div>}
+      </div>
       <BaseAccordion.Panel className={styles.panel}>
         <div className={styles.content}>{children}</div>
       </BaseAccordion.Panel>

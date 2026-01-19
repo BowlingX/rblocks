@@ -9,11 +9,10 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { type ComponentProps, memo } from 'react';
-import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
+import type ObjectFieldTemplate from './object-field';
 import ObjectPreview from './object-preview';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
-import { getFirstError, hasErrors } from './utils';
 
 type DeepNestedObjectProps<
   T = unknown,
@@ -25,7 +24,6 @@ type DeepNestedObjectProps<
   | 'uiSchema'
   | 'schema'
   | 'formData'
-  | 'errorSchema'
   | 'fieldPathId'
   | 'disabled'
   | 'readonly'
@@ -51,7 +49,6 @@ function DeepNestedObjectComponent<
   schema,
   uiSchema,
   formData,
-  errorSchema,
   fieldPathId,
   disabled,
   readonly,
@@ -63,8 +60,6 @@ function DeepNestedObjectComponent<
     ButtonTemplates: { AddButton },
   } = registry.templates;
 
-  const objectHasErrors = hasErrors(errorSchema);
-  const errorMessage = getFirstError(errorSchema);
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
   const uiOptions = getUiOptions<T, S, F>(uiSchema);
   const DescriptionFieldTemplate = getTemplate<
@@ -73,6 +68,9 @@ function DeepNestedObjectComponent<
     S,
     F
   >('DescriptionFieldTemplate', registry, uiOptions);
+
+  // Get the field ID for this object
+  const fieldId = fieldPathId.$id;
 
   return (
     <ObjectPreview
@@ -90,8 +88,7 @@ function DeepNestedObjectComponent<
       }
       formData={formData}
       required={required}
-      hasErrors={objectHasErrors}
-      errorMessage={errorMessage}
+      fieldId={fieldId}
     >
       <div className={styles.nested}>
         <PropertyFields properties={properties} />

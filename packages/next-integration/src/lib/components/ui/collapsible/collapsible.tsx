@@ -17,7 +17,12 @@ interface CollapsibleProps
   children: ReactNode;
   /** Optional class name to apply to the content container */
   contentClassName?: string;
+  /** Props passed to the trigger element */
   triggerProps?: ComponentProps<typeof BaseCollapsible.Trigger>;
+  /** Controlled open state */
+  open?: boolean;
+  /** Callback when open state changes */
+  onOpenChange?: (open: boolean) => void;
 }
 
 export default function Collapsible({
@@ -25,6 +30,8 @@ export default function Collapsible({
   suffix,
   children,
   defaultOpen,
+  open,
+  onOpenChange,
   disabled,
   className,
   contentClassName,
@@ -36,6 +43,8 @@ export default function Collapsible({
   return (
     <BaseCollapsible.Root
       defaultOpen={defaultOpen}
+      open={open}
+      onOpenChange={onOpenChange}
       disabled={disabled}
       className={clsx(styles.root, className)}
       {...rest}
@@ -50,7 +59,7 @@ export default function Collapsible({
             <span className={styles.triggerTitleText}>{title}</span>
           </span>
         </BaseCollapsible.Trigger>
-        {suffix}
+        {suffix && <div className={styles.suffix}>{suffix}</div>}
       </div>
       <BaseCollapsible.Panel className={styles.panel}>
         <div className={clsx(styles.content, contentClassName)}>{children}</div>

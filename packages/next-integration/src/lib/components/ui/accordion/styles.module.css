@@ -31,8 +31,21 @@
   }
 }
 
+.headerWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
 .header {
+  flex: 1;
   margin: 0;
+}
+
+.suffix {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--blocks-spacing-xs);
 }
 
 .trigger {
@@ -42,6 +55,7 @@
   gap: var(--blocks-spacing-xs);
   align-items: center;
   justify-content: flex-start;
+  min-height: 2.25rem;
   padding-block: var(--blocks-spacing-xs);
   padding-inline: var(--blocks-spacing-sm);
   color: var(--blocks-color-gray-900);

@@ -1,51 +1,54 @@
-import type { ErrorSchema, RJSFSchema } from '@rjsf/utils';
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
-import { memo, type ReactNode } from 'react';
+import type { RJSFSchema } from '@rjsf/utils';
+import { memo, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
-import Tooltip from '@/lib/components/ui/tooltip';
-import styles from './styles.module.css';
-import { getFirstError, hasErrors } from './utils';
-
-const tooltipTriggerProps = { render: <span /> };
+import { useFormNavigationOptional } from '../../form-navigation-context';
 
 interface CollapsibleObjectProps {
+  /** The property name */
   name: string;
+  /** The schema for this property */
   propSchema: RJSFSchema;
-  errorSchema: ErrorSchema<unknown> | undefined;
+  /** The field ID prefix for this collapsible's contents */
+  fieldId: string;
   children: ReactNode;
 }
 
 /**
  * Memoized component for rendering an object property inside a collapsible.
+ * Registers with FormNavigationContext to support navigating to fields.
  */
 function CollapsibleObjectComponent({
   name,
   propSchema,
-  errorSchema,
+  fieldId,
   children,
 }: CollapsibleObjectProps) {
+  const navigation = useFormNavigationOptional();
+  const [isOpen, setIsOpen] = useState(true);
+
   const propTitle =
     typeof propSchema === 'object' && propSchema.title
       ? propSchema.title
       : name;
-  const propHasErrors = hasErrors(errorSchema);
-  const errorMessage = getFirstError(errorSchema);
+
+  const expand = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const isExpanded = useCallback(() => isOpen, [isOpen]);
+
+  // Register this collapsible with the navigation context
+  useEffect(() => {
+    if (!navigation) return;
+
+    return navigation.registerContainer(fieldId, {
+      expand,
+      isExpanded,
+    });
+  }, [navigation, fieldId, expand, isExpanded]);
 
   return (
-    <Collapsible
-      title={propTitle}
-      defaultOpen
-      suffix={
-        propHasErrors && errorMessage ? (
-          <Tooltip
-            triggerProps={tooltipTriggerProps}
-            trigger={<AlertTriangle className={styles.errorIcon} />}
-          >
-            {errorMessage}
-          </Tooltip>
-        ) : undefined
-      }
-    >
+    <Collapsible title={propTitle} open={isOpen} onOpenChange={setIsOpen}>
       {children}
     </Collapsible>
   );

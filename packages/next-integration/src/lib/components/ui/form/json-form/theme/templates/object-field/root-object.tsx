@@ -1,7 +1,6 @@
 import {
   buttonId,
   canExpand,
-  type ErrorSchema,
   type FormContextType,
   type ObjectFieldTemplatePropertyType,
   type RJSFSchema,
@@ -9,6 +8,7 @@ import {
 } from '@rjsf/utils';
 import { type ComponentProps, memo, type ReactNode, useMemo } from 'react';
 import Panel from '@/lib/components/ui/panel';
+import { ErrorsPopoverTrigger } from '../error-list';
 import { CollapsibleObject } from './collapsible-object';
 import type ObjectFieldTemplate from './object-field';
 import { PropertyFields } from './property-fields';
@@ -23,7 +23,6 @@ interface RootObjectProps<
     | 'uiSchema'
     | 'schema'
     | 'formData'
-    | 'errorSchema'
     | 'fieldPathId'
     | 'disabled'
     | 'readonly'
@@ -50,7 +49,6 @@ function RootObjectComponent<
   schema,
   uiSchema,
   formData,
-  errorSchema,
   fieldPathId,
   disabled,
   readonly,
@@ -87,7 +85,10 @@ function RootObjectComponent<
   return (
     <div className={styles.root}>
       {primitiveProperties.length > 0 && (
-        <Panel title={title}>
+        <Panel
+          title={title}
+          suffix={<ErrorsPopoverTrigger registry={registry} />}
+        >
           <PropertyFields properties={primitiveProperties} />
         </Panel>
       )}
@@ -96,16 +97,15 @@ function RootObjectComponent<
         <div className={styles.collapsibleList}>
           {objectProperties.map((prop) => {
             const propSchema = schemaProperties[prop.name] as RJSFSchema;
-            const propErrorSchema = (
-              errorSchema as Record<string, ErrorSchema<unknown>> | undefined
-            )?.[prop.name];
+            // Construct field ID from parent path and property name
+            const propFieldId = `${fieldPathId.$id}_${prop.name}`;
 
             return (
               <CollapsibleObject
                 key={prop.name}
                 name={prop.name}
                 propSchema={propSchema}
-                errorSchema={propErrorSchema}
+                fieldId={propFieldId}
               >
                 {prop.content}
               </CollapsibleObject>

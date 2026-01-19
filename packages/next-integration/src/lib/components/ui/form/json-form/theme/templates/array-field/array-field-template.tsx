@@ -25,9 +25,12 @@ import {
   type MouseEvent,
   type ReactElement,
   useCallback,
+  useEffect,
   useMemo,
+  useState,
 } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
+import { useFormNavigationOptional } from '../../form-navigation-context';
 import styles from './styles.module.css';
 
 interface InternalArrayFieldProps {
@@ -58,6 +61,9 @@ export default function ArrayFieldTemplate<
     schema,
   } = props;
 
+  const navigation = useFormNavigationOptional();
+  const [isOpen, setIsOpen] = useState(true);
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -69,6 +75,25 @@ export default function ArrayFieldTemplate<
     }),
   );
   const showOptionalDataControlInTitle = !readonly && !disabled;
+
+  // Get the field ID for this array
+  const fieldId = fieldPathId.$id;
+
+  const expand = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const isExpanded = useCallback(() => isOpen, [isOpen]);
+
+  // Register this collapsible with the navigation context
+  useEffect(() => {
+    if (!navigation) return;
+
+    return navigation.registerContainer(fieldId, {
+      expand,
+      isExpanded,
+    });
+  }, [navigation, fieldId, expand, isExpanded]);
 
   const uiOptions = getUiOptions<T, S, F>(uiSchema);
   const ArrayFieldDescriptionTemplate = getTemplate<
@@ -113,7 +138,6 @@ export default function ArrayFieldTemplate<
   const suffix = canAdd && (
     <div className={styles.suffix}>
       <AddButton
-        className={styles.addButton}
         id={buttonId(fieldPathId, 'add')}
         onClick={onAddClick}
         disabled={disabled || readonly}
@@ -137,7 +161,8 @@ export default function ArrayFieldTemplate<
           }
         />
       }
-      defaultOpen
+      open={isOpen}
+      onOpenChange={setIsOpen}
       suffix={suffix}
       contentClassName={styles.collapsibleContent}
     >

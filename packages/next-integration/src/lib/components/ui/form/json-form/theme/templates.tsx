@@ -14,8 +14,10 @@ import { ArrayFieldTemplate } from './templates/array-field';
 import ArrayFieldItemTemplate from './templates/array-field/array-field-item';
 import BaseInputTemplate from './templates/base-input-template';
 import DescriptionFieldTemplate from './templates/description-field/description-field';
+import { ErrorListTemplate } from './templates/error-list';
 import FieldTemplate from './templates/field-template';
 import ObjectFieldTemplate from './templates/object-field/object-field';
+
 export function generateTemplates<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -28,6 +30,7 @@ export function generateTemplates<
     ArrayFieldTemplate,
     ArrayFieldItemTemplate,
     DescriptionFieldTemplate,
+    ErrorListTemplate,
     ButtonTemplates: {
       AddButton,
       RemoveButton,
