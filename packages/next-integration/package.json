@@ -7,9 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",
-    "qa": "biome check ./src && pnpm lint-ts",
+    "qa": "biome check ./src .storybook && pnpm lint-ts",
     "test": "vitest",
-    "fix": "biome check --write --unsafe ./src",
+    "fix": "biome check --write --unsafe ./src .storybook",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
