@@ -45,7 +45,6 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
   // Reset pending state when selection changes
   const currentPropsJson = useMemo(() => {
     setPendingFormData(null);
-    console.log(node?.props?.toJSON());
     return node?.props?.toJSON() ?? undefined;
   }, [node]);
 

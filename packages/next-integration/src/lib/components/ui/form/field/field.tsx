@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import Input from '@/lib/components/ui/form/input/input';
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
+import Tooltip from '@/lib/components/ui/tooltip';
 import styles from './styles.module.css';
 
 interface Props extends Omit<BaseField.Root.Props, 'children'> {

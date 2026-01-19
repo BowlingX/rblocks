@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type { ComponentProps, ReactNode } from 'react';
 import styles from './styles.module.css';
 
-interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
   /** The title displayed in the header */
   title: ReactNode;
   /** Optional content to display at the end of the header (e.g., actions, badges) */
@@ -28,5 +28,3 @@ export default function Panel({
     </div>
   );
 }
-
-export { Panel };

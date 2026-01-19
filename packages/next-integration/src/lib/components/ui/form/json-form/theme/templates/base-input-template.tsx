@@ -75,7 +75,7 @@ export default function BaseInputTemplate<
           placeholder={placeholder}
           disabled={disabled}
           readOnly={readonly}
-          value={value as number | null}
+          value={(value ?? null) as number | null}
           onValueChange={handleNumberChange}
           onBlur={handleNumberBlur}
           onFocus={handleNumberFocus}

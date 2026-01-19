@@ -14,8 +14,8 @@ import {
 } from 'react';
 import Input from '@/lib/components/ui/form/input/input';
 import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
-import Popover from '@/lib/components/ui/popover/popover';
+import Popover from '@/lib/components/ui/popover';
+import Tooltip from '@/lib/components/ui/tooltip';
 import styles from './styles.module.css';
 
 type ObjectPreviewProps<

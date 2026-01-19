@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { type ComponentProps, forwardRef } from 'react';
 import styles from './styles.module.css';
 
-interface NumberFieldProps
+export interface NumberFieldProps
   extends Omit<ComponentProps<typeof BaseNumberField.Root>, 'children'> {
   /** Placeholder text for the input */
   placeholder?: string;
@@ -53,4 +53,3 @@ const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
 );
 
 export default NumberField;
-export { NumberField };

@@ -1,1 +1,1 @@
-export { default, IconButton, type IconButtonProps } from './icon-button';
+export { default, type IconButtonProps } from './icon-button';

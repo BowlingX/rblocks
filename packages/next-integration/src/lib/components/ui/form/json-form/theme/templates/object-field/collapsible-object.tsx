@@ -2,7 +2,7 @@ import type { ErrorSchema, RJSFSchema } from '@rjsf/utils';
 import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import { memo, type ReactNode } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
-import Tooltip from '@/lib/components/ui/form/tooltip/tooltip';
+import Tooltip from '@/lib/components/ui/tooltip';
 import styles from './styles.module.css';
 import { getFirstError, hasErrors } from './utils';
 

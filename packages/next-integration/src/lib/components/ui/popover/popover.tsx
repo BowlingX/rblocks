@@ -30,9 +30,9 @@ type WithRenderTrigger = BaseProps & {
   trigger?: never;
 };
 
-type Props = WithTrigger | WithRenderTrigger;
+export type PopoverProps = WithTrigger | WithRenderTrigger;
 
-const Popover = memo(function InnerPopover(props: Props) {
+const Popover = memo(function InnerPopover(props: PopoverProps) {
   const { children, title, description, triggerProps, portalProps, ...rest } =
     props;
   const portalContainer = usePortalContainer();

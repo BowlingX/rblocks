@@ -352,9 +352,7 @@ function createYArrayProxy<T>(
         return fromYjs(yarray.get(index), config);
       }
 
-      throw new Error(
-        `[YMapArrayProxy] ${String(prop)} is not yet implemented.`,
-      );
+      return undefined;
     },
 
     set(_, prop, value) {

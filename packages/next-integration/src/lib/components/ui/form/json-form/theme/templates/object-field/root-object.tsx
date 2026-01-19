@@ -8,7 +8,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { type ComponentProps, memo, type ReactNode, useMemo } from 'react';
-import { Panel } from '@/lib/components/ui/panel';
+import Panel from '@/lib/components/ui/panel';
 import { CollapsibleObject } from './collapsible-object';
 import type ObjectFieldTemplate from './object-field';
 import { PropertyFields } from './property-fields';

@@ -3,7 +3,7 @@ import { type ComponentProps, forwardRef } from 'react';
 import { Button } from '../button/button';
 import styles from './styles.module.css';
 
-interface IconButtonProps
+export interface IconButtonProps
   extends Omit<ComponentProps<typeof Button>, 'startIcon' | 'endIcon'> {
   'aria-label': string;
 }
@@ -32,4 +32,3 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
 );
 
 export default IconButton;
-export { IconButton, type IconButtonProps };

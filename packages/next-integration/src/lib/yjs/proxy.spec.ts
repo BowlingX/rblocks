@@ -20,7 +20,7 @@ describe('Yjs Proxy', () => {
 
   describe('createYMapProxy', () => {
     describe('basic operations', () => {
-      it('should throw on unsupported operations', () => {
+      it('should return undefined on unsupported keys', () => {
         const ymap = doc.getMap('myMap');
         ymap.set('name', 'John');
         ymap.set('array', Y.Array.from([1, 2, 3]));
@@ -31,9 +31,7 @@ describe('Yjs Proxy', () => {
         }>(ymap, config);
 
         // @ts-expect-error: unsupported operation, testing that throws
-        expect(() => proxy.array.someMethod()).toThrowError(
-          new Error('[YMapArrayProxy] someMethod is not yet implemented.'),
-        );
+        expect(proxy.array.someKey).toBeUndefined();
       });
 
       it('should coerce type', () => {
