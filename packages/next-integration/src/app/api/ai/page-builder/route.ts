@@ -1,19 +1,19 @@
-import type { Tool } from '@tanstack/ai';
 import { chat, toServerSentEventsResponse } from '@tanstack/ai';
 import { anthropicText } from '@tanstack/ai-anthropic';
 import type { NextRequest } from 'next/server';
+import { getToolDefinitions } from '@/lib/cms/ai/tools';
 
 export const runtime = 'edge';
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { messages, systemPrompt, tools } = body;
+  const { messages, systemPrompt } = body;
 
   const stream = chat({
     adapter: anthropicText('claude-sonnet-4-5'),
     systemPrompts: systemPrompt ? [systemPrompt] : undefined,
     messages,
-    tools: tools as Tool[],
+    tools: getToolDefinitions(),
   });
 
   return toServerSentEventsResponse(stream);
