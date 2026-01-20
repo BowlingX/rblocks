@@ -1,0 +1,124 @@
+import { createStore } from 'zustand';
+
+export interface TreeState {
+  /** Set of expanded node IDs */
+  expandedIds: Set<string>;
+  /** Currently selected node ID */
+  selectedId: string | null;
+  /** Currently focused node ID (keyboard navigation) */
+  focusedId: string | null;
+  /** Search/filter text */
+  filterText: string;
+  /** Whether user is currently dragging */
+  isDragging: boolean;
+  /** ID of node being dragged */
+  draggedId: string | null;
+}
+
+export interface TreeActions {
+  /** Toggle expand state of a node */
+  toggleExpanded: (nodeId: string) => void;
+  /** Set multiple nodes as expanded */
+  setExpanded: (nodeIds: string[]) => void;
+  /** Expand a single node */
+  expand: (nodeId: string) => void;
+  /** Collapse a single node */
+  collapse: (nodeId: string) => void;
+  /** Expand all ancestors of a node */
+  expandAncestors: (nodeIds: string[]) => void;
+  /** Set selected node */
+  setSelectedId: (nodeId: string | null) => void;
+  /** Set focused node */
+  setFocusedId: (nodeId: string | null) => void;
+  /** Set filter text */
+  setFilterText: (text: string) => void;
+  /** Set dragging state */
+  setDragging: (isDragging: boolean, draggedId: string | null) => void;
+  /** Reset all state */
+  reset: () => void;
+}
+
+export type TreeStore = TreeState & TreeActions;
+
+const initialState: TreeState = {
+  expandedIds: new Set<string>(),
+  selectedId: null,
+  focusedId: null,
+  filterText: '',
+  isDragging: false,
+  draggedId: null,
+};
+
+export function createTreeStore(defaultExpandedIds?: string[]) {
+  return createStore<TreeStore>((set) => ({
+    ...initialState,
+    expandedIds: new Set(defaultExpandedIds ?? []),
+
+    toggleExpanded: (nodeId) =>
+      set((state) => {
+        const newSet = new Set(state.expandedIds);
+        if (newSet.has(nodeId)) {
+          newSet.delete(nodeId);
+        } else {
+          newSet.add(nodeId);
+        }
+        return { expandedIds: newSet };
+      }),
+
+    setExpanded: (nodeIds) =>
+      set(() => ({
+        expandedIds: new Set(nodeIds),
+      })),
+
+    expand: (nodeId) =>
+      set((state) => {
+        if (state.expandedIds.has(nodeId)) return state;
+        const newSet = new Set(state.expandedIds);
+        newSet.add(nodeId);
+        return { expandedIds: newSet };
+      }),
+
+    collapse: (nodeId) =>
+      set((state) => {
+        if (!state.expandedIds.has(nodeId)) return state;
+        const newSet = new Set(state.expandedIds);
+        newSet.delete(nodeId);
+        return { expandedIds: newSet };
+      }),
+
+    expandAncestors: (nodeIds) =>
+      set((state) => {
+        const newSet = new Set(state.expandedIds);
+        for (const id of nodeIds) {
+          newSet.add(id);
+        }
+        return { expandedIds: newSet };
+      }),
+
+    setSelectedId: (nodeId) =>
+      set(() => ({
+        selectedId: nodeId,
+        focusedId: nodeId,
+      })),
+
+    setFocusedId: (nodeId) =>
+      set(() => ({
+        focusedId: nodeId,
+      })),
+
+    setFilterText: (text) =>
+      set(() => ({
+        filterText: text,
+      })),
+
+    setDragging: (isDragging, draggedId) =>
+      set(() => ({
+        isDragging,
+        draggedId,
+      })),
+
+    reset: () => set(() => ({ ...initialState })),
+  }));
+}
+
+export type TreeStoreApi = ReturnType<typeof createTreeStore>;

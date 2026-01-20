@@ -3,88 +3,90 @@
  * See https://base-ui.com/react/components/popover#api-reference
  */
 
-.trigger {
-  display: inline-flex;
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  width: 100%;
-}
-
-.positioner {
-  z-index: 1;
-  outline: none;
-}
-
-.popup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--blocks-spacing-sm);
-  min-width: 16rem;
-  max-width: min(calc(100vw - 2rem), 24rem);
-  padding: var(--blocks-spacing-md);
-  border-radius: var(--blocks-radius-md);
-  background-color: canvas;
-  color: var(--blocks-color-gray-900);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--blocks-transition-fast),
-    opacity var(--blocks-transition-fast);
-  outline: 1px solid var(--blocks-color-gray-200);
-  box-shadow: var(--blocks-shadow-popup);
-
-  &[data-starting-style],
-  &[data-ending-style] {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
-.title {
-  margin: 0;
-  font-size: var(--blocks-font-size-lg);
-  font-weight: 600;
-  line-height: var(--blocks-line-height-normal);
-  color: var(--blocks-color-gray-900);
-}
-
-.description {
-  margin: 0;
-  font-size: var(--blocks-font-size-sm);
-  line-height: var(--blocks-line-height-tight);
-  color: var(--blocks-color-neutral-500);
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--blocks-spacing-xs);
-}
-
-/* Arrow container */
-.arrow {
-  display: flex;
-
-  &[data-side="top"] {
-    bottom: -8px;
-    rotate: 180deg;
+@layer blocks-components {
+  .trigger {
+    display: inline-flex;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    width: 100%;
   }
 
-  &[data-side="bottom"] {
-    top: -8px;
-    rotate: 0deg;
+  .positioner {
+    z-index: 1;
+    outline: none;
   }
 
-  &[data-side="left"] {
-    right: -13px;
-    rotate: 90deg;
+  .popup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+    min-width: 16rem;
+    max-width: min(calc(100vw - 2rem), 24rem);
+    padding: var(--blocks-spacing-md);
+    border-radius: var(--blocks-radius-md);
+    background-color: canvas;
+    color: var(--blocks-color-gray-900);
+    transform-origin: var(--transform-origin);
+    transition:
+      transform var(--blocks-transition-fast),
+      opacity var(--blocks-transition-fast);
+    outline: 1px solid var(--blocks-color-gray-200);
+    box-shadow: var(--blocks-shadow-popup);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.95);
+    }
   }
 
-  &[data-side="right"] {
-    left: -13px;
-    rotate: -90deg;
+  .title {
+    margin: 0;
+    font-size: var(--blocks-font-size-lg);
+    font-weight: 600;
+    line-height: var(--blocks-line-height-normal);
+    color: var(--blocks-color-gray-900);
+  }
+
+  .description {
+    margin: 0;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-neutral-500);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  /* Arrow container */
+  .arrow {
+    display: flex;
+
+    &[data-side="top"] {
+      bottom: -8px;
+      rotate: 180deg;
+    }
+
+    &[data-side="bottom"] {
+      top: -8px;
+      rotate: 0deg;
+    }
+
+    &[data-side="left"] {
+      right: -13px;
+      rotate: 90deg;
+    }
+
+    &[data-side="right"] {
+      left: -13px;
+      rotate: -90deg;
+    }
   }
 }

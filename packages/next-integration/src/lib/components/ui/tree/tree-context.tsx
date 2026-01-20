@@ -1,0 +1,236 @@
+'use client';
+
+import React, {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/shallow';
+import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
+import type { TreeStore, TreeStoreApi } from './tree-store';
+import type { FlatTreeNode } from './use-flat-tree';
+
+export type DropPosition = 'before' | 'after' | 'inside';
+
+export interface TreeDropEvent {
+  /** ID of the node being dragged */
+  draggedId: string;
+  /** ID of the target node */
+  targetId: string;
+  /** Position relative to target */
+  position: DropPosition;
+}
+
+export interface TreeContextValue<T extends SchemaRegistry = SchemaRegistry> {
+  /** The Yjs document */
+  doc: PageDocument<T>;
+  /** Zustand store API */
+  store: TreeStoreApi;
+  /** Flattened tree nodes */
+  flatNodes: FlatTreeNode[];
+  /** Get node by ID */
+  getNodeById: (nodeId: string) => FlatTreeNode | undefined;
+  /** Get node index in flat list */
+  getNodeIndex: (nodeId: string) => number;
+  /** Get ancestor IDs */
+  getAncestorIds: (nodeId: string) => string[];
+  /** Get node label for display */
+  getNodeLabel: (nodeId: string) => string;
+  /** Get node icon */
+  getNodeIcon?: (nodeId: string) => ReactNode;
+  /** Whether drag and drop is enabled */
+  enableDragDrop: boolean;
+  /** Whether tree is read-only */
+  readOnly: boolean;
+  /** Callback when drop occurs */
+  onDrop?: (event: TreeDropEvent) => void;
+  /** Callback when selection changes */
+  onSelectChange?: (nodeId: string | null) => void;
+  /** Virtualizer scroll to index function */
+  scrollToIndex: (index: number) => void;
+  /** Ref to the tree container for focus management */
+  treeRef: React.RefObject<HTMLDivElement | null>;
+  /** Handler for native drag start */
+  handleDragStart?: (
+    event: React.DragEvent<HTMLDivElement>,
+    nodeId: string,
+  ) => void;
+}
+
+const TreeContext = createContext<TreeContextValue | null>(null);
+
+export function useTreeContext<T extends SchemaRegistry = SchemaRegistry>() {
+  const ctx = use(TreeContext) as TreeContextValue<T> | null;
+  if (!ctx) {
+    throw new Error('useTreeContext must be used within a Tree component');
+  }
+  return ctx;
+}
+
+export function useTreeStore<T>(selector: (state: TreeStore) => T): T {
+  const { store } = useTreeContext();
+  return useStore(store, selector);
+}
+
+export function useTreeState() {
+  const { store } = useTreeContext();
+  return useStore(
+    store,
+    useShallow((s) => ({
+      expandedIds: s.expandedIds,
+      selectedId: s.selectedId,
+      focusedId: s.focusedId,
+      filterText: s.filterText,
+      isDragging: s.isDragging,
+      draggedId: s.draggedId,
+    })),
+  );
+}
+
+export function useTreeActions() {
+  const { store } = useTreeContext();
+  return useStore(
+    store,
+    useShallow((s) => ({
+      toggleExpanded: s.toggleExpanded,
+      setExpanded: s.setExpanded,
+      expand: s.expand,
+      collapse: s.collapse,
+      expandAncestors: s.expandAncestors,
+      setSelectedId: s.setSelectedId,
+      setFocusedId: s.setFocusedId,
+      setFilterText: s.setFilterText,
+      setDragging: s.setDragging,
+    })),
+  );
+}
+
+interface TreeProviderProps<T extends SchemaRegistry> {
+  doc: PageDocument<T>;
+  store: TreeStoreApi;
+  flatNodes: FlatTreeNode[];
+  getNodeById: (nodeId: string) => FlatTreeNode | undefined;
+  getNodeIndex: (nodeId: string) => number;
+  getAncestorIds: (nodeId: string) => string[];
+  getNodeLabel: (nodeId: string) => string;
+  getNodeIcon?: (nodeId: string) => ReactNode;
+  enableDragDrop: boolean;
+  readOnly: boolean;
+  onDrop?: (event: TreeDropEvent) => void;
+  onSelectChange?: (nodeId: string | null) => void;
+  scrollToIndex: (index: number) => void;
+  treeRef: React.RefObject<HTMLDivElement | null>;
+  handleDragStart?: (
+    event: React.DragEvent<HTMLDivElement>,
+    nodeId: string,
+  ) => void;
+  children: ReactNode;
+}
+
+export function TreeProvider<T extends SchemaRegistry>({
+  doc,
+  store,
+  flatNodes,
+  getNodeById,
+  getNodeIndex,
+  getAncestorIds,
+  getNodeLabel,
+  getNodeIcon,
+  enableDragDrop,
+  readOnly,
+  onDrop,
+  onSelectChange,
+  scrollToIndex,
+  treeRef,
+  handleDragStart,
+  children,
+}: TreeProviderProps<T>) {
+  const value = useMemo<TreeContextValue<T>>(
+    () => ({
+      doc,
+      store,
+      flatNodes,
+      getNodeById,
+      getNodeIndex,
+      getAncestorIds,
+      getNodeLabel,
+      getNodeIcon,
+      enableDragDrop,
+      readOnly,
+      onDrop,
+      onSelectChange,
+      scrollToIndex,
+      treeRef,
+      handleDragStart,
+    }),
+    [
+      doc,
+      store,
+      flatNodes,
+      getNodeById,
+      getNodeIndex,
+      getAncestorIds,
+      getNodeLabel,
+      getNodeIcon,
+      enableDragDrop,
+      readOnly,
+      onDrop,
+      onSelectChange,
+      scrollToIndex,
+      treeRef,
+      handleDragStart,
+    ],
+  );
+
+  return (
+    <TreeContext.Provider value={value as unknown as TreeContextValue}>
+      {children}
+    </TreeContext.Provider>
+  );
+}
+
+/**
+ * Hook to get callbacks for selecting and scrolling to a node.
+ * Useful for external navigation (e.g., selecting from outside the tree).
+ */
+export function useTreeNavigation() {
+  const ctx = useTreeContext();
+  const { store, getNodeIndex, getAncestorIds, scrollToIndex, onSelectChange } =
+    ctx;
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      const state = storeRef.current.getState();
+
+      // Expand all ancestors first
+      const ancestors = getAncestorIds(nodeId);
+      if (ancestors.length > 0) {
+        state.expandAncestors(ancestors);
+      }
+
+      // Set selection
+      state.setSelectedId(nodeId);
+
+      // Notify external handler
+      onSelectChange?.(nodeId);
+
+      // Need to wait for state update before getting index
+      // Using setTimeout to allow React to process the state update
+      setTimeout(() => {
+        const index = getNodeIndex(nodeId);
+        if (index >= 0) {
+          scrollToIndex(index);
+        }
+      }, 0);
+    },
+    [getAncestorIds, getNodeIndex, scrollToIndex, onSelectChange],
+  );
+
+  return { selectNode };
+}

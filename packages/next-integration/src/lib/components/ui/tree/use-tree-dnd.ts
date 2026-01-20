@@ -1,0 +1,435 @@
+import type React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { DropPosition, TreeDropEvent } from './tree-context';
+import type { FlatTreeNode } from './use-flat-tree';
+
+export interface DropIndicatorState {
+  /** Target node ID */
+  targetId: string;
+  /** Drop position */
+  position: DropPosition;
+  /** Y offset for the indicator (absolute position) */
+  y: number;
+  /** Indentation level for the indicator */
+  depth: number;
+}
+
+interface UseTreeDndOptions {
+  /** All flat tree nodes */
+  flatNodes: FlatTreeNode[];
+  /** Callback when drop occurs */
+  onDrop?: (event: TreeDropEvent) => void;
+  /** Get node by ID */
+  getNodeById: (id: string) => FlatTreeNode | undefined;
+  /** Get node index */
+  getNodeIndex: (id: string) => number;
+  /** Set dragging state in store */
+  setDragging: (isDragging: boolean, draggedId: string | null) => void;
+  /** Item height for position calculation */
+  itemHeight: number;
+  /** Reference to the tree container element */
+  treeRef: React.RefObject<HTMLDivElement | null>;
+  /** Expand a node (for auto-expand on hover) */
+  expand?: (id: string) => void;
+  /** Portal container for themed drag preview */
+  portalContainer: HTMLElement | null;
+}
+
+const DROP_THRESHOLD = 0.25; // 25% from top/bottom for before/after
+const AUTO_EXPAND_DELAY = 1500; // 1.5 seconds to auto-expand
+const SCROLL_EDGE_THRESHOLD = 50; // Pixels from edge to start scrolling
+const MAX_SCROLL_SPEED = 15; // Max scroll speed in pixels per frame
+
+/**
+ * Calculate drop position based on cursor position within item bounds.
+ * Top 25% = before, Bottom 25% = after, Middle 50% = inside (if has children capability)
+ */
+function calculateDropPosition(
+  offsetY: number,
+  itemHeight: number,
+  canDropInside: boolean,
+): DropPosition {
+  const relativeY = offsetY / itemHeight;
+
+  if (relativeY < DROP_THRESHOLD) {
+    return 'before';
+  }
+
+  if (relativeY > 1 - DROP_THRESHOLD) {
+    return 'after';
+  }
+
+  // Middle zone - drop inside if allowed, otherwise after
+  return canDropInside ? 'inside' : 'after';
+}
+
+/**
+ * Check if dropping dragged node onto target would create a cycle.
+ */
+function wouldCreateCycle(
+  draggedId: string,
+  targetId: string,
+  getNodeById: (id: string) => FlatTreeNode | undefined,
+): boolean {
+  // Can't drop onto self
+  if (draggedId === targetId) return true;
+
+  // Check if target is a descendant of dragged
+  let current = getNodeById(targetId);
+  while (current?.parentId) {
+    if (current.parentId === draggedId) return true;
+    current = getNodeById(current.parentId);
+  }
+
+  return false;
+}
+
+/**
+ * Hook for handling native HTML5 drag and drop in the tree.
+ * Uses native drag and drop API for better performance.
+ * Includes auto-expand on hover and auto-scroll near edges.
+ */
+export function useTreeDnd(options: UseTreeDndOptions) {
+  const {
+    flatNodes,
+    onDrop,
+    getNodeById,
+    setDragging,
+    itemHeight,
+    treeRef,
+    expand,
+    portalContainer,
+  } = options;
+
+  const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
+    null,
+  );
+  const draggedIdRef = useRef<string | null>(null);
+  const autoExpandTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHoveredNodeRef = useRef<string | null>(null);
+  const scrollAnimationRef = useRef<number | null>(null);
+
+  // Clear auto-expand timer
+  const clearAutoExpandTimer = useCallback(() => {
+    if (autoExpandTimerRef.current) {
+      clearTimeout(autoExpandTimerRef.current);
+      autoExpandTimerRef.current = null;
+    }
+  }, []);
+
+  // Clear scroll animation
+  const clearScrollAnimation = useCallback(() => {
+    if (scrollAnimationRef.current) {
+      cancelAnimationFrame(scrollAnimationRef.current);
+      scrollAnimationRef.current = null;
+    }
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      clearAutoExpandTimer();
+      clearScrollAnimation();
+    };
+  }, [clearAutoExpandTimer, clearScrollAnimation]);
+
+  /**
+   * Handle auto-scroll when near container edges
+   */
+  const handleAutoScroll = useCallback(
+    (clientY: number) => {
+      if (!treeRef.current) return;
+
+      const container = treeRef.current;
+      const rect = container.getBoundingClientRect();
+
+      // Calculate distance from edges
+      const distanceFromTop = clientY - rect.top;
+      const distanceFromBottom = rect.bottom - clientY;
+
+      let scrollSpeed = 0;
+
+      if (distanceFromTop < SCROLL_EDGE_THRESHOLD) {
+        // Scroll up - speed increases as you get closer to edge
+        const intensity = 1 - distanceFromTop / SCROLL_EDGE_THRESHOLD;
+        scrollSpeed = -MAX_SCROLL_SPEED * intensity * intensity;
+      } else if (distanceFromBottom < SCROLL_EDGE_THRESHOLD) {
+        // Scroll down - speed increases as you get closer to edge
+        const intensity = 1 - distanceFromBottom / SCROLL_EDGE_THRESHOLD;
+        scrollSpeed = MAX_SCROLL_SPEED * intensity * intensity;
+      }
+
+      if (scrollSpeed !== 0) {
+        const scroll = () => {
+          if (!treeRef.current) return;
+
+          const currentScroll = treeRef.current.scrollTop;
+          const maxScroll =
+            treeRef.current.scrollHeight - treeRef.current.clientHeight;
+
+          // Apply scroll
+          const newScroll = Math.max(
+            0,
+            Math.min(maxScroll, currentScroll + scrollSpeed),
+          );
+          treeRef.current.scrollTop = newScroll;
+
+          // Continue animation if still dragging
+          if (draggedIdRef.current) {
+            scrollAnimationRef.current = requestAnimationFrame(scroll);
+          }
+        };
+
+        // Start or continue scroll animation
+        if (!scrollAnimationRef.current) {
+          scrollAnimationRef.current = requestAnimationFrame(scroll);
+        }
+      } else {
+        clearScrollAnimation();
+      }
+    },
+    [treeRef, clearScrollAnimation],
+  );
+
+  /**
+   * Handle drag start on a tree item
+   */
+  const handleDragStart = useCallback(
+    (event: React.DragEvent<HTMLDivElement>, nodeId: string) => {
+      draggedIdRef.current = nodeId;
+      setDragging(true, nodeId);
+
+      // Set drag data
+      event.dataTransfer.setData('text/plain', nodeId);
+      event.dataTransfer.effectAllowed = 'move';
+
+      // Create a clean drag preview by cloning the element and removing state attributes
+      const element = event.currentTarget;
+      if (element) {
+        const clone = element.cloneNode(true) as HTMLElement;
+
+        // Remove state-related data attributes for consistent preview
+        clone.removeAttribute('data-selected');
+        clone.removeAttribute('data-focused');
+        clone.removeAttribute('data-dragging');
+        clone.removeAttribute('data-drop-target');
+
+        // Add drag preview styling
+        clone.setAttribute('data-drag-preview', '');
+        clone.style.position = 'absolute';
+        clone.style.top = '-9999px';
+        clone.style.left = '-9999px';
+        clone.style.width = `${element.offsetWidth}px`;
+        clone.style.backgroundColor = 'var(--blocks-color-surface, white)';
+        clone.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+        clone.style.borderRadius = 'var(--blocks-radius-sm, 4px)';
+        clone.style.opacity = '0.95';
+
+        // Append to portal container for themed styling, fallback to body
+        const mountTarget = portalContainer || document.body;
+        mountTarget.appendChild(clone);
+        event.dataTransfer.setDragImage(clone, 16, 16);
+
+        // Clean up the clone after a short delay
+        requestAnimationFrame(() => {
+          mountTarget.removeChild(clone);
+        });
+      }
+    },
+    [setDragging, portalContainer],
+  );
+
+  /**
+   * Handle drag over the tree container
+   */
+  const handleDragOver = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      // Prevent default to allow drop
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+
+      const draggedId = draggedIdRef.current;
+      if (!draggedId || !treeRef.current) {
+        setDropIndicator(null);
+        return;
+      }
+
+      // Handle auto-scroll
+      handleAutoScroll(event.clientY);
+
+      // Get cursor position relative to tree container
+      const containerRect = treeRef.current.getBoundingClientRect();
+      const scrollTop = treeRef.current.scrollTop;
+      const clientY = event.clientY;
+      const relativeY = clientY - containerRect.top + scrollTop;
+
+      // Find target node based on Y position
+      const targetIndex = Math.floor(relativeY / itemHeight);
+      if (targetIndex < 0 || targetIndex >= flatNodes.length) {
+        setDropIndicator(null);
+        clearAutoExpandTimer();
+        lastHoveredNodeRef.current = null;
+        return;
+      }
+
+      const targetNode = flatNodes[targetIndex];
+      if (!targetNode) {
+        setDropIndicator(null);
+        clearAutoExpandTimer();
+        lastHoveredNodeRef.current = null;
+        return;
+      }
+
+      // Prevent dropping onto self or into descendants
+      if (wouldCreateCycle(draggedId, targetNode.id, getNodeById)) {
+        setDropIndicator(null);
+        clearAutoExpandTimer();
+        lastHoveredNodeRef.current = null;
+        return;
+      }
+
+      // Handle auto-expand for collapsed nodes with children
+      if (
+        expand &&
+        targetNode.hasChildren &&
+        !targetNode.isExpanded &&
+        targetNode.id !== draggedId
+      ) {
+        // Start auto-expand timer if hovering over a new node
+        if (lastHoveredNodeRef.current !== targetNode.id) {
+          clearAutoExpandTimer();
+          lastHoveredNodeRef.current = targetNode.id;
+
+          autoExpandTimerRef.current = setTimeout(() => {
+            expand(targetNode.id);
+          }, AUTO_EXPAND_DELAY);
+        }
+      } else {
+        // Clear timer if not on an expandable node
+        if (lastHoveredNodeRef.current !== targetNode.id) {
+          clearAutoExpandTimer();
+          lastHoveredNodeRef.current = targetNode.id;
+        }
+      }
+
+      // Calculate offset within the item
+      const offsetY = relativeY - targetIndex * itemHeight;
+
+      const position = calculateDropPosition(
+        offsetY,
+        itemHeight,
+        targetNode.hasChildren,
+      );
+
+      // Calculate indicator Y position
+      let indicatorY = targetIndex * itemHeight;
+      if (position === 'after') {
+        indicatorY += itemHeight;
+      }
+
+      setDropIndicator({
+        targetId: targetNode.id,
+        position,
+        y: indicatorY,
+        depth: position === 'inside' ? targetNode.depth + 1 : targetNode.depth,
+      });
+    },
+    [
+      flatNodes,
+      getNodeById,
+      itemHeight,
+      treeRef,
+      expand,
+      handleAutoScroll,
+      clearAutoExpandTimer,
+    ],
+  );
+
+  /**
+   * Handle drag leave from tree container
+   */
+  const handleDragLeave = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      // Only clear indicator if leaving the tree container entirely
+      const relatedTarget = event.relatedTarget as Node | null;
+      if (!treeRef.current?.contains(relatedTarget)) {
+        setDropIndicator(null);
+        clearAutoExpandTimer();
+        clearScrollAnimation();
+        lastHoveredNodeRef.current = null;
+      }
+    },
+    [treeRef, clearAutoExpandTimer, clearScrollAnimation],
+  );
+
+  /**
+   * Handle drop on tree
+   */
+  const handleDrop = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      clearAutoExpandTimer();
+      clearScrollAnimation();
+
+      const draggedId = draggedIdRef.current;
+      if (!draggedId || !dropIndicator) {
+        setDragging(false, null);
+        setDropIndicator(null);
+        draggedIdRef.current = null;
+        lastHoveredNodeRef.current = null;
+        return;
+      }
+
+      // Prevent invalid drops
+      if (wouldCreateCycle(draggedId, dropIndicator.targetId, getNodeById)) {
+        setDragging(false, null);
+        setDropIndicator(null);
+        draggedIdRef.current = null;
+        lastHoveredNodeRef.current = null;
+        return;
+      }
+
+      onDrop?.({
+        draggedId,
+        targetId: dropIndicator.targetId,
+        position: dropIndicator.position,
+      });
+
+      setDragging(false, null);
+      setDropIndicator(null);
+      draggedIdRef.current = null;
+      lastHoveredNodeRef.current = null;
+    },
+    [
+      dropIndicator,
+      getNodeById,
+      onDrop,
+      setDragging,
+      clearAutoExpandTimer,
+      clearScrollAnimation,
+    ],
+  );
+
+  /**
+   * Handle drag end (cleanup)
+   */
+  const handleDragEnd = useCallback(() => {
+    setDragging(false, null);
+    setDropIndicator(null);
+    draggedIdRef.current = null;
+    lastHoveredNodeRef.current = null;
+    clearAutoExpandTimer();
+    clearScrollAnimation();
+  }, [setDragging, clearAutoExpandTimer, clearScrollAnimation]);
+
+  return {
+    dropIndicator,
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    handleDragEnd,
+    isDragging: draggedIdRef.current !== null,
+    draggedId: draggedIdRef.current,
+  };
+}

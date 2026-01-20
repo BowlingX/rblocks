@@ -1,11 +1,13 @@
-.arrowFill {
-  fill: canvas;
-}
+@layer blocks-components {
+  .arrowFill {
+    fill: canvas;
+  }
 
-.arrowOuterStroke {
-  fill: var(--blocks-color-gray-200);
-}
+  .arrowOuterStroke {
+    fill: var(--blocks-color-gray-200);
+  }
 
-.arrowInnerStroke {
-  fill: transparent;
+  .arrowInnerStroke {
+    fill: transparent;
+  }
 }

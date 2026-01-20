@@ -3,14 +3,16 @@
  * All other styles (colors, states) come from Button
  */
 
-.root {
-  padding: 0;
-}
+@layer blocks-components {
+  .root {
+    padding: 0;
+  }
 
-.sm {
-  width: 1.5rem;
-}
+  .sm {
+    width: 1.5rem;
+  }
 
-.md {
-  width: 2rem;
+  .md {
+    width: 2rem;
+  }
 }

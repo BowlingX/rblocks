@@ -1,3 +1,5 @@
-.hidden {
-  display: none;
+@layer blocks-components {
+  .hidden {
+    display: none;
+  }
 }
