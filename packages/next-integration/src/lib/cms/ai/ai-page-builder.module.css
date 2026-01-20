@@ -1,0 +1,180 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--blocks-surface-primary, #fff);
+  border-radius: var(--blocks-radius-md, 8px);
+  border: 1px solid var(--blocks-border-secondary, #e5e7eb);
+  overflow: hidden;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--blocks-spacing-md, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--blocks-spacing-sm, 8px);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--blocks-text-tertiary, #9ca3af);
+  text-align: center;
+}
+
+.hint {
+  font-size: var(--blocks-font-size-sm, 14px);
+  margin-top: var(--blocks-spacing-xs, 4px);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blocks-spacing-xs, 4px);
+  max-width: 85%;
+}
+
+.message.user {
+  align-self: flex-end;
+}
+
+.message.assistant {
+  align-self: flex-start;
+}
+
+.role {
+  font-size: var(--blocks-font-size-xs, 12px);
+  font-weight: var(--blocks-font-weight-medium, 500);
+  color: var(--blocks-text-tertiary, #9ca3af);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.content {
+  padding: var(--blocks-spacing-sm, 8px) var(--blocks-spacing-md, 12px);
+  border-radius: var(--blocks-radius-md, 8px);
+  font-size: var(--blocks-font-size-sm, 14px);
+  line-height: 1.5;
+}
+
+.user .content {
+  background: var(--blocks-primary, #3b82f6);
+  color: white;
+}
+
+.assistant .content {
+  background: var(--blocks-surface-secondary, #f3f4f6);
+  color: var(--blocks-text-primary, #111827);
+}
+
+.content p {
+  margin: 0;
+}
+
+.content p + p {
+  margin-top: var(--blocks-spacing-xs, 4px);
+}
+
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--blocks-spacing-xs, 4px);
+}
+
+.loading::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--blocks-border-secondary, #e5e7eb);
+  border-top-color: var(--blocks-primary, #3b82f6);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.toolCall {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--blocks-spacing-xs, 4px);
+  padding: var(--blocks-spacing-xs, 4px) var(--blocks-spacing-sm, 8px);
+  background: var(--blocks-surface-tertiary, #e5e7eb);
+  border-radius: var(--blocks-radius-sm, 4px);
+  font-size: var(--blocks-font-size-xs, 12px);
+  font-family: var(--blocks-font-mono, monospace);
+}
+
+.toolName {
+  color: var(--blocks-primary, #3b82f6);
+}
+
+.toolResult {
+  font-size: var(--blocks-font-size-xs, 12px);
+  color: var(--blocks-text-tertiary, #9ca3af);
+  font-style: italic;
+}
+
+.inputForm {
+  display: flex;
+  gap: var(--blocks-spacing-sm, 8px);
+  padding: var(--blocks-spacing-md, 16px);
+  border-top: 1px solid var(--blocks-border-secondary, #e5e7eb);
+  background: var(--blocks-surface-secondary, #f9fafb);
+}
+
+.input {
+  flex: 1;
+  padding: var(--blocks-spacing-sm, 8px) var(--blocks-spacing-md, 12px);
+  border: 1px solid var(--blocks-border-primary, #d1d5db);
+  border-radius: var(--blocks-radius-md, 8px);
+  font-size: var(--blocks-font-size-sm, 14px);
+  font-family: inherit;
+  resize: none;
+  background: var(--blocks-surface-primary, #fff);
+  color: var(--blocks-text-primary, #111827);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--blocks-primary, #3b82f6);
+  box-shadow: 0 0 0 2px var(--blocks-primary-alpha, rgba(59, 130, 246, 0.2));
+}
+
+.input:disabled {
+  background: var(--blocks-surface-secondary, #f3f4f6);
+  cursor: not-allowed;
+}
+
+.input::placeholder {
+  color: var(--blocks-text-tertiary, #9ca3af);
+}
+
+.submit {
+  padding: var(--blocks-spacing-sm, 8px) var(--blocks-spacing-lg, 20px);
+  background: var(--blocks-primary, #3b82f6);
+  color: white;
+  border: none;
+  border-radius: var(--blocks-radius-md, 8px);
+  font-size: var(--blocks-font-size-sm, 14px);
+  font-weight: var(--blocks-font-weight-medium, 500);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--blocks-primary-hover, #2563eb);
+}
+
+.submit:disabled {
+  background: var(--blocks-border-primary, #d1d5db);
+  cursor: not-allowed;
+}
