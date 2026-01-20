@@ -17,7 +17,7 @@ import type { PageDocument, SchemaRegistry } from '../document';
 import type { ComponentRegistry } from '../renderer';
 import styles from './ai-page-builder.module.css';
 import { buildSystemPrompt } from './system-prompt';
-import { createPageBuilderTools } from './tools';
+import { createPageBuilderTools, getToolDefinitions } from './tools';
 
 export interface AIPageBuilderProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>;
@@ -46,10 +46,13 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
   // Build system prompt from registry
   const systemPrompt = useMemo(() => buildSystemPrompt(registry), [registry]);
 
+  // Get tool definitions to send to server (schemas only, no execute functions)
+  const toolDefinitions = useMemo(() => getToolDefinitions(), []);
+
   const { messages, sendMessage, isLoading } = useChat({
     connection: fetchServerSentEvents(apiEndpoint),
     tools,
-    body: { systemPrompt },
+    body: { systemPrompt, tools: toolDefinitions },
   });
 
   // Scroll to bottom when messages change

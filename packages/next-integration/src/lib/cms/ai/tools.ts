@@ -395,3 +395,19 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
 }
 
 export type PageBuilderTools = ReturnType<typeof createPageBuilderTools>;
+
+/**
+ * Get tool definitions for sending to the server.
+ * These are the schema-only definitions without execute functions.
+ */
+export function getToolDefinitions(): Tool[] {
+  return [
+    validatePropsTool,
+    addNodeTool,
+    updateNodeTool,
+    writeRichTextTool,
+    deleteNodeTool,
+    moveNodeTool,
+    getStructureTool,
+  ];
+}

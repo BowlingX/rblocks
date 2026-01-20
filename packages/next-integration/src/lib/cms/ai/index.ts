@@ -17,6 +17,7 @@ export {
   createPageBuilderTools,
   deleteNodeTool,
   getStructureTool,
+  getToolDefinitions,
   moveNodeTool,
   updateNodeTool,
   validatePropsTool,
