@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef } from 'react';
 import { useDocument } from '@/components/cms/TestHocuspocus';
+import { AIPageBuilder } from '@/lib/cms/ai';
 import { createExampleDocument } from '@/lib/cms/example';
 import { componentRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
@@ -55,6 +56,11 @@ export default function Wrapped() {
       <EditorDragWrapper>
         {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
         <EditorVisualOverlay />
+        {doc && (
+          <div className="fixed top-[400] left-0 z-5">
+            <AIPageBuilder doc={doc} registry={componentRegistry} />
+          </div>
+        )}
         {doc && <FormTest doc={doc} registry={componentRegistry} />}
         {doc && <NodeMoveHandler doc={doc} />}
         <InfiniteCanvas
