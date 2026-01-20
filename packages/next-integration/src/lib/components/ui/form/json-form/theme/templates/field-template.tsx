@@ -7,7 +7,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { useCallback } from 'react';
-import Field from '@/lib/components/ui/form/field/field';
+import Field from '@/lib/components/ui/form/field';
 import styles from './field-template.module.css';
 
 export default function FieldTemplate<

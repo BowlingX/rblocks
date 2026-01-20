@@ -13,7 +13,7 @@ import Input from '@/lib/components/ui/form/input/input';
 import Tooltip from '@/lib/components/ui/tooltip';
 import styles from './styles.module.css';
 
-interface Props extends Omit<BaseField.Root.Props, 'children'> {
+export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   label: ReactNode;
   helperText?: ReactNode;
   render?: BaseField.Control.Props['render'];

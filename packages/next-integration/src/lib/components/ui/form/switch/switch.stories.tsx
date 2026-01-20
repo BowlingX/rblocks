@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import Field from '@/lib/components/ui/form/field/field';
+import Field from '@/lib/components/ui/form/field';
 import Switch from './switch';
 
 /**

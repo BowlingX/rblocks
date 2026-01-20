@@ -44,7 +44,7 @@ export const TestHocuspocus = ({ children, id }: Props) => {
 
   useEffect(() => {
     const provider = new HocuspocusProvider({
-      url: `ws://${location.hostname}:9000`,
+      url: `ws://${location.hostname}:9001`,
       name: id || crypto.randomUUID(),
       document: document.current,
       onSynced: () => {

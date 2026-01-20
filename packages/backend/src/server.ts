@@ -7,7 +7,7 @@ const pool = new Pool({
 });
 
 const server = new Server({
-  port: 9000,
+  port: 9001,
 
   extensions: [
     new Database({
