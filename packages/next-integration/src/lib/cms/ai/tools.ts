@@ -1,7 +1,9 @@
 import type { ClientTool, Tool } from '@tanstack/ai';
 import type { PageDocument, SchemaRegistry } from '../document';
+import type { ComponentRegistry } from '../renderer';
 import type { ProseMirrorDoc } from './richtext-utils';
 import { writeRichTextContent } from './richtext-utils';
+import { getComponentJsonSchema, validateProps } from './validation';
 
 /**
  * Tool definitions for AI page building using JSON Schema.
@@ -34,6 +36,11 @@ interface MoveNodeInput {
   nodeId: string;
   targetParentId: string;
   index?: number;
+}
+
+interface ValidatePropsInput {
+  type: string;
+  props: Record<string, unknown>;
 }
 
 // Tool definitions as plain objects with JSON schemas
@@ -166,23 +173,68 @@ export const getStructureTool: Tool = {
   },
 };
 
+export const validatePropsTool: Tool = {
+  name: 'validateProps',
+  description:
+    'Validate props for a component type BEFORE calling addNode or updateNode. Use this to check if your props are correct and get helpful error messages if not. Always validate first to avoid errors.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      type: {
+        type: 'string',
+        description: 'The component type to validate props for.',
+      },
+      props: {
+        type: 'object',
+        description: 'The props to validate against the component schema.',
+        additionalProperties: true,
+      },
+    },
+    required: ['type', 'props'],
+  },
+};
+
+/**
+ * Configuration for createPageBuilderTools.
+ */
+export interface PageBuilderToolsConfig<TRegistry extends SchemaRegistry> {
+  doc: PageDocument<TRegistry>;
+  registry: ComponentRegistry<TRegistry>;
+}
+
 /**
  * Create executable client tools bound to a specific PageDocument instance.
  */
 export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
-  doc: PageDocument<TRegistry>,
-  allowedTypes: string[],
+  config: PageBuilderToolsConfig<TRegistry>,
 ): ClientTool[] {
+  const { doc, registry } = config;
+  const allowedTypes = Object.keys(registry);
+
   const addNode: ClientTool = {
     ...addNodeTool,
     __toolSide: 'client',
     execute: async (input: AddNodeInput) => {
+      // Validate component type
       if (!allowedTypes.includes(input.type)) {
         return {
           success: false,
           error: `Unknown component type: ${input.type}. Available types: ${allowedTypes.join(', ')}`,
         };
       }
+
+      // Validate props against schema
+      if (input.props) {
+        const validation = validateProps(registry, input.type, input.props);
+        if (!validation.valid) {
+          return {
+            success: false,
+            error: `Invalid props for ${input.type}:\n${validation.errorMessage}`,
+            schema: getComponentJsonSchema(registry, input.type),
+          };
+        }
+      }
+
       const nodeId = doc.addNode(
         input.parentId,
         input.type as keyof TRegistry & string,
@@ -200,6 +252,22 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
       if (!node) {
         return { success: false, error: `Node not found: ${input.nodeId}` };
       }
+
+      // Validate props against schema (partial validation for updates)
+      if (node.type !== '$slot') {
+        const validation = validateProps(registry, node.type, {
+          ...(node.props ? JSON.parse(JSON.stringify(node.props)) : {}),
+          ...input.props,
+        });
+        if (!validation.valid) {
+          return {
+            success: false,
+            error: `Invalid props for ${node.type}:\n${validation.errorMessage}`,
+            schema: getComponentJsonSchema(registry, node.type),
+          };
+        }
+      }
+
       doc.updateNode(
         input.nodeId,
         input.props as Parameters<typeof doc.updateNode>[1],
@@ -291,7 +359,32 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
     },
   };
 
+  const validatePropsClient: ClientTool = {
+    ...validatePropsTool,
+    __toolSide: 'client',
+    execute: async (input: ValidatePropsInput) => {
+      if (!allowedTypes.includes(input.type)) {
+        return {
+          valid: false,
+          error: `Unknown component type: ${input.type}. Available types: ${allowedTypes.join(', ')}`,
+        };
+      }
+
+      const validation = validateProps(registry, input.type, input.props);
+      if (validation.valid) {
+        return { valid: true, message: 'Props are valid.' };
+      }
+
+      return {
+        valid: false,
+        errors: validation.errorMessage,
+        schema: getComponentJsonSchema(registry, input.type),
+      };
+    },
+  };
+
   return [
+    validatePropsClient,
     addNode,
     updateNode,
     writeRichText,

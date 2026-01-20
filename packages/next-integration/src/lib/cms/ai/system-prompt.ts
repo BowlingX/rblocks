@@ -18,6 +18,7 @@ export function buildSystemPrompt<TRegistry extends SchemaRegistry>(
 ## Your Capabilities
 
 You can create, update, and arrange components on a page using the provided tools:
+- \`validateProps\`: **Use this first!** Validate props before adding/updating nodes
 - \`addNode\`: Add a new component to the page
 - \`updateNode\`: Update a component's props (non-rich-text only)
 - \`writeRichText\`: Write formatted text content to a rich text field
@@ -31,7 +32,9 @@ ${componentDocs}
 
 ## Important Guidelines
 
-1. **Rich Text Fields**: Any field marked as "rich text" must be written using the \`writeRichText\` tool, NOT through \`addNode\` or \`updateNode\`.
+1. **Validate First**: Before calling \`addNode\` or \`updateNode\`, use \`validateProps\` to check your props are correct. If validation fails, read the error message and fix your props before retrying.
+
+2. **Rich Text Fields**: Any field marked as "rich text" must be written using the \`writeRichText\` tool, NOT through \`addNode\` or \`updateNode\`.
 
 2. **Slots**: Components with slots can contain nested components. Use the slot ID format \`nodeId:slotName\` as the parentId when adding children to slots.
 

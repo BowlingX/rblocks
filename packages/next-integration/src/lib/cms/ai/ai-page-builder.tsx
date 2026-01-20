@@ -16,7 +16,7 @@ import {
 import type { PageDocument, SchemaRegistry } from '../document';
 import type { ComponentRegistry } from '../renderer';
 import styles from './ai-page-builder.module.css';
-import { buildSystemPrompt, getAvailableTypes } from './system-prompt';
+import { buildSystemPrompt } from './system-prompt';
 import { createPageBuilderTools } from './tools';
 
 export interface AIPageBuilderProps<TRegistry extends SchemaRegistry> {
@@ -37,11 +37,10 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Create tools bound to this document
-  const availableTypes = useMemo(() => getAvailableTypes(registry), [registry]);
+  // Create tools bound to this document and registry
   const tools = useMemo(
-    () => createPageBuilderTools(doc, availableTypes),
-    [doc, availableTypes],
+    () => createPageBuilderTools({ doc, registry }),
+    [doc, registry],
   );
 
   // Build system prompt from registry
