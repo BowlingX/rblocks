@@ -7,7 +7,8 @@ export const runtime = 'edge';
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { messages, systemPrompt } = body;
+  const { messages, data } = body;
+  const systemPrompt = data?.systemPrompt;
 
   const stream = chat({
     adapter: anthropicText('claude-sonnet-4-5'),
