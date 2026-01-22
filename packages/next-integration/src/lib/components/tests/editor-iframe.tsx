@@ -54,8 +54,11 @@ export function EditorIframe({
     if (iframe.contentWindow?.document.readyState === 'complete') {
       handleLoad();
     } else {
-      iframe.addEventListener('load', handleLoad);
-      return () => iframe.removeEventListener('load', handleLoad);
+      const controller = new AbortController();
+      iframe.addEventListener('load', handleLoad, {
+        signal: controller.signal,
+      });
+      return () => controller.abort();
     }
   }, []);
 

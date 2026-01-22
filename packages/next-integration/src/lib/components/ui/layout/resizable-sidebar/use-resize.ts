@@ -1,18 +1,13 @@
 'use client';
 
+import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 
 /** Width of the collapsed sidebar in pixels */
 const COLLAPSED_WIDTH = 12;
 
-/** Resistance factor for dragging below minWidth when closing (0-1, lower = more resistance) */
-const CLOSE_RESISTANCE_FACTOR = 0.15;
-
-/** Resistance factor for dragging above minWidth when expanding from collapsed (0-1, lower = more resistance) */
-const EXPAND_RESISTANCE_FACTOR = 0.25;
-
 /** How far past minWidth (in "virtual" pixels) to trigger snap-to-collapse */
-const SNAP_THRESHOLD = 60;
+const SNAP_THRESHOLD = 80;
 
 /** Movement threshold to distinguish click from drag (in pixels) */
 const CLICK_THRESHOLD = 5;
@@ -20,6 +15,29 @@ const CLICK_THRESHOLD = 5;
 /** Width threshold to snap open when dragging from collapsed (percentage of minWidth) */
 const EXPAND_SNAP_RATIO = 0.5;
 
+/** Resistance coefficient - higher = more resistance */
+const RUBBER_BAND_COEFFICIENT = 0.75;
+
+/** Reference distance for normalizing the rubber band curve */
+const RUBBER_BAND_SCALE = 65;
+
+/**
+ * Apply rubber band resistance with progressive diminishing returns.
+ * Uses formula: x / (1 + kx) which never fully stops but gets progressively harder.
+ */
+function rubberBand(
+  overdrag: number,
+  scale: number,
+  coefficient: number,
+): number {
+  const normalized = overdrag / scale;
+  const damped = normalized / (1 + normalized * coefficient);
+  return damped * scale;
+}
+
+/**
+ * Apply rubber band resistance when dragging below minWidth (closing).
+ */
 /**
  * Apply rubber band resistance when dragging below minWidth (closing).
  */
@@ -32,14 +50,14 @@ function applyCloseResistance(
     return rawWidth;
   }
 
-  // Calculate how far we've dragged past minWidth
   const overDrag = minWidth - rawWidth;
-
-  // Apply diminishing returns - the further you drag, the less effect it has
-  const resistedOverDrag = overDrag * CLOSE_RESISTANCE_FACTOR;
+  const resistedOverDrag = rubberBand(
+    overDrag,
+    RUBBER_BAND_SCALE,
+    RUBBER_BAND_COEFFICIENT,
+  );
   const resistedWidth = minWidth - resistedOverDrag;
 
-  // Clamp to collapsed width minimum
   return Math.max(collapsedWidth, resistedWidth);
 }
 
@@ -51,14 +69,14 @@ function applyExpandResistance(rawWidth: number, maxWidth: number): number {
     return rawWidth;
   }
 
-  // Calculate how far we've dragged past maxWidth
   const overDrag = rawWidth - maxWidth;
+  const resistedOverDrag = rubberBand(
+    overDrag,
+    RUBBER_BAND_SCALE,
+    RUBBER_BAND_COEFFICIENT,
+  );
 
-  // Apply diminishing returns
-  const resistedOverDrag = overDrag * EXPAND_RESISTANCE_FACTOR;
-  const resistedWidth = maxWidth + resistedOverDrag;
-
-  return resistedWidth;
+  return maxWidth + resistedOverDrag;
 }
 
 interface UseResizeOptions {
@@ -97,7 +115,7 @@ interface UseResizeReturn {
 
 export function useResize({
   defaultWidth = 280,
-  minWidth = 200,
+  minWidth = defaultWidth,
   maxWidth = 400,
   width: controlledWidth,
   onWidthChange,
@@ -149,6 +167,8 @@ export function useResize({
       let hasDragged = false;
       // Track if we started from collapsed state
       const startedCollapsed = isCollapsed;
+
+      const controller = new AbortController();
 
       const handlePointerMove = (moveEvent: PointerEvent) => {
         const delta = moveEvent.clientX - startXRef.current;
@@ -215,6 +235,7 @@ export function useResize({
 
       const handlePointerUp = () => {
         setIsResizing(false);
+        controller.abort();
 
         const currentRawWidth = rawWidthRef.current;
 
@@ -264,13 +285,14 @@ export function useResize({
             setWidth(maxWidth);
           }
         }
-
-        document.removeEventListener('pointermove', handlePointerMove);
-        document.removeEventListener('pointerup', handlePointerUp);
       };
 
-      document.addEventListener('pointermove', handlePointerMove);
-      document.addEventListener('pointerup', handlePointerUp);
+      document.addEventListener('pointermove', handlePointerMove, {
+        signal: controller.signal,
+      });
+      document.addEventListener('pointerup', handlePointerUp, {
+        signal: controller.signal,
+      });
     },
     [width, minWidth, maxWidth, setWidth, position, isCollapsed, setCollapsed],
   );

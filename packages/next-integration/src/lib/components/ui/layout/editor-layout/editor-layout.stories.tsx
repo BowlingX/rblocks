@@ -290,7 +290,8 @@ export const FullFeatures: Story = {
         leftSidebar={
           <ResizableSidebar
             position="left"
-            defaultWidth={260}
+            minWidth={280}
+            defaultWidth={280}
             maxWidth={400}
             collapsed={leftCollapsed}
             onCollapsedChange={setLeftCollapsed}
