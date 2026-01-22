@@ -3,6 +3,7 @@ import type { RJSFSchema } from '@rjsf/utils';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { File06 } from '@untitledui/icons/File06';
 import { Folder } from '@untitledui/icons/Folder';
+import { X } from '@untitledui/icons/X';
 import { useMemo, useState } from 'react';
 import { fn } from 'storybook/test';
 import * as Y from 'yjs';
@@ -14,6 +15,7 @@ import {
 import { defineComponent, field } from '@/lib/schema/cms';
 import { Button } from '../../button';
 import JsonForm from '../../form/json-form/json-form';
+import IconButton from '../../icon-button';
 import { Tree } from '../../tree';
 import { Avatar } from '../avatar';
 import { FloatingBottomBar } from '../floating-bottom-bar';
@@ -238,6 +240,8 @@ export const FullFeatures: Story = {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [theme, setTheme] = useState<'light' | 'dark'>('light');
     const [aiActive, setAiActive] = useState(false);
+    const [leftCollapsed, setLeftCollapsed] = useState(false);
+    const [rightCollapsed, setRightCollapsed] = useState(false);
     const [formData, setFormData] = useState({
       headline: 'Welcome to our site',
       subheadline: 'The best solution for your needs',
@@ -284,7 +288,24 @@ export const FullFeatures: Story = {
           />
         }
         leftSidebar={
-          <ResizableSidebar position="left" defaultWidth={260} maxWidth={400}>
+          <ResizableSidebar
+            position="left"
+            defaultWidth={260}
+            maxWidth={400}
+            collapsed={leftCollapsed}
+            onCollapsedChange={setLeftCollapsed}
+            header="Structure"
+            headerSuffix={
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label="Close sidebar"
+                onClick={() => setLeftCollapsed(true)}
+              >
+                <X />
+              </IconButton>
+            }
+          >
             <Tabs
               tabs={[
                 {
@@ -349,7 +370,19 @@ export const FullFeatures: Story = {
             position="right"
             defaultWidth={300}
             maxWidth={450}
-            header={<>Properties</>}
+            collapsed={rightCollapsed}
+            onCollapsedChange={setRightCollapsed}
+            header="Properties"
+            headerSuffix={
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label="Close sidebar"
+                onClick={() => setRightCollapsed(true)}
+              >
+                <X />
+              </IconButton>
+            }
           >
             <JsonForm
               schema={heroSchema}

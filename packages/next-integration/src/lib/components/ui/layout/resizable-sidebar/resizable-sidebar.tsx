@@ -27,8 +27,10 @@ interface ResizableSidebarProps {
   collapsed?: boolean;
   /** Callback when collapsed state changes */
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** Header content */
+  /** Header content (title) */
   header?: ReactNode;
+  /** Header suffix content (e.g., close button) */
+  headerSuffix?: ReactNode;
   /** Main content */
   children: ReactNode;
   /** Additional class name */
@@ -48,6 +50,7 @@ const ResizableSidebar = forwardRef<HTMLElement, ResizableSidebarProps>(
       collapsed: controlledCollapsed,
       onCollapsedChange,
       header,
+      headerSuffix,
       children,
       className,
     },
@@ -84,7 +87,7 @@ const ResizableSidebar = forwardRef<HTMLElement, ResizableSidebarProps>(
           ref={ref as React.Ref<HTMLDivElement>}
           className={styles.panel}
         >
-          {header && <Panel.Header title={header} />}
+          {header && <Panel.Header title={header} suffix={headerSuffix} />}
           <Panel.Body className={styles.content}>{children}</Panel.Body>
         </Panel>
         <div
