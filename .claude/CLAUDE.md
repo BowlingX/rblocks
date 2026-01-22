@@ -111,10 +111,35 @@ The project uses two styling approaches:
 
 **CSS Modules + Design System** - For CMS/editor components:
 - All components in `lib/components/ui/`
-- Uses CSS cascade layers (`@layer blocks-reset, blocks-tokens, blocks-components`)
 - Scoped via `BlocksProvider` component from `lib/components/ui/theme`
 - Design tokens defined as CSS custom properties (`--blocks-*`)
 - Ensures editor styles are isolated and portable
+
+**CSS Cascade Layers** - Ordered from lowest to highest priority:
+```css
+@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
+```
+
+| Layer | Purpose |
+|-------|---------|
+| `blocks-reset` | Scoped CSS reset within `.blocks-root` |
+| `blocks-tokens` | Design tokens (CSS custom properties) |
+| `blocks-components` | Component-specific styles |
+| `blocks-modifiers` | Modifier classes that override component styles when composing |
+
+**Using blocks-modifiers** - When a component composes another component and needs to override its styles:
+```css
+/* Component's own styles */
+@layer blocks-components {
+  .root { ... }
+}
+
+/* Modifier classes applied to composed components */
+@layer blocks-modifiers {
+  .panel { /* overrides Panel styles */ }
+  .content { /* overrides Panel.Body styles */ }
+}
+```
 
 **ClassName merging** - Use `clsx` for combining class names:
 ```typescript

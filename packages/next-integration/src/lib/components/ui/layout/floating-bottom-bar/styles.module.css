@@ -1,0 +1,52 @@
+/**
+ * FloatingBottomBar
+ * Centered floating toolbar at the bottom
+ */
+
+@layer blocks-components {
+  .root {
+    position: fixed;
+    bottom: var(--blocks-spacing-md);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
+    background-color: var(--blocks-color-surface);
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-md);
+    box-shadow: var(--blocks-shadow-popup);
+  }
+
+  .section {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .divider {
+    width: 1px;
+    height: 1.5rem;
+    background-color: var(--blocks-color-gray-200);
+  }
+
+  .zoomLabel {
+    font-size: var(--blocks-font-size-xs);
+    font-weight: 500;
+    color: var(--blocks-color-gray-600);
+    min-width: 2.5rem;
+    text-align: center;
+  }
+
+  .themeIcon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--blocks-color-gray-500);
+  }
+
+  .aiActive {
+    color: white;
+  }
+}

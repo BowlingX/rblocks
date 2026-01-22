@@ -85,11 +85,14 @@ function RootObjectComponent<
   return (
     <div className={styles.root}>
       {primitiveProperties.length > 0 && (
-        <Panel
-          title={title}
-          suffix={<ErrorsPopoverTrigger registry={registry} />}
-        >
-          <PropertyFields properties={primitiveProperties} />
+        <Panel>
+          <Panel.Header
+            title={title}
+            suffix={<ErrorsPopoverTrigger registry={registry} />}
+          />
+          <Panel.Body>
+            <PropertyFields properties={primitiveProperties} />
+          </Panel.Body>
         </Panel>
       )}
 

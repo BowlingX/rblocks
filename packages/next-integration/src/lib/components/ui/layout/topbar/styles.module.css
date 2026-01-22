@@ -1,0 +1,48 @@
+/**
+ * Topbar
+ * Fixed header for the CMS editor
+ */
+
+@layer blocks-components {
+  .root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3rem;
+    padding-inline: var(--blocks-spacing-sm);
+    background-color: var(--blocks-color-surface);
+    border-bottom: 1px solid var(--blocks-color-gray-200);
+  }
+
+  .start {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blocks-spacing-sm);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-sm);
+    flex: 1;
+    min-width: 0;
+  }
+}

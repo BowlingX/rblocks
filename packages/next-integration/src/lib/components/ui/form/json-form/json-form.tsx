@@ -30,19 +30,17 @@ export default function JsonForm({
   return (
     <ErrorsProvider>
       <FormNavigationProvider>
-        <div className="space-y-4">
-          <Form
-            schema={schema}
-            uiSchema={uiSchema}
-            formData={formData}
-            noHtml5Validate
-            tagName={BaseUiForm}
-            validator={validator}
-            liveValidate="onChange"
-            showErrorList="top"
-            {...rest}
-          />
-        </div>
+        <Form
+          schema={schema}
+          uiSchema={uiSchema}
+          formData={formData}
+          noHtml5Validate
+          tagName={BaseUiForm}
+          validator={validator}
+          liveValidate="onChange"
+          showErrorList="top"
+          {...rest}
+        />
       </FormNavigationProvider>
     </ErrorsProvider>
   );

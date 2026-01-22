@@ -1,0 +1,188 @@
+/**
+ * Menubar
+ * See https://base-ui.com/react/components/menubar
+ */
+
+@layer blocks-components {
+  .root {
+    display: flex;
+  }
+
+  .trigger {
+    box-sizing: border-box;
+    background: none;
+    padding: 0 var(--blocks-spacing-md);
+    margin: 0;
+    outline: 0;
+    border: 0;
+    color: var(--blocks-color-gray-600);
+    border-radius: var(--blocks-radius-xs);
+    user-select: none;
+    height: 2rem;
+    font-family: inherit;
+    font-size: var(--blocks-font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+
+    &[data-pressed],
+    &[data-popup-open],
+    &:focus-visible {
+      background-color: var(--blocks-color-gray-100);
+      outline: none;
+    }
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background-color: var(--blocks-color-gray-100);
+      }
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .positioner {
+    outline: 0;
+    z-index: 400;
+  }
+
+  .popup {
+    box-sizing: border-box;
+    padding-block: var(--blocks-spacing-xs);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-color-surface);
+    color: var(--blocks-color-gray-900);
+    transform-origin: var(--transform-origin);
+    min-width: 12rem;
+    outline: 1px solid var(--blocks-color-gray-200);
+    box-shadow: var(--blocks-shadow-popup);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+
+    &[data-instant] {
+      transition: none;
+    }
+  }
+
+  .item {
+    outline: 0;
+    cursor: default;
+    user-select: none;
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    display: flex;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-lg);
+
+    &[data-popup-open] {
+      z-index: 0;
+      position: relative;
+    }
+
+    &[data-popup-open]::before {
+      content: "";
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-gray-100);
+    }
+
+    &[data-highlighted] {
+      z-index: 0;
+      position: relative;
+      color: var(--blocks-color-gray-50);
+    }
+
+    &[data-highlighted]::before {
+      content: "";
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-gray-900);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .submenuTrigger {
+    outline: 0;
+    cursor: default;
+    user-select: none;
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    display: flex;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-lg);
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    color: inherit;
+
+    &[data-popup-open] {
+      z-index: 0;
+      position: relative;
+    }
+
+    &[data-popup-open]::before {
+      content: "";
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-gray-100);
+    }
+
+    &[data-highlighted] {
+      z-index: 0;
+      position: relative;
+      color: var(--blocks-color-gray-50);
+    }
+
+    &[data-highlighted]::before {
+      content: "";
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-gray-900);
+    }
+  }
+
+  .submenuArrow {
+    font-size: var(--blocks-font-size-md);
+    opacity: 0.5;
+    margin-left: auto;
+  }
+
+  .shortcut {
+    font-size: var(--blocks-font-size-xs);
+    opacity: 0.5;
+    margin-left: auto;
+  }
+
+  .separator {
+    margin: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
+    height: 1px;
+    background-color: var(--blocks-color-gray-200);
+  }
+}

@@ -1,10 +1,28 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Collapsible from '../collapsible';
+import Button from '../button';
+import Field from '../form/field';
+import Switch from '../form/switch';
 import Panel from './panel';
 
 /**
- * A non-collapsible panel with header and content sections.
- * Styled to match Collapsible for visual consistency.
+ * A compound component for displaying content in a panel with optional header, body, and footer.
+ * Supports both static and collapsible variants.
+ *
+ * ## Usage
+ *
+ * ```tsx
+ * // Static panel
+ * <Panel>
+ *   <Panel.Header title="Properties" />
+ *   <Panel.Body>Content here</Panel.Body>
+ * </Panel>
+ *
+ * // Collapsible panel
+ * <Panel collapsible defaultOpen>
+ *   <Panel.Header title="Settings" />
+ *   <Panel.Body>Collapsible content</Panel.Body>
+ * </Panel>
+ * ```
  */
 const meta: Meta<typeof Panel> = {
   title: 'UI/Panel',
@@ -16,119 +34,199 @@ export default meta;
 type Story = StoryObj<typeof Panel>;
 
 /**
- * Basic panel with title and content
+ * Basic static panel with header and body
  */
 export const Default: Story = {
-  args: {
-    title: 'Properties',
-    children: (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <p style={{ margin: 0 }}>Name: John Doe</p>
-        <p style={{ margin: 0 }}>Email: john@example.com</p>
-      </div>
-    ),
-  },
+  render: () => (
+    <Panel>
+      <Panel.Header title="Properties" />
+      <Panel.Body>
+        <Field label="Name" />
+        <Field label="Email" />
+      </Panel.Body>
+    </Panel>
+  ),
 };
 
 /**
- * With suffix content (e.g., action button or badge)
+ * Panel with suffix content in header (e.g., action button)
  */
 export const WithSuffix: Story = {
-  args: {
-    title: 'User Info',
-    suffix: (
-      <button
-        type="button"
-        style={{
-          fontSize: '0.625rem',
-          padding: '0.125rem 0.5rem',
-          border: '1px solid var(--blocks-color-gray-300)',
-          borderRadius: 'var(--blocks-radius-sm)',
-          background: 'transparent',
-          cursor: 'pointer',
-        }}
-      >
-        Edit
-      </button>
-    ),
-    children: (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-        <p style={{ margin: 0 }}>Status: Active</p>
-        <p style={{ margin: 0 }}>Role: Administrator</p>
-      </div>
-    ),
-  },
+  render: () => (
+    <Panel>
+      <Panel.Header
+        title="User Info"
+        suffix={<Button size="sm">Edit</Button>}
+      />
+      <Panel.Body>
+        <Field label="Status" />
+        <Field label="Role" />
+      </Panel.Body>
+    </Panel>
+  ),
+};
+
+/**
+ * Collapsible panel with expand/collapse functionality
+ */
+export const Collapsible: Story = {
+  render: () => (
+    <Panel collapsible defaultOpen>
+      <Panel.Header title="Advanced Settings" />
+      <Panel.Body>
+        <Switch label="Enable notifications" />
+        <Switch label="Auto-save" />
+      </Panel.Body>
+    </Panel>
+  ),
+};
+
+/**
+ * Collapsible panel with suffix in header
+ */
+export const CollapsibleWithSuffix: Story = {
+  render: () => (
+    <Panel collapsible defaultOpen>
+      <Panel.Header
+        title="Settings"
+        suffix={<Button size="sm">Reset</Button>}
+      />
+      <Panel.Body>
+        <Switch label="Option A" />
+        <Switch label="Option B" />
+      </Panel.Body>
+    </Panel>
+  ),
+};
+
+/**
+ * Panel with footer containing action buttons
+ */
+export const WithFooter: Story = {
+  render: () => (
+    <Panel>
+      <Panel.Header title="Edit Form" />
+      <Panel.Body>
+        <Field label="Name" />
+        <Field label="Email" />
+      </Panel.Body>
+      <Panel.Footer>
+        <Button variant="ghost">Cancel</Button>
+        <Button variant="primary">Save</Button>
+      </Panel.Footer>
+    </Panel>
+  ),
+};
+
+/**
+ * Nested panels - child panels automatically have no side margin and rounded borders
+ */
+export const Nested: Story = {
+  render: () => (
+    <Panel>
+      <Panel.Header title="Parent Panel" />
+      <Panel.Body>
+        <Panel collapsible defaultOpen>
+          <Panel.Header title="Nested Panel 1" />
+          <Panel.Body>
+            <Switch label="Enable feature" />
+          </Panel.Body>
+        </Panel>
+        <Panel collapsible defaultOpen>
+          <Panel.Header title="Nested Panel 2" />
+          <Panel.Body>
+            <Field label="Setting" />
+          </Panel.Body>
+        </Panel>
+        <Panel collapsible>
+          <Panel.Header title="Nested Panel 3 (Collapsed)" />
+          <Panel.Body>
+            <Field label="Hidden setting" />
+          </Panel.Body>
+        </Panel>
+      </Panel.Body>
+    </Panel>
+  ),
+};
+
+/**
+ * Deep nesting with 3 levels
+ */
+export const DeepNesting: Story = {
+  render: () => (
+    <Panel>
+      <Panel.Header title="Level 1" />
+      <Panel.Body>
+        <Panel collapsible defaultOpen>
+          <Panel.Header title="Level 2" />
+          <Panel.Body>
+            <Panel collapsible defaultOpen>
+              <Panel.Header title="Level 3" />
+              <Panel.Body>
+                <Switch label="Deeply nested option" />
+              </Panel.Body>
+            </Panel>
+          </Panel.Body>
+        </Panel>
+      </Panel.Body>
+    </Panel>
+  ),
 };
 
 /**
  * Long title with truncation
  */
 export const LongTitle: Story = {
-  args: {
-    title:
-      'This is a very long panel title that should truncate when space is limited',
-    children: <p style={{ margin: 0 }}>Content inside the panel.</p>,
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: '300px' }}>
-        <Story />
-      </div>
-    ),
-  ],
+  render: () => (
+    <div style={{ maxWidth: '300px' }}>
+      <Panel>
+        <Panel.Header title="This is a very long panel title that should truncate when space is limited" />
+        <Panel.Body>
+          <Field label="Content" />
+        </Panel.Body>
+      </Panel>
+    </div>
+  ),
 };
 
 /**
- * Panels and Collapsibles together for visual alignment
- */
-export const WithCollapsible: Story = {
-  render: () => {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <Panel title="Basic Properties">
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
-          >
-            <p style={{ margin: 0 }}>Name: Component</p>
-            <p style={{ margin: 0 }}>Type: Button</p>
-          </div>
-        </Panel>
-        <Collapsible title="Advanced Settings" defaultOpen>
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
-          >
-            <p style={{ margin: 0 }}>Variant: Primary</p>
-            <p style={{ margin: 0 }}>Size: Medium</p>
-          </div>
-        </Collapsible>
-        <Collapsible title="Layout Options">
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
-          >
-            <p style={{ margin: 0 }}>Width: Auto</p>
-            <p style={{ margin: 0 }}>Margin: 0</p>
-          </div>
-        </Collapsible>
-      </div>
-    );
-  },
-};
-
-/**
- * Multiple panels stacked
+ * Multiple panels stacked vertically
  */
 export const Stacked: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <Panel title="Section A">
-        <p style={{ margin: 0 }}>Content for section A.</p>
+      <Panel>
+        <Panel.Header title="Section A" />
+        <Panel.Body>
+          <Field label="Field A" />
+        </Panel.Body>
       </Panel>
-      <Panel title="Section B">
-        <p style={{ margin: 0 }}>Content for section B.</p>
+      <Panel collapsible defaultOpen>
+        <Panel.Header title="Section B (Collapsible)" />
+        <Panel.Body>
+          <Field label="Field B" />
+        </Panel.Body>
       </Panel>
-      <Panel title="Section C">
-        <p style={{ margin: 0 }}>Content for section C.</p>
+      <Panel>
+        <Panel.Header title="Section C" />
+        <Panel.Body>
+          <Field label="Field C" />
+        </Panel.Body>
       </Panel>
     </div>
+  ),
+};
+
+/**
+ * Disabled collapsible panel
+ */
+export const Disabled: Story = {
+  render: () => (
+    <Panel collapsible disabled defaultOpen>
+      <Panel.Header title="Disabled Panel" />
+      <Panel.Body>
+        <Switch label="This panel cannot be collapsed" disabled />
+      </Panel.Body>
+    </Panel>
   ),
 };

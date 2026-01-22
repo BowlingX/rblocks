@@ -1,0 +1,105 @@
+/**
+ * ResizableSidebar
+ * Floating sidebar panel with resize handle
+ * Uses Panel with render={<aside />} for semantic markup
+ */
+
+@layer blocks-components {
+  .handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    z-index: 1;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 32px;
+      border-radius: 2px;
+      background-color: var(--blocks-color-gray-300);
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+
+    &:hover::after,
+    &:active::after {
+      opacity: 1;
+    }
+  }
+
+  .handle-left {
+    right: -4px;
+
+    &::after {
+      right: 2px;
+    }
+  }
+
+  .handle-right {
+    left: -4px;
+
+    &::after {
+      left: 2px;
+    }
+  }
+}
+
+/**
+ * Modifier classes - override Panel component styles when used within ResizableSidebar
+ * These are in the blocks-modifiers layer to ensure they take precedence regardless of load order
+ */
+@layer blocks-modifiers {
+  /* Panel root modifier - positioned sidebar container */
+  .root {
+    position: fixed;
+    top: calc(3rem + var(--blocks-spacing-md));
+    bottom: calc(var(--blocks-spacing-md) + 3rem);
+    z-index: 100;
+    width: var(--sidebar-width, 280px);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    transition:
+      width 200ms ease-out,
+      transform var(--blocks-transition-fast),
+      opacity var(--blocks-transition-fast);
+  }
+
+  .left {
+    left: var(--blocks-spacing-md);
+  }
+
+  .right {
+    right: var(--blocks-spacing-md);
+  }
+
+  .closed {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .closed.left {
+    transform: translateX(-100%);
+  }
+
+  .closed.right {
+    transform: translateX(100%);
+  }
+
+  .resizing {
+    user-select: none;
+    transition: none;
+  }
+
+  /* Panel.Body modifier - scrollable content area, no padding (content manages its own) */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0;
+  }
+}

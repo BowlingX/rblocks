@@ -1,0 +1,391 @@
+import type { IChangeEvent } from '@rjsf/core';
+import type { RJSFSchema } from '@rjsf/utils';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { File06 } from '@untitledui/icons/File06';
+import { Folder } from '@untitledui/icons/Folder';
+import { useMemo, useState } from 'react';
+import { fn } from 'storybook/test';
+import * as Y from 'yjs';
+import {
+  createPageDocument,
+  type NodeData,
+  type PageDocument,
+} from '@/lib/cms/document';
+import { defineComponent, field } from '@/lib/schema/cms';
+import { Button } from '../../button';
+import JsonForm from '../../form/json-form/json-form';
+import { Tree } from '../../tree';
+import { Avatar } from '../avatar';
+import { FloatingBottomBar } from '../floating-bottom-bar';
+import { Menubar } from '../menubar';
+import { ResizableSidebar } from '../resizable-sidebar';
+import { Tabs } from '../tabs';
+import { Topbar } from '../topbar';
+import EditorLayout from './editor-layout';
+
+// ============================================================================
+// Tree Setup
+// ============================================================================
+
+const sectionSchema = defineComponent({
+  type: 'section',
+  props: field.object({
+    name: field.string({ label: 'Name' }),
+  }),
+});
+
+const componentSchema = defineComponent({
+  type: 'component',
+  props: field.object({
+    name: field.string({ label: 'Name' }),
+    componentType: field.string({ label: 'Type' }),
+  }),
+});
+
+const storyRegistry = {
+  section: sectionSchema,
+  component: componentSchema,
+} as const;
+
+type StoryRegistry = typeof storyRegistry;
+
+function createEditorDoc(): PageDocument<StoryRegistry> {
+  const ydoc = new Y.Doc();
+  const doc = createPageDocument({ ydoc, registry: storyRegistry });
+
+  ydoc.transact(() => {
+    const headerId = doc.addNode('root', 'section', { name: 'Header' });
+    doc.addNode(headerId, 'component', {
+      name: 'Logo',
+      componentType: 'image',
+    });
+    doc.addNode(headerId, 'component', {
+      name: 'Navigation',
+      componentType: 'nav',
+    });
+
+    const heroId = doc.addNode('root', 'section', { name: 'Hero' });
+    doc.addNode(heroId, 'component', {
+      name: 'Headline',
+      componentType: 'text',
+    });
+    doc.addNode(heroId, 'component', {
+      name: 'Subheadline',
+      componentType: 'text',
+    });
+    doc.addNode(heroId, 'component', {
+      name: 'CTA Button',
+      componentType: 'button',
+    });
+
+    const featuresId = doc.addNode('root', 'section', { name: 'Features' });
+    doc.addNode(featuresId, 'component', {
+      name: 'Feature 1',
+      componentType: 'card',
+    });
+    doc.addNode(featuresId, 'component', {
+      name: 'Feature 2',
+      componentType: 'card',
+    });
+    doc.addNode(featuresId, 'component', {
+      name: 'Feature 3',
+      componentType: 'card',
+    });
+
+    doc.addNode('root', 'section', { name: 'Testimonials' });
+    doc.addNode('root', 'section', { name: 'Footer' });
+  });
+
+  return doc;
+}
+
+function getNodeLabel(node: NodeData): string {
+  if (node.type === '$slot') return '';
+  return (node.props?.name as string) || node.type;
+}
+
+function getNodeIcon(node: NodeData) {
+  if (node.type === 'section') {
+    return <Folder />;
+  }
+  return <File06 />;
+}
+
+// ============================================================================
+// JsonForm Schema
+// ============================================================================
+
+const heroSchema: RJSFSchema = {
+  type: 'object',
+  properties: {
+    headline: {
+      type: 'string',
+      title: 'Headline',
+      default: 'Welcome to our site',
+    },
+    subheadline: {
+      type: 'string',
+      title: 'Subheadline',
+      default: 'The best solution for your needs',
+    },
+    ctaText: {
+      type: 'string',
+      title: 'CTA Text',
+      default: 'Get Started',
+    },
+    alignment: {
+      type: 'string',
+      title: 'Alignment',
+      enum: ['left', 'center', 'right'],
+      default: 'center',
+    },
+    backgroundColor: {
+      type: 'string',
+      title: 'Background',
+      enum: ['white', 'gray', 'gradient', 'image'],
+      default: 'gradient',
+    },
+  },
+};
+
+// ============================================================================
+// Story Setup
+// ============================================================================
+
+const meta: Meta<typeof EditorLayout> = {
+  title: 'UI/Layout/EditorLayout',
+  component: EditorLayout,
+  parameters: {
+    layout: 'fullscreen',
+  },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof EditorLayout>;
+
+const handleClick = fn();
+
+const defaultMenus = [
+  {
+    label: 'File',
+    items: [
+      { label: 'New', shortcut: '⌘N', onClick: handleClick },
+      { label: 'Open', shortcut: '⌘O', onClick: handleClick },
+      { label: 'Save', shortcut: '⌘S', onClick: handleClick },
+    ],
+  },
+  {
+    label: 'Edit',
+    items: [
+      { label: 'Undo', shortcut: '⌘Z', onClick: handleClick },
+      { label: 'Redo', shortcut: '⇧⌘Z', onClick: handleClick },
+      { label: 'Cut', shortcut: '⌘X', separator: true, onClick: handleClick },
+      { label: 'Copy', shortcut: '⌘C', onClick: handleClick },
+      { label: 'Paste', shortcut: '⌘V', onClick: handleClick },
+    ],
+  },
+  {
+    label: 'View',
+    items: [
+      { label: 'Preview', shortcut: '⌘P', onClick: handleClick },
+      { label: 'Toggle Sidebar', shortcut: '⌘\\', onClick: handleClick },
+    ],
+  },
+];
+
+const SampleCanvas = () => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: '100%',
+      color: 'var(--blocks-color-gray-400)',
+      fontSize: '0.875rem',
+    }}
+  >
+    Canvas Area
+  </div>
+);
+
+/**
+ * Default layout with minimal content
+ */
+export const Default: Story = {
+  args: {
+    topbar: (
+      <Topbar
+        menubar={
+          <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Blocks</span>
+        }
+        trailing={<Avatar fallback="JD" size="sm" />}
+      />
+    ),
+    children: <SampleCanvas />,
+  },
+};
+
+/**
+ * Full features editor layout with Tree and JsonForm components.
+ * - Left sidebar: Tree component showing page structure
+ * - Right sidebar: JsonForm for property editing
+ * - Double-click resize handles to expand to max width
+ */
+export const FullFeatures: Story = {
+  render: function FullFeaturesStory() {
+    const doc = useMemo(() => createEditorDoc(), []);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [theme, setTheme] = useState<'light' | 'dark'>('light');
+    const [aiActive, setAiActive] = useState(false);
+    const [formData, setFormData] = useState({
+      headline: 'Welcome to our site',
+      subheadline: 'The best solution for your needs',
+      ctaText: 'Get Started',
+      alignment: 'center',
+      backgroundColor: 'gradient',
+    });
+
+    // Get all section IDs to expand by default
+    const allSectionIds = useMemo(() => {
+      const ids: string[] = [];
+      const children = doc.getChildren('root');
+      for (const childId of children) {
+        const node = doc.getNode(childId);
+        if (node?.type === 'section') {
+          ids.push(childId);
+        }
+      }
+      return ids;
+    }, [doc]);
+
+    return (
+      <EditorLayout
+        topbar={
+          <Topbar
+            menubar={<Menubar menus={defaultMenus} />}
+            actions={
+              <>
+                <Button size="sm" variant="ghost">
+                  Preview
+                </Button>
+                <Button size="sm" variant="primary">
+                  Publish
+                </Button>
+              </>
+            }
+            trailing={
+              <Avatar
+                src="https://i.pravatar.cc/150?u=editor"
+                alt="John Doe"
+                size="sm"
+              />
+            }
+          />
+        }
+        leftSidebar={
+          <ResizableSidebar position="left" defaultWidth={260} maxWidth={400}>
+            <Tabs
+              tabs={[
+                {
+                  value: 'layers',
+                  label: 'Layers',
+                  content: (
+                    <div style={{ height: 'calc(100vh - 200px)' }}>
+                      <Tree
+                        doc={doc}
+                        getNodeLabel={getNodeLabel}
+                        getNodeIcon={getNodeIcon}
+                        selectedId={selectedId}
+                        onSelectChange={setSelectedId}
+                        defaultExpandedIds={allSectionIds}
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  value: 'components',
+                  label: 'Components',
+                  content: (
+                    <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '0.5rem',
+                        }}
+                      >
+                        {[
+                          'Text',
+                          'Image',
+                          'Button',
+                          'Card',
+                          'Form',
+                          'Video',
+                        ].map((comp) => (
+                          <div
+                            key={comp}
+                            style={{
+                              padding: '1rem',
+                              border: '1px dashed var(--blocks-color-gray-300)',
+                              borderRadius: '0.25rem',
+                              textAlign: 'center',
+                              cursor: 'grab',
+                            }}
+                          >
+                            {comp}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </ResizableSidebar>
+        }
+        rightSidebar={
+          <ResizableSidebar
+            position="right"
+            defaultWidth={300}
+            maxWidth={450}
+            header={<>Properties</>}
+          >
+            <JsonForm
+              schema={heroSchema}
+              formData={formData}
+              onChange={(data: IChangeEvent) => setFormData(data.formData)}
+            />
+          </ResizableSidebar>
+        }
+        bottomBar={
+          <FloatingBottomBar
+            zoom={100}
+            theme={theme}
+            onThemeChange={setTheme}
+            aiActive={aiActive}
+            onAIClick={() => setAiActive(!aiActive)}
+          />
+        }
+      >
+        <SampleCanvas />
+      </EditorLayout>
+    );
+  },
+};
+
+/**
+ * Mobile-friendly layout (sidebars closed)
+ */
+export const MobileView: Story = {
+  args: {
+    topbar: (
+      <Topbar
+        menubar={<Menubar menus={defaultMenus.slice(0, 1)} />}
+        trailing={<Avatar fallback="JD" size="sm" />}
+      />
+    ),
+    bottomBar: <FloatingBottomBar zoom={100} theme="light" />,
+    children: <SampleCanvas />,
+  },
+};
