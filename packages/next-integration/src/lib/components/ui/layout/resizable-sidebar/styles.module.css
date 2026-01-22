@@ -9,20 +9,29 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 8px;
-    z-index: 1;
+    width: 16px;
+    z-index: 101;
+    transition:
+      left 200ms ease-out,
+      right 200ms ease-out,
+      width 200ms ease-out;
 
+    /* Grab handle indicator - 4px wide */
     &::after {
       content: "";
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
       width: 4px;
-      height: 32px;
+      height: 48px;
       border-radius: 2px;
-      background-color: var(--blocks-color-gray-300);
+      background-color: var(--blocks-color-accent);
       opacity: 0;
-      transition: opacity var(--blocks-transition-fast);
+      transition:
+        opacity var(--blocks-transition-fast),
+        left 200ms ease-out,
+        right 200ms ease-out,
+        transform 200ms ease-out;
     }
 
     &:hover::after,
@@ -32,18 +41,22 @@
   }
 
   .handle-left {
-    right: -4px;
+    right: -8px;
+    left: auto;
 
     &::after {
-      right: 2px;
+      right: 6px;
+      left: auto;
     }
   }
 
   .handle-right {
-    left: -4px;
+    left: -8px;
+    right: auto;
 
     &::after {
-      left: 2px;
+      left: 6px;
+      right: auto;
     }
   }
 }
@@ -53,16 +66,13 @@
  * These are in the blocks-modifiers layer to ensure they take precedence regardless of load order
  */
 @layer blocks-modifiers {
-  /* Panel root modifier - positioned sidebar container */
-  .root {
+  /* Wrapper - positioned container for sidebar and handle */
+  .wrapper {
     position: fixed;
     top: calc(3rem + var(--blocks-spacing-md));
     bottom: calc(var(--blocks-spacing-md) + 3rem);
     z-index: 100;
     width: var(--sidebar-width, 280px);
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
     transition:
       width 200ms ease-out,
       transform var(--blocks-transition-fast),
@@ -93,6 +103,65 @@
   .resizing {
     user-select: none;
     transition: none;
+  }
+
+  /* Panel inside wrapper - fills the wrapper */
+  /* Opacity fades based on width: 0 at 12px (collapsed), 1 at 100px+ */
+  .panel {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    opacity: clamp(0, calc((var(--sidebar-width) - 12px) / 88px), 1);
+    transition: opacity 200ms ease-out;
+  }
+
+  /* Disable transition while resizing for immediate feedback */
+  .resizing .panel {
+    transition: none;
+  }
+
+  /* Collapsed state */
+  .collapsed .panel {
+    overflow: hidden;
+  }
+
+  /* When collapsed, handle takes full width of the sidebar */
+  .collapsed.left .handle {
+    right: 0;
+    width: 100%;
+
+    /* Center the grab indicator and show with neutral color */
+    &::after {
+      right: 50%;
+      transform: translate(50%, -50%);
+      opacity: 1;
+      background-color: var(--blocks-color-gray-300);
+    }
+
+    &:hover::after,
+    &:active::after {
+      background-color: var(--blocks-color-accent);
+    }
+  }
+
+  .collapsed.right .handle {
+    left: 0;
+    width: 100%;
+
+    /* Center the grab indicator and show with neutral color */
+    &::after {
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 1;
+      background-color: var(--blocks-color-gray-300);
+    }
+
+    &:hover::after,
+    &:active::after {
+      background-color: var(--blocks-color-accent);
+    }
   }
 
   /* Panel.Body modifier - scrollable content area, no padding (content manages its own) */

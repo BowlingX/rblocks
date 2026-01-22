@@ -23,6 +23,10 @@ interface ResizableSidebarProps {
   width?: number;
   /** Callback when width changes */
   onWidthChange?: (width: number) => void;
+  /** Controlled collapsed state */
+  collapsed?: boolean;
+  /** Callback when collapsed state changes */
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** Header content */
   header?: ReactNode;
   /** Main content */
@@ -41,38 +45,48 @@ const ResizableSidebar = forwardRef<HTMLElement, ResizableSidebarProps>(
       maxWidth = 400,
       width: controlledWidth,
       onWidthChange,
+      collapsed: controlledCollapsed,
+      onCollapsedChange,
       header,
       children,
       className,
     },
     ref,
   ) {
-    const { width, isResizing, handleProps } = useResize({
+    const { width, isResizing, isCollapsed, handleProps } = useResize({
       defaultWidth,
       minWidth,
       maxWidth,
       width: controlledWidth,
       onWidthChange,
       position,
+      collapsed: controlledCollapsed,
+      onCollapsedChange,
     });
 
     return (
-      <Panel
-        render={<aside />}
-        ref={ref as React.Ref<HTMLDivElement>}
+      <div
         className={clsx(
-          styles.root,
+          styles.wrapper,
           styles[position],
           !open && styles.closed,
           isResizing && styles.resizing,
+          isCollapsed && styles.collapsed,
           className,
         )}
         style={{ '--sidebar-width': `${width}px` } as React.CSSProperties}
         data-position={position}
         data-open={open}
+        data-collapsed={isCollapsed || undefined}
       >
-        {header && <Panel.Header title={header} />}
-        <Panel.Body className={styles.content}>{children}</Panel.Body>
+        <Panel
+          render={<aside />}
+          ref={ref as React.Ref<HTMLDivElement>}
+          className={styles.panel}
+        >
+          {header && <Panel.Header title={header} />}
+          <Panel.Body className={styles.content}>{children}</Panel.Body>
+        </Panel>
         <div
           className={clsx(styles.handle, styles[`handle-${position}`])}
           {...handleProps}
@@ -84,7 +98,7 @@ const ResizableSidebar = forwardRef<HTMLElement, ResizableSidebarProps>(
           aria-valuemax={maxWidth}
           aria-valuenow={width}
         />
-      </Panel>
+      </div>
     );
   },
 );
