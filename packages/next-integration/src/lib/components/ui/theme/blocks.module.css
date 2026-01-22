@@ -253,6 +253,11 @@
  * Design tokens - scoped to .blocks-root
  */
 @layer blocks-tokens {
+
+  .root {
+    isolation: isolate;
+  }
+
   .root {
     /* Font families */
     --blocks-font-sans:

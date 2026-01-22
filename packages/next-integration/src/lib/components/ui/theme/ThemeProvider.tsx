@@ -69,7 +69,6 @@ export function ThemeProvider({
     // Create portal container and append to body
     const container = document.createElement('div');
     container.className = rootClassName;
-    container.setAttribute('data-blocks-portal', '');
     document.body.appendChild(container);
     portalRef.current = container;
     setPortalContainer(container);
