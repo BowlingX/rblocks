@@ -59,7 +59,7 @@ export default function Wrapped() {
         leftSidebar={
           doc && (
             <ResizableSidebar position="left" header="Layers">
-              <DocumentTree doc={doc} />
+              <DocumentTree doc={doc} iframeId="page-1" />
             </ResizableSidebar>
           )
         }

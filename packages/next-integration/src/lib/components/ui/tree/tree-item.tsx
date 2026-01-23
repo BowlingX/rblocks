@@ -42,12 +42,20 @@ export const TreeItem = memo(function TreeItem({
     enableDragDrop,
     readOnly,
     onSelectChange,
+    onHoverChange,
     handleDragStart,
     treeRef,
   } = useTreeContext();
-  const { selectedId, focusedId, filterText, isDragging, draggedId } =
-    useTreeState();
-  const { toggleExpanded, setSelectedId, setFocusedId } = useTreeActions();
+  const {
+    selectedId,
+    hoveredId,
+    focusedId,
+    filterText,
+    isDragging,
+    draggedId,
+  } = useTreeState();
+  const { toggleExpanded, setSelectedId, setHoveredId, setFocusedId } =
+    useTreeActions();
 
   // Subscribe to node data changes to trigger re-renders when props change
   // The return value is not used directly - we use getNodeLabel/getNodeIcon from context
@@ -56,6 +64,7 @@ export const TreeItem = memo(function TreeItem({
   const label = getNodeLabel(node.id);
   const icon = getNodeIcon?.(node.id);
   const isSelected = selectedId === node.id;
+  const isHovered = hoveredId === node.id;
   const isFocused = focusedId === node.id;
   const isBeingDragged = isDragging && draggedId === node.id;
 
@@ -123,6 +132,17 @@ export const TreeItem = memo(function TreeItem({
     onDragEnd?.();
   }, [onDragEnd]);
 
+  // Hover handlers
+  const handleMouseEnter = useCallback(() => {
+    setHoveredId(node.id);
+    onHoverChange?.(node.id);
+  }, [node.id, setHoveredId, onHoverChange]);
+
+  const handleMouseLeave = useCallback(() => {
+    setHoveredId(null);
+    onHoverChange?.(null);
+  }, [setHoveredId, onHoverChange]);
+
   const indentWidth = node.depth * INDENT_PER_LEVEL;
   const isDraggable = enableDragDrop && !readOnly;
 
@@ -131,6 +151,7 @@ export const TreeItem = memo(function TreeItem({
       className={styles.item}
       style={style}
       data-selected={isSelected || undefined}
+      data-hovered={isHovered || undefined}
       data-focused={isFocused || undefined}
       data-dragging={isBeingDragged || undefined}
       data-expanded={node.isExpanded || undefined}
@@ -139,6 +160,8 @@ export const TreeItem = memo(function TreeItem({
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
       onKeyDown={handleKeyDown}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       role="treeitem"
       aria-expanded={node.hasChildren ? node.isExpanded : undefined}
       aria-selected={isSelected}

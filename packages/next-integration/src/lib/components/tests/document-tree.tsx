@@ -3,6 +3,7 @@
 import { Rows01 } from '@untitledui/icons/Rows01';
 import { Type01 } from '@untitledui/icons/Type01';
 import { useCallback, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type {
   NodeData,
   PageDocument,
@@ -13,10 +14,13 @@ import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
 } from '@/lib/components/ui/tree/adapters';
+import { getSelectionInfo } from './editor-selection';
 import { useEditorStore } from './editor-store';
 
 interface DocumentTreeProps {
   doc: PageDocument<SchemaRegistry>;
+  /** The iframe ID this tree is associated with */
+  iframeId: string;
 }
 
 function getNodeLabel(node: NodeData): string {
@@ -55,18 +59,87 @@ function getNodeIconFromTreeNode(node: PageDocumentTreeNode) {
   return getNodeIcon(node.data);
 }
 
-export function DocumentTree({ doc }: DocumentTreeProps) {
-  const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
+export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
+  const { selectedNodeId, hoveredNodeId, transformedElementRef, iframes } =
+    useEditorStore(
+      useShallow((s) => ({
+        selectedNodeId: s.selectedNodeId,
+        hoveredNodeId: s.hoveredNodeId,
+        transformedElementRef: s.transformedElementRef,
+        iframes: s.iframes,
+      })),
+    );
   const setSelected = useEditorStore((s) => s.setSelected);
+  const setHovered = useEditorStore((s) => s.setHovered);
 
   const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
 
   const handleSelectChange = useCallback(
     (id: string | null) => {
-      // Update editor store selection (without rect info - tree doesn't have that)
-      setSelected(null, id, null);
+      if (!id) {
+        setSelected(null, null, null);
+        return;
+      }
+
+      if (!transformedElementRef) {
+        setSelected(iframeId, id, null);
+        return;
+      }
+
+      // Get full selection info with rect and parent
+      const selectionInfo = getSelectionInfo(
+        transformedElementRef,
+        iframes,
+        iframeId,
+        id,
+      );
+
+      if (selectionInfo) {
+        setSelected(
+          selectionInfo.iframeId,
+          selectionInfo.nodeId,
+          selectionInfo.rect,
+          selectionInfo.parent?.nodeId,
+          selectionInfo.parent?.rect,
+        );
+      } else {
+        setSelected(iframeId, id, null);
+      }
     },
-    [setSelected],
+    [setSelected, iframes, iframeId, transformedElementRef],
+  );
+
+  const handleHoverChange = useCallback(
+    (id: string | null) => {
+      if (!id) {
+        setHovered(null);
+        return;
+      }
+
+      if (!transformedElementRef) {
+        setHovered(null);
+        return;
+      }
+
+      // Get selection info to get the element and rect
+      const info = getSelectionInfo(
+        transformedElementRef,
+        iframes,
+        iframeId,
+        id,
+      );
+      if (info) {
+        setHovered({
+          iframeId: info.iframeId,
+          nodeId: info.nodeId,
+          rect: info.rect,
+          element: info.element,
+        });
+      } else {
+        setHovered(null);
+      }
+    },
+    [setHovered, iframes, iframeId, transformedElementRef],
   );
 
   const handleDrop = useCallback(
@@ -100,6 +173,8 @@ export function DocumentTree({ doc }: DocumentTreeProps) {
       getNodeIcon={getNodeIconFromTreeNode}
       selectedId={selectedNodeId}
       onSelectChange={handleSelectChange}
+      hoveredId={hoveredNodeId}
+      onHoverChange={handleHoverChange}
       showSearch
       enableDragDrop
       onDrop={handleDrop}

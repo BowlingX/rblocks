@@ -5,6 +5,8 @@ export interface TreeState {
   expandedIds: Set<string>;
   /** Currently selected node ID */
   selectedId: string | null;
+  /** Currently hovered node ID */
+  hoveredId: string | null;
   /** Currently focused node ID (keyboard navigation) */
   focusedId: string | null;
   /** Search/filter text */
@@ -28,6 +30,8 @@ export interface TreeActions {
   expandAncestors: (nodeIds: string[]) => void;
   /** Set selected node */
   setSelectedId: (nodeId: string | null) => void;
+  /** Set hovered node */
+  setHoveredId: (nodeId: string | null) => void;
   /** Set focused node */
   setFocusedId: (nodeId: string | null) => void;
   /** Set filter text */
@@ -43,6 +47,7 @@ export type TreeStore = TreeState & TreeActions;
 const initialState: TreeState = {
   expandedIds: new Set<string>(),
   selectedId: null,
+  hoveredId: null,
   focusedId: null,
   filterText: '',
   isDragging: false,
@@ -99,6 +104,11 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
       set(() => ({
         selectedId: nodeId,
         focusedId: nodeId,
+      })),
+
+    setHoveredId: (nodeId) =>
+      set(() => ({
+        hoveredId: nodeId,
       })),
 
     setFocusedId: (nodeId) =>

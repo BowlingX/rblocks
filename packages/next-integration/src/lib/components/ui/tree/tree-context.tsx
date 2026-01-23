@@ -51,6 +51,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   onDrop?: (event: TreeDropEvent) => void;
   /** Callback when selection changes */
   onSelectChange?: (nodeId: string | null) => void;
+  /** Callback when hover changes */
+  onHoverChange?: (nodeId: string | null) => void;
   /** Virtualizer scroll to index function */
   scrollToIndex: (index: number) => void;
   /** Ref to the tree container for focus management */
@@ -84,6 +86,7 @@ export function useTreeState() {
     useShallow((s) => ({
       expandedIds: s.expandedIds,
       selectedId: s.selectedId,
+      hoveredId: s.hoveredId,
       focusedId: s.focusedId,
       filterText: s.filterText,
       isDragging: s.isDragging,
@@ -103,6 +106,7 @@ export function useTreeActions() {
       collapse: s.collapse,
       expandAncestors: s.expandAncestors,
       setSelectedId: s.setSelectedId,
+      setHoveredId: s.setHoveredId,
       setFocusedId: s.setFocusedId,
       setFilterText: s.setFilterText,
       setDragging: s.setDragging,
@@ -123,6 +127,7 @@ interface TreeProviderProps<TNode extends TreeNode> {
   readOnly: boolean;
   onDrop?: (event: TreeDropEvent) => void;
   onSelectChange?: (nodeId: string | null) => void;
+  onHoverChange?: (nodeId: string | null) => void;
   scrollToIndex: (index: number) => void;
   treeRef: React.RefObject<HTMLDivElement | null>;
   handleDragStart?: (
@@ -145,6 +150,7 @@ export function TreeProvider<TNode extends TreeNode>({
   readOnly,
   onDrop,
   onSelectChange,
+  onHoverChange,
   scrollToIndex,
   treeRef,
   handleDragStart,
@@ -164,6 +170,7 @@ export function TreeProvider<TNode extends TreeNode>({
       readOnly,
       onDrop,
       onSelectChange,
+      onHoverChange,
       scrollToIndex,
       treeRef,
       handleDragStart,
@@ -181,6 +188,7 @@ export function TreeProvider<TNode extends TreeNode>({
       readOnly,
       onDrop,
       onSelectChange,
+      onHoverChange,
       scrollToIndex,
       treeRef,
       handleDragStart,

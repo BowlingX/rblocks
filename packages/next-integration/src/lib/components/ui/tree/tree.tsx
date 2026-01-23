@@ -41,6 +41,10 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   selectedId?: string | null;
   /** Callback when selection changes */
   onSelectChange?: (nodeId: string | null) => void;
+  /** Controlled hovered node ID */
+  hoveredId?: string | null;
+  /** Callback when hover changes */
+  onHoverChange?: (nodeId: string | null) => void;
   /** Controlled expanded node IDs */
   expandedIds?: Set<string>;
   /** Callback when expanded state changes */
@@ -70,6 +74,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   getNodeIcon: getNodeIconFromNode,
   selectedId: controlledSelectedId,
   onSelectChange,
+  hoveredId: controlledHoveredId,
+  onHoverChange,
   expandedIds: controlledExpandedIds,
   onExpandedChange,
   showSearch = false,
@@ -108,6 +114,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     collapse,
     expandAncestors,
     setSelectedId,
+    setHoveredId,
     setFocusedId,
     setDragging,
   } = useStore(
@@ -118,6 +125,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       collapse: s.collapse,
       expandAncestors: s.expandAncestors,
       setSelectedId: s.setSelectedId,
+      setHoveredId: s.setHoveredId,
       setFocusedId: s.setFocusedId,
       setDragging: s.setDragging,
     })),
@@ -136,12 +144,28 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     [onSelectChange],
   );
 
+  // Wrap onHoverChange
+  const handleHoverChange = useCallback(
+    (id: string | null) => {
+      setHoveredId(id);
+      onHoverChange?.(id);
+    },
+    [onHoverChange, setHoveredId],
+  );
+
   // Sync controlled selectedId
   useEffect(() => {
     if (controlledSelectedId !== undefined) {
       setSelectedId(controlledSelectedId);
     }
   }, [controlledSelectedId, setSelectedId]);
+
+  // Sync controlled hoveredId
+  useEffect(() => {
+    if (controlledHoveredId !== undefined) {
+      setHoveredId(controlledHoveredId);
+    }
+  }, [controlledHoveredId, setHoveredId]);
 
   // Sync controlled expandedIds
   useEffect(() => {
@@ -331,14 +355,6 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     canDrop,
   });
 
-  // Focus management
-  const handleFocus = useCallback(() => {
-    // Set focus to first node if nothing is focused
-    if (!focusedId && nodes.length > 0) {
-      setFocusedId(nodes[0].id);
-    }
-  }, [focusedId, nodes, setFocusedId]);
-
   // Virtual items
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -356,6 +372,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       readOnly={readOnly}
       onDrop={onDrop}
       onSelectChange={handleSelectChange}
+      onHoverChange={handleHoverChange}
       scrollToIndex={scrollToIndex}
       treeRef={treeRef}
       handleDragStart={handleDragStart}
@@ -368,7 +385,6 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
         aria-label="Tree"
         tabIndex={0}
         onKeyDown={handleKeyDown}
-        onFocus={handleFocus}
         onDragOver={enableDragDrop && !readOnly ? handleDragOver : undefined}
         onDragLeave={enableDragDrop && !readOnly ? handleDragLeave : undefined}
         onDrop={enableDragDrop && !readOnly ? handleDrop : undefined}

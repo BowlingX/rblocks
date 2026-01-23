@@ -59,6 +59,10 @@
       }
     }
 
+    &[data-hovered] {
+      background-color: var(--blocks-color-gray-50);
+    }
+
     &[data-selected] {
       background-color: var(--blocks-color-gray-100);
     }
