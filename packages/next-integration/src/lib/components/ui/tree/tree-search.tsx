@@ -4,13 +4,14 @@ import { SearchMd } from '@untitledui/icons/SearchMd';
 import {
   type ChangeEvent,
   type KeyboardEvent,
+  memo,
   useCallback,
   useEffect,
   useState,
 } from 'react';
 import Input from '../form/input/input';
 import styles from './styles.module.css';
-import { useTreeActions, useTreeState } from './tree-context';
+import { useTreeActions, useTreeStore } from './tree-context';
 
 interface TreeSearchProps {
   /** Placeholder text */
@@ -19,11 +20,11 @@ interface TreeSearchProps {
   debounceMs?: number;
 }
 
-export function TreeSearch({
+export const TreeSearch = memo(function TreeSearch({
   placeholder = 'Search...',
   debounceMs = 150,
 }: TreeSearchProps) {
-  const { filterText } = useTreeState();
+  const filterText = useTreeStore((s) => s.filterText);
   const { setFilterText } = useTreeActions();
 
   // Local state for immediate input feedback
@@ -76,4 +77,4 @@ export function TreeSearch({
       />
     </div>
   );
-}
+});

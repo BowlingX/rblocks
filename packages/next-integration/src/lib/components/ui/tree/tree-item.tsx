@@ -2,12 +2,14 @@
 
 import { ChevronRight } from '@untitledui/icons/ChevronRight';
 import {
+  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
   memo,
   type ReactNode,
   useCallback,
+  useMemo,
 } from 'react';
 import IconButton from '../icon-button/icon-button';
 import styles from './styles.module.css';
@@ -15,13 +17,14 @@ import {
   useTreeActions,
   useTreeContext,
   useTreeNodeData,
-  useTreeState,
+  useTreeStore,
 } from './tree-context';
 import type { FlatTreeNode } from './use-flat-tree';
 
 interface TreeItemProps {
   node: FlatTreeNode;
-  style?: React.CSSProperties;
+  /** Vertical offset for virtualization (pixels) */
+  offsetY: number;
   /** Callback when drag ends */
   onDragEnd?: () => void;
   /** Optional action buttons to render on the right side */
@@ -29,10 +32,11 @@ interface TreeItemProps {
 }
 
 const INDENT_PER_LEVEL = 16;
+const ITEM_HEIGHT = 32;
 
 export const TreeItem = memo(function TreeItem({
   node,
-  style,
+  offsetY,
   onDragEnd,
   actions,
 }: TreeItemProps) {
@@ -46,14 +50,16 @@ export const TreeItem = memo(function TreeItem({
     handleDragStart,
     treeRef,
   } = useTreeContext();
-  const {
-    selectedId,
-    hoveredId,
-    focusedId,
-    filterText,
-    isDragging,
-    draggedId,
-  } = useTreeState();
+
+  // Use granular selectors - only re-render when THIS node's state changes
+  const isSelected = useTreeStore((s) => s.selectedId === node.id);
+  const isHovered = useTreeStore((s) => s.hoveredId === node.id);
+  const isFocused = useTreeStore((s) => s.focusedId === node.id);
+  const isBeingDragged = useTreeStore(
+    (s) => s.isDragging && s.draggedId === node.id,
+  );
+  const filterText = useTreeStore((s) => s.filterText);
+
   const { toggleExpanded, setSelectedId, setHoveredId, setFocusedId } =
     useTreeActions();
 
@@ -63,10 +69,6 @@ export const TreeItem = memo(function TreeItem({
 
   const label = getNodeLabel(node.id);
   const icon = getNodeIcon?.(node.id);
-  const isSelected = selectedId === node.id;
-  const isHovered = hoveredId === node.id;
-  const isFocused = focusedId === node.id;
-  const isBeingDragged = isDragging && draggedId === node.id;
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -145,6 +147,19 @@ export const TreeItem = memo(function TreeItem({
 
   const indentWidth = node.depth * INDENT_PER_LEVEL;
   const isDraggable = enableDragDrop && !readOnly;
+
+  // Memoize style to prevent unnecessary re-renders
+  const style = useMemo<CSSProperties>(
+    () => ({
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      width: '100%',
+      height: ITEM_HEIGHT,
+      transform: `translateY(${offsetY}px)`,
+    }),
+    [offsetY],
+  );
 
   return (
     <div

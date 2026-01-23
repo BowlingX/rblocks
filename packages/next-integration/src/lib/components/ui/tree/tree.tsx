@@ -401,14 +401,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
               <TreeItem
                 key={node.id}
                 node={node}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: ITEM_HEIGHT,
-                  transform: `translateY(${virtualItem.start}px)`,
-                }}
+                offsetY={virtualItem.start}
                 onDragEnd={handleDragEnd}
               />
             );
