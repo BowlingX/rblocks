@@ -178,7 +178,6 @@ export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
       showSearch
       enableDragDrop
       onDrop={handleDrop}
-      defaultExpandedIds={[]}
     />
   );
 }
