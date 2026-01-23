@@ -31,6 +31,8 @@ type ObjectPreviewProps<
   fieldId: string;
   children: ReactNode;
   title?: ReactNode;
+  /** Custom preview string or function to generate preview from formData */
+  preview?: string | ((data: unknown) => string);
 };
 
 /**
@@ -69,20 +71,37 @@ export default function ObjectPreview({
   formData,
   fieldId,
   children,
+  preview: customPreview,
 }: ObjectPreviewProps) {
   const navigation = useFormNavigationOptional();
   const [isOpen, setIsOpen] = useState(false);
-  const preview = useMemo(() => stringifyPreview(formData), [formData]);
+
+  const preview = useMemo(() => {
+    if (typeof customPreview === 'string') {
+      return customPreview;
+    }
+    if (typeof customPreview === 'function') {
+      return customPreview(formData);
+    }
+    return stringifyPreview(formData);
+  }, [formData, customPreview]);
 
   const expand = useCallback(() => {
     setIsOpen(true);
   }, []);
 
-  const isExpanded = useCallback(() => isOpen, [isOpen]);
+  const isExpanded = useCallback(() => {
+    console.log('isExpanded', fieldId);
+    return isOpen;
+  }, [isOpen, fieldId]);
 
   // Register this popover with the navigation context
   useEffect(() => {
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
+
+    console.log('registering container', fieldId);
 
     return navigation.registerContainer(fieldId, {
       expand,

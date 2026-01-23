@@ -6,7 +6,12 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
 } from '@rjsf/utils';
-import { type ComponentProps, memo, type ReactNode, useMemo } from 'react';
+import React, {
+  type ComponentProps,
+  memo,
+  type ReactNode,
+  useMemo,
+} from 'react';
 import Panel from '@/lib/components/ui/panel';
 import { ErrorsPopoverTrigger } from '../error-list';
 import { CollapsibleObject } from './collapsible-object';
@@ -36,7 +41,8 @@ interface RootObjectProps<
 
 /**
  * Component for rendering root-level objects (depth 0).
- * Primitives are rendered in a Panel, object properties in Collapsibles.
+ * Primitives are rendered in a Panel, objects in Collapsibles, arrays directly
+ * (since ArrayFieldTemplate already renders them as collapsibles).
  */
 function RootObjectComponent<
   T = unknown,
@@ -60,62 +66,76 @@ function RootObjectComponent<
   } = registry.templates;
 
   // Memoize property separation to avoid recalculation on every render
-  const { primitiveProperties, objectProperties } = useMemo(() => {
-    const primitives: ObjectFieldTemplatePropertyType[] = [];
-    const objects: ObjectFieldTemplatePropertyType[] = [];
+  // Separates into primitives (in Panel), objects (in Collapsibles), and arrays (rendered directly)
+  const { primitiveProperties, objectProperties, arrayProperties } =
+    useMemo(() => {
+      const primitives: ObjectFieldTemplatePropertyType[] = [];
+      const objects: ObjectFieldTemplatePropertyType[] = [];
+      const arrays: ObjectFieldTemplatePropertyType[] = [];
 
-    for (const prop of properties) {
-      const propSchema = schemaProperties[prop.name];
-      if (
-        propSchema &&
-        typeof propSchema === 'object' &&
-        (propSchema as RJSFSchema).type === 'object'
-      ) {
-        objects.push(prop);
-      } else {
-        primitives.push(prop);
+      for (const prop of properties) {
+        const propSchema = schemaProperties[prop.name];
+        if (propSchema && typeof propSchema === 'object') {
+          const schemaType = (propSchema as RJSFSchema).type;
+          if (schemaType === 'object') {
+            objects.push(prop);
+          } else if (schemaType === 'array') {
+            arrays.push(prop);
+          } else {
+            primitives.push(prop);
+          }
+        } else {
+          primitives.push(prop);
+        }
       }
-    }
 
-    return { primitiveProperties: primitives, objectProperties: objects };
-  }, [properties, schemaProperties]);
+      return {
+        primitiveProperties: primitives,
+        objectProperties: objects,
+        arrayProperties: arrays,
+      };
+    }, [properties, schemaProperties]);
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
+  const hasPrimitives = primitiveProperties.length > 0;
 
   return (
     <div className={styles.root}>
-      {primitiveProperties.length > 0 && (
-        <Panel>
-          <Panel.Header
-            title={title}
-            suffix={<ErrorsPopoverTrigger registry={registry} />}
-          />
+      <Panel>
+        <Panel.Header
+          title={title}
+          suffix={<ErrorsPopoverTrigger registry={registry} />}
+        />
+        {hasPrimitives && (
           <Panel.Body>
             <PropertyFields properties={primitiveProperties} />
           </Panel.Body>
-        </Panel>
-      )}
+        )}
+      </Panel>
 
-      {objectProperties.length > 0 && (
-        <div className={styles.collapsibleList}>
-          {objectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema;
-            // Construct field ID from parent path and property name
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`;
+      {objectProperties.length > 0 &&
+        objectProperties.map((prop) => {
+          const propSchema = schemaProperties[prop.name] as RJSFSchema;
+          // Construct field ID from parent path and property name
+          const propFieldId = `${fieldPathId.$id}_${prop.name}`;
 
-            return (
-              <CollapsibleObject
-                key={prop.name}
-                name={prop.name}
-                propSchema={propSchema}
-                fieldId={propFieldId}
-              >
-                {prop.content}
-              </CollapsibleObject>
-            );
-          })}
-        </div>
-      )}
+          return (
+            <CollapsibleObject
+              key={prop.name}
+              name={prop.name}
+              propSchema={propSchema}
+              fieldId={propFieldId}
+            >
+              {prop.content}
+            </CollapsibleObject>
+          );
+        })}
+
+      {/* Arrays are rendered directly since ArrayFieldTemplate already provides the collapsible */}
+      {arrayProperties.length > 0 &&
+        arrayProperties.map((prop) => (
+          <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
+        ))}
 
       {showAddButton && (
         <div className={styles.addButtonWrapper}>

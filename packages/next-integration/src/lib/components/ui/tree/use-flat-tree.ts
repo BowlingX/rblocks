@@ -173,11 +173,8 @@ export function buildFlatTree<T extends SchemaRegistry>(
     index: number,
     siblingCount: number,
   ) {
-    // Skip slot nodes
-    if (nodeId.includes(':')) return;
-
     const children = doc.getChildren(nodeId);
-    const hasChildren = children.filter((id) => !id.includes(':')).length > 0;
+    const hasChildren = children.length > 0;
 
     // Determine if expanded - either explicitly or forced by filter
     const isExpanded =
@@ -214,11 +211,10 @@ export function buildFlatTree<T extends SchemaRegistry>(
       const visibleChildren = hasFilter
         ? children.filter(
             (childId) =>
-              !childId.includes(':') &&
-              (matchingNodes.has(childId) ||
-                nodesWithMatchingDescendants.has(childId)),
+              matchingNodes.has(childId) ||
+              nodesWithMatchingDescendants.has(childId),
           )
-        : children.filter((childId) => !childId.includes(':'));
+        : children;
 
       visibleChildren.forEach((childId, idx) => {
         traverse(childId, depth + 1, nodeId, idx, visibleChildren.length);
@@ -227,9 +223,7 @@ export function buildFlatTree<T extends SchemaRegistry>(
   }
 
   // Start from root's children
-  const rootChildren = doc
-    .getChildren(rootId)
-    .filter((id) => !id.includes(':'));
+  const rootChildren = doc.getChildren(rootId);
   const visibleRootChildren = hasFilter
     ? rootChildren.filter(
         (childId) =>
@@ -255,9 +249,6 @@ function collectAllNodeIds<T extends SchemaRegistry>(
   const result: string[] = [];
 
   function traverse(nodeId: string) {
-    // Skip slot nodes
-    if (nodeId.includes(':')) return;
-
     result.push(nodeId);
     const children = doc.getChildren(nodeId);
     for (const childId of children) {

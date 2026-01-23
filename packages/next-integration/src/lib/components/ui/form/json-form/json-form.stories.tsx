@@ -582,3 +582,523 @@ export const WithEmptyArray: Story = {
     onChange: (data) => console.log('Bookmarks changed:', data),
   },
 };
+
+// Complex deeply nested schema with multiple layers
+const complexNestedSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Page Configuration',
+  properties: {
+    // Root-level primitives
+    title: {
+      type: 'string',
+      title: 'Page Title',
+      description: 'The main title of the page',
+    },
+    slug: {
+      type: 'string',
+      title: 'URL Slug',
+      description: 'URL-friendly identifier',
+    },
+    published: {
+      type: 'boolean',
+      title: 'Published',
+      description: 'Make this page visible',
+    },
+    // Nested object with primitives and nested objects
+    seo: {
+      type: 'object',
+      title: 'SEO Settings',
+      properties: {
+        metaTitle: {
+          type: 'string',
+          title: 'Meta Title',
+        },
+        metaDescription: {
+          type: 'string',
+          title: 'Meta Description',
+        },
+        // Deeply nested object (depth 2)
+        openGraph: {
+          type: 'object',
+          title: 'Open Graph',
+          description: 'Social media sharing settings',
+          properties: {
+            ogTitle: {
+              type: 'string',
+              title: 'OG Title',
+            },
+            ogDescription: {
+              type: 'string',
+              title: 'OG Description',
+            },
+            ogImage: {
+              type: 'string',
+              title: 'OG Image URL',
+            },
+          },
+        },
+        // Another depth 2 object
+        twitter: {
+          type: 'object',
+          title: 'Twitter Card',
+          properties: {
+            cardType: {
+              type: 'string',
+              title: 'Card Type',
+              oneOf: [
+                { const: 'summary', title: 'Summary' },
+                { const: 'summary_large_image', title: 'Large Image' },
+                { const: 'app', title: 'App' },
+              ],
+            },
+            site: {
+              type: 'string',
+              title: 'Twitter Handle',
+            },
+          },
+        },
+      },
+    },
+    // Array of objects with nested objects
+    sections: {
+      type: 'array',
+      title: 'Page Sections',
+      description: 'Content sections of the page',
+      items: {
+        type: 'object',
+        properties: {
+          sectionTitle: {
+            type: 'string',
+            title: 'Section Title',
+          },
+          sectionType: {
+            type: 'string',
+            title: 'Type',
+            oneOf: [
+              { const: 'hero', title: 'Hero' },
+              { const: 'features', title: 'Features' },
+              { const: 'content', title: 'Content' },
+              { const: 'cta', title: 'Call to Action' },
+            ],
+          },
+          visible: {
+            type: 'boolean',
+            title: 'Visible',
+          },
+          // Nested object inside array item
+          styling: {
+            type: 'object',
+            title: 'Styling',
+            properties: {
+              backgroundColor: {
+                type: 'string',
+                title: 'Background',
+                oneOf: [
+                  { const: 'white', title: 'White' },
+                  { const: 'gray', title: 'Gray' },
+                  { const: 'dark', title: 'Dark' },
+                ],
+              },
+              padding: {
+                type: 'string',
+                title: 'Padding',
+                oneOf: [
+                  { const: 'none', title: 'None' },
+                  { const: 'small', title: 'Small' },
+                  { const: 'medium', title: 'Medium' },
+                  { const: 'large', title: 'Large' },
+                ],
+              },
+            },
+          },
+          // Array inside array item (nested array)
+          items: {
+            type: 'array',
+            title: 'Section Items',
+            items: {
+              type: 'object',
+              properties: {
+                itemTitle: {
+                  type: 'string',
+                  title: 'Title',
+                },
+                itemDescription: {
+                  type: 'string',
+                  title: 'Description',
+                },
+                // Another nested object
+                link: {
+                  type: 'object',
+                  title: 'Link',
+                  properties: {
+                    url: {
+                      type: 'string',
+                      title: 'URL',
+                    },
+                    openInNewTab: {
+                      type: 'boolean',
+                      title: 'Open in New Tab',
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        required: ['sectionTitle', 'sectionType'],
+      },
+    },
+    // Another object at root level
+    layout: {
+      type: 'object',
+      title: 'Layout Settings',
+      properties: {
+        maxWidth: {
+          type: 'string',
+          title: 'Max Width',
+          oneOf: [
+            { const: 'narrow', title: 'Narrow (720px)' },
+            { const: 'normal', title: 'Normal (1024px)' },
+            { const: 'wide', title: 'Wide (1280px)' },
+            { const: 'full', title: 'Full Width' },
+          ],
+        },
+        showHeader: {
+          type: 'boolean',
+          title: 'Show Header',
+        },
+        showFooter: {
+          type: 'boolean',
+          title: 'Show Footer',
+        },
+        // Nested object
+        spacing: {
+          type: 'object',
+          title: 'Spacing',
+          properties: {
+            horizontal: {
+              type: 'integer',
+              title: 'Horizontal (px)',
+              minimum: 0,
+              maximum: 100,
+            },
+            vertical: {
+              type: 'integer',
+              title: 'Vertical (px)',
+              minimum: 0,
+              maximum: 100,
+            },
+          },
+        },
+      },
+    },
+    // Simple array of strings at root
+    tags: {
+      type: 'array',
+      title: 'Tags',
+      description: 'Keywords for categorization',
+      items: {
+        type: 'string',
+        title: 'Tag',
+      },
+    },
+  },
+  required: ['title', 'slug'],
+};
+
+const complexNestedData = {
+  title: 'Welcome to Our Platform',
+  slug: 'welcome',
+  published: true,
+  seo: {
+    metaTitle: 'Welcome | Our Platform',
+    metaDescription: 'Get started with our platform',
+    openGraph: {
+      ogTitle: 'Welcome to Our Platform',
+      ogDescription: 'The best solution for your needs',
+      ogImage: 'https://example.com/og-image.jpg',
+    },
+    twitter: {
+      cardType: 'summary_large_image',
+      site: '@ourplatform',
+    },
+  },
+  sections: [
+    {
+      sectionTitle: 'Hero Section',
+      sectionType: 'hero',
+      visible: true,
+      styling: {
+        backgroundColor: 'dark',
+        padding: 'large',
+      },
+      items: [
+        {
+          itemTitle: 'Main Headline',
+          itemDescription: 'Welcome to the future of productivity',
+          link: {
+            url: '/get-started',
+            openInNewTab: false,
+          },
+        },
+      ],
+    },
+    {
+      sectionTitle: 'Features',
+      sectionType: 'features',
+      visible: true,
+      styling: {
+        backgroundColor: 'white',
+        padding: 'medium',
+      },
+      items: [
+        {
+          itemTitle: 'Fast',
+          itemDescription: 'Lightning fast performance',
+          link: {
+            url: '/features/speed',
+            openInNewTab: false,
+          },
+        },
+        {
+          itemTitle: 'Secure',
+          itemDescription: 'Enterprise-grade security',
+          link: {
+            url: '/features/security',
+            openInNewTab: false,
+          },
+        },
+        {
+          itemTitle: 'Scalable',
+          itemDescription: 'Grows with your business',
+          link: {
+            url: '/features/scale',
+            openInNewTab: false,
+          },
+        },
+      ],
+    },
+  ],
+  layout: {
+    maxWidth: 'normal',
+    showHeader: true,
+    showFooter: true,
+    spacing: {
+      horizontal: 24,
+      vertical: 32,
+    },
+  },
+  tags: ['welcome', 'getting-started', 'landing-page'],
+};
+
+/**
+ * Complex deeply nested form with:
+ * - Root-level primitives (title, slug, published)
+ * - Nested objects (seo, layout) with their own nested objects (openGraph, twitter, spacing)
+ * - Arrays of objects (sections) with nested objects (styling) and nested arrays (items)
+ * - Simple string arrays (tags)
+ *
+ * This story is useful for testing the visual hierarchy and usability
+ * of forms with multiple layers of nesting.
+ */
+export const ComplexNested: Story = {
+  args: {
+    schema: complexNestedSchema,
+    formData: complexNestedData,
+    onChange: (data) => console.log('Complex data changed:', data),
+  },
+};
+
+// Schema with array containing objects that have arrays (nested arrays focus)
+const nestedArraysSchema: RJSFSchema = {
+  type: 'object',
+  title: 'Quiz Builder',
+  properties: {
+    quizTitle: {
+      type: 'string',
+      title: 'Quiz Title',
+    },
+    questions: {
+      type: 'array',
+      title: 'Questions',
+      items: {
+        type: 'object',
+        properties: {
+          questionText: {
+            type: 'string',
+            title: 'Question',
+          },
+          questionType: {
+            type: 'string',
+            title: 'Type',
+            oneOf: [
+              { const: 'single', title: 'Single Choice' },
+              { const: 'multiple', title: 'Multiple Choice' },
+              { const: 'text', title: 'Free Text' },
+            ],
+          },
+          required: {
+            type: 'boolean',
+            title: 'Required',
+          },
+          // Array inside array item
+          answers: {
+            type: 'array',
+            title: 'Answers',
+            items: {
+              type: 'object',
+              properties: {
+                text: {
+                  type: 'string',
+                  title: 'Answer Text',
+                },
+                isCorrect: {
+                  type: 'boolean',
+                  title: 'Correct',
+                },
+                points: {
+                  type: 'integer',
+                  title: 'Points',
+                  minimum: 0,
+                  maximum: 100,
+                },
+              },
+              required: ['text'],
+            },
+          },
+        },
+        required: ['questionText', 'questionType'],
+      },
+    },
+  },
+};
+
+const nestedArraysData = {
+  quizTitle: 'JavaScript Fundamentals',
+  questions: [
+    {
+      questionText: 'What is the typeof null in JavaScript?',
+      questionType: 'single',
+      required: true,
+      answers: [
+        { text: 'null', isCorrect: false, points: 0 },
+        { text: 'undefined', isCorrect: false, points: 0 },
+        { text: 'object', isCorrect: true, points: 10 },
+        { text: 'number', isCorrect: false, points: 0 },
+      ],
+    },
+    {
+      questionText: 'Which of these are falsy values?',
+      questionType: 'multiple',
+      required: true,
+      answers: [
+        { text: '0', isCorrect: true, points: 5 },
+        { text: '""', isCorrect: true, points: 5 },
+        { text: '[]', isCorrect: false, points: 0 },
+        { text: 'null', isCorrect: true, points: 5 },
+      ],
+    },
+  ],
+};
+
+/**
+ * Schema focused on nested arrays - arrays containing objects with their own arrays.
+ * Useful for testing how well the form handles multiple levels of array nesting.
+ */
+export const NestedArrays: Story = {
+  args: {
+    schema: nestedArraysSchema,
+    formData: nestedArraysData,
+    onChange: (data) => console.log('Quiz data changed:', data),
+  },
+};
+
+// Schema from user's test case - mixed primitives, arrays, and nested objects
+const mixedNestedSchema: RJSFSchema = {
+  type: 'object',
+  properties: {
+    content: {
+      type: 'string',
+    },
+    tag: {
+      type: 'string',
+      enum: ['p', 'h1', 'h2', 'h3', 'span'],
+    },
+    foo: {
+      type: 'array',
+      title: 'Foo Array',
+      items: {
+        type: 'string',
+      },
+    },
+    blub: {
+      type: 'object',
+      title: 'Blub Object',
+      properties: {
+        bar: {
+          type: 'string',
+        },
+        baz: {
+          type: 'number',
+        },
+        xyz: {
+          type: 'array',
+          title: 'XYZ Array',
+          items: {
+            type: 'object',
+            properties: {
+              bla: {
+                type: 'boolean',
+              },
+              qux: {
+                type: 'array',
+                title: 'Qux Array',
+                items: {
+                  type: 'string',
+                },
+              },
+            },
+            required: ['qux'],
+          },
+        },
+      },
+      required: ['bar', 'baz', 'xyz'],
+    },
+  },
+  required: ['content', 'tag', 'foo', 'blub'],
+};
+
+const mixedNestedData = {
+  content: 'Hello World',
+  tag: 'h1',
+  foo: ['item1', 'item2'],
+  blub: {
+    bar: 'bar value',
+    baz: 42,
+    xyz: [
+      {
+        qux: ['qux1', 'qux2'],
+      },
+    ],
+  },
+};
+
+/**
+ * Test case for mixed primitives, arrays, and nested objects.
+ * Structure:
+ * - content (string) - in Panel
+ * - tag (enum) - in Panel
+ * - foo (string array) - as Collapsible outside Panel
+ * - blub (object) - as Collapsible outside Panel
+ *   - bar (string)
+ *   - baz (number)
+ *   - xyz (array of objects)
+ *     - qux (string array)
+ */
+export const MixedNested: Story = {
+  args: {
+    schema: mixedNestedSchema,
+    formData: mixedNestedData,
+    onChange: (data) => console.log('Mixed nested changed:', data),
+  },
+};

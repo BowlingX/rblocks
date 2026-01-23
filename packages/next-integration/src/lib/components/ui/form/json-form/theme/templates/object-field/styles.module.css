@@ -2,7 +2,6 @@
   .root {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-sm);
   }
 
   .nested {
@@ -23,13 +22,6 @@
 
   .hidden {
     display: none;
-  }
-
-  /* Container for collapsible sections */
-  .collapsibleList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-sm);
   }
 
   /* Error icon used in collapsible suffix */

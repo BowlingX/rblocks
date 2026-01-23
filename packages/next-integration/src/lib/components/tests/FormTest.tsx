@@ -85,16 +85,9 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
   // Use pending data while editing with errors, otherwise use the proxy snapshot
   const formData = pendingFormData ?? currentPropsJson;
 
+  console.log(currentSelectedTypeProps?.jsonSchema);
   return (
-    <div
-      style={{
-        zIndex: 1,
-        position: 'fixed',
-        top: 0,
-        right: 0,
-        width: '350px',
-      }}
-    >
+    <>
       {currentSelectedTypeProps && (
         <JsonForm
           formData={formData}
@@ -103,6 +96,6 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
           onChange={handleChange}
         />
       )}
-    </div>
+    </>
   );
 };

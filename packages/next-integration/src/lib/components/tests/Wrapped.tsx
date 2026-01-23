@@ -11,6 +11,9 @@ import { NodeMoveHandler } from '@/lib/components/tests/move-handler';
 import InfiniteCanvas, {
   type InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas';
+import { EditorLayout } from '@/lib/components/ui/layout/editor-layout';
+import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar';
+import { DocumentTree } from './document-tree';
 import { EditorDragWrapper } from './editor-drag-wrapper';
 import { EditorEventLayer } from './editor-event-layer';
 import { EditorIframe } from './editor-iframe';
@@ -53,28 +56,44 @@ export default function Wrapped() {
       }}
     >
       <EditorDragWrapper>
-        {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
-        <EditorVisualOverlay />
-        {doc && <FormTest doc={doc} registry={componentRegistry} />}
-        {doc && <NodeMoveHandler doc={doc} />}
-        <InfiniteCanvas
-          ref={canvasRef}
-          onTransformStart={handleTransformStart}
-          onTransformEnd={handleTransformEnd}
+        <EditorLayout
+          leftSidebar={
+            doc && (
+              <ResizableSidebar position="left" header="Layers">
+                <DocumentTree doc={doc} />
+              </ResizableSidebar>
+            )
+          }
+          rightSidebar={
+            doc && (
+              <ResizableSidebar position="right" header="Inspector">
+                <FormTest doc={doc} registry={componentRegistry} />
+              </ResizableSidebar>
+            )
+          }
         >
-          {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
-          <EditorEventLayer canvasRef={canvasRef} />
+          {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
+          <EditorVisualOverlay />
+          {doc && <NodeMoveHandler doc={doc} />}
+          <InfiniteCanvas
+            ref={canvasRef}
+            onTransformStart={handleTransformStart}
+            onTransformEnd={handleTransformEnd}
+          >
+            {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
+            <EditorEventLayer canvasRef={canvasRef} />
 
-          <div style={{ display: 'flex', gap: 32, padding: 32 }}>
-            <EditorIframe id="page-1" style={{ width: 600 }}>
-              {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
-            </EditorIframe>
+            <div style={{ display: 'flex', gap: 32, padding: 32 }}>
+              <EditorIframe id="page-1" style={{ width: 600 }}>
+                {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
+              </EditorIframe>
 
-            <EditorIframe id="page-2" style={{ width: 400 }}>
-              <PageContent2 />
-            </EditorIframe>
-          </div>
-        </InfiniteCanvas>
+              <EditorIframe id="page-2" style={{ width: 400 }}>
+                <PageContent2 />
+              </EditorIframe>
+            </div>
+          </InfiniteCanvas>
+        </EditorLayout>
       </EditorDragWrapper>
     </EditorProvider>
   );

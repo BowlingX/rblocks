@@ -15,6 +15,7 @@ import {
 import {
   type ArrayFieldTemplateProps,
   buttonId,
+  descriptionId,
   type FormContextType,
   getTemplate,
   getUiOptions,
@@ -27,10 +28,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
 import { useFormNavigationOptional } from '../../form-navigation-context';
+import ObjectPreview from '../object-field/object-preview';
+import { getDepth } from '../object-field/utils';
 import styles from './styles.module.css';
 
 interface InternalArrayFieldProps {
@@ -59,6 +63,7 @@ export default function ArrayFieldTemplate<
     readonly,
     title,
     schema,
+    formData,
   } = props;
 
   const navigation = useFormNavigationOptional();
@@ -76,8 +81,9 @@ export default function ArrayFieldTemplate<
   );
   const showOptionalDataControlInTitle = !readonly && !disabled;
 
-  // Get the field ID for this array
+  // Get the field ID and depth for this array
   const fieldId = fieldPathId.$id;
+  const depth = getDepth(fieldId);
 
   const expand = useCallback(() => {
     setIsOpen(true);
@@ -87,13 +93,16 @@ export default function ArrayFieldTemplate<
 
   // Register this collapsible with the navigation context
   useEffect(() => {
-    if (!navigation) return;
+    // in case `depth >= 2` is true, skip registration, as it's registered on the ObjectField
+    if (!navigation || depth >= 2) {
+      return;
+    }
 
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,
     });
-  }, [navigation, fieldId, expand, isExpanded]);
+  }, [navigation, fieldId, expand, isExpanded, depth]);
 
   const uiOptions = getUiOptions<T, S, F>(uiSchema);
   const ArrayFieldDescriptionTemplate = getTemplate<
@@ -108,6 +117,12 @@ export default function ArrayFieldTemplate<
     S,
     F
   >('ArrayFieldTitleTemplate', registry, uiOptions);
+  const DescriptionFieldTemplate = getTemplate<
+    'DescriptionFieldTemplate',
+    T,
+    S,
+    F
+  >('DescriptionFieldTemplate', registry, uiOptions);
 
   // Create stable IDs for sortable context
   const itemIds = useMemo(() => items.map((item) => item.key || ''), [items]);
@@ -135,6 +150,76 @@ export default function ArrayFieldTemplate<
     ButtonTemplates: { AddButton },
   } = registry.templates;
 
+  // Array items (list with drag-and-drop, no add button)
+  const arrayItems = (
+    <>
+      {items.length === 0 ? (
+        <div className={styles.emptyState}>No items</div>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext
+            items={itemIds}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className={styles.items}>{items}</div>
+          </SortableContext>
+        </DndContext>
+      )}
+    </>
+  );
+
+  // Array content with add button (for popover mode)
+  const arrayContentWithAddButton = (
+    <>
+      {arrayItems}
+      {canAdd && (
+        <AddButton
+          id={buttonId(fieldPathId, 'add')}
+          onClick={onAddClick}
+          disabled={disabled || readonly}
+          uiSchema={uiSchema}
+          registry={registry}
+        />
+      )}
+    </>
+  );
+
+  // At depth 2+, render as popover preview to avoid nested collapsibles
+  if (depth >= 2) {
+    const description = uiOptions.description || schema.description;
+    return (
+      <ObjectPreview
+        title={uiOptions.title || title}
+        description={
+          description ? (
+            <DescriptionFieldTemplate
+              id={descriptionId(fieldPathId)}
+              description={description}
+              schema={schema}
+              uiSchema={uiSchema}
+              registry={registry}
+            />
+          ) : undefined
+        }
+        formData={formData}
+        fieldId={fieldId}
+        preview={(data) => {
+          const arr = Array.isArray(data) ? data : [];
+          const count = arr.length;
+          if (count === 0) return '(empty)';
+          return `${count} item${count === 1 ? '' : 's'}`;
+        }}
+      >
+        <div className={styles.popoverContent}>{arrayContentWithAddButton}</div>
+      </ObjectPreview>
+    );
+  }
+
+  // At depth 0-1, render as collapsible
   const suffix = canAdd && (
     <div className={styles.suffix}>
       <AddButton
@@ -146,6 +231,7 @@ export default function ArrayFieldTemplate<
       />
     </div>
   );
+
   return (
     <Collapsible
       title={
@@ -173,23 +259,7 @@ export default function ArrayFieldTemplate<
         uiSchema={uiSchema}
         registry={registry}
       />
-
-      {items.length === 0 ? (
-        <div className={styles.emptyState}>No items</div>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={itemIds}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className={styles.items}>{items}</div>
-          </SortableContext>
-        </DndContext>
-      )}
+      {arrayItems}
     </Collapsible>
   );
 }

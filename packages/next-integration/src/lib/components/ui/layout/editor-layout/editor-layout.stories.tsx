@@ -150,6 +150,215 @@ const heroSchema: RJSFSchema = {
   },
 };
 
+// Complex schema for component properties with nested structures
+const complexComponentSchema: RJSFSchema = {
+  type: 'object',
+  properties: {
+    // Root-level primitives
+    name: {
+      type: 'string',
+      title: 'Component Name',
+    },
+    visible: {
+      type: 'boolean',
+      title: 'Visible',
+    },
+    // Nested object
+    content: {
+      type: 'object',
+      title: 'Content',
+      properties: {
+        headline: {
+          type: 'string',
+          title: 'Headline',
+        },
+        subheadline: {
+          type: 'string',
+          title: 'Subheadline',
+        },
+        // Deeply nested object
+        cta: {
+          type: 'object',
+          title: 'Call to Action',
+          properties: {
+            text: {
+              type: 'string',
+              title: 'Button Text',
+            },
+            url: {
+              type: 'string',
+              title: 'URL',
+            },
+            style: {
+              type: 'string',
+              title: 'Style',
+              oneOf: [
+                { const: 'primary', title: 'Primary' },
+                { const: 'secondary', title: 'Secondary' },
+                { const: 'outline', title: 'Outline' },
+              ],
+            },
+          },
+        },
+      },
+    },
+    // Array of items with nested objects
+    features: {
+      type: 'array',
+      title: 'Features',
+      description: 'List of features to display',
+      items: {
+        type: 'object',
+        properties: {
+          title: {
+            type: 'string',
+            title: 'Title',
+          },
+          description: {
+            type: 'string',
+            title: 'Description',
+          },
+          icon: {
+            type: 'string',
+            title: 'Icon',
+            oneOf: [
+              { const: 'star', title: 'Star' },
+              { const: 'heart', title: 'Heart' },
+              { const: 'check', title: 'Check' },
+              { const: 'bolt', title: 'Bolt' },
+            ],
+          },
+          // Nested object in array item
+          styling: {
+            type: 'object',
+            title: 'Styling',
+            properties: {
+              color: {
+                type: 'string',
+                title: 'Color',
+                oneOf: [
+                  { const: 'default', title: 'Default' },
+                  { const: 'accent', title: 'Accent' },
+                  { const: 'muted', title: 'Muted' },
+                ],
+              },
+              size: {
+                type: 'string',
+                title: 'Size',
+                oneOf: [
+                  { const: 'sm', title: 'Small' },
+                  { const: 'md', title: 'Medium' },
+                  { const: 'lg', title: 'Large' },
+                ],
+              },
+            },
+          },
+        },
+        required: ['title'],
+      },
+    },
+    // Another nested object
+    styling: {
+      type: 'object',
+      title: 'Styling',
+      properties: {
+        backgroundColor: {
+          type: 'string',
+          title: 'Background',
+          oneOf: [
+            { const: 'white', title: 'White' },
+            { const: 'gray', title: 'Gray' },
+            { const: 'dark', title: 'Dark' },
+            { const: 'gradient', title: 'Gradient' },
+          ],
+        },
+        padding: {
+          type: 'string',
+          title: 'Padding',
+          oneOf: [
+            { const: 'none', title: 'None' },
+            { const: 'sm', title: 'Small' },
+            { const: 'md', title: 'Medium' },
+            { const: 'lg', title: 'Large' },
+          ],
+        },
+        // Nested spacing object
+        spacing: {
+          type: 'object',
+          title: 'Spacing',
+          properties: {
+            top: {
+              type: 'integer',
+              title: 'Top',
+              minimum: 0,
+              maximum: 200,
+            },
+            bottom: {
+              type: 'integer',
+              title: 'Bottom',
+              minimum: 0,
+              maximum: 200,
+            },
+          },
+        },
+      },
+    },
+    // Simple array
+    tags: {
+      type: 'array',
+      title: 'Tags',
+      items: {
+        type: 'string',
+        title: 'Tag',
+      },
+    },
+  },
+  required: ['name'],
+};
+
+const complexComponentData = {
+  name: 'Hero Section',
+  visible: true,
+  content: {
+    headline: 'Welcome to our platform',
+    subheadline: 'The best solution for your needs',
+    cta: {
+      text: 'Get Started',
+      url: '/signup',
+      style: 'primary',
+    },
+  },
+  features: [
+    {
+      title: 'Fast',
+      description: 'Lightning fast performance',
+      icon: 'bolt',
+      styling: {
+        color: 'accent',
+        size: 'md',
+      },
+    },
+    {
+      title: 'Secure',
+      description: 'Enterprise-grade security',
+      icon: 'check',
+      styling: {
+        color: 'default',
+        size: 'md',
+      },
+    },
+  ],
+  styling: {
+    backgroundColor: 'gradient',
+    padding: 'lg',
+    spacing: {
+      top: 64,
+      bottom: 64,
+    },
+  },
+  tags: ['hero', 'landing', 'featured'],
+};
+
 // ============================================================================
 // Story Setup
 // ============================================================================
@@ -387,6 +596,182 @@ export const FullFeatures: Story = {
           >
             <JsonForm
               schema={heroSchema}
+              formData={formData}
+              onChange={(data: IChangeEvent) => setFormData(data.formData)}
+            />
+          </ResizableSidebar>
+        }
+        bottomBar={
+          <FloatingBottomBar
+            zoom={100}
+            theme={theme}
+            onThemeChange={setTheme}
+            aiActive={aiActive}
+            onAIClick={() => setAiActive(!aiActive)}
+          />
+        }
+      >
+        <SampleCanvas />
+      </EditorLayout>
+    );
+  },
+};
+
+/**
+ * Full features editor with complex nested form.
+ * Tests the JsonForm with:
+ * - Nested objects (content, styling)
+ * - Deeply nested objects (cta, spacing)
+ * - Arrays of objects with nested objects (features)
+ * - Simple arrays (tags)
+ */
+export const ComplexNestedForm: Story = {
+  render: function ComplexNestedFormStory() {
+    const doc = useMemo(() => createEditorDoc(), []);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [theme, setTheme] = useState<'light' | 'dark'>('light');
+    const [aiActive, setAiActive] = useState(false);
+    const [leftCollapsed, setLeftCollapsed] = useState(false);
+    const [rightCollapsed, setRightCollapsed] = useState(false);
+    const [formData, setFormData] = useState(complexComponentData);
+
+    // Get all section IDs to expand by default
+    const allSectionIds = useMemo(() => {
+      const ids: string[] = [];
+      const children = doc.getChildren('root');
+      for (const childId of children) {
+        const node = doc.getNode(childId);
+        if (node?.type === 'section') {
+          ids.push(childId);
+        }
+      }
+      return ids;
+    }, [doc]);
+
+    return (
+      <EditorLayout
+        topbar={
+          <Topbar
+            menubar={<Menubar menus={defaultMenus} />}
+            actions={
+              <>
+                <Button size="sm" variant="ghost">
+                  Preview
+                </Button>
+                <Button size="sm" variant="primary">
+                  Publish
+                </Button>
+              </>
+            }
+            trailing={
+              <Avatar
+                src="https://i.pravatar.cc/150?u=editor"
+                alt="John Doe"
+                size="sm"
+              />
+            }
+          />
+        }
+        leftSidebar={
+          <ResizableSidebar
+            position="left"
+            minWidth={280}
+            defaultWidth={280}
+            maxWidth={400}
+            collapsed={leftCollapsed}
+            onCollapsedChange={setLeftCollapsed}
+            header="Structure"
+            headerSuffix={
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label="Close sidebar"
+                onClick={() => setLeftCollapsed(true)}
+              >
+                <X />
+              </IconButton>
+            }
+          >
+            <Tabs
+              tabs={[
+                {
+                  value: 'layers',
+                  label: 'Layers',
+                  content: (
+                    <div style={{ height: 'calc(100vh - 200px)' }}>
+                      <Tree
+                        doc={doc}
+                        getNodeLabel={getNodeLabel}
+                        getNodeIcon={getNodeIcon}
+                        selectedId={selectedId}
+                        onSelectChange={setSelectedId}
+                        defaultExpandedIds={allSectionIds}
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  value: 'components',
+                  label: 'Components',
+                  content: (
+                    <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '0.5rem',
+                        }}
+                      >
+                        {[
+                          'Text',
+                          'Image',
+                          'Button',
+                          'Card',
+                          'Form',
+                          'Video',
+                        ].map((comp) => (
+                          <div
+                            key={comp}
+                            style={{
+                              padding: '1rem',
+                              border: '1px dashed var(--blocks-color-gray-300)',
+                              borderRadius: '0.25rem',
+                              textAlign: 'center',
+                              cursor: 'grab',
+                            }}
+                          >
+                            {comp}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          </ResizableSidebar>
+        }
+        rightSidebar={
+          <ResizableSidebar
+            position="right"
+            defaultWidth={320}
+            maxWidth={500}
+            collapsed={rightCollapsed}
+            onCollapsedChange={setRightCollapsed}
+            header="Properties"
+            headerSuffix={
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label="Close sidebar"
+                onClick={() => setRightCollapsed(true)}
+              >
+                <X />
+              </IconButton>
+            }
+          >
+            <JsonForm
+              schema={complexComponentSchema}
               formData={formData}
               onChange={(data: IChangeEvent) => setFormData(data.formData)}
             />
