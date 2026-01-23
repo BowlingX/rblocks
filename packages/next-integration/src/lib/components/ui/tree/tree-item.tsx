@@ -11,7 +11,12 @@ import {
 } from 'react';
 import IconButton from '../icon-button/icon-button';
 import styles from './styles.module.css';
-import { useTreeActions, useTreeContext, useTreeState } from './tree-context';
+import {
+  useTreeActions,
+  useTreeContext,
+  useTreeNodeData,
+  useTreeState,
+} from './tree-context';
 import type { FlatTreeNode } from './use-flat-tree';
 
 interface TreeItemProps {
@@ -43,6 +48,9 @@ export const TreeItem = memo(function TreeItem({
   const { selectedId, focusedId, filterText, isDragging, draggedId } =
     useTreeState();
   const { toggleExpanded, setSelectedId, setFocusedId } = useTreeActions();
+
+  // Subscribe to node data changes to trigger re-renders when props change
+  useTreeNodeData(node.id);
 
   const label = getNodeLabel(node.id);
   const icon = getNodeIcon?.(node.id);

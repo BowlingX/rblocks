@@ -225,15 +225,13 @@ export function Tree<T extends SchemaRegistry>({
   // Scroll to selected node when controlled selection changes from parent (not from internal click)
   const lastScrolledToIdRef = useRef<string | null>(null);
   useEffect(() => {
-    // Only scroll if:
+    // Only process if:
     // 1. There's a controlled selection
     // 2. It's different from what we last scrolled to
-    // 3. Nodes are available
-    // 4. Selection wasn't made internally (user clicking within tree)
+    // 3. Selection wasn't made internally (user clicking within tree)
     if (
       controlledSelectedId &&
-      controlledSelectedId !== lastScrolledToIdRef.current &&
-      nodes.length > 0
+      controlledSelectedId !== lastScrolledToIdRef.current
     ) {
       // Check if this selection was made internally
       const wasInternalSelection =
@@ -242,34 +240,44 @@ export function Tree<T extends SchemaRegistry>({
       // Clear the internal selection tracker
       internalSelectionRef.current = null;
 
-      // Skip scrolling for internal selections
+      // Skip processing for internal selections
       if (wasInternalSelection) {
         lastScrolledToIdRef.current = controlledSelectedId;
         return;
       }
 
       const index = getNodeIndex(controlledSelectedId);
-      if (index !== -1) {
-        lastScrolledToIdRef.current = controlledSelectedId;
-        // Use requestAnimationFrame to ensure virtualizer is ready
-        requestAnimationFrame(() => {
-          // Use 'center' for external/initial selection to place node in middle of viewport
-          virtualizer.scrollToIndex(index, {
-            align: 'center',
-            behavior: 'auto',
-          });
-        });
-        // Also set focus on initial scroll
-        if (!initialScrollDoneRef.current) {
-          setFocusedId(controlledSelectedId);
-          initialScrollDoneRef.current = true;
+
+      // If node is not visible, expand its ancestors first
+      if (index === -1) {
+        const ancestors = getAncestorIds(controlledSelectedId);
+        if (ancestors.length > 0) {
+          expandAncestors(ancestors);
         }
+        // Don't update lastScrolledToIdRef yet - let the next render handle scrolling
+        return;
+      }
+
+      lastScrolledToIdRef.current = controlledSelectedId;
+      // Use requestAnimationFrame to ensure virtualizer is ready
+      requestAnimationFrame(() => {
+        // Use 'center' for external/initial selection to place node in middle of viewport
+        virtualizer.scrollToIndex(index, {
+          align: 'center',
+          behavior: 'auto',
+        });
+      });
+      // Also set focus on initial scroll
+      if (!initialScrollDoneRef.current) {
+        setFocusedId(controlledSelectedId);
+        initialScrollDoneRef.current = true;
       }
     }
   }, [
     controlledSelectedId,
-    nodes.length,
     getNodeIndex,
+    getAncestorIds,
+    expandAncestors,
     virtualizer,
     setFocusedId,
   ]);

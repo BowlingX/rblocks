@@ -10,7 +10,12 @@ import React, {
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
-import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
+import type {
+  NodeData,
+  PageDocument,
+  SchemaRegistry,
+} from '@/lib/cms/document';
+import { useNode } from '@/lib/cms/renderer';
 import type { TreeStore, TreeStoreApi } from './tree-store';
 import type { FlatTreeNode } from './use-flat-tree';
 
@@ -233,4 +238,15 @@ export function useTreeNavigation() {
   );
 
   return { selectNode };
+}
+
+/**
+ * Hook to reactively subscribe to a specific node's data changes.
+ * Re-renders only when the node's props change, not on tree structure changes.
+ */
+export function useTreeNodeData<T extends SchemaRegistry = SchemaRegistry>(
+  nodeId: string,
+): NodeData | null {
+  const { doc } = useTreeContext<T>();
+  return useNode(doc, nodeId);
 }

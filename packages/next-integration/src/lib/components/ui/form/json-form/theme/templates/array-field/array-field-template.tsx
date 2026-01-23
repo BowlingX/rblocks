@@ -28,7 +28,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
