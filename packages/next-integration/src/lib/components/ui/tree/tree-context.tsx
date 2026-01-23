@@ -7,15 +7,11 @@ import React, {
   useCallback,
   useMemo,
   useRef,
+  useSyncExternalStore,
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
-import type {
-  NodeData,
-  PageDocument,
-  SchemaRegistry,
-} from '@/lib/cms/document';
-import { useNode } from '@/lib/cms/renderer';
+import type { TreeDataSource, TreeNode } from './tree-data-source';
 import type { TreeStore, TreeStoreApi } from './tree-store';
 import type { FlatTreeNode } from './use-flat-tree';
 
@@ -30,9 +26,9 @@ export interface TreeDropEvent {
   position: DropPosition;
 }
 
-export interface TreeContextValue<T extends SchemaRegistry = SchemaRegistry> {
-  /** The Yjs document */
-  doc: PageDocument<T>;
+export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
+  /** The data source providing tree data */
+  dataSource: TreeDataSource<TNode>;
   /** Zustand store API */
   store: TreeStoreApi;
   /** Flattened tree nodes */
@@ -68,8 +64,8 @@ export interface TreeContextValue<T extends SchemaRegistry = SchemaRegistry> {
 
 const TreeContext = createContext<TreeContextValue | null>(null);
 
-export function useTreeContext<T extends SchemaRegistry = SchemaRegistry>() {
-  const ctx = use(TreeContext) as TreeContextValue<T> | null;
+export function useTreeContext<TNode extends TreeNode = TreeNode>() {
+  const ctx = use(TreeContext) as TreeContextValue<TNode> | null;
   if (!ctx) {
     throw new Error('useTreeContext must be used within a Tree component');
   }
@@ -114,8 +110,8 @@ export function useTreeActions() {
   );
 }
 
-interface TreeProviderProps<T extends SchemaRegistry> {
-  doc: PageDocument<T>;
+interface TreeProviderProps<TNode extends TreeNode> {
+  dataSource: TreeDataSource<TNode>;
   store: TreeStoreApi;
   flatNodes: FlatTreeNode[];
   getNodeById: (nodeId: string) => FlatTreeNode | undefined;
@@ -136,8 +132,8 @@ interface TreeProviderProps<T extends SchemaRegistry> {
   children: ReactNode;
 }
 
-export function TreeProvider<T extends SchemaRegistry>({
-  doc,
+export function TreeProvider<TNode extends TreeNode>({
+  dataSource,
   store,
   flatNodes,
   getNodeById,
@@ -153,10 +149,10 @@ export function TreeProvider<T extends SchemaRegistry>({
   treeRef,
   handleDragStart,
   children,
-}: TreeProviderProps<T>) {
-  const value = useMemo<TreeContextValue<T>>(
+}: TreeProviderProps<TNode>) {
+  const value = useMemo<TreeContextValue<TNode>>(
     () => ({
-      doc,
+      dataSource,
       store,
       flatNodes,
       getNodeById,
@@ -173,7 +169,7 @@ export function TreeProvider<T extends SchemaRegistry>({
       handleDragStart,
     }),
     [
-      doc,
+      dataSource,
       store,
       flatNodes,
       getNodeById,
@@ -244,9 +240,53 @@ export function useTreeNavigation() {
  * Hook to reactively subscribe to a specific node's data changes.
  * Re-renders only when the node's props change, not on tree structure changes.
  */
-export function useTreeNodeData<T extends SchemaRegistry = SchemaRegistry>(
+export function useTreeNodeData<TNode extends TreeNode = TreeNode>(
   nodeId: string,
-): NodeData | null {
-  const { doc } = useTreeContext<T>();
-  return useNode(doc, nodeId);
+): TNode | null {
+  const { dataSource } = useTreeContext<TNode>();
+  // Cache the snapshot to avoid creating new objects on every render
+  const cacheRef = useRef<{
+    node: TNode | null;
+    version: number;
+    nodeId: string;
+  }>({
+    node: null,
+    version: -1,
+    nodeId: '',
+  });
+  const versionRef = useRef(0);
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!dataSource.subscribeToNode) {
+        return () => {};
+      }
+      const wrappedCallback = () => {
+        versionRef.current++;
+        callback();
+      };
+      return dataSource.subscribeToNode(nodeId, wrappedCallback);
+    },
+    [dataSource, nodeId],
+  );
+
+  const getSnapshot = useCallback(() => {
+    // Invalidate cache if nodeId changed
+    if (cacheRef.current.nodeId !== nodeId) {
+      cacheRef.current = { node: null, version: -1, nodeId };
+      versionRef.current = 0;
+    }
+
+    // Return cached value if version hasn't changed
+    if (cacheRef.current.version === versionRef.current) {
+      return cacheRef.current.node;
+    }
+
+    // Fetch and cache the new value
+    const node = dataSource.getNode(nodeId);
+    cacheRef.current = { node, version: versionRef.current, nodeId };
+    return node;
+  }, [dataSource, nodeId]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

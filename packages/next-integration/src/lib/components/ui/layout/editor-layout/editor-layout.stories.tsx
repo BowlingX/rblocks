@@ -17,6 +17,10 @@ import { Button } from '../../button';
 import JsonForm from '../../form/json-form/json-form';
 import IconButton from '../../icon-button';
 import { Tree } from '../../tree';
+import {
+  createPageDocumentDataSource,
+  type PageDocumentTreeNode,
+} from '../../tree/adapters';
 import { Avatar } from '../avatar';
 import { FloatingBottomBar } from '../floating-bottom-bar';
 import { Menubar } from '../menubar';
@@ -101,16 +105,24 @@ function createEditorDoc(): PageDocument<StoryRegistry> {
   return doc;
 }
 
-function getNodeLabel(node: NodeData): string {
+function getNodeLabelFromData(node: NodeData): string {
   if (node.type === '$slot') return '';
   return (node.props?.name as string) || node.type;
 }
 
-function getNodeIcon(node: NodeData) {
+function getNodeLabel(node: PageDocumentTreeNode): string {
+  return getNodeLabelFromData(node.data);
+}
+
+function getNodeIconFromData(node: NodeData) {
   if (node.type === 'section') {
     return <Folder />;
   }
   return <File06 />;
+}
+
+function getNodeIcon(node: PageDocumentTreeNode) {
+  return getNodeIconFromData(node.data);
 }
 
 // ============================================================================
@@ -446,6 +458,7 @@ export const Default: Story = {
 export const FullFeatures: Story = {
   render: function FullFeaturesStory() {
     const doc = useMemo(() => createEditorDoc(), []);
+    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [theme, setTheme] = useState<'light' | 'dark'>('light');
     const [aiActive, setAiActive] = useState(false);
@@ -524,7 +537,7 @@ export const FullFeatures: Story = {
                   content: (
                     <div style={{ height: 'calc(100vh - 200px)' }}>
                       <Tree
-                        doc={doc}
+                        dataSource={dataSource}
                         getNodeLabel={getNodeLabel}
                         getNodeIcon={getNodeIcon}
                         selectedId={selectedId}
@@ -628,6 +641,7 @@ export const FullFeatures: Story = {
 export const ComplexNestedForm: Story = {
   render: function ComplexNestedFormStory() {
     const doc = useMemo(() => createEditorDoc(), []);
+    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [theme, setTheme] = useState<'light' | 'dark'>('light');
     const [aiActive, setAiActive] = useState(false);
@@ -700,7 +714,7 @@ export const ComplexNestedForm: Story = {
                   content: (
                     <div style={{ height: 'calc(100vh - 200px)' }}>
                       <Tree
-                        doc={doc}
+                        dataSource={dataSource}
                         getNodeLabel={getNodeLabel}
                         getNodeIcon={getNodeIcon}
                         selectedId={selectedId}

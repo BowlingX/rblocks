@@ -2,17 +2,20 @@
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 import clsx from 'clsx';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/shallow';
-import type {
-  NodeData,
-  PageDocument,
-  SchemaRegistry,
-} from '@/lib/cms/document';
 import { usePortalContainer } from '../theme/ThemeProvider';
 import styles from './styles.module.css';
 import { type TreeDropEvent, TreeProvider } from './tree-context';
+import type { TreeDataSource, TreeNode } from './tree-data-source';
 import { TreeDropIndicator } from './tree-drop-indicator';
 import { TreeItem } from './tree-item';
 import { TreeSearch } from './tree-search';
@@ -23,15 +26,17 @@ import { useTreeKeyboard } from './use-tree-keyboard';
 
 const ITEM_HEIGHT = 32;
 
-export interface TreeProps<T extends SchemaRegistry> {
-  /** The Yjs document containing the tree */
-  doc: PageDocument<T>;
+export type NodePosition = 'before' | 'after' | 'inside';
+
+export interface TreeProps<TNode extends TreeNode = TreeNode> {
+  /** The data source providing tree data */
+  dataSource: TreeDataSource<TNode>;
   /** Root node ID (defaults to 'root') */
   rootId?: string;
   /** Function to get display label for a node */
-  getNodeLabel: (node: NodeData) => string;
+  getNodeLabel: (node: TNode) => string;
   /** Function to get icon for a node */
-  getNodeIcon?: (node: NodeData) => ReactNode;
+  getNodeIcon?: (node: TNode) => ReactNode;
   /** Controlled selected node ID */
   selectedId?: string | null;
   /** Callback when selection changes */
@@ -46,6 +51,10 @@ export interface TreeProps<T extends SchemaRegistry> {
   enableDragDrop?: boolean;
   /** Callback when drop occurs */
   onDrop?: (event: TreeDropEvent) => void;
+  /** Check if a node can be dragged (defaults to true) */
+  canDrag?: (node: TNode) => boolean;
+  /** Check if a drop operation is allowed */
+  canDrop?: (targetNode: TNode, position: NodePosition) => boolean;
   /** Read-only mode (no drag, no selection change) */
   readOnly?: boolean;
   /** Additional class name */
@@ -54,8 +63,8 @@ export interface TreeProps<T extends SchemaRegistry> {
   defaultExpandedIds?: string[];
 }
 
-export function Tree<T extends SchemaRegistry>({
-  doc,
+function TreeImpl<TNode extends TreeNode = TreeNode>({
+  dataSource,
   rootId = 'root',
   getNodeLabel: getNodeLabelFromNode,
   getNodeIcon: getNodeIconFromNode,
@@ -66,10 +75,12 @@ export function Tree<T extends SchemaRegistry>({
   showSearch = false,
   enableDragDrop = false,
   onDrop,
+  canDrag: canDragNode,
+  canDrop,
   readOnly = false,
   className,
   defaultExpandedIds,
-}: TreeProps<T>) {
+}: TreeProps<TNode>) {
   const treeRef = useRef<HTMLDivElement>(null);
   const portalContainer = usePortalContainer();
 
@@ -149,22 +160,22 @@ export function Tree<T extends SchemaRegistry>({
   // Get node label wrapper that takes nodeId and looks up the node
   const getNodeLabel = useCallback(
     (nodeId: string): string => {
-      const node = doc.getNode(nodeId);
+      const node = dataSource.getNode(nodeId);
       if (!node) return nodeId;
       return getNodeLabelFromNode(node);
     },
-    [doc, getNodeLabelFromNode],
+    [dataSource, getNodeLabelFromNode],
   );
 
   // Get node icon wrapper
   const getNodeIcon = useMemo(() => {
     if (!getNodeIconFromNode) return undefined;
     return (nodeId: string): ReactNode => {
-      const node = doc.getNode(nodeId);
+      const node = dataSource.getNode(nodeId);
       if (!node) return null;
       return getNodeIconFromNode(node);
     };
-  }, [doc, getNodeIconFromNode]);
+  }, [dataSource, getNodeIconFromNode]);
 
   // Build flat tree
   const {
@@ -173,7 +184,7 @@ export function Tree<T extends SchemaRegistry>({
     getNodeById,
     getNodeIndex,
     filterExpandedIds,
-  } = useFlatTree(doc, {
+  } = useFlatTree(dataSource, {
     expandedIds,
     filterText,
     rootId,
@@ -305,16 +316,19 @@ export function Tree<T extends SchemaRegistry>({
     handleDragLeave,
     handleDrop,
     handleDragEnd,
-  } = useTreeDnd({
+  } = useTreeDnd<TNode>({
     flatNodes: nodes,
     onDrop,
     getNodeById,
+    getNodeData: dataSource.getNode,
     getNodeIndex,
     setDragging,
     itemHeight: ITEM_HEIGHT,
     treeRef,
-    expand, // Pass expand function for auto-expand on hover
-    portalContainer, // Pass portal container for themed drag preview
+    expand,
+    portalContainer,
+    canDrag: canDragNode,
+    canDrop,
   });
 
   // Focus management
@@ -330,7 +344,7 @@ export function Tree<T extends SchemaRegistry>({
 
   return (
     <TreeProvider
-      doc={doc}
+      dataSource={dataSource}
       store={store}
       flatNodes={nodes}
       getNodeById={getNodeById}
@@ -398,3 +412,7 @@ export function Tree<T extends SchemaRegistry>({
     </TreeProvider>
   );
 }
+
+// Wrap in memo to prevent re-renders when parent re-renders but props haven't changed
+// Type assertion preserves generic type parameter
+export const Tree = memo(TreeImpl) as typeof TreeImpl;

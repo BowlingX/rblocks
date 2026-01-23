@@ -1,6 +1,8 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import styles from './styles.module.css';
 import type { DropPosition, TreeDropEvent } from './tree-context';
+import type { TreeNode } from './tree-data-source';
 import type { FlatTreeNode } from './use-flat-tree';
 
 export interface DropIndicatorState {
@@ -14,13 +16,15 @@ export interface DropIndicatorState {
   depth: number;
 }
 
-interface UseTreeDndOptions {
+interface UseTreeDndOptions<TNode extends TreeNode = TreeNode> {
   /** All flat tree nodes */
   flatNodes: FlatTreeNode[];
   /** Callback when drop occurs */
   onDrop?: (event: TreeDropEvent) => void;
   /** Get node by ID */
   getNodeById: (id: string) => FlatTreeNode | undefined;
+  /** Get node data by ID */
+  getNodeData: (id: string) => TNode | null;
   /** Get node index */
   getNodeIndex: (id: string) => number;
   /** Set dragging state in store */
@@ -33,6 +37,10 @@ interface UseTreeDndOptions {
   expand?: (id: string) => void;
   /** Portal container for themed drag preview */
   portalContainer: HTMLElement | null;
+  /** Check if a node can be dragged (defaults to true) */
+  canDrag?: (node: TNode) => boolean;
+  /** Check if a drop operation is allowed */
+  canDrop?: (target: TNode, position: DropPosition) => boolean;
 }
 
 const DROP_THRESHOLD = 0.25; // 25% from top/bottom for before/after
@@ -89,16 +97,21 @@ function wouldCreateCycle(
  * Uses native drag and drop API for better performance.
  * Includes auto-expand on hover and auto-scroll near edges.
  */
-export function useTreeDnd(options: UseTreeDndOptions) {
+export function useTreeDnd<TNode extends TreeNode = TreeNode>(
+  options: UseTreeDndOptions<TNode>,
+) {
   const {
     flatNodes,
     onDrop,
     getNodeById,
+    getNodeData,
     setDragging,
     itemHeight,
     treeRef,
     expand,
     portalContainer,
+    canDrag,
+    canDrop,
   } = options;
 
   const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
@@ -168,11 +181,10 @@ export function useTreeDnd(options: UseTreeDndOptions) {
             treeRef.current.scrollHeight - treeRef.current.clientHeight;
 
           // Apply scroll
-          const newScroll = Math.max(
+          treeRef.current.scrollTop = Math.max(
             0,
             Math.min(maxScroll, currentScroll + scrollSpeed),
           );
-          treeRef.current.scrollTop = newScroll;
 
           // Continue animation if still dragging
           if (draggedIdRef.current) {
@@ -196,6 +208,15 @@ export function useTreeDnd(options: UseTreeDndOptions) {
    */
   const handleDragStart = useCallback(
     (event: React.DragEvent<HTMLDivElement>, nodeId: string) => {
+      // Check if node can be dragged
+      if (canDrag) {
+        const node = getNodeData(nodeId);
+        if (!node || !canDrag(node)) {
+          event.preventDefault();
+          return;
+        }
+      }
+
       draggedIdRef.current = nodeId;
       setDragging(true, nodeId);
 
@@ -214,16 +235,9 @@ export function useTreeDnd(options: UseTreeDndOptions) {
         clone.removeAttribute('data-dragging');
         clone.removeAttribute('data-drop-target');
 
-        // Add drag preview styling
-        clone.setAttribute('data-drag-preview', '');
-        clone.style.position = 'absolute';
-        clone.style.top = '-9999px';
-        clone.style.left = '-9999px';
+        // Add drag preview styling (static styles defined in CSS)
+        clone.classList.add(styles.dragPreview);
         clone.style.width = `${element.offsetWidth}px`;
-        clone.style.backgroundColor = 'var(--blocks-color-surface, white)';
-        clone.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
-        clone.style.borderRadius = 'var(--blocks-radius-sm, 4px)';
-        clone.style.opacity = '0.95';
 
         // Append to portal container for themed styling, fallback to body
         const mountTarget = portalContainer || document.body;
@@ -236,7 +250,7 @@ export function useTreeDnd(options: UseTreeDndOptions) {
         });
       }
     },
-    [setDragging, portalContainer],
+    [setDragging, portalContainer, canDrag, getNodeData],
   );
 
   /**
@@ -315,11 +329,27 @@ export function useTreeDnd(options: UseTreeDndOptions) {
       // Calculate offset within the item
       const offsetY = relativeY - targetIndex * itemHeight;
 
+      const targetNodeData = canDrop ? getNodeData(targetNode.id) : null;
+
+      const thisCanDropInside =
+        targetNodeData && canDrop?.(targetNodeData, 'inside');
+
+      // Calculate position based on cursor location
+      // For "inside", we need to check if it's allowed via canDrop
+
       const position = calculateDropPosition(
         offsetY,
         itemHeight,
-        targetNode.hasChildren,
+        // TODO: Decide if we want to have `hasChildren` as fallback or something else
+        canDrop ? Boolean(thisCanDropInside) : targetNode.hasChildren,
       );
+
+      if (canDrop) {
+        if (!targetNodeData || !canDrop(targetNodeData, position)) {
+          setDropIndicator(null);
+          return;
+        }
+      }
 
       // Calculate indicator Y position
       let indicatorY = targetIndex * itemHeight;
@@ -337,11 +367,13 @@ export function useTreeDnd(options: UseTreeDndOptions) {
     [
       flatNodes,
       getNodeById,
+      getNodeData,
       itemHeight,
       treeRef,
       expand,
       handleAutoScroll,
       clearAutoExpandTimer,
+      canDrop,
     ],
   );
 

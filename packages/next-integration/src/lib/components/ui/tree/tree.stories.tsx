@@ -1,20 +1,30 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { File06 } from '@untitledui/icons/File06';
+import { Folder } from '@untitledui/icons/Folder';
 import { useCallback, useMemo, useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
+import type { PageDocumentTreeNode } from '@/lib/components/ui/tree/adapters';
 import { Button } from '../button/button';
-import { Tree } from './tree';
 import {
-  createFileTreeDoc,
+  createStaticDataSource,
+  type StaticDataSourceNode,
+  type StaticTreeNode,
+} from './adapters/static-data-source';
+import { type NodePosition, Tree } from './tree';
+import {
+  createFileTree,
   createLargeTreeDoc,
-  getNodeIcon,
-  getNodeLabel,
+  findHiddenNodeId,
+  getNodeIconFromTreeNode,
+  getNodeLabelFromTreeNode,
 } from './tree.story-fixtures';
 import type { TreeDropEvent } from './tree-context';
 
 /**
  * Virtualized tree component for displaying hierarchical data.
- * Integrates with Yjs CRDT for real-time collaboration,
- * supports drag-and-drop reordering, filtering, and full keyboard navigation.
+ * Supports any data source through the TreeDataSource interface,
+ * including Yjs-backed documents and plain JavaScript trees.
+ * Features drag-and-drop reordering, filtering, and full keyboard navigation.
  */
 const meta: Meta<typeof Tree> = {
   title: 'UI/Tree',
@@ -32,15 +42,15 @@ type Story = StoryObj<typeof Tree>;
  */
 export const Default: Story = {
   render: function DefaultStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={[]}
@@ -56,15 +66,15 @@ export const Default: Story = {
  */
 export const WithSearch: Story = {
   render: function WithSearchStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           showSearch
@@ -80,15 +90,15 @@ export const WithSearch: Story = {
  */
 export const WithSelection: Story = {
   render: function WithSelectionStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={[]}
@@ -104,7 +114,7 @@ export const WithSelection: Story = {
  */
 export const DragAndDrop: Story = {
   render: function DragAndDropStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { doc, dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     const handleDrop = useCallback(
@@ -129,12 +139,23 @@ export const DragAndDrop: Story = {
       [doc],
     );
 
+    const canDrop = useCallback(
+      (node: PageDocumentTreeNode, position: NodePosition) => {
+        if (position === 'inside') {
+          return node.data.type === 'folder';
+        }
+        return true;
+      },
+      [],
+    );
+
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          canDrop={canDrop}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           enableDragDrop
@@ -152,15 +173,15 @@ export const DragAndDrop: Story = {
  */
 export const LargeTree: Story = {
   render: function LargeTreeStory() {
-    const { doc } = useMemo(() => createLargeTreeDoc(1000), []);
+    const { dataSource } = useMemo(() => createLargeTreeDoc(1000), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 600, width: 400 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           showSearch
@@ -178,7 +199,7 @@ export const LargeTree: Story = {
  */
 export const LargeTreeWithDeepSelection: Story = {
   render: function LargeTreeWithDeepSelectionStory() {
-    const { doc, deepNodeId, deepNodeAncestors } = useMemo(
+    const { dataSource, deepNodeId, deepNodeAncestors } = useMemo(
       () => createLargeTreeDoc(1000),
       [],
     );
@@ -187,9 +208,9 @@ export const LargeTreeWithDeepSelection: Story = {
     return (
       <div style={{ height: 600, width: 400 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           showSearch
@@ -239,15 +260,15 @@ export const LargeTreeWithDeepSelection: Story = {
  */
 export const KeyboardNavigation: Story = {
   render: function KeyboardNavigationStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={[]}
@@ -270,15 +291,15 @@ export const KeyboardNavigation: Story = {
  */
 export const Accessibility: Story = {
   render: function AccessibilityStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={[]}
@@ -293,14 +314,14 @@ export const Accessibility: Story = {
  */
 export const ReadOnly: Story = {
   render: function ReadOnlyStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { dataSource } = useMemo(() => createFileTree(), []);
 
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           readOnly
           defaultExpandedIds={[]}
         />
@@ -314,7 +335,7 @@ export const ReadOnly: Story = {
  */
 export const ExpandedByDefault: Story = {
   render: function ExpandedByDefaultStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { doc, dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     const allFolderIds = useMemo(() => {
@@ -336,9 +357,9 @@ export const ExpandedByDefault: Story = {
     return (
       <div style={{ height: 400, width: 300 }}>
         <Tree
-          doc={doc}
-          getNodeLabel={getNodeLabel}
-          getNodeIcon={getNodeIcon}
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
           defaultExpandedIds={allFolderIds}
@@ -359,27 +380,11 @@ export const ExpandedByDefault: Story = {
  */
 export const AutoExpandOnSelection: Story = {
   render: function AutoExpandOnSelectionStory() {
-    const doc = useMemo(() => createFileTreeDoc(), []);
+    const { doc, dataSource } = useMemo(() => createFileTree(), []);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     // Find a deeply nested node ID (a file inside components folder)
-    const hiddenNodeId = useMemo(() => {
-      const srcChildren = doc.getChildren('root');
-      for (const srcId of srcChildren) {
-        const srcNode = doc.getNode(srcId);
-        if (srcNode?.props?.name === 'src') {
-          const srcSubChildren = doc.getChildren(srcId);
-          for (const compId of srcSubChildren) {
-            const compNode = doc.getNode(compId);
-            if (compNode?.props?.name === 'components') {
-              const files = doc.getChildren(compId);
-              return files[0];
-            }
-          }
-        }
-      }
-      return null;
-    }, [doc]);
+    const hiddenNodeId = useMemo(() => findHiddenNodeId(doc), [doc]);
 
     const handleSelectHiddenNode = useCallback(() => {
       if (hiddenNodeId) {
@@ -420,9 +425,9 @@ export const AutoExpandOnSelection: Story = {
 
         <div style={{ flex: 1, minHeight: 0 }}>
           <Tree
-            doc={doc}
-            getNodeLabel={getNodeLabel}
-            getNodeIcon={getNodeIcon}
+            dataSource={dataSource}
+            getNodeLabel={getNodeLabelFromTreeNode}
+            getNodeIcon={getNodeIconFromTreeNode}
             selectedId={selectedId}
             onSelectChange={setSelectedId}
             defaultExpandedIds={[]}
@@ -483,5 +488,176 @@ export const AutoExpandOnSelection: Story = {
 
     expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top);
     expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom);
+  },
+};
+
+/**
+ * Tests that tree items re-render when node data changes.
+ * This verifies the useTreeNodeData hook and subscribeToNode integration.
+ */
+export const NodeDataReactivity: Story = {
+  render: function NodeDataReactivityStory() {
+    const { doc, dataSource } = useMemo(() => createFileTree(), []);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [updateCount, setUpdateCount] = useState(0);
+
+    // Get the first file node ID for testing
+    const testNodeId = useMemo(() => {
+      const rootChildren = doc.getChildren('root');
+      for (const childId of rootChildren) {
+        const node = doc.getNode(childId);
+        if (node?.type === 'file') {
+          return childId;
+        }
+      }
+      // Fallback to first child
+      return rootChildren[0];
+    }, [doc]);
+
+    const handleUpdateNode = useCallback(() => {
+      if (testNodeId) {
+        const count = updateCount + 1;
+        doc.updateNode(testNodeId, { name: `Updated File ${count}` });
+        setUpdateCount(count);
+      }
+    }, [doc, testNodeId, updateCount]);
+
+    return (
+      <div
+        style={{
+          height: 400,
+          width: 350,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <Button
+          variant="primary"
+          data-testid="update-node-btn"
+          onClick={handleUpdateNode}
+        >
+          Update First File Name
+        </Button>
+
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <Tree
+            dataSource={dataSource}
+            getNodeLabel={getNodeLabelFromTreeNode}
+            getNodeIcon={getNodeIconFromTreeNode}
+            selectedId={selectedId}
+            onSelectChange={setSelectedId}
+          />
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    // Wait for tree to be rendered
+    await canvas.findByRole('tree');
+
+    // Find the initial file (should be something like "package.json" or similar)
+    const initialItems = canvasElement.querySelectorAll('[role="treeitem"]');
+    expect(initialItems.length).toBeGreaterThan(0);
+
+    // Click the update button
+    const updateButton = canvas.getByTestId('update-node-btn');
+    await userEvent.click(updateButton);
+
+    // Verify the node label has been updated
+    const updatedItem = await canvas.findByRole('treeitem', {
+      name: /Updated File 1/,
+    });
+    expect(updatedItem).toBeTruthy();
+
+    // Click again to verify multiple updates work
+    await userEvent.click(updateButton);
+
+    const updatedItem2 = await canvas.findByRole('treeitem', {
+      name: /Updated File 2/,
+    });
+    expect(updatedItem2).toBeTruthy();
+
+    // Verify the old label is gone
+    const oldItem = canvasElement.querySelector(
+      '[role="treeitem"][aria-label*="Updated File 1"]',
+    );
+    expect(oldItem).toBeNull();
+  },
+};
+
+/**
+ * Tree using plain JavaScript data without Yjs/CRDT.
+ * Demonstrates the decoupled data source pattern.
+ */
+export const StaticTree: Story = {
+  render: function StaticTreeStory() {
+    const staticNodes: StaticTreeNode[] = useMemo(
+      () => [
+        {
+          id: 'docs',
+          label: 'Documents',
+          icon: <Folder />,
+          children: [
+            { id: 'report', label: 'Report.pdf', icon: <File06 /> },
+            { id: 'notes', label: 'Notes.txt', icon: <File06 /> },
+            { id: 'presentation', label: 'Slides.pptx', icon: <File06 /> },
+          ],
+        },
+        {
+          id: 'images',
+          label: 'Images',
+          icon: <Folder />,
+          children: [
+            { id: 'photo1', label: 'Photo1.jpg', icon: <File06 /> },
+            { id: 'photo2', label: 'Photo2.png', icon: <File06 /> },
+            {
+              id: 'screenshots',
+              label: 'Screenshots',
+              icon: <Folder />,
+              children: [
+                { id: 'screen1', label: 'Screen1.png', icon: <File06 /> },
+                { id: 'screen2', label: 'Screen2.png', icon: <File06 /> },
+              ],
+            },
+          ],
+        },
+        { id: 'readme', label: 'README.md', icon: <File06 /> },
+        { id: 'license', label: 'LICENSE', icon: <File06 /> },
+      ],
+      [],
+    );
+
+    const dataSource = useMemo(
+      () => createStaticDataSource(staticNodes),
+      [staticNodes],
+    );
+
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+
+    const getNodeLabel = useCallback(
+      (node: StaticDataSourceNode) => node.label,
+      [],
+    );
+
+    const getNodeIcon = useCallback(
+      (node: StaticDataSourceNode) => node.icon,
+      [],
+    );
+
+    return (
+      <div style={{ height: 400, width: 300 }}>
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          selectedId={selectedId}
+          onSelectChange={setSelectedId}
+          defaultExpandedIds={[]}
+        />
+      </div>
+    );
   },
 };

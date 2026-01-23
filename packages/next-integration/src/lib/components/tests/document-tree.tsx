@@ -2,13 +2,17 @@
 
 import { Rows01 } from '@untitledui/icons/Rows01';
 import { Type01 } from '@untitledui/icons/Type01';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   NodeData,
   PageDocument,
   SchemaRegistry,
 } from '@/lib/cms/document';
 import { Tree, type TreeDropEvent } from '@/lib/components/ui/tree';
+import {
+  createPageDocumentDataSource,
+  type PageDocumentTreeNode,
+} from '@/lib/components/ui/tree/adapters';
 import { useEditorStore } from './editor-store';
 
 interface DocumentTreeProps {
@@ -33,6 +37,10 @@ function getNodeLabel(node: NodeData): string {
   return node.type;
 }
 
+function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
+  return getNodeLabel(node.data);
+}
+
 function getNodeIcon(node: NodeData) {
   if (node.type === 'stack') {
     return <Rows01 />;
@@ -43,9 +51,15 @@ function getNodeIcon(node: NodeData) {
   return null;
 }
 
+function getNodeIconFromTreeNode(node: PageDocumentTreeNode) {
+  return getNodeIcon(node.data);
+}
+
 export function DocumentTree({ doc }: DocumentTreeProps) {
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const setSelected = useEditorStore((s) => s.setSelected);
+
+  const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
 
   const handleSelectChange = useCallback(
     (id: string | null) => {
@@ -81,9 +95,9 @@ export function DocumentTree({ doc }: DocumentTreeProps) {
 
   return (
     <Tree
-      doc={doc}
-      getNodeLabel={getNodeLabel}
-      getNodeIcon={getNodeIcon}
+      dataSource={dataSource}
+      getNodeLabel={getNodeLabelFromTreeNode}
+      getNodeIcon={getNodeIconFromTreeNode}
       selectedId={selectedNodeId}
       onSelectChange={handleSelectChange}
       showSearch

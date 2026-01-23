@@ -2,6 +2,8 @@ import * as Y from 'yjs';
 import { z } from 'zod';
 import { createPageDocument, type SchemaRegistry } from '@/lib/cms/document';
 import { defineComponent } from '@/lib/schema/cms';
+import { createPageDocumentDataSource } from '../adapters/page-document-adapter';
+import type { TreeDataSource, TreeNode } from '../tree-data-source';
 
 /**
  * Simple test schema registry for tree tests
@@ -38,6 +40,42 @@ export function createTestDocument() {
 }
 
 export type TestDocument = ReturnType<typeof createTestDocument>;
+
+/**
+ * Create a TreeDataSource for a test document
+ */
+export function createTestDataSource(
+  doc: TestDocument,
+): TreeDataSource<TreeNode> {
+  const adapter = createPageDocumentDataSource(doc);
+
+  // Return a simplified TreeNode-compatible data source for tests
+  return {
+    getChildren: (parentId: string) => adapter.getChildren(parentId),
+    getParent: (nodeId: string) => adapter.getParent(nodeId),
+    getNode: (nodeId: string) => {
+      const node = adapter.getNode(nodeId);
+      if (!node) return null;
+      return {
+        id: node.id,
+        parentId: node.parentId,
+        hasChildren: node.hasChildren,
+      };
+    },
+    subscribe: adapter.subscribe
+      ? (callback: () => void) => {
+          const unsub = adapter.subscribe?.(callback);
+          return unsub ?? (() => {});
+        }
+      : undefined,
+    subscribeToNode: adapter.subscribeToNode
+      ? (nodeId: string, callback: () => void) => {
+          const unsub = adapter.subscribeToNode?.(nodeId, callback);
+          return unsub ?? (() => {});
+        }
+      : undefined,
+  };
+}
 
 /**
  * Create a tree structure for testing:

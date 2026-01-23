@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { TreeDataSource, TreeNode } from '../tree-data-source';
 import { buildFlatTree } from '../use-flat-tree';
 import {
+  createTestDataSource,
   createTestDocument,
   createTestTree,
   getNodeLabel,
@@ -9,15 +11,17 @@ import {
 
 describe('buildFlatTree', () => {
   let doc: TestDocument;
+  let dataSource: TreeDataSource<TreeNode>;
 
   beforeEach(() => {
     doc = createTestDocument();
     createTestTree(doc);
+    dataSource = createTestDataSource(doc);
   });
 
   describe('basic flattening', () => {
     it('should flatten only root children when nothing is expanded', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -30,7 +34,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should set correct depth for root children', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -40,7 +44,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should correctly identify nodes with children', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -54,7 +58,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should set correct sibling count and index', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -68,7 +72,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should set parentId to null for root children', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -80,8 +84,12 @@ describe('buildFlatTree', () => {
 
   describe('expansion', () => {
     it('should include children when node is expanded', () => {
-      const result = buildFlatTree(doc, new Set(['node-1']), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(['node-1']),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       expect(result.nodes.map((n) => n.id)).toEqual([
@@ -94,8 +102,12 @@ describe('buildFlatTree', () => {
     });
 
     it('should set correct depth for nested children', () => {
-      const result = buildFlatTree(doc, new Set(['node-1']), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(['node-1']),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       const node11 = result.nodes.find((n) => n.id === 'node-1-1');
@@ -106,8 +118,12 @@ describe('buildFlatTree', () => {
     });
 
     it('should set correct parentId for nested children', () => {
-      const result = buildFlatTree(doc, new Set(['node-1']), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(['node-1']),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       const node11 = result.nodes.find((n) => n.id === 'node-1-1');
@@ -119,7 +135,7 @@ describe('buildFlatTree', () => {
 
     it('should support deeply nested expansion', () => {
       const result = buildFlatTree(
-        doc,
+        dataSource,
         new Set(['node-2', 'node-2-1']),
         '',
         'root',
@@ -140,8 +156,12 @@ describe('buildFlatTree', () => {
     });
 
     it('should mark expanded nodes as isExpanded', () => {
-      const result = buildFlatTree(doc, new Set(['node-1']), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(['node-1']),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       const node1 = result.nodes.find((n) => n.id === 'node-1');
@@ -153,7 +173,7 @@ describe('buildFlatTree', () => {
 
     it('should expand all when all nodes in expandedIds', () => {
       const result = buildFlatTree(
-        doc,
+        dataSource,
         new Set(['node-1', 'node-2', 'node-2-1']),
         '',
         'root',
@@ -166,8 +186,12 @@ describe('buildFlatTree', () => {
 
   describe('nodeIndex', () => {
     it('should create correct index mapping', () => {
-      const result = buildFlatTree(doc, new Set(['node-1']), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(['node-1']),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       expect(result.nodeIndex.get('node-1')).toBe(0);
@@ -178,7 +202,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should not include collapsed node children in index', () => {
-      const result = buildFlatTree(doc, new Set(), '', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), '', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -189,7 +213,7 @@ describe('buildFlatTree', () => {
 
   describe('filtering', () => {
     it('should filter nodes by label', () => {
-      const result = buildFlatTree(doc, new Set(), 'A1', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'A1', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -199,7 +223,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should auto-expand ancestors of matching nodes', () => {
-      const result = buildFlatTree(doc, new Set(), 'A1', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'A1', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -207,7 +231,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should mark matching nodes with matchesFilter', () => {
-      const result = buildFlatTree(doc, new Set(), 'A1', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'A1', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -219,7 +243,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should be case-insensitive', () => {
-      const result = buildFlatTree(doc, new Set(), 'a1', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'a1', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -227,15 +251,19 @@ describe('buildFlatTree', () => {
     });
 
     it('should trim whitespace from filter', () => {
-      const result = buildFlatTree(doc, new Set(), '  A1  ', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(),
+        '  A1  ',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       expect(result.nodes.map((n) => n.id)).toContain('node-1-1');
     });
 
     it('should hide non-matching nodes without matching descendants', () => {
-      const result = buildFlatTree(doc, new Set(), 'A', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'A', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -244,11 +272,15 @@ describe('buildFlatTree', () => {
     });
 
     it('should show all nodes when filter is empty', () => {
-      const resultEmpty = buildFlatTree(doc, new Set(), '', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const resultEmpty = buildFlatTree(
+        dataSource,
+        new Set(),
+        '',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
       const resultWhitespace = buildFlatTree(
-        doc,
+        dataSource,
         new Set(),
         '   ',
         'root',
@@ -260,7 +292,7 @@ describe('buildFlatTree', () => {
     });
 
     it('should return empty when no matches', () => {
-      const result = buildFlatTree(doc, new Set(), 'xyz', 'root', (id) =>
+      const result = buildFlatTree(dataSource, new Set(), 'xyz', 'root', (id) =>
         getNodeLabel(doc, id),
       );
 
@@ -268,8 +300,12 @@ describe('buildFlatTree', () => {
     });
 
     it('should handle deeply nested matching nodes', () => {
-      const result = buildFlatTree(doc, new Set(), 'B1-deep', 'root', (id) =>
-        getNodeLabel(doc, id),
+      const result = buildFlatTree(
+        dataSource,
+        new Set(),
+        'B1-deep',
+        'root',
+        (id) => getNodeLabel(doc, id),
       );
 
       // Should expand all ancestors
@@ -282,8 +318,13 @@ describe('buildFlatTree', () => {
   describe('empty tree', () => {
     it('should handle empty tree gracefully', () => {
       const emptyDoc = createTestDocument();
-      const result = buildFlatTree(emptyDoc, new Set(), '', 'root', (id) =>
-        getNodeLabel(emptyDoc, id),
+      const emptyDataSource = createTestDataSource(emptyDoc);
+      const result = buildFlatTree(
+        emptyDataSource,
+        new Set(),
+        '',
+        'root',
+        (id) => getNodeLabel(emptyDoc, id),
       );
 
       expect(result.nodes).toHaveLength(0);

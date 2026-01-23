@@ -199,6 +199,17 @@
     }
   }
 
+  /* Drag preview clone (appended to portal container) */
+  .dragPreview {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+    background-color: var(--blocks-color-surface, white);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    border-radius: var(--blocks-radius-sm, 4px);
+    opacity: 0.95;
+  }
+
   /* Drop indicator line */
   .dropIndicator {
     position: absolute;

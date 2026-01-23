@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
-import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
+import type { TreeDataSource, TreeNode } from './tree-data-source';
 
 export interface FlatTreeNode {
   /** Unique node ID */
@@ -45,31 +45,34 @@ interface UseFlatTreeResult {
 }
 
 /**
- * Hook that flattens a Yjs tree for virtualized rendering.
+ * Hook that flattens a tree for virtualized rendering.
  * Handles expansion state, filtering, and depth tracking.
  */
-export function useFlatTree<T extends SchemaRegistry>(
-  doc: PageDocument<T>,
+export function useFlatTree<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
   options: UseFlatTreeOptions,
 ): UseFlatTreeResult {
   const { expandedIds, filterText, rootId = 'root', getNodeLabel } = options;
 
-  // Track Yjs tree version for synchronization
+  // Track tree version for synchronization
   const versionRef = useRef(0);
 
   const subscribe = useCallback(
     (callback: () => void) => {
+      if (!dataSource.subscribe) {
+        // No subscription support - return no-op
+        return () => {};
+      }
       const wrappedCallback = () => {
         versionRef.current++;
         callback();
       };
-      doc.tree.observe(wrappedCallback);
-      return () => doc.tree.unobserve(wrappedCallback);
+      return dataSource.subscribe(wrappedCallback);
     },
-    [doc],
+    [dataSource],
   );
 
-  // Get current version - this triggers re-render on Yjs changes
+  // Get current version - this triggers re-render on tree changes
   const treeVersion = useSyncExternalStore(
     subscribe,
     () => versionRef.current,
@@ -78,25 +81,31 @@ export function useFlatTree<T extends SchemaRegistry>(
 
   // Build flat tree - recomputes when tree version, expandedIds, or filterText changes
   const result = useMemo(() => {
-    // treeVersion is included to ensure recomputation on Yjs changes
+    // treeVersion is included to ensure recomputation on tree changes
     void treeVersion;
 
-    return buildFlatTree(doc, expandedIds, filterText, rootId, getNodeLabel);
-  }, [doc, expandedIds, filterText, rootId, getNodeLabel, treeVersion]);
+    return buildFlatTree(
+      dataSource,
+      expandedIds,
+      filterText,
+      rootId,
+      getNodeLabel,
+    );
+  }, [dataSource, expandedIds, filterText, rootId, getNodeLabel, treeVersion]);
 
   const getAncestorIds = useCallback(
     (nodeId: string): string[] => {
       const ancestors: string[] = [];
-      let current = doc.tree.getNodeParentFromKey(nodeId);
+      let current = dataSource.getParent(nodeId);
 
       while (current && current !== rootId) {
         ancestors.push(current);
-        current = doc.tree.getNodeParentFromKey(current);
+        current = dataSource.getParent(current);
       }
 
       return ancestors.reverse();
     },
-    [doc, rootId],
+    [dataSource, rootId],
   );
 
   const getNodeById = useCallback(
@@ -127,8 +136,8 @@ export function useFlatTree<T extends SchemaRegistry>(
  * Build the flat tree representation by DFS traversal.
  * Exported for testing.
  */
-export function buildFlatTree<T extends SchemaRegistry>(
-  doc: PageDocument<T>,
+export function buildFlatTree<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
   expandedIds: Set<string>,
   filterText: string,
   rootId: string,
@@ -150,17 +159,17 @@ export function buildFlatTree<T extends SchemaRegistry>(
 
   if (hasFilter) {
     // First pass: find all matching nodes
-    const allNodeIds = collectAllNodeIds(doc, rootId);
+    const allNodeIds = collectAllNodeIds(dataSource, rootId);
     for (const nodeId of allNodeIds) {
       const label = getNodeLabel(nodeId).toLowerCase();
       if (label.includes(normalizedFilter)) {
         matchingNodes.add(nodeId);
         // Mark all ancestors as having matching descendants
-        let parent = doc.tree.getNodeParentFromKey(nodeId);
+        let parent = dataSource.getParent(nodeId);
         while (parent && parent !== rootId) {
           nodesWithMatchingDescendants.add(parent);
           filterExpandedIds.add(parent);
-          parent = doc.tree.getNodeParentFromKey(parent);
+          parent = dataSource.getParent(parent);
         }
       }
     }
@@ -173,7 +182,7 @@ export function buildFlatTree<T extends SchemaRegistry>(
     index: number,
     siblingCount: number,
   ) {
-    const children = doc.getChildren(nodeId);
+    const children = dataSource.getChildren(nodeId);
     const hasChildren = children.length > 0;
 
     // Determine if expanded - either explicitly or forced by filter
@@ -223,7 +232,7 @@ export function buildFlatTree<T extends SchemaRegistry>(
   }
 
   // Start from root's children
-  const rootChildren = doc.getChildren(rootId);
+  const rootChildren = dataSource.getChildren(rootId);
   const visibleRootChildren = hasFilter
     ? rootChildren.filter(
         (childId) =>
@@ -242,21 +251,21 @@ export function buildFlatTree<T extends SchemaRegistry>(
 /**
  * Collect all node IDs in the tree for filtering.
  */
-function collectAllNodeIds<T extends SchemaRegistry>(
-  doc: PageDocument<T>,
+function collectAllNodeIds<TNode extends TreeNode>(
+  dataSource: TreeDataSource<TNode>,
   rootId: string,
 ): string[] {
   const result: string[] = [];
 
   function traverse(nodeId: string) {
     result.push(nodeId);
-    const children = doc.getChildren(nodeId);
+    const children = dataSource.getChildren(nodeId);
     for (const childId of children) {
       traverse(childId);
     }
   }
 
-  const rootChildren = doc.getChildren(rootId);
+  const rootChildren = dataSource.getChildren(rootId);
   for (const childId of rootChildren) {
     traverse(childId);
   }

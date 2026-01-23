@@ -50,6 +50,7 @@ export const TreeItem = memo(function TreeItem({
   const { toggleExpanded, setSelectedId, setFocusedId } = useTreeActions();
 
   // Subscribe to node data changes to trigger re-renders when props change
+  // The return value is not used directly - we use getNodeLabel/getNodeIcon from context
   useTreeNodeData(node.id);
 
   const label = getNodeLabel(node.id);
