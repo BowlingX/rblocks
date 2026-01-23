@@ -55,23 +55,23 @@ export default function Wrapped() {
         },
       }}
     >
-      <EditorDragWrapper>
-        <EditorLayout
-          leftSidebar={
-            doc && (
-              <ResizableSidebar position="left" header="Layers">
-                <DocumentTree doc={doc} />
-              </ResizableSidebar>
-            )
-          }
-          rightSidebar={
-            doc && (
-              <ResizableSidebar position="right" header="Inspector">
-                <FormTest doc={doc} registry={componentRegistry} />
-              </ResizableSidebar>
-            )
-          }
-        >
+      <EditorLayout
+        leftSidebar={
+          doc && (
+            <ResizableSidebar position="left" header="Layers">
+              <DocumentTree doc={doc} />
+            </ResizableSidebar>
+          )
+        }
+        rightSidebar={
+          doc && (
+            <ResizableSidebar position="right" header="Inspector">
+              <FormTest doc={doc} registry={componentRegistry} />
+            </ResizableSidebar>
+          )
+        }
+      >
+        <EditorDragWrapper>
           {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
           <EditorVisualOverlay />
           {doc && <NodeMoveHandler doc={doc} />}
@@ -93,8 +93,8 @@ export default function Wrapped() {
               </EditorIframe>
             </div>
           </InfiniteCanvas>
-        </EditorLayout>
-      </EditorDragWrapper>
+        </EditorDragWrapper>
+      </EditorLayout>
     </EditorProvider>
   );
 }
