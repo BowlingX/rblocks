@@ -4,7 +4,9 @@ import { useCallback, useMemo, useState } from 'react';
 import type { SchemaRegistry } from '@/lib/cms/document';
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer';
 import { useEditorStore } from '@/lib/components/tests/editor-store';
-import JsonForm from '@/lib/components/ui/form/json-form/json-form';
+import JsonForm, {
+  YjsFormProvider,
+} from '@/lib/components/ui/form/json-form/json-form';
 import {
   type ConvertedSchema,
   componentSchemaToJsonSchema,
@@ -85,16 +87,17 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
   // Use pending data while editing with errors, otherwise use the proxy snapshot
   const formData = pendingFormData ?? currentPropsJson;
 
-  console.log(currentSelectedTypeProps?.jsonSchema);
   return (
     <>
       {currentSelectedTypeProps && (
-        <JsonForm
-          formData={formData}
-          schema={currentSelectedTypeProps.jsonSchema}
-          uiSchema={currentSelectedTypeProps.uiSchema}
-          onChange={handleChange}
-        />
+        <YjsFormProvider yjsProps={node?.props ?? null}>
+          <JsonForm
+            formData={formData}
+            schema={currentSelectedTypeProps.jsonSchema}
+            uiSchema={currentSelectedTypeProps.uiSchema}
+            onChange={handleChange}
+          />
+        </YjsFormProvider>
       )}
     </>
   );

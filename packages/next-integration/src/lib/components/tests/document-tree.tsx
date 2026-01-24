@@ -24,16 +24,13 @@ interface DocumentTreeProps {
   iframeId: string;
 }
 
+// FIXME: Make it more generic / support customization
 function getNodeLabel(node: NodeData): string {
   if (node.type === '$slot') {
     return `Slot: "${node.slotName || 'slot'}"`;
   }
   if (node.type === 'text') {
-    const content = node.props?.content as string;
-    const tag = node.props?.tag as string;
-    return content
-      ? `${tag}: ${content.slice(0, 20)}${content.length > 20 ? '…' : ''}`
-      : node.type;
+    return node.type;
   }
   if (node.type === 'stack') {
     const direction = node.props?.direction as string;

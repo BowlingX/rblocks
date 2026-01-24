@@ -6,7 +6,7 @@ import JsonForm from './json-form';
  * A JSON form renderer that generates forms from JSON Schema using RJSF and custom field components
  */
 const meta: Meta<typeof JsonForm> = {
-  title: 'UI/Form/JsonForm',
+  title: 'Forms/JSONForm/General',
   component: JsonForm,
   parameters: {
     layout: 'padded',

@@ -6,6 +6,7 @@ import type {
 } from '@rjsf/utils';
 import CheckboxWidget from './widgets/checkbox-widget';
 import RadioWidget from './widgets/radio-widget';
+import RichTextWidget from './widgets/richtext-widget';
 import SelectWidget from './widgets/select-widget';
 
 export function generateWidgets<
@@ -17,6 +18,7 @@ export function generateWidgets<
     SelectWidget,
     RadioWidget,
     CheckboxWidget,
+    RichTextWidget,
   };
 }
 

@@ -894,6 +894,81 @@ describe('Yjs Proxy', () => {
 
       expect(rt1).toBe(rt2);
     });
+
+    it('should NOT overwrite XmlFragment when assigning a string', () => {
+      const ymap = doc.getMap('richtext-protect-string');
+      const fragment = new Y.XmlFragment();
+      ymap.set('content', fragment);
+
+      const proxy = createYMapProxy<{ content: RichText | string }>(
+        ymap,
+        config,
+      );
+
+      // Try to overwrite with a string (simulates form data assignment)
+      proxy.content = 'some string value';
+
+      // Fragment should be preserved
+      expect(ymap.get('content')).toBe(fragment);
+      expect(ymap.get('content')).toBeInstanceOf(Y.XmlFragment);
+    });
+
+    it('should NOT overwrite XmlFragment when assigning an object', () => {
+      const ymap = doc.getMap('richtext-protect-object');
+      const fragment = new Y.XmlFragment();
+      ymap.set('content', fragment);
+
+      const proxy = createYMapProxy<{ content: RichText | object }>(
+        ymap,
+        config,
+      );
+
+      // Try to overwrite with an object (simulates JSON form data)
+      proxy.content = { type: 'doc', content: [] };
+
+      // Fragment should be preserved
+      expect(ymap.get('content')).toBe(fragment);
+      expect(ymap.get('content')).toBeInstanceOf(Y.XmlFragment);
+    });
+
+    it('should allow overwriting XmlFragment when assigning RichText', () => {
+      const ymap = doc.getMap('richtext-allow-richtext');
+      const originalFragment = new Y.XmlFragment();
+      ymap.set('content', originalFragment);
+
+      const proxy = createYMapProxy<{ content: RichText }>(ymap, config);
+
+      // Assign a new RichText instance
+      const newFragment = new Y.XmlFragment();
+      proxy.content = new RichText(newFragment);
+
+      // Should use the new fragment
+      expect(ymap.get('content')).toBe(newFragment);
+    });
+
+    it('should preserve XmlFragment in batch form data assignment', () => {
+      const ymap = doc.getMap('richtext-batch');
+      const fragment = new Y.XmlFragment();
+      ymap.set('content', fragment);
+      ymap.set('title', 'Original Title');
+      ymap.set('count', 0);
+
+      // Use a looser type to simulate how FormTest assigns form data
+      const proxy = createYMapProxy<Record<string, unknown>>(ymap, config);
+
+      // Simulate form data batch assignment (like FormTest does)
+      proxy.content = 'stale richtext json'; // This should be ignored
+      proxy.title = 'New Title';
+      proxy.count = 42;
+
+      // XmlFragment should be preserved
+      expect(ymap.get('content')).toBe(fragment);
+      expect(ymap.get('content')).toBeInstanceOf(Y.XmlFragment);
+
+      // Other fields should be updated
+      expect(ymap.get('title')).toBe('New Title');
+      expect(ymap.get('count')).toBe(42);
+    });
   });
 
   describe('transaction handling', () => {

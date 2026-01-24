@@ -19,9 +19,48 @@ export function componentSchemaToJsonSchema(
 ): ConvertedSchema {
   const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema;
   delete jsonSchema.$schema;
+
+  // Post-process JSON Schema to simplify richtext fields
+  // Richtext fields generate complex $ref schemas, but we need simple string types
+  // so RJSF uses our RichTextWidget instead of rendering nested object forms
+  simplifyRichTextFields(jsonSchema, schema.props);
+
   const uiSchema = buildUiSchema(schema.props);
 
   return { jsonSchema, uiSchema };
+}
+
+/**
+ * Simplify richtext fields in JSON Schema to use string type.
+ * This is necessary because z.lazy() generates $ref schemas that RJSF
+ * expands into nested object forms, ignoring the ui:widget.
+ */
+function simplifyRichTextFields(
+  jsonSchema: RJSFSchema,
+  zodSchema: z.ZodObject<z.ZodRawShape>,
+): void {
+  const shape = zodSchema.shape;
+  const properties = jsonSchema.properties;
+
+  if (!properties) return;
+
+  for (const [key, fieldSchema] of Object.entries(shape)) {
+    const meta = cms.get(fieldSchema as z.ZodTypeAny);
+
+    if (meta && 'widget' in meta && meta.widget === 'richtext') {
+      // Replace the complex $ref schema with a simple string type
+      // The actual data is handled by Y.XmlFragment, not JSON
+      properties[key] = { type: 'string' };
+    }
+  }
+
+  // Clean up unused $defs if all richtext fields were simplified
+  if (jsonSchema.$defs) {
+    const hasRefs = JSON.stringify(properties).includes('$ref');
+    if (!hasRefs) {
+      delete jsonSchema.$defs;
+    }
+  }
 }
 
 /**
@@ -60,10 +99,29 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
     uiSchema['ui:description'] = meta.description;
   }
 
-  // Text field specific
+  // Widget-specific handling
   if ('widget' in meta) {
     if (meta.widget === 'textarea') {
       uiSchema['ui:widget'] = 'textarea';
+    } else if (meta.widget === 'richtext') {
+      uiSchema['ui:widget'] = 'RichTextWidget';
+
+      // Pass richtext-specific options
+      const options: UiSchema['ui:options'] = {};
+
+      if ('nodeClasses' in meta && meta.nodeClasses) {
+        options.nodeClasses = meta.nodeClasses;
+      }
+      if ('singleBlock' in meta && meta.singleBlock) {
+        options.singleBlock = meta.singleBlock;
+      }
+      if ('toolbar' in meta && meta.toolbar) {
+        options.toolbar = meta.toolbar;
+      }
+
+      if (Object.keys(options).length > 0) {
+        uiSchema['ui:options'] = options;
+      }
     }
   }
 

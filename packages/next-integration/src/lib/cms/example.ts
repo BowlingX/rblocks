@@ -1,6 +1,20 @@
 import type * as Y from 'yjs';
+import type { ProseMirrorNode } from '@/lib/schema/cms';
 import { createPageDocument } from './document';
 import { schemaRegistry } from './registry';
+
+/** Helper to create a simple ProseMirror document with a single paragraph */
+function createRichText(text: string): ProseMirrorNode {
+  return {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text }],
+      },
+    ],
+  };
+}
 
 export function createExampleDocument(ydoc?: Y.Doc | null) {
   if (!ydoc) {
@@ -24,10 +38,19 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
   // Get the slot node id
   const slotId = `${stackId}:children`;
 
-  // Add text nodes - simpler API, no need to pass schema
-  doc.addNode(slotId, 'text', { tag: 'h1', content: 'This is the headline' });
-  doc.addNode(slotId, 'text', { tag: 'p', content: 'Some content' });
-  doc.addNode(slotId, 'text', { tag: 'p', content: 'Some other content' });
+  // Add text nodes - content is now ProseMirrorNode (richtext)
+  doc.addNode(slotId, 'text', {
+    tag: 'h1',
+    content: createRichText('This is the headline'),
+  });
+  doc.addNode(slotId, 'text', {
+    tag: 'p',
+    content: createRichText('Some content'),
+  });
+  doc.addNode(slotId, 'text', {
+    tag: 'p',
+    content: createRichText('Some other content'),
+  });
 
   const anotherStackId = doc.addNode('root', 'stack', {
     direction: 'vertical',
@@ -37,7 +60,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
 
   doc.addNode(anotherSlot, 'text', {
     tag: 'h1',
-    content: 'This is the headline',
+    content: createRichText('This is the headline'),
   });
 
   return { ydoc, doc };

@@ -6,6 +6,13 @@ import { ErrorsProvider } from './theme/errors-context';
 import Form from './theme/form';
 import { FormNavigationProvider } from './theme/form-navigation-context';
 
+// Re-export Y.js form context for richtext widget support
+export {
+  useYjsFormContext,
+  type YjsFormContextValue,
+  YjsFormProvider,
+} from './theme/yjs-form-context';
+
 interface JsonFormProps
   extends Omit<
     ComponentProps<typeof Form>,

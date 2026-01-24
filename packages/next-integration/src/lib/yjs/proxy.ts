@@ -110,6 +110,14 @@ export function createYMapProxy<T extends Record<string, unknown>>(
     },
 
     set(_, prop: string, value: unknown) {
+      // Check if we're trying to overwrite a Y.XmlFragment
+      const existingValue = ymap.get(prop);
+      if (existingValue instanceof Y.XmlFragment && !isRichText(value)) {
+        // Skip assignment - keep the existing fragment
+        // The fragment is the source of truth, edited via TipTap
+        return true;
+      }
+
       config.doc.transact(() => {
         ymap.set(prop, toYjs(value, config.doc));
       });
