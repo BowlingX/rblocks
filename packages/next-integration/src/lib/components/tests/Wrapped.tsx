@@ -6,7 +6,6 @@ import { createExampleDocument } from '@/lib/cms/example';
 import { componentRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
 import { FormTest } from '@/lib/components/tests/FormTest';
-import { PageContent2 } from '@/lib/components/tests/mock-data';
 import { NodeMoveHandler } from '@/lib/components/tests/move-handler';
 import InfiniteCanvas, {
   type InfiniteCanvasRef,
@@ -90,10 +89,6 @@ export default function Wrapped() {
             <div style={{ display: 'flex', gap: 32, padding: 32 }}>
               <EditorIframe id="page-1" style={{ width: 600 }}>
                 {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
-              </EditorIframe>
-
-              <EditorIframe id="page-2" style={{ width: 400 }}>
-                <PageContent2 />
               </EditorIframe>
             </div>
           </InfiniteCanvas>
