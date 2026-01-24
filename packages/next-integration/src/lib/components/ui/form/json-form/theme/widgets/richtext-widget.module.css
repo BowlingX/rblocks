@@ -1,0 +1,45 @@
+@layer blocks-components {
+  .container {
+    min-height: 100px;
+    border: 1px solid var(--blocks-color-border, #e5e7eb);
+    border-radius: var(--blocks-radius-md, 6px);
+    background: var(--blocks-color-bg, #fff);
+    transition: border-color 0.15s ease;
+  }
+
+  .container:focus-within {
+    border-color: var(--blocks-color-primary, #3b82f6);
+    outline: 2px solid
+      var(--blocks-color-primary-alpha, rgba(59, 130, 246, 0.2));
+    outline-offset: -1px;
+  }
+
+  .container[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .container[data-readonly] {
+    background: var(--blocks-color-bg-muted, #f9fafb);
+  }
+
+  .editor {
+    padding: var(--blocks-spacing-sm, 8px) var(--blocks-spacing-md, 12px);
+    outline: none;
+    min-height: 80px;
+  }
+
+  .editor p {
+    margin: 0;
+  }
+
+  .editor p + p {
+    margin-top: 0.5em;
+  }
+
+  .placeholder {
+    padding: var(--blocks-spacing-md, 12px);
+    color: var(--blocks-color-text-muted, #9ca3af);
+    font-style: italic;
+  }
+}
