@@ -550,6 +550,134 @@ describe('YTree', () => {
       expect(observer).toHaveBeenCalled();
     });
 
+    it('should notify when modifying deeply nested array item (document structure)', () => {
+      // This test mimics the exact document structure:
+      // values (Y.Map - Ytree observes this)
+      //   └── nodeId (Y.Map - the "node value")
+      //         └── 'type' (string)
+      //         └── 'props' (Y.Map)
+      //               └── 'stats' (Y.Array)
+      //                     └── 0 (Y.Map)
+      //                           └── 'value' (string)
+
+      const structure = ydoc.getMap('docStructure') as Y.Map<Y.Map<string>>;
+      const values = ydoc.getMap('docValues') as Y.Map<Y.Map<unknown> | null>;
+      const docTree = new Ytree<Y.Map<unknown> | null>(structure, values);
+
+      // Create the nested structure like the document does
+      const statItem = new Y.Map<unknown>([
+        ['value', '10K+'],
+        ['label', 'Users'],
+      ]);
+      const statsArray = Y.Array.from([statItem]);
+      const propsMap = new Y.Map<unknown>([['stats', statsArray]]);
+      const nodeMap = new Y.Map<unknown>([
+        ['type', 'Stats'],
+        ['props', propsMap],
+      ]);
+
+      docTree.createNode('root', 'node1', nodeMap);
+
+      const observer = vi.fn();
+      docTree.observeNode('node1', observer);
+
+      // Modify the deeply nested property: stats[0].value
+      // Get the nested Y.Map via the stored structure
+      const storedNode = docTree.getNodeValueFromKey('node1') as Y.Map<unknown>;
+      const storedProps = storedNode.get('props') as Y.Map<unknown>;
+      const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>;
+      const storedStatItem = storedStats.get(0);
+      storedStatItem.set('value', '20K+');
+
+      // The observer should be notified
+      expect(observer).toHaveBeenCalled();
+    });
+
+    it('should notify when node value set separately from tree.createNode (document pattern)', () => {
+      // The document uses this pattern:
+      // 1. tree.createNode(parentId, nodeId, null)  - passes null
+      // 2. values.set(nodeId, nodeMap)  - sets the actual nodeMap separately
+      //
+      // This test verifies the observer works with this pattern
+
+      const structure = ydoc.getMap('docStructure2') as Y.Map<Y.Map<string>>;
+      const values = ydoc.getMap('docValues2') as Y.Map<Y.Map<unknown> | null>;
+      const docTree = new Ytree<Y.Map<unknown> | null>(structure, values);
+
+      // Step 1: Create node with null value (like document.addNode does)
+      docTree.createNode('root', 'node1', null);
+
+      // Step 2: Set the actual nodeMap separately (like document.addNode does)
+      const statItem = new Y.Map<unknown>([
+        ['value', '10K+'],
+        ['label', 'Users'],
+      ]);
+      const statsArray = Y.Array.from([statItem]);
+      const propsMap = new Y.Map<unknown>([['stats', statsArray]]);
+      const nodeMap = new Y.Map<unknown>([
+        ['type', 'Stats'],
+        ['props', propsMap],
+      ]);
+      values.set('node1', nodeMap);
+
+      // Register observer AFTER the node is fully set up
+      const observer = vi.fn();
+      docTree.observeNode('node1', observer);
+
+      // Modify the deeply nested property: stats[0].value
+      const storedNode = values.get('node1') as Y.Map<unknown>;
+      const storedProps = storedNode.get('props') as Y.Map<unknown>;
+      const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>;
+      const storedStatItem = storedStats.get(0);
+      storedStatItem.set('value', '20K+');
+
+      // The observer should be notified
+      expect(observer).toHaveBeenCalled();
+    });
+
+    it('should notify when modifying array item via delete+insert (proxy pattern)', () => {
+      // When proxy sets array[index] = value, it does delete(index) + insert(index, value)
+      // This test verifies the observer is triggered for this pattern
+
+      const structure = ydoc.getMap('docStructure3') as Y.Map<Y.Map<string>>;
+      const values = ydoc.getMap('docValues3') as Y.Map<Y.Map<unknown> | null>;
+      const docTree = new Ytree<Y.Map<unknown> | null>(structure, values);
+
+      docTree.createNode('root', 'node1', null);
+
+      const statItem = new Y.Map<unknown>([
+        ['value', '10K+'],
+        ['label', 'Users'],
+      ]);
+      const statsArray = Y.Array.from([statItem]);
+      const propsMap = new Y.Map<unknown>([['stats', statsArray]]);
+      const nodeMap = new Y.Map<unknown>([
+        ['type', 'Stats'],
+        ['props', propsMap],
+      ]);
+      values.set('node1', nodeMap);
+
+      const observer = vi.fn();
+      docTree.observeNode('node1', observer);
+
+      // Simulate what the proxy does when setting array[0] = newValue
+      // It deletes the old item and inserts a new one
+      const storedNode = values.get('node1') as Y.Map<unknown>;
+      const storedProps = storedNode.get('props') as Y.Map<unknown>;
+      const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>;
+
+      ydoc.transact(() => {
+        storedStats.delete(0, 1);
+        const newStatItem = new Y.Map<unknown>([
+          ['value', '20K+'],
+          ['label', 'Users'],
+        ]);
+        storedStats.insert(0, [newStatItem]);
+      });
+
+      expect(observer).toHaveBeenCalled();
+    });
+
     it('should handle transaction with multiple node changes', () => {
       tree.createNode('root', 'node1', { name: 'Node 1' });
       tree.createNode('root', 'node2', { name: 'Node 2' });

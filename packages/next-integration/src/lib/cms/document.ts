@@ -11,6 +11,7 @@ import {
 import {
   createYMapProxy,
   type ProxyConfig,
+  toYjs,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
 import { Ytree } from '@/lib/yjs/ytree';
@@ -22,14 +23,17 @@ import { Ytree } from '@/lib/yjs/ytree';
 const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
 
 /**
- * Convert ProseMirror JSON to Y.XmlFragment using y-prosemirror
+ * Populate an existing Y.XmlFragment with ProseMirror JSON content.
+ * The fragment should already be integrated into a Y.Doc before calling this
+ * to avoid "Invalid access" warnings.
  */
-function proseMirrorJsonToXmlFragment(json: ProseMirrorNode): Y.XmlFragment {
-  const fragment = new Y.XmlFragment();
+function populateXmlFragmentFromJson(
+  fragment: Y.XmlFragment,
+  json: ProseMirrorNode,
+): void {
   // Wrap non-doc nodes in a doc structure
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] };
   prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment);
-  return fragment;
 }
 
 /** A registry mapping component type names to their schemas */
@@ -63,15 +67,19 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
 // Helper: Initialize props using schema field handlers
 // =============================================================================
 
-function initializePropsFromSchema(
+/**
+ * Populates an integrated Y.Map with props from schema.
+ * The propsMap must already be integrated into a Y.Doc before calling this.
+ */
+function populatePropsFromSchema(
+  propsMap: Y.Map<unknown>,
   schema: ComponentSchemaInput,
   providedProps: Record<string, unknown>,
-): Y.Map<unknown> {
+  doc: Y.Doc,
+): void {
   const shape = schema.props.shape;
   const explicitDefaults = schema.defaultValues?.() ?? {};
-
-  // Build all entries first, then create the Y.Map with initial values
-  const entries: [string, unknown][] = [];
+  const processedKeys = new Set<string>();
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
@@ -80,34 +88,38 @@ function initializePropsFromSchema(
 
     if (key in providedProps) {
       const value = providedProps[key];
-      // Convert ProseMirror JSON to Y.XmlFragment for richtext fields
+      processedKeys.add(key);
       if (isRichText && isProseMirrorJson(value)) {
-        entries.push([key, proseMirrorJsonToXmlFragment(value)]);
+        // Create empty fragment, set it (integrating), then populate
+        const fragment = new Y.XmlFragment();
+        propsMap.set(key, fragment);
+        populateXmlFragmentFromJson(fragment, value);
       } else {
-        entries.push([key, value]);
+        propsMap.set(key, toYjs(value, doc));
       }
     } else if (key in explicitDefaults) {
       const value = explicitDefaults[key];
-      // Convert ProseMirror JSON to Y.XmlFragment for richtext fields
+      processedKeys.add(key);
       if (isRichText && isProseMirrorJson(value)) {
-        entries.push([key, proseMirrorJsonToXmlFragment(value)]);
+        // Create empty fragment, set it (integrating), then populate
+        const fragment = new Y.XmlFragment();
+        propsMap.set(key, fragment);
+        populateXmlFragmentFromJson(fragment, value);
       } else {
-        entries.push([key, value]);
+        propsMap.set(key, toYjs(value, doc));
       }
     } else if (meta?.yjs) {
-      entries.push([key, meta.yjs.init()]);
+      processedKeys.add(key);
+      propsMap.set(key, meta.yjs.init());
     }
   }
 
   // Add any extra provided props not in schema
   for (const [key, value] of Object.entries(providedProps)) {
-    if (!entries.some(([k]) => k === key)) {
-      entries.push([key, value]);
+    if (!processedKeys.has(key)) {
+      propsMap.set(key, toYjs(value, doc));
     }
   }
-
-  // Create Y.Map with all entries at once - avoids "not integrated" warning
-  return new Y.Map(entries);
 }
 
 /** Check if value looks like ProseMirror JSON */
@@ -216,18 +228,22 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       ydoc.transact(() => {
         tree.createNode(parentId, nodeId, null);
 
-        const propsMap = initializePropsFromSchema(
-          schema,
-          (props ?? {}) as Record<string, unknown>,
-        );
-
-        // Create nodeMap with initial entries to avoid "not integrated" warning
+        const propsMap = new Y.Map<unknown>();
         const nodeMap = new Y.Map<unknown>([
           ['type', type],
           ['props', propsMap],
         ]);
 
+        // Integrate into document first
         values.set(nodeId, nodeMap);
+
+        // Populate props - propsMap is now integrated
+        populatePropsFromSchema(
+          propsMap,
+          schema,
+          (props ?? {}) as Record<string, unknown>,
+          ydoc,
+        );
 
         if (schema.slots) {
           for (const slotName of Object.keys(schema.slots)) {

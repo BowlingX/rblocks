@@ -41,8 +41,6 @@ function CollapsibleObjectComponent({
   useEffect(() => {
     if (!navigation) return;
 
-    console.log('registering collapsible container', fieldId);
-
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,

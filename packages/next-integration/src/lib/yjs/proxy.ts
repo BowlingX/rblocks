@@ -457,7 +457,17 @@ function createYArrayProxy<T>(
 // Conversion Helpers
 // =============================================================================
 
-function toYjs(value: unknown, doc: Y.Doc): unknown {
+/**
+ * Converts plain JavaScript values to Y.js types.
+ * - Arrays become Y.Array (with items recursively converted)
+ * - Objects become Y.Map (with values recursively converted)
+ * - RichText wrappers become Y.XmlFragment
+ * - Primitives are returned as-is
+ *
+ * @param value - The value to convert
+ * @param doc - The Y.Doc (used for transaction context in proxy operations)
+ */
+export function toYjs(value: unknown, doc: Y.Doc): unknown {
   if (value === null || value === undefined) {
     return null;
   }

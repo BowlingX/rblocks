@@ -91,17 +91,14 @@ export default function ObjectPreview({
   }, []);
 
   const isExpanded = useCallback(() => {
-    console.log('isExpanded', fieldId);
     return isOpen;
-  }, [isOpen, fieldId]);
+  }, [isOpen]);
 
   // Register this popover with the navigation context
   useEffect(() => {
     if (!navigation) {
       return;
     }
-
-    console.log('registering container', fieldId);
 
     return navigation.registerContainer(fieldId, {
       expand,
