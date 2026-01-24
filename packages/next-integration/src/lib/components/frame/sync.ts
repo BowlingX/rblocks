@@ -82,16 +82,34 @@ export const useSyncWindowHeadNodes = (
   replicateNodesSelector: string,
 ) => {
   useEffect(() => {
-    const frameDocument = frameRef?.current?.contentWindow?.document;
-    if (frameDocument) {
-      const observer = syncNodes({
-        replicateNodesSelector,
-        sourceSelector: () => document.getElementsByTagName('head')?.[0],
-        targetSelector: () => frameDocument.head,
-      });
-      return () => {
-        observer?.disconnect();
-      };
-    }
+    const iframe = frameRef?.current;
+    if (!iframe) return;
+
+    let observer: MutationObserver | undefined;
+
+    const setupSync = () => {
+      // Disconnect previous observer if any
+      observer?.disconnect();
+
+      const frameDocument = iframe.contentWindow?.document;
+      if (frameDocument?.head) {
+        observer = syncNodes({
+          replicateNodesSelector,
+          sourceSelector: () => document.getElementsByTagName('head')?.[0],
+          targetSelector: () => frameDocument.head,
+        });
+      }
+    };
+
+    // Initial setup
+    setupSync();
+
+    // Re-sync when iframe loads (e.g., when srcDoc triggers a reload)
+    iframe.addEventListener('load', setupSync);
+
+    return () => {
+      iframe.removeEventListener('load', setupSync);
+      observer?.disconnect();
+    };
   }, [frameRef, replicateNodesSelector]);
 };

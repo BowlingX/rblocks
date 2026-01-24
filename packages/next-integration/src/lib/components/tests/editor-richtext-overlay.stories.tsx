@@ -15,6 +15,7 @@ import { EditorEventLayer } from './editor-event-layer';
 import { EditorIframe } from './editor-iframe';
 import { EditorProvider } from './editor-provider';
 import { RichTextEditorOverlay } from './editor-richtext-overlay';
+import styles from './editor-richtext-overlay.stories.module.css';
 import { useEditorStore } from './editor-store';
 
 // =============================================================================
@@ -25,6 +26,20 @@ const richTextBlockSchema = defineComponent({
   type: 'richTextBlock',
   props: field.object({
     content: field.richtext({ label: 'Content' }),
+  }),
+});
+
+// Schema with nodeClasses for styled paragraphs
+const styledRichTextBlockSchema = defineComponent({
+  type: 'styledRichTextBlock',
+  props: field.object({
+    content: field.richtext({
+      label: 'Content',
+      nodeClasses: {
+        paragraph: styles.paragraph,
+        heading: styles.heading,
+      },
+    }),
   }),
 });
 
@@ -54,6 +69,20 @@ const storySchemaRegistry = {
 const storyComponentRegistry = {
   ...componentRegistry,
   richTextBlock: { schema: richTextBlockSchema, component: RichTextBlock },
+} as const;
+
+// Styled registry with nodeClasses
+const styledSchemaRegistry = {
+  ...schemaRegistry,
+  styledRichTextBlock: styledRichTextBlockSchema,
+} as const;
+
+const styledComponentRegistry = {
+  ...componentRegistry,
+  styledRichTextBlock: {
+    schema: styledRichTextBlockSchema,
+    component: RichTextBlock,
+  },
 } as const;
 
 // =============================================================================
@@ -98,6 +127,61 @@ function createRichTextDocument() {
 
 // Create document once at module level for stable reference
 const { doc: storyDoc } = createRichTextDocument();
+
+// =============================================================================
+// Helper: Create styled document with RichText content
+// =============================================================================
+
+function createStyledRichTextDocument() {
+  const ydoc = new Y.Doc();
+  const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry });
+
+  // Add a styled richtext block with multiple paragraphs
+  const blockId = doc.addNode('root', 'styledRichTextBlock', {});
+  const fragment = doc.getRichTextFragment(blockId, 'content');
+  if (fragment) {
+    const p1 = new Y.XmlElement('paragraph');
+    p1.insert(0, [
+      new Y.XmlText(
+        'This paragraph has proper margins applied via nodeClasses.',
+      ),
+    ]);
+    fragment.insert(0, [p1]);
+
+    const p2 = new Y.XmlElement('paragraph');
+    p2.insert(0, [
+      new Y.XmlText(
+        'The styles are consistent between the static renderer and the inline editor.',
+      ),
+    ]);
+    fragment.insert(1, [p2]);
+
+    const p3 = new Y.XmlElement('paragraph');
+    p3.insert(0, [
+      new Y.XmlText('Double-click to edit and notice the margins are preserved.'),
+    ]);
+    fragment.insert(2, [p3]);
+  }
+
+  // Add another block
+  const block2Id = doc.addNode('root', 'styledRichTextBlock', {});
+  const fragment2 = doc.getRichTextFragment(block2Id, 'content');
+  if (fragment2) {
+    const p1 = new Y.XmlElement('paragraph');
+    p1.insert(0, [new Y.XmlText('This is a second content block.')]);
+    fragment2.insert(0, [p1]);
+
+    const p2 = new Y.XmlElement('paragraph');
+    p2.insert(0, [
+      new Y.XmlText('It also uses the same nodeClasses for consistent styling.'),
+    ]);
+    fragment2.insert(1, [p2]);
+  }
+
+  return { ydoc, doc };
+}
+
+const { doc: styledDoc } = createStyledRichTextDocument();
 
 // =============================================================================
 // Story Wrapper Component
@@ -177,6 +261,76 @@ function StoryWrapper({
 }
 
 // =============================================================================
+// Styled Story Wrapper Component (demonstrates nodeClasses)
+// =============================================================================
+
+function StyledStoryWrapper({ children }: { children?: ReactNode }) {
+  const canvasRef = useRef<InfiniteCanvasRef>(null);
+  const setIsCanvasTransforming = useEditorStore(
+    (s) => s.setIsCanvasTransforming,
+  );
+
+  const handleTransformStart = useCallback(() => {
+    setIsCanvasTransforming(true);
+  }, [setIsCanvasTransforming]);
+
+  const handleTransformEnd = useCallback(() => {
+    setIsCanvasTransforming(false);
+  }, [setIsCanvasTransforming]);
+
+  const doc = styledDoc;
+
+  return (
+    <EditorProvider
+      transformedElementRef={{
+        get current() {
+          return canvasRef.current?.contentElement ?? null;
+        },
+      }}
+    >
+      <EditorVisualOverlay />
+      <div style={{ width: '100vw', height: '100vh' }}>
+        <InfiniteCanvas
+          ref={canvasRef}
+          onTransformStart={handleTransformStart}
+          onTransformEnd={handleTransformEnd}
+        >
+          {/* RichText editor overlay - scales with canvas */}
+          <RichTextEditorOverlay />
+
+          {/* Event layer - captures double-clicks */}
+          <EditorEventLayer canvasRef={canvasRef} doc={doc} />
+
+          {/* Content */}
+          <div style={{ padding: 32 }}>
+            <EditorIframe id="styled-story-page" style={{ width: 600 }}>
+              <div
+                style={{
+                  padding: 24,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 16,
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+                  Styled RichText with nodeClasses
+                </h2>
+                <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+                  This example uses nodeClasses to apply consistent paragraph
+                  margins in both the static renderer and the inline editor.
+                </p>
+                <PageRenderer doc={doc} registry={styledComponentRegistry} />
+              </div>
+            </EditorIframe>
+          </div>
+        </InfiniteCanvas>
+        {children}
+      </div>
+    </EditorProvider>
+  );
+}
+
+// =============================================================================
 // Story Meta
 // =============================================================================
 
@@ -233,5 +387,39 @@ export const WithInstructions: Story = {
         </ul>
       </div>
     </StoryWrapper>
+  ),
+};
+
+export const WithStyledParagraphs: Story = {
+  render: () => (
+    <StyledStoryWrapper>
+      <div
+        style={{
+          position: 'fixed',
+          top: 16,
+          right: 16,
+          zIndex: 1000,
+          background: 'white',
+          padding: 16,
+          borderRadius: 8,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          maxWidth: 300,
+          fontSize: 13,
+        }}
+      >
+        <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
+          nodeClasses Demo
+        </h4>
+        <p style={{ margin: '0 0 8px 0', color: '#666' }}>
+          This example demonstrates the <code>nodeClasses</code> feature which
+          applies CSS classes to TipTap nodes.
+        </p>
+        <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+          <li>Paragraphs have proper margins via CSS class</li>
+          <li>Styles are consistent between static render and editor</li>
+          <li>Double-click to edit and notice margins are preserved</li>
+        </ul>
+      </div>
+    </StyledStoryWrapper>
   ),
 };

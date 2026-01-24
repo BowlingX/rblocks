@@ -226,6 +226,42 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       return current instanceof Y.XmlFragment ? current : null;
     },
 
+    /**
+     * Get the CMS field metadata for a field at the given path.
+     * Navigates the schema to find the field's Zod schema and returns its registered metadata.
+     */
+    getFieldMeta(
+      nodeId: string,
+      fieldPath: string,
+    ): ReturnType<typeof cms.get> | null {
+      const nodeMap = values.get(nodeId);
+      if (!nodeMap) return null;
+
+      const type = nodeMap.get('type') as string | undefined;
+      if (!type || !(type in registry)) return null;
+
+      const schema = registry[type as ComponentType];
+      const parts = fieldPath.split('.');
+
+      let currentSchema: z.ZodTypeAny = schema.props;
+
+      for (const part of parts) {
+        // Handle object schemas
+        if ('shape' in currentSchema && currentSchema.shape) {
+          const shape = currentSchema.shape as Record<string, z.ZodTypeAny>;
+          if (part in shape) {
+            currentSchema = shape[part];
+          } else {
+            return null;
+          }
+        } else {
+          return null;
+        }
+      }
+
+      return cms.get(currentSchema) ?? null;
+    },
+
     updateNode<TType extends ComponentType>(
       nodeId: string,
       props: Partial<PropsForType<TRegistry, TType>>,

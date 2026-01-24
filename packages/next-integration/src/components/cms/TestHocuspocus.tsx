@@ -18,7 +18,7 @@ import {
 } from 'react';
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import * as Y from 'yjs';
-import { ParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
+import { createParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
 import styles from './styles.module.css';
 
 const DocumentContext = createContext<{
@@ -116,7 +116,7 @@ export const DocumentConsumer = () => {
           {renderToReactElement({
             options: {
               nodeMapping: {
-                paragraph: ParagraphRenderer,
+                paragraph: createParagraphRenderer(),
               },
             },
             content: json,

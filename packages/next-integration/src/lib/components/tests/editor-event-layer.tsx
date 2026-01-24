@@ -184,6 +184,7 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
     isDragging,
     hoveredNodeId,
     selectedNodeId,
+    selectedIframeId,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
@@ -192,6 +193,7 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       isDragging: s.isDragging,
       hoveredNodeId: s.hoveredNodeId,
       selectedNodeId: s.selectedNodeId,
+      selectedIframeId: s.selectedIframeId,
     })),
   );
 
@@ -305,6 +307,11 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       );
       if (!fragment) return;
 
+      // Get field metadata for nodeClasses
+      const fieldMeta = doc.getFieldMeta(richText.nodeId, richText.fieldPath);
+      const nodeClasses =
+        fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined;
+
       // Calculate position in canvas coordinates
       const canvasRect = transformedElementRef.current?.getBoundingClientRect();
       if (!canvasRect) return;
@@ -338,6 +345,7 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
         },
         fragment,
         computedStyles,
+        nodeClasses,
       });
     },
     [
@@ -534,6 +542,100 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
     setSelected,
     setRichTextHovered,
   ]);
+
+  // Observe selected node for size changes and recalculate overlay position
+  useEffect(() => {
+    if (!transformedElementRef || !selectedNodeId || !selectedIframeId) return;
+
+    const iframe = iframes.get(selectedIframeId);
+    const iframeDoc = iframe?.iframeRef.current?.contentWindow?.document;
+    if (!iframeDoc) return;
+
+    const selectedElement = iframeDoc.querySelector(
+      `[data-node-id="${selectedNodeId}"]`,
+    );
+    if (!selectedElement) return;
+
+    const recalculateSelection = () => {
+      const selectionInfo = getSelectionInfo(
+        transformedElementRef,
+        iframes,
+        selectedIframeId,
+        selectedNodeId,
+      );
+      if (selectionInfo) {
+        setSelected(
+          selectionInfo.iframeId,
+          selectionInfo.nodeId,
+          selectionInfo.rect,
+          selectionInfo.parent?.nodeId,
+          selectionInfo.parent?.rect,
+        );
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      recalculateSelection();
+    });
+
+    resizeObserver.observe(selectedElement);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [transformedElementRef, iframes, selectedNodeId, selectedIframeId, setSelected]);
+
+  // Observe document structure changes (node moves, deletions) and recalculate overlays
+  useEffect(() => {
+    if (!doc || !transformedElementRef) return;
+
+    let rafId: number | null = null;
+
+    const handleStructureChange = () => {
+      // Cancel any pending recalculation
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+
+      // Wait for DOM to update after React re-renders
+      rafId = requestAnimationFrame(() => {
+        rafId = requestAnimationFrame(() => {
+          const state = useEditorStore.getState();
+          const { selectedNodeId: nodeId, selectedIframeId: iframeId } = state;
+
+          if (nodeId && iframeId) {
+            const selectionInfo = getSelectionInfo(
+              transformedElementRef,
+              iframes,
+              iframeId,
+              nodeId,
+            );
+            if (selectionInfo) {
+              setSelected(
+                selectionInfo.iframeId,
+                selectionInfo.nodeId,
+                selectionInfo.rect,
+                selectionInfo.parent?.nodeId,
+                selectionInfo.parent?.rect,
+              );
+            } else {
+              // Node was deleted, clear selection
+              setSelected(null, null, null);
+            }
+          }
+        });
+      });
+    };
+
+    doc.tree.observe(handleStructureChange);
+
+    return () => {
+      doc.tree.unobserve(handleStructureChange);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+    };
+  }, [doc, transformedElementRef, iframes, setSelected]);
 
   // Hide event layer when editing richtext to allow TipTap to receive events
   if (isEditingRichText) {

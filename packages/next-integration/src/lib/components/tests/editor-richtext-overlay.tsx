@@ -3,10 +3,57 @@
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
+import type { RichTextNodeClasses } from '@/lib/schema/cms';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { useEditorStore } from './editor-store';
+
+// =============================================================================
+// EXTENSION BUILDER
+// =============================================================================
+
+/**
+ * Builds TipTap extensions with optional CSS classes applied to nodes.
+ * StarterKit.configure() allows passing HTMLAttributes to each extension.
+ */
+function buildExtensions(
+  nodeClasses: RichTextNodeClasses | null,
+  fragment: Y.XmlFragment | null,
+) {
+  return [
+    StarterKit.configure({
+      undoRedo: false,
+      paragraph: nodeClasses?.paragraph
+        ? { HTMLAttributes: { class: nodeClasses.paragraph } }
+        : {},
+      heading: nodeClasses?.heading
+        ? { HTMLAttributes: { class: nodeClasses.heading } }
+        : {},
+      bulletList: nodeClasses?.bulletList
+        ? { HTMLAttributes: { class: nodeClasses.bulletList } }
+        : {},
+      orderedList: nodeClasses?.orderedList
+        ? { HTMLAttributes: { class: nodeClasses.orderedList } }
+        : {},
+      listItem: nodeClasses?.listItem
+        ? { HTMLAttributes: { class: nodeClasses.listItem } }
+        : {},
+      blockquote: nodeClasses?.blockquote
+        ? { HTMLAttributes: { class: nodeClasses.blockquote } }
+        : {},
+      codeBlock: nodeClasses?.codeBlock
+        ? { HTMLAttributes: { class: nodeClasses.codeBlock } }
+        : {},
+      hardBreak: nodeClasses?.hardBreak
+        ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
+        : {},
+    }),
+    // Add collaboration extension if fragment is provided
+    ...(fragment ? [Collaboration.configure({ fragment })] : []),
+  ];
+}
 
 // =============================================================================
 // RICHTEXT EDITOR OVERLAY
@@ -19,6 +66,7 @@ export function RichTextEditorOverlay() {
     dimensions,
     fragment,
     computedStyles,
+    nodeClasses,
     iframeId,
     nodeId,
     fieldPath,
@@ -29,6 +77,7 @@ export function RichTextEditorOverlay() {
       dimensions: s.dimensions,
       fragment: s.fragment,
       computedStyles: s.computedStyles,
+      nodeClasses: s.nodeClasses,
       iframeId: s.iframeId,
       nodeId: s.nodeId,
       fieldPath: s.fieldPath,
@@ -40,22 +89,16 @@ export function RichTextEditorOverlay() {
 
   const editorRef = useRef<HTMLDivElement>(null);
 
-  // Create TipTap editor with Collaboration extension
+  // Build extensions with node classes
+  const extensions = useMemo(
+    () => buildExtensions(nodeClasses, fragment),
+    [nodeClasses, fragment],
+  );
+
+  // Create TipTap editor with configured extensions
   const editor = useEditor(
     {
-      extensions: [
-        StarterKit.configure({
-          // Disable undo/redo - Yjs handles it
-          undoRedo: false,
-        }),
-        ...(fragment
-          ? [
-              Collaboration.configure({
-                fragment,
-              }),
-            ]
-          : []),
-      ],
+      extensions,
       immediatelyRender: false,
       autofocus: 'end',
       editorProps: {
@@ -64,7 +107,7 @@ export function RichTextEditorOverlay() {
         },
       },
     },
-    [fragment],
+    [extensions],
   );
 
   // Cleanup editor on unmount
@@ -108,7 +151,9 @@ export function RichTextEditorOverlay() {
     };
   }, [isEditing, handleClickOutside, handleKeyDown]);
 
-  // Hide original content in iframe while editing
+  const updateDimensions = useRichTextEditingStore((s) => s.updateDimensions);
+
+  // Hide original content in iframe while editing and observe source element for size changes
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) return;
 
@@ -130,6 +175,24 @@ export function RichTextEditorOverlay() {
     }
   }, [isEditing, iframeId, nodeId, fieldPath, iframes]);
 
+  // Observe editor content for size changes and update dimensions
+  useEffect(() => {
+    if (!isEditing || !editorRef.current) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          updateDimensions({ width, height });
+        }
+      }
+    });
+
+    resizeObserver.observe(editorRef.current);
+
+    return () => resizeObserver.disconnect();
+  }, [isEditing, updateDimensions]);
+
   if (!isEditing || !canvasPosition || !dimensions) return null;
 
   return (
@@ -142,7 +205,6 @@ export function RichTextEditorOverlay() {
         left: canvasPosition.x,
         top: canvasPosition.y,
         width: dimensions.width,
-        minHeight: dimensions.height,
         zIndex: 100,
         boxSizing: 'border-box',
         outline: '2px solid #3b82f6',

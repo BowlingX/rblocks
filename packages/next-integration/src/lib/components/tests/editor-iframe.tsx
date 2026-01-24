@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { IFrame } from '@/components/cms/IFrameTest';
 import { useEditorStore } from './editor-store';
 
@@ -32,7 +26,6 @@ export function EditorIframe({
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [iframeReady, setIframeReady] = useState(false);
 
   // Register iframe on mount
   useEffect(() => {
@@ -40,47 +33,41 @@ export function EditorIframe({
     return () => unregisterIframe(id);
   }, [id, registerIframe, unregisterIframe]);
 
-  // Handle iframe load
+  // Auto-resize iframe (re-setup on each iframe load)
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
 
-    const handleLoad = () => {
-      if (iframe.contentWindow?.document) {
-        setIframeReady(true);
-      }
+    let resizeObserver: ResizeObserver | undefined;
+
+    const setupResizeObserver = () => {
+      // Disconnect previous observer if any
+      resizeObserver?.disconnect();
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (!iframeDoc?.body) return;
+
+      resizeObserver = new ResizeObserver(() => {
+        if (iframeDoc.body && containerRef.current) {
+          const height = iframeDoc.body.scrollHeight;
+          iframe.style.height = `${height}px`;
+          containerRef.current.style.height = `${height}px`;
+        }
+      });
+      resizeObserver.observe(iframeDoc.body);
     };
 
-    if (iframe.contentWindow?.document.readyState === 'complete') {
-      handleLoad();
-    } else {
-      const controller = new AbortController();
-      iframe.addEventListener('load', handleLoad, {
-        signal: controller.signal,
-      });
-      return () => controller.abort();
-    }
+    // Initial setup
+    setupResizeObserver();
+
+    // Re-setup when iframe loads (e.g., when srcDoc triggers a reload)
+    iframe.addEventListener('load', setupResizeObserver);
+
+    return () => {
+      iframe.removeEventListener('load', setupResizeObserver);
+      resizeObserver?.disconnect();
+    };
   }, []);
-
-  // Auto-resize iframe
-  useEffect(() => {
-    if (!iframeReady || !iframeRef.current?.contentWindow) return;
-
-    const iframe = iframeRef.current;
-    const iframeDoc = iframe?.contentWindow?.document;
-
-    const resizeObserver = new ResizeObserver(() => {
-      if (iframeDoc?.body && containerRef.current) {
-        const height = iframeDoc.body.scrollHeight;
-        iframe.style.height = `${height}px`;
-        containerRef.current.style.height = `${height}px`;
-      }
-    });
-    if (iframeDoc?.body) {
-      resizeObserver.observe(iframeDoc.body);
-    }
-    return () => resizeObserver.disconnect();
-  }, [iframeReady]);
 
   return (
     <div

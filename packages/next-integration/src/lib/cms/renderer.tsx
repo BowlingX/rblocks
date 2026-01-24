@@ -15,11 +15,57 @@ import {
 } from 'react';
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import type * as Y from 'yjs';
-import { ParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
-import type { ComponentSchemaInput, PropsOf } from '@/lib/schema/cms';
+import type { z } from 'zod';
+import { createParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
+import {
+  type ComponentSchemaInput,
+  cms,
+  type PropsOf,
+  type RichTextNodeClasses,
+} from '@/lib/schema/cms';
 import { isRichText } from '@/lib/yjs/proxy';
 import type { NodeData, PageDocument, SchemaRegistry } from './document';
 import styles from './renderer.module.css';
+
+// =============================================================================
+// TipTap Extensions Builder
+// =============================================================================
+
+/**
+ * Builds TipTap extensions with optional CSS classes applied to nodes.
+ * Used for both static rendering and editor to ensure consistent output.
+ */
+function buildExtensions(nodeClasses?: RichTextNodeClasses | null) {
+  return [
+    StarterKit.configure({
+      undoRedo: false,
+      paragraph: nodeClasses?.paragraph
+        ? { HTMLAttributes: { class: nodeClasses.paragraph } }
+        : {},
+      heading: nodeClasses?.heading
+        ? { HTMLAttributes: { class: nodeClasses.heading } }
+        : {},
+      bulletList: nodeClasses?.bulletList
+        ? { HTMLAttributes: { class: nodeClasses.bulletList } }
+        : {},
+      orderedList: nodeClasses?.orderedList
+        ? { HTMLAttributes: { class: nodeClasses.orderedList } }
+        : {},
+      listItem: nodeClasses?.listItem
+        ? { HTMLAttributes: { class: nodeClasses.listItem } }
+        : {},
+      blockquote: nodeClasses?.blockquote
+        ? { HTMLAttributes: { class: nodeClasses.blockquote } }
+        : {},
+      codeBlock: nodeClasses?.codeBlock
+        ? { HTMLAttributes: { class: nodeClasses.codeBlock } }
+        : {},
+      hardBreak: nodeClasses?.hardBreak
+        ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
+        : {},
+    }),
+  ];
+}
 
 // =============================================================================
 // Types
@@ -41,17 +87,12 @@ export type ComponentRegistry<
 };
 
 // =============================================================================
-// TipTap Extensions (shared for rendering)
+// TipTap Schema (for Y.js to ProseMirror conversion)
 // =============================================================================
 
-// FIXME: Probably move to props
-const extensions = [
-  StarterKit.configure({
-    undoRedo: false,
-  }),
-];
-
-const schema = getSchema(extensions);
+// Base extensions for schema - used for Y.js fragment conversion
+const baseExtensions = buildExtensions();
+const pmSchema = getSchema(baseExtensions);
 
 // =============================================================================
 // RichText to React Renderer
@@ -60,6 +101,7 @@ const schema = getSchema(extensions);
 function renderRichTextToReact(
   fragment: Y.XmlFragment,
   fieldPath?: string,
+  nodeClasses?: RichTextNodeClasses | null,
 ): ReactNode {
   // For empty fragments, render a placeholder span that can still be targeted
   if (fragment.length === 0) {
@@ -72,15 +114,21 @@ function renderRichTextToReact(
     ) : null;
   }
 
-  const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(fragment, schema);
+  const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema);
   const json = prosemirrorNode.toJSON();
+
+  // Build extensions with nodeClasses for rendering
+  const extensions = buildExtensions(nodeClasses);
+
+  // Create paragraph renderer with the nodeClasses.paragraph class if provided
+  const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph);
 
   const content = renderToReactElement({
     content: json,
     extensions,
     options: {
       nodeMapping: {
-        paragraph: ParagraphRenderer,
+        paragraph: paragraphRenderer,
       },
     },
   });
@@ -104,8 +152,48 @@ function renderRichTextToReact(
 // Props Processing - Convert RichText to ReactNode
 // =============================================================================
 
+/**
+ * Gets the nodeClasses for a richtext field from its schema metadata.
+ */
+function getNodeClassesFromSchema(
+  schema: z.ZodTypeAny | undefined,
+): RichTextNodeClasses | undefined {
+  if (!schema) return undefined;
+  const meta = cms.get(schema);
+  if (meta?.widget === 'richtext') {
+    return meta.nodeClasses;
+  }
+  return undefined;
+}
+
+/**
+ * Navigates a Zod schema to find the field schema at a given path.
+ */
+function getFieldSchemaAtPath(
+  schema: z.ZodTypeAny,
+  path: string[],
+): z.ZodTypeAny | undefined {
+  let current = schema;
+
+  for (const part of path) {
+    if ('shape' in current && current.shape) {
+      const shape = current.shape as Record<string, z.ZodTypeAny>;
+      if (part in shape) {
+        current = shape[part];
+      } else {
+        return undefined;
+      }
+    } else {
+      return undefined;
+    }
+  }
+
+  return current;
+}
+
 function processPropsForRender(
   props: Record<string, unknown>,
+  propsSchema?: z.ZodTypeAny,
   parentPath = '',
 ): Record<string, unknown> {
   const processed: Record<string, unknown> = {};
@@ -113,11 +201,22 @@ function processPropsForRender(
   for (const [key, value] of Object.entries(props)) {
     const fieldPath = parentPath ? `${parentPath}.${key}` : key;
 
+    // Get the field schema for this key
+    const fieldSchema = propsSchema
+      ? getFieldSchemaAtPath(propsSchema, [key])
+      : undefined;
+
     if (isRichText(value)) {
-      processed[key] = renderRichTextToReact(value.fragment, fieldPath);
+      const nodeClasses = getNodeClassesFromSchema(fieldSchema);
+      processed[key] = renderRichTextToReact(
+        value.fragment,
+        fieldPath,
+        nodeClasses,
+      );
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       processed[key] = processPropsForRender(
         value as Record<string, unknown>,
+        fieldSchema,
         fieldPath,
       );
     } else if (Array.isArray(value)) {
@@ -125,6 +224,7 @@ function processPropsForRender(
         item && typeof item === 'object'
           ? processPropsForRender(
               item as Record<string, unknown>,
+              fieldSchema,
               `${fieldPath}.${index}`,
             )
           : item,
@@ -261,16 +361,19 @@ const NodeRenderer = memo(function NodeRenderer({
   const { doc, registry } = useRendererContext();
   const node = useNode(doc, nodeId);
 
+  const entry =
+    node?.type && node.type !== '$slot' ? registry[node.type] : null;
+
   const processedProps = useMemo(
-    () => (node?.props ? processPropsForRender(node.props) : null),
-    [node],
+    () =>
+      node?.props
+        ? processPropsForRender(node.props, entry?.schema.props)
+        : null,
+    [node, entry],
   );
 
   if (!node) return null;
   if (node.type === '$slot') return null;
-
-  const entry = registry[node.type];
-
   if (!entry) return null;
 
   const { component: Component, schema } = entry;

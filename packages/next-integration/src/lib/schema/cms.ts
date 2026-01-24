@@ -56,10 +56,24 @@ interface DateFieldMeta extends BaseFieldMeta {
   maxDate?: string;
 }
 
+/** Class names to apply to TipTap nodes */
+export interface RichTextNodeClasses {
+  paragraph?: string;
+  heading?: string;
+  bulletList?: string;
+  orderedList?: string;
+  listItem?: string;
+  blockquote?: string;
+  codeBlock?: string;
+  hardBreak?: string;
+}
+
 interface RichTextFieldMeta extends BaseFieldMeta {
   widget: 'richtext';
   toolbar?: ('bold' | 'italic' | 'link' | 'heading')[];
   placeholder?: string;
+  /** Class names to apply to rendered nodes */
+  nodeClasses?: RichTextNodeClasses;
 }
 
 interface ImageFieldMeta extends BaseFieldMeta {

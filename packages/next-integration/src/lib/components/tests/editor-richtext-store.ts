@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import { create } from 'zustand';
+import type { RichTextNodeClasses } from '@/lib/schema/cms';
 
 // =============================================================================
 // STYLE EXTRACTION
@@ -57,6 +58,8 @@ export interface RichTextEditingState {
   fragment: Y.XmlFragment | null;
   // Styles copied from the target element
   computedStyles: Record<string, string> | null;
+  // Class names for TipTap nodes
+  nodeClasses: RichTextNodeClasses | null;
 }
 
 export interface RichTextEditingActions {
@@ -69,12 +72,14 @@ export interface RichTextEditingActions {
     dimensions: { width: number; height: number };
     fragment: Y.XmlFragment;
     computedStyles: Record<string, string>;
+    nodeClasses?: RichTextNodeClasses;
   }) => void;
   stopEditing: () => void;
   updatePosition: (
     pos: { x: number; y: number },
     dims: { width: number; height: number },
   ) => void;
+  updateDimensions: (dims: { width: number; height: number }) => void;
 }
 
 // =============================================================================
@@ -100,6 +105,7 @@ const initialState: RichTextEditingState = {
   dimensions: null,
   fragment: null,
   computedStyles: null,
+  nodeClasses: null,
 };
 
 export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
@@ -120,6 +126,7 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       dimensions: params.dimensions,
       fragment: params.fragment,
       computedStyles: params.computedStyles,
+      nodeClasses: params.nodeClasses ?? null,
       // Clear hover when editing starts
       hoveredRichText: initialHoverState,
     }),
@@ -129,6 +136,11 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
   updatePosition: (pos, dims) =>
     set({
       canvasPosition: pos,
+      dimensions: dims,
+    }),
+
+  updateDimensions: (dims) =>
+    set({
       dimensions: dims,
     }),
 }));
