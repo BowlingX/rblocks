@@ -120,21 +120,7 @@ export const DragAndDrop: Story = {
     const handleDrop = useCallback(
       (event: TreeDropEvent) => {
         const { draggedId, targetId, position } = event;
-
-        if (position === 'inside') {
-          doc.moveNode(draggedId, targetId);
-        } else {
-          const targetParent = doc.tree.getNodeParentFromKey(targetId);
-          if (!targetParent) return;
-
-          doc.moveNode(draggedId, targetParent);
-
-          const siblings = doc.getChildren(targetParent);
-          const targetIndex = siblings.indexOf(targetId);
-          const newIndex =
-            position === 'before' ? targetIndex : targetIndex + 1;
-          doc.moveNode(draggedId, targetParent, newIndex);
-        }
+        doc.moveNodeRelativeTo(draggedId, targetId, position);
       },
       [doc],
     );

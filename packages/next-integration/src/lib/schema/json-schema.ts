@@ -18,6 +18,7 @@ export function componentSchemaToJsonSchema(
   schema: ComponentSchemaInput,
 ): ConvertedSchema {
   const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema;
+  delete jsonSchema.$schema;
   const uiSchema = buildUiSchema(schema.props);
 
   return { jsonSchema, uiSchema };

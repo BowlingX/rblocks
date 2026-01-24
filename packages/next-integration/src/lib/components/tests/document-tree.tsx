@@ -1,5 +1,6 @@
 'use client';
 
+import { Atom01 } from '@untitledui/icons/Atom01';
 import { Rows01 } from '@untitledui/icons/Rows01';
 import { Type01 } from '@untitledui/icons/Type01';
 import { useCallback, useMemo } from 'react';
@@ -25,7 +26,7 @@ interface DocumentTreeProps {
 
 function getNodeLabel(node: NodeData): string {
   if (node.type === '$slot') {
-    return node.slotName || 'slot';
+    return `Slot: "${node.slotName || 'slot'}"`;
   }
   if (node.type === 'text') {
     const content = node.props?.content as string;
@@ -46,6 +47,9 @@ function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
 }
 
 function getNodeIcon(node: NodeData) {
+  if (node.type === '$slot') {
+    return <Atom01 />;
+  }
   if (node.type === 'stack') {
     return <Rows01 />;
   }
@@ -142,26 +146,53 @@ export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
     [setHovered, iframes, iframeId, transformedElementRef],
   );
 
+  const canDrag = useCallback((node: PageDocumentTreeNode): boolean => {
+    return node.data.type !== '$slot';
+  }, []);
+
+  const canDrop = useCallback(
+    (
+      targetNode: PageDocumentTreeNode,
+      position: 'before' | 'after' | 'inside',
+    ): boolean => {
+      const { type } = targetNode.data;
+
+      // Slots: only allow dropping inside, not before/after
+      if (type === '$slot') {
+        return position === 'inside';
+      }
+
+      // Non-slot nodes: only allow dropping inside if they have slots
+      if (position === 'inside') {
+        const schema = doc.registry[type];
+        return Boolean(schema?.slots);
+      }
+
+      return true;
+    },
+    [doc],
+  );
+
   const handleDrop = useCallback(
     (event: TreeDropEvent) => {
       const { draggedId, targetId, position } = event;
 
+      let finalTargetId = targetId;
+
       if (position === 'inside') {
-        // Move into target as child
-        doc.moveNode(draggedId, targetId);
-      } else {
-        // Move before/after target (same parent)
-        const targetParent = doc.tree.getNodeParentFromKey(targetId);
-        if (!targetParent) return;
-
-        doc.moveNode(draggedId, targetParent);
-
-        // Reorder within parent
-        const siblings = doc.getChildren(targetParent);
-        const targetIndex = siblings.indexOf(targetId);
-        const newIndex = position === 'before' ? targetIndex : targetIndex + 1;
-        doc.moveNode(draggedId, targetParent, newIndex);
+        const targetNode = doc.getNode(targetId);
+        if (targetNode && targetNode.type !== '$slot') {
+          const schema = doc.registry[targetNode.type];
+          if (schema?.slots) {
+            const firstSlot = Object.keys(schema.slots)[0];
+            if (firstSlot) {
+              finalTargetId = `${targetId}:${firstSlot}`;
+            }
+          }
+        }
       }
+
+      doc.moveNodeRelativeTo(draggedId, finalTargetId, position);
     },
     [doc],
   );
@@ -177,6 +208,8 @@ export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
       onHoverChange={handleHoverChange}
       showSearch
       enableDragDrop
+      canDrag={canDrag}
+      canDrop={canDrop}
       onDrop={handleDrop}
     />
   );

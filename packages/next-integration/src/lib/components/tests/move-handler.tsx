@@ -52,42 +52,15 @@ export function NodeMoveHandler<TRegistry extends SchemaRegistry>({
       const { nodeId: targetNodeId, position, slotName } = target;
 
       try {
-        // in case our node accepts children, we move it into the target slot
-        if (position === 'inside' && slotName) {
-          const targetWithSlot = `${targetNodeId}:${slotName}`;
-          doc.moveNode(nodeId, targetWithSlot);
-          log?.(
-            `Moved ${nodeId} inside ${targetWithSlot}${slotName ? ` (slot: ${slotName})` : ''}`,
-          );
-        } else {
-          const targetParent = doc.tree.getNodeParentFromKey(targetNodeId);
-          if (!targetParent) {
-            log?.(`Cannot move: target has no parent`);
-            return;
-          }
-
-          const siblings = doc.getChildren(targetParent);
-          const targetIndex = siblings.indexOf(targetNodeId);
-
-          if (targetIndex === -1) {
-            log?.(`Cannot move: target not found in siblings`);
-            return;
-          }
-
-          // Check if this is a reordering (node already in target parent)
-          const isReordering = siblings.includes(nodeId);
-
-          const insertIndex = isReordering
-            ? targetIndex // For reordering, use targetIndex directly
-            : position === 'before'
-              ? targetIndex
-              : targetIndex + 1;
-
-          doc.moveNode(nodeId, targetParent, insertIndex);
-          log?.(
-            `Moved ${nodeId} ${position} ${targetNodeId} (index ${insertIndex})`,
-          );
-        }
+        doc.moveNodeRelativeTo(
+          nodeId,
+          targetNodeId,
+          position,
+          slotName ?? undefined,
+        );
+        log?.(
+          `Moved ${nodeId} ${position} ${targetNodeId}${slotName ? ` (slot: ${slotName})` : ''}`,
+        );
       } catch (err) {
         log?.(`Move failed: ${err instanceof Error ? err.message : err}`);
       }

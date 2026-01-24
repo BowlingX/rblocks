@@ -34,8 +34,9 @@ interface DeleteNodeInput {
 
 interface MoveNodeInput {
   nodeId: string;
-  targetParentId: string;
-  index?: number;
+  targetId: string;
+  position: 'before' | 'after' | 'inside';
+  slotName?: string;
 }
 
 interface ValidatePropsInput {
@@ -141,7 +142,8 @@ export const deleteNodeTool: Tool = {
 
 export const moveNodeTool: Tool = {
   name: 'moveNode',
-  description: 'Move a node to a different parent or position.',
+  description:
+    'Move a node relative to another node. Use "inside" to move into a container, or "before"/"after" to reorder siblings.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -149,17 +151,23 @@ export const moveNodeTool: Tool = {
         type: 'string',
         description: 'The ID of the node to move.',
       },
-      targetParentId: {
+      targetId: {
         type: 'string',
-        description: 'The ID of the new parent node or slot.',
+        description: 'The ID of the target node to position relative to.',
       },
-      index: {
-        type: 'number',
+      position: {
+        type: 'string',
+        enum: ['before', 'after', 'inside'],
         description:
-          'The position within the parent (0-indexed). Omit to append at end.',
+          '"before" or "after" places the node as a sibling of target. "inside" moves the node into target as a child.',
+      },
+      slotName: {
+        type: 'string',
+        description:
+          'When position is "inside", optionally specify which slot to move into.',
       },
     },
-    required: ['nodeId', 'targetParentId'],
+    required: ['nodeId', 'targetId', 'position'],
   },
 };
 
@@ -313,7 +321,12 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
       if (!node) {
         return { success: false, error: `Node not found: ${input.nodeId}` };
       }
-      doc.moveNode(input.nodeId, input.targetParentId, input.index);
+      doc.moveNodeRelativeTo(
+        input.nodeId,
+        input.targetId,
+        input.position,
+        input.slotName,
+      );
       return { success: true };
     },
   };

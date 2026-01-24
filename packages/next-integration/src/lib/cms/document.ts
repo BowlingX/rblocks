@@ -96,6 +96,32 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     return schema;
   }
 
+  function moveNode(nodeId: string, targetParentId: string, index?: number) {
+    ydoc.transact(() => {
+      const currentParent = tree.getNodeParentFromKey(nodeId);
+
+      if (currentParent !== targetParentId) {
+        tree.moveChildToParent(nodeId, targetParentId);
+      }
+
+      if (index !== undefined) {
+        const siblings = tree.getNodeChildrenFromKey(targetParentId);
+        const otherSiblings = siblings.filter((id) => id !== nodeId);
+
+        if (index === 0 || otherSiblings.length === 0) {
+          tree.setNodeOrderToStart(nodeId);
+        } else if (index >= otherSiblings.length) {
+          tree.setNodeOrderToEnd(nodeId);
+        } else {
+          tree.setNodeAfter(nodeId, otherSiblings[index - 1]);
+        }
+        return;
+      }
+      // move to end if no index specified
+      tree.setNodeOrderToEnd(nodeId);
+    });
+  }
+
   return {
     tree,
     ydoc,
@@ -217,29 +243,40 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       });
     },
 
-    moveNode(nodeId: string, targetParentId: string, index?: number) {
+    /**
+     * Move a node relative to a target node.
+     * - 'inside': Move into target as last child (or into slot if slotName provided)
+     * - 'before': Move before target (same parent as target)
+     * - 'after': Move after target (same parent as target)
+     */
+    moveNodeRelativeTo(
+      nodeId: string,
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      slotName?: string,
+    ) {
+      if (position === 'inside') {
+        const parentId = slotName ? `${targetId}:${slotName}` : targetId;
+        moveNode(nodeId, parentId);
+        return;
+      }
+
+      const targetParent = tree.getNodeParentFromKey(targetId);
+      if (!targetParent) return;
+
       ydoc.transact(() => {
-        const currentParent = tree.getNodeParentFromKey(nodeId);
+        // First move to parent (removes from current position, places at end)
+        moveNode(nodeId, targetParent);
 
-        if (currentParent !== targetParentId) {
-          tree.moveChildToParent(nodeId, targetParentId);
-        }
+        // Get siblings after the move - nodeId is now at the end
+        const siblings = tree.getNodeChildrenFromKey(targetParent);
+        const targetIndex = siblings.indexOf(targetId);
 
-        if (index !== undefined) {
-          const siblings = tree.getNodeChildrenFromKey(targetParentId);
-          const otherSiblings = siblings.filter((id) => id !== nodeId);
+        if (targetIndex === -1) return;
 
-          if (index === 0 || otherSiblings.length === 0) {
-            tree.setNodeOrderToStart(nodeId);
-          } else if (index >= otherSiblings.length) {
-            tree.setNodeOrderToEnd(nodeId);
-          } else {
-            tree.setNodeAfter(nodeId, otherSiblings[index - 1]);
-          }
-          return;
-        }
-        // move to end if no index specified
-        tree.setNodeOrderToEnd(nodeId);
+        // Calculate new index based on position
+        const newIndex = position === 'before' ? targetIndex : targetIndex + 1;
+        moveNode(nodeId, targetParent, newIndex);
       });
     },
 
