@@ -392,18 +392,23 @@ export function useCanvasGestures({
       'keydown',
       (e) => {
         if (e.code === 'Space' && !e.repeat) {
-          if (document.activeElement) {
-            // TODO: Check if there are other cases we have to respect
+          const activeElement = document.activeElement;
+          if (activeElement && activeElement !== document.body) {
+            // Skip if focused on an element outside the canvas
+            if (!canvasRef.current?.contains(activeElement)) {
+              return;
+            }
+            // Skip if focused inside a contenteditable element (e.g., TipTap editor)
             if (
-              document.activeElement !== document.body &&
-              !canvasRef.current?.contains(document.activeElement)
+              activeElement instanceof HTMLElement &&
+              activeElement.closest('[contenteditable="true"]')
             ) {
               return;
             }
           }
           e.preventDefault();
-          if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
+          if (activeElement instanceof HTMLElement) {
+            activeElement.blur();
           }
           setDragModeEnabled(true);
         }

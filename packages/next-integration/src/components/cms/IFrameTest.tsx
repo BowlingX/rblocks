@@ -26,11 +26,24 @@ export const IFrame = forwardRef<
     null,
   );
   useSyncWindowHeadNodes(frameRef, 'style, link[rel="stylesheet"]');
+
   useEffect(() => {
-    const frameDocument = frameRef?.current?.contentWindow?.document;
-    if (frameDocument) {
-      setMountNode(frameDocument.body);
-    }
+    const iframe = frameRef.current;
+    if (!iframe) return;
+
+    const updateMountNode = () => {
+      const frameDocument = iframe.contentWindow?.document;
+      if (frameDocument?.body) {
+        setMountNode(frameDocument.body);
+      }
+    };
+
+    // Try immediately
+    updateMountNode();
+
+    // Also listen for load events in case srcDoc triggers a reload
+    iframe.addEventListener('load', updateMountNode);
+    return () => iframe.removeEventListener('load', updateMountNode);
   }, []);
 
   const contentWindow = frameRef?.current?.contentWindow;

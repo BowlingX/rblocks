@@ -2,7 +2,35 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { DropIndicator, SelectionOverlay } from './editor-overlays';
+import { useRichTextEditingStore } from './editor-richtext-store';
 import { useEditorStore } from './editor-store';
+
+// =============================================================================
+// RICHTEXT HOVER OVERLAY
+// =============================================================================
+
+interface RichTextHoverOverlayProps {
+  rect: { top: number; left: number; width: number; height: number };
+}
+
+function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+        background: 'rgba(59, 130, 246, 0.08)',
+        borderRadius: '2px',
+        pointerEvents: 'none',
+        boxSizing: 'border-box',
+        zIndex: 999,
+      }}
+    />
+  );
+}
 
 // =============================================================================
 // EDITOR VISUAL OVERLAY (renders selection/drop indicators)
@@ -38,13 +66,31 @@ export function EditorVisualOverlay() {
     })),
   );
 
+  const { isEditingRichText, hoveredRichText } = useRichTextEditingStore(
+    useShallow((s) => ({
+      isEditingRichText: s.isEditing,
+      hoveredRichText: s.hoveredRichText,
+    })),
+  );
+
   const selectParent = useEditorStore((s) => s.selectParent);
 
   // Hide overlays during canvas transform
   const showOverlays = !isCanvasTransforming;
 
+  // When editing richtext, don't show selection/hover overlays
+  if (isEditingRichText) {
+    return null;
+  }
+
   return (
     <>
+      {/* Richtext hover overlay */}
+      {showOverlays && hoveredRichText.rect && !isDragging && (
+        <RichTextHoverOverlay rect={hoveredRichText.rect} />
+      )}
+
+      {/* Node hover overlay */}
       {showOverlays &&
         hoveredRect &&
         hoveredNodeId !== selectedNodeId &&

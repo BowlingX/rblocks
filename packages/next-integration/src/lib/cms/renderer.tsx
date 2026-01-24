@@ -57,15 +57,25 @@ const schema = getSchema(extensions);
 // RichText to React Renderer
 // =============================================================================
 
-function renderRichTextToReact(fragment: Y.XmlFragment): ReactNode {
+function renderRichTextToReact(
+  fragment: Y.XmlFragment,
+  fieldPath?: string,
+): ReactNode {
+  // For empty fragments, render a placeholder span that can still be targeted
   if (fragment.length === 0) {
-    return null;
+    return fieldPath ? (
+      <span
+        data-richtext-field={fieldPath}
+        data-richtext-empty="true"
+        style={{ display: 'inline-block', minWidth: 1, minHeight: '1em' }}
+      />
+    ) : null;
   }
 
   const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(fragment, schema);
   const json = prosemirrorNode.toJSON();
 
-  return renderToReactElement({
+  const content = renderToReactElement({
     content: json,
     extensions,
     options: {
@@ -74,6 +84,20 @@ function renderRichTextToReact(fragment: Y.XmlFragment): ReactNode {
       },
     },
   });
+
+  // Wrap with marker if fieldPath provided
+  // Note: We use display:contents so the wrapper doesn't affect layout,
+  // which is important for static rendering. The editor calculates the
+  // bounding rect from children to handle this.
+  if (fieldPath) {
+    return (
+      <span data-richtext-field={fieldPath} style={{ display: 'contents' }}>
+        {content}
+      </span>
+    );
+  }
+
+  return content;
 }
 
 // =============================================================================
@@ -82,18 +106,27 @@ function renderRichTextToReact(fragment: Y.XmlFragment): ReactNode {
 
 function processPropsForRender(
   props: Record<string, unknown>,
+  parentPath = '',
 ): Record<string, unknown> {
   const processed: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(props)) {
+    const fieldPath = parentPath ? `${parentPath}.${key}` : key;
+
     if (isRichText(value)) {
-      processed[key] = renderRichTextToReact(value.fragment);
+      processed[key] = renderRichTextToReact(value.fragment, fieldPath);
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
-      processed[key] = processPropsForRender(value as Record<string, unknown>);
+      processed[key] = processPropsForRender(
+        value as Record<string, unknown>,
+        fieldPath,
+      );
     } else if (Array.isArray(value)) {
-      processed[key] = value.map((item) =>
+      processed[key] = value.map((item, index) =>
         item && typeof item === 'object'
-          ? processPropsForRender(item as Record<string, unknown>)
+          ? processPropsForRender(
+              item as Record<string, unknown>,
+              `${fieldPath}.${index}`,
+            )
           : item,
       );
     } else {

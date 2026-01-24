@@ -18,6 +18,7 @@ import { EditorDragWrapper } from './editor-drag-wrapper';
 import { EditorEventLayer } from './editor-event-layer';
 import { EditorIframe } from './editor-iframe';
 import { EditorProvider } from './editor-provider';
+import { RichTextEditorOverlay } from './editor-richtext-overlay';
 import { useEditorStore } from './editor-store';
 import { EditorVisualOverlay } from './editor-visual-overlay';
 
@@ -80,8 +81,11 @@ export default function Wrapped() {
             onTransformStart={handleTransformStart}
             onTransformEnd={handleTransformEnd}
           >
+            {/* RichText editor overlay - INSIDE canvas (scales with zoom) */}
+            <RichTextEditorOverlay />
+
             {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
-            <EditorEventLayer canvasRef={canvasRef} />
+            <EditorEventLayer canvasRef={canvasRef} doc={doc} />
 
             <div style={{ display: 'flex', gap: 32, padding: 32 }}>
               <EditorIframe id="page-1" style={{ width: 600 }}>
