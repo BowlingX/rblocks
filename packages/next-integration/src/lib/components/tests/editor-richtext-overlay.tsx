@@ -1,14 +1,34 @@
 'use client';
 
+import { Node as TiptapNode } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
-import type { RichTextNodeClasses } from '@/lib/schema/cms';
+import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { useEditorStore } from './editor-store';
+
+// =============================================================================
+// CUSTOM DOCUMENTS FOR SINGLE BLOCK MODE
+// =============================================================================
+
+/**
+ * Creates a document that only allows a single block.
+ * - 'paragraph': allows one paragraph block
+ * - 'heading': allows one heading block
+ */
+function createSingleBlockDocument(config: SingleBlockConfig) {
+  // Use the specific block type as content expression
+  const content = config.tag;
+  return TiptapNode.create({
+    name: 'doc',
+    topNode: true,
+    content,
+  });
+}
 
 // =============================================================================
 // EXTENSION BUILDER
@@ -21,16 +41,22 @@ import { useEditorStore } from './editor-store';
 function buildExtensions(
   nodeClasses: RichTextNodeClasses | null,
   fragment: Y.XmlFragment | null,
+  singleBlock: SingleBlockConfig | null,
 ) {
+  // Configure heading
+  const headingConfig = nodeClasses?.heading
+    ? { HTMLAttributes: { class: nodeClasses.heading } }
+    : {};
+
   return [
     StarterKit.configure({
       undoRedo: false,
+      // Use custom document for single block mode
+      document: singleBlock ? false : undefined,
       paragraph: nodeClasses?.paragraph
         ? { HTMLAttributes: { class: nodeClasses.paragraph } }
         : {},
-      heading: nodeClasses?.heading
-        ? { HTMLAttributes: { class: nodeClasses.heading } }
-        : {},
+      heading: headingConfig,
       bulletList: nodeClasses?.bulletList
         ? { HTMLAttributes: { class: nodeClasses.bulletList } }
         : {},
@@ -50,6 +76,8 @@ function buildExtensions(
         ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
         : {},
     }),
+    // Add single block document if enabled
+    ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
     // Add collaboration extension if fragment is provided
     ...(fragment ? [Collaboration.configure({ fragment })] : []),
   ];
@@ -67,6 +95,7 @@ export function RichTextEditorOverlay() {
     fragment,
     computedStyles,
     nodeClasses,
+    singleBlock,
     iframeId,
     nodeId,
     fieldPath,
@@ -78,6 +107,7 @@ export function RichTextEditorOverlay() {
       fragment: s.fragment,
       computedStyles: s.computedStyles,
       nodeClasses: s.nodeClasses,
+      singleBlock: s.singleBlock,
       iframeId: s.iframeId,
       nodeId: s.nodeId,
       fieldPath: s.fieldPath,
@@ -89,10 +119,10 @@ export function RichTextEditorOverlay() {
 
   const editorRef = useRef<HTMLDivElement>(null);
 
-  // Build extensions with node classes
+  // Build extensions with node classes and single block mode
   const extensions = useMemo(
-    () => buildExtensions(nodeClasses, fragment),
-    [nodeClasses, fragment],
+    () => buildExtensions(nodeClasses, fragment, singleBlock),
+    [nodeClasses, fragment, singleBlock],
   );
 
   // Create TipTap editor with configured extensions

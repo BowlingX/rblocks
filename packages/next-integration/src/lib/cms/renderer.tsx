@@ -16,6 +16,7 @@ import {
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import type * as Y from 'yjs';
 import type { z } from 'zod';
+import { createHeadingRenderer } from '@/lib/cms/tiptap/components/HeadingRenderer';
 import { createParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
 import {
   type ComponentSchemaInput,
@@ -120,8 +121,9 @@ function renderRichTextToReact(
   // Build extensions with nodeClasses for rendering
   const extensions = buildExtensions(nodeClasses);
 
-  // Create paragraph renderer with the nodeClasses.paragraph class if provided
+  // Create renderers with nodeClasses if provided
   const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph);
+  const headingRenderer = createHeadingRenderer(nodeClasses?.heading);
 
   const content = renderToReactElement({
     content: json,
@@ -129,6 +131,7 @@ function renderRichTextToReact(
     options: {
       nodeMapping: {
         paragraph: paragraphRenderer,
+        heading: headingRenderer,
       },
     },
   });

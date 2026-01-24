@@ -1,6 +1,6 @@
 import type * as Y from 'yjs';
 import { create } from 'zustand';
-import type { RichTextNodeClasses } from '@/lib/schema/cms';
+import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 
 // =============================================================================
 // STYLE EXTRACTION
@@ -60,6 +60,8 @@ export interface RichTextEditingState {
   computedStyles: Record<string, string> | null;
   // Class names for TipTap nodes
   nodeClasses: RichTextNodeClasses | null;
+  // Single block configuration (null = multi-block allowed)
+  singleBlock: SingleBlockConfig | null;
 }
 
 export interface RichTextEditingActions {
@@ -73,6 +75,7 @@ export interface RichTextEditingActions {
     fragment: Y.XmlFragment;
     computedStyles: Record<string, string>;
     nodeClasses?: RichTextNodeClasses;
+    singleBlock?: SingleBlockConfig;
   }) => void;
   stopEditing: () => void;
   updatePosition: (
@@ -106,6 +109,7 @@ const initialState: RichTextEditingState = {
   fragment: null,
   computedStyles: null,
   nodeClasses: null,
+  singleBlock: null,
 };
 
 export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
@@ -127,6 +131,7 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       fragment: params.fragment,
       computedStyles: params.computedStyles,
       nodeClasses: params.nodeClasses ?? null,
+      singleBlock: params.singleBlock ?? null,
       // Clear hover when editing starts
       hoveredRichText: initialHoverState,
     }),

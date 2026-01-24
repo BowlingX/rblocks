@@ -6,3 +6,6 @@ global.ResizeObserver = class ResizeObserver {
   unobserve() {}
   disconnect() {}
 };
+
+// Mock scrollIntoView (not implemented in JSDOM)
+Element.prototype.scrollIntoView = () => {};

@@ -68,12 +68,17 @@ export interface RichTextNodeClasses {
   hardBreak?: string;
 }
 
+/** Configuration for single block mode */
+export type SingleBlockConfig = { tag: 'paragraph' } | { tag: 'heading' };
+
 interface RichTextFieldMeta extends BaseFieldMeta {
   widget: 'richtext';
   toolbar?: ('bold' | 'italic' | 'link' | 'heading')[];
   placeholder?: string;
   /** Class names to apply to rendered nodes */
   nodeClasses?: RichTextNodeClasses;
+  /** Limit editor to a single block. Specify tag type and options. */
+  singleBlock?: SingleBlockConfig;
 }
 
 interface ImageFieldMeta extends BaseFieldMeta {
@@ -108,10 +113,50 @@ export type CMSFieldMeta =
 export const cms = z.registry<CMSFieldMeta>();
 
 // =============================================================================
+// ProseMirror JSON Schema
+// =============================================================================
+
+/** Zod schema for ProseMirror marks */
+export const proseMirrorMarkSchema = z.object({
+  type: z.string(),
+  attrs: z.record(z.string(), z.unknown()).optional(),
+});
+
+/** Zod schema for ProseMirror nodes (recursive) */
+export const proseMirrorNodeSchema: z.ZodType<ProseMirrorNode> = z.lazy(() =>
+  z.object({
+    type: z.string(),
+    content: z.array(proseMirrorNodeSchema).optional(),
+    text: z.string().optional(),
+    attrs: z.record(z.string(), z.unknown()).optional(),
+    marks: z.array(proseMirrorMarkSchema).optional(),
+  }),
+);
+
+/** Minimal ProseMirror mark structure */
+export interface ProseMirrorMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
+/** Minimal ProseMirror node structure - allows additional properties */
+export interface ProseMirrorNode {
+  type: string;
+  content?: ProseMirrorNode[];
+  text?: string;
+  attrs?: Record<string, unknown>;
+  marks?: ProseMirrorMark[];
+}
+
+/** ProseMirror document JSON (what richtext fields store/default to) */
+export type ProseMirrorJSON = ProseMirrorNode;
+
+// =============================================================================
 // Branded Types for Special Fields
 // =============================================================================
 
 declare const RichTextBrand: unique symbol;
+/** RichText field renders as ReactNode but stores as ProseMirrorJSON */
 export type RichTextField = ReactNode & { readonly [RichTextBrand]: true };
 
 declare const ImageBrand: unique symbol;
@@ -157,8 +202,9 @@ export const field = {
     meta ? z.array(item).register(cms, meta) : z.array(item),
 
   richtext: (meta?: Omit<RichTextFieldMeta, 'widget' | 'yjs'>) =>
+    // Create new schema instance for each field so metadata isn't shared
     z
-      .custom<RichTextField>(() => true)
+      .lazy(() => proseMirrorNodeSchema)
       .register(cms, {
         ...meta,
         widget: 'richtext',
@@ -229,11 +275,17 @@ export function defineComponent<
   return input;
 }
 
+/** Transform richtext fields (ProseMirrorNode) to ReactNode for component rendering */
+type TransformRichText<T> = {
+  [K in keyof T]: T[K] extends ProseMirrorNode ? ReactNode : T[K];
+};
+
 export type PropsOf<T> = T extends {
   props: infer P extends z.ZodType;
   slots?: infer S extends Record<string, SlotDef>;
 }
-  ? z.infer<P> & (keyof S extends never ? object : { slots: InferSlots<S> })
+  ? TransformRichText<z.infer<P>> &
+      (keyof S extends never ? object : { slots: InferSlots<S> })
   : never;
 
 export function getFieldWidget(schema: z.ZodType) {

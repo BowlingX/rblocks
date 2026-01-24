@@ -1,12 +1,36 @@
+import { getSchema } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror';
 import * as Y from 'yjs';
 import type { z } from 'zod';
-import { type ComponentSchemaInput, cms } from '@/lib/schema/cms';
+import {
+  type ComponentSchemaInput,
+  cms,
+  type ProseMirrorNode,
+} from '@/lib/schema/cms';
 import {
   createYMapProxy,
   type ProxyConfig,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
 import { Ytree } from '@/lib/yjs/ytree';
+
+// =============================================================================
+// ProseMirror Schema for JSON Conversion
+// =============================================================================
+
+const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
+
+/**
+ * Convert ProseMirror JSON to Y.XmlFragment using y-prosemirror
+ */
+function proseMirrorJsonToXmlFragment(json: ProseMirrorNode): Y.XmlFragment {
+  const fragment = new Y.XmlFragment();
+  // Wrap non-doc nodes in a doc structure
+  const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] };
+  prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment);
+  return fragment;
+}
 
 /** A registry mapping component type names to their schemas */
 export type SchemaRegistry = Record<string, ComponentSchemaInput>;
@@ -52,11 +76,24 @@ function initializePropsFromSchema(
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
     const meta = cms.get(zodField);
+    const isRichText = meta?.widget === 'richtext';
 
     if (key in providedProps) {
-      entries.push([key, providedProps[key]]);
+      const value = providedProps[key];
+      // Convert ProseMirror JSON to Y.XmlFragment for richtext fields
+      if (isRichText && isProseMirrorJson(value)) {
+        entries.push([key, proseMirrorJsonToXmlFragment(value)]);
+      } else {
+        entries.push([key, value]);
+      }
     } else if (key in explicitDefaults) {
-      entries.push([key, explicitDefaults[key]]);
+      const value = explicitDefaults[key];
+      // Convert ProseMirror JSON to Y.XmlFragment for richtext fields
+      if (isRichText && isProseMirrorJson(value)) {
+        entries.push([key, proseMirrorJsonToXmlFragment(value)]);
+      } else {
+        entries.push([key, value]);
+      }
     } else if (meta?.yjs) {
       entries.push([key, meta.yjs.init()]);
     }
@@ -71,6 +108,16 @@ function initializePropsFromSchema(
 
   // Create Y.Map with all entries at once - avoids "not integrated" warning
   return new Y.Map(entries);
+}
+
+/** Check if value looks like ProseMirror JSON */
+function isProseMirrorJson(value: unknown): value is ProseMirrorNode {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    typeof (value as ProseMirrorNode).type === 'string'
+  );
 }
 
 // =============================================================================

@@ -1,0 +1,29 @@
+import type { Node } from '@tiptap/pm/model';
+import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react';
+import type { ReactNode } from 'react';
+import { shouldRenderTrailingBreak } from './trailing-break';
+
+/**
+ * Creates a HeadingRenderer with an optional CSS class applied.
+ */
+export function createHeadingRenderer(className?: string) {
+  return function HeadingRendererWithClass({
+    children,
+    node,
+  }: {
+    children?: ReactNode;
+    node: Node;
+  }) {
+    const { key, level, ...attributes } = mapAttrsToHTMLAttributes(node.attrs);
+    const Tag = `h${level || 1}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+    return (
+      <Tag key={key} {...attributes} className={className}>
+        {children}
+        {shouldRenderTrailingBreak(children) && (
+          <br className="ProseMirror-trailingBreak" />
+        )}
+      </Tag>
+    );
+  };
+}

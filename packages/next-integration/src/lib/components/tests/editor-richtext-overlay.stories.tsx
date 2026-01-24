@@ -10,7 +10,7 @@ import { EditorVisualOverlay } from '@/lib/components/tests/editor-visual-overla
 import InfiniteCanvas, {
   type InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas';
-import { defineComponent, field } from '@/lib/schema/cms';
+import { defineComponent, field, type ProseMirrorJSON } from '@/lib/schema/cms';
 import { EditorEventLayer } from './editor-event-layer';
 import { EditorIframe } from './editor-iframe';
 import { EditorProvider } from './editor-provider';
@@ -39,6 +39,24 @@ const styledRichTextBlockSchema = defineComponent({
         paragraph: styles.paragraph,
         heading: styles.heading,
       },
+    }),
+  }),
+});
+
+// Schema with singleBlock for single-line editing
+const singleBlockSchema = defineComponent({
+  type: 'singleBlockRichText',
+  props: field.object({
+    title: field.richtext({
+      label: 'Title',
+      singleBlock: { tag: 'paragraph' }, // Single paragraph, no Enter
+    }),
+    heading: field.richtext({
+      label: 'Heading',
+      singleBlock: { tag: 'heading' }, // Single heading
+    }),
+    description: field.richtext({
+      label: 'Description',
     }),
   }),
 });
@@ -85,6 +103,79 @@ const styledComponentRegistry = {
   },
 } as const;
 
+// Single block component that shows title + heading + description
+function SingleBlockRichTextComponent({
+  title,
+  heading,
+  description,
+}: {
+  title: ReactNode;
+  heading: ReactNode;
+  description: ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        padding: '16px',
+        border: '1px solid #e5e7eb',
+        borderRadius: '8px',
+        background: '#fff',
+      }}
+    >
+      <div
+        style={{
+          fontSize: '16px',
+          marginBottom: '8px',
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          marginBottom: '8px',
+        }}
+      >
+        {heading}
+      </div>
+      <div style={{ color: '#666' }}>{description}</div>
+    </div>
+  );
+}
+
+// Single block registry
+const singleBlockSchemaRegistry = {
+  ...schemaRegistry,
+  singleBlockRichText: singleBlockSchema,
+} as const;
+
+const singleBlockComponentRegistry = {
+  ...componentRegistry,
+  singleBlockRichText: {
+    schema: singleBlockSchema,
+    component: SingleBlockRichTextComponent,
+  },
+} as const;
+
+// =============================================================================
+// Helper: ProseMirror JSON builders
+// =============================================================================
+
+const pm = {
+  doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
+    type: 'doc',
+    content,
+  }),
+  p: (text: string): ProseMirrorJSON => ({
+    type: 'paragraph',
+    content: text ? [{ type: 'text', text }] : [],
+  }),
+  h: (level: number, text: string): ProseMirrorJSON => ({
+    type: 'heading',
+    attrs: { level },
+    content: [{ type: 'text', text }],
+  }),
+};
+
 // =============================================================================
 // Helper: Create document with RichText content
 // =============================================================================
@@ -93,31 +184,17 @@ function createRichTextDocument() {
   const ydoc = new Y.Doc();
   const doc = createPageDocument({ ydoc, registry: storySchemaRegistry });
 
-  // Add a richtext block to root
-  const blockId = doc.addNode('root', 'richTextBlock', {});
+  // Add richtext blocks using ProseMirror JSON
+  doc.addNode('root', 'richTextBlock', {
+    content: pm.doc(pm.p('Double-click here to edit this text.')),
+  });
 
-  // Get the richtext fragment and add some content
-  const fragment = doc.getRichTextFragment(blockId, 'content');
-  if (fragment) {
-    const paragraph = new Y.XmlElement('paragraph');
-    paragraph.insert(0, [
-      new Y.XmlText('Double-click here to edit this text.'),
-    ]);
-    fragment.insert(0, [paragraph]);
-  }
-
-  // Add another richtext block
-  const block2Id = doc.addNode('root', 'richTextBlock', {});
-  const fragment2 = doc.getRichTextFragment(block2Id, 'content');
-  if (fragment2) {
-    const p1 = new Y.XmlElement('paragraph');
-    p1.insert(0, [new Y.XmlText('This is another editable text block.')]);
-    fragment2.insert(0, [p1]);
-
-    const p2 = new Y.XmlElement('paragraph');
-    p2.insert(0, [new Y.XmlText('It has multiple paragraphs.')]);
-    fragment2.insert(1, [p2]);
-  }
+  doc.addNode('root', 'richTextBlock', {
+    content: pm.doc(
+      pm.p('This is another editable text block.'),
+      pm.p('It has multiple paragraphs.'),
+    ),
+  });
 
   // Add an empty richtext block
   doc.addNode('root', 'richTextBlock', {});
@@ -136,52 +213,59 @@ function createStyledRichTextDocument() {
   const ydoc = new Y.Doc();
   const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry });
 
-  // Add a styled richtext block with multiple paragraphs
-  const blockId = doc.addNode('root', 'styledRichTextBlock', {});
-  const fragment = doc.getRichTextFragment(blockId, 'content');
-  if (fragment) {
-    const p1 = new Y.XmlElement('paragraph');
-    p1.insert(0, [
-      new Y.XmlText(
-        'This paragraph has proper margins applied via nodeClasses.',
-      ),
-    ]);
-    fragment.insert(0, [p1]);
-
-    const p2 = new Y.XmlElement('paragraph');
-    p2.insert(0, [
-      new Y.XmlText(
+  doc.addNode('root', 'styledRichTextBlock', {
+    content: pm.doc(
+      pm.p('This paragraph has proper margins applied via nodeClasses.'),
+      pm.p(
         'The styles are consistent between the static renderer and the inline editor.',
       ),
-    ]);
-    fragment.insert(1, [p2]);
+      pm.p('Double-click to edit and notice the margins are preserved.'),
+    ),
+  });
 
-    const p3 = new Y.XmlElement('paragraph');
-    p3.insert(0, [
-      new Y.XmlText('Double-click to edit and notice the margins are preserved.'),
-    ]);
-    fragment.insert(2, [p3]);
-  }
-
-  // Add another block
-  const block2Id = doc.addNode('root', 'styledRichTextBlock', {});
-  const fragment2 = doc.getRichTextFragment(block2Id, 'content');
-  if (fragment2) {
-    const p1 = new Y.XmlElement('paragraph');
-    p1.insert(0, [new Y.XmlText('This is a second content block.')]);
-    fragment2.insert(0, [p1]);
-
-    const p2 = new Y.XmlElement('paragraph');
-    p2.insert(0, [
-      new Y.XmlText('It also uses the same nodeClasses for consistent styling.'),
-    ]);
-    fragment2.insert(1, [p2]);
-  }
+  doc.addNode('root', 'styledRichTextBlock', {
+    content: pm.doc(
+      pm.p('This is a second content block.'),
+      pm.p('It also uses the same nodeClasses for consistent styling.'),
+    ),
+  });
 
   return { ydoc, doc };
 }
 
 const { doc: styledDoc } = createStyledRichTextDocument();
+
+// =============================================================================
+// Helper: Create document with singleBlock content
+// =============================================================================
+
+function createSingleBlockDocument() {
+  const ydoc = new Y.Doc();
+  const doc = createPageDocument({ ydoc, registry: singleBlockSchemaRegistry });
+
+  doc.addNode('root', 'singleBlockRichText', {
+    title: pm.doc(pm.p('This is a single-block title (paragraph)')),
+    heading: pm.doc(pm.h(2, 'This is a single h2 heading')),
+    description: pm.doc(
+      pm.p('This description allows multiple paragraphs.'),
+      pm.p('Press Enter here to create a new paragraph.'),
+    ),
+  });
+
+  doc.addNode('root', 'singleBlockRichText', {
+    title: pm.doc(pm.p('Another single-block title')),
+    heading: pm.doc(pm.h(2, 'Another h2 heading')),
+    description: pm.doc(
+      pm.p(
+        'Edit the fields above - Enter is disabled in title/heading fields.',
+      ),
+    ),
+  });
+
+  return { ydoc, doc };
+}
+
+const { doc: singleBlockDoc } = createSingleBlockDocument();
 
 // =============================================================================
 // Story Wrapper Component
@@ -331,6 +415,79 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
 }
 
 // =============================================================================
+// Single Block Story Wrapper Component (demonstrates singleBlock mode)
+// =============================================================================
+
+function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
+  const canvasRef = useRef<InfiniteCanvasRef>(null);
+  const setIsCanvasTransforming = useEditorStore(
+    (s) => s.setIsCanvasTransforming,
+  );
+
+  const handleTransformStart = useCallback(() => {
+    setIsCanvasTransforming(true);
+  }, [setIsCanvasTransforming]);
+
+  const handleTransformEnd = useCallback(() => {
+    setIsCanvasTransforming(false);
+  }, [setIsCanvasTransforming]);
+
+  const doc = singleBlockDoc;
+
+  return (
+    <EditorProvider
+      transformedElementRef={{
+        get current() {
+          return canvasRef.current?.contentElement ?? null;
+        },
+      }}
+    >
+      <EditorVisualOverlay />
+      <div style={{ width: '100vw', height: '100vh' }}>
+        <InfiniteCanvas
+          ref={canvasRef}
+          onTransformStart={handleTransformStart}
+          onTransformEnd={handleTransformEnd}
+        >
+          {/* RichText editor overlay - scales with canvas */}
+          <RichTextEditorOverlay />
+
+          {/* Event layer - captures double-clicks */}
+          <EditorEventLayer canvasRef={canvasRef} doc={doc} />
+
+          {/* Content */}
+          <div style={{ padding: 32 }}>
+            <EditorIframe id="singleblock-story-page" style={{ width: 600 }}>
+              <div
+                style={{
+                  padding: 24,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 16,
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+                  Single Block Mode
+                </h2>
+                <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+                  The title field uses singleBlock mode - Enter key is disabled.
+                  The description field allows multiple paragraphs.
+                </p>
+                <PageRenderer
+                  doc={doc}
+                  registry={singleBlockComponentRegistry}
+                />
+              </div>
+            </EditorIframe>
+          </div>
+        </InfiniteCanvas>
+        {children}
+      </div>
+    </EditorProvider>
+  );
+}
+
+// =============================================================================
 // Story Meta
 // =============================================================================
 
@@ -421,5 +578,46 @@ export const WithStyledParagraphs: Story = {
         </ul>
       </div>
     </StyledStoryWrapper>
+  ),
+};
+
+export const WithSingleBlockMode: Story = {
+  render: () => (
+    <SingleBlockStoryWrapper>
+      <div
+        style={{
+          position: 'fixed',
+          top: 16,
+          right: 16,
+          zIndex: 1000,
+          background: 'white',
+          padding: 16,
+          borderRadius: 8,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          maxWidth: 320,
+          fontSize: 13,
+        }}
+      >
+        <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 600 }}>
+          Single Block Mode
+        </h4>
+        <p style={{ margin: '0 0 8px 0', color: '#666' }}>
+          This example demonstrates <code>singleBlock</code> configuration
+          options.
+        </p>
+        <ul style={{ margin: 0, paddingLeft: 16, lineHeight: 1.6 }}>
+          <li>
+            <strong>Title:</strong> {`{ tag: 'paragraph' }`} (one paragraph)
+          </li>
+          <li>
+            <strong>Heading:</strong> {`{ tag: 'heading', level: 2 }`} (single
+            h2)
+          </li>
+          <li>
+            <strong>Description:</strong> normal multi-paragraph
+          </li>
+        </ul>
+      </div>
+    </SingleBlockStoryWrapper>
   ),
 };

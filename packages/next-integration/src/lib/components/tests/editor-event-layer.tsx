@@ -307,10 +307,12 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       );
       if (!fragment) return;
 
-      // Get field metadata for nodeClasses
+      // Get field metadata for nodeClasses and singleBlock
       const fieldMeta = doc.getFieldMeta(richText.nodeId, richText.fieldPath);
       const nodeClasses =
         fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined;
+      const singleBlock =
+        fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined;
 
       // Calculate position in canvas coordinates
       const canvasRect = transformedElementRef.current?.getBoundingClientRect();
@@ -346,6 +348,7 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
         fragment,
         computedStyles,
         nodeClasses,
+        singleBlock,
       });
     },
     [
@@ -583,7 +586,13 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
     return () => {
       resizeObserver.disconnect();
     };
-  }, [transformedElementRef, iframes, selectedNodeId, selectedIframeId, setSelected]);
+  }, [
+    transformedElementRef,
+    iframes,
+    selectedNodeId,
+    selectedIframeId,
+    setSelected,
+  ]);
 
   // Observe document structure changes (node moves, deletions) and recalculate overlays
   useEffect(() => {
