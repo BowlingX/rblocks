@@ -4,11 +4,12 @@ import { Node as TiptapNode } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import { useRichTextEditingStore } from './editor-richtext-store';
+import { useRichtextStyleSync } from './editor-richtext-style-sync';
 import { useEditorStore } from './editor-store';
 
 // =============================================================================
@@ -119,6 +120,19 @@ export function RichTextEditorOverlay() {
 
   const editorRef = useRef<HTMLDivElement>(null);
 
+  // Generate a unique ID for this editor instance (for CSS scoping)
+  const editorId = useId();
+
+  // Sync styles from source richtext element
+  const syncedStyles = useRichtextStyleSync(
+    iframeId,
+    nodeId,
+    fieldPath,
+    isEditing,
+    editorId,
+    iframes,
+  );
+
   // Build extensions with node classes and single block mode
   const extensions = useMemo(
     () => buildExtensions(nodeClasses, fragment, singleBlock),
@@ -226,28 +240,34 @@ export function RichTextEditorOverlay() {
   if (!isEditing || !canvasPosition || !dimensions) return null;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Editor container needs to stop event propagation
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard events are handled by TipTap editor
-    <div
-      ref={editorRef}
-      style={{
-        position: 'absolute',
-        left: canvasPosition.x,
-        top: canvasPosition.y,
-        width: dimensions.width,
-        zIndex: 100,
-        boxSizing: 'border-box',
-        outline: '2px solid #3b82f6',
-        outlineOffset: -1,
-        background: 'white',
-        // Apply copied styles from original element
-        ...computedStyles,
-      }}
-      // Prevent clicks from propagating to canvas
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <EditorContent editor={editor} />
-    </div>
+    <>
+      {/* Inject synced styles from source richtext element */}
+      {syncedStyles && <style>{syncedStyles}</style>}
+
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Editor container needs to stop event propagation */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard events are handled by TipTap editor */}
+      <div
+        ref={editorRef}
+        id={editorId}
+        style={{
+          position: 'absolute',
+          left: canvasPosition.x,
+          top: canvasPosition.y,
+          width: dimensions.width,
+          zIndex: 100,
+          boxSizing: 'border-box',
+          outline: '2px solid #3b82f6',
+          outlineOffset: -1,
+          background: 'transparent',
+          // Apply copied styles from original element
+          ...computedStyles,
+        }}
+        // Prevent clicks from propagating to canvas
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <EditorContent editor={editor} />
+      </div>
+    </>
   );
 }

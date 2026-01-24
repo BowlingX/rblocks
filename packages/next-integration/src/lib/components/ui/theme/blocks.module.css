@@ -42,19 +42,22 @@
     margin: 0;
   }
 
-  /* Remove default margin */
-  .root :where(blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre) {
+  /* Remove default margin - excludes ProseMirror content */
+  .root
+  :where(blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre):not(
+    [class~="ProseMirror"] *
+  ) {
     margin: 0;
   }
 
-  /* Headings */
-  .root :where(h1, h2, h3, h4, h5, h6) {
+  /* Headings - excludes ProseMirror content */
+  .root :where(h1, h2, h3, h4, h5, h6):not([class~="ProseMirror"] *) {
     font-size: inherit;
     font-weight: inherit;
   }
 
-  /* Links */
-  .root :where(a) {
+  /* Links - excludes ProseMirror content */
+  .root :where(a):not([class~="ProseMirror"] *) {
     color: inherit;
     text-decoration: inherit;
   }
@@ -172,8 +175,8 @@
     display: list-item;
   }
 
-  /* Lists */
-  .root :where(ol, ul, menu) {
+  /* Lists - excludes ProseMirror content */
+  .root :where(ol, ul, menu):not([class~="ProseMirror"] *) {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -217,13 +220,13 @@
     display: none;
   }
 
-  /* Text overflow */
-  .root :where(p, h1, h2, h3, h4, h5, h6) {
+  /* Text overflow - excludes ProseMirror content */
+  .root :where(p, h1, h2, h3, h4, h5, h6):not([class~="ProseMirror"] *) {
     overflow-wrap: break-word;
   }
 
-  /* HR */
-  .root :where(hr) {
+  /* HR - excludes ProseMirror content */
+  .root :where(hr):not([class~="ProseMirror"] *) {
     height: 0;
     color: inherit;
     border-top-width: 1px;
