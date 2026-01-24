@@ -47,6 +47,7 @@ const DROP_THRESHOLD = 0.25; // 25% from top/bottom for before/after
 const AUTO_EXPAND_DELAY = 1500; // 1.5 seconds to auto-expand
 const SCROLL_EDGE_THRESHOLD = 50; // Pixels from edge to start scrolling
 const MAX_SCROLL_SPEED = 15; // Max scroll speed in pixels per frame
+const INDENT_PER_LEVEL = 16; // Must match tree-item.tsx
 
 /**
  * Calculate drop position based on cursor position within item bounds.
@@ -90,6 +91,46 @@ function wouldCreateCycle(
   }
 
   return false;
+}
+
+/**
+ * Find the index of the last visible descendant of a node in the flat list.
+ * Used for positioning the drop indicator when dropping "after" an expanded ancestor.
+ */
+function findLastDescendantIndex(
+  flatNodes: FlatTreeNode[],
+  ancestorIndex: number,
+  ancestorDepth: number,
+): number {
+  let lastIndex = ancestorIndex;
+  for (let i = ancestorIndex + 1; i < flatNodes.length; i++) {
+    if (flatNodes[i].depth > ancestorDepth) {
+      lastIndex = i;
+    } else {
+      // Found a node at same or shallower depth, stop
+      break;
+    }
+  }
+  return lastIndex;
+}
+
+/**
+ * Walk up the tree to find an ancestor at the specified depth.
+ */
+function findAncestorAtDepth(
+  node: FlatTreeNode,
+  targetDepth: number,
+  getNodeById: (id: string) => FlatTreeNode | undefined,
+): FlatTreeNode | null {
+  let current: FlatTreeNode | undefined = node;
+  while (current && current.depth > targetDepth) {
+    if (current.parentId) {
+      current = getNodeById(current.parentId);
+    } else {
+      return null;
+    }
+  }
+  return current && current.depth === targetDepth ? current : null;
 }
 
 /**
@@ -328,6 +369,52 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
 
       // Calculate offset within the item
       const offsetY = relativeY - targetIndex * itemHeight;
+
+      // Get cursor X position for indent-level based "escape hatch"
+      // This allows dropping "after" an ancestor by positioning cursor at that ancestor's indent level
+      const relativeX = event.clientX - containerRect.left;
+      const cursorDepth = Math.max(0, Math.floor(relativeX / INDENT_PER_LEVEL));
+
+      // Check if cursor X indicates we should target an ancestor instead
+      if (cursorDepth < targetNode.depth && targetNode.parentId) {
+        const ancestor = findAncestorAtDepth(
+          targetNode,
+          cursorDepth,
+          getNodeById,
+        );
+
+        if (
+          ancestor &&
+          !wouldCreateCycle(draggedId, ancestor.id, getNodeById)
+        ) {
+          // Validate drop if canDrop is provided
+          if (canDrop) {
+            const ancestorData = getNodeData(ancestor.id);
+            if (!ancestorData || !canDrop(ancestorData, 'after')) {
+              setDropIndicator(null);
+              return;
+            }
+          }
+
+          // Find where to position the indicator (after all visible descendants)
+          const ancestorIndex = flatNodes.findIndex(
+            (n) => n.id === ancestor.id,
+          );
+          const lastDescendantIndex = findLastDescendantIndex(
+            flatNodes,
+            ancestorIndex,
+            ancestor.depth,
+          );
+
+          setDropIndicator({
+            targetId: ancestor.id,
+            position: 'after',
+            y: (lastDescendantIndex + 1) * itemHeight,
+            depth: ancestor.depth,
+          });
+          return;
+        }
+      }
 
       const targetNodeData = canDrop ? getNodeData(targetNode.id) : null;
 
