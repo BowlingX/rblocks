@@ -28,6 +28,12 @@ interface RichTextAtPointResult {
     width: number;
     height: number;
   };
+  /**
+   * Margin offset of the first child element (e.g. a `<p>` with margin).
+   * The overlay is positioned at the children's border box, but TipTap renders
+   * its own elements with the same margins, so we offset the overlay to compensate.
+   */
+  marginOffset: { top: number; left: number };
   iframeRect: DOMRect;
   iframeDoc: Document;
   scale: number;
@@ -104,6 +110,21 @@ function getRichTextAtPoint(
 
   const localRect = getElementRect(richTextElement);
 
+  // Calculate margin offset from the first visible child.
+  // The overlay is positioned at the children's border box (via getElementRect),
+  // but TipTap renders its own block elements with the same margins, which would
+  // push text down/right. We offset the overlay position to compensate.
+  let marginOffset = { top: 0, left: 0 };
+  const iframeWin = iframe?.iframeRef.current?.contentWindow;
+  const firstChild = richTextElement.firstElementChild;
+  if (firstChild && iframeWin) {
+    const computed = iframeWin.getComputedStyle(firstChild);
+    marginOffset = {
+      top: Number.parseFloat(computed.marginTop) || 0,
+      left: Number.parseFloat(computed.marginLeft) || 0,
+    };
+  }
+
   return {
     iframeId,
     nodeId,
@@ -116,6 +137,7 @@ function getRichTextAtPoint(
       width: localRect.width * scale,
       height: localRect.height * scale,
     },
+    marginOffset,
     iframeRect,
     iframeDoc,
     scale,
@@ -270,16 +292,21 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       const singleBlock =
         fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined;
 
-      // Calculate position in canvas coordinates
+      // Calculate position in canvas coordinates.
+      // Subtract the first child's margin so the overlay content aligns with
+      // the original — TipTap renders its own block elements with the same
+      // margins, which would otherwise push the text down/right.
       const canvasRect = transformedElementRef.current?.getBoundingClientRect();
       if (!canvasRect) return;
 
       const canvasX =
         (richText.iframeRect.left - canvasRect.left) / richText.scale +
-        richText.localRect.left;
+        richText.localRect.left -
+        richText.marginOffset.left;
       const canvasY =
         (richText.iframeRect.top - canvasRect.top) / richText.scale +
-        richText.localRect.top;
+        richText.localRect.top -
+        richText.marginOffset.top;
 
       // Clear selection when entering richtext editing mode
       setSelected(null, null, null);

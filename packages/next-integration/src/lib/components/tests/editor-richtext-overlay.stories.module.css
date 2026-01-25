@@ -1,12 +1,13 @@
 /* Prose styles for richtext content */
 .paragraph {
-  margin: 1rem;
+  margin: 0 0 1em 0;
   line-height: 1.6;
   color: #374151;
 }
 
 .paragraph:last-child {
   margin-bottom: 0;
+  color: red;
 }
 
 .heading {
