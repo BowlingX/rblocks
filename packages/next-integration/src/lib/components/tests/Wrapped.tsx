@@ -87,7 +87,7 @@ export default function Wrapped() {
             <EditorEventLayer canvasRef={canvasRef} doc={doc} />
 
             <div style={{ display: 'flex', gap: 32, padding: 32 }}>
-              <EditorIframe id="page-1" style={{ width: 600 }}>
+              <EditorIframe id="page-1" style={{ width: 1024 }}>
                 {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
               </EditorIframe>
             </div>

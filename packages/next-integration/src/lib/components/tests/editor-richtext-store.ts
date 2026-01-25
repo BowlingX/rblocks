@@ -82,7 +82,7 @@ export interface RichTextEditingActions {
     pos: { x: number; y: number },
     dims: { width: number; height: number },
   ) => void;
-  updateDimensions: (dims: { width: number; height: number }) => void;
+  updateDimensions: (dims: Partial<{ width: number; height: number }>) => void;
 }
 
 // =============================================================================
@@ -145,7 +145,9 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
     }),
 
   updateDimensions: (dims) =>
-    set({
-      dimensions: dims,
-    }),
+    set((state) => ({
+      dimensions: state.dimensions
+        ? { ...state.dimensions, ...dims }
+        : { width: dims.width ?? 0, height: dims.height ?? 0 },
+    })),
 }));

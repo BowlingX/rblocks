@@ -194,6 +194,20 @@ function getFieldSchemaAtPath(
   return current;
 }
 
+/**
+ * Unwraps a Zod array schema to get the element schema.
+ */
+function getArrayElementSchema(
+  schema: z.ZodTypeAny | undefined,
+): z.ZodTypeAny | undefined {
+  if (!schema) return undefined;
+  // Check if it's a ZodArray - it has an 'element' property
+  if ('element' in schema && schema.element) {
+    return schema.element as z.ZodTypeAny;
+  }
+  return undefined;
+}
+
 function processPropsForRender(
   props: Record<string, unknown>,
   propsSchema?: z.ZodTypeAny,
@@ -223,11 +237,13 @@ function processPropsForRender(
         fieldPath,
       );
     } else if (Array.isArray(value)) {
+      // For arrays, unwrap to get the element schema
+      const elementSchema = getArrayElementSchema(fieldSchema);
       processed[key] = value.map((item, index) =>
         item && typeof item === 'object'
           ? processPropsForRender(
               item as Record<string, unknown>,
-              fieldSchema,
+              elementSchema,
               `${fieldPath}.${index}`,
             )
           : item,

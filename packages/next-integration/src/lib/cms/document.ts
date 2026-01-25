@@ -11,7 +11,6 @@ import {
 import {
   createYMapProxy,
   type ProxyConfig,
-  toYjs,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
 import { Ytree } from '@/lib/yjs/ytree';
@@ -64,6 +63,68 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
 }
 
 // =============================================================================
+// Helper: Schema-aware conversion to Y.js types
+// =============================================================================
+
+interface PendingFragment {
+  fragment: Y.XmlFragment;
+  json: ProseMirrorNode;
+}
+
+/**
+ * Converts a value to Y.js types using schema information to identify richtext fields.
+ * Richtext fields are created as empty XmlFragments and added to pendingFragments
+ * for population after integration.
+ */
+function toYjsWithSchema(
+  value: unknown,
+  fieldSchema: z.ZodTypeAny | undefined,
+  pendingFragments: PendingFragment[],
+): unknown {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  // Check if this field is richtext
+  const meta = fieldSchema ? cms.get(fieldSchema) : undefined;
+  if (meta?.widget === 'richtext' && isProseMirrorJson(value)) {
+    // Create empty fragment - will be populated after integration
+    const fragment = new Y.XmlFragment();
+    pendingFragments.push({ fragment, json: value });
+    return fragment;
+  }
+
+  if (typeof value !== 'object') {
+    return value;
+  }
+
+  // Handle arrays - need to get element schema
+  if (Array.isArray(value)) {
+    const elementSchema =
+      fieldSchema && 'element' in fieldSchema
+        ? (fieldSchema.element as z.ZodTypeAny)
+        : undefined;
+    const converted = value.map((item) =>
+      toYjsWithSchema(item, elementSchema, pendingFragments),
+    );
+    return Y.Array.from(converted as Y.ContentType[]);
+  }
+
+  // Handle objects - need to get shape schema
+  const shape =
+    fieldSchema && 'shape' in fieldSchema
+      ? (fieldSchema.shape as Record<string, z.ZodTypeAny>)
+      : undefined;
+
+  const entries: [string, unknown][] = [];
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const propSchema = shape?.[k];
+    entries.push([k, toYjsWithSchema(v, propSchema, pendingFragments)]);
+  }
+  return new Y.Map(entries);
+}
+
+// =============================================================================
 // Helper: Initialize props using schema field handlers
 // =============================================================================
 
@@ -75,50 +136,50 @@ function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
   schema: ComponentSchemaInput,
   providedProps: Record<string, unknown>,
-  doc: Y.Doc,
+  _doc: Y.Doc,
 ): void {
   const shape = schema.props.shape;
   const explicitDefaults = schema.defaultValues?.() ?? {};
   const processedKeys = new Set<string>();
 
+  // Collect pending XmlFragments that need population after integration
+  const pendingFragments: PendingFragment[] = [];
+
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
     const meta = cms.get(zodField);
-    const isRichText = meta?.widget === 'richtext';
 
     if (key in providedProps) {
       const value = providedProps[key];
       processedKeys.add(key);
-      if (isRichText && isProseMirrorJson(value)) {
-        // Create empty fragment, set it (integrating), then populate
-        const fragment = new Y.XmlFragment();
-        propsMap.set(key, fragment);
-        populateXmlFragmentFromJson(fragment, value);
-      } else {
-        propsMap.set(key, toYjs(value, doc));
-      }
+      // Use schema-aware conversion (collects pending fragments)
+      const converted = toYjsWithSchema(value, zodField, pendingFragments);
+      propsMap.set(key, converted);
     } else if (key in explicitDefaults) {
       const value = explicitDefaults[key];
       processedKeys.add(key);
-      if (isRichText && isProseMirrorJson(value)) {
-        // Create empty fragment, set it (integrating), then populate
-        const fragment = new Y.XmlFragment();
-        propsMap.set(key, fragment);
-        populateXmlFragmentFromJson(fragment, value);
-      } else {
-        propsMap.set(key, toYjs(value, doc));
-      }
+      // Use schema-aware conversion (collects pending fragments)
+      const converted = toYjsWithSchema(value, zodField, pendingFragments);
+      propsMap.set(key, converted);
     } else if (meta?.yjs) {
       processedKeys.add(key);
       propsMap.set(key, meta.yjs.init());
     }
   }
 
-  // Add any extra provided props not in schema
+  // Add any extra provided props not in schema (no schema info available)
   for (const [key, value] of Object.entries(providedProps)) {
     if (!processedKeys.has(key)) {
-      propsMap.set(key, toYjs(value, doc));
+      // For props not in schema, use simple conversion (no pending fragments)
+      const simplePending: PendingFragment[] = [];
+      propsMap.set(key, toYjsWithSchema(value, undefined, simplePending));
+      // Note: simplePending will be empty since we pass undefined schema
     }
+  }
+
+  // Now populate all XmlFragments - they are integrated at this point
+  for (const { fragment, json } of pendingFragments) {
+    populateXmlFragmentFromJson(fragment, json);
   }
 }
 
@@ -281,6 +342,11 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       for (const part of parts) {
         if (current instanceof Y.Map) {
           current = current.get(part);
+        } else if (current instanceof Y.Array) {
+          // Handle array index navigation
+          const index = Number.parseInt(part, 10);
+          if (Number.isNaN(index)) return null;
+          current = current.get(index);
         } else {
           return null;
         }
@@ -317,6 +383,11 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           } else {
             return null;
           }
+        } else if ('element' in currentSchema && currentSchema.element) {
+          // Handle array schemas - numeric indices navigate to element schema
+          const index = Number.parseInt(part, 10);
+          if (Number.isNaN(index)) return null;
+          currentSchema = currentSchema.element as z.ZodTypeAny;
         } else {
           return null;
         }

@@ -34,29 +34,43 @@ export function componentSchemaToJsonSchema(
  * Simplify richtext fields in JSON Schema to use string type.
  * This is necessary because z.lazy() generates $ref schemas that RJSF
  * expands into nested object forms, ignoring the ui:widget.
+ * Recursively handles arrays and nested objects.
  */
 function simplifyRichTextFields(
   jsonSchema: RJSFSchema,
-  zodSchema: z.ZodObject<z.ZodRawShape>,
+  zodSchema: z.ZodTypeAny,
 ): void {
-  const shape = zodSchema.shape;
-  const properties = jsonSchema.properties;
+  // Handle object schemas
+  if ('shape' in zodSchema && zodSchema.shape) {
+    const shape = zodSchema.shape as Record<string, z.ZodTypeAny>;
+    const properties = jsonSchema.properties;
 
-  if (!properties) return;
+    if (!properties) return;
 
-  for (const [key, fieldSchema] of Object.entries(shape)) {
-    const meta = cms.get(fieldSchema as z.ZodTypeAny);
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const meta = cms.get(fieldSchema);
 
-    if (meta && 'widget' in meta && meta.widget === 'richtext') {
-      // Replace the complex $ref schema with a simple string type
-      // The actual data is handled by Y.XmlFragment, not JSON
-      properties[key] = { type: 'string' };
+      if (meta && 'widget' in meta && meta.widget === 'richtext') {
+        // Replace the complex $ref schema with a simple string type
+        properties[key] = { type: 'string' };
+      } else if (properties[key]) {
+        // Recurse into nested structures
+        simplifyRichTextFields(properties[key] as RJSFSchema, fieldSchema);
+      }
     }
   }
 
-  // Clean up unused $defs if all richtext fields were simplified
+  // Handle array schemas
+  if ('element' in zodSchema && zodSchema.element && jsonSchema.items) {
+    simplifyRichTextFields(
+      jsonSchema.items as RJSFSchema,
+      zodSchema.element as z.ZodTypeAny,
+    );
+  }
+
+  // Clean up unused $defs
   if (jsonSchema.$defs) {
-    const hasRefs = JSON.stringify(properties).includes('$ref');
+    const hasRefs = JSON.stringify(jsonSchema).includes('$ref');
     if (!hasRefs) {
       delete jsonSchema.$defs;
     }
@@ -64,16 +78,20 @@ function simplifyRichTextFields(
 }
 
 /**
- * Build RJSF UI Schema from Zod object schema
+ * Build RJSF UI Schema from Zod schema (recursively handles arrays and objects)
  */
-function buildUiSchema(zodSchema: z.ZodObject<z.ZodRawShape>): UiSchema {
+function buildUiSchema(zodSchema: z.ZodTypeAny): UiSchema {
   const uiSchema: UiSchema = {};
-  const shape = zodSchema.shape;
 
-  for (const [key, fieldSchema] of Object.entries(shape)) {
-    const fieldUi = buildFieldUiSchema(fieldSchema as z.ZodTypeAny);
-    if (Object.keys(fieldUi).length > 0) {
-      uiSchema[key] = fieldUi;
+  // Handle object schemas
+  if ('shape' in zodSchema && zodSchema.shape) {
+    const shape = zodSchema.shape as Record<string, z.ZodTypeAny>;
+
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const fieldUi = buildFieldUiSchema(fieldSchema);
+      if (Object.keys(fieldUi).length > 0) {
+        uiSchema[key] = fieldUi;
+      }
     }
   }
 
@@ -81,46 +99,69 @@ function buildUiSchema(zodSchema: z.ZodObject<z.ZodRawShape>): UiSchema {
 }
 
 /**
- * Build UI schema for a single field
+ * Build UI schema for a single field (recursively handles arrays and objects)
  */
 function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
   const uiSchema: UiSchema = {};
   const meta = cms.get(zodField);
 
-  if (!meta) return uiSchema;
+  // Handle metadata if present
+  if (meta) {
+    // Title from label
+    if (meta.label) {
+      uiSchema['ui:title'] = meta.label;
+    }
 
-  // Title from label
-  if (meta.label) {
-    uiSchema['ui:title'] = meta.label;
+    // Description
+    if (meta.description) {
+      uiSchema['ui:description'] = meta.description;
+    }
+
+    // Widget-specific handling
+    if ('widget' in meta) {
+      if (meta.widget === 'textarea') {
+        uiSchema['ui:widget'] = 'textarea';
+      } else if (meta.widget === 'richtext') {
+        uiSchema['ui:widget'] = 'RichTextWidget';
+
+        // Pass richtext-specific options
+        const options: UiSchema['ui:options'] = {};
+
+        if ('nodeClasses' in meta && meta.nodeClasses) {
+          options.nodeClasses = meta.nodeClasses;
+        }
+        if ('singleBlock' in meta && meta.singleBlock) {
+          options.singleBlock = meta.singleBlock;
+        }
+        if ('toolbar' in meta && meta.toolbar) {
+          options.toolbar = meta.toolbar;
+        }
+
+        if (Object.keys(options).length > 0) {
+          uiSchema['ui:options'] = options;
+        }
+      }
+    }
   }
 
-  // Description
-  if (meta.description) {
-    uiSchema['ui:description'] = meta.description;
+  // Handle array schemas - build UI schema for items
+  if ('element' in zodField && zodField.element) {
+    const itemsUi = buildFieldUiSchema(zodField.element as z.ZodTypeAny);
+
+    // For arrays, the items UI schema goes under 'items'
+    if (Object.keys(itemsUi).length > 0) {
+      uiSchema.items = itemsUi;
+    }
   }
 
-  // Widget-specific handling
-  if ('widget' in meta) {
-    if (meta.widget === 'textarea') {
-      uiSchema['ui:widget'] = 'textarea';
-    } else if (meta.widget === 'richtext') {
-      uiSchema['ui:widget'] = 'RichTextWidget';
+  // Handle object schemas - recurse into shape
+  if ('shape' in zodField && zodField.shape) {
+    const shape = zodField.shape as Record<string, z.ZodTypeAny>;
 
-      // Pass richtext-specific options
-      const options: UiSchema['ui:options'] = {};
-
-      if ('nodeClasses' in meta && meta.nodeClasses) {
-        options.nodeClasses = meta.nodeClasses;
-      }
-      if ('singleBlock' in meta && meta.singleBlock) {
-        options.singleBlock = meta.singleBlock;
-      }
-      if ('toolbar' in meta && meta.toolbar) {
-        options.toolbar = meta.toolbar;
-      }
-
-      if (Object.keys(options).length > 0) {
-        uiSchema['ui:options'] = options;
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const fieldUi = buildFieldUiSchema(fieldSchema);
+      if (Object.keys(fieldUi).length > 0) {
+        uiSchema[key] = fieldUi;
       }
     }
   }

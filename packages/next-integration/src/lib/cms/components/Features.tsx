@@ -119,8 +119,9 @@ export function Features({
         </div>
         <div className="mx-auto mt-16 max-w-2xl sm:mt-20 lg:mt-24 lg:max-w-none">
           <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
-            {features?.map((feature) => (
-              <div key={feature.title} className="flex flex-col">
+            {features?.map((feature, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: features don't have stable IDs
+              <div key={index} className="flex flex-col">
                 <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-gray-900">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white">
                     {icons[feature.icon]}

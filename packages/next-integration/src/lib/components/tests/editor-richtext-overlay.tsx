@@ -11,6 +11,7 @@ import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { useRichtextStyleSync } from './editor-richtext-style-sync';
 import { useEditorStore } from './editor-store';
+import { getElementRect } from './editor-utils';
 
 // =============================================================================
 // CUSTOM DOCUMENTS FOR SINGLE BLOCK MODE
@@ -197,7 +198,7 @@ export function RichTextEditorOverlay() {
 
   const updateDimensions = useRichTextEditingStore((s) => s.updateDimensions);
 
-  // Hide original content in iframe while editing and observe source element for size changes
+  // Hide original content in iframe while editing and observe for size changes
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) return;
 
@@ -209,33 +210,39 @@ export function RichTextEditorOverlay() {
       `[data-node-id="${nodeId}"] [data-richtext-field="${fieldPath}"]`,
     ) as HTMLElement | null;
 
-    if (element) {
-      const originalVisibility = element.style.visibility;
-      element.style.visibility = 'hidden';
+    if (!element) return;
 
-      return () => {
-        element.style.visibility = originalVisibility;
-      };
-    }
-  }, [isEditing, iframeId, nodeId, fieldPath, iframes]);
+    const originalVisibility = element.style.visibility;
+    element.style.visibility = 'hidden';
 
-  // Observe editor content for size changes and update dimensions
-  useEffect(() => {
-    if (!isEditing || !editorRef.current) return;
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          updateDimensions({ width, height });
-        }
+    // Calculate and update dimensions from children bounds
+    const recalculateBounds = () => {
+      const rect = getElementRect(element);
+      if (rect.width > 0) {
+        updateDimensions({ width: rect.width, height: rect.height });
       }
+    };
+
+    // MutationObserver to detect any DOM changes and recalculate bounds
+    // We are regenerating the contents within the iframe on each keystroke currently
+    // So we cannot just watch on resize events within, instead we react to DOM changes
+    const mutationObserver = new MutationObserver(() => {
+      recalculateBounds();
     });
 
-    resizeObserver.observe(editorRef.current);
+    // Initial calculation
+    recalculateBounds();
 
-    return () => resizeObserver.disconnect();
-  }, [isEditing, updateDimensions]);
+    mutationObserver.observe(element, {
+      childList: true,
+      subtree: true,
+    });
+
+    return () => {
+      element.style.visibility = originalVisibility;
+      mutationObserver.disconnect();
+    };
+  }, [isEditing, iframeId, nodeId, fieldPath, iframes, updateDimensions]);
 
   if (!isEditing || !canvasPosition || !dimensions) return null;
 

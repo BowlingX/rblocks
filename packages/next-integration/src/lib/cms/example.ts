@@ -70,19 +70,19 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     features: [
       {
         icon: 'bolt',
-        title: 'Lightning Fast',
+        title: richText('Lightning Fast'),
         description:
           'Built for speed with real-time collaboration. Changes sync instantly across all connected users.',
       },
       {
         icon: 'sparkles',
-        title: 'AI-Powered',
+        title: richText('AI Powered'),
         description:
           'Smart suggestions and auto-completion help you write better content faster than ever before.',
       },
       {
         icon: 'shield',
-        title: 'Enterprise Security',
+        title: richText('Enterprise Security'),
         description:
           'Bank-grade encryption and compliance certifications keep your data safe and secure.',
       },
@@ -144,19 +144,19 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     features: [
       {
         icon: 'globe',
-        title: 'Global CDN',
+        title: richText('Global CDN'),
         description:
           'Your content is delivered from edge locations worldwide for the fastest possible experience.',
       },
       {
         icon: 'chart',
-        title: 'Advanced Analytics',
+        title: richText('Advanced Analytics'),
         description:
           'Understand how your content performs with detailed analytics and conversion tracking.',
       },
       {
         icon: 'heart',
-        title: 'Made with Love',
+        title: richText('Made with Love'),
         description:
           'Crafted by a passionate team dedicated to making content creation delightful.',
       },

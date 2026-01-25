@@ -276,9 +276,13 @@ export function defineComponent<
 }
 
 /** Transform richtext fields (ProseMirrorNode) to ReactNode for component rendering */
-type TransformRichText<T> = {
-  [K in keyof T]: T[K] extends ProseMirrorNode ? ReactNode : T[K];
-};
+type TransformRichText<T> = T extends ProseMirrorNode
+  ? ReactNode
+  : T extends (infer U)[]
+    ? TransformRichText<U>[]
+    : T extends object
+      ? { [K in keyof T]: TransformRichText<T[K]> }
+      : T;
 
 export type PropsOf<T> = T extends {
   props: infer P extends z.ZodType;

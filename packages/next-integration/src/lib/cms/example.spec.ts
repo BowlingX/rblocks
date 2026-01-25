@@ -129,20 +129,62 @@ describe('Example Document', () => {
     const observer = vi.fn();
     doc?.tree.observeNode(featuresNodeId as string, observer);
 
-    // Modify nested property via proxy: features[0].title
+    // Modify nested property via proxy: features[0].description
+    // Note: We modify 'description' (string field), not 'title' (richtext field)
+    // because richtext fields are only editable via TipTap, not direct assignment
     const node = doc?.getNode(featuresNodeId as string);
     expect(node?.props).toBeDefined();
     const features = node?.props?.features as {
-      title: string;
+      icon: string;
       description: string;
     }[];
 
-    features[0].title = 'Super Fast';
+    features[0].description = 'Updated description';
 
     // Verify observer was called
     expect(observer).toHaveBeenCalled();
 
     // Verify the change persisted
-    expect(features[0].title).toBe('Super Fast');
+    expect(features[0].description).toBe('Updated description');
+  });
+
+  it('should get richtext fragment at nested path like features.0.title', () => {
+    const { doc } = createExampleDocument(ydoc);
+    expect(doc).toBeDefined();
+
+    const rootChildren = doc?.getChildren('root') ?? [];
+    const featuresNodeId = rootChildren.find((id) => {
+      const node = doc?.getNode(id);
+      return node?.type === 'features';
+    });
+    expect(featuresNodeId).toBeDefined();
+
+    // Get richtext fragment at nested path
+    const fragment = doc?.getRichTextFragment(
+      featuresNodeId as string,
+      'features.0.title',
+    );
+    expect(fragment).not.toBeNull();
+    expect(fragment).toBeInstanceOf(Y.XmlFragment);
+  });
+
+  it('should get field meta at nested path like features.0.title', () => {
+    const { doc } = createExampleDocument(ydoc);
+    expect(doc).toBeDefined();
+
+    const rootChildren = doc?.getChildren('root') ?? [];
+    const featuresNodeId = rootChildren.find((id) => {
+      const node = doc?.getNode(id);
+      return node?.type === 'features';
+    });
+    expect(featuresNodeId).toBeDefined();
+
+    // Get field meta at nested path
+    const meta = doc?.getFieldMeta(
+      featuresNodeId as string,
+      'features.0.title',
+    );
+    expect(meta).not.toBeNull();
+    expect(meta?.widget).toBe('richtext');
   });
 });

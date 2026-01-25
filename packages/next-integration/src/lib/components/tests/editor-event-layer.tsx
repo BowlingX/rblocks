@@ -11,52 +11,11 @@ import {
 import { getSelectionInfo } from './editor-selection';
 import type { RegisteredIframe } from './editor-store';
 import { useEditorStore } from './editor-store';
-import { getElementAtPoint, getScale } from './editor-utils';
+import { getElementAtPoint, getElementRect, getScale } from './editor-utils';
 
 // =============================================================================
 // RICHTEXT DETECTION HELPER
 // =============================================================================
-
-/**
- * Gets the bounding rect of an element, handling `display: contents` elements
- * by calculating the combined rect of all children.
- */
-function getElementRect(element: Element): DOMRect {
-  const rect = element.getBoundingClientRect();
-
-  // If element has a valid box, use it directly
-  if (rect.width > 0 && rect.height > 0) {
-    return rect;
-  }
-
-  // For display:contents elements, calculate from children
-  const children = element.children;
-  if (children.length === 0) {
-    return rect;
-  }
-
-  let top = Number.POSITIVE_INFINITY;
-  let left = Number.POSITIVE_INFINITY;
-  let bottom = Number.NEGATIVE_INFINITY;
-  let right = Number.NEGATIVE_INFINITY;
-
-  for (const child of children) {
-    const childRect = child.getBoundingClientRect();
-    if (childRect.width === 0 && childRect.height === 0) continue;
-
-    top = Math.min(top, childRect.top);
-    left = Math.min(left, childRect.left);
-    bottom = Math.max(bottom, childRect.bottom);
-    right = Math.max(right, childRect.right);
-  }
-
-  // If no valid children found, return original rect
-  if (!Number.isFinite(top)) {
-    return rect;
-  }
-
-  return new DOMRect(left, top, right - left, bottom - top);
-}
 
 interface RichTextAtPointResult {
   iframeId: string;

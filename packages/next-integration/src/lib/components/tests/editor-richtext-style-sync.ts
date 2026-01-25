@@ -42,6 +42,8 @@ const STYLE_PROPERTIES = [
   'textDecoration',
   'background',
   'borderLeft',
+  'wordWrap',
+  'whiteSpace',
 ] as const;
 
 /** Convert camelCase to kebab-case */

@@ -24,7 +24,13 @@ export const featuresSchema = defineComponent({
           ['sparkles', 'bolt', 'shield', 'chart', 'globe', 'heart'] as const,
           { label: 'Icon' },
         ),
-        title: field.string({ label: 'Feature Title' }),
+        title: field.richtext({
+          label: 'Feature Title',
+          singleBlock: { tag: 'paragraph' },
+          nodeClasses: {
+            paragraph: 'text-sm',
+          },
+        }),
         description: field.string({ label: 'Feature Description' }),
       }),
       { label: 'Features' },
