@@ -4,10 +4,7 @@ import React, { type RefObject, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
-import {
-  extractComputedStyles,
-  useRichTextEditingStore,
-} from './editor-richtext-store';
+import { useRichTextEditingStore } from './editor-richtext-store';
 import { getSelectionInfo } from './editor-selection';
 import type { RegisteredIframe } from './editor-store';
 import { useEditorStore } from './editor-store';
@@ -284,12 +281,6 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
         (richText.iframeRect.top - canvasRect.top) / richText.scale +
         richText.localRect.top;
 
-      // Copy computed styles from the original element
-      const computedStyles = extractComputedStyles(
-        richText.element,
-        richText.iframeDoc,
-      );
-
       // Clear selection when entering richtext editing mode
       setSelected(null, null, null);
       setHovered(null);
@@ -305,7 +296,6 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
           height: richText.localRect.height,
         },
         fragment,
-        computedStyles,
         nodeClasses,
         singleBlock,
       });

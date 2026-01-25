@@ -60,6 +60,9 @@ export const IFrame = forwardRef<
         }}
         srcDoc="<!DOCTYPE html>"
         {...props}
+        // This prop is deprecated, but the only way to remove potential scroll bars currently
+        /* e.g., scrollbar-width: none; has no effect */
+        scrolling="no"
         ref={mergeRefs(frameRef, ref)}
       >
         {mountNode && contentWindow && createPortal(children, mountNode)}

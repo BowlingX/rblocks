@@ -77,6 +77,16 @@ function generateStyleRules(
 ): string {
   const rules: string[] = [];
 
+  // Generate root element styles (applied to the editor wrapper)
+  const rootStyles = getElementStyles(richtextElement, iframeWin);
+  if (Object.keys(rootStyles).length > 0) {
+    const rootStyleString = Object.entries(rootStyles)
+      .map(([prop, value]) => `${prop}: ${value};`)
+      .join(' ');
+    rules.push(`#${editorId} { ${rootStyleString} }`);
+  }
+
+  // Generate prose element styles
   for (const tag of PROSE_ELEMENTS) {
     // Find an element of this type within the richtext field
     const element = richtextElement.querySelector(tag);

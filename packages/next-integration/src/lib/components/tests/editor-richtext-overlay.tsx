@@ -96,7 +96,6 @@ export function RichTextEditorOverlay() {
     canvasPosition,
     dimensions,
     fragment,
-    computedStyles,
     nodeClasses,
     singleBlock,
     iframeId,
@@ -108,7 +107,6 @@ export function RichTextEditorOverlay() {
       canvasPosition: s.canvasPosition,
       dimensions: s.dimensions,
       fragment: s.fragment,
-      computedStyles: s.computedStyles,
       nodeClasses: s.nodeClasses,
       singleBlock: s.singleBlock,
       iframeId: s.iframeId,
@@ -263,8 +261,6 @@ export function RichTextEditorOverlay() {
           left: canvasPosition.x,
           top: canvasPosition.y,
           width: dimensions.width,
-          // and all styles from the original element
-          ...computedStyles,
         }}
         // Prevent clicks from propagating to canvas
         onMouseDown={(e) => e.stopPropagation()}

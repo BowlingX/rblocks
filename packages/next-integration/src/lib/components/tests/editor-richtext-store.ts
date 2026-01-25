@@ -3,36 +3,6 @@ import { create } from 'zustand';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 
 // =============================================================================
-// STYLE EXTRACTION
-// =============================================================================
-
-const STYLE_PROPERTIES = [
-  'fontFamily',
-  'fontSize',
-  'fontWeight',
-  'fontStyle',
-  'lineHeight',
-  'letterSpacing',
-  'textAlign',
-  'color',
-  'padding',
-] as const;
-
-export function extractComputedStyles(
-  element: Element,
-  doc: Document,
-): Record<string, string> {
-  const styles = doc.defaultView?.getComputedStyle(element);
-  if (!styles) return {};
-
-  const result: Record<string, string> = {};
-  for (const prop of STYLE_PROPERTIES) {
-    result[prop] = styles[prop];
-  }
-  return result;
-}
-
-// =============================================================================
 // TYPES
 // =============================================================================
 
@@ -56,8 +26,6 @@ export interface RichTextEditingState {
   canvasPosition: { x: number; y: number } | null;
   dimensions: { width: number; height: number } | null;
   fragment: Y.XmlFragment | null;
-  // Styles copied from the target element
-  computedStyles: Record<string, string> | null;
   // Class names for TipTap nodes
   nodeClasses: RichTextNodeClasses | null;
   // Single block configuration (null = multi-block allowed)
@@ -73,7 +41,6 @@ export interface RichTextEditingActions {
     canvasPosition: { x: number; y: number };
     dimensions: { width: number; height: number };
     fragment: Y.XmlFragment;
-    computedStyles: Record<string, string>;
     nodeClasses?: RichTextNodeClasses;
     singleBlock?: SingleBlockConfig;
   }) => void;
@@ -107,7 +74,6 @@ const initialState: RichTextEditingState = {
   canvasPosition: null,
   dimensions: null,
   fragment: null,
-  computedStyles: null,
   nodeClasses: null,
   singleBlock: null,
 };
@@ -129,7 +95,6 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       canvasPosition: params.canvasPosition,
       dimensions: params.dimensions,
       fragment: params.fragment,
-      computedStyles: params.computedStyles,
       nodeClasses: params.nodeClasses ?? null,
       singleBlock: params.singleBlock ?? null,
       // Clear hover when editing starts
