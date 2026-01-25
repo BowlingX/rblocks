@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
+import styles from './editor-richtext-overlay.module.css';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { useRichtextStyleSync } from './editor-richtext-style-sync';
 import { useEditorStore } from './editor-store';
@@ -148,6 +149,7 @@ export function RichTextEditorOverlay() {
       autofocus: 'end',
       editorProps: {
         attributes: {
+          class: styles.editor,
           style: 'outline: none;',
         },
       },
@@ -256,17 +258,12 @@ export function RichTextEditorOverlay() {
       <div
         ref={editorRef}
         id={editorId}
+        className={styles.root}
         style={{
-          position: 'absolute',
           left: canvasPosition.x,
           top: canvasPosition.y,
           width: dimensions.width,
-          zIndex: 100,
-          boxSizing: 'border-box',
-          outline: '2px solid #3b82f6',
-          outlineOffset: -1,
-          background: 'transparent',
-          // Apply copied styles from original element
+          // and all styles from the original element
           ...computedStyles,
         }}
         // Prevent clicks from propagating to canvas
