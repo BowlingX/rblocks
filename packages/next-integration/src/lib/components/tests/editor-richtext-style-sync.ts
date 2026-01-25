@@ -53,8 +53,7 @@ function toKebabCase(str: string): string {
 
 /**
  * Extract computed styles for an element as a formatted CSS declaration string.
- * Uses a per-pass WeakMap cache to avoid redundant getComputedStyle calls
- * when the same element is visited by both base extraction and override walk.
+ * Uses a WeakMap cache to avoid redundant getComputedStyle calls.
  */
 function getElementStyleString(
   element: Element,
@@ -211,11 +210,14 @@ export function useRichtextStyleSync(
 ): string {
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
+  const computedCacheRef = useRef<WeakMap<Element, string> | null>(null);
+  const rafScheduledRef = useRef(false);
 
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) {
       setCssRules('');
       cacheRef.current = null;
+      computedCacheRef.current = null;
       return;
     }
 
@@ -227,6 +229,7 @@ export function useRichtextStyleSync(
     if (!iframeEl || !iframeWin || !iframeDoc) {
       setCssRules('');
       cacheRef.current = null;
+      computedCacheRef.current = null;
       return;
     }
 
@@ -237,15 +240,37 @@ export function useRichtextStyleSync(
     if (!richtextElement) {
       setCssRules('');
       cacheRef.current = null;
+      computedCacheRef.current = null;
       return;
     }
 
     const selectorPrefix = `#${CSS.escape(editorId)} .ProseMirror`;
 
+    const invalidateCacheForSubtree = (
+      root: Element,
+      cache: WeakMap<Element, string>,
+    ) => {
+      cache.delete(root);
+      const walker = iframeDoc.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+      let node = walker.nextNode();
+      while (node) {
+        cache.delete(node as Element);
+        node = walker.nextNode();
+      }
+    };
+
+    const getPassCache = (): WeakMap<Element, string> => {
+      if (!computedCacheRef.current) {
+        computedCacheRef.current = new WeakMap<Element, string>();
+      }
+      return computedCacheRef.current;
+    };
+
     // Full extraction — base tags + all overrides
     const fullSync = () => {
-      // Fresh cache per sync pass — avoids redundant getComputedStyle calls
-      const passCache = new WeakMap<Element, string>();
+      computedCacheRef.current = new WeakMap<Element, string>();
+      const passCache = getPassCache();
+
       const rootStyle = getElementStyleString(
         richtextElement,
         iframeWin,
@@ -281,7 +306,7 @@ export function useRichtextStyleSync(
         return;
       }
 
-      const passCache = new WeakMap<Element, string>();
+      const passCache = getPassCache();
 
       // Re-extract base styles (they may change if elements are added/removed)
       const baseStyles = extractBaseTagStyles(
@@ -302,8 +327,6 @@ export function useRichtextStyleSync(
       );
 
       // Check if anything changed — comparing both base and overrides
-      // This naturally handles removals: if an element no longer differs
-      // from base, it won't be in the new overrides map
       const cache = cacheRef.current;
       const baseChanged = !mapsEqual(cache.baseStyles, baseStyles);
       const overridesChanged = !mapsEqual(cache.overrides, overrides);
@@ -315,17 +338,41 @@ export function useRichtextStyleSync(
       }
     };
 
+    const scheduleIncrementalSync = () => {
+      if (rafScheduledRef.current) return;
+      rafScheduledRef.current = true;
+      requestAnimationFrame(() => {
+        rafScheduledRef.current = false;
+        incrementalSync();
+      });
+    };
+
     // Initial full extraction
     fullSync();
 
     // Watch for DOM changes in the iframe's richtext element
-    const mutationObserver = new MutationObserver(() => {
-      incrementalSync();
+    const mutationObserver = new MutationObserver((records) => {
+      const cache = computedCacheRef.current;
+      if (cache) {
+        for (const record of records) {
+          if (record.target instanceof Element) {
+            invalidateCacheForSubtree(record.target, cache);
+          }
+          for (const node of record.addedNodes) {
+            if (node instanceof Element) {
+              invalidateCacheForSubtree(node, cache);
+            }
+          }
+        }
+      }
+      scheduleIncrementalSync();
     });
 
     mutationObserver.observe(richtextElement, {
       childList: true,
       subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
     });
 
     // Re-extract fully on iframe resize (media queries may change)
@@ -339,6 +386,8 @@ export function useRichtextStyleSync(
       mutationObserver.disconnect();
       resizeObserver.disconnect();
       cacheRef.current = null;
+      computedCacheRef.current = null;
+      rafScheduledRef.current = false;
     };
   }, [isEditing, iframeId, nodeId, fieldPath, editorId, iframes]);
 
