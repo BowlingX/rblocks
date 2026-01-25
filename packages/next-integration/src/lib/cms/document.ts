@@ -321,7 +321,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
      * - 'before': Move before target (same parent as target)
      * - 'after': Move after target (same parent as target)
      *
-     * @throws Error if slotName is provided but invalid for the target node's schema
+     * @throws Error if slotName is invalid or missing when required
      */
     moveNodeRelativeTo(
       nodeId: string,
@@ -330,34 +330,54 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       slotName?: string,
     ) {
       if (position === 'inside') {
-        // Validate slot if provided
-        if (slotName) {
-          const targetNode = values.get(targetId);
-          if (!targetNode) {
-            throw new Error(`Target node "${targetId}" not found`);
-          }
+        const targetNode = values.get(targetId);
+        if (!targetNode) {
+          throw new Error(`Target node "${targetId}" not found`);
+        }
 
-          const targetType = targetNode.get('type') as string;
-          if (targetType === '$slot') {
+        const targetType = targetNode.get('type') as string;
+
+        // If target is a $slot node, slotName must not be provided
+        if (targetType === '$slot') {
+          if (slotName) {
             throw new Error(
               `Cannot specify slotName when target is a slot node`,
             );
           }
-
-          const schema = registry[targetType];
-          if (!schema) {
-            throw new Error(`Schema not found for type "${targetType}"`);
-          }
-
-          const validSlots = schema.slots ? Object.keys(schema.slots) : [];
-          if (!validSlots.includes(slotName)) {
-            throw new Error(
-              `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.length > 0 ? validSlots.join(', ') : 'none'}`,
-            );
-          }
+          // Move directly into the slot
+          moveNode(nodeId, targetId);
+          return;
         }
 
-        const parentId = slotName ? `${targetId}:${slotName}` : targetId;
+        const schema = registry[targetType];
+        if (!schema) {
+          throw new Error(`Schema not found for type "${targetType}"`);
+        }
+
+        const validSlots = schema.slots ? Object.keys(schema.slots) : [];
+
+        // Determine the effective slot name
+        let effectiveSlotName = slotName;
+
+        if (validSlots.length > 0) {
+          if (!slotName) {
+            // Default to first slot when component has slots but none specified
+            effectiveSlotName = validSlots[0];
+          } else if (!validSlots.includes(slotName)) {
+            throw new Error(
+              `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.join(', ')}`,
+            );
+          }
+        } else if (slotName) {
+          // Component has no slots but slotName was provided
+          throw new Error(
+            `Component "${targetType}" has no slots, but slot "${slotName}" was specified`,
+          );
+        }
+
+        const parentId = effectiveSlotName
+          ? `${targetId}:${effectiveSlotName}`
+          : targetId;
         moveNode(nodeId, parentId);
         return;
       }

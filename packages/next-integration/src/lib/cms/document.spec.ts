@@ -101,7 +101,7 @@ describe('PageDocument', () => {
         expect(() => {
           doc.moveNodeRelativeTo(textId2, textId1, 'inside', 'children');
         }).toThrow(
-          'Invalid slot "children" for component "text". Valid slots: none',
+          'Component "text" has no slots, but slot "children" was specified',
         );
       });
 
@@ -129,17 +129,33 @@ describe('PageDocument', () => {
         }).toThrow('Cannot specify slotName when target is a slot node');
       });
 
-      it('should allow moving inside without slot name when component has no slots', () => {
+      it('should default to first slot when moving inside a component with slots but no slot specified', () => {
         const doc = createPageDocument({ ydoc, registry: testRegistry });
 
-        // Stack has a children slot
+        const twoColId = doc.addNode('root', 'twoColumns', { gap: 'medium' });
+        const textId = doc.addNode('root', 'text', { content: 'Hello' });
+
+        // Moving inside without slot name should default to first slot (left)
+        doc.moveNodeRelativeTo(textId, twoColId, 'inside');
+
+        // Verify node was moved to the first slot (left)
+        expect(doc.getChildren(`${twoColId}:left`)).toContain(textId);
+        expect(doc.getChildren(`${twoColId}:right`)).not.toContain(textId);
+      });
+
+      it('should allow moving inside a $slot node directly', () => {
+        const doc = createPageDocument({ ydoc, registry: testRegistry });
+
         const stackId = doc.addNode('root', 'stack', { gap: 10 });
         const textId = doc.addNode('root', 'text', { content: 'Hello' });
 
-        // Moving inside without slot name should work (goes to default/direct children)
+        // Moving directly into a slot node (not the component) should work
+        const slotNodeId = `${stackId}:children`;
         expect(() => {
-          doc.moveNodeRelativeTo(textId, stackId, 'inside');
+          doc.moveNodeRelativeTo(textId, slotNodeId, 'inside');
         }).not.toThrow();
+
+        expect(doc.getChildren(slotNodeId)).toContain(textId);
       });
 
       it('should not validate slot for before/after positions', () => {
