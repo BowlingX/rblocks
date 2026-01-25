@@ -154,14 +154,22 @@ export function getElementAtPoint(
     );
     if (!element) continue;
 
+    // Find the immediate node (used for before/after positioning)
     const nodeElement = element.closest('[data-node-id]');
-    const slotElement =
-      element.closest('[data-slot]') || element.querySelector('[data-slot]');
-
     if (!nodeElement) continue;
 
     const nodeId = nodeElement.getAttribute('data-node-id');
     if (!nodeId) continue;
+
+    // Check if we're inside a slot - find the slot and its owner
+    const slotElement = element.closest('[data-slot]');
+    let slotOwnerNodeId: string | null = null;
+
+    if (slotElement) {
+      // Find the node that OWNS this slot (the slot's parent component)
+      const slotOwnerElement = slotElement.closest('[data-node-id]');
+      slotOwnerNodeId = slotOwnerElement?.getAttribute('data-node-id') ?? null;
+    }
 
     const elementRectInIframe = nodeElement.getBoundingClientRect();
 
@@ -176,6 +184,7 @@ export function getElementAtPoint(
       iframeId: id,
       element: nodeElement,
       slotElement: slotElement,
+      slotOwnerNodeId,
       nodeId,
       rect: screenRect,
     };
@@ -320,27 +329,20 @@ export function getDropInfo(
 // DRAG PREVIEW
 // =============================================================================
 
-export function createDragPreview(element: Element): HTMLElement {
-  const rect = element.getBoundingClientRect();
-  const clone = element.cloneNode(true) as HTMLElement;
-
-  clone.style.width = `${rect.width}px`;
-  clone.style.height = `${rect.height}px`;
-  clone.style.transform = 'none';
-
+/**
+ * Creates a simple drag preview showing the component type name.
+ * Uses a compact pill-style element instead of cloning the (potentially large) node.
+ * Styles are defined in editor-drag-preview.css using the blocks-components layer.
+ */
+export function createDragPreview(nodeType: string): HTMLElement {
   const container = document.createElement('div');
+  container.className = 'editor-drag-preview-container';
 
-  /** TODO: On safari/ios the background is black */
-  container.style.cssText = `
-    position: fixed;
-    left: -99999px;
-    top: -99999px;
-    z-index: 9999;
-    pointer-events: none;
-    background: transparent;
-  `;
+  const preview = document.createElement('div');
+  preview.className = 'editor-drag-preview';
+  preview.textContent = nodeType;
 
-  container.appendChild(clone);
+  container.appendChild(preview);
   document.body.appendChild(container);
 
   return container;

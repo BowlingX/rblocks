@@ -41,6 +41,8 @@ export interface ElementAtPointResult {
   iframeId: string;
   element: Element;
   slotElement: Element | null;
+  /** The node that owns the slot (if slotElement is present) */
+  slotOwnerNodeId: string | null;
   nodeId: string;
   rect: OverlayRect; // Screen coordinates
 }

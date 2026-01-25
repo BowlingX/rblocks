@@ -2,6 +2,7 @@
 
 import React, { type ReactNode, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import './editor-drag-preview.css';
 import { type OverlayRect, useEditorStore } from './editor-store';
 import {
   createDragPreview,
@@ -54,7 +55,7 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
 
       let iframeId: string;
       let nodeId: string;
-      let element: Element;
+      let nodeType: string;
       let rect: DOMRect | OverlayRect | undefined;
 
       if (isToolbarDrag) {
@@ -78,9 +79,15 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
           return;
         }
 
+        const foundType = foundElement.getAttribute('data-type');
+        if (!foundType) {
+          e.preventDefault();
+          return;
+        }
+
         iframeId = selectedIframeId;
         nodeId = selectedNodeId;
-        element = foundElement;
+        nodeType = foundType;
         // rect is undefined for toolbar drag, will update selection state
       } else {
         // Drag from canvas - detect element at pointer position
@@ -96,13 +103,20 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
           return;
         }
 
+        // FIXME: Replace with reading data from schema
+        const resultType = result.element.getAttribute('data-type');
+        if (!resultType) {
+          e.preventDefault();
+          return;
+        }
+
         iframeId = result.iframeId;
         nodeId = result.nodeId;
-        element = result.element;
+        nodeType = resultType;
         rect = result.rect;
       }
 
-      const preview = createDragPreview(element);
+      const preview = createDragPreview(nodeType);
 
       e.dataTransfer.setDragImage(preview, 0, 0);
       e.dataTransfer.effectAllowed = 'move';
@@ -187,16 +201,23 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
         acceptsChildren,
       );
 
-      // Get slot name if dropping inside an element with slots
+      // Get slot info if dropping inside a slot
+      let targetNodeId = result.nodeId;
       let slotName: string | undefined | null;
 
-      if (position === 'inside' && result.slotElement) {
+      if (
+        position === 'inside' &&
+        result.slotElement &&
+        result.slotOwnerNodeId
+      ) {
+        // When dropping inside a slot, use the slot owner as the target
+        targetNodeId = result.slotOwnerNodeId;
         slotName = result.slotElement.getAttribute('data-slot');
       }
 
       setDropTarget({
         iframeId: result.iframeId,
-        nodeId: result.nodeId,
+        nodeId: targetNodeId,
         position,
         direction,
         rect: result.rect,

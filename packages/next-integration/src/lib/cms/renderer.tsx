@@ -414,6 +414,7 @@ const NodeRenderer = memo(function NodeRenderer({
   return (
     <div
       data-accepts-children={slots ? 'true' : 'false'}
+      data-type={node.type}
       className="node"
       data-node-id={nodeId}
     >

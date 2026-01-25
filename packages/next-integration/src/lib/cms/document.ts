@@ -320,6 +320,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
      * - 'inside': Move into target as last child (or into slot if slotName provided)
      * - 'before': Move before target (same parent as target)
      * - 'after': Move after target (same parent as target)
+     *
+     * @throws Error if slotName is provided but invalid for the target node's schema
      */
     moveNodeRelativeTo(
       nodeId: string,
@@ -328,6 +330,33 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       slotName?: string,
     ) {
       if (position === 'inside') {
+        // Validate slot if provided
+        if (slotName) {
+          const targetNode = values.get(targetId);
+          if (!targetNode) {
+            throw new Error(`Target node "${targetId}" not found`);
+          }
+
+          const targetType = targetNode.get('type') as string;
+          if (targetType === '$slot') {
+            throw new Error(
+              `Cannot specify slotName when target is a slot node`,
+            );
+          }
+
+          const schema = registry[targetType];
+          if (!schema) {
+            throw new Error(`Schema not found for type "${targetType}"`);
+          }
+
+          const validSlots = schema.slots ? Object.keys(schema.slots) : [];
+          if (!validSlots.includes(slotName)) {
+            throw new Error(
+              `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.length > 0 ? validSlots.join(', ') : 'none'}`,
+            );
+          }
+        }
+
         const parentId = slotName ? `${targetId}:${slotName}` : targetId;
         moveNode(nodeId, parentId);
         return;
