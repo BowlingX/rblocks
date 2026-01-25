@@ -1,39 +1,15 @@
-import { getSchema } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror';
 import * as Y from 'yjs';
 import type { z } from 'zod';
+import { type ComponentSchemaInput, cms } from '@/lib/schema/cms';
 import {
-  type ComponentSchemaInput,
-  cms,
-  type ProseMirrorNode,
-} from '@/lib/schema/cms';
-import {
+  type ConversionContext,
   createYMapProxy,
   type ProxyConfig,
+  processPendingFragments,
+  toYjs,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
 import { Ytree } from '@/lib/yjs/ytree';
-
-// =============================================================================
-// ProseMirror Schema for JSON Conversion
-// =============================================================================
-
-const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
-
-/**
- * Populate an existing Y.XmlFragment with ProseMirror JSON content.
- * The fragment should already be integrated into a Y.Doc before calling this
- * to avoid "Invalid access" warnings.
- */
-function populateXmlFragmentFromJson(
-  fragment: Y.XmlFragment,
-  json: ProseMirrorNode,
-): void {
-  // Wrap non-doc nodes in a doc structure
-  const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] };
-  prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment);
-}
 
 /** A registry mapping component type names to their schemas */
 export type SchemaRegistry = Record<string, ComponentSchemaInput>;
@@ -63,87 +39,26 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
 }
 
 // =============================================================================
-// Helper: Schema-aware conversion to Y.js types
-// =============================================================================
-
-interface PendingFragment {
-  fragment: Y.XmlFragment;
-  json: ProseMirrorNode;
-}
-
-/**
- * Converts a value to Y.js types using schema information to identify richtext fields.
- * Richtext fields are created as empty XmlFragments and added to pendingFragments
- * for population after integration.
- */
-function toYjsWithSchema(
-  value: unknown,
-  fieldSchema: z.ZodTypeAny | undefined,
-  pendingFragments: PendingFragment[],
-): unknown {
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  // Check if this field is richtext
-  const meta = fieldSchema ? cms.get(fieldSchema) : undefined;
-  if (meta?.widget === 'richtext' && isProseMirrorJson(value)) {
-    // Create empty fragment - will be populated after integration
-    const fragment = new Y.XmlFragment();
-    pendingFragments.push({ fragment, json: value });
-    return fragment;
-  }
-
-  if (typeof value !== 'object') {
-    return value;
-  }
-
-  // Handle arrays - need to get element schema
-  if (Array.isArray(value)) {
-    const elementSchema =
-      fieldSchema && 'element' in fieldSchema
-        ? (fieldSchema.element as z.ZodTypeAny)
-        : undefined;
-    const converted = value.map((item) =>
-      toYjsWithSchema(item, elementSchema, pendingFragments),
-    );
-    return Y.Array.from(converted as Y.ContentType[]);
-  }
-
-  // Handle objects - need to get shape schema
-  const shape =
-    fieldSchema && 'shape' in fieldSchema
-      ? (fieldSchema.shape as Record<string, z.ZodTypeAny>)
-      : undefined;
-
-  const entries: [string, unknown][] = [];
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    const propSchema = shape?.[k];
-    entries.push([k, toYjsWithSchema(v, propSchema, pendingFragments)]);
-  }
-  return new Y.Map(entries);
-}
-
-// =============================================================================
 // Helper: Initialize props using schema field handlers
 // =============================================================================
 
 /**
  * Populates an integrated Y.Map with props from schema.
  * The propsMap must already be integrated into a Y.Doc before calling this.
+ * Uses toYjs from the proxy which handles ProseMirror JSON to XmlFragment conversion.
  */
 function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
   schema: ComponentSchemaInput,
   providedProps: Record<string, unknown>,
-  _doc: Y.Doc,
+  doc: Y.Doc,
 ): void {
   const shape = schema.props.shape;
   const explicitDefaults = schema.defaultValues?.() ?? {};
   const processedKeys = new Set<string>();
 
   // Collect pending XmlFragments that need population after integration
-  const pendingFragments: PendingFragment[] = [];
+  const ctx: ConversionContext = { pendingFragments: [] };
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
@@ -152,45 +67,32 @@ function populatePropsFromSchema(
     if (key in providedProps) {
       const value = providedProps[key];
       processedKeys.add(key);
-      // Use schema-aware conversion (collects pending fragments)
-      const converted = toYjsWithSchema(value, zodField, pendingFragments);
+      // Use proxy's toYjs which handles ProseMirror JSON conversion
+      const converted = toYjs(value, doc, ctx);
       propsMap.set(key, converted);
     } else if (key in explicitDefaults) {
       const value = explicitDefaults[key];
       processedKeys.add(key);
-      // Use schema-aware conversion (collects pending fragments)
-      const converted = toYjsWithSchema(value, zodField, pendingFragments);
+      // Use proxy's toYjs which handles ProseMirror JSON conversion
+      const converted = toYjs(value, doc, ctx);
       propsMap.set(key, converted);
     } else if (meta?.yjs) {
+      // Custom Yjs initializer (e.g., for richtext fields without default values)
       processedKeys.add(key);
       propsMap.set(key, meta.yjs.init());
     }
   }
 
-  // Add any extra provided props not in schema (no schema info available)
+  // Add any extra provided props not in schema
   for (const [key, value] of Object.entries(providedProps)) {
     if (!processedKeys.has(key)) {
-      // For props not in schema, use simple conversion (no pending fragments)
-      const simplePending: PendingFragment[] = [];
-      propsMap.set(key, toYjsWithSchema(value, undefined, simplePending));
-      // Note: simplePending will be empty since we pass undefined schema
+      const converted = toYjs(value, doc, ctx);
+      propsMap.set(key, converted);
     }
   }
 
-  // Now populate all XmlFragments - they are integrated at this point
-  for (const { fragment, json } of pendingFragments) {
-    populateXmlFragmentFromJson(fragment, json);
-  }
-}
-
-/** Check if value looks like ProseMirror JSON */
-function isProseMirrorJson(value: unknown): value is ProseMirrorNode {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    typeof (value as ProseMirrorNode).type === 'string'
-  );
+  // Populate all pending XmlFragments - they are integrated at this point
+  processPendingFragments(ctx);
 }
 
 // =============================================================================

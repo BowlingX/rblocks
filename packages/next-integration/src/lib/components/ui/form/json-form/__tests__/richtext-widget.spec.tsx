@@ -4,31 +4,31 @@ import { describe, expect, it } from 'vitest';
 import JsonForm from '../json-form';
 
 /**
- * Unit tests for RichTextWidget.
+ * Unit tests for RichTextField.
  *
  * Note: Most DOM-intensive tests are in the Storybook stories
  * (richtext-widget.stories.tsx) which run in a real browser environment.
- * These unit tests focus on basic rendering and error cases.
+ * These unit tests focus on basic rendering cases.
  */
-describe('RichTextWidget', () => {
-  it('shows error message when Y.js context is not provided', () => {
+describe('RichTextField', () => {
+  it('renders in standalone mode when Y.js context is not provided', () => {
     const schema: RJSFSchema = {
       type: 'object',
       properties: {
-        content: { type: 'string' },
+        content: { type: 'object', additionalProperties: true },
       },
     };
 
     const uiSchema: UiSchema = {
       content: {
-        'ui:widget': 'RichTextWidget',
+        'ui:field': 'RichTextField',
+        'ui:title': 'Content',
       },
     };
 
     render(<JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />);
 
-    expect(
-      screen.getByText(/RichText field requires Y\.js context/),
-    ).toBeInTheDocument();
+    // Field should render with its title in standalone mode
+    expect(screen.getByText('Content')).toBeInTheDocument();
   });
 });

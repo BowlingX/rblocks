@@ -7,7 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { expect, userEvent, within } from 'storybook/test';
 import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror';
 import * as Y from 'yjs';
-import { textSchema } from '@/lib/cms/schemas/text.schema';
+import { featuresSchema } from '@/lib/cms/schemas/features.schema';
 import { ThemeProvider } from '@/lib/components/ui/theme';
 import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
 import { createYMapProxy, type ProxyConfig } from '@/lib/yjs/proxy';
@@ -81,7 +81,7 @@ function createNestedTestSetup() {
 // =============================================================================
 
 const meta: Meta = {
-  title: 'Forms/JSONForm/RichTextWidget',
+  title: 'Forms/JSONForm/RichTextField',
   decorators: [
     (Story) => (
       <ThemeProvider>
@@ -107,7 +107,8 @@ const basicSchema: RJSFSchema = {
   type: 'object',
   properties: {
     content: {
-      type: 'string',
+      type: 'object',
+      additionalProperties: true,
       title: 'Content',
       description: 'Rich text content field',
     },
@@ -116,13 +117,13 @@ const basicSchema: RJSFSchema = {
 
 const basicUiSchema: UiSchema = {
   content: {
-    'ui:widget': 'RichTextWidget',
+    'ui:field': 'RichTextField',
   },
 };
 
 export const Default: Story = {
   render: () => {
-    const { proxy } = createTestSetup({
+    const { proxy, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -135,7 +136,7 @@ export const Default: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -154,7 +155,7 @@ export const Default: Story = {
 
 export const WithMultipleParagraphs: Story = {
   render: () => {
-    const { proxy } = createTestSetup({
+    const { proxy, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -175,7 +176,7 @@ export const WithMultipleParagraphs: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -202,7 +203,7 @@ export const EmptyContent: Story = {
     const proxy = createYMapProxy(dataMap, config);
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -216,7 +217,7 @@ export const EmptyContent: Story = {
 
 export const EditableInteraction: Story = {
   render: () => {
-    const { proxy, fragment } = createTestSetup({
+    const { proxy, fragment, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -230,7 +231,7 @@ export const EditableInteraction: Story = {
     (window as unknown as Record<string, unknown>).__testFragment = fragment;
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -257,7 +258,7 @@ export const EditableInteraction: Story = {
 
 export const NestedFieldPath: Story = {
   render: () => {
-    const { proxy } = createNestedTestSetup();
+    const { proxy, doc } = createNestedTestSetup();
 
     const nestedSchema: RJSFSchema = {
       type: 'object',
@@ -267,7 +268,8 @@ export const NestedFieldPath: Story = {
           title: 'Nested Object',
           properties: {
             content: {
-              type: 'string',
+              type: 'object',
+              additionalProperties: true,
               title: 'Nested Content',
             },
           },
@@ -278,13 +280,13 @@ export const NestedFieldPath: Story = {
     const nestedUiSchema: UiSchema = {
       nested: {
         content: {
-          'ui:widget': 'RichTextWidget',
+          'ui:field': 'RichTextField',
         },
       },
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm
           schema={nestedSchema}
           uiSchema={nestedUiSchema}
@@ -301,26 +303,27 @@ export const NestedFieldPath: Story = {
   },
 };
 
-export const WithoutYjsContext: Story = {
+export const StandaloneMode: Story = {
   render: () => {
-    // No YjsFormProvider - should show error message
+    // No YjsFormProvider - field should work in standalone mode
     return (
       <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // Verify editor is present and functional in standalone mode
+    const editor = canvasElement.querySelector('[contenteditable="true"]');
+    await expect(editor).toBeInTheDocument();
 
-    // Verify error message is shown
-    await expect(
-      canvas.getByText(/RichText field requires Y\.js context/),
-    ).toBeInTheDocument();
+    // Verify it's in standalone mode
+    const container = canvasElement.querySelector('[data-mode="standalone"]');
+    await expect(container).toBeInTheDocument();
   },
 };
 
 export const WithFormattedText: Story = {
   render: () => {
-    const { proxy } = createTestSetup({
+    const { proxy, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -345,7 +348,7 @@ export const WithFormattedText: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -368,7 +371,7 @@ export const WithFormattedText: Story = {
 
 export const WithUiSchemaOptions: Story = {
   render: () => {
-    const { proxy } = createTestSetup({
+    const { proxy, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -385,7 +388,7 @@ export const WithUiSchemaOptions: Story = {
 
     const uiSchemaWithOptions: UiSchema = {
       content: {
-        'ui:widget': 'RichTextWidget',
+        'ui:field': 'RichTextField',
         'ui:options': {
           placeholder: 'Enter your content...',
           nodeClasses: {
@@ -397,7 +400,7 @@ export const WithUiSchemaOptions: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm
           schema={basicSchema}
           uiSchema={uiSchemaWithOptions}
@@ -433,7 +436,7 @@ export const WithUiSchemaOptions: Story = {
 
 export const WithSingleBlockMode: Story = {
   render: () => {
-    const { proxy } = createTestSetup({
+    const { proxy, doc } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -445,7 +448,7 @@ export const WithSingleBlockMode: Story = {
 
     const uiSchemaWithSingleBlock: UiSchema = {
       content: {
-        'ui:widget': 'RichTextWidget',
+        'ui:field': 'RichTextField',
         'ui:options': {
           singleBlock: { tag: 'paragraph' },
         },
@@ -453,7 +456,7 @@ export const WithSingleBlockMode: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
         <JsonForm
           schema={basicSchema}
           uiSchema={uiSchemaWithSingleBlock}
@@ -486,61 +489,86 @@ export const WithSingleBlockMode: Story = {
 export const WithComponentSchema: Story = {
   render: () => {
     // Use the real textSchema which includes field.richtext()
-    const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(textSchema);
+    const { jsonSchema, uiSchema } =
+      componentSchemaToJsonSchema(featuresSchema);
 
     // Create Y.js data structure matching the schema
     const doc = new Y.Doc();
     const rootMap = doc.getMap('root');
     const dataMap = new Y.Map<unknown>();
-    const fragment = new Y.XmlFragment();
 
     rootMap.set('data', dataMap);
-    dataMap.set('content', fragment);
-    dataMap.set('tag', 'p');
-    dataMap.set('foo', new Y.Array());
-    dataMap.set('blub', new Y.Map());
-
-    // Populate the richtext fragment
-    prosemirrorJSONToYXmlFragment(
-      pmSchema,
-      {
-        type: 'doc',
-        content: [
-          {
-            type: 'paragraph',
-            content: [
-              { type: 'text', text: 'Content from integrated schema test' },
-            ],
-          },
-        ],
-      },
-      fragment,
-    );
 
     const config: ProxyConfig = { doc };
     const proxy = createYMapProxy(dataMap, config);
 
     return (
-      <YjsFormProvider yjsProps={proxy}>
-        <JsonForm schema={jsonSchema} uiSchema={uiSchema} formData={{}} />
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+        <JsonForm
+          schema={jsonSchema}
+          uiSchema={uiSchema}
+          onChange={(data) => {
+            console.log(data.formData);
+          }}
+          formData={{}}
+        />
       </YjsFormProvider>
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // Verify the content field is rendered as a RichTextWidget (TipTap editor)
-    // If widget detection fails, it would render as a plain textarea
+    // Verify the richtext field is rendered as a TipTap editor (contenteditable)
+    // If widget detection fails, it would render as a plain textarea or object form
     const editor = canvasElement.querySelector('[contenteditable="true"]');
     await expect(editor).toBeInTheDocument();
-
-    // Verify the content renders
-    await expect(
-      canvas.getByText(/Content from integrated schema test/),
-    ).toBeInTheDocument();
 
     // Verify it's NOT a plain textarea (which would be used if widget detection fails)
     const textarea = canvasElement.querySelector('textarea');
     await expect(textarea).not.toBeInTheDocument();
+  },
+};
+
+/**
+ * Test RichTextField custom field directly with explicit ui:field configuration.
+ */
+export const WithCustomField: Story = {
+  render: () => {
+    const { doc, proxy } = createTestSetup({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Testing custom field' }],
+        },
+      ],
+    });
+
+    const schema: RJSFSchema = {
+      type: 'object',
+      properties: {
+        content: { type: 'object', additionalProperties: true },
+      },
+    };
+
+    const uiSchema: UiSchema = {
+      content: {
+        'ui:field': 'RichTextField',
+        'ui:title': 'Content',
+      },
+    };
+
+    return (
+      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+        <JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />
+      </YjsFormProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // Verify the TipTap editor renders
+    const editor = canvasElement.querySelector('[contenteditable="true"]');
+    await expect(editor).toBeInTheDocument();
+
+    // Verify content renders
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/Testing custom field/)).toBeInTheDocument();
   },
 };

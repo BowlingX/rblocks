@@ -23,58 +23,10 @@ export function componentSchemaToJsonSchema(
   // Post-process JSON Schema to simplify richtext fields
   // Richtext fields generate complex $ref schemas, but we need simple string types
   // so RJSF uses our RichTextWidget instead of rendering nested object forms
-  simplifyRichTextFields(jsonSchema, schema.props);
 
   const uiSchema = buildUiSchema(schema.props);
 
   return { jsonSchema, uiSchema };
-}
-
-/**
- * Simplify richtext fields in JSON Schema to use string type.
- * This is necessary because z.lazy() generates $ref schemas that RJSF
- * expands into nested object forms, ignoring the ui:widget.
- * Recursively handles arrays and nested objects.
- */
-function simplifyRichTextFields(
-  jsonSchema: RJSFSchema,
-  zodSchema: z.ZodTypeAny,
-): void {
-  // Handle object schemas
-  if ('shape' in zodSchema && zodSchema.shape) {
-    const shape = zodSchema.shape as Record<string, z.ZodTypeAny>;
-    const properties = jsonSchema.properties;
-
-    if (!properties) return;
-
-    for (const [key, fieldSchema] of Object.entries(shape)) {
-      const meta = cms.get(fieldSchema);
-
-      if (meta && 'widget' in meta && meta.widget === 'richtext') {
-        // Replace the complex $ref schema with a simple string type
-        properties[key] = { type: 'string' };
-      } else if (properties[key]) {
-        // Recurse into nested structures
-        simplifyRichTextFields(properties[key] as RJSFSchema, fieldSchema);
-      }
-    }
-  }
-
-  // Handle array schemas
-  if ('element' in zodSchema && zodSchema.element && jsonSchema.items) {
-    simplifyRichTextFields(
-      jsonSchema.items as RJSFSchema,
-      zodSchema.element as z.ZodTypeAny,
-    );
-  }
-
-  // Clean up unused $defs
-  if (jsonSchema.$defs) {
-    const hasRefs = JSON.stringify(jsonSchema).includes('$ref');
-    if (!hasRefs) {
-      delete jsonSchema.$defs;
-    }
-  }
 }
 
 /**
@@ -122,7 +74,8 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
       if (meta.widget === 'textarea') {
         uiSchema['ui:widget'] = 'textarea';
       } else if (meta.widget === 'richtext') {
-        uiSchema['ui:widget'] = 'RichTextWidget';
+        // Use custom field (not widget) for full control over data type
+        uiSchema['ui:field'] = 'RichTextField';
 
         // Pass richtext-specific options
         const options: UiSchema['ui:options'] = {};

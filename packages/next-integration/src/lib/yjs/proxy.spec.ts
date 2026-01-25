@@ -5,6 +5,7 @@ import {
   createYMapProxy,
   isRichText,
   type ProxyConfig,
+  RICH_TEXT_PLACEHOLDER,
   RichText,
   type YArrayProxy,
 } from './proxy';
@@ -503,7 +504,7 @@ describe('Yjs Proxy', () => {
     describe('nested arrays', () => {
       it('should handle arrays of objects', () => {
         const ymap = doc.getMap('wrapper2');
-        const arr = Y.Array.from([]);
+        const arr = new Y.Array<unknown>();
         ymap.set('items', arr);
         const proxy = createYMapProxy<{ items: { name: string }[] }>(
           ymap,
@@ -519,7 +520,7 @@ describe('Yjs Proxy', () => {
 
       it('should allow modifying nested objects in array', () => {
         const ymap = doc.getMap('wrapper3');
-        const arr = Y.Array.from([]);
+        const arr = new Y.Array<unknown>();
         ymap.set('items', arr);
         const proxy = createYMapProxy<{ items: { count: number }[] }>(
           ymap,
@@ -1038,6 +1039,189 @@ describe('Yjs Proxy', () => {
       expect(rt1).toBe(rt2);
     });
 
+    it('should serialize XmlFragment as placeholder in toJSON for performance', () => {
+      const ymap = doc.getMap('test');
+      const fragment = new Y.XmlFragment();
+      // Integrate fragment first
+      ymap.set('content', fragment);
+
+      // Add some content to the fragment
+      const textElement = new Y.XmlText('Hello world, this is some text');
+      fragment.insert(0, [textElement]);
+
+      const proxy = createYMapProxy<{ content: RichText; title: string }>(
+        ymap,
+        config,
+      );
+      ymap.set('title', 'Test Title');
+
+      // toJSON should use placeholder instead of serializing the full XmlFragment
+      const json = proxy.toJSON();
+      expect(json.content).toBe(RICH_TEXT_PLACEHOLDER);
+      expect(json.title).toBe('Test Title');
+    });
+
+    it('should serialize nested XmlFragments as placeholders in arrays', () => {
+      const ymap = doc.getMap('test');
+      const arrayYjs = new Y.Array<Y.Map<unknown>>();
+      ymap.set('items', arrayYjs);
+
+      // Create two items with XmlFragments
+      const item0 = new Y.Map<unknown>();
+      const fragment0 = new Y.XmlFragment();
+      fragment0.insert(0, [new Y.XmlText('Item 0 content')]);
+      item0.set('title', fragment0);
+      item0.set('id', '0');
+
+      const item1 = new Y.Map<unknown>();
+      const fragment1 = new Y.XmlFragment();
+      fragment1.insert(0, [new Y.XmlText('Item 1 content')]);
+      item1.set('title', fragment1);
+      item1.set('id', '1');
+
+      arrayYjs.push([item0, item1]);
+
+      const proxy = createYMapProxy<{
+        items: Array<{ title: RichText; id: string }>;
+      }>(ymap, config);
+
+      const json = proxy.toJSON();
+      expect(json.items[0].title).toBe(RICH_TEXT_PLACEHOLDER);
+      expect(json.items[0].id).toBe('0');
+      expect(json.items[1].title).toBe(RICH_TEXT_PLACEHOLDER);
+      expect(json.items[1].id).toBe('1');
+    });
+
+    it('should convert ProseMirror JSONContent to XmlFragment when setting', () => {
+      const ymap = doc.getMap('prosemirror-convert');
+
+      const proxy = createYMapProxy<{ content: RichText }>(ymap, config);
+
+      // Set ProseMirror JSONContent - should be converted to XmlFragment
+      proxy.content = {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Hello from ProseMirror' }],
+          },
+        ],
+      } as unknown as RichText;
+
+      // Should be stored as XmlFragment
+      const stored = ymap.get('content');
+      expect(stored).toBeInstanceOf(Y.XmlFragment);
+
+      // Reading it back should return a RichText wrapper
+      expect(isRichText(proxy.content)).toBe(true);
+
+      // Content should be preserved
+      expect(proxy.content.toString()).toContain('Hello from ProseMirror');
+    });
+
+    it('should convert ProseMirror JSONContent without producing warnings', () => {
+      // This test verifies that converting ProseMirror JSON to XmlFragment
+      // does not produce "Invalid access: Add Yjs type to a document before reading data"
+      // warning. This happens when the fragment is populated before integration.
+      const ymap = doc.getMap('prosemirror-no-warning');
+
+      const proxy = createYMapProxy<{ content: RichText }>(ymap, config);
+
+      // Capture console.warn to detect Yjs warnings
+      const originalWarn = console.warn;
+      const warnings: string[] = [];
+      console.warn = (...args: unknown[]) => {
+        warnings.push(args.map(String).join(' '));
+      };
+
+      try {
+        // Set ProseMirror JSONContent - should convert without warnings
+        proxy.content = {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Test content' }],
+            },
+          ],
+        } as unknown as RichText;
+
+        // Verify no warnings were emitted
+        const yjsWarnings = warnings.filter((w) =>
+          w.includes('Add Yjs type to a document before reading data'),
+        );
+        expect(yjsWarnings).toEqual([]);
+
+        // Verify content was stored correctly
+        const stored = ymap.get('content');
+        expect(stored).toBeInstanceOf(Y.XmlFragment);
+        expect(isRichText(proxy.content)).toBe(true);
+        expect(proxy.content.toString()).toContain('Test content');
+      } finally {
+        console.warn = originalWarn;
+      }
+    });
+
+    it('should convert nested ProseMirror JSONContent in arrays without warnings', () => {
+      // Test nested richtext fields in arrays (e.g., features[0].title)
+      const ymap = doc.getMap('prosemirror-nested-array');
+
+      const proxy = createYMapProxy<{
+        features: { title: RichText; description: string }[];
+      }>(ymap, config);
+
+      // Capture console.warn
+      const originalWarn = console.warn;
+      const warnings: string[] = [];
+      console.warn = (...args: unknown[]) => {
+        warnings.push(args.map(String).join(' '));
+      };
+
+      try {
+        // Set array with ProseMirror JSON in title fields
+        proxy.features = [
+          {
+            title: {
+              type: 'doc',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [{ type: 'text', text: 'Feature 1' }],
+                },
+              ],
+            } as unknown as RichText,
+            description: 'First feature',
+          },
+          {
+            title: {
+              type: 'doc',
+              content: [
+                {
+                  type: 'paragraph',
+                  content: [{ type: 'text', text: 'Feature 2' }],
+                },
+              ],
+            } as unknown as RichText,
+            description: 'Second feature',
+          },
+        ];
+
+        // Verify no Yjs warnings
+        const yjsWarnings = warnings.filter((w) =>
+          w.includes('Add Yjs type to a document before reading data'),
+        );
+        expect(yjsWarnings).toEqual([]);
+
+        // Verify content was stored correctly
+        expect(proxy.features.length).toBe(2);
+        expect(isRichText(proxy.features[0].title)).toBe(true);
+        expect(proxy.features[0].title.toString()).toContain('Feature 1');
+        expect(proxy.features[1].title.toString()).toContain('Feature 2');
+      } finally {
+        console.warn = originalWarn;
+      }
+    });
+
     it('should NOT overwrite XmlFragment when assigning a string', () => {
       const ymap = doc.getMap('richtext-protect-string');
       const fragment = new Y.XmlFragment();
@@ -1111,6 +1295,257 @@ describe('Yjs Proxy', () => {
       // Other fields should be updated
       expect(ymap.get('title')).toBe('New Title');
       expect(ymap.get('count')).toBe(42);
+    });
+
+    it('should preserve XmlFragment when updating array item with object', () => {
+      // This tests the pattern used in JSON Form when updating array items
+      // that contain richtext fields - e.g., features[0].title where title is richtext
+      const ymap = doc.getMap('array-richtext-preserve');
+      const arr = new Y.Array<Y.Map<unknown>>();
+      ymap.set('items', arr);
+
+      // Create an item with an XmlFragment for richtext
+      const itemMap = new Y.Map<unknown>();
+      const fragment = new Y.XmlFragment();
+      itemMap.set('title', fragment);
+      itemMap.set('description', 'Some description');
+      arr.push([itemMap]);
+
+      const proxy = createYMapProxy<{
+        items: { title: RichText | string; description: string }[];
+      }>(ymap, config);
+
+      // Simulate JSON form updating the item (sends JSON without XmlFragment)
+      proxy.items[0] = {
+        title: 'stale title string', // Should be ignored
+        description: 'Updated description',
+      };
+
+      // XmlFragment should be preserved
+      const updatedItem = arr.get(0) as Y.Map<unknown>;
+      expect(updatedItem.get('title')).toBe(fragment);
+      expect(updatedItem.get('title')).toBeInstanceOf(Y.XmlFragment);
+
+      // Other fields should be updated
+      expect(updatedItem.get('description')).toBe('Updated description');
+    });
+
+    it('should preserve nested XmlFragments when updating deep in array', () => {
+      // Simulates features[0] = { icon: "...", title: (richtext), description: "..." }
+      const ymap = doc.getMap('nested-array-richtext');
+      const arr = new Y.Array<unknown>();
+      ymap.set('features', arr);
+
+      // Create feature item with richtext title
+      const featureMap = new Y.Map<unknown>();
+      const titleFragment = new Y.XmlFragment();
+      featureMap.set('icon', 'star');
+      featureMap.set('title', titleFragment);
+      featureMap.set('description', 'Original description');
+      arr.push([featureMap]);
+
+      const proxy = createYMapProxy<{
+        features: {
+          icon: string;
+          title: RichText | string;
+          description: string;
+        }[];
+      }>(ymap, config);
+
+      // Verify initial state
+      expect(proxy.features[0].icon).toBe('star');
+
+      // Update via JSON (simulating form change)
+      proxy.features[0] = {
+        icon: 'heart', // Update this
+        title: 'string from json', // Should be ignored - fragment preserved
+        description: 'Updated description', // Update this
+      };
+
+      // Verify XmlFragment preserved
+      const updatedFeature = arr.get(0) as Y.Map<unknown>;
+      expect(updatedFeature.get('title')).toBe(titleFragment);
+      expect(updatedFeature.get('title')).toBeInstanceOf(Y.XmlFragment);
+
+      // Verify other fields updated
+      expect(updatedFeature.get('icon')).toBe('heart');
+      expect(updatedFeature.get('description')).toBe('Updated description');
+
+      // Verify via proxy
+      expect(isRichText(proxy.features[0].title)).toBe(true);
+      expect(proxy.features[0].icon).toBe('heart');
+    });
+
+    it('should preserve XmlFragments when items are reordered in form', () => {
+      // When items are reordered via drag-drop, form sends full array
+      const ymap = doc.getMap('reorder-richtext');
+      const arr = new Y.Array<unknown>();
+      ymap.set('items', arr);
+
+      // Create two items with XmlFragments
+      const item0 = new Y.Map<unknown>();
+      const fragment0 = new Y.XmlFragment();
+      item0.set('name', 'First');
+      item0.set('content', fragment0);
+      arr.push([item0]);
+
+      const item1 = new Y.Map<unknown>();
+      const fragment1 = new Y.XmlFragment();
+      item1.set('name', 'Second');
+      item1.set('content', fragment1);
+      arr.push([item1]);
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText | string }[];
+      }>(ymap, config);
+
+      // Update each item individually (simulating incremental form updates)
+      proxy.items[0] = { name: 'First Updated', content: 'json string' };
+      proxy.items[1] = { name: 'Second Updated', content: 'json string' };
+
+      // Both fragments should be preserved
+      const updatedItem0 = arr.get(0) as Y.Map<unknown>;
+      const updatedItem1 = arr.get(1) as Y.Map<unknown>;
+
+      expect(updatedItem0.get('content')).toBe(fragment0);
+      expect(updatedItem1.get('content')).toBe(fragment1);
+      expect(updatedItem0.get('name')).toBe('First Updated');
+      expect(updatedItem1.get('name')).toBe('Second Updated');
+    });
+
+    it('should preserve XmlFragments when setting entire array on parent', () => {
+      // This tests the JSON Form pattern where the entire array is set
+      // e.g., proxy.features = [...jsonArray]
+      const ymap = doc.getMap('set-array-richtext');
+
+      // Create initial array with items containing XmlFragments
+      const arr = new Y.Array<unknown>();
+      ymap.set('features', arr);
+
+      const item0 = new Y.Map<unknown>();
+      const fragment0 = new Y.XmlFragment();
+      item0.set('icon', 'star');
+      item0.set('title', fragment0);
+      item0.set('description', 'First description');
+      arr.push([item0]);
+
+      const item1 = new Y.Map<unknown>();
+      const fragment1 = new Y.XmlFragment();
+      item1.set('icon', 'heart');
+      item1.set('title', fragment1);
+      item1.set('description', 'Second description');
+      arr.push([item1]);
+
+      const proxy = createYMapProxy<{
+        features: {
+          icon: string;
+          title: RichText | string;
+          description: string;
+        }[];
+      }>(ymap, config);
+
+      // Set the entire array (simulating what JSON Form does)
+      proxy.features = [
+        {
+          icon: 'bolt',
+          title: '<paragraph>Stringified</paragraph>',
+          description: 'Updated first',
+        },
+        {
+          icon: 'sparkles',
+          title: '<paragraph>Also stringified</paragraph>',
+          description: 'Updated second',
+        },
+      ];
+
+      // Both XmlFragments should be preserved
+      const updatedArr = ymap.get('features') as Y.Array<unknown>;
+      const updatedItem0 = updatedArr.get(0) as Y.Map<unknown>;
+      const updatedItem1 = updatedArr.get(1) as Y.Map<unknown>;
+
+      expect(updatedItem0.get('title')).toBe(fragment0);
+      expect(updatedItem1.get('title')).toBe(fragment1);
+      expect(updatedItem0.get('icon')).toBe('bolt');
+      expect(updatedItem1.get('icon')).toBe('sparkles');
+      expect(updatedItem0.get('description')).toBe('Updated first');
+      expect(updatedItem1.get('description')).toBe('Updated second');
+    });
+
+    it('should preserve XmlFragments when array shrinks (element removed)', () => {
+      const ymap = doc.getMap('shrink-array-richtext');
+      const arr = new Y.Array<unknown>();
+      ymap.set('items', arr);
+
+      // Create three items
+      const fragments: Y.XmlFragment[] = [];
+      for (let i = 0; i < 3; i++) {
+        const item = new Y.Map<unknown>();
+        const fragment = new Y.XmlFragment();
+        fragments.push(fragment);
+        item.set('name', `Item ${i}`);
+        item.set('content', fragment);
+        arr.push([item]);
+      }
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText | string }[];
+      }>(ymap, config);
+
+      // Remove middle element by setting new array with 2 items
+      proxy.items = [
+        { name: 'Item 0 Updated', content: 'string' },
+        { name: 'Item 1 Updated', content: 'string' },
+      ];
+
+      // Array should have 2 items
+      expect(proxy.items.length).toBe(2);
+
+      // First two fragments should be preserved
+      const updatedArr = ymap.get('items') as Y.Array<unknown>;
+      const item0 = updatedArr.get(0) as Y.Map<unknown>;
+      const item1 = updatedArr.get(1) as Y.Map<unknown>;
+
+      expect(item0.get('content')).toBe(fragments[0]);
+      expect(item1.get('content')).toBe(fragments[1]);
+      expect(item0.get('name')).toBe('Item 0 Updated');
+      expect(item1.get('name')).toBe('Item 1 Updated');
+    });
+
+    it('should preserve XmlFragments when array grows (element added)', () => {
+      const ymap = doc.getMap('grow-array-richtext');
+      const arr = new Y.Array<unknown>();
+      ymap.set('items', arr);
+
+      // Create one item with XmlFragment
+      const item0 = new Y.Map<unknown>();
+      const fragment0 = new Y.XmlFragment();
+      item0.set('name', 'Item 0');
+      item0.set('content', fragment0);
+      arr.push([item0]);
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText | string }[];
+      }>(ymap, config);
+
+      // Add a new item by setting new array
+      proxy.items = [
+        { name: 'Item 0 Updated', content: 'string' },
+        { name: 'New Item', content: 'new content' },
+      ];
+
+      // Array should have 2 items
+      expect(proxy.items.length).toBe(2);
+
+      // First fragment should be preserved
+      const updatedArr = ymap.get('items') as Y.Array<unknown>;
+      const updatedItem0 = updatedArr.get(0) as Y.Map<unknown>;
+      expect(updatedItem0.get('content')).toBe(fragment0);
+      expect(updatedItem0.get('name')).toBe('Item 0 Updated');
+
+      // New item should have regular values
+      const newItem = updatedArr.get(1) as Y.Map<unknown>;
+      expect(newItem.get('name')).toBe('New Item');
+      expect(newItem.get('content')).toBe('new content');
     });
   });
 
@@ -1262,7 +1697,7 @@ describe('Yjs Proxy', () => {
 
     it('should convert undefined to null when pushing to array', () => {
       const ymap = doc.getMap('testArrayPush');
-      const arr = Y.Array.from([]);
+      const arr = new Y.Array<unknown>();
       ymap.set('items', arr);
       const proxy = createYMapProxy<{
         items: YArrayProxy<string | null | undefined>;
