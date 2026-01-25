@@ -122,35 +122,45 @@ export default function RichTextField<
   // Detect current fragment - check on every render to catch transitions
   // biome-ignore lint/correctness/useExhaustiveDependencies: If form data changes, we want to also check if there is a richtext fragment now available
   const currentFragment = useMemo(() => {
-    // Try to get fragment from Y.js context first
-    if (yjsContext) {
-      const result = yjsContext.getRichText(fieldPath);
-      if (result) {
-        return result.fragment;
-      }
-    }
-    return null;
+    const richText = yjsContext?.getRichText(fieldPath);
+    return richText?.fragment ?? null;
   }, [yjsContext, fieldPath, formData]);
 
-  // Track mode - once we have a fragment, we stay in collaborative mode
+  // Track mode - starts based on initial fragment availability
   const [mode, setMode] = useState<EditorMode>(() =>
     currentFragment ? 'collaborative' : 'standalone',
   );
 
-  // Track the fragment we're using (for editor recreation)
+  // Track the fragment we're using
   const [fragment, setFragment] = useState<Y.XmlFragment | null>(
     currentFragment,
   );
+
+  // Track focus state for restoration after mode transition
+  const focusStateRef = useRef<{
+    hadFocus: boolean;
+    selectionAnchor: number;
+  } | null>(null);
 
   // Store initial content for standalone mode (only captured once)
   const initialContentRef = useRef<JSONContent | null>(
     !currentFragment && isJSONContent(formData) ? formData : null,
   );
 
+  // Reference to the current editor for focus tracking
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+
   // Detect transition from standalone to collaborative
   useEffect(() => {
     if (mode === 'standalone' && currentFragment) {
-      // Fragment became available - transition to collaborative mode
+      // Capture focus state before transition
+      const currentEditor = editorRef.current;
+      if (currentEditor?.isFocused) {
+        focusStateRef.current = {
+          hadFocus: true,
+          selectionAnchor: currentEditor.state.selection.anchor,
+        };
+      }
       setMode('collaborative');
       setFragment(currentFragment);
     }
@@ -195,6 +205,34 @@ export default function RichTextField<
     },
     [extensions, disabled, readonly, fragment],
   );
+
+  // Keep editor ref updated for focus tracking
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
+  // Restore focus after mode transition
+  useEffect(() => {
+    if (!editor || !focusStateRef.current) return;
+
+    const { hadFocus, selectionAnchor } = focusStateRef.current;
+    focusStateRef.current = null;
+
+    if (hadFocus) {
+      // Use requestAnimationFrame to ensure editor is fully initialized
+      requestAnimationFrame(() => {
+        if (!editor.isDestroyed) {
+          editor.commands.focus();
+          // Try to restore selection position, clamped to valid range
+          const maxPos = editor.state.doc.content.size;
+          const safePos = Math.min(selectionAnchor, maxPos);
+          if (safePos > 0) {
+            editor.commands.setTextSelection(safePos);
+          }
+        }
+      });
+    }
+  }, [editor]);
 
   // Cleanup editor on unmount
   useEffect(() => {
