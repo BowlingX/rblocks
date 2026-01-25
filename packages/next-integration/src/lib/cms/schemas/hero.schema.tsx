@@ -1,7 +1,9 @@
+import { Lightning01 } from '@untitledui/icons/Lightning01';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const heroSchema = defineComponent({
   type: 'hero',
+  treeIcon: <Lightning01 />,
   props: field.object({
     headline: field.richtext({
       label: 'Headline',

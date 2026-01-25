@@ -1,7 +1,9 @@
+import { CursorClick01 } from '@untitledui/icons/CursorClick01';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const ctaSchema = defineComponent({
   type: 'cta',
+  treeIcon: <CursorClick01 />,
   props: field.object({
     title: field.richtext({
       label: 'Title',

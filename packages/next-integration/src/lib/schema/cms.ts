@@ -259,6 +259,8 @@ export interface ComponentSchemaInput<
   props: TProps;
   slots?: TSlots;
   defaultValues?: () => Partial<z.infer<TProps>>;
+  /** Icon to display in the document tree */
+  treeIcon?: ReactNode;
 }
 
 export type InferSlots<TSlots extends Record<string, SlotDef>> = {

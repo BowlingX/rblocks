@@ -1,7 +1,9 @@
+import { MessageChatSquare } from '@untitledui/icons/MessageChatSquare';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
+  treeIcon: <MessageChatSquare />,
   props: field.object({
     quote: field.richtext({
       label: 'Quote',

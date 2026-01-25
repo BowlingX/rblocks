@@ -90,20 +90,33 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
   });
 
   // ==========================================================================
-  // Image Section
+  // Section with Two-Column Layout
   // ==========================================================================
-  doc.addNode('root', 'imageSection', {
+  const sectionId = doc.addNode('root', 'section', {
+    background: 'gray',
+    padding: 'large',
+    maxWidth: 'wide',
+  });
+
+  // Add a two-column layout inside the section
+  const twoColId = doc.addNode(`${sectionId}:children`, 'twoColumns', {
+    gap: 'large',
+    leftWidth: '1/2',
+    verticalAlign: 'center',
+    reverseOnMobile: true,
+  });
+
+  // Add image to the left column
+  doc.addNode(`${twoColId}:left`, 'imageSection', {
     imageUrl:
       'https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',
     alt: 'Team working together',
     caption: richText('Teams around the world trust our platform'),
-    fullWidth: true,
+    fullWidth: false,
   });
 
-  // ==========================================================================
-  // Stats Section
-  // ==========================================================================
-  doc.addNode('root', 'stats', {
+  // Add stats to the right column
+  doc.addNode(`${twoColId}:right`, 'stats', {
     eyebrow: 'Trusted by thousands',
     title: heading('Used by teams worldwide', 2),
     description: richText(

@@ -1,8 +1,8 @@
 'use client';
 
 import { Atom01 } from '@untitledui/icons/Atom01';
-import { Rows01 } from '@untitledui/icons/Rows01';
-import { Type01 } from '@untitledui/icons/Type01';
+import { Cube01 } from '@untitledui/icons/Cube01';
+import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type {
@@ -18,19 +18,21 @@ import {
 import { getSelectionInfo } from './editor-selection';
 import { useEditorStore } from './editor-store';
 
+/** Default icon for slot nodes */
+const slotIcon = <Atom01 />;
+
+/** Default fallback icon for unknown component types */
+const defaultIcon = <Cube01 />;
+
 interface DocumentTreeProps {
   doc: PageDocument<SchemaRegistry>;
   /** The iframe ID this tree is associated with */
   iframeId: string;
 }
 
-// FIXME: Make it more generic / support customization
 function getNodeLabel(node: NodeData): string {
   if (node.type === '$slot') {
     return `Slot: "${node.slotName || 'slot'}"`;
-  }
-  if (node.type === 'text') {
-    return node.type;
   }
   if (node.type === 'stack') {
     const direction = node.props?.direction as string;
@@ -43,21 +45,16 @@ function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
   return getNodeLabel(node.data);
 }
 
-function getNodeIcon(node: NodeData) {
+/**
+ * Get the icon for a node from the schema registry.
+ * Falls back to slot icon for $slot types, or default icon for unknown types.
+ */
+function getNodeIcon(node: NodeData, registry: SchemaRegistry): ReactNode {
   if (node.type === '$slot') {
-    return <Atom01 />;
+    return slotIcon;
   }
-  if (node.type === 'stack') {
-    return <Rows01 />;
-  }
-  if (node.type === 'text') {
-    return <Type01 />;
-  }
-  return null;
-}
-
-function getNodeIconFromTreeNode(node: PageDocumentTreeNode) {
-  return getNodeIcon(node.data);
+  const schema = registry[node.type];
+  return schema?.treeIcon ?? defaultIcon;
 }
 
 export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
@@ -74,6 +71,11 @@ export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
   const setHovered = useEditorStore((s) => s.setHovered);
 
   const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
+
+  const getNodeIconFromTreeNode = useCallback(
+    (node: PageDocumentTreeNode) => getNodeIcon(node.data, doc.registry),
+    [doc.registry],
+  );
 
   const handleSelectChange = useCallback(
     (id: string | null) => {

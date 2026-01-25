@@ -1,6 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import type { PageDocument, SchemaRegistry } from './document';
 import { createExampleDocument } from './example';
+
+/**
+ * Find all nodes in the document tree matching a predicate.
+ * Searches recursively through the entire tree.
+ */
+function findNodes(
+  doc: PageDocument<SchemaRegistry>,
+  predicate: (nodeId: string) => boolean,
+  parentId = 'root',
+): string[] {
+  const results: string[] = [];
+  const children = doc.getChildren(parentId);
+
+  for (const childId of children) {
+    if (predicate(childId)) {
+      results.push(childId);
+    }
+    // Recursively search children
+    results.push(...findNodes(doc, predicate, childId));
+  }
+
+  return results;
+}
 
 describe('Example Document', () => {
   let ydoc: Y.Doc;
@@ -44,12 +68,14 @@ describe('Example Document', () => {
   it('should create stats node with Y.Array for stats prop', () => {
     const { doc } = createExampleDocument(ydoc);
     expect(doc).toBeDefined();
+    if (!doc) return;
 
-    const rootChildren = doc?.getChildren('root') ?? [];
-    const statsNodeId = rootChildren.find((id) => {
-      const node = doc?.getNode(id);
+    // Find stats node anywhere in the tree (may be nested in slots)
+    const statsNodes = findNodes(doc, (id) => {
+      const node = doc.getNode(id);
       return node?.type === 'stats';
     });
+    const statsNodeId = statsNodes[0];
     expect(statsNodeId).toBeDefined();
 
     // Get the raw Y.Map to verify structure
@@ -88,12 +114,14 @@ describe('Example Document', () => {
   it('should trigger observer when modifying nested stats array item', () => {
     const { doc } = createExampleDocument(ydoc);
     expect(doc).toBeDefined();
+    if (!doc) return;
 
-    const rootChildren = doc?.getChildren('root') ?? [];
-    const statsNodeId = rootChildren.find((id) => {
-      const node = doc?.getNode(id);
+    // Find stats node anywhere in the tree (may be nested in slots)
+    const statsNodes = findNodes(doc, (id) => {
+      const node = doc.getNode(id);
       return node?.type === 'stats';
     });
+    const statsNodeId = statsNodes[0];
     expect(statsNodeId).toBeDefined();
 
     // Set up observer
