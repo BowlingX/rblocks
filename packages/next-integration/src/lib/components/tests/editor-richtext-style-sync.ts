@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RegisteredIframe } from './editor-store';
 
-// =============================================================================
-// STYLE EXTRACTION
-// =============================================================================
-
 /** Element types we extract base styles for */
+/** We might want to extend this list in the future, what about tables etc. ? */
 const PROSE_ELEMENTS = [
   'h1',
   'h2',
@@ -46,10 +43,18 @@ const STYLE_PROPERTIES = [
   'whiteSpace',
 ] as const;
 
+/**
+ * Regex for finding uppercase letters in camelCase strings.
+ * Safe to reuse with .replace() as it resets lastIndex upon completion.
+ */
+const CAMEL_TO_KEBAB_REGEX = /([A-Z])/g;
+
 /** Convert camelCase to kebab-case */
 function toKebabCase(str: string): string {
-  return str.replace(/([A-Z])/g, '-$1').toLowerCase();
+  return str.replace(CAMEL_TO_KEBAB_REGEX, '-$1').toLowerCase();
 }
+
+const CSS_PROPERTIES = STYLE_PROPERTIES.map((prop) => toKebabCase(prop));
 
 /**
  * Extract computed styles for an element as a formatted CSS declaration string.
@@ -66,23 +71,19 @@ function getElementStyleString(
   }
 
   const computed = win.getComputedStyle(element);
-  const parts: string[] = [];
+  let result = '';
 
-  for (const prop of STYLE_PROPERTIES) {
-    const value = computed[prop];
+  for (const cssProp of CSS_PROPERTIES) {
+    const value = computed.getPropertyValue(cssProp);
+
     if (value && value !== 'none' && value !== 'normal' && value !== '0px') {
-      parts.push(`${toKebabCase(prop)}: ${value};`);
+      result += `${cssProp}: ${value}; `;
     }
   }
-
-  const result = parts.join(' ');
+  result = result.trim();
   cache.set(element, result);
   return result;
 }
-
-// =============================================================================
-// BASE TAG STYLES
-// =============================================================================
 
 /**
  * Extract one style rule per tag from PROSE_ELEMENTS.
@@ -107,10 +108,6 @@ function extractBaseTagStyles(
 
   return baseStyles;
 }
-
-// =============================================================================
-// PER-ELEMENT OVERRIDES
-// =============================================================================
 
 /**
  * Walk the element tree and collect per-element styles that differ from base.
@@ -144,10 +141,6 @@ function collectOverrides(
   }
 }
 
-// =============================================================================
-// CSS GENERATION
-// =============================================================================
-
 /**
  * Build the full CSS string from base tag styles + per-element overrides.
  */
@@ -178,10 +171,6 @@ function buildCSS(
   return rules.join('\n');
 }
 
-// =============================================================================
-// HOOK
-// =============================================================================
-
 interface StyleCache {
   rootStyle: string | null;
   baseStyles: Map<string, string>;
@@ -199,6 +188,9 @@ interface StyleCache {
  * Caches both layers and uses a MutationObserver to incrementally update
  * only the overrides when DOM changes. ResizeObserver triggers a full
  * re-extraction when the iframe resizes (media queries may change).
+ *
+ * This should work well with large documents, but there may be some performance
+ * overhead during initial load and rapid DOM changes.
  */
 export function useRichtextStyleSync(
   iframeId: string | null,
@@ -211,7 +203,10 @@ export function useRichtextStyleSync(
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
   const computedCacheRef = useRef<WeakMap<Element, string> | null>(null);
-  const rafScheduledRef = useRef(false);
+  const syncTimeoutRef = useRef<ReturnType<
+    typeof requestAnimationFrame
+  > | null>(null);
+  const resizeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) {
@@ -245,19 +240,6 @@ export function useRichtextStyleSync(
     }
 
     const selectorPrefix = `#${CSS.escape(editorId)} .ProseMirror`;
-
-    const invalidateCacheForSubtree = (
-      root: Element,
-      cache: WeakMap<Element, string>,
-    ) => {
-      cache.delete(root);
-      const walker = iframeDoc.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
-      let node = walker.nextNode();
-      while (node) {
-        cache.delete(node as Element);
-        node = walker.nextNode();
-      }
-    };
 
     const getPassCache = (): WeakMap<Element, string> => {
       if (!computedCacheRef.current) {
@@ -339,10 +321,10 @@ export function useRichtextStyleSync(
     };
 
     const scheduleIncrementalSync = () => {
-      if (rafScheduledRef.current) return;
-      rafScheduledRef.current = true;
-      requestAnimationFrame(() => {
-        rafScheduledRef.current = false;
+      if (syncTimeoutRef.current) {
+        cancelAnimationFrame(syncTimeoutRef.current);
+      }
+      syncTimeoutRef.current = requestAnimationFrame(() => {
         incrementalSync();
       });
     };
@@ -355,13 +337,10 @@ export function useRichtextStyleSync(
       const cache = computedCacheRef.current;
       if (cache) {
         for (const record of records) {
+          // Only invalidate the specific element that changed.
+          // Added nodes aren't in cache. Removed nodes are handled by GC.
           if (record.target instanceof Element) {
-            invalidateCacheForSubtree(record.target, cache);
-          }
-          for (const node of record.addedNodes) {
-            if (node instanceof Element) {
-              invalidateCacheForSubtree(node, cache);
-            }
+            cache.delete(record.target);
           }
         }
       }
@@ -376,8 +355,14 @@ export function useRichtextStyleSync(
     });
 
     // Re-extract fully on iframe resize (media queries may change)
+    // Debounced to avoid thrashing during drag resize
     const resizeObserver = new ResizeObserver(() => {
-      fullSync();
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
+      }
+      resizeTimeoutRef.current = setTimeout(() => {
+        fullSync();
+      }, 150);
     });
 
     resizeObserver.observe(iframeEl);
@@ -385,24 +370,24 @@ export function useRichtextStyleSync(
     return () => {
       mutationObserver.disconnect();
       resizeObserver.disconnect();
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      if (resizeTimeoutRef.current) clearTimeout(resizeTimeoutRef.current);
       cacheRef.current = null;
       computedCacheRef.current = null;
-      rafScheduledRef.current = false;
     };
   }, [isEditing, iframeId, nodeId, fieldPath, editorId, iframes]);
 
   return cssRules;
 }
 
-// =============================================================================
-// UTILS
-// =============================================================================
-
-/** Shallow equality check for two Maps */
 function mapsEqual(a: Map<string, string>, b: Map<string, string>): boolean {
+  if (a === b) return true;
   if (a.size !== b.size) return false;
-  for (const [key, value] of a) {
-    if (b.get(key) !== value) return false;
+
+  for (const key of a.keys()) {
+    if (a.get(key) !== b.get(key)) {
+      return false;
+    }
   }
   return true;
 }
