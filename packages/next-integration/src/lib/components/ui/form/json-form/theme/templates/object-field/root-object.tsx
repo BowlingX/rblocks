@@ -67,6 +67,7 @@ function RootObjectComponent<
 
   // Memoize property separation to avoid recalculation on every render
   // Separates into primitives (in Panel), objects (in Collapsibles), and arrays (rendered directly)
+  // Properties with custom fields (ui:field) are treated as primitives since they handle their own rendering
   const { primitiveProperties, objectProperties, arrayProperties } =
     useMemo(() => {
       const primitives: ObjectFieldTemplatePropertyType[] = [];
@@ -75,7 +76,17 @@ function RootObjectComponent<
 
       for (const prop of properties) {
         const propSchema = schemaProperties[prop.name];
-        if (propSchema && typeof propSchema === 'object') {
+        const propUiSchema = uiSchema?.[prop.name];
+
+        // Custom fields (ui:field) should be treated as primitives
+        const hasCustomField =
+          propUiSchema &&
+          typeof propUiSchema === 'object' &&
+          'ui:field' in propUiSchema;
+
+        if (hasCustomField) {
+          primitives.push(prop);
+        } else if (propSchema && typeof propSchema === 'object') {
           const schemaType = (propSchema as RJSFSchema).type;
           if (schemaType === 'object') {
             objects.push(prop);
@@ -94,7 +105,7 @@ function RootObjectComponent<
         objectProperties: objects,
         arrayProperties: arrays,
       };
-    }, [properties, schemaProperties]);
+    }, [properties, schemaProperties, uiSchema]);
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
   const hasPrimitives = primitiveProperties.length > 0;
