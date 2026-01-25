@@ -20,6 +20,13 @@ const pmSchema = getSchema([StarterKit]);
 // Test Utilities
 // =============================================================================
 
+// Augment Window interface for test utilities
+declare global {
+  interface Window {
+    __testFragment?: Y.XmlFragment;
+  }
+}
+
 /**
  * Create test data with a properly integrated Y.XmlFragment.
  */
@@ -123,7 +130,7 @@ const basicUiSchema: UiSchema = {
 
 export const Default: Story = {
   render: () => {
-    const { proxy, doc } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -136,7 +143,7 @@ export const Default: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -155,7 +162,7 @@ export const Default: Story = {
 
 export const WithMultipleParagraphs: Story = {
   render: () => {
-    const { proxy, doc } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -176,7 +183,7 @@ export const WithMultipleParagraphs: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -203,7 +210,7 @@ export const EmptyContent: Story = {
     const proxy = createYMapProxy(dataMap, config);
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -217,7 +224,7 @@ export const EmptyContent: Story = {
 
 export const EditableInteraction: Story = {
   render: () => {
-    const { proxy, fragment, doc } = createTestSetup({
+    const { proxy, fragment } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -227,11 +234,10 @@ export const EditableInteraction: Story = {
       ],
     });
 
-    // Expose fragment for test verification
-    (window as unknown as Record<string, unknown>).__testFragment = fragment;
+    window.__testFragment = fragment;
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -249,8 +255,7 @@ export const EditableInteraction: Story = {
     }
 
     // Verify the Y.XmlFragment was updated
-    const fragment = (window as unknown as Record<string, unknown>)
-      .__testFragment as Y.XmlFragment;
+    const fragment = window.__testFragment as Y.XmlFragment;
     const content = fragment.toString();
     await expect(content).toContain('Added text');
   },
@@ -258,7 +263,7 @@ export const EditableInteraction: Story = {
 
 export const NestedFieldPath: Story = {
   render: () => {
-    const { proxy, doc } = createNestedTestSetup();
+    const { proxy } = createNestedTestSetup();
 
     const nestedSchema: RJSFSchema = {
       type: 'object',
@@ -286,7 +291,7 @@ export const NestedFieldPath: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm
           schema={nestedSchema}
           uiSchema={nestedUiSchema}
@@ -323,7 +328,7 @@ export const StandaloneMode: Story = {
 
 export const WithFormattedText: Story = {
   render: () => {
-    const { proxy, doc } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -348,7 +353,7 @@ export const WithFormattedText: Story = {
     });
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
     );
@@ -371,7 +376,7 @@ export const WithFormattedText: Story = {
 
 export const WithUiSchemaOptions: Story = {
   render: () => {
-    const { proxy, doc } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -400,7 +405,7 @@ export const WithUiSchemaOptions: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm
           schema={basicSchema}
           uiSchema={uiSchemaWithOptions}
@@ -436,7 +441,7 @@ export const WithUiSchemaOptions: Story = {
 
 export const WithSingleBlockMode: Story = {
   render: () => {
-    const { proxy, doc } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -456,7 +461,7 @@ export const WithSingleBlockMode: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm
           schema={basicSchema}
           uiSchema={uiSchemaWithSingleBlock}
@@ -503,7 +508,7 @@ export const WithComponentSchema: Story = {
     const proxy = createYMapProxy(dataMap, config);
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm
           schema={jsonSchema}
           uiSchema={uiSchema}
@@ -532,7 +537,7 @@ export const WithComponentSchema: Story = {
  */
 export const WithCustomField: Story = {
   render: () => {
-    const { doc, proxy } = createTestSetup({
+    const { proxy } = createTestSetup({
       type: 'doc',
       content: [
         {
@@ -557,7 +562,7 @@ export const WithCustomField: Story = {
     };
 
     return (
-      <YjsFormProvider yjsProps={proxy} ydoc={doc}>
+      <YjsFormProvider proxy={proxy}>
         <JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />
       </YjsFormProvider>
     );

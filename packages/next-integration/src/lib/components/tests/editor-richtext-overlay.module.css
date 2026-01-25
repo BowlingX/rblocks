@@ -1,5 +1,10 @@
 /* Note: Not in a layer, because `ProseMirror` is global **/
 /** otherwise we would need to use `!important` */
+
+/** TODO: Make revisit in the future what to set here */
+/** Note, this causes a warning:
+ * ProseMirror expects the CSS white-space property to be set, preferably to 'pre-wrap'. It is recommended to load style/prosemirror.css from the prosemirror-view package.
+ */
 .root :global(.ProseMirror) {
   white-space: revert;
   word-wrap: revert;

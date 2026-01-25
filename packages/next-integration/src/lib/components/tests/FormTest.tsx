@@ -90,10 +90,7 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
   return (
     <>
       {currentSelectedTypeProps && (
-        <YjsFormProvider
-          ydoc={doc?.ydoc ?? null}
-          yjsProps={node?.props ?? null}
-        >
+        <YjsFormProvider proxy={node?.props ?? null}>
           <JsonForm
             formData={formData}
             schema={currentSelectedTypeProps.jsonSchema}

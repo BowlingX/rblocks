@@ -5,16 +5,11 @@ import { type JSONContent, Node as TiptapNode } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
-import { isRichText } from '@/lib/yjs/proxy';
 import styles from '../widgets/richtext-widget.module.css';
 import { useYjsFormContext } from '../yjs-form-context';
-
-// =============================================================================
-// CUSTOM DOCUMENTS FOR SINGLE BLOCK MODE
-// =============================================================================
 
 function createSingleBlockDocument(config: SingleBlockConfig) {
   const content = config.tag;
@@ -24,10 +19,6 @@ function createSingleBlockDocument(config: SingleBlockConfig) {
     content,
   });
 }
-
-// =============================================================================
-// EXTENSION BUILDER
-// =============================================================================
 
 type EditorMode = 'collaborative' | 'standalone';
 
@@ -128,48 +119,42 @@ export default function RichTextField<
   const nodeClasses = options.nodeClasses ?? null;
   const singleBlock = options.singleBlock ?? null;
 
-  // Determine mode based on whether we have a fragment
-  // IMPORTANT: Only compute once on mount to avoid editor recreation when formData changes
-  const initialStateRef = useRef<{
-    mode: EditorMode;
-    fragment: Y.XmlFragment | null;
-    initialContent: JSONContent | null;
-  } | null>(null);
-
-  if (initialStateRef.current === null) {
-    // Try to get fragment from Y.js context
+  // Detect current fragment - check on every render to catch transitions
+  // biome-ignore lint/correctness/useExhaustiveDependencies: If form data changes, we want to also check if there is a richtext fragment now available
+  const currentFragment = useMemo(() => {
+    // Try to get fragment from Y.js context first
     if (yjsContext) {
       const result = yjsContext.getRichText(fieldPath);
-      if (result?.type === 'fragment') {
-        initialStateRef.current = {
-          mode: 'collaborative',
-          fragment: result.richText.fragment,
-          initialContent: null,
-        };
+      if (result) {
+        return result.fragment;
       }
     }
+    return null;
+  }, [yjsContext, fieldPath, formData]);
 
-    // Check if formData is already a RichText (direct proxy access)
-    if (!initialStateRef.current && isRichText(formData)) {
-      initialStateRef.current = {
-        mode: 'collaborative',
-        fragment: (formData as unknown as { fragment: Y.XmlFragment }).fragment,
-        initialContent: null,
-      };
+  // Track mode - once we have a fragment, we stay in collaborative mode
+  const [mode, setMode] = useState<EditorMode>(() =>
+    currentFragment ? 'collaborative' : 'standalone',
+  );
+
+  // Track the fragment we're using (for editor recreation)
+  const [fragment, setFragment] = useState<Y.XmlFragment | null>(
+    currentFragment,
+  );
+
+  // Store initial content for standalone mode (only captured once)
+  const initialContentRef = useRef<JSONContent | null>(
+    !currentFragment && isJSONContent(formData) ? formData : null,
+  );
+
+  // Detect transition from standalone to collaborative
+  useEffect(() => {
+    if (mode === 'standalone' && currentFragment) {
+      // Fragment became available - transition to collaborative mode
+      setMode('collaborative');
+      setFragment(currentFragment);
     }
-
-    // No fragment - use standalone mode with formData as content
-    if (!initialStateRef.current) {
-      const content = isJSONContent(formData) ? formData : null;
-      initialStateRef.current = {
-        mode: 'standalone',
-        fragment: null,
-        initialContent: content,
-      };
-    }
-  }
-
-  const { mode, fragment, initialContent } = initialStateRef.current;
+  }, [mode, currentFragment]);
 
   // Build extensions based on mode - stable reference
   const extensions = useMemo(
@@ -179,7 +164,6 @@ export default function RichTextField<
   );
 
   // Stable onUpdate handler
-  // Note: `id` is stable (field identity), so it's safe to capture directly
   const handleUpdate = useCallback(
     ({ editor: ed }: { editor: unknown }) => {
       if (mode !== 'standalone') return;
@@ -192,11 +176,14 @@ export default function RichTextField<
   );
 
   // Create TipTap editor
+  // Note: fragment is in deps to recreate editor when transitioning to collaborative
   const editor = useEditor(
     {
       extensions,
       content:
-        mode === 'standalone' ? (initialContent ?? undefined) : undefined,
+        mode === 'standalone'
+          ? (initialContentRef.current ?? undefined)
+          : undefined,
       immediatelyRender: false,
       editable: !disabled && !readonly,
       editorProps: {
@@ -206,7 +193,7 @@ export default function RichTextField<
       },
       onUpdate: mode === 'standalone' ? handleUpdate : undefined,
     },
-    [extensions, disabled, readonly],
+    [extensions, disabled, readonly, fragment],
   );
 
   // Cleanup editor on unmount
