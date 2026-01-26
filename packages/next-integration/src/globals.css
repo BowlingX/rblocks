@@ -13,4 +13,4 @@
  * 2. blocks-tokens  - Design tokens
  * 3. blocks-components - Component styles
  */
-@layer blocks-reset, blocks-tokens, blocks-components;
+@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
