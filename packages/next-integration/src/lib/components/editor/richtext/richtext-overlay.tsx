@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import * as iframeLayoutObserver from '../iframe-observer';
 import { useEditorStore } from '../store';
+import { CustomCaret } from '../tiptap/custom-caret';
 import { buildExtensions } from '../tiptap/extensions';
 import { getElementRect, getScale } from '../utils';
 import styles from './richtext-overlay.module.css';
@@ -65,6 +66,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
   const extensions = useMemo(
     () => [
       ...buildExtensions({ nodeClasses, singleBlock }),
+      CustomCaret,
       ...(fragment ? [Collaboration.configure({ fragment })] : []),
     ],
     [nodeClasses, fragment, singleBlock],

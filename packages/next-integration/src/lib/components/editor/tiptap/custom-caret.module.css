@@ -1,0 +1,32 @@
+@layer blocks-components {
+  .editor {
+    caret-color: transparent;
+  }
+
+  /* Zero-width caret using the same technique as y-prosemirror collaboration
+   * cursors: border-left + border-right provide the visual, negative margins
+   * compensate so the element occupies zero net width and cannot interfere
+   * with Safari's line-break calculations. */
+  .caret {
+    position: relative;
+    margin-left: -1px;
+    margin-right: -1px;
+    border-left: 1px solid var(--blocks-color-accent, #000);
+    border-right: 1px solid var(--blocks-color-accent, #000);
+    word-break: normal;
+    pointer-events: none;
+    animation: blink 1s step-end infinite;
+  }
+
+  /* Hide caret when editor loses focus */
+  .editor:not(:focus) .caret {
+    opacity: 0;
+    animation: none;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+}
