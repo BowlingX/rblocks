@@ -189,13 +189,18 @@ export function RichTextEditorOverlay() {
   useEffect(() => {
     if (!isEditing) return;
 
+    const controller = new AbortController();
+    const signal = controller.signal;
+
     // Use capture phase to catch the event before other handlers
-    document.addEventListener('mousedown', handleClickOutside, true);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside, {
+      capture: true,
+      signal,
+    });
+    document.addEventListener('keydown', handleKeyDown, { signal });
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside, true);
-      document.removeEventListener('keydown', handleKeyDown);
+      controller.abort();
     };
   }, [isEditing, handleClickOutside, handleKeyDown]);
 

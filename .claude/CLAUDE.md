@@ -91,6 +91,18 @@ type Props = PropsOf<typeof schema>;
 - Zustand stores with `useShallow()` for optimized subscriptions
 - Context export pattern for backward compatibility
 
+### Event Listeners
+- Use `AbortController` for event listener cleanup instead of manual `removeEventListener`
+```typescript
+useEffect(() => {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  window.addEventListener('click', handler, { signal });
+  document.addEventListener('keydown', handler, { capture: true, signal });
+  return () => controller.abort();
+}, [handler]);
+```
+
 ### Real-time Collaboration
 - `YTreeOptimized` - Custom CRDT tree with fractional indexing
 - Hocuspocus server syncs Yjs state to PostgreSQL

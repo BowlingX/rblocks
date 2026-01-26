@@ -34,42 +34,38 @@ export function EditorIframe({
     return () => unregisterIframe(id);
   }, [id, registerIframe, unregisterIframe]);
 
-  // Auto-resize iframe + start layout observer (re-setup on each iframe load)
+  // Start centralized layout observer and subscribe for auto-resize
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
 
-    let resizeObserver: ResizeObserver | undefined;
-
-    const setupResizeObserver = () => {
-      // Disconnect previous observer if any
-      resizeObserver?.disconnect();
-
+    const syncHeight = () => {
       const iframeDoc = iframe.contentWindow?.document;
-      if (!iframeDoc?.body) return;
-
-      resizeObserver = new ResizeObserver(() => {
-        if (iframeDoc.body && containerRef.current) {
-          const height = iframeDoc.body.scrollHeight;
-          iframe.style.height = `${height}px`;
-          containerRef.current.style.height = `${height}px`;
-        }
-      });
-      resizeObserver.observe(iframeDoc.body);
-
-      // (Re-)start centralized layout observer for this iframe
-      iframeLayoutObserver.startObserving(id, iframe);
+      if (iframeDoc?.body && containerRef.current) {
+        const height = iframeDoc.body.scrollHeight;
+        iframe.style.height = `${height}px`;
+        containerRef.current.style.height = `${height}px`;
+      }
     };
 
+    const setup = () => {
+      // startObserving preserves existing subscribers across re-starts
+      iframeLayoutObserver.startObserving(id, iframe);
+      iframeLayoutObserver.subscribe(id, syncHeight);
+      syncHeight();
+    };
+
+    const controller = new AbortController();
+
     // Initial setup
-    setupResizeObserver();
+    setup();
 
     // Re-setup when iframe loads (e.g., when srcDoc triggers a reload)
-    iframe.addEventListener('load', setupResizeObserver);
+    iframe.addEventListener('load', setup, { signal: controller.signal });
 
     return () => {
-      iframe.removeEventListener('load', setupResizeObserver);
-      resizeObserver?.disconnect();
+      controller.abort();
+      iframeLayoutObserver.unsubscribe(id, syncHeight);
       iframeLayoutObserver.stopObserving(id);
     };
   }, [id]);
