@@ -150,7 +150,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
       autofocus: 'end',
       editorProps: {
         attributes: {
-          class: styles.editor,
           style: 'outline: none;',
         },
       },

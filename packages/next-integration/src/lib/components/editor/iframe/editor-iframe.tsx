@@ -8,7 +8,7 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import { IFrame } from '@/components/cms/IFrameTest';
+import { IFrame } from '@/lib/components/frame/iframe';
 import * as iframeLayoutObserver from '../iframe-observer';
 import { useEditorStore } from '../store';
 import cssStyles from './editor-iframe.module.css';
