@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { IFrame } from '@/components/cms/IFrameTest';
+import * as iframeLayoutObserver from './editor-iframe-observer';
 import { useEditorStore } from './editor-store';
 
 // =============================================================================
@@ -33,7 +34,7 @@ export function EditorIframe({
     return () => unregisterIframe(id);
   }, [id, registerIframe, unregisterIframe]);
 
-  // Auto-resize iframe (re-setup on each iframe load)
+  // Auto-resize iframe + start layout observer (re-setup on each iframe load)
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
@@ -55,6 +56,9 @@ export function EditorIframe({
         }
       });
       resizeObserver.observe(iframeDoc.body);
+
+      // (Re-)start centralized layout observer for this iframe
+      iframeLayoutObserver.startObserving(id, iframe);
     };
 
     // Initial setup
@@ -66,8 +70,9 @@ export function EditorIframe({
     return () => {
       iframe.removeEventListener('load', setupResizeObserver);
       resizeObserver?.disconnect();
+      iframeLayoutObserver.stopObserving(id);
     };
-  }, []);
+  }, [id]);
 
   return (
     <div

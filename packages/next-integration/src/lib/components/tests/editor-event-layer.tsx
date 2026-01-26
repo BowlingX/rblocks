@@ -4,6 +4,7 @@ import React, { type RefObject, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
+import * as iframeLayoutObserver from './editor-iframe-observer';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { getSelectionInfo } from './editor-selection';
 import type { RegisteredIframe } from './editor-store';
@@ -18,9 +19,6 @@ interface RichTextAtPointResult {
   iframeId: string;
   nodeId: string;
   fieldPath: string;
-  element: Element;
-  /** Bounding rect of the richtext element in iframe-local coordinates */
-  localRect: DOMRect;
   /** Bounding rect in screen coordinates (scaled) */
   screenRect: {
     top: number;
@@ -28,15 +26,6 @@ interface RichTextAtPointResult {
     width: number;
     height: number;
   };
-  /**
-   * Margin offset of the first child element (e.g. a `<p>` with margin).
-   * The overlay is positioned at the children's border box, but TipTap renders
-   * its own elements with the same margins, so we offset the overlay to compensate.
-   */
-  marginOffset: { top: number; left: number };
-  iframeRect: DOMRect;
-  iframeDoc: Document;
-  scale: number;
 }
 
 /**
@@ -110,37 +99,16 @@ function getRichTextAtPoint(
 
   const localRect = getElementRect(richTextElement);
 
-  // Calculate margin offset from the first visible child.
-  // The overlay is positioned at the children's border box (via getElementRect),
-  // but TipTap renders its own block elements with the same margins, which would
-  // push text down/right. We offset the overlay position to compensate.
-  let marginOffset = { top: 0, left: 0 };
-  const iframeWin = iframe?.iframeRef.current?.contentWindow;
-  const firstChild = richTextElement.firstElementChild;
-  if (firstChild && iframeWin) {
-    const computed = iframeWin.getComputedStyle(firstChild);
-    marginOffset = {
-      top: Number.parseFloat(computed.marginTop) || 0,
-      left: Number.parseFloat(computed.marginLeft) || 0,
-    };
-  }
-
   return {
     iframeId,
     nodeId,
     fieldPath,
-    element: richTextElement,
-    localRect,
     screenRect: {
       top: iframeRect.top + localRect.top * scale,
       left: iframeRect.left + localRect.left * scale,
       width: localRect.width * scale,
       height: localRect.height * scale,
     },
-    marginOffset,
-    iframeRect,
-    iframeDoc,
-    scale,
   };
 }
 
@@ -292,36 +260,16 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       const singleBlock =
         fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined;
 
-      // Calculate position in canvas coordinates.
-      // Subtract the first child's margin so the overlay content aligns with
-      // the original — TipTap renders its own block elements with the same
-      // margins, which would otherwise push the text down/right.
-      const canvasRect = transformedElementRef.current?.getBoundingClientRect();
-      if (!canvasRect) return;
-
-      const canvasX =
-        (richText.iframeRect.left - canvasRect.left) / richText.scale +
-        richText.localRect.left -
-        richText.marginOffset.left;
-      const canvasY =
-        (richText.iframeRect.top - canvasRect.top) / richText.scale +
-        richText.localRect.top -
-        richText.marginOffset.top;
-
       // Clear selection when entering richtext editing mode
       setSelected(null, null, null);
       setHovered(null);
 
-      // Start editing
+      // Start editing — the overlay's recalculate() effect handles
+      // position and dimensions from the iframe element directly
       startEditing({
         iframeId: result.iframeId,
         nodeId: richText.nodeId,
         fieldPath: richText.fieldPath,
-        canvasPosition: { x: canvasX, y: canvasY },
-        dimensions: {
-          width: richText.localRect.width,
-          height: richText.localRect.height,
-        },
         fragment,
         nodeClasses,
         singleBlock,
@@ -369,15 +317,16 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
     };
   }, [handleClick, handleDoubleClick, setLastPointerPosition]);
 
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (isDragging || !transformedElementRef) return;
+  // Shared helper: recalculate hover + richtext hover at a screen point
+  const recalculateHoverAtPoint = useCallback(
+    (screenX: number, screenY: number) => {
+      if (!transformedElementRef) return;
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
-        e.clientX,
-        e.clientY,
+        screenX,
+        screenY,
       );
       if (result) {
         setHovered({
@@ -387,15 +336,13 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
           element: result.element,
         });
 
-        // Check for richtext field hover
         const richText = getRichTextAtPoint(
           transformedElementRef,
           iframes,
           result.iframeId,
-          e.clientX,
-          e.clientY,
+          screenX,
+          screenY,
         );
-
         if (richText) {
           setRichTextHovered({
             iframeId: richText.iframeId,
@@ -411,13 +358,15 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
         setRichTextHovered(null);
       }
     },
-    [
-      transformedElementRef,
-      iframes,
-      isDragging,
-      setHovered,
-      setRichTextHovered,
-    ],
+    [transformedElementRef, iframes, setHovered, setRichTextHovered],
+  );
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (isDragging) return;
+      recalculateHoverAtPoint(e.clientX, e.clientY);
+    },
+    [isDragging, recalculateHoverAtPoint],
   );
 
   const handlePointerDown = useCallback(
@@ -476,98 +425,65 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       }
     }
 
-    // For hovered element, verify it's still under the pointer
+    // Recalculate hover at last known pointer position
     if (lastPointerPosition) {
-      const { x, y } = lastPointerPosition;
-      const result = getElementAtPoint(transformedElementRef, iframes, x, y);
-
-      if (result) {
-        setHovered({
-          iframeId: result.iframeId,
-          nodeId: result.nodeId,
-          rect: result.rect,
-          element: result.element,
-        });
-
-        // Recalculate richtext hover
-        const richText = getRichTextAtPoint(
-          transformedElementRef,
-          iframes,
-          result.iframeId,
-          x,
-          y,
-        );
-
-        if (richText) {
-          setRichTextHovered({
-            iframeId: richText.iframeId,
-            nodeId: richText.nodeId,
-            fieldPath: richText.fieldPath,
-            rect: richText.screenRect,
-          });
-        } else {
-          setRichTextHovered(null);
-        }
-      } else {
-        setHovered(null);
-        setRichTextHovered(null);
-      }
+      recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y);
     }
   }, [
     isCanvasTransforming,
     transformedElementRef,
     iframes,
-    setHovered,
     setSelected,
-    setRichTextHovered,
+    recalculateHoverAtPoint,
   ]);
 
-  // Observe selected node for size changes and recalculate overlay position
+  // Subscribe to centralized iframe layout observer to recalculate overlays
+  // when any element in the iframe resizes (covers selection, parent, hover)
   useEffect(() => {
-    if (!transformedElementRef || !selectedNodeId || !selectedIframeId) return;
+    if (!transformedElementRef || !selectedIframeId) return;
 
-    const iframe = iframes.get(selectedIframeId);
-    const iframeDoc = iframe?.iframeRef.current?.contentWindow?.document;
-    if (!iframeDoc) return;
+    const iframeId = selectedIframeId;
 
-    const selectedElement = iframeDoc.querySelector(
-      `[data-node-id="${selectedNodeId}"]`,
-    );
-    if (!selectedElement) return;
+    const handleLayoutChange = () => {
+      const state = useEditorStore.getState();
+      const { selectedNodeId: nodeId, lastPointerPosition } = state;
 
-    const recalculateSelection = () => {
-      const selectionInfo = getSelectionInfo(
-        transformedElementRef,
-        iframes,
-        selectedIframeId,
-        selectedNodeId,
-      );
-      if (selectionInfo) {
-        setSelected(
-          selectionInfo.iframeId,
-          selectionInfo.nodeId,
-          selectionInfo.rect,
-          selectionInfo.parent?.nodeId,
-          selectionInfo.parent?.rect,
+      // Recalculate selection + parent overlay
+      if (nodeId) {
+        const selectionInfo = getSelectionInfo(
+          transformedElementRef,
+          iframes,
+          iframeId,
+          nodeId,
         );
+        if (selectionInfo) {
+          setSelected(
+            selectionInfo.iframeId,
+            selectionInfo.nodeId,
+            selectionInfo.rect,
+            selectionInfo.parent?.nodeId,
+            selectionInfo.parent?.rect,
+          );
+        }
+      }
+
+      // Recalculate hover at last known pointer position
+      if (lastPointerPosition) {
+        recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y);
       }
     };
 
-    const resizeObserver = new ResizeObserver(() => {
-      recalculateSelection();
-    });
-
-    resizeObserver.observe(selectedElement);
+    iframeLayoutObserver.subscribe(iframeId, handleLayoutChange);
 
     return () => {
-      resizeObserver.disconnect();
+      iframeLayoutObserver.unsubscribe(iframeId, handleLayoutChange);
     };
   }, [
     transformedElementRef,
     iframes,
-    selectedNodeId,
     selectedIframeId,
     setSelected,
+    recalculateHoverAtPoint,
   ]);
 
   // Observe document structure changes (node moves, deletions) and recalculate overlays

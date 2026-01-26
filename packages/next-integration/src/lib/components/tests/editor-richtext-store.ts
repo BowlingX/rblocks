@@ -38,8 +38,6 @@ export interface RichTextEditingActions {
     iframeId: string;
     nodeId: string;
     fieldPath: string;
-    canvasPosition: { x: number; y: number };
-    dimensions: { width: number; height: number };
     fragment: Y.XmlFragment;
     nodeClasses?: RichTextNodeClasses;
     singleBlock?: SingleBlockConfig;
@@ -49,7 +47,6 @@ export interface RichTextEditingActions {
     pos: { x: number; y: number },
     dims: { width: number; height: number },
   ) => void;
-  updateDimensions: (dims: Partial<{ width: number; height: number }>) => void;
 }
 
 // =============================================================================
@@ -92,8 +89,6 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       iframeId: params.iframeId,
       nodeId: params.nodeId,
       fieldPath: params.fieldPath,
-      canvasPosition: params.canvasPosition,
-      dimensions: params.dimensions,
       fragment: params.fragment,
       nodeClasses: params.nodeClasses ?? null,
       singleBlock: params.singleBlock ?? null,
@@ -108,11 +103,4 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       canvasPosition: pos,
       dimensions: dims,
     }),
-
-  updateDimensions: (dims) =>
-    set((state) => ({
-      dimensions: state.dimensions
-        ? { ...state.dimensions, ...dims }
-        : { width: dims.width ?? 0, height: dims.height ?? 0 },
-    })),
 }));

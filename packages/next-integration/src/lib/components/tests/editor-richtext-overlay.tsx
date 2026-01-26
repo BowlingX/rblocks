@@ -8,11 +8,12 @@ import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
+import * as iframeLayoutObserver from './editor-iframe-observer';
 import styles from './editor-richtext-overlay.module.css';
 import { useRichTextEditingStore } from './editor-richtext-store';
 import { useRichtextStyleSync } from './editor-richtext-style-sync';
 import { useEditorStore } from './editor-store';
-import { getElementRect } from './editor-utils';
+import { getElementRect, getScale } from './editor-utils';
 
 // =============================================================================
 // CUSTOM DOCUMENTS FOR SINGLE BLOCK MODE
@@ -116,7 +117,9 @@ export function RichTextEditorOverlay() {
   );
 
   const stopEditing = useRichTextEditingStore((s) => s.stopEditing);
+  const updatePosition = useRichTextEditingStore((s) => s.updatePosition);
   const iframes = useEditorStore((s) => s.iframes);
+  const transformedElementRef = useEditorStore((s) => s.transformedElementRef);
 
   const editorRef = useRef<HTMLDivElement>(null);
 
@@ -196,53 +199,100 @@ export function RichTextEditorOverlay() {
     };
   }, [isEditing, handleClickOutside, handleKeyDown]);
 
-  const updateDimensions = useRichTextEditingStore((s) => s.updateDimensions);
-
-  // Hide original content in iframe while editing and observe for size changes
+  // Hide original content in iframe while editing and subscribe to layout
+  // observer for position + dimension recalculation
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) return;
 
     const iframe = iframes.get(iframeId);
-    const iframeDoc = iframe?.iframeRef.current?.contentWindow?.document;
-    if (!iframeDoc) return;
+    const iframeEl = iframe?.iframeRef.current;
+    const iframeDoc = iframeEl?.contentWindow?.document;
+    if (!iframeDoc || !iframeEl) return;
 
-    const element = iframeDoc.querySelector(
-      `[data-node-id="${nodeId}"] [data-richtext-field="${fieldPath}"]`,
-    ) as HTMLElement | null;
+    const selector = `[data-node-id="${nodeId}"] [data-richtext-field="${fieldPath}"]`;
+    const element = iframeDoc.querySelector(selector) as HTMLElement | null;
 
     if (!element) return;
 
     const originalVisibility = element.style.visibility;
     element.style.visibility = 'hidden';
 
-    // Calculate and update dimensions from children bounds
-    const recalculateBounds = () => {
-      const rect = getElementRect(element);
-      if (rect.width > 0) {
-        updateDimensions({ width: rect.width, height: rect.height });
+    // Recalculate both canvas position and dimensions
+    const recalculate = () => {
+      const el = iframeDoc.querySelector(selector);
+      if (!el) {
+        // Node was removed (e.g. by a collaborator) — exit editing
+        stopEditing();
+        return;
       }
+
+      const localRect = getElementRect(el);
+      if (localRect.width <= 0) return;
+
+      // Calculate margin offset from first child (same logic as handleDoubleClick)
+      let marginOffset = { top: 0, left: 0 };
+      const iframeWin = iframeEl.contentWindow;
+      const firstChild = el.firstElementChild;
+      if (firstChild && iframeWin) {
+        const computed = iframeWin.getComputedStyle(firstChild);
+        marginOffset = {
+          top: Number.parseFloat(computed.marginTop) || 0,
+          left: Number.parseFloat(computed.marginLeft) || 0,
+        };
+      }
+
+      // Convert to canvas coordinates
+      if (!transformedElementRef) return;
+      const canvasRect = transformedElementRef.current?.getBoundingClientRect();
+      const iframeRect = iframeEl.getBoundingClientRect();
+      if (!canvasRect) return;
+
+      const scale = getScale(transformedElementRef);
+      const canvasX =
+        (iframeRect.left - canvasRect.left) / scale +
+        localRect.left -
+        marginOffset.left;
+      const canvasY =
+        (iframeRect.top - canvasRect.top) / scale +
+        localRect.top -
+        marginOffset.top;
+
+      updatePosition(
+        { x: canvasX, y: canvasY },
+        { width: localRect.width, height: localRect.height },
+      );
     };
 
-    // MutationObserver to detect any DOM changes and recalculate bounds
-    // We are regenerating the contents within the iframe on each keystroke currently
-    // So we cannot just watch on resize events within, instead we react to DOM changes
-    const mutationObserver = new MutationObserver(() => {
-      recalculateBounds();
-    });
-
     // Initial calculation
-    recalculateBounds();
+    recalculate();
 
-    mutationObserver.observe(element, {
-      childList: true,
-      subtree: true,
+    // Subscribe to centralized layout observer for position changes when
+    // other content in the iframe shifts (e.g. collaborator edits above)
+    iframeLayoutObserver.subscribe(iframeId, recalculate);
+
+    // MutationObserver on the richtext element for dimension changes from
+    // CRDT-synced DOM regeneration (content is rebuilt on each keystroke,
+    // which may not change the body size)
+    const mutationObserver = new MutationObserver(() => {
+      recalculate();
     });
+    mutationObserver.observe(element, { childList: true, subtree: true });
 
     return () => {
       element.style.visibility = originalVisibility;
+      iframeLayoutObserver.unsubscribe(iframeId, recalculate);
       mutationObserver.disconnect();
     };
-  }, [isEditing, iframeId, nodeId, fieldPath, iframes, updateDimensions]);
+  }, [
+    isEditing,
+    iframeId,
+    nodeId,
+    fieldPath,
+    iframes,
+    transformedElementRef,
+    updatePosition,
+    stopEditing,
+  ]);
 
   if (!isEditing || !canvasPosition || !dimensions) return null;
 
