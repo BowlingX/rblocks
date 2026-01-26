@@ -1,71 +1,17 @@
 'use client';
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils';
-import { type JSONContent, Node as TiptapNode } from '@tiptap/core';
+import type { JSONContent } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
+import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import styles from '../widgets/richtext-widget.module.css';
 import { useYjsFormContext } from '../yjs-form-context';
 
-function createSingleBlockDocument(config: SingleBlockConfig) {
-  const content = config.tag;
-  return TiptapNode.create({
-    name: 'doc',
-    topNode: true,
-    content,
-  });
-}
-
 type EditorMode = 'collaborative' | 'standalone';
-
-function buildExtensions(
-  nodeClasses: RichTextNodeClasses | null,
-  fragment: Y.XmlFragment | null,
-  singleBlock: SingleBlockConfig | null,
-  mode: EditorMode,
-) {
-  const headingConfig = nodeClasses?.heading
-    ? { HTMLAttributes: { class: nodeClasses.heading } }
-    : {};
-
-  return [
-    StarterKit.configure({
-      // Enable undo/redo only in standalone mode
-      undoRedo: mode === 'collaborative' ? false : {},
-      document: singleBlock ? false : undefined,
-      paragraph: nodeClasses?.paragraph
-        ? { HTMLAttributes: { class: nodeClasses.paragraph } }
-        : {},
-      heading: headingConfig,
-      bulletList: nodeClasses?.bulletList
-        ? { HTMLAttributes: { class: nodeClasses.bulletList } }
-        : {},
-      orderedList: nodeClasses?.orderedList
-        ? { HTMLAttributes: { class: nodeClasses.orderedList } }
-        : {},
-      listItem: nodeClasses?.listItem
-        ? { HTMLAttributes: { class: nodeClasses.listItem } }
-        : {},
-      blockquote: nodeClasses?.blockquote
-        ? { HTMLAttributes: { class: nodeClasses.blockquote } }
-        : {},
-      codeBlock: nodeClasses?.codeBlock
-        ? { HTMLAttributes: { class: nodeClasses.codeBlock } }
-        : {},
-      hardBreak: nodeClasses?.hardBreak
-        ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
-        : {},
-    }),
-    ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
-    ...(mode === 'collaborative' && fragment
-      ? [Collaboration.configure({ fragment })]
-      : []),
-  ];
-}
 
 // =============================================================================
 // FIELD PATH UTILITIES
@@ -168,8 +114,16 @@ export default function RichTextField<
 
   // Build extensions based on mode - stable reference
   const extensions = useMemo(
-    () => buildExtensions(nodeClasses, fragment, singleBlock, mode),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => [
+      ...buildExtensions({
+        nodeClasses,
+        singleBlock,
+        undoRedo: mode === 'collaborative' ? false : {},
+      }),
+      ...(mode === 'collaborative' && fragment
+        ? [Collaboration.configure({ fragment })]
+        : []),
+    ],
     [nodeClasses, singleBlock, mode, fragment],
   );
 

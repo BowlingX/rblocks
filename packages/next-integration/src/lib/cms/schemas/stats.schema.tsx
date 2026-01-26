@@ -10,16 +10,14 @@ export const statsSchema = defineComponent({
       label: 'Title',
       singleBlock: { tag: 'heading' },
       nodeClasses: {
-        heading:
-          'text-3xl font-bold tracking-tight text-white sm:text-4xl whitespace-pre-wrap break-words',
+        heading: 'text-3xl font-bold tracking-tight text-white sm:text-4xl',
       },
     }),
     description: field.richtext({
       label: 'Description',
       singleBlock: { tag: 'paragraph' },
       nodeClasses: {
-        paragraph:
-          'text-lg leading-8 text-gray-300 whitespace-pre-wrap break-words',
+        paragraph: 'text-lg leading-8 text-gray-300',
       },
     }),
     stats: field.array(

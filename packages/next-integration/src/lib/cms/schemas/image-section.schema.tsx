@@ -11,7 +11,7 @@ export const imageSectionSchema = defineComponent({
       label: 'Caption',
       singleBlock: { tag: 'paragraph' },
       nodeClasses: {
-        paragraph: 'text-sm text-gray-500 whitespace-pre-wrap break-words',
+        paragraph: 'text-sm text-gray-500',
       },
     }),
     fullWidth: field.boolean({ label: 'Full Width' }),

@@ -1,7 +1,6 @@
 'use client';
 
 import { getSchema } from '@tiptap/core';
-import { StarterKit } from '@tiptap/starter-kit';
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react';
 import type { ComponentType as ReactComponentType, ReactNode } from 'react';
 import {
@@ -16,8 +15,9 @@ import {
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import type * as Y from 'yjs';
 import type { z } from 'zod';
-import { createHeadingRenderer } from '@/lib/cms/tiptap/components/HeadingRenderer';
-import { createParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
+import { createHeadingRenderer } from '@/lib/components/editor/tiptap/components/HeadingRenderer';
+import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer';
+import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import {
   type ComponentSchemaInput,
   cms,
@@ -27,46 +27,6 @@ import {
 import { isRichText } from '@/lib/yjs/proxy';
 import type { NodeData, PageDocument, SchemaRegistry } from './document';
 import styles from './renderer.module.css';
-
-// =============================================================================
-// TipTap Extensions Builder
-// =============================================================================
-
-/**
- * Builds TipTap extensions with optional CSS classes applied to nodes.
- * Used for both static rendering and editor to ensure consistent output.
- */
-function buildExtensions(nodeClasses?: RichTextNodeClasses | null) {
-  return [
-    StarterKit.configure({
-      undoRedo: false,
-      paragraph: nodeClasses?.paragraph
-        ? { HTMLAttributes: { class: nodeClasses.paragraph } }
-        : {},
-      heading: nodeClasses?.heading
-        ? { HTMLAttributes: { class: nodeClasses.heading } }
-        : {},
-      bulletList: nodeClasses?.bulletList
-        ? { HTMLAttributes: { class: nodeClasses.bulletList } }
-        : {},
-      orderedList: nodeClasses?.orderedList
-        ? { HTMLAttributes: { class: nodeClasses.orderedList } }
-        : {},
-      listItem: nodeClasses?.listItem
-        ? { HTMLAttributes: { class: nodeClasses.listItem } }
-        : {},
-      blockquote: nodeClasses?.blockquote
-        ? { HTMLAttributes: { class: nodeClasses.blockquote } }
-        : {},
-      codeBlock: nodeClasses?.codeBlock
-        ? { HTMLAttributes: { class: nodeClasses.codeBlock } }
-        : {},
-      hardBreak: nodeClasses?.hardBreak
-        ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
-        : {},
-    }),
-  ];
-}
 
 // =============================================================================
 // Types
@@ -119,7 +79,7 @@ function renderRichTextToReact(
   const json = prosemirrorNode.toJSON();
 
   // Build extensions with nodeClasses for rendering
-  const extensions = buildExtensions(nodeClasses);
+  const extensions = buildExtensions({ nodeClasses });
 
   // Create renderers with nodeClasses if provided
   const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph);

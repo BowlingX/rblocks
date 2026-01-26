@@ -9,16 +9,14 @@ export const heroSchema = defineComponent({
       label: 'Headline',
       singleBlock: { tag: 'heading' },
       nodeClasses: {
-        heading:
-          'text-5xl md:text-6xl font-bold tracking-tight text-gray-900 whitespace-pre-wrap break-words',
+        heading: 'text-5xl md:text-6xl font-bold tracking-tight text-gray-900',
       },
     }),
     subheadline: field.richtext({
       label: 'Subheadline',
       singleBlock: { tag: 'paragraph' },
       nodeClasses: {
-        paragraph:
-          'text-xl text-gray-600 max-w-2xl whitespace-pre-wrap break-words',
+        paragraph: 'text-xl text-gray-600 max-w-2xl',
       },
     }),
     primaryButtonText: field.string({ label: 'Primary Button Text' }),

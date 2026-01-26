@@ -10,16 +10,14 @@ export const featuresSchema = defineComponent({
       label: 'Title',
       singleBlock: { tag: 'heading' },
       nodeClasses: {
-        heading:
-          'text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl whitespace-pre-wrap break-words',
+        heading: 'text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl',
       },
     }),
     description: field.richtext({
       label: 'Description',
       singleBlock: { tag: 'paragraph' },
       nodeClasses: {
-        paragraph:
-          'text-lg leading-8 text-gray-600 whitespace-pre-wrap break-words',
+        paragraph: 'text-lg leading-8 text-gray-600',
       },
     }),
     features: field.array(
@@ -32,7 +30,7 @@ export const featuresSchema = defineComponent({
           label: 'Feature Title',
           singleBlock: { tag: 'paragraph' },
           nodeClasses: {
-            paragraph: 'text-sm whitespace-pre-wrap break-words',
+            paragraph: 'text-sm',
           },
         }),
         description: field.string({ label: 'Feature Description' }),

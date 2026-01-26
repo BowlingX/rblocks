@@ -9,7 +9,7 @@ export const testimonialSchema = defineComponent({
       label: 'Quote',
       nodeClasses: {
         paragraph:
-          'text-xl font-medium leading-8 text-gray-900 sm:text-2xl sm:leading-9 whitespace-pre-wrap break-words',
+          'text-xl font-medium leading-8 text-gray-900 sm:text-2xl sm:leading-9',
       },
     }),
     authorName: field.string({ label: 'Author Name' }),

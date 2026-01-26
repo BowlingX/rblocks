@@ -40,6 +40,11 @@ export const IFrame = forwardRef<HTMLIFrameElement, IFrameProps>(
       const updateMountNode = () => {
         const frameDocument = iframe.contentWindow?.document;
         if (frameDocument?.body) {
+          // Inherit lang from parent so Safari uses the same line-breaking rules
+          const lang = document.documentElement.lang;
+          if (lang) {
+            frameDocument.documentElement.lang = lang;
+          }
           setMountNode(frameDocument.body);
           onLoad?.();
         }

@@ -18,7 +18,7 @@ import {
 } from 'react';
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import * as Y from 'yjs';
-import { createParagraphRenderer } from '@/lib/cms/tiptap/components/ParagraphRenderer';
+import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer';
 import styles from './styles.module.css';
 
 const DocumentContext = createContext<{
