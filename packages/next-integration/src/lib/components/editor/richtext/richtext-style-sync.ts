@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { RegisteredIframe } from './editor-store';
+import type { RegisteredIframe } from '../store';
 
 /** Element types we extract base styles for */
 /** We might want to extend this list in the future, what about tables etc. ? */

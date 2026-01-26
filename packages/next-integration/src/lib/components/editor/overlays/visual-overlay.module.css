@@ -1,0 +1,10 @@
+@layer blocks-components {
+  .richTextHover {
+    position: fixed;
+    background: rgba(59, 130, 246, 0.08);
+    border-radius: 2px;
+    pointer-events: none;
+    box-sizing: border-box;
+    z-index: 999;
+  }
+}

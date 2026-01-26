@@ -1,15 +1,16 @@
 'use client';
 
-import React, { type RefObject, useCallback, useEffect } from 'react';
+import React, { memo, type RefObject, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
-import * as iframeLayoutObserver from './editor-iframe-observer';
-import { useRichTextEditingStore } from './editor-richtext-store';
-import { getSelectionInfo } from './editor-selection';
-import type { RegisteredIframe } from './editor-store';
-import { useEditorStore } from './editor-store';
-import { getElementAtPoint, getElementRect, getScale } from './editor-utils';
+import * as iframeLayoutObserver from '../iframe-observer';
+import { useRichTextEditingStore } from '../richtext/richtext-store';
+import { getSelectionInfo } from '../selection';
+import type { RegisteredIframe } from '../store';
+import { useEditorStore } from '../store';
+import { getElementAtPoint, getElementRect, getScale } from '../utils';
+import cssStyles from './editor-event-layer.module.css';
 
 // =============================================================================
 // RICHTEXT DETECTION HELPER
@@ -121,7 +122,10 @@ interface EditorEventLayerProps {
   doc?: PageDocument<SchemaRegistry> | null;
 }
 
-export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
+export const EditorEventLayer = memo(function EditorEventLayer({
+  canvasRef,
+  doc,
+}: EditorEventLayerProps) {
   // Select all state in one selector with shallow comparison
   const {
     transformedElementRef,
@@ -545,12 +549,9 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
 
   return (
     <div
+      className={cssStyles.root}
       style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 10,
         cursor: isDragging ? 'grabbing' : hoveredNodeId ? 'grab' : 'default',
-        touchAction: 'none',
       }}
       draggable
       onPointerMove={handlePointerMove}
@@ -558,4 +559,4 @@ export function EditorEventLayer({ canvasRef, doc }: EditorEventLayerProps) {
       onPointerLeave={handlePointerLeave}
     />
   );
-}
+});

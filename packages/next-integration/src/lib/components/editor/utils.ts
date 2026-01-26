@@ -5,7 +5,7 @@ import type {
   ElementAtPointResult,
   LayoutDirection,
   OverlayRect,
-} from './editor-store';
+} from './store';
 
 // =============================================================================
 // ELEMENT RECT UTILITIES

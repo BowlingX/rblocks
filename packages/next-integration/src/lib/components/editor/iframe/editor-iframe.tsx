@@ -1,9 +1,17 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
+import clsx from 'clsx';
+import {
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
 import { IFrame } from '@/components/cms/IFrameTest';
-import * as iframeLayoutObserver from './editor-iframe-observer';
-import { useEditorStore } from './editor-store';
+import * as iframeLayoutObserver from '../iframe-observer';
+import { useEditorStore } from '../store';
+import cssStyles from './editor-iframe.module.css';
 
 // =============================================================================
 // EDITOR IFRAME
@@ -16,7 +24,7 @@ interface EditorIframeProps {
   className?: string;
 }
 
-export function EditorIframe({
+export const EditorIframe = memo(function EditorIframe({
   id,
   children,
   style,
@@ -73,28 +81,12 @@ export function EditorIframe({
   return (
     <div
       ref={containerRef}
-      className={className}
-      style={{
-        border: '1px solid #ccc',
-        borderRadius: '8px',
-        minHeight: '200px',
-        overflow: 'hidden',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        ...style,
-      }}
+      className={clsx(cssStyles.container, className)}
+      style={style}
     >
-      <IFrame
-        ref={iframeRef}
-        style={{
-          width: '100%',
-          userSelect: 'none',
-          WebkitUserSelect: 'none',
-          pointerEvents: 'none',
-        }}
-      >
+      <IFrame ref={iframeRef} className={cssStyles.iframe}>
         {children}
       </IFrame>
     </div>
   );
-}
+});

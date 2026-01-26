@@ -5,27 +5,28 @@ import { useDocument } from '@/components/cms/TestHocuspocus';
 import { createExampleDocument } from '@/lib/cms/example';
 import { componentRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
-import { FormTest } from '@/lib/components/tests/FormTest';
-import { NodeMoveHandler } from '@/lib/components/tests/move-handler';
 import InfiniteCanvas, {
   type InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas';
 import { EditorLayout } from '@/lib/components/ui/layout/editor-layout';
 import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar';
-import { DocumentTree } from './document-tree';
-import { EditorDragWrapper } from './editor-drag-wrapper';
-import { EditorEventLayer } from './editor-event-layer';
-import { EditorIframe } from './editor-iframe';
-import { EditorProvider } from './editor-provider';
-import { RichTextEditorOverlay } from './editor-richtext-overlay';
-import { useEditorStore } from './editor-store';
-import { EditorVisualOverlay } from './editor-visual-overlay';
+import { EditorDragWrapper } from './drag/editor-drag-wrapper';
+import { NodeMoveHandler } from './drag/move-handler';
+import styles from './editor.module.css';
+import { EditorEventLayer } from './event-layer/editor-event-layer';
+import { EditorIframe } from './iframe/editor-iframe';
+import { EditorVisualOverlay } from './overlays/visual-overlay';
+import { EditorProvider } from './provider/editor-provider';
+import { RichTextEditorOverlay } from './richtext/richtext-overlay';
+import { ComponentPropsForm } from './sidebar/component-props-form';
+import { DocumentTree } from './sidebar/document-tree';
+import { useEditorStore } from './store';
 
 // =============================================================================
-// WRAPPED COMPONENT (main export)
+// EDITOR (main export)
 // =============================================================================
 
-export default function Wrapped() {
+export default function Editor() {
   const canvasRef = useRef<InfiniteCanvasRef>(null);
   const setIsCanvasTransforming = useEditorStore(
     (s) => s.setIsCanvasTransforming,
@@ -66,7 +67,7 @@ export default function Wrapped() {
         rightSidebar={
           doc && (
             <ResizableSidebar position="right" header="Inspector">
-              <FormTest doc={doc} registry={componentRegistry} />
+              <ComponentPropsForm doc={doc} registry={componentRegistry} />
             </ResizableSidebar>
           )
         }
@@ -86,7 +87,7 @@ export default function Wrapped() {
             {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
             <EditorEventLayer canvasRef={canvasRef} doc={doc} />
 
-            <div style={{ display: 'flex', gap: 32, padding: 32 }}>
+            <div className={styles.canvasContent}>
               <EditorIframe id="page-1" style={{ width: 1024 }}>
                 {doc && <PageRenderer doc={doc} registry={componentRegistry} />}
               </EditorIframe>

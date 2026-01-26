@@ -4,16 +4,16 @@ import { Node as TiptapNode } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import type * as Y from 'yjs';
 import { useShallow } from 'zustand/react/shallow';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
-import * as iframeLayoutObserver from './editor-iframe-observer';
-import styles from './editor-richtext-overlay.module.css';
-import { useRichTextEditingStore } from './editor-richtext-store';
-import { useRichtextStyleSync } from './editor-richtext-style-sync';
-import { useEditorStore } from './editor-store';
-import { getElementRect, getScale } from './editor-utils';
+import * as iframeLayoutObserver from '../iframe-observer';
+import { useEditorStore } from '../store';
+import { getElementRect, getScale } from '../utils';
+import styles from './richtext-overlay.module.css';
+import { useRichTextEditingStore } from './richtext-store';
+import { useRichtextStyleSync } from './richtext-style-sync';
 
 // =============================================================================
 // CUSTOM DOCUMENTS FOR SINGLE BLOCK MODE
@@ -91,7 +91,7 @@ function buildExtensions(
 // RICHTEXT EDITOR OVERLAY
 // =============================================================================
 
-export function RichTextEditorOverlay() {
+export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
   const {
     isEditing,
     canvasPosition,
@@ -325,4 +325,4 @@ export function RichTextEditorOverlay() {
       </div>
     </>
   );
-}
+});

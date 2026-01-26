@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { create } from 'zustand';
-import { getSelectionInfo } from './editor-selection';
+import { getSelectionInfo } from './selection';
 
 // =============================================================================
 // TYPES

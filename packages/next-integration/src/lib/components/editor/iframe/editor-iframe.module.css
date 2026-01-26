@@ -1,0 +1,17 @@
+@layer blocks-components {
+  .container {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    min-height: 200px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .iframe {
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+  }
+}

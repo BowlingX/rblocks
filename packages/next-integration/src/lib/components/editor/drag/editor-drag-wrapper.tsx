@@ -1,14 +1,11 @@
 'use client';
 
-import React, { type ReactNode, useCallback } from 'react';
+import React, { memo, type ReactNode, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import './editor-drag-preview.css';
-import { type OverlayRect, useEditorStore } from './editor-store';
-import {
-  createDragPreview,
-  getDropInfo,
-  getElementAtPoint,
-} from './editor-utils';
+import { type OverlayRect, useEditorStore } from '../store';
+import { createDragPreview, getDropInfo, getElementAtPoint } from '../utils';
+import cssStyles from './editor-drag-wrapper.module.css';
 
 interface EditorDragWrapperProps {
   children: ReactNode;
@@ -18,7 +15,9 @@ interface EditorDragWrapperProps {
  * Wrapper that provides a stable draggable container for the entire editor.
  * Handles drag operations from both the canvas and toolbar buttons.
  */
-export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
+export const EditorDragWrapper = memo(function EditorDragWrapper({
+  children,
+}: EditorDragWrapperProps) {
   const {
     transformedElementRef,
     iframes,
@@ -262,17 +261,13 @@ export function EditorDragWrapper({ children }: EditorDragWrapperProps) {
   return (
     <div
       role="application"
+      className={cssStyles.root}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
       onDrop={handleDragEnd}
-      style={{
-        width: '100%',
-        height: '100%',
-        position: 'relative',
-      }}
     >
       {children}
     </div>
   );
-}
+});

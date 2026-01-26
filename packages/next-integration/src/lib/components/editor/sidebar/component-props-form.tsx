@@ -1,9 +1,8 @@
 import type { IChangeEvent } from '@rjsf/core';
 import { get, set } from 'es-toolkit/compat';
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import type { SchemaRegistry } from '@/lib/cms/document';
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer';
-import { useEditorStore } from '@/lib/components/tests/editor-store';
 import JsonForm, {
   YjsFormProvider,
 } from '@/lib/components/ui/form/json-form/json-form';
@@ -11,6 +10,7 @@ import {
   type ConvertedSchema,
   componentSchemaToJsonSchema,
 } from '@/lib/schema/json-schema';
+import { useEditorStore } from '../store';
 
 /**
  * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField"
@@ -22,10 +22,10 @@ function rjsfIdToPath(id: string | undefined): string[] {
   return withoutRoot.split('_');
 }
 
-export const FormTest = <TRegistry extends SchemaRegistry>({
+function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   doc,
   registry,
-}: PageRendererProps<TRegistry>) => {
+}: PageRendererProps<TRegistry>) {
   const allSchemas = useMemo(() => {
     const schemasByType = new Map<string, ConvertedSchema>();
     for (const [key, value] of Object.entries(registry)) {
@@ -101,4 +101,8 @@ export const FormTest = <TRegistry extends SchemaRegistry>({
       )}
     </>
   );
-};
+}
+
+export const ComponentPropsForm = memo(
+  ComponentPropsFormInner,
+) as typeof ComponentPropsFormInner;

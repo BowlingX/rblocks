@@ -3,7 +3,7 @@
 import { Atom01 } from '@untitledui/icons/Atom01';
 import { Cube01 } from '@untitledui/icons/Cube01';
 import type { ReactNode } from 'react';
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type {
   NodeData,
@@ -15,8 +15,8 @@ import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
 } from '@/lib/components/ui/tree/adapters';
-import { getSelectionInfo } from './editor-selection';
-import { useEditorStore } from './editor-store';
+import { getSelectionInfo } from '../selection';
+import { useEditorStore } from '../store';
 
 /** Default icon for slot nodes */
 const slotIcon = <Atom01 />;
@@ -57,7 +57,10 @@ function getNodeIcon(node: NodeData, registry: SchemaRegistry): ReactNode {
   return schema?.treeIcon ?? defaultIcon;
 }
 
-export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
+export const DocumentTree = memo(function DocumentTree({
+  doc,
+  iframeId,
+}: DocumentTreeProps) {
   const { selectedNodeId, hoveredNodeId, transformedElementRef, iframes } =
     useEditorStore(
       useShallow((s) => ({
@@ -212,4 +215,4 @@ export function DocumentTree({ doc, iframeId }: DocumentTreeProps) {
       onDrop={handleDrop}
     />
   );
-}
+});

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
-import { useEditorStore } from './editor-store';
+import { useEditorStore } from '../store';
 
 interface NodeMoveHandlerProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>;
@@ -13,7 +13,7 @@ interface NodeMoveHandlerProps<TRegistry extends SchemaRegistry> {
  * Headless component that listens to editor drag/drop state
  * and executes node moves on the document.
  */
-export function NodeMoveHandler<TRegistry extends SchemaRegistry>({
+function NodeMoveHandlerInner<TRegistry extends SchemaRegistry>({
   doc,
 }: NodeMoveHandlerProps<TRegistry>) {
   // Only subscribe to the specific state we need
@@ -69,3 +69,7 @@ export function NodeMoveHandler<TRegistry extends SchemaRegistry>({
 
   return null;
 }
+
+export const NodeMoveHandler = memo(
+  NodeMoveHandlerInner,
+) as typeof NodeMoveHandlerInner;

@@ -1,7 +1,7 @@
 'use client';
 
-import { type ReactNode, type RefObject, useEffect } from 'react';
-import { useEditorStore } from './editor-store';
+import { memo, type ReactNode, type RefObject, useEffect } from 'react';
+import { useEditorStore } from '../store';
 
 // =============================================================================
 // EDITOR PROVIDER
@@ -12,7 +12,7 @@ interface EditorProviderProps {
   transformedElementRef: RefObject<HTMLElement | null>;
 }
 
-export function EditorProvider({
+export const EditorProvider = memo(function EditorProvider({
   children,
   transformedElementRef,
 }: EditorProviderProps) {
@@ -26,4 +26,4 @@ export function EditorProvider({
   }, [transformedElementRef, setTransformedElementRef]);
 
   return <>{children}</>;
-}
+});

@@ -12,5 +12,5 @@ export type {
   LayoutDirection,
   OverlayRect,
   RegisteredIframe,
-} from './editor-store';
-export { useEditorStore as useEditorContext } from './editor-store';
+} from './store';
+export { useEditorStore as useEditorContext } from './store';

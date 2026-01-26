@@ -1,6 +1,6 @@
 // app/page.tsx
 import { TestHocuspocus } from '@/components/cms/TestHocuspocus';
-import Wrapped from '@/lib/components/tests/Wrapped';
+import Editor from '@/lib/components/editor/editor';
 import { ThemeProvider } from '@/lib/components/ui/theme';
 
 // This is the main Server Component for the page
@@ -11,7 +11,7 @@ export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
   return (
     <ThemeProvider>
       <TestHocuspocus id={id}>
-        <Wrapped />
+        <Editor />
       </TestHocuspocus>
     </ThemeProvider>
   );

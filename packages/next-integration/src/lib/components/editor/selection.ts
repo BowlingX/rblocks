@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
-import type { OverlayRect, RegisteredIframe } from './editor-store';
-import { getScale } from './editor-utils';
+import type { OverlayRect, RegisteredIframe } from './store';
+import { getScale } from './utils';
 
 // =============================================================================
 // SELECTION INFO (includes parent information)

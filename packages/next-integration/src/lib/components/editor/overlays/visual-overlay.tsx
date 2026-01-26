@@ -1,9 +1,12 @@
 'use client';
 
+import { memo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { DropIndicator, SelectionOverlay } from './editor-overlays';
-import { useRichTextEditingStore } from './editor-richtext-store';
-import { useEditorStore } from './editor-store';
+import { useRichTextEditingStore } from '../richtext/richtext-store';
+import { useEditorStore } from '../store';
+import { DropIndicator } from './drop-indicator';
+import { SelectionOverlay } from './selection-overlay';
+import styles from './visual-overlay.module.css';
 
 // =============================================================================
 // RICHTEXT HOVER OVERLAY
@@ -16,17 +19,12 @@ interface RichTextHoverOverlayProps {
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
   return (
     <div
+      className={styles.richTextHover}
       style={{
-        position: 'fixed',
         top: rect.top,
         left: rect.left,
         width: rect.width,
         height: rect.height,
-        background: 'rgba(59, 130, 246, 0.08)',
-        borderRadius: '2px',
-        pointerEvents: 'none',
-        boxSizing: 'border-box',
-        zIndex: 999,
       }}
     />
   );
@@ -36,7 +34,7 @@ function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
 // EDITOR VISUAL OVERLAY (renders selection/drop indicators)
 // =============================================================================
 
-export function EditorVisualOverlay() {
+export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
   const {
     isCanvasTransforming,
     hoveredNodeId,
@@ -129,4 +127,4 @@ export function EditorVisualOverlay() {
       {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
     </>
   );
-}
+});
