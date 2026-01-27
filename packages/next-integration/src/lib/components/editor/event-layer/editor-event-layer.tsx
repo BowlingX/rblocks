@@ -542,11 +542,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     };
   }, [doc, transformedElementRef, iframes, setSelected]);
 
-  // Hide event layer when editing richtext to allow TipTap to receive events
-  if (isEditingRichText) {
-    return null;
-  }
-
   return (
     <div
       className={cssStyles.root}
