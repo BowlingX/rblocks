@@ -273,7 +273,6 @@ const { doc: singleBlockDoc } = createSingleBlockDocument();
 
 function StoryWrapper({
   children,
-  showGrid = false,
 }: {
   children?: ReactNode;
   showGrid?: boolean;
@@ -305,7 +304,6 @@ function StoryWrapper({
       <div style={{ width: '100vw', height: '100vh' }}>
         <InfiniteCanvas
           ref={canvasRef}
-          showGrid={showGrid}
           onTransformStart={handleTransformStart}
           onTransformEnd={handleTransformEnd}
         >
@@ -507,10 +505,6 @@ type Story = StoryObj;
 
 export const Default: Story = {
   render: () => <StoryWrapper />,
-};
-
-export const WithGrid: Story = {
-  render: () => <StoryWrapper showGrid />,
 };
 
 export const WithInstructions: Story = {
