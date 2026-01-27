@@ -1,13 +1,27 @@
-/* Note: Not in a layer, because `ProseMirror` is global **/
-/** otherwise we would need to use `!important` */
+/* ProseMirror inserts <img class="ProseMirror-separator"> around widget
+ * decorations for cursor navigation. These inline images are content that
+ * prevents trailing spaces from being trailing, causing unwanted line wraps.
+ * Since we replace the native caret entirely, they can be safely hidden. */
+.root :global(.ProseMirror-separator) {
+  /* biome-ignore lint/complexity/noImportantStyles: too specific */
+  display: none !important;
+}
 
 @layer blocks-components {
   .root {
-    /* TODO: Review this */
+    /* TODO: Check z-index again */
     z-index: 100;
     position: absolute;
     outline: 2px solid var(--blocks-color-accent);
     outline-offset: -1px;
     background: transparent;
+  }
+
+  .root ::selection {
+    background-color: color-mix(
+      in srgb,
+      var(--blocks-color-accent) 20%,
+      transparent
+    );
   }
 }

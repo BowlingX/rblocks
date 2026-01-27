@@ -3,16 +3,15 @@
     caret-color: transparent;
   }
 
-  /* Zero-width caret using the same technique as y-prosemirror collaboration
-   * cursors: border-left + border-right provide the visual, negative margins
-   * compensate so the element occupies zero net width and cannot interfere
-   * with Safari's line-break calculations. */
+  /* Empty inline span with borders + negative margins: net zero width.
+   * No text content so trailing spaces remain trailing and cannot cause
+   * unwanted line wraps. */
   .caret {
     position: relative;
     margin-left: -1px;
     margin-right: -1px;
-    border-left: 1px solid var(--blocks-color-accent, #000);
-    border-right: 1px solid var(--blocks-color-accent, #000);
+    border-left: 1px solid var(--blocks-color-accent);
+    border-right: 1px solid var(--blocks-color-accent);
     word-break: normal;
     pointer-events: none;
     animation: blink 1s step-end infinite;

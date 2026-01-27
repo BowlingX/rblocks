@@ -3,17 +3,27 @@
     position: relative;
     margin-left: -1px;
     margin-right: -1px;
-    border-left: 1px solid;
-    border-right: 1px solid;
+    border-left: 1px solid var(--blocks-collab-color);
+    border-right: 1px solid var(--blocks-collab-color);
     word-break: normal;
     pointer-events: none;
   }
 
+  .selection {
+    background-color: color-mix(
+      in srgb,
+      var(--blocks-collab-color) 20%,
+      transparent
+    );
+  }
+
   .label {
+    font-family: var(--blocks-font-sans);
     position: absolute;
     top: -1.05em;
     left: -1px;
-    font-size: 13px;
+    letter-spacing: 0;
+    font-size: var(--blocks-font-size-xs);
     line-height: normal;
     font-style: normal;
     font-weight: normal;
@@ -22,5 +32,6 @@
     padding: 0 2px;
     white-space: nowrap;
     border-radius: 3px 3px 3px 0;
+    background-color: var(--blocks-collab-color);
   }
 }

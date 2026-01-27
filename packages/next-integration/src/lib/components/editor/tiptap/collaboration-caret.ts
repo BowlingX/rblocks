@@ -1,6 +1,8 @@
 import type { DecorationAttrs } from '@tiptap/pm/view';
 import styles from './collaboration-caret.module.css';
 
+// TODO: Handle color generation based on actual user ID
+
 /** Random color assigned once per session for collaboration cursors. */
 export const SESSION_COLOR = `hsl(${Math.floor(Math.random() * 360)}, 70%, 50%)`;
 
@@ -8,14 +10,13 @@ export const SESSION_COLOR = `hsl(${Math.floor(Math.random() * 360)}, 70%, 50%)`
 export function renderCollabCaret(user: Record<string, string>): HTMLElement {
   const cursor = document.createElement('span');
   cursor.className = styles.cursor;
-  cursor.style.borderColor = user.color;
+  cursor.style.setProperty('--blocks-collab-color', user.color);
 
   const label = document.createElement('div');
   label.className = styles.label;
-  label.style.backgroundColor = user.color;
   label.textContent = user.name;
 
-  cursor.append('\u2060', label, '\u2060');
+  cursor.append(label);
   return cursor;
 }
 
@@ -23,5 +24,8 @@ export function renderCollabCaret(user: Record<string, string>): HTMLElement {
 export function renderCollabSelection(
   user: Record<string, string>,
 ): DecorationAttrs {
-  return { style: `background-color: ${user.color}33` };
+  return {
+    class: styles.selection,
+    style: `--blocks-collab-color: ${user.color}`,
+  };
 }

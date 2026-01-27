@@ -11,10 +11,9 @@ import styles from './custom-caret.module.css';
  * the native caret via `caret-color: transparent` and inserts a zero-width
  * widget decoration at the cursor position.
  *
- * The widget uses the same technique as y-prosemirror's collaboration cursors:
- * a `<span>` with `border-left` + `border-right` for the visual caret, offset
- * by equal negative margins so the element occupies zero net width in the text
- * flow. This avoids interfering with line-break calculations or text selection.
+ * The widget is a `<span>` containing only U+2060 (zero-width word joiner)
+ * for line-height, with the visible caret line drawn by an absolutely
+ * positioned `::after` pseudo-element so it cannot affect line-breaking.
  */
 export const CustomCaret = Extension.create({
   name: 'customCaret',
@@ -39,7 +38,6 @@ export const CustomCaret = Extension.create({
 
             const caret = document.createElement('span');
             caret.className = styles.caret;
-            caret.textContent = '\u2060'; // zero-width word joiner
 
             return DecorationSet.create(state.doc, [
               Decoration.widget(selection.head, caret, {
