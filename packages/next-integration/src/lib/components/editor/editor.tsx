@@ -77,6 +77,7 @@ export default function Editor() {
           <EditorVisualOverlay />
           {doc && <NodeMoveHandler doc={doc} />}
           <InfiniteCanvas
+            center="horizontal"
             ref={canvasRef}
             onTransformStart={handleTransformStart}
             onTransformEnd={handleTransformEnd}

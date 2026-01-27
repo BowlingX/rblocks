@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import clsx from 'clsx';
 import type React from 'react';
 import {
@@ -52,6 +53,7 @@ interface InfiniteCanvasProps {
   initialScale?: number;
   initialTranslateX?: number;
   initialTranslateY?: number;
+  center?: boolean | 'horizontal' | 'vertical' | 'both';
   onTransformStart?: () => void;
   onTransformEnd?: () => void;
 }
@@ -81,11 +83,16 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       initialScale = 1,
       initialTranslateX = 0,
       initialTranslateY = 0,
+      center,
       onTransformEnd,
       onTransformStart,
     },
     ref,
   ) => {
+    const centerAxis = center === true ? 'both' : center;
+    const centerX = centerAxis === 'both' || centerAxis === 'horizontal';
+    const centerY = centerAxis === 'both' || centerAxis === 'vertical';
+
     const canvasRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -163,6 +170,35 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       }
       onTransformEnd?.();
     }, [dragModeEnabled, onTransformEnd, onTransformStart]);
+
+    // Center content in viewport on mount
+    const hasCenteredRef = useRef(false);
+    useIsoLayoutEffect(() => {
+      if (
+        (!centerX && !centerY) ||
+        hasCenteredRef.current ||
+        !canvasRef.current ||
+        !contentRef.current
+      )
+        return;
+      hasCenteredRef.current = true;
+      const canvasRect = canvasRef.current.getBoundingClientRect();
+      const contentRect = contentRef.current.getBoundingClientRect();
+      const x = centerX
+        ? (canvasRect.width - contentRect.width * initialScale) / 2
+        : initialTranslateX;
+      const y = centerY
+        ? (canvasRect.height - contentRect.height * initialScale) / 2
+        : initialTranslateY;
+      setTransform({ x, y, scale: initialScale });
+    }, [
+      centerX,
+      centerY,
+      initialScale,
+      initialTranslateX,
+      initialTranslateY,
+      setTransform,
+    ]);
 
     // Animation
     const { animateTransform } = useCanvasAnimation({
@@ -253,12 +289,51 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
 
     const resetView = useCallback(
       (immediate = false) => {
-        animateTransform(
-          { x: initialTranslateX, y: initialTranslateY, scale: initialScale },
-          immediate,
-        );
+        if ((centerX || centerY) && contentRef.current && canvasRef.current) {
+          const canvasRect = canvasRef.current.getBoundingClientRect();
+          const contentRect = contentRef.current.getBoundingClientRect();
+          const current = transformStateRef.current;
+
+          const contentW = contentRect.width / current.scale;
+          const contentH = contentRect.height / current.scale;
+          const originX =
+            (contentRect.left - canvasRect.left - current.x) / current.scale;
+          const originY =
+            (contentRect.top - canvasRect.top - current.y) / current.scale;
+
+          const centeredX =
+            canvasRect.width / 2 - (originX + contentW / 2) * initialScale;
+          const centeredY =
+            canvasRect.height / 2 - (originY + contentH / 2) * initialScale;
+
+          animateTransform(
+            {
+              x: centerX ? centeredX : initialTranslateX,
+              y: centerY ? centeredY : initialTranslateY,
+              scale: initialScale,
+            },
+            immediate,
+          );
+        } else {
+          animateTransform(
+            {
+              x: initialTranslateX,
+              y: initialTranslateY,
+              scale: initialScale,
+            },
+            immediate,
+          );
+        }
       },
-      [animateTransform, initialTranslateX, initialTranslateY, initialScale],
+      [
+        centerX,
+        centerY,
+        animateTransform,
+        transformStateRef,
+        initialTranslateX,
+        initialTranslateY,
+        initialScale,
+      ],
     );
 
     const zoomTo = useCallback(

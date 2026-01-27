@@ -15,7 +15,7 @@ type Story = StoryObj<typeof InfiniteCanvas>;
 
 export const Default: Story = {
   render: () => (
-    <InfiniteCanvas>
+    <InfiniteCanvas center>
       <Button>This is a Button</Button>
     </InfiniteCanvas>
   ),

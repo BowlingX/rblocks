@@ -1,7 +1,10 @@
 @layer blocks-components {
   .root {
     position: fixed;
-    overflow: hidden;
+    /** prevent to create a scroll container, so when e.g. focusing elements
+     * (like contenteditable) the canvas is not scrolled
+     */
+    overflow: clip;
     top: 0;
     left: 0;
     width: 100vw;
@@ -11,5 +14,6 @@
 
   .content {
     transform-origin: 0 0;
+    width: fit-content;
   }
 }
