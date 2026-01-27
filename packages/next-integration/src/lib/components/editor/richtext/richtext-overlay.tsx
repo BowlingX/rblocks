@@ -6,6 +6,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDocumentProvider } from '@/components/cms/TestHocuspocus';
+import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
 import * as iframeLayoutObserver from '../iframe-observer';
 import { useEditorStore } from '../store';
 import {
@@ -24,7 +25,13 @@ import { useRichtextStyleSync } from './richtext-style-sync';
 // RICHTEXT EDITOR OVERLAY
 // =============================================================================
 
-export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
+interface RichTextEditorOverlayProps {
+  doc?: PageDocument<SchemaRegistry> | null;
+}
+
+export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
+  doc,
+}: RichTextEditorOverlayProps) {
   const {
     isEditing,
     canvasPosition,
@@ -230,10 +237,27 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
     });
     mutationObserver.observe(element, { childList: true, subtree: true });
 
+    // Observe document tree structural changes (e.g. node moves) that may
+    // shift the edited element without changing the iframe body size.
+    // Double rAF waits for React to re-render the DOM after the Yjs change.
+    let rafId: number | null = null;
+    const handleStructureChange = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          recalculate();
+        });
+      });
+    };
+    doc?.tree.observe(handleStructureChange);
+
     return () => {
       element.style.visibility = originalVisibility;
       iframeLayoutObserver.unsubscribe(iframeId, recalculate);
       mutationObserver.disconnect();
+      doc?.tree.unobserve(handleStructureChange);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [
     isEditing,
@@ -244,6 +268,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
     transformedElementRef,
     updatePosition,
     stopEditing,
+    doc,
   ]);
 
   if (!isEditing || !canvasPosition || !dimensions) return null;

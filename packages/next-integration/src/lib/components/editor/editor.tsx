@@ -82,7 +82,7 @@ export default function Editor() {
             onTransformEnd={handleTransformEnd}
           >
             {/* RichText editor overlay - INSIDE canvas (scales with zoom) */}
-            <RichTextEditorOverlay />
+            <RichTextEditorOverlay doc={doc} />
 
             {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
             <EditorEventLayer canvasRef={canvasRef} doc={doc} />
