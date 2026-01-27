@@ -14,7 +14,8 @@ import {
   SESSION_COLOR,
 } from '@/lib/components/editor/tiptap/collaboration-caret';
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
-import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
+import { FieldLabel } from '@/lib/components/ui/form/field';
+import type { SingleBlockConfig } from '@/lib/schema/cms';
 import styles from '../widgets/richtext-widget.module.css';
 import { useYjsFormContext } from '../yjs-form-context';
 
@@ -33,7 +34,6 @@ function idToFieldPath(id: string): string {
 // =============================================================================
 
 interface RichTextFieldOptions {
-  nodeClasses?: RichTextNodeClasses;
   singleBlock?: SingleBlockConfig;
 }
 
@@ -61,16 +61,17 @@ export default function RichTextField<
   readonly,
   uiSchema,
   schema,
-  registry,
 }: FieldProps<T, S>) {
   const id = fieldPathId.$id;
   const fieldPath = idToFieldPath(id);
   const yjsContext = useYjsFormContext();
   const provider = useDocumentProvider();
 
+  const thisFieldTypeId = `${id}_type`;
+  const labelId = `${thisFieldTypeId}_label`;
+
   // Extract options from uiSchema
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions;
-  const nodeClasses = options.nodeClasses ?? null;
   const singleBlock = options.singleBlock ?? null;
 
   // Detect current fragment - check on every render to catch transitions
@@ -124,7 +125,6 @@ export default function RichTextField<
   const extensions = useMemo(
     () => [
       ...buildExtensions({
-        nodeClasses,
         singleBlock,
         undoRedo: mode === 'collaborative' ? false : {},
       }),
@@ -142,7 +142,7 @@ export default function RichTextField<
           ]
         : []),
     ],
-    [nodeClasses, singleBlock, mode, fragment, provider],
+    [singleBlock, mode, fragment, provider],
   );
 
   // Stable onUpdate handler
@@ -171,6 +171,9 @@ export default function RichTextField<
       editorProps: {
         attributes: {
           class: styles.editor,
+          role: 'textbox',
+          'aria-multiline': 'true',
+          'aria-labelledby': labelId,
         },
       },
       onUpdate: mode === 'standalone' ? handleUpdate : undefined,
@@ -214,9 +217,12 @@ export default function RichTextField<
   }, [editor]);
 
   // Get label from schema
-  const { TitleFieldTemplate } = registry.templates;
   const title = schema.title ?? uiSchema?.['ui:title'];
   const description = schema.description ?? uiSchema?.['ui:description'];
+
+  const handleLabelClick = useCallback(() => {
+    editor?.commands.focus();
+  }, [editor]);
 
   // Note: We don't require yjsContext for standalone mode.
   // When yjsContext is null, the field operates in standalone mode only,
@@ -225,22 +231,15 @@ export default function RichTextField<
   return (
     <div className={styles.fieldWrapper}>
       {title && (
-        <TitleFieldTemplate
-          id={id}
-          title={title}
-          required={false}
-          schema={schema}
-          uiSchema={uiSchema}
-          registry={registry}
-        />
+        <FieldLabel
+          id={labelId}
+          helperText={description}
+          onClick={handleLabelClick}
+        >
+          {title}
+        </FieldLabel>
       )}
-      {description && <p className={styles.description}>{description}</p>}
-      <div
-        className={styles.container}
-        data-disabled={disabled || undefined}
-        data-readonly={readonly || undefined}
-        data-mode={mode}
-      >
+      <div id={thisFieldTypeId} className={styles.container} data-mode={mode}>
         <EditorContent editor={editor} />
       </div>
     </div>

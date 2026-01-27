@@ -1,6 +1,7 @@
 import { Field as BaseField } from '@base-ui/react/field';
 import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import { InfoCircle } from '@untitledui/icons/InfoCircle';
+import clsx from 'clsx';
 import {
   type ComponentProps,
   createContext,
@@ -52,6 +53,29 @@ type RootRenderFunction = Renderer<
   ComponentProps<typeof BaseField.Root>['render']
 >;
 
+export function FieldLabel({
+  children,
+  helperText,
+  className,
+  ...props
+}: ComponentProps<'label'> & { helperText?: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is provided at runtime via BaseField.Label's render prop, or onClick is used for non-input controls
+    <label {...props} className={clsx(styles.label, className)}>
+      {children}
+      {helperText && (
+        <Tooltip
+          triggerProps={{ 'aria-label': 'Helper text' }}
+          portalProps={{ keepMounted: true }}
+          trigger={<InfoCircle className={styles.helperIcon} />}
+        >
+          {helperText}
+        </Tooltip>
+      )}
+    </label>
+  );
+}
+
 export default function Field({
   label,
   helperText,
@@ -77,17 +101,8 @@ export default function Field({
 
   return (
     <BaseField.Root render={rootRenderer} className={styles.root} {...rest}>
-      <BaseField.Label className={styles.label}>
+      <BaseField.Label render={<FieldLabel helperText={helperText} />}>
         {label}
-        {helperText && (
-          <Tooltip
-            triggerProps={{ 'aria-label': 'Helper text' }}
-            portalProps={{ keepMounted: true }}
-            trigger={<InfoCircle className={styles.helperIcon} />}
-          >
-            {helperText}
-          </Tooltip>
-        )}
       </BaseField.Label>
       <div className={styles.controlWrapper}>
         {children ? (

@@ -1,1 +1,1 @@
-export { default, type Props as FieldProps } from './field';
+export { default, FieldLabel, type Props as FieldProps } from './field';

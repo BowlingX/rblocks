@@ -381,12 +381,12 @@ export const WithUiSchemaOptions: Story = {
       content: [
         {
           type: 'paragraph',
-          content: [{ type: 'text', text: 'Text with custom classes' }],
+          content: [{ type: 'text', text: 'Text content' }],
         },
         {
           type: 'heading',
           attrs: { level: 2 },
-          content: [{ type: 'text', text: 'Heading with custom class' }],
+          content: [{ type: 'text', text: 'Heading content' }],
         },
       ],
     });
@@ -395,11 +395,7 @@ export const WithUiSchemaOptions: Story = {
       content: {
         'ui:field': 'RichTextField',
         'ui:options': {
-          placeholder: 'Enter your content...',
-          nodeClasses: {
-            paragraph: 'custom-paragraph-class',
-            heading: 'custom-heading-class',
-          },
+          singleBlock: null,
         },
       },
     };
@@ -418,24 +414,12 @@ export const WithUiSchemaOptions: Story = {
     const canvas = within(canvasElement);
 
     // Verify content renders correctly
-    await expect(
-      canvas.getByText(/Text with custom classes/),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText(/Heading with custom class/),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText(/Text content/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Heading content/)).toBeInTheDocument();
 
     // Verify editor is present and functional
     const editor = canvasElement.querySelector('[contenteditable="true"]');
     await expect(editor).toBeInTheDocument();
-
-    // Verify nodeClasses are applied to paragraph (via TipTap extension)
-    const paragraph = canvasElement.querySelector('p.custom-paragraph-class');
-    await expect(paragraph).toBeInTheDocument();
-
-    // Verify nodeClasses are applied to heading (via TipTap extension)
-    const heading = canvasElement.querySelector('h2.custom-heading-class');
-    await expect(heading).toBeInTheDocument();
   },
 };
 

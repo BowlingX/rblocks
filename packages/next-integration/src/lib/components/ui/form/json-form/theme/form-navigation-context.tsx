@@ -104,7 +104,7 @@ export function FormNavigationProvider({
             element.tabIndex >= 0
               ? element
               : element.querySelector<HTMLElement>(
-                  'input, select, textarea, button, [tabindex]:not([tabindex="-1"])',
+                  'input, select, textarea, button, [contenteditable], [tabindex]:not([tabindex="-1"])',
                 );
           focusable?.focus();
         }
