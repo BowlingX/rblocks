@@ -1,7 +1,8 @@
 'use client';
 
 import clsx from 'clsx';
-import React, {
+import type React from 'react';
+import {
   createContext,
   forwardRef,
   useCallback,
@@ -13,6 +14,7 @@ import React, {
 } from 'react';
 import { useCanvasAnimation } from './hooks/useCanvasAnimation';
 import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures';
+import styles from './styles.module.css';
 
 export interface CanvasControls {
   dragModeEnabled: boolean;
@@ -50,16 +52,9 @@ interface InfiniteCanvasProps {
   initialScale?: number;
   initialTranslateX?: number;
   initialTranslateY?: number;
-  showGrid?: boolean;
-  gridSize?: number;
-  gridColor?: string;
   onTransformStart?: () => void;
   onTransformEnd?: () => void;
 }
-
-// ============================================================================
-// Context
-// ============================================================================
 
 const CanvasContext = createContext<CanvasControls | null>(null);
 
@@ -71,10 +66,9 @@ export const useCanvasControls = (): CanvasControls => {
   return context;
 };
 
-// ============================================================================
-// Main Component
-// ============================================================================
-
+/**
+ * An **Infinite Canvas** component that supports zooming, panning, and dragging.
+ */
 const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
   (
     {
@@ -87,9 +81,6 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       initialScale = 1,
       initialTranslateX = 0,
       initialTranslateY = 0,
-      showGrid = false,
-      gridSize = 20,
-      gridColor = 'rgba(200, 200, 200, 0.3)',
       onTransformEnd,
       onTransformStart,
     },
@@ -325,42 +316,19 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
       [controls],
     );
 
-    // ========================================================================
-    // Render
-    // ========================================================================
-
-    const gridBackground = showGrid
-      ? {
-          backgroundImage: `
-            linear-gradient(${gridColor} 1px, transparent 1px),
-            linear-gradient(90deg, ${gridColor} 1px, transparent 1px)
-          `,
-          backgroundSize: `${gridSize}px ${gridSize}px`,
-        }
-      : {};
-
     return (
       <CanvasContext.Provider value={controls}>
         <div
           ref={canvasRef}
-          className={clsx(
-            className,
-            'fixed overflow-hidden focus-visible:outline-none',
-          )}
+          className={clsx(className, styles.root)}
           style={{
             cursor: dragModeEnabled
               ? isDragging
                 ? 'grabbing'
                 : 'grab'
               : 'default',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
             WebkitUserSelect: dragModeEnabled ? 'none' : 'auto',
             userSelect: dragModeEnabled ? 'none' : 'auto',
-            touchAction: 'none',
-            ...gridBackground,
             ...style,
           }}
           onPointerDown={handlePointerDown}
@@ -370,9 +338,8 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
         >
           <div
             ref={contentRef}
-            className={contentClassName}
+            className={clsx(styles.content, contentClassName)}
             style={{
-              transformOrigin: '0 0',
               pointerEvents: dragModeEnabled ? 'none' : 'auto',
             }}
           >
@@ -385,105 +352,5 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasRef, InfiniteCanvasProps>(
 );
 
 InfiniteCanvas.displayName = 'InfiniteCanvas';
-
-// ============================================================================
-// Layout Components
-// ============================================================================
-
-interface CanvasItemProps {
-  children: React.ReactNode;
-  x?: number;
-  y?: number;
-  width?: number | string;
-  height?: number | string;
-  className?: string;
-  style?: React.CSSProperties;
-  id?: string;
-}
-
-export const CanvasItem = ({
-  children,
-  x = 0,
-  y = 0,
-  width,
-  height,
-  className,
-  style,
-  id,
-}: CanvasItemProps) => (
-  <div
-    id={id}
-    className={clsx('absolute', className)}
-    style={{ left: x, top: y, width, height, ...style }}
-  >
-    {children}
-  </div>
-);
-
-export type CanvasLayoutType = 'free' | 'grid' | 'horizontal' | 'vertical';
-
-interface CanvasLayoutProps {
-  children: React.ReactNode;
-  layout: CanvasLayoutType;
-  x?: number;
-  y?: number;
-  gap?: number;
-  columns?: number;
-  itemWidth?: number;
-  itemHeight?: number;
-  className?: string;
-}
-
-export const CanvasLayout = ({
-  children,
-  layout,
-  x = 0,
-  y = 0,
-  gap = 20,
-  columns = 3,
-  itemWidth = 200,
-  itemHeight = 200,
-  className,
-}: CanvasLayoutProps) => {
-  const calculatePosition = (index: number) => {
-    switch (layout) {
-      case 'horizontal':
-        return { x: index * (itemWidth + gap), y: 0 };
-      case 'vertical':
-        return { x: 0, y: index * (itemHeight + gap) };
-      case 'grid':
-        return {
-          x: (index % columns) * (itemWidth + gap),
-          y: Math.floor(index / columns) * (itemHeight + gap),
-        };
-      default:
-        return { x: 0, y: 0 };
-    }
-  };
-
-  return (
-    <div className={clsx('absolute', className)} style={{ left: x, top: y }}>
-      {React.Children.map(children, (child, index) => {
-        if (!React.isValidElement(child)) return child;
-        if (layout === 'free') return child;
-
-        const pos = calculatePosition(index);
-        return (
-          <div
-            className="absolute"
-            style={{
-              left: pos.x,
-              top: pos.y,
-              width: itemWidth,
-              height: itemHeight,
-            }}
-          >
-            {child}
-          </div>
-        );
-      })}
-    </div>
-  );
-};
 
 export default InfiniteCanvas;

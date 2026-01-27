@@ -3,6 +3,7 @@
 import React, { memo, type ReactNode, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import './editor-drag-preview.css';
+import { useRichTextEditingStore } from '@/lib/components/editor/richtext/richtext-store';
 import { type OverlayRect, useEditorStore } from '../store';
 import { createDragPreview, getDropInfo, getElementAtPoint } from '../utils';
 import cssStyles from './editor-drag-wrapper.module.css';
@@ -40,10 +41,12 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   const setSelected = useEditorStore((s) => s.setSelected);
   const setHovered = useEditorStore((s) => s.setHovered);
   const log = useEditorStore((s) => s.log);
+  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
-      if (!transformedElementRef) {
+      // Note: We don't want to allow dragging when rich text editing is active
+      if (!transformedElementRef || isEditingRichText) {
         e.preventDefault();
         return;
       }
@@ -142,6 +145,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       setSelected,
       setHovered,
       log,
+      isEditingRichText,
     ],
   );
 
