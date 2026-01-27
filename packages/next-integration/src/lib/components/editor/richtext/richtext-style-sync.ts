@@ -111,8 +111,9 @@ function extractBaseTagStyles(
 
 /**
  * Walk the element tree and collect per-element styles that differ from base.
- * Only generates nth-child selectors for elements whose computed styles
- * don't match the base style for their tag.
+ * Only generates nth-of-type selectors for elements whose computed styles
+ * don't match the base style for their tag. Uses nth-of-type instead of
+ * nth-child so that ProseMirror widget decorations don't shift indices.
  */
 function collectOverrides(
   parent: Element,
@@ -123,11 +124,14 @@ function collectOverrides(
   cache: WeakMap<Element, string>,
 ): void {
   const children = parent.children;
+  const tagCounts = new Map<string, number>();
 
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
-    const path = `${pathPrefix} > :nth-child(${i + 1})`;
     const tag = child.tagName.toLowerCase();
+    const count = (tagCounts.get(tag) ?? 0) + 1;
+    tagCounts.set(tag, count);
+    const path = `${pathPrefix} > ${tag}:nth-of-type(${count})`;
     const styleString = getElementStyleString(child, win, cache);
 
     // Only add if this element's styles differ from its tag's base
@@ -163,7 +167,7 @@ function buildCSS(
     rules.push(`#${escapedId} .ProseMirror ${tag} { ${styleString} }`);
   }
 
-  // Per-element overrides (nth-child selectors)
+  // Per-element overrides (nth-of-type selectors)
   for (const [selector, styleString] of overrides) {
     rules.push(`${selector} { ${styleString} }`);
   }
@@ -182,7 +186,7 @@ interface StyleCache {
  *
  * Uses a two-layer approach:
  * 1. Base tag styles (p, h1, etc.) — extracted once per tag from the first match
- * 2. Per-element overrides — nth-child selectors only for elements that differ
+ * 2. Per-element overrides — nth-of-type selectors only for elements that differ
  *    from their tag's base style (e.g. :last-child with different color)
  *
  * Caches both layers and uses a MutationObserver to incrementally update
