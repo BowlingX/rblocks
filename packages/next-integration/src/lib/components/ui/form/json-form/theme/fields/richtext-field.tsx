@@ -3,9 +3,16 @@
 import type { FieldProps, RJSFSchema } from '@rjsf/utils';
 import type { JSONContent } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
+import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
+import { useDocumentProvider } from '@/components/cms/TestHocuspocus';
+import {
+  renderCollabCaret,
+  renderCollabSelection,
+  SESSION_COLOR,
+} from '@/lib/components/editor/tiptap/collaboration-caret';
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import styles from '../widgets/richtext-widget.module.css';
@@ -59,6 +66,7 @@ export default function RichTextField<
   const id = fieldPathId.$id;
   const fieldPath = idToFieldPath(id);
   const yjsContext = useYjsFormContext();
+  const provider = useDocumentProvider();
 
   // Extract options from uiSchema
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions;
@@ -123,8 +131,18 @@ export default function RichTextField<
       ...(mode === 'collaborative' && fragment
         ? [Collaboration.configure({ fragment })]
         : []),
+      ...(mode === 'collaborative' && fragment && provider
+        ? [
+            CollaborationCaret.configure({
+              provider,
+              user: { name: 'Anonymous', color: SESSION_COLOR },
+              render: renderCollabCaret,
+              selectionRender: renderCollabSelection,
+            }),
+          ]
+        : []),
     ],
-    [nodeClasses, singleBlock, mode, fragment],
+    [nodeClasses, singleBlock, mode, fragment, provider],
   );
 
   // Stable onUpdate handler

@@ -1,11 +1,18 @@
 'use client';
 
 import Collaboration from '@tiptap/extension-collaboration';
+import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useDocumentProvider } from '@/components/cms/TestHocuspocus';
 import * as iframeLayoutObserver from '../iframe-observer';
 import { useEditorStore } from '../store';
+import {
+  renderCollabCaret,
+  renderCollabSelection,
+  SESSION_COLOR,
+} from '../tiptap/collaboration-caret';
 import { CustomCaret } from '../tiptap/custom-caret';
 import { buildExtensions } from '../tiptap/extensions';
 import { getElementRect, getScale } from '../utils';
@@ -46,6 +53,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
   const updatePosition = useRichTextEditingStore((s) => s.updatePosition);
   const iframes = useEditorStore((s) => s.iframes);
   const transformedElementRef = useEditorStore((s) => s.transformedElementRef);
+  const provider = useDocumentProvider();
 
   const editorRef = useRef<HTMLDivElement>(null);
 
@@ -68,8 +76,18 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
       ...buildExtensions({ nodeClasses, singleBlock }),
       CustomCaret,
       ...(fragment ? [Collaboration.configure({ fragment })] : []),
+      ...(fragment && provider
+        ? [
+            CollaborationCaret.configure({
+              provider,
+              user: { name: 'Anonymous', color: SESSION_COLOR },
+              render: renderCollabCaret,
+              selectionRender: renderCollabSelection,
+            }),
+          ]
+        : []),
     ],
-    [nodeClasses, fragment, singleBlock],
+    [nodeClasses, fragment, singleBlock, provider],
   );
 
   // Create TipTap editor with configured extensions

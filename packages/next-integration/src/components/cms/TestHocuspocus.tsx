@@ -23,6 +23,7 @@ import styles from './styles.module.css';
 
 const DocumentContext = createContext<{
   document: Y.Doc | null;
+  provider: HocuspocusProvider | null;
   synced: boolean;
 } | null>(null);
 
@@ -34,6 +35,12 @@ export const useDocument = () => {
   return ctx;
 };
 
+/** Returns the HocuspocusProvider if available, or null. */
+export const useDocumentProvider = () => {
+  const ctx = use(DocumentContext);
+  return ctx?.provider ?? null;
+};
+
 type Props = PropsWithChildren & {
   id: string;
 };
@@ -41,9 +48,10 @@ type Props = PropsWithChildren & {
 export const TestHocuspocus = ({ children, id }: Props) => {
   const document = useRef(new Y.Doc());
   const [synced, setSynced] = useState(false);
+  const [provider, setProvider] = useState<HocuspocusProvider | null>(null);
 
   useEffect(() => {
-    const provider = new HocuspocusProvider({
+    const p = new HocuspocusProvider({
       url: `ws://${location.hostname}:9001`,
       name: id || crypto.randomUUID(),
       document: document.current,
@@ -51,13 +59,17 @@ export const TestHocuspocus = ({ children, id }: Props) => {
         setSynced(true);
       },
     });
+    setProvider(p);
     return () => {
-      provider.detach();
+      p.detach();
+      setProvider(null);
     };
   }, [id]);
 
   return (
-    <DocumentContext.Provider value={{ document: document.current, synced }}>
+    <DocumentContext.Provider
+      value={{ document: document.current, provider, synced }}
+    >
       {children}
     </DocumentContext.Provider>
   );
