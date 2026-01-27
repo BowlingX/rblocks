@@ -4,114 +4,13 @@ import React, { memo, type RefObject, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
-import * as iframeLayoutObserver from '../iframe-observer';
 import { useRichTextEditingStore } from '../richtext/richtext-store';
 import { getSelectionInfo } from '../selection';
-import type { RegisteredIframe } from '../store';
 import { useEditorStore } from '../store';
-import { getElementAtPoint, getElementRect, getScale } from '../utils';
+import { getElementAtPoint } from '../utils';
 import cssStyles from './editor-event-layer.module.css';
-
-// =============================================================================
-// RICHTEXT DETECTION HELPER
-// =============================================================================
-
-interface RichTextAtPointResult {
-  iframeId: string;
-  nodeId: string;
-  fieldPath: string;
-  /** Bounding rect in screen coordinates (scaled) */
-  screenRect: {
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  };
-}
-
-/**
- * Checks if a point is inside a rect.
- */
-function isPointInRect(
-  x: number,
-  y: number,
-  rect: { top: number; left: number; width: number; height: number },
-): boolean {
-  return (
-    x >= rect.left &&
-    x <= rect.left + rect.width &&
-    y >= rect.top &&
-    y <= rect.top + rect.height
-  );
-}
-
-/**
- * Finds a richtext field element at the given screen coordinates.
- * Handles display:contents elements by checking bounding rects.
- * Returns null if no richtext field is found at that point.
- */
-function getRichTextAtPoint(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, RegisteredIframe>,
-  iframeId: string,
-  screenX: number,
-  screenY: number,
-): RichTextAtPointResult | null {
-  const iframe = iframes.get(iframeId);
-  const iframeDoc = iframe?.iframeRef.current?.contentWindow?.document;
-  const iframeRect = iframe?.iframeRef.current?.getBoundingClientRect();
-
-  if (!iframeDoc || !iframeRect) return null;
-
-  const scale = getScale(transformedElementRef);
-  const iframeLocalX = (screenX - iframeRect.left) / scale;
-  const iframeLocalY = (screenY - iframeRect.top) / scale;
-
-  // First try: check if elementFromPoint gives us a richtext element
-  const elementAtPoint = iframeDoc.elementFromPoint(iframeLocalX, iframeLocalY);
-  let richTextElement = elementAtPoint?.closest('[data-richtext-field]');
-
-  // Find the containing node element
-  const nodeElement =
-    richTextElement?.closest('[data-node-id]') ??
-    elementAtPoint?.closest('[data-node-id]');
-
-  // Second try: if richtext not found directly, check richtext fields within the node
-  // This handles display:contents elements where clicks in margin areas miss the element
-  if (!richTextElement && nodeElement) {
-    const nodeRichTextElements = nodeElement.querySelectorAll(
-      '[data-richtext-field]',
-    );
-
-    for (const el of nodeRichTextElements) {
-      const rect = getElementRect(el);
-      if (isPointInRect(iframeLocalX, iframeLocalY, rect)) {
-        richTextElement = el;
-        break;
-      }
-    }
-  }
-
-  if (!richTextElement || !nodeElement) return null;
-  const nodeId = nodeElement?.getAttribute('data-node-id');
-  const fieldPath = richTextElement.getAttribute('data-richtext-field');
-
-  if (!nodeId || !fieldPath) return null;
-
-  const localRect = getElementRect(richTextElement);
-
-  return {
-    iframeId,
-    nodeId,
-    fieldPath,
-    screenRect: {
-      top: iframeRect.top + localRect.top * scale,
-      left: iframeRect.left + localRect.left * scale,
-      width: localRect.width * scale,
-      height: localRect.height * scale,
-    },
-  };
-}
+import { getRichTextAtPoint } from './richtext-detection';
+import { useOverlayRecalculation } from './use-overlay-recalculation';
 
 // =============================================================================
 // EDITOR EVENT LAYER (handles pointer events and drag/drop)
@@ -134,7 +33,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     isDragging,
     hoveredNodeId,
     selectedNodeId,
-    selectedIframeId,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
@@ -143,7 +41,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       isDragging: s.isDragging,
       hoveredNodeId: s.hoveredNodeId,
       selectedNodeId: s.selectedNodeId,
-      selectedIframeId: s.selectedIframeId,
     })),
   );
 
@@ -160,6 +57,9 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     (s) => s.setRichTextHovered,
   );
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
+
+  // Overlay recalculation (canvas transform, iframe layout, tree changes)
+  const { recalculateHoverAtPoint } = useOverlayRecalculation(doc);
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -321,50 +221,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     };
   }, [handleClick, handleDoubleClick, setLastPointerPosition]);
 
-  // Shared helper: recalculate hover + richtext hover at a screen point
-  const recalculateHoverAtPoint = useCallback(
-    (screenX: number, screenY: number) => {
-      if (!transformedElementRef) return;
-
-      const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        screenX,
-        screenY,
-      );
-      if (result) {
-        setHovered({
-          iframeId: result.iframeId,
-          nodeId: result.nodeId,
-          rect: result.rect,
-          element: result.element,
-        });
-
-        const richText = getRichTextAtPoint(
-          transformedElementRef,
-          iframes,
-          result.iframeId,
-          screenX,
-          screenY,
-        );
-        if (richText) {
-          setRichTextHovered({
-            iframeId: richText.iframeId,
-            nodeId: richText.nodeId,
-            fieldPath: richText.fieldPath,
-            rect: richText.screenRect,
-          });
-        } else {
-          setRichTextHovered(null);
-        }
-      } else {
-        setHovered(null);
-        setRichTextHovered(null);
-      }
-    },
-    [transformedElementRef, iframes, setHovered, setRichTextHovered],
-  );
-
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (isDragging) return;
@@ -401,146 +257,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       setRichTextHovered(null);
     }
   }, [isDragging, setHovered, setRichTextHovered]);
-
-  // Recalculate overlay positions when canvas transform ends
-  useEffect(() => {
-    if (isCanvasTransforming || !transformedElementRef) return;
-
-    const selectedNodeId = useEditorStore.getState().selectedNodeId;
-    const selectedIframeId = useEditorStore.getState().selectedIframeId;
-    const lastPointerPosition = useEditorStore.getState().lastPointerPosition;
-
-    // Recalculate selected element position and parent
-    if (selectedNodeId && selectedIframeId) {
-      const selectionInfo = getSelectionInfo(
-        transformedElementRef,
-        iframes,
-        selectedIframeId,
-        selectedNodeId,
-      );
-      if (selectionInfo) {
-        setSelected(
-          selectionInfo.iframeId,
-          selectionInfo.nodeId,
-          selectionInfo.rect,
-          selectionInfo.parent?.nodeId,
-          selectionInfo.parent?.rect,
-        );
-      }
-    }
-
-    // Recalculate hover at last known pointer position
-    if (lastPointerPosition) {
-      recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y);
-    }
-  }, [
-    isCanvasTransforming,
-    transformedElementRef,
-    iframes,
-    setSelected,
-    recalculateHoverAtPoint,
-  ]);
-
-  // Subscribe to centralized iframe layout observer to recalculate overlays
-  // when any element in the iframe resizes (covers selection, parent, hover)
-  useEffect(() => {
-    if (!transformedElementRef || !selectedIframeId) return;
-
-    const iframeId = selectedIframeId;
-
-    const handleLayoutChange = () => {
-      const state = useEditorStore.getState();
-      const { selectedNodeId: nodeId, lastPointerPosition } = state;
-
-      // Recalculate selection + parent overlay
-      if (nodeId) {
-        const selectionInfo = getSelectionInfo(
-          transformedElementRef,
-          iframes,
-          iframeId,
-          nodeId,
-        );
-        if (selectionInfo) {
-          setSelected(
-            selectionInfo.iframeId,
-            selectionInfo.nodeId,
-            selectionInfo.rect,
-            selectionInfo.parent?.nodeId,
-            selectionInfo.parent?.rect,
-          );
-        }
-      }
-
-      // Recalculate hover at last known pointer position
-      if (lastPointerPosition) {
-        recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y);
-      }
-    };
-
-    iframeLayoutObserver.subscribe(iframeId, handleLayoutChange);
-
-    return () => {
-      iframeLayoutObserver.unsubscribe(iframeId, handleLayoutChange);
-    };
-  }, [
-    transformedElementRef,
-    iframes,
-    selectedIframeId,
-    setSelected,
-    recalculateHoverAtPoint,
-  ]);
-
-  // Observe document structure changes (node moves, deletions) and recalculate overlays
-  useEffect(() => {
-    if (!doc || !transformedElementRef) return;
-
-    let rafId: number | null = null;
-
-    const handleStructureChange = () => {
-      // Cancel any pending recalculation
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-
-      // Wait for DOM to update after React re-renders
-      rafId = requestAnimationFrame(() => {
-        rafId = requestAnimationFrame(() => {
-          const state = useEditorStore.getState();
-          const { selectedNodeId: nodeId, selectedIframeId: iframeId } = state;
-
-          if (nodeId && iframeId) {
-            const selectionInfo = getSelectionInfo(
-              transformedElementRef,
-              iframes,
-              iframeId,
-              nodeId,
-            );
-            if (selectionInfo) {
-              setSelected(
-                selectionInfo.iframeId,
-                selectionInfo.nodeId,
-                selectionInfo.rect,
-                selectionInfo.parent?.nodeId,
-                selectionInfo.parent?.rect,
-              );
-            } else {
-              // Node was deleted, clear selection
-              setSelected(null, null, null);
-            }
-          }
-        });
-      });
-    };
-
-    doc.tree.observe(handleStructureChange);
-
-    return () => {
-      doc.tree.unobserve(handleStructureChange);
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-    };
-  }, [doc, transformedElementRef, iframes, setSelected]);
 
   return (
     <div

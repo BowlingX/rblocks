@@ -16,7 +16,7 @@ import {
 } from '../tiptap/collaboration-caret';
 import { CustomCaret } from '../tiptap/custom-caret';
 import { buildExtensions } from '../tiptap/extensions';
-import { getElementRect, getScale } from '../utils';
+import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils';
 import styles from './richtext-overlay.module.css';
 import { useRichTextEditingStore } from './richtext-store';
 import { useRichtextStyleSync } from './richtext-style-sync';
@@ -240,15 +240,10 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     // Observe document tree structural changes (e.g. node moves) that may
     // shift the edited element without changing the iframe body size.
     // Double rAF waits for React to re-render the DOM after the Yjs change.
-    let rafId: number | null = null;
+    let cancelScheduled: (() => void) | null = null;
     const handleStructureChange = () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          recalculate();
-        });
-      });
+      cancelScheduled?.();
+      cancelScheduled = scheduleAfterDomUpdate(recalculate);
     };
     doc?.tree.observe(handleStructureChange);
 
@@ -257,7 +252,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       iframeLayoutObserver.unsubscribe(iframeId, recalculate);
       mutationObserver.disconnect();
       doc?.tree.unobserve(handleStructureChange);
-      if (rafId !== null) cancelAnimationFrame(rafId);
+      cancelScheduled?.();
     };
   }, [
     isEditing,

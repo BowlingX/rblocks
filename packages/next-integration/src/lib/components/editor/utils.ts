@@ -326,6 +326,19 @@ export function getDropInfo(
 }
 
 // =============================================================================
+// SCHEDULING UTILITIES
+// =============================================================================
+
+/**
+ * Schedules a callback after the next animation frame.
+ * Returns a cancel function.
+ */
+export function scheduleAfterDomUpdate(callback: () => void): () => void {
+  const id = requestAnimationFrame(callback);
+  return () => cancelAnimationFrame(id);
+}
+
+// =============================================================================
 // DRAG PREVIEW
 // =============================================================================
 
