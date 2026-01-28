@@ -1,5 +1,6 @@
 @layer blocks-components {
   .root {
+    display: inline-block;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-color-neutral-500);

@@ -2,20 +2,12 @@ import type { ReactNode } from 'react';
 import * as Y from 'yjs';
 import { z } from 'zod';
 
-// =============================================================================
-// Y.js Field Handler
-// =============================================================================
-
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
   init: () => TYjsType;
   /** Check if a Y.js value matches this field type */
   isMatch: (value: unknown) => value is TYjsType;
 }
-
-// =============================================================================
-// Base Field Meta with optional Y.js handler
-// =============================================================================
 
 interface BaseFieldMeta {
   label?: string;
@@ -297,62 +289,28 @@ export type PropsOf<T> = T extends {
   : never;
 
 /**
- * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodLazy, etc.)
- * to get to the innermost schema that might have CMS metadata registered.
- * Uses Zod 4's public `.unwrap()` API and `instanceof` checks.
+ * Iterate through Zod wrapper layers, calling the visitor at each level.
+ * Stops when visitor returns a non-undefined value, or when fully unwrapped.
+ * Handles circular references via a visited Set.
  */
-export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
-  // ZodDefault, ZodOptional, ZodNullable, ZodLazy, ZodCatch, ZodReadonly all have .unwrap()
-  if (
-    schema instanceof z.ZodDefault ||
-    schema instanceof z.ZodOptional ||
-    schema instanceof z.ZodNullable ||
-    schema instanceof z.ZodLazy ||
-    schema instanceof z.ZodCatch ||
-    schema instanceof z.ZodReadonly
-  ) {
-    return unwrapZodSchema(schema.unwrap() as z.ZodTypeAny);
-  }
-
-  // ZodPipe has .def.in for the input schema (transforms create pipes)
-  if (schema instanceof z.ZodPipe) {
-    const def = schema.def as unknown as { in?: z.ZodTypeAny };
-    if (def.in instanceof z.ZodType) {
-      return unwrapZodSchema(def.in);
-    }
-  }
-
-  return schema;
-}
-
-const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>();
-
-/**
- * Get CMS field metadata from a schema, checking at each unwrap level
- * since metadata could be registered on any wrapper (e.g., ZodLazy).
- * Results are cached using WeakMap for automatic cleanup.
- */
-export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
-  if (fieldMetaCache.has(schema)) {
-    return fieldMetaCache.get(schema);
-  }
-
+function walkZodWrappers<T>(
+  schema: z.ZodTypeAny,
+  visitor: (current: z.ZodTypeAny) => T | undefined,
+): { result: T | undefined; innermost: z.ZodTypeAny } {
   let current: z.ZodTypeAny = schema;
   const visited = new Set<z.ZodTypeAny>();
 
   while (current && !visited.has(current)) {
     visited.add(current);
 
-    // Check for metadata at current level
-    const meta = cms.get(current);
-    if (meta) {
-      const result = meta as CMSFieldMeta;
-      fieldMetaCache.set(schema, result);
-      return result;
+    const result = visitor(current);
+    if (result !== undefined) {
+      return { result, innermost: current };
     }
 
     // Try to unwrap one level
     let next: z.ZodTypeAny = current;
+
     if (
       current instanceof z.ZodDefault ||
       current instanceof z.ZodOptional ||
@@ -373,8 +331,45 @@ export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
     current = next;
   }
 
-  fieldMetaCache.set(schema, undefined);
-  return undefined;
+  return { result: undefined, innermost: current };
+}
+
+const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>();
+const unwrapCache = new WeakMap<z.ZodTypeAny, z.ZodTypeAny>();
+
+/**
+ * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodLazy, etc.)
+ * to get to the innermost schema that might have CMS metadata registered.
+ * Results are cached using WeakMap for automatic cleanup.
+ */
+export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
+  if (unwrapCache.has(schema)) {
+    // biome-ignore lint/style/noNonNullAssertion: checked
+    return unwrapCache.get(schema)!;
+  }
+
+  const { innermost } = walkZodWrappers(schema, () => undefined);
+  unwrapCache.set(schema, innermost);
+  return innermost;
+}
+
+/**
+ * Get CMS field metadata from a schema, checking at each unwrap level
+ * since metadata could be registered on any wrapper (e.g., ZodLazy).
+ * Results are cached using WeakMap for automatic cleanup.
+ */
+export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
+  if (fieldMetaCache.has(schema)) {
+    return fieldMetaCache.get(schema);
+  }
+
+  const { result } = walkZodWrappers(schema, (current) => {
+    const meta = cms.get(current);
+    return meta ? (meta as CMSFieldMeta) : undefined;
+  });
+
+  fieldMetaCache.set(schema, result);
+  return result;
 }
 
 /**

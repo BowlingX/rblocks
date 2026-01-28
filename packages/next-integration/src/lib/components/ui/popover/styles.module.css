@@ -23,7 +23,7 @@
   .popup {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-sm);
+    gap: var(--blocks-spacing-md);
     min-width: 16rem;
     max-width: min(calc(100vw - 2rem), 24rem);
     padding: var(--blocks-spacing-md);

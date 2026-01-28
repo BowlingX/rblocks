@@ -16,8 +16,8 @@ export default function DescriptionField<
     return null;
   }
   return (
-    <div id={id} className={styles.root}>
+    <span id={id} className={styles.root}>
       {description}
-    </div>
+    </span>
   );
 }
