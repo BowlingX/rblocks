@@ -297,122 +297,128 @@ export type PropsOf<T> = T extends {
   : never;
 
 /**
- * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodEffects, ZodLazy)
+ * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodLazy, etc.)
  * to get to the innermost schema that might have CMS metadata registered.
+ * Uses Zod 4's public `.unwrap()` API and `instanceof` checks.
  */
 export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
-  // ZodDefault, ZodOptional, ZodNullable all have _def.innerType
+  // ZodDefault, ZodOptional, ZodNullable, ZodLazy, ZodCatch, ZodReadonly all have .unwrap()
   if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'innerType' in schema._def &&
-    schema._def.innerType instanceof z.ZodType
+    schema instanceof z.ZodDefault ||
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodNullable ||
+    schema instanceof z.ZodLazy ||
+    schema instanceof z.ZodCatch ||
+    schema instanceof z.ZodReadonly
   ) {
-    return unwrapZodSchema(schema._def.innerType);
+    return unwrapZodSchema(schema.unwrap() as z.ZodTypeAny);
   }
 
-  // ZodEffects (transforms, refinements) has _def.schema
-  if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'schema' in schema._def &&
-    schema._def.schema instanceof z.ZodType
-  ) {
-    return unwrapZodSchema(schema._def.schema);
-  }
-
-  // ZodLazy has _def.getter which returns the inner schema
-  if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'getter' in schema._def &&
-    typeof schema._def.getter === 'function'
-  ) {
-    const innerSchema = schema._def.getter();
-    if (innerSchema instanceof z.ZodType) {
-      return unwrapZodSchema(innerSchema);
+  // ZodPipe has .def.in for the input schema (transforms create pipes)
+  if (schema instanceof z.ZodPipe) {
+    const def = schema.def as unknown as { in?: z.ZodTypeAny };
+    if (def.in instanceof z.ZodType) {
+      return unwrapZodSchema(def.in);
     }
   }
 
   return schema;
 }
 
+const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>();
+
 /**
- * Get CMS field metadata, unwrapping Zod wrappers one level at a time
- * and checking for metadata at each level.
+ * Get CMS field metadata from a schema, checking at each unwrap level
+ * since metadata could be registered on any wrapper (e.g., ZodLazy).
+ * Results are cached using WeakMap for automatic cleanup.
  */
 export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
+  if (fieldMetaCache.has(schema)) {
+    return fieldMetaCache.get(schema);
+  }
+
   let current: z.ZodTypeAny = schema;
   const visited = new Set<z.ZodTypeAny>();
 
   while (current && !visited.has(current)) {
     visited.add(current);
 
-    // Try to get metadata at current level
+    // Check for metadata at current level
     const meta = cms.get(current);
-    if (meta) return meta as CMSFieldMeta;
+    if (meta) {
+      const result = meta as CMSFieldMeta;
+      fieldMetaCache.set(schema, result);
+      return result;
+    }
 
     // Try to unwrap one level
-    const next = unwrapOneLevel(current);
-    if (next === current) break; // No more unwrapping possible
+    let next: z.ZodTypeAny = current;
+    if (
+      current instanceof z.ZodDefault ||
+      current instanceof z.ZodOptional ||
+      current instanceof z.ZodNullable ||
+      current instanceof z.ZodLazy ||
+      current instanceof z.ZodCatch ||
+      current instanceof z.ZodReadonly
+    ) {
+      next = current.unwrap() as z.ZodTypeAny;
+    } else if (current instanceof z.ZodPipe) {
+      const def = current.def as unknown as { in?: z.ZodTypeAny };
+      if (def.in instanceof z.ZodType) {
+        next = def.in;
+      }
+    }
+
+    if (next === current) break;
     current = next;
   }
 
+  fieldMetaCache.set(schema, undefined);
   return undefined;
 }
 
 /**
- * Unwrap a Zod schema by one level (not recursively).
+ * Navigate a Zod schema to find the field schema at a given path.
+ * Handles objects (shape) and arrays (element), unwrapping wrappers at each level.
  */
-function unwrapOneLevel(schema: z.ZodTypeAny): z.ZodTypeAny {
-  // ZodDefault, ZodOptional, ZodNullable all have _def.innerType
-  if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'innerType' in schema._def &&
-    schema._def.innerType instanceof z.ZodType
-  ) {
-    return schema._def.innerType;
-  }
+export function getSchemaAtPath(
+  schema: z.ZodTypeAny,
+  path: string | string[],
+): z.ZodTypeAny | null {
+  const parts = Array.isArray(path) ? path : path.split('.');
+  let current: z.ZodTypeAny = schema;
 
-  // ZodEffects (transforms, refinements) has _def.schema
-  if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'schema' in schema._def &&
-    schema._def.schema instanceof z.ZodType
-  ) {
-    return schema._def.schema;
-  }
+  for (const part of parts) {
+    const unwrapped = unwrapZodSchema(current);
 
-  // ZodLazy has _def.getter which returns the inner schema
-  if (
-    '_def' in schema &&
-    schema._def &&
-    typeof schema._def === 'object' &&
-    'getter' in schema._def &&
-    typeof schema._def.getter === 'function'
-  ) {
-    const innerSchema = schema._def.getter();
-    if (innerSchema instanceof z.ZodType) {
-      return innerSchema;
+    if ('shape' in unwrapped && unwrapped.shape) {
+      const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
+      if (part in shape) {
+        current = shape[part];
+      } else {
+        return null;
+      }
+    } else if ('element' in unwrapped && unwrapped.element) {
+      // Array: numeric index navigates to element schema
+      const index = Number.parseInt(part, 10);
+      if (Number.isNaN(index)) return null;
+      current = unwrapped.element as z.ZodTypeAny;
+    } else {
+      return null;
     }
   }
 
-  return schema;
+  return current;
 }
 
-export function getFieldWidget(schema: z.ZodType) {
-  const meta = getFieldMeta(schema);
-  return meta?.widget;
-}
-
-export function getFieldYjsHandler(schema: z.ZodType) {
-  const meta = getFieldMeta(schema);
-  return meta?.yjs;
+/**
+ * Get CMS field metadata at a path within a schema.
+ * Combines getSchemaAtPath + getFieldMeta.
+ */
+export function getFieldMetaAtPath(
+  schema: z.ZodTypeAny,
+  path: string | string[],
+): CMSFieldMeta | undefined {
+  const fieldSchema = getSchemaAtPath(schema, path);
+  return fieldSchema ? getFieldMeta(fieldSchema) : undefined;
 }

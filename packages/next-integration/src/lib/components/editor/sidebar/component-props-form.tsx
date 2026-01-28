@@ -83,7 +83,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
           if (path.length === 0) return;
 
           const newValue = get(data.formData, path);
-          console.log(newValue);
           set(node.props, path, newValue);
         }
       }

@@ -208,7 +208,7 @@ describe('Example Document', () => {
     expect(featuresNodeId).toBeDefined();
 
     // Get field meta at nested path
-    const meta = doc?.getFieldMeta(
+    const meta = doc?.getNodeFieldMeta(
       featuresNodeId as string,
       'features.0.title',
     );

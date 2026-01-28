@@ -4,7 +4,7 @@ import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
   getFieldMeta,
-  unwrapZodSchema,
+  getFieldMetaAtPath,
 } from '@/lib/schema/cms';
 import {
   type ConversionContext,
@@ -264,9 +264,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     /**
      * Get the CMS field metadata for a field at the given path.
-     * Navigates the schema to find the field's Zod schema and returns its registered metadata.
      */
-    getFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
+    getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
       const nodeMap = values.get(nodeId);
       if (!nodeMap) return null;
 
@@ -274,33 +273,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       if (!type || !(type in registry)) return null;
 
       const schema = registry[type as ComponentType];
-      const parts = fieldPath.split('.');
-
-      let currentSchema: z.ZodTypeAny = schema.props;
-
-      for (const part of parts) {
-        // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.) to get to the inner schema
-        const unwrapped = unwrapZodSchema(currentSchema);
-
-        // Handle object schemas
-        if ('shape' in unwrapped && unwrapped.shape) {
-          const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
-          if (part in shape) {
-            currentSchema = shape[part];
-          } else {
-            return null;
-          }
-        } else if ('element' in unwrapped && unwrapped.element) {
-          // Handle array schemas - numeric indices navigate to element schema
-          const index = Number.parseInt(part, 10);
-          if (Number.isNaN(index)) return null;
-          currentSchema = unwrapped.element as z.ZodTypeAny;
-        } else {
-          return null;
-        }
-      }
-
-      return getFieldMeta(currentSchema) ?? null;
+      return getFieldMetaAtPath(schema.props, fieldPath) ?? null;
     },
 
     updateNode<TType extends ComponentType>(

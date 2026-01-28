@@ -158,7 +158,10 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       if (!fragment) return;
 
       // Get field metadata for nodeClasses and singleBlock
-      const fieldMeta = doc.getFieldMeta(richText.nodeId, richText.fieldPath);
+      const fieldMeta = doc.getNodeFieldMeta(
+        richText.nodeId,
+        richText.fieldPath,
+      );
       const nodeClasses =
         fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined;
       const singleBlock =
