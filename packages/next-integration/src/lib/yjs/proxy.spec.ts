@@ -13,6 +13,7 @@ import {
   type ProxyConfig,
   RICH_TEXT_PLACEHOLDER,
   RichText,
+  serializeWithFragments,
   type YArrayProxy,
 } from './proxy';
 
@@ -1230,18 +1231,17 @@ describe('Yjs Proxy', () => {
       }
     });
 
-    it('should NOT overwrite XmlFragment when assigning a string', () => {
-      const ymap = doc.getMap('richtext-protect-string');
+    it('should NOT overwrite XmlFragment when assigning placeholder', () => {
+      const ymap = doc.getMap('richtext-protect-placeholder');
       const fragment = new Y.XmlFragment();
       ymap.set('content', fragment);
 
-      const proxy = createYMapProxy<{ content: RichText | string }>(
-        ymap,
-        config,
-      );
+      const proxy = createYMapProxy<{
+        content: RichText | typeof RICH_TEXT_PLACEHOLDER;
+      }>(ymap, config);
 
-      // Try to overwrite with a string (simulates form data assignment)
-      proxy.content = 'some string value';
+      // Assign placeholder (from proxy.toJSON())
+      proxy.content = RICH_TEXT_PLACEHOLDER;
 
       // Fragment should be preserved
       expect(ymap.get('content')).toBe(fragment);
@@ -1292,7 +1292,7 @@ describe('Yjs Proxy', () => {
       const proxy = createYMapProxy<Record<string, unknown>>(ymap, config);
 
       // Simulate form data batch assignment (like FormTest does)
-      proxy.content = 'stale richtext json'; // This should be ignored
+      proxy.content = RICH_TEXT_PLACEHOLDER; // Placeholder should preserve fragment
       proxy.title = 'New Title';
       proxy.count = 42;
 
@@ -1320,12 +1320,15 @@ describe('Yjs Proxy', () => {
       arr.push([itemMap]);
 
       const proxy = createYMapProxy<{
-        items: { title: RichText | string; description: string }[];
+        items: {
+          title: RichText | typeof RICH_TEXT_PLACEHOLDER;
+          description: string;
+        }[];
       }>(ymap, config);
 
-      // Simulate JSON form updating the item (sends JSON without XmlFragment)
+      // Simulate JSON form updating the item (sends placeholder for richtext)
       proxy.items[0] = {
-        title: 'stale title string', // Should be ignored
+        title: RICH_TEXT_PLACEHOLDER, // Placeholder preserves fragment
         description: 'Updated description',
       };
 
@@ -1355,7 +1358,7 @@ describe('Yjs Proxy', () => {
       const proxy = createYMapProxy<{
         features: {
           icon: string;
-          title: RichText | string;
+          title: RichText | typeof RICH_TEXT_PLACEHOLDER;
           description: string;
         }[];
       }>(ymap, config);
@@ -1363,10 +1366,10 @@ describe('Yjs Proxy', () => {
       // Verify initial state
       expect(proxy.features[0].icon).toBe('star');
 
-      // Update via JSON (simulating form change)
+      // Update via JSON (simulating form change with placeholder)
       proxy.features[0] = {
         icon: 'heart', // Update this
-        title: 'string from json', // Should be ignored - fragment preserved
+        title: RICH_TEXT_PLACEHOLDER, // Placeholder preserves fragment
         description: 'Updated description', // Update this
       };
 
@@ -1384,8 +1387,8 @@ describe('Yjs Proxy', () => {
       expect(proxy.features[0].icon).toBe('heart');
     });
 
-    it('should preserve XmlFragments when items are reordered in form', () => {
-      // When items are reordered via drag-drop, form sends full array
+    it('should preserve XmlFragments when items are updated in form', () => {
+      // When items are updated, form sends placeholder for richtext fields
       const ymap = doc.getMap('reorder-richtext');
       const arr = new Y.Array<unknown>();
       ymap.set('items', arr);
@@ -1404,12 +1407,21 @@ describe('Yjs Proxy', () => {
       arr.push([item1]);
 
       const proxy = createYMapProxy<{
-        items: { name: string; content: RichText | string }[];
+        items: {
+          name: string;
+          content: RichText | typeof RICH_TEXT_PLACEHOLDER;
+        }[];
       }>(ymap, config);
 
       // Update each item individually (simulating incremental form updates)
-      proxy.items[0] = { name: 'First Updated', content: 'json string' };
-      proxy.items[1] = { name: 'Second Updated', content: 'json string' };
+      proxy.items[0] = {
+        name: 'First Updated',
+        content: RICH_TEXT_PLACEHOLDER,
+      };
+      proxy.items[1] = {
+        name: 'Second Updated',
+        content: RICH_TEXT_PLACEHOLDER,
+      };
 
       // Both fragments should be preserved
       const updatedItem0 = arr.get(0) as Y.Map<unknown>;
@@ -1421,7 +1433,7 @@ describe('Yjs Proxy', () => {
       expect(updatedItem1.get('name')).toBe('Second Updated');
     });
 
-    it('should swap XmlFragment content when array items are reordered', () => {
+    it('should update XmlFragment content when reordered with actual ProseMirror JSON', () => {
       const ymap = doc.getMap('reorder-richtext-detect');
       const arr = new Y.Array<unknown>();
       ymap.set('items', arr);
@@ -1468,13 +1480,30 @@ describe('Yjs Proxy', () => {
       );
 
       const proxy = createYMapProxy<{
-        items: { name: string; content: RichText | string }[];
+        items: { name: string; content: RichText | Record<string, unknown> }[];
       }>(ymap, config);
 
-      // Assign reordered array — proxy detects reorder via fingerprinting
+      // Simulate reorderWithFragments: serialize + reorder + write back
+      // This sends actual ProseMirror JSON content, so fragments get updated
       proxy.items = [
-        { name: 'Second', content: 'placeholder' },
-        { name: 'First', content: 'placeholder' },
+        {
+          name: 'Second',
+          content: {
+            type: 'doc',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'World' }] },
+            ],
+          },
+        },
+        {
+          name: 'First',
+          content: {
+            type: 'doc',
+            content: [
+              { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+            ],
+          },
+        },
       ];
 
       // Verify non-fragment data moved
@@ -1483,15 +1512,11 @@ describe('Yjs Proxy', () => {
       expect(updated0.get('name')).toBe('Second');
       expect(updated1.get('name')).toBe('First');
 
-      // Verify fragments stayed (same Y.XmlFragment objects) but content swapped
+      // Fragments are same objects but content was updated
       expect(updated0.get('content')).toBe(fragment0);
       expect(updated1.get('content')).toBe(fragment1);
-
-      // Fragment0 now has "World" (from old position 1)
       const node0 = yXmlFragmentToProseMirrorRootNode(fragment0, pmSchema);
       expect(node0.textContent).toBe('World');
-
-      // Fragment1 now has "Hello" (from old position 0)
       const node1 = yXmlFragmentToProseMirrorRootNode(fragment1, pmSchema);
       expect(node1.textContent).toBe('Hello');
     });
@@ -1522,21 +1547,21 @@ describe('Yjs Proxy', () => {
       const proxy = createYMapProxy<{
         features: {
           icon: string;
-          title: RichText | string;
+          title: RichText | typeof RICH_TEXT_PLACEHOLDER;
           description: string;
         }[];
       }>(ymap, config);
 
-      // Set the entire array (simulating what JSON Form does)
+      // Set the entire array (simulating what JSON Form does with placeholders)
       proxy.features = [
         {
           icon: 'bolt',
-          title: '<paragraph>Stringified</paragraph>',
+          title: RICH_TEXT_PLACEHOLDER,
           description: 'Updated first',
         },
         {
           icon: 'sparkles',
-          title: '<paragraph>Also stringified</paragraph>',
+          title: RICH_TEXT_PLACEHOLDER,
           description: 'Updated second',
         },
       ];
@@ -1571,13 +1596,16 @@ describe('Yjs Proxy', () => {
       }
 
       const proxy = createYMapProxy<{
-        items: { name: string; content: RichText | string }[];
+        items: {
+          name: string;
+          content: RichText | typeof RICH_TEXT_PLACEHOLDER;
+        }[];
       }>(ymap, config);
 
       // Remove middle element by setting new array with 2 items
       proxy.items = [
-        { name: 'Item 0 Updated', content: 'string' },
-        { name: 'Item 1 Updated', content: 'string' },
+        { name: 'Item 0 Updated', content: RICH_TEXT_PLACEHOLDER },
+        { name: 'Item 1 Updated', content: RICH_TEXT_PLACEHOLDER },
       ];
 
       // Array should have 2 items
@@ -1607,12 +1635,15 @@ describe('Yjs Proxy', () => {
       arr.push([item0]);
 
       const proxy = createYMapProxy<{
-        items: { name: string; content: RichText | string }[];
+        items: {
+          name: string;
+          content: RichText | typeof RICH_TEXT_PLACEHOLDER | string;
+        }[];
       }>(ymap, config);
 
       // Add a new item by setting new array
       proxy.items = [
-        { name: 'Item 0 Updated', content: 'string' },
+        { name: 'Item 0 Updated', content: RICH_TEXT_PLACEHOLDER },
         { name: 'New Item', content: 'new content' },
       ];
 
@@ -1629,6 +1660,109 @@ describe('Yjs Proxy', () => {
       const newItem = updatedArr.get(1) as Y.Map<unknown>;
       expect(newItem.get('name')).toBe('New Item');
       expect(newItem.get('content')).toBe('new content');
+    });
+
+    it('should replace XmlFragment when null is assigned', () => {
+      const ymap = doc.getMap('richtext-replace-null');
+      const fragment = new Y.XmlFragment();
+      ymap.set('content', fragment);
+
+      const proxy = createYMapProxy<{ content: RichText | null }>(ymap, config);
+
+      // Assign null — fragment should be replaced
+      proxy.content = null;
+
+      expect(ymap.get('content')).toBeNull();
+    });
+
+    it('should serialize RichText values to full ProseMirror JSON', () => {
+      const ymap = doc.getMap('serialize-richtext');
+      const fragment = new Y.XmlFragment();
+      ymap.set('content', fragment);
+
+      // Populate fragment with content
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Test content' }],
+            },
+          ],
+        },
+        fragment,
+      );
+
+      const proxy = createYMapProxy<{ content: RichText; name: string }>(
+        ymap,
+        config,
+      );
+      ymap.set('name', 'Test');
+
+      // Serialize the proxy directly (not toJSON, which returns placeholder)
+      const serialized = serializeWithFragments({
+        content: proxy.content,
+        name: proxy.name,
+      }) as Record<string, unknown>;
+
+      // Non-richtext fields pass through
+      expect(serialized.name).toBe('Test');
+
+      // RichText is serialized to full ProseMirror JSON
+      expect(serialized.content).toEqual({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Test content' }],
+          },
+        ],
+      });
+    });
+
+    it('should serialize nested RichText in arrays', () => {
+      const ymap = doc.getMap('serialize-array-richtext');
+      const arr = new Y.Array<unknown>();
+      ymap.set('items', arr);
+
+      // Create item with richtext
+      const item = new Y.Map<unknown>();
+      const fragment = new Y.XmlFragment();
+      item.set('name', 'Item');
+      item.set('content', fragment);
+      arr.push([item]);
+
+      // Populate fragment
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+          ],
+        },
+        fragment,
+      );
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText }[];
+      }>(ymap, config);
+
+      // Serialize — the RichText should become full JSON
+      const serialized = serializeWithFragments(proxy.items[0]) as Record<
+        string,
+        unknown
+      >;
+
+      expect(serialized.name).toBe('Item');
+      expect(serialized.content).toEqual({
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+        ],
+      });
     });
   });
 

@@ -11,8 +11,12 @@ import * as Y from 'yjs';
 const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
 
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext');
+const RICH_TEXT_PLACEHOLDER_SYMBOL = Symbol('_blocks_richtext_placeholder');
 
-export const RICH_TEXT_PLACEHOLDER = { type: 'doc' };
+export const RICH_TEXT_PLACEHOLDER = {
+  type: 'doc',
+  [RICH_TEXT_PLACEHOLDER_SYMBOL]: true,
+};
 
 export class RichText {
   readonly [RICH_TEXT_SYMBOL] = true;
@@ -45,6 +49,11 @@ export class RichText {
 
   toJSON() {
     return RICH_TEXT_PLACEHOLDER;
+  }
+
+  toJSONContent(): Record<string, unknown> {
+    const node = yXmlFragmentToProseMirrorRootNode(this.#fragment, pmSchema);
+    return node.toJSON() as Record<string, unknown>;
   }
 }
 
@@ -124,9 +133,27 @@ export function createYMapProxy<T extends Record<string, unknown>>(
     set(_, prop: string, value: unknown) {
       // Check if we're trying to overwrite a Y.XmlFragment
       const existingValue = ymap.get(prop);
-      if (existingValue instanceof Y.XmlFragment && !isRichText(value)) {
-        // Skip assignment - keep the existing fragment
-        // The fragment is the source of truth, edited via TipTap
+      if (existingValue instanceof Y.XmlFragment) {
+        if (isRichText(value)) {
+          // Replace with new RichText's fragment
+          config.doc.transact(() => {
+            ymap.set(prop, value.fragment);
+          });
+        } else if (hasProseMirrorContent(value)) {
+          // Update existing fragment with actual ProseMirror content
+          config.doc.transact(() => {
+            existingValue.delete(0, existingValue.length);
+            populateFragment(existingValue, value);
+          });
+        } else if (!isRichTextPlaceholder(value)) {
+          // Not a placeholder → replace fragment (allows deletion)
+          config.doc.transact(() => {
+            const ctx: ConversionContext = { pendingFragments: [] };
+            ymap.set(prop, toYjs(value, config.doc, ctx));
+            processPendingFragments(ctx);
+          });
+        }
+        // Placeholder → keep fragment unchanged
         return true;
       }
 
@@ -576,6 +603,30 @@ function yValueToJSON(value: unknown): unknown {
 }
 
 /**
+ * Check if a value is actual ProseMirror content with a content array.
+ * This distinguishes real content from the placeholder `{ type: 'doc' }`.
+ */
+function hasProseMirrorContent(
+  value: unknown,
+): value is { type: string; content: unknown[] } {
+  if (value == null || typeof value !== 'object') return false;
+  const obj = value as Record<string, unknown>;
+  return typeof obj.type === 'string' && Array.isArray(obj.content);
+}
+
+/**
+ * Check if a value is the RICH_TEXT_PLACEHOLDER.
+ * Placeholders signal "keep the existing fragment unchanged".
+ */
+function isRichTextPlaceholder(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    RICH_TEXT_PLACEHOLDER_SYMBOL in value
+  );
+}
+
+/**
  * Merge a plain JS object into an existing Y.Map, preserving XmlFragments.
  * This is used when updating array items to avoid losing richtext content.
  */
@@ -604,9 +655,18 @@ function mergeIntoYMap(
   for (const [key, val] of Object.entries(newValue)) {
     const existingVal = existingMap.get(key);
 
-    // Preserve XmlFragments - don't overwrite with string/null
+    // Handle XmlFragments with decision tree:
+    // - Actual ProseMirror content → update fragment in place
+    // - Placeholder (RICH_TEXT_PLACEHOLDER) → keep unchanged
+    // - Anything else (null, string, etc.) → replace fragment
     if (existingVal instanceof Y.XmlFragment) {
-      // Skip - keep the existing fragment
+      if (hasProseMirrorContent(val)) {
+        existingVal.delete(0, existingVal.length);
+        populateFragment(existingVal, val);
+      } else if (!isRichTextPlaceholder(val)) {
+        existingMap.set(key, toYjs(val, doc, ctx));
+      }
+      // Placeholder → keep fragment unchanged
       continue;
     }
 
@@ -635,11 +695,6 @@ function mergeIntoYMap(
 /**
  * Merge a plain JS array into an existing Y.Array, preserving XmlFragments.
  * Items at the same index are merged to preserve richtext content.
- *
- * When a reorder is detected (same-length array with matching non-fragment
- * fingerprints in a different order), fragment content is swapped so that
- * each fragment receives the content that belonged to the item now at that
- * position. Detection is automatic — no external signal required.
  */
 function mergeIntoYArray(
   existingArray: Y.Array<unknown>,
@@ -647,14 +702,6 @@ function mergeIntoYArray(
   doc: Y.Doc,
   ctx?: ConversionContext,
 ): void {
-  // Detect reorder by fingerprinting non-fragment fields
-  const reorderMapping = detectFragmentReorder(existingArray, newValue);
-
-  // Snapshot fragment content BEFORE merging (if reorder detected)
-  const fragmentSnapshots = reorderMapping
-    ? snapshotArrayFragments(existingArray)
-    : null;
-
   const existingLength = existingArray.length;
   const newLength = newValue.length;
 
@@ -692,196 +739,6 @@ function mergeIntoYArray(
       .slice(existingLength)
       .map((item) => toYjs(item, doc, ctx));
     existingArray.push(newItems as Y.ContentType[]);
-  }
-
-  // After merge: swap fragment content based on detected reorder
-  if (reorderMapping && fragmentSnapshots) {
-    applyFragmentReorder(existingArray, reorderMapping, fragmentSnapshots);
-  }
-}
-
-// =============================================================================
-// Fragment reorder detection & application
-// =============================================================================
-
-/**
- * Detect whether newValue is a reorder of existingArray by comparing
- * non-fragment fields (fingerprints). Returns a mapping of newIdx → oldIdx,
- * or null if no reorder was detected.
- *
- * Conditions for detection:
- * - Same array length (reorder doesn't add/remove items)
- * - All items are Y.Maps with at least one XmlFragment
- * - Non-fragment fields uniquely identify each item
- *
- * Falls back to null (index-based merge) when fingerprints are ambiguous.
- */
-function detectFragmentReorder(
-  existingArray: Y.Array<unknown>,
-  newValue: unknown[],
-): Map<number, number> | null {
-  if (existingArray.length !== newValue.length || existingArray.length === 0) {
-    return null;
-  }
-
-  // Fingerprint existing Y.Map items, collecting fragment keys
-  const allFragmentKeys = new Set<string>();
-  const existingFingerprints: string[] = [];
-
-  for (let i = 0; i < existingArray.length; i++) {
-    const item = existingArray.get(i);
-    if (!(item instanceof Y.Map)) return null;
-
-    const { fingerprint, fragmentKeys } = fingerprintYMap(item);
-    existingFingerprints.push(fingerprint);
-    for (const k of fragmentKeys) allFragmentKeys.add(k);
-  }
-
-  // No fragments anywhere — nothing to reorder
-  if (allFragmentKeys.size === 0) return null;
-
-  // Fingerprint new items, excluding fragment keys
-  const newFingerprints: string[] = [];
-  for (const item of newValue) {
-    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-      return null;
-    }
-    newFingerprints.push(
-      fingerprintPlainObject(item as Record<string, unknown>, allFragmentKeys),
-    );
-  }
-
-  // Quick check: already in order → no swap needed
-  let isIdentity = true;
-  for (let i = 0; i < existingFingerprints.length; i++) {
-    if (existingFingerprints[i] !== newFingerprints[i]) {
-      isIdentity = false;
-      break;
-    }
-  }
-  if (isIdentity) return null;
-
-  // Build mapping: newIdx → existingIdx (greedy match)
-  const mapping = new Map<number, number>();
-  const usedExisting = new Set<number>();
-
-  for (let newIdx = 0; newIdx < newValue.length; newIdx++) {
-    const fp = newFingerprints[newIdx];
-    let matched = false;
-
-    for (let existIdx = 0; existIdx < existingArray.length; existIdx++) {
-      if (usedExisting.has(existIdx)) continue;
-      if (existingFingerprints[existIdx] === fp) {
-        mapping.set(newIdx, existIdx);
-        usedExisting.add(existIdx);
-        matched = true;
-        break;
-      }
-    }
-
-    if (!matched) return null; // Can't match — not a pure reorder
-  }
-
-  return mapping;
-}
-
-/**
- * Fingerprint a Y.Map by its non-fragment entries.
- * Returns the fingerprint string and the set of keys that hold XmlFragments.
- */
-function fingerprintYMap(ymap: Y.Map<unknown>): {
-  fingerprint: string;
-  fragmentKeys: Set<string>;
-} {
-  const entries: [string, unknown][] = [];
-  const fragmentKeys = new Set<string>();
-
-  for (const [key, value] of ymap.entries()) {
-    if (value instanceof Y.XmlFragment) {
-      fragmentKeys.add(key);
-    } else {
-      entries.push([key, yValueToJSON(value)]);
-    }
-  }
-
-  entries.sort((a, b) => a[0].localeCompare(b[0]));
-  return { fingerprint: JSON.stringify(entries), fragmentKeys };
-}
-
-/**
- * Fingerprint a plain JS object, excluding keys known to hold fragments.
- */
-function fingerprintPlainObject(
-  obj: Record<string, unknown>,
-  fragmentKeys: Set<string>,
-): string {
-  const entries: [string, unknown][] = [];
-
-  for (const [key, value] of Object.entries(obj)) {
-    if (fragmentKeys.has(key)) continue;
-    entries.push([key, value]);
-  }
-
-  entries.sort((a, b) => a[0].localeCompare(b[0]));
-  return JSON.stringify(entries);
-}
-
-/**
- * Snapshot all XmlFragment content in an array's Y.Map items.
- * Returns a map from array index to a map of field name → ProseMirror JSON.
- */
-function snapshotArrayFragments(
-  yarray: Y.Array<unknown>,
-): Map<number, Map<string, Record<string, unknown>>> {
-  const snapshots = new Map<number, Map<string, Record<string, unknown>>>();
-
-  for (let i = 0; i < yarray.length; i++) {
-    const item = yarray.get(i);
-    if (!(item instanceof Y.Map)) continue;
-
-    const fragmentMap = new Map<string, Record<string, unknown>>();
-    for (const [key, value] of item.entries()) {
-      if (value instanceof Y.XmlFragment) {
-        const node = yXmlFragmentToProseMirrorRootNode(value, pmSchema);
-        fragmentMap.set(key, node.toJSON() as Record<string, unknown>);
-      }
-    }
-    if (fragmentMap.size > 0) {
-      snapshots.set(i, fragmentMap);
-    }
-  }
-
-  return snapshots;
-}
-
-/**
- * Rewrite fragment content according to a reorder mapping (newIdx → oldIdx).
- * Each fragment at newIdx receives the content that was at oldIdx before the merge.
- */
-function applyFragmentReorder(
-  yarray: Y.Array<unknown>,
-  mapping: Map<number, number>,
-  snapshots: Map<number, Map<string, Record<string, unknown>>>,
-): void {
-  for (const [newIdx, oldIdx] of mapping) {
-    if (newIdx === oldIdx) continue;
-
-    const oldFragments = snapshots.get(oldIdx);
-    if (!oldFragments) continue;
-
-    const targetMap = yarray.get(newIdx);
-    if (!(targetMap instanceof Y.Map)) continue;
-
-    for (const [key, json] of oldFragments) {
-      const fragment = targetMap.get(key);
-      if (fragment instanceof Y.XmlFragment) {
-        fragment.delete(0, fragment.length);
-        populateFragment(
-          fragment,
-          json as { type: string; content?: unknown[] },
-        );
-      }
-    }
   }
 }
 
@@ -1024,5 +881,26 @@ function fromYjs(value: unknown, config: ProxyConfig): unknown {
     return createYArrayProxy(value, config);
   }
 
+  return value;
+}
+
+/**
+ * Recursively serialize a value, converting all RichText instances to full ProseMirror JSON.
+ * This is used before reordering arrays to capture fragment content for correct placement.
+ */
+export function serializeWithFragments(value: unknown): unknown {
+  if (isRichText(value)) {
+    return value.toJSONContent();
+  }
+  if (Array.isArray(value)) {
+    return value.map(serializeWithFragments);
+  }
+  if (value !== null && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      result[key] = serializeWithFragments(val);
+    }
+    return result;
+  }
   return value;
 }

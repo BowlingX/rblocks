@@ -1,8 +1,13 @@
 'use client';
 
-import { get } from 'es-toolkit/compat';
+import { get, set } from 'es-toolkit/compat';
 import { createContext, type ReactNode, use, useMemo } from 'react';
-import { isRichText, type RichText, type YMapProxy } from '@/lib/yjs/proxy';
+import {
+  isRichText,
+  type RichText,
+  serializeWithFragments,
+  type YMapProxy,
+} from '@/lib/yjs/proxy';
 
 /**
  * Context value for providing Y.js access to form widgets.
@@ -16,6 +21,17 @@ export interface YjsFormContextValue {
    * or null if the field doesn't exist or isn't a fragment.
    */
   getRichText: (fieldPath: string) => RichText | null;
+
+  /**
+   * Reorder array items while preserving XmlFragment content.
+   * Serializes all items (including fragments) before reordering, then writes back.
+   * Call this BEFORE the RJSF reorder handler to ensure fragments move with their items.
+   */
+  reorderWithFragments: (
+    arrayPath: string,
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
 }
 
 const YjsFormContext = createContext<YjsFormContextValue | null>(null);
@@ -53,6 +69,29 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
           return value;
         }
         return null;
+      },
+
+      reorderWithFragments: (
+        arrayPath: string,
+        fromIndex: number,
+        toIndex: number,
+      ): void => {
+        if (!proxy) return;
+        const arr = get(proxy, arrayPath);
+        if (!arr || typeof arr !== 'object' || !('length' in arr)) return;
+
+        // Serialize all items with full fragment content
+        const items: unknown[] = [];
+        for (let i = 0; i < (arr as unknown[]).length; i++) {
+          items.push(serializeWithFragments((arr as unknown[])[i]));
+        }
+
+        // Reorder
+        const [moved] = items.splice(fromIndex, 1);
+        items.splice(toIndex, 0, moved);
+
+        // Write back to proxy — mergeIntoYMap will update fragments
+        set(proxy, arrayPath, items);
       },
     }),
     [proxy],

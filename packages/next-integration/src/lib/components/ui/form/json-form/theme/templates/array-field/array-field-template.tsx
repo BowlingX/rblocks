@@ -32,6 +32,7 @@ import {
 } from 'react';
 import { Collapsible } from '@/lib/components/ui/collapsible';
 import { useFormNavigationOptional } from '../../form-navigation-context';
+import { useYjsFormContext } from '../../yjs-form-context';
 import ObjectPreview from '../object-field/object-preview';
 import { getDepth } from '../object-field/utils';
 import styles from './styles.module.css';
@@ -66,6 +67,7 @@ export default function ArrayFieldTemplate<
   } = props;
 
   const navigation = useFormNavigationOptional();
+  const yjsContext = useYjsFormContext();
   const [isOpen, setIsOpen] = useState(true);
 
   const sensors = useSensors(
@@ -83,6 +85,12 @@ export default function ArrayFieldTemplate<
   // Get the field ID and depth for this array
   const fieldId = fieldPathId.$id;
   const depth = getDepth(fieldId);
+
+  // Derive field path for reorder operations (e.g., "root_items" → "items")
+  const fieldPath = useMemo(
+    () => fieldId.replace(/^root_?/, '').replace(/_/g, '.'),
+    [fieldId],
+  );
 
   const expand = useCallback(() => {
     setIsOpen(true);
@@ -135,13 +143,16 @@ export default function ArrayFieldTemplate<
         const newIndex = items.findIndex((item) => item.key === over.id);
 
         if (oldIndex !== -1 && newIndex !== -1) {
+          // Serialize and reorder fragments before RJSF updates
+          yjsContext?.reorderWithFragments(fieldPath, oldIndex, newIndex);
+
           (
             items[oldIndex] as ReactElement<InternalArrayFieldProps>
           ).props.handleReorderItems(null, oldIndex, newIndex);
         }
       }
     },
-    [items],
+    [items, yjsContext, fieldPath],
   );
 
   // Button templates are not overridden in the uiSchema

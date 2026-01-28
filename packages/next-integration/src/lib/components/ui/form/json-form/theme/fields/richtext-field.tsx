@@ -75,8 +75,11 @@ export default function RichTextField<
   const singleBlock = options.singleBlock ?? null;
 
   // Detect current fragment - check on every render to catch transitions
-  // biome-ignore lint/correctness/useExhaustiveDependencies: If form data changes, we want to also check if there is a richtext fragment now available
   const currentFragment = useMemo(() => {
+    // If formData has actual JSON content (during reorder transition),
+    // return null to use standalone mode with this content
+    if (isJSONContent(formData)) return null;
+
     const richText = yjsContext?.getRichText(fieldPath);
     return richText?.fragment ?? null;
   }, [yjsContext, fieldPath, formData]);
