@@ -7,6 +7,7 @@ import {
 } from 'y-prosemirror';
 import * as Y from 'yjs';
 
+// TODO: Provide schema externally
 // ProseMirror schema for converting JSONContent to XmlFragment
 const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
 

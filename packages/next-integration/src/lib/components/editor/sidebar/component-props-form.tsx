@@ -1,6 +1,6 @@
 import type { IChangeEvent } from '@rjsf/core';
 import { get, set } from 'es-toolkit/compat';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import type { SchemaRegistry } from '@/lib/cms/document';
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer';
 import JsonForm, {
@@ -44,11 +44,17 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     unknown
   > | null>(null);
 
-  // Reset pending state when selection changes
-  const currentPropsJson = useMemo(() => {
+  // Reset pending state only when selection changes (not when props update from collaborators)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally reset on selectedNodeId change
+  useEffect(() => {
     setPendingFormData(null);
-    return node?.props?.toJSON() ?? undefined;
-  }, [node]);
+  }, [selectedNodeId]);
+
+  // Current props snapshot - updates when node props change
+  const currentPropsJson = useMemo(
+    () => node?.props?.toJSON() ?? undefined,
+    [node],
+  );
 
   const currentSelectedTypeProps = useMemo(
     () => (node?.type ? allSchemas.get(node?.type) : null),
