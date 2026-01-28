@@ -62,7 +62,12 @@ export function FieldLabel({
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is provided at runtime via BaseField.Label's render prop, or onClick is used for non-input controls
     <label {...props} className={clsx(styles.label, className)}>
-      {children}
+      <span
+        className={styles.labelText}
+        title={typeof children === 'string' ? children : undefined}
+      >
+        {children}
+      </span>
       {helperText && (
         <Tooltip
           triggerProps={{ 'aria-label': 'Helper text' }}

@@ -7,17 +7,30 @@
   .nested {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-xs);
+    gap: var(--blocks-spacing-lg);
   }
 
   .fields {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-sm);
+    gap: var(--blocks-spacing-lg);
   }
 
   .field {
     width: 100%;
+  }
+
+  /* Separator above richtext fields, but not when it's the first field */
+  .field + .field [data-field-type="richtext"] {
+    border-top: 1px solid var(--blocks-color-gray-200);
+    padding-top: var(--blocks-spacing-lg);
+  }
+
+  /* Separator above a non-richtext field that follows a richtext field */
+  .field:has([data-field-type="richtext"])
+  + .field:not(:has([data-field-type="richtext"])) {
+    border-top: 1px solid var(--blocks-color-gray-200);
+    padding-top: var(--blocks-spacing-lg);
   }
 
   .hidden {
@@ -34,7 +47,7 @@
   }
 
   .addButtonWrapper {
-    margin-top: var(--blocks-spacing-sm);
+    margin-top: var(--blocks-spacing-lg);
     display: flex;
     justify-content: flex-end;
   }
@@ -43,8 +56,8 @@
   .previewRoot {
     display: grid;
     width: 100%;
-    grid-template-columns: minmax(100px, 0.8fr) 2fr;
-    gap: var(--blocks-spacing-xs);
+    grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
+    gap: var(--blocks-spacing-lg);
   }
 
   .previewLabel {
@@ -59,6 +72,13 @@
     &[data-invalid] {
       color: var(--blocks-color-red);
     }
+  }
+
+  .labelText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .previewControlWrapper {

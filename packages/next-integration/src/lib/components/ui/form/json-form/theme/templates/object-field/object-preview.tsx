@@ -120,7 +120,14 @@ export default function ObjectPreview({
 
   return (
     <BaseField.Root className={styles.previewRoot}>
-      <BaseField.Label className={styles.previewLabel}>{title}</BaseField.Label>
+      <BaseField.Label className={styles.previewLabel}>
+        <span
+          className={styles.labelText}
+          title={typeof title === 'string' ? title : undefined}
+        >
+          {title}
+        </span>
+      </BaseField.Label>
       <div className={styles.previewControlWrapper}>
         <Popover
           open={isOpen}

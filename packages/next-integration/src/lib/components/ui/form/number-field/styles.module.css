@@ -23,6 +23,8 @@
     border-radius: var(--blocks-radius-sm);
     background-color: canvas;
     overflow: hidden;
+    /** FIXME: Something seems to make it bigger here, that's why we set it on the container */
+    height: 2rem;
 
     &:focus-within {
       outline: 2px solid var(--blocks-color-accent);

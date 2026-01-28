@@ -229,7 +229,7 @@ export default function RichTextField<
   // which is still functional (just without collaborative editing support).
 
   return (
-    <div className={styles.fieldWrapper}>
+    <div className={styles.fieldWrapper} data-field-type="richtext">
       {title && (
         <FieldLabel
           id={labelId}
