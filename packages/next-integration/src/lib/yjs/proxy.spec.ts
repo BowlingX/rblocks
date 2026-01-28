@@ -1,5 +1,11 @@
+import { getSchema } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
 import { get, set } from 'es-toolkit/compat';
 import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  prosemirrorJSONToYXmlFragment,
+  yXmlFragmentToProseMirrorRootNode,
+} from 'y-prosemirror';
 import * as Y from 'yjs';
 import {
   createYMapProxy,
@@ -9,6 +15,8 @@ import {
   RichText,
   type YArrayProxy,
 } from './proxy';
+
+const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
 
 describe('Yjs Proxy', () => {
   let doc: Y.Doc;
@@ -1411,6 +1419,81 @@ describe('Yjs Proxy', () => {
       expect(updatedItem1.get('content')).toBe(fragment1);
       expect(updatedItem0.get('name')).toBe('First Updated');
       expect(updatedItem1.get('name')).toBe('Second Updated');
+    });
+
+    it('should swap XmlFragment content when array items are reordered', () => {
+      const ymap = doc.getMap('reorder-richtext-detect');
+      const arr = new Y.Array<unknown>();
+      ymap.set('items', arr);
+
+      // Create two items with XmlFragments containing distinct content
+      const item0 = new Y.Map<unknown>();
+      const fragment0 = new Y.XmlFragment();
+      item0.set('name', 'First');
+      item0.set('content', fragment0);
+      arr.push([item0]);
+
+      const item1 = new Y.Map<unknown>();
+      const fragment1 = new Y.XmlFragment();
+      item1.set('name', 'Second');
+      item1.set('content', fragment1);
+      arr.push([item1]);
+
+      // Populate fragments with content
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Hello' }],
+            },
+          ],
+        },
+        fragment0,
+      );
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'World' }],
+            },
+          ],
+        },
+        fragment1,
+      );
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText | string }[];
+      }>(ymap, config);
+
+      // Assign reordered array — proxy detects reorder via fingerprinting
+      proxy.items = [
+        { name: 'Second', content: 'placeholder' },
+        { name: 'First', content: 'placeholder' },
+      ];
+
+      // Verify non-fragment data moved
+      const updated0 = arr.get(0) as Y.Map<unknown>;
+      const updated1 = arr.get(1) as Y.Map<unknown>;
+      expect(updated0.get('name')).toBe('Second');
+      expect(updated1.get('name')).toBe('First');
+
+      // Verify fragments stayed (same Y.XmlFragment objects) but content swapped
+      expect(updated0.get('content')).toBe(fragment0);
+      expect(updated1.get('content')).toBe(fragment1);
+
+      // Fragment0 now has "World" (from old position 1)
+      const node0 = yXmlFragmentToProseMirrorRootNode(fragment0, pmSchema);
+      expect(node0.textContent).toBe('World');
+
+      // Fragment1 now has "Hello" (from old position 0)
+      const node1 = yXmlFragmentToProseMirrorRootNode(fragment1, pmSchema);
+      expect(node1.textContent).toBe('Hello');
     });
 
     it('should preserve XmlFragments when setting entire array on parent', () => {
