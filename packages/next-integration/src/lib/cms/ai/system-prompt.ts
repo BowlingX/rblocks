@@ -1,5 +1,5 @@
 import { z } from 'zod/v4';
-import { type ComponentSchemaInput, cms } from '@/lib/schema/cms';
+import { type ComponentSchemaInput, getFieldMeta } from '@/lib/schema/cms';
 import type { SchemaRegistry } from '../document';
 import type { ComponentRegistry } from '../renderer';
 
@@ -113,7 +113,7 @@ function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>): string[] {
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
-    const meta = cms.get(zodField);
+    const meta = getFieldMeta(zodField);
     if (meta?.yjs !== undefined) {
       richTextFields.push(key);
     }

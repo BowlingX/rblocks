@@ -1,6 +1,11 @@
 import * as Y from 'yjs';
 import type { z } from 'zod';
-import { type ComponentSchemaInput, cms } from '@/lib/schema/cms';
+import {
+  type CMSFieldMeta,
+  type ComponentSchemaInput,
+  getFieldMeta,
+  unwrapZodSchema,
+} from '@/lib/schema/cms';
 import {
   type ConversionContext,
   createYMapProxy,
@@ -62,7 +67,7 @@ function populatePropsFromSchema(
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
     const zodField = fieldSchema as z.ZodTypeAny;
-    const meta = cms.get(zodField);
+    const meta = getFieldMeta(zodField);
 
     if (key in providedProps) {
       const value = providedProps[key];
@@ -261,10 +266,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
      * Get the CMS field metadata for a field at the given path.
      * Navigates the schema to find the field's Zod schema and returns its registered metadata.
      */
-    getFieldMeta(
-      nodeId: string,
-      fieldPath: string,
-    ): ReturnType<typeof cms.get> | null {
+    getFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
       const nodeMap = values.get(nodeId);
       if (!nodeMap) return null;
 
@@ -277,25 +279,28 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       let currentSchema: z.ZodTypeAny = schema.props;
 
       for (const part of parts) {
+        // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.) to get to the inner schema
+        const unwrapped = unwrapZodSchema(currentSchema);
+
         // Handle object schemas
-        if ('shape' in currentSchema && currentSchema.shape) {
-          const shape = currentSchema.shape as Record<string, z.ZodTypeAny>;
+        if ('shape' in unwrapped && unwrapped.shape) {
+          const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
           if (part in shape) {
             currentSchema = shape[part];
           } else {
             return null;
           }
-        } else if ('element' in currentSchema && currentSchema.element) {
+        } else if ('element' in unwrapped && unwrapped.element) {
           // Handle array schemas - numeric indices navigate to element schema
           const index = Number.parseInt(part, 10);
           if (Number.isNaN(index)) return null;
-          currentSchema = currentSchema.element as z.ZodTypeAny;
+          currentSchema = unwrapped.element as z.ZodTypeAny;
         } else {
           return null;
         }
       }
 
-      return cms.get(currentSchema) ?? null;
+      return getFieldMeta(currentSchema) ?? null;
     },
 
     updateNode<TType extends ComponentType>(

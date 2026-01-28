@@ -20,7 +20,7 @@ import { createParagraphRenderer } from '@/lib/components/editor/tiptap/componen
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import {
   type ComponentSchemaInput,
-  cms,
+  getFieldMeta,
   type PropsOf,
   type RichTextNodeClasses,
 } from '@/lib/schema/cms';
@@ -122,7 +122,7 @@ function getNodeClassesFromSchema(
   schema: z.ZodTypeAny | undefined,
 ): RichTextNodeClasses | undefined {
   if (!schema) return undefined;
-  const meta = cms.get(schema);
+  const meta = getFieldMeta(schema);
   if (meta?.widget === 'richtext') {
     return meta.nodeClasses;
   }

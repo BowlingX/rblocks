@@ -203,13 +203,15 @@ export const field = {
 
   richtext: (meta?: Omit<RichTextFieldMeta, 'widget' | 'yjs'>) =>
     // Create new schema instance for each field so metadata isn't shared
+    // Register on the lazy schema first, then wrap with default
     z
       .lazy(() => proseMirrorNodeSchema)
       .register(cms, {
         ...meta,
         widget: 'richtext',
         yjs: yjsRichTextHandler,
-      }),
+      })
+      .default({ type: 'doc' }),
 
   color: (meta?: Omit<ColorFieldMeta, 'widget'>) =>
     z
@@ -294,12 +296,123 @@ export type PropsOf<T> = T extends {
       (keyof S extends never ? object : { slots: InferSlots<S> })
   : never;
 
+/**
+ * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodEffects, ZodLazy)
+ * to get to the innermost schema that might have CMS metadata registered.
+ */
+export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
+  // ZodDefault, ZodOptional, ZodNullable all have _def.innerType
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'innerType' in schema._def &&
+    schema._def.innerType instanceof z.ZodType
+  ) {
+    return unwrapZodSchema(schema._def.innerType);
+  }
+
+  // ZodEffects (transforms, refinements) has _def.schema
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'schema' in schema._def &&
+    schema._def.schema instanceof z.ZodType
+  ) {
+    return unwrapZodSchema(schema._def.schema);
+  }
+
+  // ZodLazy has _def.getter which returns the inner schema
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'getter' in schema._def &&
+    typeof schema._def.getter === 'function'
+  ) {
+    const innerSchema = schema._def.getter();
+    if (innerSchema instanceof z.ZodType) {
+      return unwrapZodSchema(innerSchema);
+    }
+  }
+
+  return schema;
+}
+
+/**
+ * Get CMS field metadata, unwrapping Zod wrappers one level at a time
+ * and checking for metadata at each level.
+ */
+export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
+  let current: z.ZodTypeAny = schema;
+  const visited = new Set<z.ZodTypeAny>();
+
+  while (current && !visited.has(current)) {
+    visited.add(current);
+
+    // Try to get metadata at current level
+    const meta = cms.get(current);
+    if (meta) return meta as CMSFieldMeta;
+
+    // Try to unwrap one level
+    const next = unwrapOneLevel(current);
+    if (next === current) break; // No more unwrapping possible
+    current = next;
+  }
+
+  return undefined;
+}
+
+/**
+ * Unwrap a Zod schema by one level (not recursively).
+ */
+function unwrapOneLevel(schema: z.ZodTypeAny): z.ZodTypeAny {
+  // ZodDefault, ZodOptional, ZodNullable all have _def.innerType
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'innerType' in schema._def &&
+    schema._def.innerType instanceof z.ZodType
+  ) {
+    return schema._def.innerType;
+  }
+
+  // ZodEffects (transforms, refinements) has _def.schema
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'schema' in schema._def &&
+    schema._def.schema instanceof z.ZodType
+  ) {
+    return schema._def.schema;
+  }
+
+  // ZodLazy has _def.getter which returns the inner schema
+  if (
+    '_def' in schema &&
+    schema._def &&
+    typeof schema._def === 'object' &&
+    'getter' in schema._def &&
+    typeof schema._def.getter === 'function'
+  ) {
+    const innerSchema = schema._def.getter();
+    if (innerSchema instanceof z.ZodType) {
+      return innerSchema;
+    }
+  }
+
+  return schema;
+}
+
 export function getFieldWidget(schema: z.ZodType) {
-  const meta = cms.get(schema);
+  const meta = getFieldMeta(schema);
   return meta?.widget;
 }
 
 export function getFieldYjsHandler(schema: z.ZodType) {
-  const meta = cms.get(schema);
+  const meta = getFieldMeta(schema);
   return meta?.yjs;
 }

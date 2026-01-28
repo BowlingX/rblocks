@@ -1,6 +1,10 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { z } from 'zod';
-import { type ComponentSchemaInput, cms } from './cms';
+import {
+  type ComponentSchemaInput,
+  getFieldMeta,
+  unwrapZodSchema,
+} from './cms';
 
 // =============================================================================
 // Convert CMS component schema to JSON Schema + UI Schema
@@ -35,9 +39,12 @@ export function componentSchemaToJsonSchema(
 function buildUiSchema(zodSchema: z.ZodTypeAny): UiSchema {
   const uiSchema: UiSchema = {};
 
+  // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.)
+  const unwrapped = unwrapZodSchema(zodSchema);
+
   // Handle object schemas
-  if ('shape' in zodSchema && zodSchema.shape) {
-    const shape = zodSchema.shape as Record<string, z.ZodTypeAny>;
+  if ('shape' in unwrapped && unwrapped.shape) {
+    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       const fieldUi = buildFieldUiSchema(fieldSchema);
@@ -55,7 +62,7 @@ function buildUiSchema(zodSchema: z.ZodTypeAny): UiSchema {
  */
 function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
   const uiSchema: UiSchema = {};
-  const meta = cms.get(zodField);
+  const meta = getFieldMeta(zodField);
 
   // Handle metadata if present
   if (meta) {
@@ -93,13 +100,20 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
         if (Object.keys(options).length > 0) {
           uiSchema['ui:options'] = options;
         }
+
+        // Don't recurse into richtext fields - they're handled by RichTextField widget
+        // and have recursive ProseMirror schema that would cause infinite loops
+        return uiSchema;
       }
     }
   }
 
+  // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.) for structure traversal
+  const unwrapped = unwrapZodSchema(zodField);
+
   // Handle array schemas - build UI schema for items
-  if ('element' in zodField && zodField.element) {
-    const itemsUi = buildFieldUiSchema(zodField.element as z.ZodTypeAny);
+  if ('element' in unwrapped && unwrapped.element) {
+    const itemsUi = buildFieldUiSchema(unwrapped.element as z.ZodTypeAny);
 
     // For arrays, the items UI schema goes under 'items'
     if (Object.keys(itemsUi).length > 0) {
@@ -108,8 +122,8 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
   }
 
   // Handle object schemas - recurse into shape
-  if ('shape' in zodField && zodField.shape) {
-    const shape = zodField.shape as Record<string, z.ZodTypeAny>;
+  if ('shape' in unwrapped && unwrapped.shape) {
+    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       const fieldUi = buildFieldUiSchema(fieldSchema);
