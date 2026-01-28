@@ -618,7 +618,7 @@ function hasProseMirrorContent(
  * Check if a value is the RICH_TEXT_PLACEHOLDER.
  * Placeholders signal "keep the existing fragment unchanged".
  */
-function isRichTextPlaceholder(value: unknown): boolean {
+export function isRichTextPlaceholder(value: unknown): boolean {
   return (
     value !== null &&
     typeof value === 'object' &&

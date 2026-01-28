@@ -1,11 +1,11 @@
 'use client';
 
-import { get, set } from 'es-toolkit/compat';
+import { cloneDeep, get, set } from 'es-toolkit/compat';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import {
   isRichText,
+  isRichTextPlaceholder,
   type RichText,
-  serializeWithFragments,
   type YMapProxy,
 } from '@/lib/yjs/proxy';
 
@@ -23,15 +23,12 @@ export interface YjsFormContextValue {
   getRichText: (fieldPath: string) => RichText | null;
 
   /**
-   * Reorder array items while preserving XmlFragment content.
-   * Serializes all items (including fragments) before reordering, then writes back.
-   * Call this BEFORE the RJSF reorder handler to ensure fragments move with their items.
+   * Hydrate form data by replacing RICH_TEXT_PLACEHOLDER values with actual
+   * fragment content from the proxy. Returns a cloned object with full content.
+   * @param formData - The form data containing placeholders
+   * @param basePath - Optional base path prefix for proxy lookups
    */
-  reorderWithFragments: (
-    arrayPath: string,
-    fromIndex: number,
-    toIndex: number,
-  ) => void;
+  hydrateFormData: <T>(formData: T, basePath?: string) => T;
 }
 
 const YjsFormContext = createContext<YjsFormContextValue | null>(null);
@@ -71,27 +68,34 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
         return null;
       },
 
-      reorderWithFragments: (
-        arrayPath: string,
-        fromIndex: number,
-        toIndex: number,
-      ): void => {
-        if (!proxy) return;
-        const arr = get(proxy, arrayPath);
-        if (!arr || typeof arr !== 'object' || !('length' in arr)) return;
+      hydrateFormData: <T,>(formData: T, basePath?: string): T => {
+        if (!proxy || formData == null) return formData;
 
-        // Serialize all items with full fragment content
-        const items: unknown[] = [];
-        for (let i = 0; i < (arr as unknown[]).length; i++) {
-          items.push(serializeWithFragments((arr as unknown[])[i]));
-        }
+        // Clone to avoid mutating original
+        const result = cloneDeep(formData);
 
-        // Reorder
-        const [moved] = items.splice(fromIndex, 1);
-        items.splice(toIndex, 0, moved);
+        // Recursively find and replace placeholders
+        const hydrate = (value: unknown, path: string): void => {
+          if (isRichTextPlaceholder(value)) {
+            // Found placeholder - get actual content from proxy
+            const proxyPath = basePath ? `${basePath}.${path}` : path;
+            const richText = get(proxy, proxyPath);
+            if (isRichText(richText)) {
+              set(result as object, path, richText.toJSONContent());
+            }
+          } else if (Array.isArray(value)) {
+            for (let i = 0; i < value.length; i++) {
+              hydrate(value[i], path ? `${path}.${i}` : String(i));
+            }
+          } else if (value !== null && typeof value === 'object') {
+            for (const [key, val] of Object.entries(value)) {
+              hydrate(val, path ? `${path}.${key}` : key);
+            }
+          }
+        };
 
-        // Write back to proxy — mergeIntoYMap will update fragments
-        set(proxy, arrayPath, items);
+        hydrate(result, '');
+        return result;
       },
     }),
     [proxy],

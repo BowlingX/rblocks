@@ -76,9 +76,13 @@ export default function RichTextField<
 
   // Detect current fragment - check on every render to catch transitions
   const currentFragment = useMemo(() => {
-    // If formData has actual JSON content (during reorder transition),
-    // return null to use standalone mode with this content
-    if (isJSONContent(formData)) return null;
+    // If formData has actual JSON content (during reorder transition), or, in case of a new item,
+    if (
+      isJSONContent(formData) ||
+      // case when a new item is added
+      (formData && Object.keys(formData).length === 0)
+    )
+      return null;
 
     const richText = yjsContext?.getRichText(fieldPath);
     return richText?.fragment ?? null;
