@@ -1,1 +1,5 @@
-export { default, EditorLayout, type EditorLayoutProps } from './editor-layout';
+export {
+  EditorLayout,
+  type EditorLayoutMainProps,
+  type EditorLayoutRootProps,
+} from './editor-layout';

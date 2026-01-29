@@ -4,37 +4,51 @@ import clsx from 'clsx';
 import { forwardRef, type ReactNode } from 'react';
 import styles from './styles.module.css';
 
-interface EditorLayoutProps {
-  /** Topbar content */
-  topbar?: ReactNode;
-  /** Left sidebar content */
-  leftSidebar?: ReactNode;
-  /** Right sidebar content */
-  rightSidebar?: ReactNode;
-  /** Bottom bar content */
-  bottomBar?: ReactNode;
-  /** Main canvas/content area */
-  children: ReactNode;
+// =============================================================================
+// Root - Outer container for the editor layout
+// =============================================================================
+
+interface RootProps {
   /** Additional class name */
   className?: string;
+  children: ReactNode;
 }
 
-const EditorLayout = forwardRef<HTMLDivElement, EditorLayoutProps>(
-  function EditorLayout(
-    { topbar, leftSidebar, rightSidebar, bottomBar, children, className },
-    ref,
-  ) {
-    return (
-      <div ref={ref} className={clsx(styles.root, className)}>
-        {topbar}
-        <main className={styles.canvas}>{children}</main>
-        {leftSidebar}
-        {rightSidebar}
-        {bottomBar}
-      </div>
-    );
-  },
-);
+const Root = forwardRef<HTMLDivElement, RootProps>(function Root(
+  { className, children },
+  ref,
+) {
+  return (
+    <div ref={ref} className={clsx(styles.root, className)}>
+      {children}
+    </div>
+  );
+});
 
-export default EditorLayout;
-export { EditorLayout, type EditorLayoutProps };
+// =============================================================================
+// Main - Main canvas/content area
+// =============================================================================
+
+interface MainProps {
+  /** Additional class name */
+  className?: string;
+  children: ReactNode;
+}
+
+function Main({ className, children }: MainProps) {
+  return <main className={clsx(styles.canvas, className)}>{children}</main>;
+}
+
+// =============================================================================
+// Compound Component Export
+// =============================================================================
+
+export const EditorLayout = {
+  Root,
+  Main,
+};
+
+export type {
+  RootProps as EditorLayoutRootProps,
+  MainProps as EditorLayoutMainProps,
+};

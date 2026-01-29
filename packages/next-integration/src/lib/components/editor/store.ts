@@ -52,9 +52,10 @@ export interface ElementAtPointResult {
 // =============================================================================
 
 interface EditorState {
-  // Transform state
+  // Canvas state
   isCanvasTransforming: boolean;
   transformedElementRef: RefObject<HTMLElement | null> | null;
+  canvasElement: HTMLElement | null;
 
   // Iframe registry
   iframes: Map<string, RegisteredIframe>;
@@ -93,9 +94,10 @@ interface EditorState {
 // =============================================================================
 
 interface EditorActions {
-  // Transform actions
+  // Canvas actions
   setIsCanvasTransforming: (transforming: boolean) => void;
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void;
+  setCanvasElement: (element: HTMLElement | null) => void;
 
   // Iframe actions
   registerIframe: (iframe: RegisteredIframe) => void;
@@ -144,6 +146,7 @@ type EditorStore = EditorState & EditorActions;
 const initialState: EditorState = {
   isCanvasTransforming: false,
   transformedElementRef: null,
+  canvasElement: null,
   iframes: new Map(),
   lastPointerPosition: null,
   hoveredNodeId: null,
@@ -166,11 +169,13 @@ const initialState: EditorState = {
 export const useEditorStore = create<EditorStore>((set) => ({
   ...initialState,
 
-  // Transform actions
+  // Canvas actions
   setIsCanvasTransforming: (transforming) =>
     set({ isCanvasTransforming: transforming }),
 
   setTransformedElementRef: (ref) => set({ transformedElementRef: ref }),
+
+  setCanvasElement: (element) => set({ canvasElement: element }),
 
   // Iframe actions
   // Note: We mutate the Map directly since it doesn't need to trigger re-renders

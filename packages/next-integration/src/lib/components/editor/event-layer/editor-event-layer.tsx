@@ -1,9 +1,9 @@
 'use client';
 
-import React, { memo, type RefObject, useCallback, useEffect } from 'react';
+import type React from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
-import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
 import { useRichTextEditingStore } from '../richtext/richtext-store';
 import { getSelectionInfo } from '../selection';
 import { useEditorStore } from '../store';
@@ -17,17 +17,16 @@ import { useOverlayRecalculation } from './use-overlay-recalculation';
 // =============================================================================
 
 interface EditorEventLayerProps {
-  canvasRef: RefObject<InfiniteCanvasRef | null>;
   doc?: PageDocument<SchemaRegistry> | null;
 }
 
 export const EditorEventLayer = memo(function EditorEventLayer({
-  canvasRef,
   doc,
 }: EditorEventLayerProps) {
   // Select all state in one selector with shallow comparison
   const {
     transformedElementRef,
+    canvasElement,
     iframes,
     isCanvasTransforming,
     isDragging,
@@ -36,6 +35,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
+      canvasElement: s.canvasElement,
       iframes: s.iframes,
       isCanvasTransforming: s.isCanvasTransforming,
       isDragging: s.isDragging,
@@ -57,16 +57,16 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     (s) => s.setRichTextHovered,
   );
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
+  const isRichTextHovered = useRichTextEditingStore((s) =>
+    Boolean(s.hoveredRichText?.rect),
+  );
 
   // Overlay recalculation (canvas transform, iframe layout, tree changes)
   const { recalculateHoverAtPoint } = useOverlayRecalculation(doc);
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
-      if (
-        e.target &&
-        !canvasRef.current?.canvasElement?.contains?.(e.target as Node)
-      ) {
+      if (e.target && !canvasElement?.contains?.(e.target as Node)) {
         return;
       }
 
@@ -107,12 +107,12 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     },
     [
       transformedElementRef,
+      canvasElement,
       iframes,
       isCanvasTransforming,
       isDragging,
       selectedNodeId,
       setSelected,
-      canvasRef,
     ],
   );
 
@@ -124,10 +124,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       if (!transformedElementRef || !doc) return;
 
       // Only handle clicks inside canvas
-      if (
-        e.target &&
-        !canvasRef.current?.canvasElement?.contains?.(e.target as Node)
-      ) {
+      if (e.target && !canvasElement?.contains?.(e.target as Node)) {
         return;
       }
 
@@ -184,6 +181,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     },
     [
       transformedElementRef,
+      canvasElement,
       iframes,
       isCanvasTransforming,
       isDragging,
@@ -192,7 +190,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       startEditing,
       setSelected,
       setHovered,
-      canvasRef,
     ],
   );
 
@@ -265,7 +262,13 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     <div
       className={cssStyles.root}
       style={{
-        cursor: isDragging ? 'grabbing' : hoveredNodeId ? 'grab' : 'default',
+        cursor: isRichTextHovered
+          ? 'pointer'
+          : isDragging
+            ? 'grabbing'
+            : hoveredNodeId
+              ? 'grab'
+              : 'default',
       }}
       draggable
       onPointerMove={handlePointerMove}

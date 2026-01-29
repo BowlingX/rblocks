@@ -1,20 +1,16 @@
 'use client';
 
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { type ReactNode, useCallback, useRef } from 'react';
+import type { ReactNode } from 'react';
 import * as Y from 'yjs';
 import { createPageDocument } from '@/lib/cms/document';
 import { componentRegistry, schemaRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
-import InfiniteCanvas, {
-  type InfiniteCanvasRef,
-} from '@/lib/components/ui/canvas/infinite-canvas';
 import { defineComponent, field, type ProseMirrorJSON } from '@/lib/schema/cms';
+import { EditorCanvas } from '../canvas';
 import { EditorEventLayer } from '../event-layer/editor-event-layer';
 import { EditorIframe } from '../iframe/editor-iframe';
 import { EditorVisualOverlay } from '../overlays/visual-overlay';
-import { EditorProvider } from '../provider/editor-provider';
-import { useEditorStore } from '../store';
 import { RichTextEditorOverlay } from './richtext-overlay';
 import styles from './richtext-overlay.stories.module.css';
 
@@ -277,41 +273,18 @@ function StoryWrapper({
   children?: ReactNode;
   showGrid?: boolean;
 }) {
-  const canvasRef = useRef<InfiniteCanvasRef>(null);
-  const setIsCanvasTransforming = useEditorStore(
-    (s) => s.setIsCanvasTransforming,
-  );
-
-  const handleTransformStart = useCallback(() => {
-    setIsCanvasTransforming(true);
-  }, [setIsCanvasTransforming]);
-
-  const handleTransformEnd = useCallback(() => {
-    setIsCanvasTransforming(false);
-  }, [setIsCanvasTransforming]);
-
   const doc = storyDoc;
 
   return (
-    <EditorProvider
-      transformedElementRef={{
-        get current() {
-          return canvasRef.current?.contentElement ?? null;
-        },
-      }}
-    >
+    <>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
-        <InfiniteCanvas
-          ref={canvasRef}
-          onTransformStart={handleTransformStart}
-          onTransformEnd={handleTransformEnd}
-        >
+        <EditorCanvas>
           {/* RichText editor overlay - scales with canvas */}
           <RichTextEditorOverlay />
 
           {/* Event layer - captures double-clicks */}
-          <EditorEventLayer canvasRef={canvasRef} doc={doc} />
+          <EditorEventLayer doc={doc} />
 
           {/* Content */}
           <div style={{ padding: 32 }}>
@@ -335,10 +308,10 @@ function StoryWrapper({
               </div>
             </EditorIframe>
           </div>
-        </InfiniteCanvas>
+        </EditorCanvas>
         {children}
       </div>
-    </EditorProvider>
+    </>
   );
 }
 
@@ -347,41 +320,18 @@ function StoryWrapper({
 // =============================================================================
 
 function StyledStoryWrapper({ children }: { children?: ReactNode }) {
-  const canvasRef = useRef<InfiniteCanvasRef>(null);
-  const setIsCanvasTransforming = useEditorStore(
-    (s) => s.setIsCanvasTransforming,
-  );
-
-  const handleTransformStart = useCallback(() => {
-    setIsCanvasTransforming(true);
-  }, [setIsCanvasTransforming]);
-
-  const handleTransformEnd = useCallback(() => {
-    setIsCanvasTransforming(false);
-  }, [setIsCanvasTransforming]);
-
   const doc = styledDoc;
 
   return (
-    <EditorProvider
-      transformedElementRef={{
-        get current() {
-          return canvasRef.current?.contentElement ?? null;
-        },
-      }}
-    >
+    <>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
-        <InfiniteCanvas
-          ref={canvasRef}
-          onTransformStart={handleTransformStart}
-          onTransformEnd={handleTransformEnd}
-        >
+        <EditorCanvas>
           {/* RichText editor overlay - scales with canvas */}
           <RichTextEditorOverlay />
 
           {/* Event layer - captures double-clicks */}
-          <EditorEventLayer canvasRef={canvasRef} doc={doc} />
+          <EditorEventLayer doc={doc} />
 
           {/* Content */}
           <div style={{ padding: 32 }}>
@@ -405,10 +355,10 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
               </div>
             </EditorIframe>
           </div>
-        </InfiniteCanvas>
+        </EditorCanvas>
         {children}
       </div>
-    </EditorProvider>
+    </>
   );
 }
 
@@ -417,41 +367,18 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
 // =============================================================================
 
 function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
-  const canvasRef = useRef<InfiniteCanvasRef>(null);
-  const setIsCanvasTransforming = useEditorStore(
-    (s) => s.setIsCanvasTransforming,
-  );
-
-  const handleTransformStart = useCallback(() => {
-    setIsCanvasTransforming(true);
-  }, [setIsCanvasTransforming]);
-
-  const handleTransformEnd = useCallback(() => {
-    setIsCanvasTransforming(false);
-  }, [setIsCanvasTransforming]);
-
   const doc = singleBlockDoc;
 
   return (
-    <EditorProvider
-      transformedElementRef={{
-        get current() {
-          return canvasRef.current?.contentElement ?? null;
-        },
-      }}
-    >
+    <>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
-        <InfiniteCanvas
-          ref={canvasRef}
-          onTransformStart={handleTransformStart}
-          onTransformEnd={handleTransformEnd}
-        >
+        <EditorCanvas>
           {/* RichText editor overlay - scales with canvas */}
           <RichTextEditorOverlay />
 
           {/* Event layer - captures double-clicks */}
-          <EditorEventLayer canvasRef={canvasRef} doc={doc} />
+          <EditorEventLayer doc={doc} />
 
           {/* Content */}
           <div style={{ padding: 32 }}>
@@ -478,10 +405,10 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
               </div>
             </EditorIframe>
           </div>
-        </InfiniteCanvas>
+        </EditorCanvas>
         {children}
       </div>
-    </EditorProvider>
+    </>
   );
 }
 

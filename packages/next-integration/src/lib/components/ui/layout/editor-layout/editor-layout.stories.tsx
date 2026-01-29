@@ -27,7 +27,7 @@ import { Menubar } from '../menubar';
 import { ResizableSidebar } from '../resizable-sidebar';
 import { Tabs } from '../tabs';
 import { Topbar } from '../topbar';
-import EditorLayout from './editor-layout';
+import { EditorLayout } from './editor-layout';
 
 // ============================================================================
 // Tree Setup
@@ -375,9 +375,9 @@ const complexComponentData = {
 // Story Setup
 // ============================================================================
 
-const meta: Meta<typeof EditorLayout> = {
+const meta: Meta<typeof EditorLayout.Root> = {
   title: 'UI/Layout/EditorLayout',
-  component: EditorLayout,
+  component: EditorLayout.Root,
   parameters: {
     layout: 'fullscreen',
   },
@@ -385,7 +385,7 @@ const meta: Meta<typeof EditorLayout> = {
 
 export default meta;
 
-type Story = StoryObj<typeof EditorLayout>;
+type Story = StoryObj<typeof EditorLayout.Root>;
 
 const handleClick = fn();
 
@@ -436,17 +436,19 @@ const SampleCanvas = () => (
  * Default layout with minimal content
  */
 export const Default: Story = {
-  args: {
-    topbar: (
+  render: () => (
+    <EditorLayout.Root>
       <Topbar
         menubar={
           <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Blocks</span>
         }
         trailing={<Avatar fallback="JD" size="sm" />}
       />
-    ),
-    children: <SampleCanvas />,
-  },
+      <EditorLayout.Main>
+        <SampleCanvas />
+      </EditorLayout.Main>
+    </EditorLayout.Root>
+  ),
 };
 
 /**
@@ -486,146 +488,124 @@ export const FullFeatures: Story = {
     }, [doc]);
 
     return (
-      <EditorLayout
-        topbar={
-          <Topbar
-            menubar={<Menubar menus={defaultMenus} />}
-            actions={
-              <>
-                <Button size="sm" variant="ghost">
-                  Preview
-                </Button>
-                <Button size="sm" variant="primary">
-                  Publish
-                </Button>
-              </>
-            }
-            trailing={
-              <Avatar
-                src="https://i.pravatar.cc/150?u=editor"
-                alt="John Doe"
-                size="sm"
-              />
-            }
-          />
-        }
-        leftSidebar={
-          <ResizableSidebar
-            position="left"
-            minWidth={280}
-            defaultWidth={280}
-            maxWidth={400}
-            collapsed={leftCollapsed}
-            onCollapsedChange={setLeftCollapsed}
-            header="Structure"
-            headerSuffix={
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label="Close sidebar"
-                onClick={() => setLeftCollapsed(true)}
-              >
-                <X />
-              </IconButton>
-            }
-          >
-            <Tabs
-              tabs={[
-                {
-                  value: 'layers',
-                  label: 'Layers',
-                  content: (
-                    <div style={{ height: 'calc(100vh - 200px)' }}>
-                      <Tree
-                        dataSource={dataSource}
-                        getNodeLabel={getNodeLabel}
-                        getNodeIcon={getNodeIcon}
-                        selectedId={selectedId}
-                        onSelectChange={setSelectedId}
-                        defaultExpandedIds={allSectionIds}
-                      />
-                    </div>
-                  ),
-                },
-                {
-                  value: 'components',
-                  label: 'Components',
-                  content: (
-                    <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+      <EditorLayout.Root>
+        <Topbar
+          menubar={<Menubar menus={defaultMenus} />}
+          actions={
+            <>
+              <Button size="sm" variant="ghost">
+                Preview
+              </Button>
+              <Button size="sm" variant="primary">
+                Publish
+              </Button>
+            </>
+          }
+          trailing={
+            <Avatar
+              src="https://i.pravatar.cc/150?u=editor"
+              alt="John Doe"
+              size="sm"
+            />
+          }
+        />
+        <ResizableSidebar
+          position="left"
+          minWidth={280}
+          defaultWidth={280}
+          maxWidth={400}
+          collapsed={leftCollapsed}
+          onCollapsedChange={setLeftCollapsed}
+          header="Structure"
+          headerSuffix={
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label="Close sidebar"
+              onClick={() => setLeftCollapsed(true)}
+            >
+              <X />
+            </IconButton>
+          }
+        >
+          <Tabs.Root>
+            <Tabs.Item value="layers" label="Layers">
+              <div style={{ height: 'calc(100vh - 200px)' }}>
+                <Tree
+                  dataSource={dataSource}
+                  getNodeLabel={getNodeLabel}
+                  getNodeIcon={getNodeIcon}
+                  selectedId={selectedId}
+                  onSelectChange={setSelectedId}
+                  defaultExpandedIds={allSectionIds}
+                />
+              </div>
+            </Tabs.Item>
+            <Tabs.Item value="components" label="Components">
+              <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.5rem',
+                  }}
+                >
+                  {['Text', 'Image', 'Button', 'Card', 'Form', 'Video'].map(
+                    (comp) => (
                       <div
+                        key={comp}
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: '1fr 1fr',
-                          gap: '0.5rem',
+                          padding: '1rem',
+                          border: '1px dashed var(--blocks-color-gray-300)',
+                          borderRadius: '0.25rem',
+                          textAlign: 'center',
+                          cursor: 'grab',
                         }}
                       >
-                        {[
-                          'Text',
-                          'Image',
-                          'Button',
-                          'Card',
-                          'Form',
-                          'Video',
-                        ].map((comp) => (
-                          <div
-                            key={comp}
-                            style={{
-                              padding: '1rem',
-                              border: '1px dashed var(--blocks-color-gray-300)',
-                              borderRadius: '0.25rem',
-                              textAlign: 'center',
-                              cursor: 'grab',
-                            }}
-                          >
-                            {comp}
-                          </div>
-                        ))}
+                        {comp}
                       </div>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </ResizableSidebar>
-        }
-        rightSidebar={
-          <ResizableSidebar
-            position="right"
-            defaultWidth={300}
-            maxWidth={450}
-            collapsed={rightCollapsed}
-            onCollapsedChange={setRightCollapsed}
-            header="Properties"
-            headerSuffix={
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label="Close sidebar"
-                onClick={() => setRightCollapsed(true)}
-              >
-                <X />
-              </IconButton>
-            }
-          >
-            <JsonForm
-              schema={heroSchema}
-              formData={formData}
-              onChange={(data: IChangeEvent) => setFormData(data.formData)}
-            />
-          </ResizableSidebar>
-        }
-        bottomBar={
-          <FloatingBottomBar
-            zoom={100}
-            theme={theme}
-            onThemeChange={setTheme}
-            aiActive={aiActive}
-            onAIClick={() => setAiActive(!aiActive)}
+                    ),
+                  )}
+                </div>
+              </div>
+            </Tabs.Item>
+          </Tabs.Root>
+        </ResizableSidebar>
+        <EditorLayout.Main>
+          <SampleCanvas />
+        </EditorLayout.Main>
+        <ResizableSidebar
+          position="right"
+          defaultWidth={300}
+          maxWidth={450}
+          collapsed={rightCollapsed}
+          onCollapsedChange={setRightCollapsed}
+          header="Properties"
+          headerSuffix={
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label="Close sidebar"
+              onClick={() => setRightCollapsed(true)}
+            >
+              <X />
+            </IconButton>
+          }
+        >
+          <JsonForm
+            schema={heroSchema}
+            formData={formData}
+            onChange={(data: IChangeEvent) => setFormData(data.formData)}
           />
-        }
-      >
-        <SampleCanvas />
-      </EditorLayout>
+        </ResizableSidebar>
+        <FloatingBottomBar
+          zoom={100}
+          theme={theme}
+          onThemeChange={setTheme}
+          aiActive={aiActive}
+          onAIClick={() => setAiActive(!aiActive)}
+        />
+      </EditorLayout.Root>
     );
   },
 };
@@ -663,146 +643,124 @@ export const ComplexNestedForm: Story = {
     }, [doc]);
 
     return (
-      <EditorLayout
-        topbar={
-          <Topbar
-            menubar={<Menubar menus={defaultMenus} />}
-            actions={
-              <>
-                <Button size="sm" variant="ghost">
-                  Preview
-                </Button>
-                <Button size="sm" variant="primary">
-                  Publish
-                </Button>
-              </>
-            }
-            trailing={
-              <Avatar
-                src="https://i.pravatar.cc/150?u=editor"
-                alt="John Doe"
-                size="sm"
-              />
-            }
-          />
-        }
-        leftSidebar={
-          <ResizableSidebar
-            position="left"
-            minWidth={280}
-            defaultWidth={280}
-            maxWidth={400}
-            collapsed={leftCollapsed}
-            onCollapsedChange={setLeftCollapsed}
-            header="Structure"
-            headerSuffix={
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label="Close sidebar"
-                onClick={() => setLeftCollapsed(true)}
-              >
-                <X />
-              </IconButton>
-            }
-          >
-            <Tabs
-              tabs={[
-                {
-                  value: 'layers',
-                  label: 'Layers',
-                  content: (
-                    <div style={{ height: 'calc(100vh - 200px)' }}>
-                      <Tree
-                        dataSource={dataSource}
-                        getNodeLabel={getNodeLabel}
-                        getNodeIcon={getNodeIcon}
-                        selectedId={selectedId}
-                        onSelectChange={setSelectedId}
-                        defaultExpandedIds={allSectionIds}
-                      />
-                    </div>
-                  ),
-                },
-                {
-                  value: 'components',
-                  label: 'Components',
-                  content: (
-                    <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+      <EditorLayout.Root>
+        <Topbar
+          menubar={<Menubar menus={defaultMenus} />}
+          actions={
+            <>
+              <Button size="sm" variant="ghost">
+                Preview
+              </Button>
+              <Button size="sm" variant="primary">
+                Publish
+              </Button>
+            </>
+          }
+          trailing={
+            <Avatar
+              src="https://i.pravatar.cc/150?u=editor"
+              alt="John Doe"
+              size="sm"
+            />
+          }
+        />
+        <ResizableSidebar
+          position="left"
+          minWidth={280}
+          defaultWidth={280}
+          maxWidth={400}
+          collapsed={leftCollapsed}
+          onCollapsedChange={setLeftCollapsed}
+          header="Structure"
+          headerSuffix={
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label="Close sidebar"
+              onClick={() => setLeftCollapsed(true)}
+            >
+              <X />
+            </IconButton>
+          }
+        >
+          <Tabs.Root>
+            <Tabs.Item value="layers" label="Layers">
+              <div style={{ height: 'calc(100vh - 200px)' }}>
+                <Tree
+                  dataSource={dataSource}
+                  getNodeLabel={getNodeLabel}
+                  getNodeIcon={getNodeIcon}
+                  selectedId={selectedId}
+                  onSelectChange={setSelectedId}
+                  defaultExpandedIds={allSectionIds}
+                />
+              </div>
+            </Tabs.Item>
+            <Tabs.Item value="components" label="Components">
+              <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.5rem',
+                  }}
+                >
+                  {['Text', 'Image', 'Button', 'Card', 'Form', 'Video'].map(
+                    (comp) => (
                       <div
+                        key={comp}
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: '1fr 1fr',
-                          gap: '0.5rem',
+                          padding: '1rem',
+                          border: '1px dashed var(--blocks-color-gray-300)',
+                          borderRadius: '0.25rem',
+                          textAlign: 'center',
+                          cursor: 'grab',
                         }}
                       >
-                        {[
-                          'Text',
-                          'Image',
-                          'Button',
-                          'Card',
-                          'Form',
-                          'Video',
-                        ].map((comp) => (
-                          <div
-                            key={comp}
-                            style={{
-                              padding: '1rem',
-                              border: '1px dashed var(--blocks-color-gray-300)',
-                              borderRadius: '0.25rem',
-                              textAlign: 'center',
-                              cursor: 'grab',
-                            }}
-                          >
-                            {comp}
-                          </div>
-                        ))}
+                        {comp}
                       </div>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </ResizableSidebar>
-        }
-        rightSidebar={
-          <ResizableSidebar
-            position="right"
-            defaultWidth={320}
-            maxWidth={500}
-            collapsed={rightCollapsed}
-            onCollapsedChange={setRightCollapsed}
-            header="Properties"
-            headerSuffix={
-              <IconButton
-                size="sm"
-                variant="ghost"
-                aria-label="Close sidebar"
-                onClick={() => setRightCollapsed(true)}
-              >
-                <X />
-              </IconButton>
-            }
-          >
-            <JsonForm
-              schema={complexComponentSchema}
-              formData={formData}
-              onChange={(data: IChangeEvent) => setFormData(data.formData)}
-            />
-          </ResizableSidebar>
-        }
-        bottomBar={
-          <FloatingBottomBar
-            zoom={100}
-            theme={theme}
-            onThemeChange={setTheme}
-            aiActive={aiActive}
-            onAIClick={() => setAiActive(!aiActive)}
+                    ),
+                  )}
+                </div>
+              </div>
+            </Tabs.Item>
+          </Tabs.Root>
+        </ResizableSidebar>
+        <EditorLayout.Main>
+          <SampleCanvas />
+        </EditorLayout.Main>
+        <ResizableSidebar
+          position="right"
+          defaultWidth={320}
+          maxWidth={500}
+          collapsed={rightCollapsed}
+          onCollapsedChange={setRightCollapsed}
+          header="Properties"
+          headerSuffix={
+            <IconButton
+              size="sm"
+              variant="ghost"
+              aria-label="Close sidebar"
+              onClick={() => setRightCollapsed(true)}
+            >
+              <X />
+            </IconButton>
+          }
+        >
+          <JsonForm
+            schema={complexComponentSchema}
+            formData={formData}
+            onChange={(data: IChangeEvent) => setFormData(data.formData)}
           />
-        }
-      >
-        <SampleCanvas />
-      </EditorLayout>
+        </ResizableSidebar>
+        <FloatingBottomBar
+          zoom={100}
+          theme={theme}
+          onThemeChange={setTheme}
+          aiActive={aiActive}
+          onAIClick={() => setAiActive(!aiActive)}
+        />
+      </EditorLayout.Root>
     );
   },
 };
@@ -811,14 +769,16 @@ export const ComplexNestedForm: Story = {
  * Mobile-friendly layout (sidebars closed)
  */
 export const MobileView: Story = {
-  args: {
-    topbar: (
+  render: () => (
+    <EditorLayout.Root>
       <Topbar
         menubar={<Menubar menus={defaultMenus.slice(0, 1)} />}
         trailing={<Avatar fallback="JD" size="sm" />}
       />
-    ),
-    bottomBar: <FloatingBottomBar zoom={100} theme="light" />,
-    children: <SampleCanvas />,
-  },
+      <EditorLayout.Main>
+        <SampleCanvas />
+      </EditorLayout.Main>
+      <FloatingBottomBar zoom={100} theme="light" />
+    </EditorLayout.Root>
+  ),
 };

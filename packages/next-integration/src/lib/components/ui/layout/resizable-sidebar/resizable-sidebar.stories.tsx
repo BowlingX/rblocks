@@ -110,28 +110,18 @@ export const WithTabs: Story = {
   args: {
     position: 'left',
     children: (
-      <Tabs
-        tabs={[
-          {
-            value: 'layers',
-            label: 'Layers',
-            content: (
-              <Collapsible title="Layer 1" defaultOpen>
-                <Switch label="Visible" defaultChecked />
-              </Collapsible>
-            ),
-          },
-          {
-            value: 'components',
-            label: 'Components',
-            content: (
-              <Collapsible title="Buttons" defaultOpen>
-                <Switch label="Primary" />
-              </Collapsible>
-            ),
-          },
-        ]}
-      />
+      <Tabs.Root>
+        <Tabs.Item value="layers" label="Layers">
+          <Collapsible title="Layer 1" defaultOpen>
+            <Switch label="Visible" defaultChecked />
+          </Collapsible>
+        </Tabs.Item>
+        <Tabs.Item value="components" label="Components">
+          <Collapsible title="Buttons" defaultOpen>
+            <Switch label="Primary" />
+          </Collapsible>
+        </Tabs.Item>
+      </Tabs.Root>
     ),
   },
   decorators: [

@@ -1,1 +1,6 @@
-export { default, type TabItem, Tabs, type TabsProps } from './tabs';
+export {
+  Tabs,
+  type TabsItemProps,
+  type TabsRootProps,
+  useTabsContext,
+} from './tabs';
