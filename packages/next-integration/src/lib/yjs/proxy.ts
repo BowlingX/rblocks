@@ -1,15 +1,14 @@
 import { getSchema } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
 import type { ReactNode } from 'react';
 import {
   prosemirrorJSONToYXmlFragment,
   yXmlFragmentToProseMirrorRootNode,
 } from 'y-prosemirror';
 import * as Y from 'yjs';
+import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 
-// TODO: Provide schema externally
-// ProseMirror schema for converting JSONContent to XmlFragment
-const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })]);
+// Build schema with all node types (includes inlineSpan for inline mode)
+const pmSchema = getSchema(buildExtensions());
 
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext');
 const RICH_TEXT_PLACEHOLDER_SYMBOL = Symbol('_blocks_richtext_placeholder');

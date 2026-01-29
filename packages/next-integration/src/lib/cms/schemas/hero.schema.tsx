@@ -19,7 +19,10 @@ export const heroSchema = defineComponent({
         paragraph: 'text-xl text-gray-600 max-w-2xl',
       },
     }),
-    primaryButtonText: field.string({ label: 'Primary Button Text' }),
+    primaryButtonText: field.richtext({
+      label: 'Primary Button Text',
+      singleBlock: { tag: 'inline' },
+    }),
     secondaryButtonText: field.string({ label: 'Secondary Button Text' }),
     imageUrl: field.string({ label: 'Image URL' }),
     imageAlt: field.string({ label: 'Image Alt Text' }),

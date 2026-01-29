@@ -58,10 +58,15 @@ export interface RichTextNodeClasses {
   blockquote?: string;
   codeBlock?: string;
   hardBreak?: string;
+  /** Class for inline-mode span wrapper */
+  inlineSpan?: string;
 }
 
 /** Configuration for single block mode */
-export type SingleBlockConfig = { tag: 'paragraph' } | { tag: 'heading' };
+export type SingleBlockConfig =
+  | { tag: 'paragraph' }
+  | { tag: 'heading' }
+  | { tag: 'inline' };
 
 interface RichTextFieldMeta extends BaseFieldMeta {
   widget: 'richtext';

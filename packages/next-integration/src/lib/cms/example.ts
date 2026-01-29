@@ -16,6 +16,18 @@ function richText(text: string): ProseMirrorNode {
   };
 }
 
+function inlineText(text: string): ProseMirrorNode {
+  return {
+    type: 'doc',
+    content: [
+      {
+        type: 'inlineSpan',
+        content: [{ type: 'text', text }],
+      },
+    ],
+  };
+}
+
 /** Helper to create a ProseMirror document with a heading */
 function heading(text: string, level = 1): ProseMirrorNode {
   return {
@@ -51,7 +63,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     subheadline: richText(
       'A powerful visual editor that lets your team create stunning landing pages together in real-time. No coding required.',
     ),
-    primaryButtonText: 'Get Started Free',
+    primaryButtonText: inlineText('Get Started Free'),
     secondaryButtonText: 'Watch Demo',
     imageUrl:
       'https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',

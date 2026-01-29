@@ -4,19 +4,42 @@ import clsx from 'clsx';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import proseStyles from './components/prose.module.css';
 
-// =============================================================================
-// SINGLE BLOCK DOCUMENT
-// =============================================================================
+/**
+ * Creates an inline span node for inline-only richtext fields.
+ * Renders as a <span> and only allows inline content (text with marks).
+ */
+export function createInlineSpanNode(className?: string) {
+  return TiptapNode.create({
+    name: 'inlineSpan',
+    group: 'inline',
+    content: 'inline*',
+    inline: true,
+    parseHTML() {
+      return [{ tag: 'span' }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return [
+        'span',
+        {
+          ...HTMLAttributes,
+          ...(className ? { class: className } : {}),
+        },
+        0,
+      ];
+    },
+  });
+}
 
 /**
  * Creates a TipTap document node that restricts content to a single block type.
  * Used for fields like "title" that should only allow one heading.
  */
 function createSingleBlockDocument(config: SingleBlockConfig) {
+  const content = config.tag === 'inline' ? 'inlineSpan' : config.tag;
   return TiptapNode.create({
     name: 'doc',
     topNode: true,
-    content: config.tag,
+    content,
   });
 }
 
@@ -78,5 +101,6 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
         : {},
     }),
     ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
+    createInlineSpanNode(clsx(proseStyles.prose, nodeClasses?.inlineSpan)),
   ];
 }

@@ -16,6 +16,7 @@ import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
 import type * as Y from 'yjs';
 import type { z } from 'zod';
 import { createHeadingRenderer } from '@/lib/components/editor/tiptap/components/HeadingRenderer';
+import { createInlineSpanRenderer } from '@/lib/components/editor/tiptap/components/InlineSpanRenderer';
 import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer';
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import {
@@ -23,6 +24,7 @@ import {
   getFieldMeta,
   type PropsOf,
   type RichTextNodeClasses,
+  type SingleBlockConfig,
 } from '@/lib/schema/cms';
 import { isRichText } from '@/lib/yjs/proxy';
 import type { NodeData, PageDocument, SchemaRegistry } from './document';
@@ -51,7 +53,7 @@ export type ComponentRegistry<
 // TipTap Schema (for Y.js to ProseMirror conversion)
 // =============================================================================
 
-// Base extensions for schema - used for Y.js fragment conversion
+// Base extensions include all node types (paragraph, heading, inlineSpan, etc.)
 const baseExtensions = buildExtensions();
 const pmSchema = getSchema(baseExtensions);
 
@@ -63,6 +65,7 @@ function renderRichTextToReact(
   fragment: Y.XmlFragment,
   fieldPath?: string,
   nodeClasses?: RichTextNodeClasses | null,
+  singleBlock?: SingleBlockConfig | null,
 ): ReactNode {
   // For empty fragments, render a placeholder span that can still be targeted
   if (fragment.length === 0) {
@@ -78,12 +81,13 @@ function renderRichTextToReact(
   const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema);
   const json = prosemirrorNode.toJSON();
 
-  // Build extensions with nodeClasses for rendering
-  const extensions = buildExtensions({ nodeClasses });
+  // Build extensions with nodeClasses and singleBlock for rendering
+  const extensions = buildExtensions({ nodeClasses, singleBlock });
 
   // Create renderers with nodeClasses if provided
   const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph);
   const headingRenderer = createHeadingRenderer(nodeClasses?.heading);
+  const inlineSpanRenderer = createInlineSpanRenderer(nodeClasses?.inlineSpan);
 
   const content = renderToReactElement({
     content: json,
@@ -92,6 +96,7 @@ function renderRichTextToReact(
       nodeMapping: {
         paragraph: paragraphRenderer,
         heading: headingRenderer,
+        inlineSpan: inlineSpanRenderer,
       },
     },
   });
@@ -116,17 +121,21 @@ function renderRichTextToReact(
 // =============================================================================
 
 /**
- * Gets the nodeClasses for a richtext field from its schema metadata.
+ * Gets richtext metadata (nodeClasses, singleBlock) from its schema metadata.
  */
-function getNodeClassesFromSchema(
-  schema: z.ZodTypeAny | undefined,
-): RichTextNodeClasses | undefined {
-  if (!schema) return undefined;
+function getRichTextMetaFromSchema(schema: z.ZodTypeAny | undefined): {
+  nodeClasses?: RichTextNodeClasses;
+  singleBlock?: SingleBlockConfig;
+} {
+  if (!schema) return {};
   const meta = getFieldMeta(schema);
   if (meta?.widget === 'richtext') {
-    return meta.nodeClasses;
+    return {
+      nodeClasses: meta.nodeClasses,
+      singleBlock: meta.singleBlock,
+    };
   }
-  return undefined;
+  return {};
 }
 
 /**
@@ -184,11 +193,13 @@ function processPropsForRender(
       : undefined;
 
     if (isRichText(value)) {
-      const nodeClasses = getNodeClassesFromSchema(fieldSchema);
+      const { nodeClasses, singleBlock } =
+        getRichTextMetaFromSchema(fieldSchema);
       processed[key] = renderRichTextToReact(
         value.fragment,
         fieldPath,
         nodeClasses,
+        singleBlock,
       );
     } else if (value && typeof value === 'object' && !Array.isArray(value)) {
       processed[key] = processPropsForRender(
