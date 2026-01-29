@@ -5,6 +5,8 @@
 @import "tailwindcss";
 @plugin "tailwindcss-motion";
 
+@plugin "@tailwindcss/typography";
+
 /**
  * Establish CSS cascade layer order for Blocks design system.
  * This MUST be declared before any component CSS loads to ensure

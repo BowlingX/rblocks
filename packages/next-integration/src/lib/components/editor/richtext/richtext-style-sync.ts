@@ -20,6 +20,7 @@ const PROSE_ELEMENTS = [
   'a',
   'strong',
   'em',
+  'img',
 ] as const;
 
 /** CSS properties to extract for each element */
@@ -31,8 +32,12 @@ const STYLE_PROPERTIES = [
   'lineHeight',
   'letterSpacing',
   'textAlign',
+  'verticalAlign',
   'color',
+  'alignItems',
+  'quotes',
   'margin',
+  'objectFit',
   'padding',
   'listStyleType',
   'listStylePosition',
@@ -41,6 +46,34 @@ const STYLE_PROPERTIES = [
   'borderLeft',
   'wordWrap',
   'whiteSpace',
+] as const;
+
+/** Pseudo elements to check for styles */
+const PSEUDO_ELEMENTS = ['::before', '::after', '::marker'] as const;
+
+/** Additional CSS properties for pseudo elements (includes content) */
+const PSEUDO_STYLE_PROPERTIES = [
+  'content',
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'fontStyle',
+  'lineHeight',
+  'letterSpacing',
+  'color',
+  'margin',
+  'padding',
+  'display',
+  'position',
+  'top',
+  'left',
+  'right',
+  'bottom',
+  'width',
+  'height',
+  'background',
+  'border',
+  'borderRadius',
 ] as const;
 
 /**
@@ -55,6 +88,9 @@ function toKebabCase(str: string): string {
 }
 
 const CSS_PROPERTIES = STYLE_PROPERTIES.map((prop) => toKebabCase(prop));
+const PSEUDO_CSS_PROPERTIES = PSEUDO_STYLE_PROPERTIES.map((prop) =>
+  toKebabCase(prop),
+);
 
 /**
  * Extract computed styles for an element as a formatted CSS declaration string.
@@ -86,8 +122,39 @@ function getElementStyleString(
 }
 
 /**
+ * Extract computed styles for a pseudo element (::before, ::after, ::marker).
+ * Returns null if the pseudo element has no content (doesn't exist visually).
+ */
+function getPseudoElementStyleString(
+  element: Element,
+  pseudo: string,
+  win: Window,
+): string | null {
+  const computed = win.getComputedStyle(element, pseudo);
+  const content = computed.getPropertyValue('content');
+
+  // Pseudo element doesn't exist if content is 'none' or empty
+  if (!content || content === 'none' || content === '""' || content === "''") {
+    return null;
+  }
+
+  let result = '';
+
+  for (const cssProp of PSEUDO_CSS_PROPERTIES) {
+    const value = computed.getPropertyValue(cssProp);
+
+    if (value && value !== 'none' && value !== 'normal' && value !== '0px') {
+      result += `${cssProp}: ${value}; `;
+    }
+  }
+
+  return result.trim() || null;
+}
+
+/**
  * Extract one style rule per tag from PROSE_ELEMENTS.
  * Uses the first matching element of each tag as the "base" style.
+ * Also extracts pseudo element styles (::before, ::after, ::marker).
  */
 function extractBaseTagStyles(
   richtextElement: Element,
@@ -104,6 +171,14 @@ function extractBaseTagStyles(
     if (styleString) {
       baseStyles.set(tag, styleString);
     }
+
+    // Extract pseudo element styles
+    for (const pseudo of PSEUDO_ELEMENTS) {
+      const pseudoStyle = getPseudoElementStyleString(element, pseudo, win);
+      if (pseudoStyle) {
+        baseStyles.set(`${tag}${pseudo}`, pseudoStyle);
+      }
+    }
   }
 
   return baseStyles;
@@ -114,6 +189,7 @@ function extractBaseTagStyles(
  * Only generates nth-of-type selectors for elements whose computed styles
  * don't match the base style for their tag. Uses nth-of-type instead of
  * nth-child so that ProseMirror widget decorations don't shift indices.
+ * Also collects pseudo element styles that differ from base.
  */
 function collectOverrides(
   parent: Element,
@@ -137,6 +213,16 @@ function collectOverrides(
     // Only add if this element's styles differ from its tag's base
     if (styleString && styleString !== baseStyles.get(tag)) {
       result.set(path, styleString);
+    }
+
+    // Check pseudo elements for this specific element
+    for (const pseudo of PSEUDO_ELEMENTS) {
+      const pseudoStyle = getPseudoElementStyleString(child, pseudo, win);
+      const basePseudoKey = `${tag}${pseudo}`;
+      // Add if pseudo exists and differs from base (or base doesn't have it)
+      if (pseudoStyle && pseudoStyle !== baseStyles.get(basePseudoKey)) {
+        result.set(`${path}${pseudo}`, pseudoStyle);
+      }
     }
 
     if (child.children.length > 0) {
@@ -163,8 +249,9 @@ function buildCSS(
   }
 
   // Base tag rules (e.g. #editor .ProseMirror p { ... })
-  for (const [tag, styleString] of baseStyles) {
-    rules.push(`#${escapedId} .ProseMirror ${tag} { ${styleString} }`);
+  // Keys may include pseudo elements like "li::marker"
+  for (const [selector, styleString] of baseStyles) {
+    rules.push(`#${escapedId} .ProseMirror ${selector} { ${styleString} }`);
   }
 
   // Per-element overrides (nth-of-type selectors)
@@ -254,6 +341,8 @@ export function useRichtextStyleSync(
 
     // Full extraction — base tags + all overrides
     const fullSync = () => {
+      const start = performance.now();
+
       computedCacheRef.current = new WeakMap<Element, string>();
       const passCache = getPassCache();
 
@@ -283,6 +372,9 @@ export function useRichtextStyleSync(
         overrides,
       };
       setCssRules(buildCSS(rootStyle || null, baseStyles, overrides, editorId));
+
+      const duration = performance.now() - start;
+      console.log(`[StyleSync] fullSync: ${duration.toFixed(2)}ms`);
     };
 
     // Incremental update — re-extract and compare against cache
@@ -292,6 +384,7 @@ export function useRichtextStyleSync(
         return;
       }
 
+      const start = performance.now();
       const passCache = getPassCache();
 
       // Re-extract base styles (they may change if elements are added/removed)
@@ -322,6 +415,11 @@ export function useRichtextStyleSync(
         cache.overrides = overrides;
         setCssRules(buildCSS(cache.rootStyle, baseStyles, overrides, editorId));
       }
+
+      const duration = performance.now() - start;
+      console.log(
+        `[StyleSync] incrementalSync: ${duration.toFixed(2)}ms (changed: ${baseChanged || overridesChanged})`,
+      );
     };
 
     const scheduleIncrementalSync = () => {

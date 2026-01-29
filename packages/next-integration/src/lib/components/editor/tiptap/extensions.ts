@@ -1,4 +1,5 @@
 import { Node as TiptapNode } from '@tiptap/core';
+import Image from '@tiptap/extension-image';
 import StarterKit from '@tiptap/starter-kit';
 import clsx from 'clsx';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
@@ -11,9 +12,8 @@ import proseStyles from './components/prose.module.css';
 export function createInlineSpanNode(className?: string) {
   return TiptapNode.create({
     name: 'inlineSpan',
-    group: 'inline',
+    group: 'block',
     content: 'inline*',
-    inline: true,
     parseHTML() {
       return [{ tag: 'span' }];
     },
@@ -101,6 +101,11 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
         : {},
     }),
     ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
-    createInlineSpanNode(clsx(proseStyles.prose, nodeClasses?.inlineSpan)),
+    createInlineSpanNode(
+      clsx(proseStyles.prose, proseStyles.inline, nodeClasses?.inlineSpan),
+    ),
+    Image.configure({
+      HTMLAttributes: nodeClasses?.image ? { class: nodeClasses.image } : {},
+    }),
   ];
 }

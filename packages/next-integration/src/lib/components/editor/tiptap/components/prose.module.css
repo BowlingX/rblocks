@@ -33,3 +33,12 @@
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/**
+ * Note: Inline elements do not have a propper box and calculating there bounding rect results into slightly wrong values
+ * That's why we use inline-block to ensure consistent rendering of the editor.
+ * ... this seems not to work properly in Safari...
+ */
+.inline {
+  display: inline-block;
+}

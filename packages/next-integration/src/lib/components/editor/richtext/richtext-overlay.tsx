@@ -3,6 +3,7 @@
 import Collaboration from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { EditorContent, useEditor } from '@tiptap/react';
+import clsx from 'clsx';
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDocumentProvider } from '@/components/cms/TestHocuspocus';
@@ -39,6 +40,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     fragment,
     nodeClasses,
     singleBlock,
+    wrapperClass,
     iframeId,
     nodeId,
     fieldPath,
@@ -50,6 +52,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       fragment: s.fragment,
       nodeClasses: s.nodeClasses,
       singleBlock: s.singleBlock,
+      wrapperClass: s.wrapperClass,
       iframeId: s.iframeId,
       nodeId: s.nodeId,
       fieldPath: s.fieldPath,
@@ -278,7 +281,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       <div
         ref={editorRef}
         id={editorId}
-        className={styles.root}
+        className={clsx(styles.root, wrapperClass)}
         style={{
           left: canvasPosition.x,
           top: canvasPosition.y,

@@ -60,6 +60,8 @@ export interface RichTextNodeClasses {
   hardBreak?: string;
   /** Class for inline-mode span wrapper */
   inlineSpan?: string;
+  /** Class for images */
+  image?: string;
 }
 
 /** Configuration for single block mode */
@@ -76,6 +78,8 @@ interface RichTextFieldMeta extends BaseFieldMeta {
   nodeClasses?: RichTextNodeClasses;
   /** Limit editor to a single block. Specify tag type and options. */
   singleBlock?: SingleBlockConfig;
+  /** Class name to apply to the editor wrapper element */
+  wrapperClass?: string;
 }
 
 interface ImageFieldMeta extends BaseFieldMeta {
