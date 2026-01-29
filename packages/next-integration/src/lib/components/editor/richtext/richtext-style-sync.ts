@@ -332,30 +332,30 @@ export function useRichtextStyleSync(
 
     const selectorPrefix = `#${CSS.escape(editorId)} .ProseMirror`;
 
-    const getPassCache = (): WeakMap<Element, string> => {
-      if (!computedCacheRef.current) {
+    // Track iframe size to avoid unnecessary syncs on ResizeObserver
+    // Initialize as null to skip the first callback (initial observation)
+    let lastIframeWidth: number | null = null;
+
+    const syncStyles = (clearCache: boolean) => {
+      // Clear cache if requested (e.g., on resize when media queries may change)
+      if (clearCache || !computedCacheRef.current) {
         computedCacheRef.current = new WeakMap<Element, string>();
       }
-      return computedCacheRef.current;
-    };
 
-    // Full extraction — base tags + all overrides
-    const fullSync = () => {
-      const start = performance.now();
+      const passCache = computedCacheRef.current;
 
-      computedCacheRef.current = new WeakMap<Element, string>();
-      const passCache = getPassCache();
+      // Extract root style only on first sync or full refresh
+      const rootStyle =
+        clearCache || !cacheRef.current
+          ? getElementStyleString(richtextElement, iframeWin, passCache)
+          : cacheRef.current.rootStyle;
 
-      const rootStyle = getElementStyleString(
-        richtextElement,
-        iframeWin,
-        passCache,
-      );
       const baseStyles = extractBaseTagStyles(
         richtextElement,
         iframeWin,
         passCache,
       );
+
       const overrides = new Map<string, string>();
       collectOverrides(
         richtextElement,
@@ -366,60 +366,24 @@ export function useRichtextStyleSync(
         passCache,
       );
 
-      cacheRef.current = {
-        rootStyle: rootStyle || null,
-        baseStyles,
-        overrides,
-      };
-      setCssRules(buildCSS(rootStyle || null, baseStyles, overrides, editorId));
-
-      const duration = performance.now() - start;
-      console.log(`[StyleSync] fullSync: ${duration.toFixed(2)}ms`);
-    };
-
-    // Incremental update — re-extract and compare against cache
-    const incrementalSync = () => {
-      if (!cacheRef.current) {
-        fullSync();
-        return;
-      }
-
-      const start = performance.now();
-      const passCache = getPassCache();
-
-      // Re-extract base styles (they may change if elements are added/removed)
-      const baseStyles = extractBaseTagStyles(
-        richtextElement,
-        iframeWin,
-        passCache,
-      );
-
-      // Collect current overrides (only elements differing from base)
-      const overrides = new Map<string, string>();
-      collectOverrides(
-        richtextElement,
-        iframeWin,
-        selectorPrefix,
-        baseStyles,
-        overrides,
-        passCache,
-      );
-
-      // Check if anything changed — comparing both base and overrides
+      // Check if anything changed (skip on first sync)
       const cache = cacheRef.current;
-      const baseChanged = !mapsEqual(cache.baseStyles, baseStyles);
-      const overridesChanged = !mapsEqual(cache.overrides, overrides);
+      const hasChanges =
+        !cache ||
+        clearCache ||
+        !mapsEqual(cache.baseStyles, baseStyles) ||
+        !mapsEqual(cache.overrides, overrides);
 
-      if (baseChanged || overridesChanged) {
-        cache.baseStyles = baseStyles;
-        cache.overrides = overrides;
-        setCssRules(buildCSS(cache.rootStyle, baseStyles, overrides, editorId));
+      if (hasChanges) {
+        cacheRef.current = {
+          rootStyle: rootStyle || null,
+          baseStyles,
+          overrides,
+        };
+        setCssRules(
+          buildCSS(rootStyle || null, baseStyles, overrides, editorId),
+        );
       }
-
-      const duration = performance.now() - start;
-      console.log(
-        `[StyleSync] incrementalSync: ${duration.toFixed(2)}ms (changed: ${baseChanged || overridesChanged})`,
-      );
     };
 
     const scheduleIncrementalSync = () => {
@@ -427,14 +391,15 @@ export function useRichtextStyleSync(
         cancelAnimationFrame(syncTimeoutRef.current);
       }
       syncTimeoutRef.current = requestAnimationFrame(() => {
-        incrementalSync();
+        syncStyles(false);
       });
     };
 
     // Initial full extraction
-    fullSync();
+    syncStyles(true);
 
     // Watch for DOM changes in the iframe's richtext element
+    // Delayed to next frame to avoid catching initial setup changes (e.g. visibility: hidden)
     const mutationObserver = new MutationObserver((records) => {
       const cache = computedCacheRef.current;
       if (cache) {
@@ -449,30 +414,52 @@ export function useRichtextStyleSync(
       scheduleIncrementalSync();
     });
 
-    mutationObserver.observe(richtextElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style'],
+    // Delay observer registration to avoid catching initial DOM changes
+    const observerSetupId = requestAnimationFrame(() => {
+      mutationObserver.observe(richtextElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+      });
     });
 
     // Re-extract fully on iframe resize (media queries may change)
-    // Debounced to avoid thrashing during drag resize
-    const resizeObserver = new ResizeObserver(() => {
+    // Only triggers on WIDTH changes - height changes are just content reflow
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+
+      const { width } = entry.contentRect;
+
+      // Skip initial observation - just record the width
+      if (lastIframeWidth === null) {
+        lastIframeWidth = width;
+        return;
+      }
+
+      // Only sync on width changes (affects media queries)
+      // Height changes are content reflow and don't need a full resync
+      if (width === lastIframeWidth) {
+        return;
+      }
+      lastIframeWidth = width;
+
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);
       }
       resizeTimeoutRef.current = setTimeout(() => {
-        fullSync();
+        syncStyles(true);
       }, 150);
     });
 
     resizeObserver.observe(iframeEl);
 
     return () => {
+      cancelAnimationFrame(observerSetupId);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
-      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      if (syncTimeoutRef.current) cancelAnimationFrame(syncTimeoutRef.current);
       if (resizeTimeoutRef.current) clearTimeout(resizeTimeoutRef.current);
       cacheRef.current = null;
       computedCacheRef.current = null;
