@@ -13,7 +13,7 @@
     z-index: 100;
     position: absolute;
     outline: 2px solid var(--blocks-color-accent);
-    outline-offset: -1px;
+    outline-offset: 0;
     background: transparent;
   }
 
