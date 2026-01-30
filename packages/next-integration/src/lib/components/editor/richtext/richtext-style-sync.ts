@@ -1,3 +1,10 @@
+import type { Transaction } from '@tiptap/pm/state';
+import {
+  AddMarkStep,
+  RemoveMarkStep,
+  ReplaceAroundStep,
+  ReplaceStep,
+} from '@tiptap/pm/transform';
 import type { Editor } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import type { RegisteredIframe } from '../store';
@@ -5,7 +12,6 @@ import {
   buildCSS,
   collectOverrides,
   extractBaseTagStyles,
-  getDocStructureFingerprint,
   getElementStyleString,
   mapsEqual,
 } from './richtext-style-utils';
@@ -18,7 +24,52 @@ interface StyleCache {
   rootStyle: string | null;
   baseStyles: Map<string, string>;
   overrides: Map<string, string>;
-  structureFingerprint: string;
+}
+
+// =============================================================================
+// Transaction Analysis
+// =============================================================================
+
+/**
+ * Checks if a transaction contains structural changes that require style resync.
+ * Returns true for node/mark changes, false for text-only changes.
+ */
+function hasStructuralChanges(tr: Transaction): boolean {
+  if (!tr.docChanged) return false;
+
+  for (const step of tr.steps) {
+    // Mark changes always require resync
+    if (
+      step instanceof AddMarkStep ||
+      step instanceof RemoveMarkStep ||
+      step instanceof ReplaceAroundStep
+    ) {
+      return true;
+    }
+
+    // For ReplaceStep, check if it's text-only
+    if (step instanceof ReplaceStep) {
+      const slice = step.slice;
+
+      // Empty slice with range > 1 char is likely block deletion
+      if (slice.content.childCount === 0) {
+        const range = step.to - step.from;
+        if (range > 1) return true;
+        continue;
+      }
+
+      // Check if content contains any non-text nodes
+      let hasNonTextNode = false;
+      slice.content.forEach((node) => {
+        if (!node.isText) {
+          hasNonTextNode = true;
+        }
+      });
+      if (hasNonTextNode) return true;
+    }
+  }
+
+  return false;
 }
 
 // =============================================================================
@@ -32,9 +83,9 @@ interface StyleCache {
  * 1. Base tag styles (p, h1, etc.) — from the first match of each tag
  * 2. Per-element overrides — nth-of-type selectors for elements that differ
  *
- * Uses editor's document structure fingerprint to detect when recalculation
- * is needed. Only syncs when structure changes (nodes added/removed), skipping
- * text-only changes. MutationObserver triggers syncs when source DOM updates.
+ * Uses editor transactions to detect structural changes. Only syncs when
+ * structure changes (nodes/marks added/removed), skipping text-only changes.
+ * MutationObserver triggers syncs when source DOM updates.
  * ResizeObserver triggers re-sync on iframe width changes.
  */
 export function useRichtextStyleSync(
@@ -49,6 +100,8 @@ export function useRichtextStyleSync(
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
   const resizeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Flag set by transaction listener, consumed by MutationObserver
+  const needsResyncRef = useRef(true);
 
   useEffect(() => {
     const iframe = isEditing && iframeId ? iframes.get(iframeId) : null;
@@ -74,26 +127,8 @@ export function useRichtextStyleSync(
 
     /**
      * Syncs computed styles from source element to CSS rules.
-     * @param forceFullSync - If true, recalculates everything regardless of structure
      */
-    const syncStyles = (forceFullSync = false) => {
-      // Get current structure fingerprint from editor (if available)
-      const currentFingerprint = editor?.state?.doc
-        ? getDocStructureFingerprint(editor.state.doc)
-        : '';
-
-      const prev = cacheRef.current;
-
-      // Skip sync if structure hasn't changed (text-only edit)
-      if (
-        !forceFullSync &&
-        prev &&
-        currentFingerprint &&
-        prev.structureFingerprint === currentFingerprint
-      ) {
-        return;
-      }
-
+    const syncStyles = () => {
       // Fresh cache for this pass (elements may be re-created)
       const computedCache = new WeakMap<Element, string>();
 
@@ -118,34 +153,43 @@ export function useRichtextStyleSync(
       );
 
       // Only update state if styles actually changed
+      const prev = cacheRef.current;
       if (
         !prev ||
         prev.rootStyle !== rootStyle ||
         !mapsEqual(prev.baseStyles, baseStyles) ||
         !mapsEqual(prev.overrides, overrides)
       ) {
-        cacheRef.current = {
-          rootStyle,
-          baseStyles,
-          overrides,
-          structureFingerprint: currentFingerprint,
-        };
+        cacheRef.current = { rootStyle, baseStyles, overrides };
         setCssRules(buildCSS(rootStyle, baseStyles, overrides, editorId));
-      } else if (prev.structureFingerprint !== currentFingerprint) {
-        // Structure changed but styles are the same - just update fingerprint
-        cacheRef.current = {
-          ...prev,
-          structureFingerprint: currentFingerprint,
-        };
       }
     };
 
-    // Initial extraction (forced)
-    syncStyles(true);
+    // Initial extraction
+    needsResyncRef.current = true;
+    syncStyles();
+    needsResyncRef.current = false;
 
-    // Watch for DOM changes in the iframe's richtext element
-    // The structure fingerprint check inside syncStyles() will skip text-only changes
-    const mutationObserver = new MutationObserver(() => syncStyles(false));
+    // Listen to editor transactions to detect structural changes
+    const handleTransaction = ({
+      transaction,
+    }: {
+      transaction: Transaction;
+    }) => {
+      const isStructural = hasStructuralChanges(transaction);
+      if (isStructural) {
+        needsResyncRef.current = true;
+      }
+    };
+    editor?.on('transaction', handleTransaction);
+
+    // Watch for DOM changes - only sync if structural changes were detected
+    const mutationObserver = new MutationObserver(() => {
+      if (needsResyncRef.current) {
+        syncStyles();
+        needsResyncRef.current = false;
+      }
+    });
 
     // Delay observer registration to avoid catching initial DOM changes
     const observerSetupId = requestAnimationFrame(() => {
@@ -177,12 +221,13 @@ export function useRichtextStyleSync(
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);
       }
-      resizeTimeoutRef.current = setTimeout(() => syncStyles(true), 150);
+      resizeTimeoutRef.current = setTimeout(syncStyles, 150);
     });
 
     resizeObserver.observe(iframeEl);
 
     return () => {
+      editor?.off('transaction', handleTransaction);
       cancelAnimationFrame(observerSetupId);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
