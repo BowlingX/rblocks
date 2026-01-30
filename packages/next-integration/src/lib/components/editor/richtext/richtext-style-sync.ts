@@ -42,7 +42,6 @@ export function useRichtextStyleSync(
 ): string {
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
-  const syncTimeoutRef = useRef<number | null>(null);
   const resizeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -106,18 +105,11 @@ export function useRichtextStyleSync(
       }
     };
 
-    const scheduleSync = () => {
-      if (syncTimeoutRef.current) {
-        cancelAnimationFrame(syncTimeoutRef.current);
-      }
-      syncTimeoutRef.current = requestAnimationFrame(syncStyles);
-    };
-
     // Initial extraction
     syncStyles();
 
     // Watch for DOM changes in the iframe's richtext element
-    const mutationObserver = new MutationObserver(scheduleSync);
+    const mutationObserver = new MutationObserver(syncStyles);
 
     // Delay observer registration to avoid catching initial DOM changes
     const observerSetupId = requestAnimationFrame(() => {
@@ -158,7 +150,6 @@ export function useRichtextStyleSync(
       cancelAnimationFrame(observerSetupId);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
-      if (syncTimeoutRef.current) cancelAnimationFrame(syncTimeoutRef.current);
       if (resizeTimeoutRef.current) clearTimeout(resizeTimeoutRef.current);
       cacheRef.current = null;
     };
