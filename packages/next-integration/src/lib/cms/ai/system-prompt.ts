@@ -8,7 +8,7 @@ import type { ComponentRegistry } from '../renderer';
  */
 export function buildSystemPrompt<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
-): string {
+) {
   const componentDocs = Object.entries(registry)
     .map(([name, entry]) => formatComponentSchema(name, entry.schema))
     .join('\n\n');
@@ -76,10 +76,7 @@ Text marks (formatting):
 /**
  * Format a component schema for the system prompt using JSON Schema.
  */
-function formatComponentSchema(
-  name: string,
-  schema: ComponentSchemaInput,
-): string {
+function formatComponentSchema(name: string, schema: ComponentSchemaInput) {
   // Convert props to JSON Schema for better model understanding
   const jsonSchema = z.toJSONSchema(schema.props);
 
@@ -107,7 +104,7 @@ ${richTextDoc}${slotsDoc}`;
 /**
  * Get field names that are rich text (have yjs handler).
  */
-function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>): string[] {
+function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>) {
   const shape = propsSchema.shape;
   const richTextFields: string[] = [];
 
@@ -127,6 +124,6 @@ function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>): string[] {
  */
 export function getAvailableTypes<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
-): string[] {
+) {
   return Object.keys(registry);
 }

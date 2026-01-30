@@ -34,10 +34,7 @@ function notify(entry: IframeObserverEntry) {
  * Safe to call multiple times for the same iframeId — previous observer is
  * cleaned up first (subscribers are preserved).
  */
-export function startObserving(
-  iframeId: string,
-  iframeEl: HTMLIFrameElement,
-): void {
+export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   const iframeDoc = iframeEl.contentWindow?.document;
   if (!iframeDoc?.body) return;
 
@@ -64,7 +61,7 @@ export function startObserving(
  * Internal cleanup that preserves subscribers map reference so callers can
  * hold onto it across re-starts.
  */
-function stopObservingInternal(iframeId: string): void {
+function stopObservingInternal(iframeId: string) {
   const entry = observers.get(iframeId);
   if (!entry) return;
 
@@ -79,7 +76,7 @@ function stopObservingInternal(iframeId: string): void {
  * Stop observing an iframe entirely — disconnects observer and clears
  * all subscribers.
  */
-export function stopObserving(iframeId: string): void {
+export function stopObserving(iframeId: string) {
   stopObservingInternal(iframeId);
 }
 
@@ -87,10 +84,7 @@ export function stopObserving(iframeId: string): void {
  * Register a callback to be notified whenever layout changes inside the
  * given iframe.
  */
-export function subscribe(
-  iframeId: string,
-  callback: LayoutChangeCallback,
-): void {
+export function subscribe(iframeId: string, callback: LayoutChangeCallback) {
   const entry = observers.get(iframeId);
   if (entry) {
     entry.subscribers.add(callback);
@@ -100,10 +94,7 @@ export function subscribe(
 /**
  * Unregister a previously registered callback.
  */
-export function unsubscribe(
-  iframeId: string,
-  callback: LayoutChangeCallback,
-): void {
+export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
   const entry = observers.get(iframeId);
   if (entry) {
     entry.subscribers.delete(callback);

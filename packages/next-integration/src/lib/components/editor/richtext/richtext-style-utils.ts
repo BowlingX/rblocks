@@ -102,7 +102,7 @@ const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map(toKebabCase);
 function buildStyleString(
   computed: CSSStyleDeclaration,
   properties: readonly string[],
-): string {
+) {
   const declarations: string[] = [];
 
   for (const prop of properties) {
@@ -123,7 +123,7 @@ export function getElementStyleString(
   element: Element,
   win: Window,
   cache: WeakMap<Element, string>,
-): string {
+) {
   const cached = cache.get(element);
   if (cached !== undefined) return cached;
 
@@ -137,11 +137,7 @@ export function getElementStyleString(
  * Extract computed styles for a pseudo element (::before, ::after, ::marker).
  * Returns null if the pseudo element has no content (doesn't exist visually).
  */
-function getPseudoStyleString(
-  element: Element,
-  pseudo: string,
-  win: Window,
-): string | null {
+function getPseudoStyleString(element: Element, pseudo: string, win: Window) {
   const computed = win.getComputedStyle(element, pseudo);
   const content = computed.getPropertyValue('content');
 
@@ -165,7 +161,7 @@ export function extractBaseTagStyles(
   richtextElement: Element,
   win: Window,
   cache: WeakMap<Element, string>,
-): Map<string, string> {
+) {
   const baseStyles = new Map<string, string>();
 
   for (const tag of PROSE_ELEMENTS) {
@@ -202,7 +198,7 @@ export function collectOverrides(
   baseStyles: Map<string, string>,
   result: Map<string, string>,
   cache: WeakMap<Element, string>,
-): void {
+) {
   // Short-circuit if no base styles exist (nothing to compare against)
   if (baseStyles.size === 0) return;
 
@@ -256,7 +252,7 @@ export function buildCSS(
   baseStyles: Map<string, string>,
   overrides: Map<string, string>,
   editorId: string,
-): string {
+) {
   const escapedId = CSS.escape(editorId);
   const rules: string[] = [];
 
@@ -282,10 +278,7 @@ export function buildCSS(
 // Utilities
 // =============================================================================
 
-export function mapsEqual(
-  a: Map<string, string>,
-  b: Map<string, string>,
-): boolean {
+export function mapsEqual(a: Map<string, string>, b: Map<string, string>) {
   if (a === b) return true;
   if (a.size !== b.size) return false;
 

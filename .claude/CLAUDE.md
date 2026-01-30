@@ -199,6 +199,21 @@ When adding new components:
 2. Stories serve as both documentation and tests
 3. Accessibility checks run automatically on all stories
 
+## TypeScript Conventions
+
+- **No explicit return types** unless required for type safety or public API contracts. Let TypeScript infer return types.
+  ```typescript
+  // Good - inferred return type
+  function add(a: number, b: number) {
+    return a + b;
+  }
+
+  // Avoid - unnecessary explicit return type
+  function add(a: number, b: number): number {
+    return a + b;
+  }
+  ```
+
 ## Notes
 
 - Uses Next.js App Router (not Pages Router)

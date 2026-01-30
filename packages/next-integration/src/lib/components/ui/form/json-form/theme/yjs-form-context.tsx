@@ -33,7 +33,7 @@ export interface YjsFormContextValue {
 
 const YjsFormContext = createContext<YjsFormContextValue | null>(null);
 
-export function useYjsFormContext(): YjsFormContextValue | null {
+export function useYjsFormContext() {
   return use(YjsFormContext);
 }
 
@@ -58,7 +58,7 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
 }: YjsFormProviderProps<T>) {
   const contextValue: YjsFormContextValue = useMemo(
     () => ({
-      getRichText: (fieldPath: string): RichText | null => {
+      getRichText: (fieldPath: string) => {
         if (!proxy) return null;
 
         const value = get(proxy, fieldPath);
@@ -68,7 +68,7 @@ export function YjsFormProvider<T extends Record<string, unknown>>({
         return null;
       },
 
-      hydrateFormData: <T,>(formData: T, basePath?: string): T => {
+      hydrateFormData: <T,>(formData: T, basePath?: string) => {
         if (!proxy || formData == null) return formData;
 
         // Clone to avoid mutating original

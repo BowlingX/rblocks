@@ -215,7 +215,7 @@ export interface PageBuilderToolsConfig<TRegistry extends SchemaRegistry> {
  */
 export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
   config: PageBuilderToolsConfig<TRegistry>,
-): ClientTool[] {
+) {
   const { doc, registry } = config;
   const allowedTypes = Object.keys(registry);
 
@@ -413,7 +413,7 @@ export type PageBuilderTools = ReturnType<typeof createPageBuilderTools>;
  * Get tool definitions for sending to the server.
  * These are the schema-only definitions without execute functions.
  */
-export function getToolDefinitions(): Tool[] {
+export function getToolDefinitions() {
   return [
     validatePropsTool,
     addNodeTool,

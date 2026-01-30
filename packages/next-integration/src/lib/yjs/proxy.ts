@@ -32,18 +32,18 @@ export class RichText {
     return this.#fragment;
   }
 
-  toReactNode(): ReactNode {
+  toReactNode() {
     if (!this.#renderer) {
       return this.#fragment.toString();
     }
     return this.#renderer(this.#fragment);
   }
 
-  toString(): string {
+  toString() {
     return this.#fragment.toString();
   }
 
-  get isEmpty(): boolean {
+  get isEmpty() {
     return this.#fragment.length === 0;
   }
 
@@ -51,7 +51,7 @@ export class RichText {
     return RICH_TEXT_PLACEHOLDER;
   }
 
-  toJSONContent(): Record<string, unknown> {
+  toJSONContent() {
     const node = yXmlFragmentToProseMirrorRootNode(this.#fragment, pmSchema);
     return node.toJSON() as Record<string, unknown>;
   }
@@ -567,7 +567,7 @@ function createYArrayProxy<T>(
  * Recursively converts Y.js types to JSON, using a placeholder for XmlFragments
  * to avoid expensive XML serialization.
  */
-function yMapToJSON(ymap: Y.Map<unknown>): Record<string, unknown> {
+function yMapToJSON(ymap: Y.Map<unknown>) {
   const result: Record<string, unknown> = {};
   for (const [key, value] of ymap.entries()) {
     result[key] = yValueToJSON(value);
@@ -578,7 +578,7 @@ function yMapToJSON(ymap: Y.Map<unknown>): Record<string, unknown> {
 /**
  * Recursively converts Y.Array to JSON, using a placeholder for XmlFragments.
  */
-function yArrayToJSON(yarray: Y.Array<unknown>): unknown[] {
+function yArrayToJSON(yarray: Y.Array<unknown>) {
   const result: unknown[] = [];
   for (let i = 0; i < yarray.length; i++) {
     result.push(yValueToJSON(yarray.get(i)));
@@ -589,7 +589,7 @@ function yArrayToJSON(yarray: Y.Array<unknown>): unknown[] {
 /**
  * Converts any Y.js value to JSON, using a placeholder for XmlFragments.
  */
-function yValueToJSON(value: unknown): unknown {
+function yValueToJSON(value: unknown) {
   if (value instanceof Y.XmlFragment) {
     return RICH_TEXT_PLACEHOLDER;
   }
@@ -618,7 +618,7 @@ function hasProseMirrorContent(
  * Check if a value is the RICH_TEXT_PLACEHOLDER.
  * Placeholders signal "keep the existing fragment unchanged".
  */
-export function isRichTextPlaceholder(value: unknown): boolean {
+export function isRichTextPlaceholder(value: unknown) {
   return (
     value !== null &&
     typeof value === 'object' &&
@@ -635,7 +635,7 @@ function mergeIntoYMap(
   newValue: Record<string, unknown>,
   doc: Y.Doc,
   ctx?: ConversionContext,
-): void {
+) {
   // Get all keys from both existing and new
   const existingKeys = new Set(existingMap.keys());
   const newKeys = new Set(Object.keys(newValue));
@@ -701,7 +701,7 @@ function mergeIntoYArray(
   newValue: unknown[],
   doc: Y.Doc,
   ctx?: ConversionContext,
-): void {
+) {
   const existingLength = existingArray.length;
   const newLength = newValue.length;
 
@@ -782,7 +782,7 @@ export interface ConversionContext {
 function populateFragment(
   fragment: Y.XmlFragment,
   json: { type: string; content?: unknown[] },
-): void {
+) {
   // Wrap non-doc nodes in a doc structure
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] };
   prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment);
@@ -792,7 +792,7 @@ function populateFragment(
  * Process all pending fragments by populating them with their JSON content.
  * This must be called after the containing structure has been integrated into the doc.
  */
-export function processPendingFragments(ctx: ConversionContext): void {
+export function processPendingFragments(ctx: ConversionContext) {
   for (const { fragment, json } of ctx.pendingFragments) {
     populateFragment(fragment, json);
   }

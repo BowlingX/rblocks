@@ -34,7 +34,7 @@ interface StyleCache {
  * Checks if a transaction contains structural changes that require style resync.
  * Returns true for node/mark changes, false for text-only changes.
  */
-function hasStructuralChanges(tr: Transaction): boolean {
+function hasStructuralChanges(tr: Transaction) {
   if (!tr.docChanged) return false;
 
   for (const step of tr.steps) {
@@ -96,7 +96,7 @@ export function useRichtextStyleSync(
   editorId: string,
   iframes: Map<string, RegisteredIframe>,
   editor: Editor | null,
-): string {
+) {
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
   const resizeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

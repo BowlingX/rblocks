@@ -21,7 +21,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function useTheme(): ThemeContextValue {
+export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {
     throw new Error('useTheme must be used within a ThemeProvider');
@@ -37,7 +37,7 @@ export function useTheme(): ThemeContextValue {
  * const portalContainer = usePortalContainer();
  * <Menu.Portal container={portalContainer}>...</Menu.Portal>
  */
-export function usePortalContainer(): HTMLElement | null {
+export function usePortalContainer() {
   const context = useContext(ThemeContext);
   if (!context) {
     throw new Error('usePortalContainer must be used within a ThemeProvider');

@@ -385,10 +385,7 @@ export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
  * Navigate a Zod schema to find the field schema at a given path.
  * Handles objects (shape) and arrays (element), unwrapping wrappers at each level.
  */
-export function getSchemaAtPath(
-  schema: z.ZodTypeAny,
-  path: string | string[],
-): z.ZodTypeAny | null {
+export function getSchemaAtPath(schema: z.ZodTypeAny, path: string | string[]) {
   const parts = Array.isArray(path) ? path : path.split('.');
   let current: z.ZodTypeAny = schema;
 

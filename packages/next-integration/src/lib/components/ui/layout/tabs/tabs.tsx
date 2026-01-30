@@ -6,7 +6,6 @@ import {
   Children,
   createContext,
   isValidElement,
-  type ReactElement,
   type ReactNode,
   use,
   useMemo,
@@ -52,7 +51,7 @@ interface ItemProps {
  * Tabs.Item defines a single tab with its trigger label and panel content.
  * Must be a direct child of Tabs.Root.
  */
-function Item(_props: ItemProps): ReactElement | null {
+function Item(_props: ItemProps) {
   // This component doesn't render anything directly - it's used as a data source
   // by Tabs.Root which extracts props from children
   return null;

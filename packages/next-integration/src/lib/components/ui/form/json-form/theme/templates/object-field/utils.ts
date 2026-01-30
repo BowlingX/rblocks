@@ -4,7 +4,7 @@ import type { ErrorSchema } from '@rjsf/utils';
  * Calculates nesting depth from fieldPathId
  * root = 0, root_foo = 1, root_foo_bar = 2, etc.
  */
-export function getDepth(fieldPathId: string): number {
+export function getDepth(fieldPathId: string) {
   if (fieldPathId === 'root') return 0;
   return fieldPathId.split('_').length - 1;
 }
@@ -12,7 +12,7 @@ export function getDepth(fieldPathId: string): number {
 /**
  * Checks if an errorSchema has any errors (recursively)
  */
-export function hasErrors<T>(errorSchema: ErrorSchema<T> | undefined): boolean {
+export function hasErrors<T>(errorSchema: ErrorSchema<T> | undefined) {
   if (!errorSchema) return false;
 
   // Check for direct errors on this field

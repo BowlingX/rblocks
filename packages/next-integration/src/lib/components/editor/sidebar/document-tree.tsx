@@ -2,7 +2,6 @@
 
 import { Atom01 } from '@untitledui/icons/Atom01';
 import { Cube01 } from '@untitledui/icons/Cube01';
-import type { ReactNode } from 'react';
 import { memo, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type {
@@ -30,7 +29,7 @@ interface DocumentTreeProps {
   iframeId: string;
 }
 
-function getNodeLabel(node: NodeData): string {
+function getNodeLabel(node: NodeData) {
   if (node.type === '$slot') {
     return `Slot: "${node.slotName || 'slot'}"`;
   }
@@ -41,7 +40,7 @@ function getNodeLabel(node: NodeData): string {
   return node.type;
 }
 
-function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
+function getNodeLabelFromTreeNode(node: PageDocumentTreeNode) {
   return getNodeLabel(node.data);
 }
 
@@ -49,7 +48,7 @@ function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
  * Get the icon for a node from the schema registry.
  * Falls back to slot icon for $slot types, or default icon for unknown types.
  */
-function getNodeIcon(node: NodeData, registry: SchemaRegistry): ReactNode {
+function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
   if (node.type === '$slot') {
     return slotIcon;
   }
@@ -148,7 +147,7 @@ export const DocumentTree = memo(function DocumentTree({
     [setHovered, iframes, iframeId, transformedElementRef],
   );
 
-  const canDrag = useCallback((node: PageDocumentTreeNode): boolean => {
+  const canDrag = useCallback((node: PageDocumentTreeNode) => {
     return node.data.type !== '$slot';
   }, []);
 
@@ -156,7 +155,7 @@ export const DocumentTree = memo(function DocumentTree({
     (
       targetNode: PageDocumentTreeNode,
       position: 'before' | 'after' | 'inside',
-    ): boolean => {
+    ) => {
       const { type } = targetNode.data;
 
       // Slots: only allow dropping inside, not before/after

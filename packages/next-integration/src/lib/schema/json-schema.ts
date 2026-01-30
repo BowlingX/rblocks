@@ -18,9 +18,7 @@ export interface ConvertedSchema {
 /**
  * Convert a CMS component's props schema to JSON Schema + RJSF UI Schema
  */
-export function componentSchemaToJsonSchema(
-  schema: ComponentSchemaInput,
-): ConvertedSchema {
+export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
   const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema;
   delete jsonSchema.$schema;
 
@@ -36,7 +34,7 @@ export function componentSchemaToJsonSchema(
 /**
  * Build RJSF UI Schema from Zod schema (recursively handles arrays and objects)
  */
-function buildUiSchema(zodSchema: z.ZodTypeAny): UiSchema {
+function buildUiSchema(zodSchema: z.ZodTypeAny) {
   const uiSchema: UiSchema = {};
 
   // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.)
@@ -60,7 +58,7 @@ function buildUiSchema(zodSchema: z.ZodTypeAny): UiSchema {
 /**
  * Build UI schema for a single field (recursively handles arrays and objects)
  */
-function buildFieldUiSchema(zodField: z.ZodTypeAny): UiSchema {
+function buildFieldUiSchema(zodField: z.ZodTypeAny) {
   const uiSchema: UiSchema = {};
   const meta = getFieldMeta(zodField);
 

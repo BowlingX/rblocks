@@ -79,7 +79,7 @@ function wouldCreateCycle(
   draggedId: string,
   targetId: string,
   getNodeById: (id: string) => FlatTreeNode | undefined,
-): boolean {
+) {
   // Can't drop onto self
   if (draggedId === targetId) return true;
 
@@ -101,7 +101,7 @@ function findLastDescendantIndex(
   flatNodes: FlatTreeNode[],
   ancestorIndex: number,
   ancestorDepth: number,
-): number {
+) {
   let lastIndex = ancestorIndex;
   for (let i = ancestorIndex + 1; i < flatNodes.length; i++) {
     if (flatNodes[i].depth > ancestorDepth) {
@@ -121,7 +121,7 @@ function findAncestorAtDepth(
   node: FlatTreeNode,
   targetDepth: number,
   getNodeById: (id: string) => FlatTreeNode | undefined,
-): FlatTreeNode | null {
+) {
   let current: FlatTreeNode | undefined = node;
   while (current && current.depth > targetDepth) {
     if (current.parentId) {

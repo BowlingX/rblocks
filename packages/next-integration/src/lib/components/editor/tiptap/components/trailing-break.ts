@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
  *
  * @see https://github.com/ueberdosis/tiptap/issues/412
  */
-export function shouldRenderTrailingBreak(children: ReactNode): boolean {
+export function shouldRenderTrailingBreak(children: ReactNode) {
   const childArray = Array.isArray(children)
     ? children
     : children

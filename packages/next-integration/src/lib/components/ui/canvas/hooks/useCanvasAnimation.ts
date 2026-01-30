@@ -4,11 +4,11 @@ import type React from 'react';
 import { useCallback, useRef } from 'react';
 import type { Transform } from './useCanvasGestures';
 
-function lerp(start: number, end: number, t: number): number {
+function lerp(start: number, end: number, t: number) {
   return start + (end - start) * t;
 }
 
-function easeOutCubic(t: number): number {
+function easeOutCubic(t: number) {
   return 1 - (1 - t) ** 3;
 }
 

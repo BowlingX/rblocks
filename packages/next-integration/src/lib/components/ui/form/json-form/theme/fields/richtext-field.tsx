@@ -25,7 +25,7 @@ type EditorMode = 'collaborative' | 'standalone';
 // FIELD PATH UTILITIES
 // =============================================================================
 
-function idToFieldPath(id: string): string {
+function idToFieldPath(id: string) {
   return id.replace(/^root_/, '').replace(/_/g, '.');
 }
 

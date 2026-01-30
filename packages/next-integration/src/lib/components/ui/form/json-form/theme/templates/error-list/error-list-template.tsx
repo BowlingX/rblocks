@@ -22,7 +22,7 @@ import styles from './styles.module.css';
 export function propertyToFieldId(
   property: string | undefined,
   idPrefix: string,
-): string {
+) {
   if (!property) return idPrefix;
 
   // Remove leading dot if present
@@ -39,7 +39,7 @@ export function propertyToFieldId(
 /**
  * Parses a property path into segments
  */
-function parsePropertyPath(property: string | undefined): string[] {
+function parsePropertyPath(property: string | undefined) {
   if (!property) return [];
 
   // Remove leading dot if present
@@ -57,7 +57,7 @@ function getTitleFromSchema(
   schema: RJSFSchema | null,
   pathSegments: string[],
   segmentIndex: number,
-): string | null {
+) {
   if (!schema) return null;
 
   let currentSchema: RJSFSchema | undefined = schema;
@@ -97,7 +97,7 @@ function buildBreadcrumbs(
   property: string | undefined,
   schema: RJSFSchema | null,
   maxSegments = 4,
-): { label: string; isEllipsis?: boolean }[] {
+) {
   const segments = parsePropertyPath(property);
   if (segments.length === 0) return [{ label: 'Form' }];
 

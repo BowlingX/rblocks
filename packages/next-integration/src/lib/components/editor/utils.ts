@@ -1,11 +1,6 @@
 import type { RefObject } from 'react';
 import { getDomMatrix } from '@/lib/math/transform';
-import type {
-  DropPosition,
-  ElementAtPointResult,
-  LayoutDirection,
-  OverlayRect,
-} from './store';
+import type { DropPosition, LayoutDirection, OverlayRect } from './store';
 
 // =============================================================================
 // ELEMENT RECT UTILITIES
@@ -15,7 +10,7 @@ import type {
  * Gets the bounding rect of an element, handling `display: contents` elements
  * by calculating the combined rect of all children.
  */
-export function getElementRect(element: Element): DOMRect {
+export function getElementRect(element: Element) {
   const rect = element.getBoundingClientRect();
 
   // If element has a valid box, use it directly
@@ -58,7 +53,7 @@ export function getElementRect(element: Element): DOMRect {
 
 export function getInverseMatrix(
   transformedElementRef: RefObject<HTMLElement | null>,
-): DOMMatrix | null {
+) {
   if (!transformedElementRef.current) return null;
   const matrix = getDomMatrix(transformedElementRef.current);
   return matrix.inverse();
@@ -68,7 +63,7 @@ export function screenToLocal(
   transformedElementRef: RefObject<HTMLElement | null>,
   screenX: number,
   screenY: number,
-): { x: number; y: number } {
+) {
   const inverseMatrix = getInverseMatrix(transformedElementRef);
   if (!inverseMatrix) return { x: screenX, y: screenY };
 
@@ -88,9 +83,7 @@ export function screenToLocal(
   return { x: transformedPoint.x, y: transformedPoint.y };
 }
 
-export function getScale(
-  transformedElementRef: RefObject<HTMLElement | null>,
-): number {
+export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   if (!transformedElementRef.current) return 1;
   const matrix = getDomMatrix(transformedElementRef.current);
   return matrix.a;
@@ -108,7 +101,7 @@ export function getElementAtPoint(
   >,
   clientX: number,
   clientY: number,
-): ElementAtPointResult | null {
+) {
   const scale = getScale(transformedElementRef);
 
   for (const { id, iframeRef } of iframes.values()) {
@@ -200,10 +193,7 @@ export function getElementAtPoint(
 /**
  * Find the next/previous CMS node sibling (skipping non-CMS DOM elements)
  */
-function findCMSNodeSibling(
-  element: Element,
-  direction: 'previous' | 'next',
-): Element | null {
+function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
   let sibling =
     direction === 'previous'
       ? element.previousElementSibling
@@ -333,7 +323,7 @@ export function getDropInfo(
  * Schedules a callback after the next animation frame.
  * Returns a cancel function.
  */
-export function scheduleAfterDomUpdate(callback: () => void): () => void {
+export function scheduleAfterDomUpdate(callback: () => void) {
   const id = requestAnimationFrame(callback);
   return () => cancelAnimationFrame(id);
 }
@@ -347,7 +337,7 @@ export function scheduleAfterDomUpdate(callback: () => void): () => void {
  * Uses a compact pill-style element instead of cloning the (potentially large) node.
  * Styles are defined in editor-drag-preview.css using the blocks-components layer.
  */
-export function createDragPreview(nodeType: string): HTMLElement {
+export function createDragPreview(nodeType: string) {
   const container = document.createElement('div');
   container.className = 'editor-drag-preview-container';
 

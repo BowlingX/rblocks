@@ -45,7 +45,7 @@ export function writeRichTextContent(
   fragment: Y.XmlFragment,
   content: ProseMirrorDoc,
   ydoc: Y.Doc,
-): void {
+) {
   ydoc.transact(() => {
     // Clear existing content
     while (fragment.length > 0) {
@@ -60,7 +60,7 @@ export function writeRichTextContent(
 /**
  * Create a simple paragraph document from plain text.
  */
-export function textToProseMirrorDoc(text: string): ProseMirrorDoc {
+export function textToProseMirrorDoc(text: string) {
   const paragraphs = text.split('\n\n');
 
   return {
@@ -86,7 +86,7 @@ export function createFormattedDoc(
       code?: boolean;
     }>;
   }>,
-): ProseMirrorDoc {
+) {
   return {
     type: 'doc',
     content: blocks.map((block) => {

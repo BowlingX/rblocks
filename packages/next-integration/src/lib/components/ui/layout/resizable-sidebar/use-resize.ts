@@ -25,11 +25,7 @@ const RUBBER_BAND_SCALE = 65;
  * Apply rubber band resistance with progressive diminishing returns.
  * Uses formula: x / (1 + kx) which never fully stops but gets progressively harder.
  */
-function rubberBand(
-  overdrag: number,
-  scale: number,
-  coefficient: number,
-): number {
+function rubberBand(overdrag: number, scale: number, coefficient: number) {
   const normalized = overdrag / scale;
   const damped = normalized / (1 + normalized * coefficient);
   return damped * scale;
@@ -45,7 +41,7 @@ function applyCloseResistance(
   rawWidth: number,
   minWidth: number,
   collapsedWidth: number,
-): number {
+) {
   if (rawWidth >= minWidth) {
     return rawWidth;
   }
@@ -64,7 +60,7 @@ function applyCloseResistance(
 /**
  * Apply rubber band resistance when dragging above maxWidth.
  */
-function applyExpandResistance(rawWidth: number, maxWidth: number): number {
+function applyExpandResistance(rawWidth: number, maxWidth: number) {
   if (rawWidth <= maxWidth) {
     return rawWidth;
   }
@@ -98,21 +94,6 @@ interface UseResizeOptions {
   onCollapsedChange?: (collapsed: boolean) => void;
 }
 
-interface UseResizeReturn {
-  /** Current width */
-  width: number;
-  /** Whether currently resizing */
-  isResizing: boolean;
-  /** Whether the sidebar is collapsed */
-  isCollapsed: boolean;
-  /** Props to spread on the resize handle */
-  handleProps: {
-    onPointerDown: (e: React.PointerEvent) => void;
-    onDoubleClick: () => void;
-    style: React.CSSProperties;
-  };
-}
-
 export function useResize({
   defaultWidth = 280,
   minWidth = defaultWidth,
@@ -122,7 +103,7 @@ export function useResize({
   position = 'left',
   collapsed: controlledCollapsed,
   onCollapsedChange,
-}: UseResizeOptions = {}): UseResizeReturn {
+}: UseResizeOptions = {}) {
   const [internalWidth, setInternalWidth] = useState(defaultWidth);
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const [isResizing, setIsResizing] = useState(false);

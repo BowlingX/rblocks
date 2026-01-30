@@ -15,7 +15,7 @@ import { useEditorStore } from '../store';
 /**
  * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField"
  */
-function rjsfIdToPath(id: string | undefined): string[] {
+function rjsfIdToPath(id: string | undefined) {
   if (!id) return [];
   const withoutRoot = id.replace(/^root_?/, '');
   if (!withoutRoot) return [];

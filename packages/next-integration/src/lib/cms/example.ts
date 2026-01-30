@@ -1,10 +1,9 @@
 import type * as Y from 'yjs';
-import type { ProseMirrorNode } from '@/lib/schema/cms';
 import { createPageDocument } from './document';
 import { schemaRegistry } from './registry';
 
 /** Helper to create a simple ProseMirror document with a single paragraph */
-function richText(text: string): ProseMirrorNode {
+function richText(text: string) {
   return {
     type: 'doc',
     content: [
@@ -16,7 +15,7 @@ function richText(text: string): ProseMirrorNode {
   };
 }
 
-function inlineText(text: string): ProseMirrorNode {
+function inlineText(text: string) {
   return {
     type: 'doc',
     content: [
@@ -29,7 +28,7 @@ function inlineText(text: string): ProseMirrorNode {
 }
 
 /** Helper to create a ProseMirror document with a heading */
-function heading(text: string, level = 1): ProseMirrorNode {
+function heading(text: string, level = 1) {
   return {
     type: 'doc',
     content: [
@@ -43,7 +42,7 @@ function heading(text: string, level = 1): ProseMirrorNode {
 }
 
 /** Helper to create a rich prose document with various elements for testing */
-function proseContent(): ProseMirrorNode {
+function proseContent() {
   return {
     type: 'doc',
     content: [
