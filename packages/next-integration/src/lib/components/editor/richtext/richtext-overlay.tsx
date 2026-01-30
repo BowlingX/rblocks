@@ -70,16 +70,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
   // Generate a unique ID for this editor instance (for CSS scoping)
   const editorId = useId();
 
-  // Sync styles from source richtext element
-  const syncedStyles = useRichtextStyleSync(
-    iframeId,
-    nodeId,
-    fieldPath,
-    isEditing,
-    editorId,
-    iframes,
-  );
-
   // Build extensions with node classes and single block mode
   const extensions = useMemo(
     () => [
@@ -113,6 +103,17 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       },
     },
     [extensions],
+  );
+
+  // Sync styles from source richtext element (uses editor for structure fingerprint)
+  const syncedStyles = useRichtextStyleSync(
+    iframeId,
+    nodeId,
+    fieldPath,
+    isEditing,
+    editorId,
+    iframes,
+    editor,
   );
 
   // Cleanup editor on unmount

@@ -1,9 +1,11 @@
+import type { Editor } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import type { RegisteredIframe } from '../store';
 import {
   buildCSS,
   collectOverrides,
   extractBaseTagStyles,
+  getDocStructureFingerprint,
   getElementStyleString,
   mapsEqual,
 } from './richtext-style-utils';
@@ -16,6 +18,7 @@ interface StyleCache {
   rootStyle: string | null;
   baseStyles: Map<string, string>;
   overrides: Map<string, string>;
+  structureFingerprint: string;
 }
 
 // =============================================================================
@@ -29,8 +32,10 @@ interface StyleCache {
  * 1. Base tag styles (p, h1, etc.) — from the first match of each tag
  * 2. Per-element overrides — nth-of-type selectors for elements that differ
  *
- * MutationObserver triggers re-sync on DOM changes. ResizeObserver triggers
- * re-sync on iframe width changes (media queries may affect styles).
+ * Uses editor's document structure fingerprint to detect when recalculation
+ * is needed. Only syncs when structure changes (nodes added/removed), skipping
+ * text-only changes. MutationObserver triggers syncs when source DOM updates.
+ * ResizeObserver triggers re-sync on iframe width changes.
  */
 export function useRichtextStyleSync(
   iframeId: string | null,
@@ -39,6 +44,7 @@ export function useRichtextStyleSync(
   isEditing: boolean,
   editorId: string,
   iframes: Map<string, RegisteredIframe>,
+  editor: Editor | null,
 ): string {
   const [cssRules, setCssRules] = useState('');
   const cacheRef = useRef<StyleCache | null>(null);
@@ -50,7 +56,7 @@ export function useRichtextStyleSync(
     const iframeWin = iframeEl?.contentWindow;
     const iframeDoc = iframeWin?.document;
 
-    // query for our richtext element
+    // Query for our richtext element
     const richtextElement = iframeDoc?.querySelector(
       `[data-node-id="${nodeId}"] [data-richtext-field="${fieldPath}"]`,
     );
@@ -63,13 +69,32 @@ export function useRichtextStyleSync(
 
     const selectorPrefix = `#${CSS.escape(editorId)} .ProseMirror`;
 
-    // Track iframe width to avoid unnecessary syncs (null = skip first observation)
+    // Track iframe width for resize detection
     let lastIframeWidth: number | null = null;
 
-    // Syncs computed styles from source element to CSS rules.
-    // Uses a fresh WeakMap per pass to dedupe getComputedStyle calls within
-    // a single tree walk (elements are re-created on each render anyway).
-    const syncStyles = () => {
+    /**
+     * Syncs computed styles from source element to CSS rules.
+     * @param forceFullSync - If true, recalculates everything regardless of structure
+     */
+    const syncStyles = (forceFullSync = false) => {
+      // Get current structure fingerprint from editor (if available)
+      const currentFingerprint = editor?.state?.doc
+        ? getDocStructureFingerprint(editor.state.doc)
+        : '';
+
+      const prev = cacheRef.current;
+
+      // Skip sync if structure hasn't changed (text-only edit)
+      if (
+        !forceFullSync &&
+        prev &&
+        currentFingerprint &&
+        prev.structureFingerprint === currentFingerprint
+      ) {
+        return;
+      }
+
+      // Fresh cache for this pass (elements may be re-created)
       const computedCache = new WeakMap<Element, string>();
 
       const rootStyle = getElementStyleString(
@@ -93,23 +118,34 @@ export function useRichtextStyleSync(
       );
 
       // Only update state if styles actually changed
-      const prev = cacheRef.current;
       if (
         !prev ||
         prev.rootStyle !== rootStyle ||
         !mapsEqual(prev.baseStyles, baseStyles) ||
         !mapsEqual(prev.overrides, overrides)
       ) {
-        cacheRef.current = { rootStyle, baseStyles, overrides };
+        cacheRef.current = {
+          rootStyle,
+          baseStyles,
+          overrides,
+          structureFingerprint: currentFingerprint,
+        };
         setCssRules(buildCSS(rootStyle, baseStyles, overrides, editorId));
+      } else if (prev.structureFingerprint !== currentFingerprint) {
+        // Structure changed but styles are the same - just update fingerprint
+        cacheRef.current = {
+          ...prev,
+          structureFingerprint: currentFingerprint,
+        };
       }
     };
 
-    // Initial extraction
-    syncStyles();
+    // Initial extraction (forced)
+    syncStyles(true);
 
     // Watch for DOM changes in the iframe's richtext element
-    const mutationObserver = new MutationObserver(syncStyles);
+    // The structure fingerprint check inside syncStyles() will skip text-only changes
+    const mutationObserver = new MutationObserver(() => syncStyles(false));
 
     // Delay observer registration to avoid catching initial DOM changes
     const observerSetupId = requestAnimationFrame(() => {
@@ -121,7 +157,7 @@ export function useRichtextStyleSync(
       });
     });
 
-    // Re-extract fully on iframe width change (media queries may change)
+    // Re-extract on iframe width change (media queries may change)
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -141,7 +177,7 @@ export function useRichtextStyleSync(
       if (resizeTimeoutRef.current) {
         clearTimeout(resizeTimeoutRef.current);
       }
-      resizeTimeoutRef.current = setTimeout(syncStyles, 150);
+      resizeTimeoutRef.current = setTimeout(() => syncStyles(true), 150);
     });
 
     resizeObserver.observe(iframeEl);
@@ -153,7 +189,7 @@ export function useRichtextStyleSync(
       if (resizeTimeoutRef.current) clearTimeout(resizeTimeoutRef.current);
       cacheRef.current = null;
     };
-  }, [isEditing, iframeId, nodeId, fieldPath, editorId, iframes]);
+  }, [isEditing, iframeId, nodeId, fieldPath, editorId, iframes, editor]);
 
   return cssRules;
 }

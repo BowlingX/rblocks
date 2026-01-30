@@ -1,3 +1,5 @@
+import type { Node } from '@tiptap/pm/model';
+
 // =============================================================================
 // Constants
 // =============================================================================
@@ -292,4 +294,56 @@ export function mapsEqual(
     if (a.get(key) !== b.get(key)) return false;
   }
   return true;
+}
+
+/**
+ * Creates an (opinionated) structure fingerprint from a ProseMirror document.
+ *
+ *
+ * Captures block structure (with heading levels), inline nodes, and marks.
+ * Returns a string like "paragraph:bold+img,heading2:italic" that
+ * represents the document's structure. Used to detect when structure changes.
+ */
+export function getDocStructureFingerprint(doc: Node): string {
+  const parts: string[] = [];
+  const state = { blockName: '', blockContent: new Set<string>() };
+
+  const flushBlock = () => {
+    if (!state.blockName) return;
+    const contentSuffix =
+      state.blockContent.size > 0
+        ? `:${[...state.blockContent].sort().join('+')}`
+        : '';
+    parts.push(state.blockName + contentSuffix);
+  };
+
+  doc.descendants((node) => {
+    if (node.isBlock) {
+      flushBlock();
+      // Include heading level in block name (heading1, heading2, etc.)
+      const level = node.attrs?.level;
+      state.blockName =
+        node.type.name === 'heading' && level
+          ? `${node.type.name}${level}`
+          : node.type.name;
+      state.blockContent = new Set();
+    }
+
+    // Track inline nodes (image, hardBreak, etc.) - exclude text nodes
+    if (node.isInline && !node.isText) {
+      state.blockContent.add(node.type.name);
+    }
+
+    // Collect marks within current block
+    for (const mark of node.marks) {
+      state.blockContent.add(mark.type.name);
+    }
+
+    return true;
+  });
+
+  // Flush last block
+  flushBlock();
+
+  return parts.join(',');
 }
