@@ -1,0 +1,6 @@
+@layer blocks-components {
+  .dropCursor {
+    transform: translateY(-2px);
+    border-bottom: 2px dashed var(--blocks-color-accent);
+  }
+}

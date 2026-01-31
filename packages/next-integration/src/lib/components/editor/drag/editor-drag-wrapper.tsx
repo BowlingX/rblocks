@@ -47,7 +47,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     (e: React.DragEvent) => {
       // Note: We don't want to allow dragging when rich text editing is active
       if (!transformedElementRef || isEditingRichText) {
-        e.preventDefault();
         return;
       }
 

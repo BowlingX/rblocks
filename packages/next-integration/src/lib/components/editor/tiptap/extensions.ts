@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import clsx from 'clsx';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 import proseStyles from './components/prose.module.css';
+import extensionStyles from './extensions.module.css';
 
 /**
  * Creates an inline span node for inline-only richtext fields.
@@ -99,6 +100,10 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
       hardBreak: nodeClasses?.hardBreak
         ? { HTMLAttributes: { class: nodeClasses.hardBreak } }
         : {},
+      dropcursor: {
+        color: false,
+        class: extensionStyles.dropCursor,
+      },
     }),
     ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
     createInlineSpanNode(
