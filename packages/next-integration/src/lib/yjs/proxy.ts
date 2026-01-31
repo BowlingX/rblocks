@@ -139,7 +139,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
           config.doc.transact(() => {
             ymap.set(prop, value.fragment);
           });
-        } else if (hasProseMirrorContent(value)) {
+        } else if (isProseMirrorJson(value)) {
           // Update existing fragment with actual ProseMirror content
           config.doc.transact(() => {
             existingValue.delete(0, existingValue.length);
@@ -603,18 +603,6 @@ function yValueToJSON(value: unknown) {
 }
 
 /**
- * Check if a value is actual ProseMirror content with a content array.
- * This distinguishes real content from the placeholder `{ type: 'doc' }`.
- */
-function hasProseMirrorContent(
-  value: unknown,
-): value is { type: string; content: unknown[] } {
-  if (value == null || typeof value !== 'object') return false;
-  const obj = value as Record<string, unknown>;
-  return typeof obj.type === 'string' && Array.isArray(obj.content);
-}
-
-/**
  * Check if a value is the RICH_TEXT_PLACEHOLDER.
  * Placeholders signal "keep the existing fragment unchanged".
  */
@@ -660,7 +648,7 @@ function mergeIntoYMap(
     // - Placeholder (RICH_TEXT_PLACEHOLDER) → keep unchanged
     // - Anything else (null, string, etc.) → replace fragment
     if (existingVal instanceof Y.XmlFragment) {
-      if (hasProseMirrorContent(val)) {
+      if (isProseMirrorJson(val)) {
         existingVal.delete(0, existingVal.length);
         populateFragment(existingVal, val);
       } else if (!isRichTextPlaceholder(val)) {
@@ -763,17 +751,14 @@ export function isProseMirrorJson(value: unknown): value is JSONContent {
 export interface ConversionContext {
   pendingFragments: Array<{
     fragment: Y.XmlFragment;
-    json: { type: string; content?: unknown[] };
+    json: JSONContent;
   }>;
 }
 
 /**
  * Populate an already-integrated XmlFragment with ProseMirror JSON content.
  */
-function populateFragment(
-  fragment: Y.XmlFragment,
-  json: { type: string; content?: unknown[] },
-) {
+function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
   // Wrap non-doc nodes in a doc structure
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] };
   prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment);
