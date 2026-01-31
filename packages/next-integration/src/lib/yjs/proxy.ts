@@ -118,7 +118,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       }
       // Handle Symbol.toPrimitive for string coercion
       if (prop === Symbol.toPrimitive) {
-        return () => `[YMapProxy ${JSON.stringify(ymap.toJSON())}]`;
+        return () => `[YMapProxy ${JSON.stringify(yMapToJSON(ymap))}]`;
       }
       // Handle toJSON for JSON.stringify - use custom serialization to avoid
       // expensive XmlFragment serialization
@@ -126,7 +126,11 @@ export function createYMapProxy<T extends Record<string, unknown>>(
         return () => yMapToJSON(ymap);
       }
 
-      const value = ymap.get(prop as string);
+      if (typeof prop !== 'string') {
+        return undefined;
+      }
+
+      const value = ymap.get(prop);
       return fromYjs(value, config);
     },
 
@@ -134,6 +138,9 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       // Check if we're trying to overwrite a Y.XmlFragment
       const existingValue = ymap.get(prop);
       if (existingValue instanceof Y.XmlFragment) {
+        if (isRichTextPlaceholder(value)) {
+          return true;
+        }
         if (isRichText(value)) {
           // Replace with new RichText's fragment
           config.doc.transact(() => {
@@ -216,7 +223,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       if (typeof prop === 'symbol') {
         return prop === Symbol.toStringTag || prop === Symbol.toPrimitive;
       }
-      return ymap.has(prop as string);
+      return typeof prop === 'string' ? ymap.has(prop) : false;
     },
 
     ownKeys() {
@@ -441,7 +448,7 @@ function createYArrayProxy<T>(
       }
 
       const index = Number(prop);
-      if (!Number.isNaN(index) && index >= 0) {
+      if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
         return fromYjs(yarray.get(index), config);
       }
 
@@ -450,7 +457,7 @@ function createYArrayProxy<T>(
 
     set(_, prop, value) {
       const index = Number(prop);
-      if (!Number.isNaN(index) && index >= 0) {
+      if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
         config.doc.transact(() => {
           const ctx: ConversionContext = { pendingFragments: [] };
           if (index < yarray.length) {
@@ -516,7 +523,7 @@ function createYArrayProxy<T>(
       }
       // At this point prop is a string
       const index = Number(prop);
-      if (!Number.isNaN(index) && index >= 0) {
+      if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
         return index < yarray.length;
       }
       // Check for array methods and toJSON
@@ -543,7 +550,12 @@ function createYArrayProxy<T>(
         };
       }
       const index = Number(prop);
-      if (!Number.isNaN(index) && index >= 0 && index < yarray.length) {
+      if (
+        !Number.isNaN(index) &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < yarray.length
+      ) {
         return {
           value: fromYjs(yarray.get(index), config),
           writable: true,
@@ -644,18 +656,18 @@ function mergeIntoYMap(
     const existingVal = existingMap.get(key);
 
     // Handle XmlFragments with decision tree:
-    // - Actual ProseMirror content → update fragment in place
     // - Placeholder (RICH_TEXT_PLACEHOLDER) → keep unchanged
+    // - Actual ProseMirror content → update fragment in place
     // - Anything else (null, string, etc.) → replace fragment
     if (existingVal instanceof Y.XmlFragment) {
+      if (isRichTextPlaceholder(val)) {
+        continue;
+      }
       if (isProseMirrorJson(val)) {
         existingVal.delete(0, existingVal.length);
         populateFragment(existingVal, val);
-      } else if (!isRichTextPlaceholder(val)) {
-        existingMap.set(key, toYjs(val, doc, ctx));
+        continue;
       }
-      // Placeholder → keep fragment unchanged
-      continue;
     }
 
     // Recursively merge nested Y.Maps
@@ -675,8 +687,7 @@ function mergeIntoYMap(
       continue;
     }
 
-    const converted = toYjs(val, doc, ctx);
-    existingMap.set(key, converted);
+    existingMap.set(key, toYjs(val, doc, ctx));
   }
 }
 
