@@ -1,4 +1,4 @@
-import { getSchema } from '@tiptap/core';
+import { getSchema, type JSONContent } from '@tiptap/core';
 import type { ReactNode } from 'react';
 import {
   prosemirrorJSONToYXmlFragment,
@@ -746,21 +746,12 @@ function mergeIntoYArray(
  * Check if a value looks like ProseMirror JSONContent.
  * ProseMirror documents have a distinctive structure: { type: 'doc', content: [...] }
  */
-function isProseMirrorJson(
-  value: unknown,
-): value is { type: string; content?: unknown[] } {
+export function isProseMirrorJson(value: unknown): value is JSONContent {
   if (value == null || typeof value !== 'object') return false;
   const obj = value as Record<string, unknown>;
-  // Check for doc type with content array, or block-level nodes
   return (
     typeof obj.type === 'string' &&
-    (obj.type === 'doc' ||
-      obj.type === 'paragraph' ||
-      obj.type === 'heading' ||
-      obj.type === 'bulletList' ||
-      obj.type === 'orderedList' ||
-      obj.type === 'blockquote' ||
-      obj.type === 'codeBlock') &&
+    obj.type === 'doc' &&
     (obj.content === undefined || Array.isArray(obj.content))
   );
 }

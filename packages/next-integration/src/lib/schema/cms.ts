@@ -212,7 +212,7 @@ export const field = {
         widget: 'richtext',
         yjs: yjsRichTextHandler,
       })
-      .default({ type: 'doc', content: [] }),
+      .default({ type: 'doc' }),
 
   color: (meta?: Omit<ColorFieldMeta, 'widget'>) =>
     z

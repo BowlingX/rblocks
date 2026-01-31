@@ -16,6 +16,7 @@ import {
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
 import { FieldLabel } from '@/lib/components/ui/form/field';
 import type { SingleBlockConfig } from '@/lib/schema/cms';
+import { isProseMirrorJson, isRichTextPlaceholder } from '@/lib/yjs/proxy';
 import styles from '../widgets/richtext-widget.module.css';
 import { useYjsFormContext } from '../yjs-form-context';
 
@@ -78,7 +79,7 @@ export default function RichTextField<
   const currentFragment = useMemo(() => {
     // If formData has actual JSON content (during reorder transition), or, in case of a new item,
     if (
-      isJSONContent(formData) ||
+      (!isRichTextPlaceholder(formData) && isProseMirrorJson(formData)) ||
       // case when a new item is added
       (formData && Object.keys(formData).length === 0)
     )
@@ -106,7 +107,7 @@ export default function RichTextField<
 
   // Store initial content for standalone mode (only captured once)
   const initialContentRef = useRef<JSONContent | null>(
-    !currentFragment && isJSONContent(formData) ? formData : null,
+    !currentFragment && isProseMirrorJson(formData) ? formData : null,
   );
 
   // Reference to the current editor for focus tracking
@@ -251,13 +252,4 @@ export default function RichTextField<
       </div>
     </div>
   );
-}
-
-/**
- * Check if a value looks like ProseMirror JSONContent.
- */
-function isJSONContent(value: unknown): value is JSONContent {
-  if (value == null || typeof value !== 'object') return false;
-  const obj = value as Record<string, unknown>;
-  return obj.type === 'doc' && Array.isArray(obj.content);
 }
