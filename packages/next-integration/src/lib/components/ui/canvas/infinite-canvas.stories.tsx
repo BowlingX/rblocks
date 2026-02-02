@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Button from '../button';
-import InfiniteCanvas from './infinite-canvas';
+import { Button } from '../button';
+import { InfiniteCanvas } from './infinite-canvas';
 
 const meta: Meta<typeof InfiniteCanvas> = {
   title: 'UI/InfiniteCanvas',

@@ -6,7 +6,7 @@ import type {
 } from '@rjsf/utils';
 import styles from './styles.module.css';
 
-export default function DescriptionField<
+export function DescriptionFieldTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

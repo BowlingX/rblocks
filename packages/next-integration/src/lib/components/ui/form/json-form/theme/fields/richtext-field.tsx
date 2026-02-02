@@ -51,10 +51,7 @@ interface RichTextFieldOptions {
  *
  * The proxy handles converting JSONContent objects to XmlFragments when stored.
  */
-export default function RichTextField<
-  T = unknown,
-  S extends RJSFSchema = RJSFSchema,
->({
+export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   fieldPathId,
   formData,
   onChange,

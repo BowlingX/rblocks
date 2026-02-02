@@ -13,9 +13,9 @@ import {
   useMemo,
   useState,
 } from 'react';
-import Input from '@/lib/components/ui/form/input/input';
-import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
-import Popover from '@/lib/components/ui/popover';
+import { Input } from '@/lib/components/ui/form/input/input';
+import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
+import { Popover } from '@/lib/components/ui/popover';
 import { useFormNavigationOptional } from '../../form-navigation-context';
 import styles from './styles.module.css';
 
@@ -65,7 +65,7 @@ function stringifyPreview(data: unknown): string {
 
 const triggerProps = { nativeButton: false };
 
-export default function ObjectPreview({
+export function ObjectPreview({
   title,
   description,
   formData,

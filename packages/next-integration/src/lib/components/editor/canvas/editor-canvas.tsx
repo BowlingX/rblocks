@@ -7,7 +7,8 @@ import {
   useEffect,
   useRef,
 } from 'react';
-import InfiniteCanvas, {
+import {
+  InfiniteCanvas,
   type InfiniteCanvasRef,
 } from '@/lib/components/ui/canvas/infinite-canvas';
 import { useEditorStore } from '../store';

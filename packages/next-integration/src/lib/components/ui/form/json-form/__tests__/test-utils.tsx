@@ -3,7 +3,7 @@ import { cleanup, type RenderOptions, render } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach } from 'vitest';
 import { ThemeProvider } from '@/lib/components/ui/theme';
-import JsonForm from '../json-form';
+import { JsonForm } from '../json-form';
 
 // Cleanup after each test
 afterEach(() => {

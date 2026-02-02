@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Avatar from './avatar';
+import { Avatar } from './avatar';
 
 /**
  * Avatar component for displaying user profile images with fallback support.

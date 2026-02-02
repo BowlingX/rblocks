@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Button } from '../button/button';
-import Popover from './popover';
+import { Popover } from './popover';
 
 /**
  * A popover component for displaying interactive content in a floating panel.

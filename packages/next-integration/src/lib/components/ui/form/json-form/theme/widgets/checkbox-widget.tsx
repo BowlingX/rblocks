@@ -5,13 +5,13 @@ import type {
   WidgetProps,
 } from '@rjsf/utils';
 import { useCallback } from 'react';
-import Switch from '@/lib/components/ui/form/switch';
+import { Switch } from '@/lib/components/ui/form/switch';
 
 /**
  * CheckboxWidget using Switch component for a modern toggle appearance.
  * Used for boolean fields.
  */
-export default function CheckboxWidget<
+export function CheckboxWidget<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

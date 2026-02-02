@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Grid01, List, Monitor01, Moon01, Sun, Table } from '@untitledui/icons';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import Field from '@/lib/components/ui/form/field';
-import RadioSegmentButtons from './radio-segment-buttons';
+import { Field } from '@/lib/components/ui/form/field';
+import { RadioSegmentButtons } from './radio-segment-buttons';
 
 /**
  * A segmented radio button component with a sliding indicator.

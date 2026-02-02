@@ -2,7 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { DotsGrid } from '@untitledui/icons/DotsGrid';
 import type { ReactNode } from 'react';
-import IconButton from '@/lib/components/ui/icon-button';
+import { IconButton } from '@/lib/components/ui/icon-button';
 import styles from './styles.module.css';
 
 interface SortableItemProps {

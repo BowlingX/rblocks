@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Accordion from './accordion';
+import { Accordion } from './accordion';
 
 /**
  * An accordion component for collapsible content sections

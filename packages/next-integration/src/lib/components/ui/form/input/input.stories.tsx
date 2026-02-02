@@ -5,7 +5,7 @@ import { Mail01 } from '@untitledui/icons/Mail01';
 import { SearchMd } from '@untitledui/icons/SearchMd';
 import { useState } from 'react';
 import { ThemeProvider } from '../../theme';
-import Input from './input';
+import { Input } from './input';
 
 /**
  * Enhanced input component with support for start/end adornments (icons),

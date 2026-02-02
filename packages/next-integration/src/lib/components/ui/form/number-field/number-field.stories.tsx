@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import NumberField from './number-field';
+import { NumberField } from './number-field';
 
 /**
  * A number input field with increment/decrement buttons.

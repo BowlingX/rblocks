@@ -216,5 +216,4 @@ const Panel = Object.assign(PanelRoot, {
   Footer: PanelFooter,
 });
 
-export default Panel;
 export { Panel };

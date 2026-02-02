@@ -1,1 +1,1 @@
-export { Collapsible, default } from './collapsible';
+export { Collapsible } from './collapsible';

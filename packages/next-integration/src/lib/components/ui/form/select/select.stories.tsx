@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Select from './select';
+import { Select } from './select';
 
 /**
  * A select component, intended for simple values

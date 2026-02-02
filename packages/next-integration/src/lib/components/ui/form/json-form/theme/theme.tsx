@@ -21,4 +21,4 @@ export function generateTheme<
   };
 }
 
-export default generateTheme();
+export const theme = generateTheme();

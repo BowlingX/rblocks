@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Input from '@/lib/components/ui/form/input/input';
-import Select from '@/lib/components/ui/form/select/select';
-import Field from './field';
+import { Input } from '@/lib/components/ui/form/input/input';
+import { Select } from '@/lib/components/ui/form/select/select';
+import { Field } from './field';
 
 const meta: Meta<typeof Field> = {
   component: Field,

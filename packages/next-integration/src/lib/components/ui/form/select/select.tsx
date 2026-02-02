@@ -102,7 +102,7 @@ const getSelectedOptions = <T,>(
 
 const emptyMultipleValue = [] as const;
 
-export default function Select<
+export function Select<
   TOption extends Options<unknown>,
   Multiple extends boolean | undefined = false,
   Value extends ExtractValue<TOption> = ExtractValue<TOption>,

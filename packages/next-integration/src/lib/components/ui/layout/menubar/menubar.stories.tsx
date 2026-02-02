@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
-import Menubar from './menubar';
+import { Menubar } from './menubar';
 
 /**
  * Menubar component for application menus with keyboard navigation.

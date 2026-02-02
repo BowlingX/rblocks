@@ -9,7 +9,7 @@ import { Copy01 } from '@untitledui/icons/Copy01';
 import { Plus } from '@untitledui/icons/Plus';
 import { Trash01 } from '@untitledui/icons/Trash01';
 import { X } from '@untitledui/icons/X';
-import IconButton from '@/lib/components/ui/icon-button';
+import { IconButton } from '@/lib/components/ui/icon-button';
 
 export function AddButton<
   T = unknown,

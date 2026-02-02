@@ -12,10 +12,10 @@ import React, {
   type ReactNode,
   useMemo,
 } from 'react';
-import Panel from '@/lib/components/ui/panel';
+import { Panel } from '@/lib/components/ui/panel';
 import { ErrorsPopoverTrigger } from '../error-list';
 import { CollapsibleObject } from './collapsible-object';
-import type ObjectFieldTemplate from './object-field';
+import type { ObjectFieldTemplate } from './object-field';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 

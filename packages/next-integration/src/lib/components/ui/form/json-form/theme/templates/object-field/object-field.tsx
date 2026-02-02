@@ -18,7 +18,7 @@ import { getDepth } from './utils';
  * - First-level nested objects (depth 1): rendered inside collapsibles
  * - Deeper nesting (depth 2+): rendered as popover with preview
  */
-export default function ObjectFieldTemplate<
+export function ObjectFieldTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

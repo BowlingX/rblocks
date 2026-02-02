@@ -1,7 +1,7 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import JsonForm from '../json-form';
+import { JsonForm } from '../json-form';
 
 /**
  * Unit tests for RichTextField.

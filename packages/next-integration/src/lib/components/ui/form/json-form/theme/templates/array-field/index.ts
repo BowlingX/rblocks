@@ -1,1 +1,1 @@
-export { default as ArrayFieldTemplate } from './array-field-template';
+export { ArrayFieldTemplate } from './array-field-template';

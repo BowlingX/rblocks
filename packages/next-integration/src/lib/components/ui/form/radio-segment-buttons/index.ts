@@ -1,4 +1,1 @@
-export {
-  default,
-  default as RadioSegmentButtons,
-} from './radio-segment-buttons';
+export { RadioSegmentButtons } from './radio-segment-buttons';

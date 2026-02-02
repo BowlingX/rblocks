@@ -49,4 +49,4 @@ function NumberField({
   );
 }
 
-export default NumberField;
+export { NumberField };

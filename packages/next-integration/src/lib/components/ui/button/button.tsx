@@ -43,5 +43,4 @@ function Button({
   );
 }
 
-export default Button;
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize };

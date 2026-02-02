@@ -35,7 +35,7 @@ import {
 import { Collapsible } from '@/lib/components/ui/collapsible';
 import { useFormNavigationOptional } from '../../form-navigation-context';
 import { useYjsFormContext } from '../../yjs-form-context';
-import ObjectPreview from '../object-field/object-preview';
+import { ObjectPreview } from '../object-field/object-preview';
 import { getDepth } from '../object-field/utils';
 import styles from './styles.module.css';
 
@@ -52,7 +52,7 @@ interface InternalArrayFieldProps {
   ) => void;
 }
 
-export default function ArrayFieldTemplate<
+export function ArrayFieldTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
-import FloatingBottomBar from './floating-bottom-bar';
+import { FloatingBottomBar } from './floating-bottom-bar';
 
 /**
  * FloatingBottomBar component for zoom, theme toggle, and AI controls.

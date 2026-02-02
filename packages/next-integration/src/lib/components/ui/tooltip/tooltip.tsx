@@ -37,4 +37,4 @@ const Tooltip = memo(function InnerTooltip({
   );
 });
 
-export default Tooltip;
+export { Tooltip };

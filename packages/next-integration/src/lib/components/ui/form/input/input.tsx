@@ -4,7 +4,7 @@ import { Input as BaseInput } from '@base-ui/react/input';
 import { XClose } from '@untitledui/icons/XClose';
 import clsx from 'clsx';
 import { type ReactNode, useCallback, useRef } from 'react';
-import IconButton from '../../icon-button/icon-button';
+import { IconButton } from '../../icon-button/icon-button';
 import styles from './styles.module.css';
 
 export interface InputProps extends BaseInput.Props {
@@ -20,7 +20,7 @@ export interface InputProps extends BaseInput.Props {
   wrapperClassName?: string;
 }
 
-export default function Input({
+export function Input({
   className,
   wrapperClassName,
   startAdornment,

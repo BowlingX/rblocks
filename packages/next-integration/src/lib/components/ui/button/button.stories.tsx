@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Plus } from '@untitledui/icons/Plus';
 import { Trash01 } from '@untitledui/icons/Trash01';
-import Button from './button';
+import { Button } from './button';
 
 /**
  * A button component built on base-ui with variant and size support.

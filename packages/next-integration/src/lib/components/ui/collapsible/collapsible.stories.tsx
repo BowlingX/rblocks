@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Collapsible from './collapsible';
+import { Collapsible } from './collapsible';
 
 /**
  * A collapsible component with a trigger that expands/collapses content.

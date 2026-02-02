@@ -3,7 +3,7 @@ import { DotsGrid } from '@untitledui/icons/DotsGrid';
 import { Plus } from '@untitledui/icons/Plus';
 import { Trash01 } from '@untitledui/icons/Trash01';
 import { X } from '@untitledui/icons/X';
-import IconButton from './icon-button';
+import { IconButton } from './icon-button';
 
 /**
  * A square button optimized for icons with proper centering and sizing.

@@ -423,4 +423,4 @@ function InfiniteCanvas({
   );
 }
 
-export default InfiniteCanvas;
+export { InfiniteCanvas };

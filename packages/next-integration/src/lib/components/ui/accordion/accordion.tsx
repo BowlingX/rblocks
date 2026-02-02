@@ -46,7 +46,7 @@ export function AccordionItem({
   );
 }
 
-export default function Accordion({ items, ...rest }: AccordionProps) {
+export function Accordion({ items, ...rest }: AccordionProps) {
   return (
     <BaseAccordion.Root className={styles.accordion} {...rest}>
       {items.map((item) => (

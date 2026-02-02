@@ -1,6 +1,6 @@
 // app/page.tsx
 import { TestHocuspocus } from '@/components/cms/TestHocuspocus';
-import Editor from '@/lib/components/editor/editor';
+import { Editor } from '@/lib/components/editor/editor';
 import { ThemeProvider } from '@/lib/components/ui/theme';
 
 // This is the main Server Component for the page

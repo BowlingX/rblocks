@@ -12,7 +12,7 @@ import { SortableItem } from '@/lib/components/ui/form/json-form/theme/templates
  *
  * @param props - The `ArrayFieldItemTemplateProps` props for the component
  */
-export default function ArrayFieldItemTemplate<
+export function ArrayFieldItemTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

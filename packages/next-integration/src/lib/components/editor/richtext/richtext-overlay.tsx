@@ -98,6 +98,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       autofocus: 'end',
       editorProps: {
         attributes: {
+          // FIXME: Move to class
           style: 'outline: none;',
         },
       },

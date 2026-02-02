@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import Button from '../button';
-import Field from '../form/field';
-import Switch from '../form/switch';
-import Panel from './panel';
+import { Button } from '../button';
+import { Field } from '../form/field';
+import { Switch } from '../form/switch';
+import { Panel } from './panel';
 
 /**
  * A compound component for displaying content in a panel with optional header, body, and footer.

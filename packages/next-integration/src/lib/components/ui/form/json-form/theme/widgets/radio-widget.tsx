@@ -5,13 +5,13 @@ import type {
   WidgetProps,
 } from '@rjsf/utils';
 import { useCallback, useMemo } from 'react';
-import RadioSegmentButtons from '@/lib/components/ui/form/radio-segment-buttons';
+import { RadioSegmentButtons } from '@/lib/components/ui/form/radio-segment-buttons';
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
  * Used for enum fields with a small number of options.
  */
-export default function RadioWidget<
+export function RadioWidget<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

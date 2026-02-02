@@ -1,5 +1,4 @@
 export {
-  default,
   Panel,
   type PanelBodyProps,
   type PanelFooterProps,

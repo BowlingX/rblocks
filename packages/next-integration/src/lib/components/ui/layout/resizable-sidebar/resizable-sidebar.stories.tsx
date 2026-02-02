@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import Button from '../../button';
-import Collapsible from '../../collapsible';
-import Field from '../../form/field';
-import Switch from '../../form/switch';
+import { Button } from '../../button';
+import { Collapsible } from '../../collapsible';
+import { Field } from '../../form/field';
+import { Switch } from '../../form/switch';
 import { Tabs } from '../tabs';
-import ResizableSidebar from './resizable-sidebar';
+import { ResizableSidebar } from './resizable-sidebar';
 
 /**
  * ResizableSidebar component for floating panels with resize handles.

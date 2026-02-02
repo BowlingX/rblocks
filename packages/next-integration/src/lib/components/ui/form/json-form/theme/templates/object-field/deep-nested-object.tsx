@@ -9,8 +9,8 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { type ComponentProps, memo } from 'react';
-import type ObjectFieldTemplate from './object-field';
-import ObjectPreview from './object-preview';
+import type { ObjectFieldTemplate } from './object-field';
+import { ObjectPreview } from './object-preview';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 

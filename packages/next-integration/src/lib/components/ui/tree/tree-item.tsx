@@ -11,7 +11,7 @@ import {
   useCallback,
   useMemo,
 } from 'react';
-import IconButton from '../icon-button/icon-button';
+import { IconButton } from '../icon-button/icon-button';
 import styles from './styles.module.css';
 import {
   useTreeActions,

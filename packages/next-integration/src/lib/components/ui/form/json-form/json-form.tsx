@@ -3,7 +3,7 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
 import type { ComponentProps } from 'react';
 import { ErrorsProvider } from './theme/errors-context';
-import Form from './theme/form';
+import { Form } from './theme/form';
 import { FormNavigationProvider } from './theme/form-navigation-context';
 
 // Re-export Y.js form context for richtext widget support
@@ -28,7 +28,7 @@ interface JsonFormProps
   uiSchema?: UiSchema;
 }
 
-export default function JsonForm({
+export function JsonForm({
   schema,
   uiSchema,
   formData,

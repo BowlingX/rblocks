@@ -43,5 +43,4 @@ function Avatar({
   );
 }
 
-export default Avatar;
 export { Avatar, type AvatarProps, type AvatarSize };

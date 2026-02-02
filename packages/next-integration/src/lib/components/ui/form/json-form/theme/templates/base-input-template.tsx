@@ -8,8 +8,8 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { type ChangeEvent, type FocusEvent, useCallback } from 'react';
-import Input from '@/lib/components/ui/form/input/input';
-import NumberField from '@/lib/components/ui/form/number-field';
+import { Input } from '@/lib/components/ui/form/input/input';
+import { NumberField } from '@/lib/components/ui/form/number-field';
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -17,7 +17,7 @@ import NumberField from '@/lib/components/ui/form/number-field';
  *
  * @param props - The `WidgetProps` for this template
  */
-export default function BaseInputTemplate<
+export function BaseInputTemplate<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

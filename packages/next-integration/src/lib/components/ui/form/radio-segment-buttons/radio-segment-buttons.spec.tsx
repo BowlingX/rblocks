@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/lib/components/ui/theme';
-import RadioSegmentButtons from './radio-segment-buttons';
+import { RadioSegmentButtons } from './radio-segment-buttons';
 
 // Cleanup after each test
 afterEach(() => {

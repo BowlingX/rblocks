@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import Field from '@/lib/components/ui/form/field';
-import Switch from './switch';
+import { Field } from '@/lib/components/ui/form/field';
+import { Switch } from './switch';
 
 /**
  * A toggle switch component for boolean inputs.

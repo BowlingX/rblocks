@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { InfoCircle } from '@untitledui/icons/InfoCircle';
-import Tooltip from './tooltip';
+import { Tooltip } from './tooltip';
 
 /**
  * A tooltip component that displays contextual information on hover or focus

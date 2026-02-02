@@ -11,12 +11,12 @@ import {
   RemoveButton,
 } from '@/lib/components/ui/form/json-form/theme/templates/buttons/button-templates';
 import { ArrayFieldTemplate } from './templates/array-field';
-import ArrayFieldItemTemplate from './templates/array-field/array-field-item';
-import BaseInputTemplate from './templates/base-input-template';
-import DescriptionFieldTemplate from './templates/description-field/description-field';
+import { ArrayFieldItemTemplate } from './templates/array-field/array-field-item';
+import { BaseInputTemplate } from './templates/base-input-template';
+import { DescriptionFieldTemplate } from './templates/description-field/description-field';
 import { ErrorListTemplate } from './templates/error-list';
-import FieldTemplate from './templates/field-template';
-import ObjectFieldTemplate from './templates/object-field/object-field';
+import { FieldTemplate } from './templates/field-template';
+import { ObjectFieldTemplate } from './templates/object-field/object-field';
 
 export function generateTemplates<
   T,
@@ -44,4 +44,4 @@ export function generateTemplates<
   };
 }
 
-export default generateTemplates();
+export const templates = generateTemplates();

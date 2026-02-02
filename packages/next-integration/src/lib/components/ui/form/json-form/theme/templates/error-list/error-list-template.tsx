@@ -10,7 +10,7 @@ import {
 import { AlertCircle } from '@untitledui/icons/AlertCircle';
 import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Popover from '@/lib/components/ui/popover';
+import { Popover } from '@/lib/components/ui/popover';
 import { useErrorsOptional } from '../../errors-context';
 import { useFormNavigationOptional } from '../../form-navigation-context';
 import styles from './styles.module.css';
@@ -292,7 +292,7 @@ export function ErrorsPopoverTrigger<
  * The actual UI is rendered by ErrorsPopoverTrigger in the Panel.
  * This template returns null but updates the ErrorsContext.
  */
-export default function ErrorListTemplate<
+export function ErrorListTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

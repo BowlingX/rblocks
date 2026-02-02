@@ -4,7 +4,7 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils';
-import RichTextField from './fields/richtext-field';
+import { RichTextField } from './fields/richtext-field';
 
 export function generateFields<
   T,
@@ -16,4 +16,4 @@ export function generateFields<
   };
 }
 
-export default generateFields();
+export const fields = generateFields();

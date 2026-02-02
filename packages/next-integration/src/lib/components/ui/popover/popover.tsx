@@ -72,4 +72,4 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
   );
 });
 
-export default Popover;
+export { Popover };

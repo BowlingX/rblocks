@@ -1,5 +1,5 @@
 export {
-  default as ErrorListTemplate,
+  ErrorListTemplate,
   ErrorsPopoverContent,
   ErrorsPopoverTrigger,
   propertyToFieldId,

@@ -26,5 +26,4 @@ function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
   );
 }
 
-export default Topbar;
 export { Topbar, type TopbarProps };

@@ -118,5 +118,4 @@ function Menubar({ menus, className }: MenubarProps) {
   );
 }
 
-export default Menubar;
 export { Menubar, type MenubarProps, type MenubarMenu, type MenubarMenuItem };

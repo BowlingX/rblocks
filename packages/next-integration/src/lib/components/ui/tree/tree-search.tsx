@@ -9,7 +9,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import Input from '../form/input/input';
+import { Input } from '../form/input/input';
 import styles from './styles.module.css';
 import { useTreeActions, useTreeStore } from './tree-context';
 

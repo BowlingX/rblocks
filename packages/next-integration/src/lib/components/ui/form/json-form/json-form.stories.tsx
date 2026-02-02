@@ -1,6 +1,6 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import JsonForm from './json-form';
+import { JsonForm } from './json-form';
 
 /**
  * A JSON form renderer that generates forms from JSON Schema using RJSF and custom field components

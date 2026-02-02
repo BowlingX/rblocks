@@ -7,14 +7,14 @@ import {
   type WidgetProps,
 } from '@rjsf/utils';
 import { useCallback, useMemo } from 'react';
-import Select from '@/lib/components/ui/form/select/select';
+import { Select } from '@/lib/components/ui/form/select/select';
 
 /** The `SelectWidget` is a widget for rendering dropdowns.
  *  It is typically used with string properties constrained with enum options.
  *
  * @param props - The `WidgetProps` for this component
  */
-export default function SelectWidget<
+export function SelectWidget<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,

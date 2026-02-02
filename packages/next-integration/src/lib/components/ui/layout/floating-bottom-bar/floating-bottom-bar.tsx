@@ -6,7 +6,7 @@ import { Sun } from '@untitledui/icons/Sun';
 import clsx from 'clsx';
 import type { Ref } from 'react';
 import { Switch } from '../../form/switch';
-import IconButton from '../../icon-button';
+import { IconButton } from '../../icon-button';
 import styles from './styles.module.css';
 
 interface FloatingBottomBarProps {
@@ -75,5 +75,4 @@ function FloatingBottomBar({
   );
 }
 
-export default FloatingBottomBar;
 export { FloatingBottomBar, type FloatingBottomBarProps };

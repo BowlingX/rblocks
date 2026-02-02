@@ -3,7 +3,8 @@ import { get, set } from 'es-toolkit/compat';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import type { SchemaRegistry } from '@/lib/cms/document';
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer';
-import JsonForm, {
+import {
+  JsonForm,
   YjsFormProvider,
 } from '@/lib/components/ui/form/json-form/json-form';
 import {

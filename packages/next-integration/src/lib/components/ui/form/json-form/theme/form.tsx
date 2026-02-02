@@ -16,4 +16,4 @@ export function generateForm<
   return withTheme<T, S, F>(generateTheme<T, S, F>());
 }
 
-export default generateForm();
+export const Form = generateForm();

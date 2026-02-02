@@ -14,8 +14,8 @@ import {
 } from '@/lib/cms/document';
 import { defineComponent, field } from '@/lib/schema/cms';
 import { Button } from '../../button';
-import JsonForm from '../../form/json-form/json-form';
-import IconButton from '../../icon-button';
+import { JsonForm } from '../../form/json-form/json-form';
+import { IconButton } from '../../icon-button';
 import { Tree } from '../../tree';
 import {
   createPageDocumentDataSource,
@@ -24,7 +24,7 @@ import {
 import { Avatar } from '../avatar';
 import { FloatingBottomBar } from '../floating-bottom-bar';
 import { Menubar } from '../menubar';
-import ResizableSidebar from '../resizable-sidebar';
+import { ResizableSidebar } from '../resizable-sidebar';
 import { Tabs } from '../tabs';
 import { Topbar } from '../topbar';
 import { EditorLayout } from './editor-layout';

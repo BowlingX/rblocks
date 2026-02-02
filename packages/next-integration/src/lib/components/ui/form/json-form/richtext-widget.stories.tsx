@@ -11,7 +11,7 @@ import { featuresSchema } from '@/lib/cms/schemas/features.schema';
 import { ThemeProvider } from '@/lib/components/ui/theme';
 import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
 import { createYMapProxy, type ProxyConfig } from '@/lib/yjs/proxy';
-import JsonForm, { YjsFormProvider } from './json-form';
+import { JsonForm, YjsFormProvider } from './json-form';
 
 // Create ProseMirror schema for fragment conversion
 const pmSchema = getSchema([StarterKit]);

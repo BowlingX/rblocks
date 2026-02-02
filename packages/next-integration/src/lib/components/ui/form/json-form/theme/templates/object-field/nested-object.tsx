@@ -9,7 +9,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils';
 import { type ComponentProps, memo } from 'react';
-import type ObjectFieldTemplate from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
+import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import { PropertyFields } from './property-fields';
 import styles from './styles.module.css';
 

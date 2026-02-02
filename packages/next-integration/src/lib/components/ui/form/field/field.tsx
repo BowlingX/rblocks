@@ -10,8 +10,8 @@ import {
   useCallback,
   useState,
 } from 'react';
-import Input from '@/lib/components/ui/form/input/input';
-import Tooltip from '@/lib/components/ui/tooltip';
+import { Input } from '@/lib/components/ui/form/input/input';
+import { Tooltip } from '@/lib/components/ui/tooltip';
 import styles from './styles.module.css';
 
 export interface Props extends Omit<BaseField.Root.Props, 'children'> {
@@ -81,7 +81,7 @@ export function FieldLabel({
   );
 }
 
-export default function Field({
+export function Field({
   label,
   helperText,
   controlProps,

@@ -4,9 +4,9 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils';
-import CheckboxWidget from './widgets/checkbox-widget';
-import RadioWidget from './widgets/radio-widget';
-import SelectWidget from './widgets/select-widget';
+import { CheckboxWidget } from './widgets/checkbox-widget';
+import { RadioWidget } from './widgets/radio-widget';
+import { SelectWidget } from './widgets/select-widget';
 
 export function generateWidgets<
   T,
@@ -20,4 +20,4 @@ export function generateWidgets<
   };
 }
 
-export default generateWidgets();
+export const widgets = generateWidgets();

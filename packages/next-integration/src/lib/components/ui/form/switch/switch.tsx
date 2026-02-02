@@ -13,7 +13,7 @@ interface SwitchProps
   label?: string;
 }
 
-export default function Switch({ label, className, ...rest }: SwitchProps) {
+export function Switch({ label, className, ...rest }: SwitchProps) {
   const labelId = useId();
 
   if (label) {
@@ -42,5 +42,3 @@ export default function Switch({ label, className, ...rest }: SwitchProps) {
     </div>
   );
 }
-
-export { Switch };

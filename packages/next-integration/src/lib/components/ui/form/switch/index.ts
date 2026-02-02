@@ -1,1 +1,1 @@
-export { default, Switch } from './switch';
+export { Switch } from './switch';

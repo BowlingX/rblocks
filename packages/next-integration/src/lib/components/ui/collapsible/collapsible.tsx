@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps, ReactNode } from 'react';
-import Panel, { type PanelProps } from '../panel';
+import { Panel, type PanelProps } from '../panel';
 
 interface CollapsibleProps
   extends Omit<PanelProps, 'children' | 'collapsible'> {
@@ -27,7 +27,7 @@ interface CollapsibleProps
  * </Collapsible>
  * ```
  */
-export default function Collapsible({
+export function Collapsible({
   title,
   suffix,
   children,
@@ -42,5 +42,3 @@ export default function Collapsible({
     </Panel>
   );
 }
-
-export { Collapsible };

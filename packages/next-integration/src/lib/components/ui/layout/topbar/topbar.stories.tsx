@@ -3,7 +3,7 @@ import { fn } from 'storybook/test';
 import { Button } from '../../button';
 import { Avatar } from '../avatar';
 import { Menubar } from '../menubar';
-import Topbar from './topbar';
+import { Topbar } from './topbar';
 
 /**
  * Topbar component for the CMS editor header.

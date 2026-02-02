@@ -148,7 +148,7 @@ interface Props<
   onValueChange?: (value: Value) => void;
 }
 
-export default function RadioSegmentButtons<
+export function RadioSegmentButtons<
   TOption extends Option<string | number>,
   Value extends ExtractValue<TOption> = ExtractValue<TOption>,
 >({

@@ -5,7 +5,7 @@ import { createPageDocument } from '@/lib/cms/document';
 import { ThemeProvider } from '@/lib/components/ui/theme';
 import { defineComponent, field } from '@/lib/schema/cms';
 import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
-import JsonForm, { YjsFormProvider } from '../../ui/form/json-form/json-form';
+import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form';
 
 // =============================================================================
 // Test Schema - Complex structure with richtext at multiple levels

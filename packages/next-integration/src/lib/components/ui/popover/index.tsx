@@ -1,1 +1,1 @@
-export { default, type PopoverProps } from './popover';
+export { Popover, type PopoverProps } from './popover';

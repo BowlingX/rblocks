@@ -4,7 +4,7 @@ import clsx from 'clsx';
 
 import type { CSSProperties, ReactNode, Ref } from 'react';
 
-import Panel from '../../panel';
+import { Panel } from '../../panel';
 import styles from './styles.module.css';
 import { useResize } from './use-resize';
 
@@ -105,5 +105,4 @@ function ResizableSidebar({
   );
 }
 
-export default ResizableSidebar;
-export type { ResizableSidebarProps };
+export { ResizableSidebar, type ResizableSidebarProps };
