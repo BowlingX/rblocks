@@ -1,6 +1,6 @@
 import { Button as BaseButton } from '@base-ui/react/button';
 import clsx from 'clsx';
-import { type ComponentProps, forwardRef, type ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import styles from './styles.module.css';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost';
@@ -15,21 +15,20 @@ interface ButtonProps extends ComponentProps<typeof BaseButton> {
   startIcon?: ReactNode;
   /** Icon to display after the label */
   endIcon?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    variant = 'secondary',
-    size = 'md',
-    startIcon,
-    endIcon,
-    disabled,
-    className,
-    children,
-    ...rest
-  },
+function Button({
+  variant = 'secondary',
+  size = 'md',
+  startIcon,
+  endIcon,
+  disabled,
+  className,
+  children,
   ref,
-) {
+  ...rest
+}: ButtonProps) {
   return (
     <BaseButton
       ref={ref}
@@ -42,7 +41,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       {endIcon && <span className={styles.icon}>{endIcon}</span>}
     </BaseButton>
   );
-});
+}
 
 export default Button;
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize };

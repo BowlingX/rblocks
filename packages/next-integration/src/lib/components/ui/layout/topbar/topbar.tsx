@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { forwardRef, type ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import styles from './styles.module.css';
 
 interface TopbarProps {
@@ -13,12 +13,10 @@ interface TopbarProps {
   trailing?: ReactNode;
   /** Additional class name */
   className?: string;
+  ref?: Ref<HTMLElement>;
 }
 
-const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
-  { menubar, actions, trailing, className },
-  ref,
-) {
+function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
   return (
     <header ref={ref} className={clsx(styles.root, className)}>
       <div className={styles.start}>{menubar}</div>
@@ -26,7 +24,7 @@ const Topbar = forwardRef<HTMLElement, TopbarProps>(function Topbar(
       <div className={styles.end}>{trailing}</div>
     </header>
   );
-});
+}
 
 export default Topbar;
 export { Topbar, type TopbarProps };

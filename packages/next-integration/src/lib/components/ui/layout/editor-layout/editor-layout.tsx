@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { forwardRef, type ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import styles from './styles.module.css';
 
 // =============================================================================
@@ -12,18 +12,16 @@ interface RootProps {
   /** Additional class name */
   className?: string;
   children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
 }
 
-const Root = forwardRef<HTMLDivElement, RootProps>(function Root(
-  { className, children },
-  ref,
-) {
+function Root({ className, children, ref }: RootProps) {
   return (
     <div ref={ref} className={clsx(styles.root, className)}>
       {children}
     </div>
   );
-});
+}
 
 // =============================================================================
 // Main - Main canvas/content area

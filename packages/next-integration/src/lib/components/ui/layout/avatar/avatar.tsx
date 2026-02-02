@@ -2,7 +2,7 @@
 
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar';
 import clsx from 'clsx';
-import { type ComponentProps, forwardRef } from 'react';
+import type { ComponentProps, Ref } from 'react';
 import styles from './styles.module.css';
 
 type AvatarSize = 'sm' | 'md' | 'lg';
@@ -17,12 +17,18 @@ interface AvatarProps
   fallback?: string;
   /** Size of the avatar */
   size?: AvatarSize;
+  ref?: Ref<HTMLSpanElement>;
 }
 
-const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
-  { src, alt, fallback, size = 'md', className, ...rest },
+function Avatar({
+  src,
+  alt,
+  fallback,
+  size = 'md',
+  className,
   ref,
-) {
+  ...rest
+}: AvatarProps) {
   return (
     <BaseAvatar.Root
       ref={ref}
@@ -35,7 +41,7 @@ const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
       </BaseAvatar.Fallback>
     </BaseAvatar.Root>
   );
-});
+}
 
 export default Avatar;
 export { Avatar, type AvatarProps, type AvatarSize };

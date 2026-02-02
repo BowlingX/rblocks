@@ -73,7 +73,6 @@ export type SingleBlockConfig =
 interface RichTextFieldMeta extends BaseFieldMeta {
   widget: 'richtext';
   toolbar?: ('bold' | 'italic' | 'link' | 'heading')[];
-  placeholder?: string;
   /** Class names to apply to rendered nodes */
   nodeClasses?: RichTextNodeClasses;
   /** Limit editor to a single block. Specify tag type and options. */

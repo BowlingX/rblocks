@@ -1,9 +1,3 @@
-/**
- * Backward compatibility export for useEditorContext
- * This allows existing code to continue using useEditorContext
- * while using the new zustand store internally
- */
-
 export type {
   DropPosition,
   DropTarget,
@@ -13,4 +7,3 @@ export type {
   OverlayRect,
   RegisteredIframe,
 } from './store';
-export { useEditorStore as useEditorContext } from './store';

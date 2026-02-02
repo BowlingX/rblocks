@@ -7,6 +7,7 @@ export const heroSchema = defineComponent({
   props: field.object({
     headline: field.richtext({
       label: 'Headline',
+      description: 'The main headline for the hero section',
       singleBlock: { tag: 'heading' },
       nodeClasses: {
         heading: 'text-5xl md:text-6xl font-bold tracking-tight text-gray-900',

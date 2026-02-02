@@ -8,9 +8,9 @@ import clsx from 'clsx';
 import {
   type ComponentProps,
   type ComponentPropsWithRef,
-  forwardRef,
   type ReactElement,
   type ReactNode,
+  type Ref,
   useMemo,
 } from 'react';
 import { PanelContext, usePanelContext } from './panel-context';
@@ -40,22 +40,21 @@ export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
   disabled?: boolean;
   /** The panel content - typically Panel.Header, Panel.Body, Panel.Footer */
   children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
 }
 
-const PanelRoot = forwardRef<HTMLDivElement, PanelProps>(function PanelRoot(
-  {
-    render,
-    collapsible = false,
-    open,
-    onOpenChange,
-    defaultOpen = true,
-    disabled = false,
-    children,
-    className,
-    ...rest
-  },
+function PanelRoot({
+  render,
+  collapsible = false,
+  open,
+  onOpenChange,
+  defaultOpen = true,
+  disabled = false,
+  children,
+  className,
   ref,
-) {
+  ...rest
+}: PanelProps) {
   const contextValue = useMemo(
     () => ({ collapsible, disabled }),
     [collapsible, disabled],
@@ -94,7 +93,7 @@ const PanelRoot = forwardRef<HTMLDivElement, PanelProps>(function PanelRoot(
   }
 
   return element;
-});
+}
 
 // ============================================================================
 // Panel Header
