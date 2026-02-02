@@ -6,7 +6,7 @@ import { createExampleDocument } from '@/lib/cms/example';
 import { componentRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
 import { EditorLayout } from '@/lib/components/ui/layout/editor-layout';
-import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar';
+import ResizableSidebar from '@/lib/components/ui/layout/resizable-sidebar';
 import { EditorCanvas } from './canvas';
 import { EditorDragWrapper } from './drag/editor-drag-wrapper';
 import { NodeMoveHandler } from './drag/move-handler';

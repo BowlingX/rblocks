@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 
-import type { ReactNode, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
 import Panel from '../../panel';
 import styles from './styles.module.css';
@@ -77,14 +77,14 @@ function ResizableSidebar({
         isCollapsed && styles.collapsed,
         className,
       )}
-      style={{ '--sidebar-width': `${width}px` } as React.CSSProperties}
+      style={{ '--sidebar-width': `${width}px` } as CSSProperties}
       data-position={position}
       data-open={open}
       data-collapsed={isCollapsed || undefined}
     >
       <Panel
         render={<aside />}
-        ref={ref as React.Ref<HTMLDivElement>}
+        ref={ref as Ref<HTMLDivElement>}
         className={styles.panel}
       >
         {header && <Panel.Header title={header} suffix={headerSuffix} />}
@@ -106,4 +106,4 @@ function ResizableSidebar({
 }
 
 export default ResizableSidebar;
-export { ResizableSidebar, type ResizableSidebarProps };
+export type { ResizableSidebarProps };

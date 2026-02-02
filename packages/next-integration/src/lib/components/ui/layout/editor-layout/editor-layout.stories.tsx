@@ -24,7 +24,7 @@ import {
 import { Avatar } from '../avatar';
 import { FloatingBottomBar } from '../floating-bottom-bar';
 import { Menubar } from '../menubar';
-import { ResizableSidebar } from '../resizable-sidebar';
+import ResizableSidebar from '../resizable-sidebar';
 import { Tabs } from '../tabs';
 import { Topbar } from '../topbar';
 import { EditorLayout } from './editor-layout';
