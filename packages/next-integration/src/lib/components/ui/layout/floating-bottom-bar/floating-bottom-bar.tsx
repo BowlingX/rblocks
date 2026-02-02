@@ -1,27 +1,32 @@
 'use client';
 
+import { Separator } from '@base-ui/react/separator';
+import { Cursor04 } from '@untitledui/icons/Cursor04';
+import { Hand } from '@untitledui/icons/Hand';
 import { Moon02 } from '@untitledui/icons/Moon02';
-import { Stars02 } from '@untitledui/icons/Stars02';
 import { Sun } from '@untitledui/icons/Sun';
 import clsx from 'clsx';
-import type { Ref } from 'react';
-import { Switch } from '../../form/switch';
-import { IconButton } from '../../icon-button';
+import type { ComponentProps, Ref } from 'react';
+import { ToggleButton } from '../../toggle-button';
+import { ToggleGroup } from '../../toggle-group';
+import { ZoomIndicator } from '../../zoom-indicator';
 import styles from './styles.module.css';
 
-interface FloatingBottomBarProps {
-  /** Current zoom level (0-100 or percentage) */
-  zoom?: number;
-  /** Callback when zoom changes */
-  onZoomChange?: (zoom: number) => void;
-  /** Current theme */
-  theme?: 'light' | 'dark';
-  /** Callback when theme changes */
-  onThemeChange?: (theme: 'light' | 'dark') => void;
-  /** Callback when AI button is clicked */
-  onAIClick?: () => void;
-  /** Whether AI mode is active */
-  aiActive?: boolean;
+type Tool = 'select' | 'hand';
+
+interface FloatingBottomBarProps
+  extends Pick<
+    ComponentProps<typeof ZoomIndicator>,
+    'zoom' | 'onZoomIn' | 'onZoomOut' | 'onZoomTo100' | 'onZoomToFit'
+  > {
+  /** Current tool */
+  tool?: Tool;
+  /** Callback when tool changes */
+  onToolChange?: (tool: Tool) => void;
+  /** Whether dark mode is enabled */
+  darkMode?: boolean;
+  /** Callback when dark mode changes */
+  onDarkModeChange?: (darkMode: boolean) => void;
   /** Additional class name */
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -29,47 +34,62 @@ interface FloatingBottomBarProps {
 
 function FloatingBottomBar({
   zoom = 100,
-  onZoomChange: _onZoomChange,
-  theme = 'light',
-  onThemeChange,
-  onAIClick,
-  aiActive = false,
+  onZoomIn,
+  onZoomOut,
+  onZoomTo100,
+  onZoomToFit,
+  tool = 'select',
+  onToolChange,
+  darkMode = false,
+  onDarkModeChange,
   className,
   ref,
 }: FloatingBottomBarProps) {
-  const handleThemeToggle = (checked: boolean) => {
-    onThemeChange?.(checked ? 'dark' : 'light');
+  const handleToolChange = (value: string[]) => {
+    if (value.length > 0) {
+      onToolChange?.(value[0] as Tool);
+    }
   };
 
   return (
     <div ref={ref} className={clsx(styles.root, className)}>
       <div className={styles.section}>
-        <span className={styles.zoomLabel}>{zoom}%</span>
+        <ToggleGroup value={[tool]} onValueChange={handleToolChange}>
+          <ToggleGroup.Item
+            value="select"
+            icon={<Cursor04 />}
+            aria-label="Select tool"
+          />
+          <ToggleGroup.Item
+            value="hand"
+            icon={<Hand />}
+            aria-label="Hand tool"
+          />
+        </ToggleGroup>
       </div>
 
-      <div className={styles.divider} />
+      <Separator className={styles.divider} />
 
       <div className={styles.section}>
-        <Sun className={styles.themeIcon} />
-        <Switch
-          checked={theme === 'dark'}
-          onCheckedChange={handleThemeToggle}
+        <ZoomIndicator
+          zoom={zoom}
+          onZoomIn={onZoomIn}
+          onZoomOut={onZoomOut}
+          onZoomTo100={onZoomTo100}
+          onZoomToFit={onZoomToFit}
+        />
+      </div>
+
+      <Separator className={styles.divider} />
+
+      <div className={styles.section}>
+        <ToggleButton
+          icon={<Sun />}
+          activeIcon={<Moon02 />}
+          pressed={darkMode}
+          onPressedChange={onDarkModeChange}
           aria-label="Toggle dark mode"
         />
-        <Moon02 className={styles.themeIcon} />
-      </div>
-
-      <div className={styles.divider} />
-
-      <div className={styles.section}>
-        <IconButton
-          aria-label="AI Assistant"
-          variant={aiActive ? 'primary' : 'ghost'}
-          onClick={onAIClick}
-          className={clsx(aiActive && styles.aiActive)}
-        >
-          <Stars02 />
-        </IconButton>
       </div>
     </div>
   );

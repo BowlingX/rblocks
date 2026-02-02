@@ -1,5 +1,6 @@
 /**
  * Menubar
+ * Menubar-specific styles. Shared menu popup styles are in @/lib/components/ui/menu.
  * See https://base-ui.com/react/components/menubar
  */
 
@@ -35,82 +36,6 @@
       &:hover:not([data-disabled]) {
         background-color: var(--blocks-color-gray-100);
       }
-    }
-
-    &[data-disabled] {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  .positioner {
-    outline: 0;
-    z-index: 400;
-  }
-
-  .popup {
-    box-sizing: border-box;
-    padding-block: var(--blocks-spacing-xs);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-color-surface);
-    color: var(--blocks-color-gray-900);
-    transform-origin: var(--transform-origin);
-    min-width: 12rem;
-    outline: 1px solid var(--blocks-color-gray-200);
-    box-shadow: var(--blocks-shadow-popup);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transition: opacity var(--blocks-transition-fast);
-    }
-
-    &[data-instant] {
-      transition: none;
-    }
-  }
-
-  .item {
-    outline: 0;
-    cursor: default;
-    user-select: none;
-    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
-    display: flex;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-lg);
-
-    &[data-popup-open] {
-      z-index: 0;
-      position: relative;
-    }
-
-    &[data-popup-open]::before {
-      content: "";
-      z-index: -1;
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--blocks-spacing-xs);
-      border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-gray-100);
-    }
-
-    &[data-highlighted] {
-      z-index: 0;
-      position: relative;
-      color: var(--blocks-color-gray-50);
-    }
-
-    &[data-highlighted]::before {
-      content: "";
-      z-index: -1;
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--blocks-spacing-xs);
-      border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-gray-900);
     }
 
     &[data-disabled] {
@@ -164,7 +89,7 @@
       inset-block: 0;
       inset-inline: var(--blocks-spacing-xs);
       border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-gray-900);
+      background-color: var(--blocks-color-accent);
     }
   }
 
@@ -172,17 +97,5 @@
     font-size: var(--blocks-font-size-md);
     opacity: 0.5;
     margin-left: auto;
-  }
-
-  .shortcut {
-    font-size: var(--blocks-font-size-xs);
-    opacity: 0.5;
-    margin-left: auto;
-  }
-
-  .separator {
-    margin: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
-    height: 1px;
-    background-color: var(--blocks-color-gray-200);
   }
 }

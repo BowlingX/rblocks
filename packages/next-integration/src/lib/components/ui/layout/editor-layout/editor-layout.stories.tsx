@@ -462,8 +462,7 @@ export const FullFeatures: Story = {
     const doc = useMemo(() => createEditorDoc(), []);
     const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [theme, setTheme] = useState<'light' | 'dark'>('light');
-    const [aiActive, setAiActive] = useState(false);
+    const [darkMode, setDarkMode] = useState(false);
     const [leftCollapsed, setLeftCollapsed] = useState(false);
     const [rightCollapsed, setRightCollapsed] = useState(false);
     const [formData, setFormData] = useState({
@@ -600,10 +599,8 @@ export const FullFeatures: Story = {
         </ResizableSidebar>
         <FloatingBottomBar
           zoom={100}
-          theme={theme}
-          onThemeChange={setTheme}
-          aiActive={aiActive}
-          onAIClick={() => setAiActive(!aiActive)}
+          darkMode={darkMode}
+          onDarkModeChange={setDarkMode}
         />
       </EditorLayout.Root>
     );
@@ -623,8 +620,7 @@ export const ComplexNestedForm: Story = {
     const doc = useMemo(() => createEditorDoc(), []);
     const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [theme, setTheme] = useState<'light' | 'dark'>('light');
-    const [aiActive, setAiActive] = useState(false);
+    const [darkMode, setDarkMode] = useState(false);
     const [leftCollapsed, setLeftCollapsed] = useState(false);
     const [rightCollapsed, setRightCollapsed] = useState(false);
     const [formData, setFormData] = useState(complexComponentData);
@@ -755,10 +751,8 @@ export const ComplexNestedForm: Story = {
         </ResizableSidebar>
         <FloatingBottomBar
           zoom={100}
-          theme={theme}
-          onThemeChange={setTheme}
-          aiActive={aiActive}
-          onAIClick={() => setAiActive(!aiActive)}
+          darkMode={darkMode}
+          onDarkModeChange={setDarkMode}
         />
       </EditorLayout.Root>
     );
@@ -778,7 +772,7 @@ export const MobileView: Story = {
       <EditorLayout.Main>
         <SampleCanvas />
       </EditorLayout.Main>
-      <FloatingBottomBar zoom={100} theme="light" />
+      <FloatingBottomBar zoom={100} />
     </EditorLayout.Root>
   ),
 };

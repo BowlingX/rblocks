@@ -1,0 +1,61 @@
+/**
+ * ZoomIndicator
+ * A dropdown-style menu for zoom controls, with trigger styled like a select.
+ * Reuses menubar styles for popup/items.
+ */
+
+@layer blocks-components {
+  /* Trigger styled like a select with lighter background for visibility */
+  .trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-sm);
+    height: 2rem;
+    padding-left: 0.625rem;
+    padding-right: var(--blocks-spacing-sm);
+    margin: 0;
+    outline: 0;
+    border: 1px solid color-mix(in srgb, currentColor 5%, transparent);
+    border-radius: var(--blocks-radius-sm);
+    background-color: color-mix(in srgb, currentColor 3%, transparent);
+    font-family: inherit;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-gray-900);
+    user-select: none;
+    min-width: 5rem;
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background-color: var(--blocks-color-gray-100);
+      }
+    }
+
+    &[data-popup-open] {
+      background-color: var(--blocks-color-gray-100);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .zoomValue {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+}

@@ -1,10 +1,10 @@
 'use client';
 
-import { Menu } from '@base-ui/react/menu';
+import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar';
 import clsx from 'clsx';
 import { Fragment } from 'react';
-import { usePortalContainer } from '@/lib/components/ui/theme';
+import { Menu } from '@/lib/components/ui/menu';
 import styles from './styles.module.css';
 
 interface MenubarMenuItem {
@@ -36,33 +36,22 @@ interface MenubarProps {
   className?: string;
 }
 
-function MenuItemContent({
-  item,
-  portalContainer,
-}: {
-  item: MenubarMenuItem;
-  portalContainer: HTMLElement | null;
-}) {
+function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   // Submenu
   if (item.items && item.items.length > 0) {
     return (
       <Menu.SubmenuRoot>
-        <Menu.SubmenuTrigger className={styles.submenuTrigger}>
+        <BaseMenu.SubmenuTrigger className={styles.submenuTrigger}>
           <span>{item.label}</span>
           <span className={styles.submenuArrow}>›</span>
-        </Menu.SubmenuTrigger>
-        <Menu.Portal container={portalContainer}>
+        </BaseMenu.SubmenuTrigger>
+        <Menu.Portal>
           <Menu.Positioner sideOffset={4} alignOffset={-4} side="right">
-            <Menu.Popup className={styles.popup}>
+            <Menu.Popup>
               {item.items.map((subItem) => (
                 <Fragment key={subItem.label}>
-                  {subItem.separator && (
-                    <Menu.Separator className={styles.separator} />
-                  )}
-                  <MenuItemContent
-                    item={subItem}
-                    portalContainer={portalContainer}
-                  />
+                  {subItem.separator && <Menu.Separator />}
+                  <MenuItemContent item={subItem} />
                 </Fragment>
               ))}
             </Menu.Popup>
@@ -75,38 +64,28 @@ function MenuItemContent({
   // Regular item
   return (
     <Menu.Item
-      className={styles.item}
       disabled={item.disabled}
       onClick={item.onClick}
+      shortcut={item.shortcut}
     >
-      <span>{item.label}</span>
-      {item.shortcut && (
-        <span className={styles.shortcut}>{item.shortcut}</span>
-      )}
+      {item.label}
     </Menu.Item>
   );
 }
 
 function Menubar({ menus, className }: MenubarProps) {
-  const portalContainer = usePortalContainer();
-
   return (
     <BaseMenubar className={clsx(styles.root, className)}>
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
           <Menu.Trigger className={styles.trigger}>{menu.label}</Menu.Trigger>
-          <Menu.Portal container={portalContainer}>
+          <Menu.Portal>
             <Menu.Positioner sideOffset={4}>
-              <Menu.Popup className={styles.popup}>
+              <Menu.Popup>
                 {menu.items.map((item) => (
                   <Fragment key={item.label}>
-                    {item.separator && (
-                      <Menu.Separator className={styles.separator} />
-                    )}
-                    <MenuItemContent
-                      item={item}
-                      portalContainer={portalContainer}
-                    />
+                    {item.separator && <Menu.Separator />}
+                    <MenuItemContent item={item} />
                   </Fragment>
                 ))}
               </Menu.Popup>

@@ -4,13 +4,21 @@ import { fn } from 'storybook/test';
 import { FloatingBottomBar } from './floating-bottom-bar';
 
 /**
- * FloatingBottomBar component for zoom, theme toggle, and AI controls.
+ * FloatingBottomBar component for tool selection, zoom, and theme toggle.
  */
 const meta: Meta<typeof FloatingBottomBar> = {
   title: 'UI/Layout/FloatingBottomBar',
   component: FloatingBottomBar,
   parameters: {
     layout: 'fullscreen',
+  },
+  args: {
+    onZoomIn: fn(),
+    onZoomOut: fn(),
+    onZoomTo100: fn(),
+    onZoomToFit: fn(),
+    onToolChange: fn(),
+    onDarkModeChange: fn(),
   },
 };
 
@@ -24,9 +32,26 @@ type Story = StoryObj<typeof FloatingBottomBar>;
 export const Default: Story = {
   args: {
     zoom: 100,
-    theme: 'light',
-    onThemeChange: fn(),
-    onAIClick: fn(),
+    tool: 'select',
+    darkMode: false,
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ height: '200px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/**
+ * Bottom bar with hand tool selected
+ */
+export const HandTool: Story = {
+  args: {
+    zoom: 100,
+    tool: 'hand',
+    darkMode: false,
   },
   decorators: [
     (Story) => (
@@ -43,9 +68,8 @@ export const Default: Story = {
 export const DarkMode: Story = {
   args: {
     zoom: 100,
-    theme: 'dark',
-    onThemeChange: fn(),
-    onAIClick: fn(),
+    tool: 'select',
+    darkMode: true,
   },
   decorators: [
     (Story) => (
@@ -57,67 +81,31 @@ export const DarkMode: Story = {
 };
 
 /**
- * Bottom bar with AI active
- */
-export const AIActive: Story = {
-  args: {
-    zoom: 100,
-    theme: 'light',
-    aiActive: true,
-    onThemeChange: fn(),
-    onAIClick: fn(),
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ height: '200px' }}>
-        <Story />
-      </div>
-    ),
-  ],
-};
-
-/**
- * Interactive example
+ * Interactive example with working controls
  */
 export const Interactive: Story = {
-  render: () => {
+  render: function InteractiveStory() {
     const [zoom, setZoom] = useState(100);
-    const [theme, setTheme] = useState<'light' | 'dark'>('light');
-    const [aiActive, setAiActive] = useState(false);
+    const [tool, setTool] = useState<'select' | 'hand'>('select');
+    const [darkMode, setDarkMode] = useState(false);
+
+    const handleZoomIn = () => setZoom((z) => Math.min(z + 25, 400));
+    const handleZoomOut = () => setZoom((z) => Math.max(z - 25, 25));
+    const handleZoomTo100 = () => setZoom(100);
+    const handleZoomToFit = () => setZoom(75);
 
     return (
       <div style={{ height: '200px' }}>
-        <div
-          style={{
-            position: 'fixed',
-            top: '1rem',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            gap: '0.5rem',
-            fontSize: '0.75rem',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setZoom(Math.max(25, zoom - 25))}
-          >
-            Zoom -
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom(Math.min(200, zoom + 25))}
-          >
-            Zoom +
-          </button>
-        </div>
         <FloatingBottomBar
           zoom={zoom}
-          onZoomChange={setZoom}
-          theme={theme}
-          onThemeChange={setTheme}
-          aiActive={aiActive}
-          onAIClick={() => setAiActive(!aiActive)}
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onZoomTo100={handleZoomTo100}
+          onZoomToFit={handleZoomToFit}
+          tool={tool}
+          onToolChange={setTool}
+          darkMode={darkMode}
+          onDarkModeChange={setDarkMode}
         />
       </div>
     );

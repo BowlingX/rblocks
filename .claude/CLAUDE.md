@@ -214,6 +214,19 @@ When adding new components:
   }
   ```
 
+- **Never copy types** - When forwarding props from another component, use `Pick` with `ComponentProps<typeof Component>` instead of manually copying type definitions.
+  ```typescript
+  // Good - derive types from the source component
+  interface MyProps extends Pick<ComponentProps<typeof Menu.Positioner>, 'sideOffset'> {
+    // own props
+  }
+
+  // Avoid - manually copying type definitions
+  interface MyProps {
+    sideOffset?: number; // copied from Menu.Positioner
+  }
+  ```
+
 ## Notes
 
 - Uses Next.js App Router (not Pages Router)
