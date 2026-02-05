@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Heart } from '@untitledui/icons/Heart';
-import { HeartCircle } from '@untitledui/icons/HeartCircle';
 import { Moon02 } from '@untitledui/icons/Moon02';
 import { Star01 } from '@untitledui/icons/Star01';
 import { Sun } from '@untitledui/icons/Sun';

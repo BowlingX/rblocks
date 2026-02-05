@@ -6,7 +6,6 @@ import { Cursor04 } from '@untitledui/icons/Cursor04';
 import { Grid01 } from '@untitledui/icons/Grid01';
 import { Hand } from '@untitledui/icons/Hand';
 import { List } from '@untitledui/icons/List';
-import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { ToggleGroup } from './toggle-group';
 
