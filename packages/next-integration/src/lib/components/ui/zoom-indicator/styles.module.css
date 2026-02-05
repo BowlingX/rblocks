@@ -16,9 +16,9 @@
     padding-right: var(--blocks-spacing-sm);
     margin: 0;
     outline: 0;
-    border: 1px solid color-mix(in srgb, currentColor 5%, transparent);
+    border: 1px solid var(--blocks-color-gray-200);
     border-radius: var(--blocks-radius-sm);
-    background-color: color-mix(in srgb, currentColor 3%, transparent);
+    background-color: var(--blocks-color-gray-50);
     font-family: inherit;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);

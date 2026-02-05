@@ -1,0 +1,57 @@
+/**
+ * ToggleButton
+ * A two-state button that can be on or off, optimized for icon content.
+ */
+
+@layer blocks-components {
+  .root {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: var(--blocks-radius-sm);
+    background-color: transparent;
+    color: var(--blocks-color-gray-600);
+    cursor: pointer;
+    outline: 0;
+    transition:
+      background-color var(--blocks-transition-fast),
+      color var(--blocks-transition-fast);
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]):not(.standalone[data-pressed]):not(:active) {
+        background-color: var(--blocks-color-gray-100);
+        color: var(--blocks-color-gray-700);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+
+    &.standalone[data-pressed] {
+      background-color: var(--blocks-color-gray-200);
+      color: var(--blocks-color-gray-900);
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: var(--blocks-color-gray-300);
+      color: var(--blocks-color-gray-900);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
