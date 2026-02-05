@@ -22,6 +22,8 @@ interface ZoomIndicatorProps
   className?: string;
   /** Whether the component is disabled */
   disabled?: boolean;
+  /** Render prop forwarded to Menu.Trigger for composition (e.g. Toolbar.Button) */
+  render?: ComponentProps<typeof Menu.Trigger>['render'];
 }
 
 function ZoomIndicator({
@@ -32,6 +34,7 @@ function ZoomIndicator({
   onZoomToFit,
   className,
   disabled,
+  render,
   sideOffset = 20,
 }: ZoomIndicatorProps) {
   return (
@@ -39,6 +42,7 @@ function ZoomIndicator({
       <Menu.Trigger
         className={clsx(styles.trigger, className)}
         disabled={disabled}
+        render={render}
       >
         <span className={styles.zoomValue}>{Math.round(zoom)}%</span>
         <ChevronDown className={styles.icon} />

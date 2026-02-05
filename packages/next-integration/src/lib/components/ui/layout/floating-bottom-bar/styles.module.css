@@ -1,34 +1,14 @@
 /**
  * FloatingBottomBar
- * Centered floating toolbar at the bottom
+ * Positioning overrides for the toolbar when used as a floating bottom bar.
  */
 
-@layer blocks-components {
+@layer blocks-modifiers {
   .root {
     position: fixed;
     bottom: 2rem;
     left: 50%;
     transform: translateX(-50%);
     z-index: 200;
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-sm);
-    padding: var(--blocks-spacing-sm);
-    background-color: var(--blocks-color-surface);
-    border: 1px solid var(--blocks-color-gray-200);
-    border-radius: var(--blocks-radius-md);
-    box-shadow: var(--blocks-shadow-popup);
-  }
-
-  .section {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
-  }
-
-  .divider {
-    width: 1px;
-    height: 1.5rem;
-    background-color: var(--blocks-color-gray-200);
   }
 }
