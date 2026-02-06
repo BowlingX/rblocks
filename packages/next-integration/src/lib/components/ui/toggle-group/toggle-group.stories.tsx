@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { AlignCenter } from '@untitledui/icons/AlignCenter';
-import { AlignLeft } from '@untitledui/icons/AlignLeft';
-import { AlignRight } from '@untitledui/icons/AlignRight';
-import { Cursor04 } from '@untitledui/icons/Cursor04';
-import { Grid01 } from '@untitledui/icons/Grid01';
-import { Hand } from '@untitledui/icons/Hand';
-import { List } from '@untitledui/icons/List';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Hand,
+  LayoutGrid,
+  List,
+  MousePointer,
+} from 'lucide-react';
 import { fn } from 'storybook/test';
 import { ToggleGroup } from './toggle-group';
 
@@ -60,7 +62,7 @@ export const ToolSelection: Story = {
     <ToggleGroup {...args} defaultValue={['pointer']}>
       <ToggleGroup.Item
         value="pointer"
-        icon={<Cursor04 />}
+        icon={<MousePointer />}
         aria-label="Select tool"
       />
       <ToggleGroup.Item value="hand" icon={<Hand />} aria-label="Hand tool" />
@@ -75,7 +77,11 @@ export const ViewMode: Story = {
   render: (args) => (
     <ToggleGroup {...args} defaultValue={['list']}>
       <ToggleGroup.Item value="list" icon={<List />} aria-label="List view" />
-      <ToggleGroup.Item value="grid" icon={<Grid01 />} aria-label="Grid view" />
+      <ToggleGroup.Item
+        value="grid"
+        icon={<LayoutGrid />}
+        aria-label="Grid view"
+      />
     </ToggleGroup>
   ),
 };

@@ -1,9 +1,9 @@
-import { Grid01 } from '@untitledui/icons/Grid01';
+import { LayoutGrid } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const featuresSchema = defineComponent({
   type: 'features',
-  treeIcon: <Grid01 />,
+  treeIcon: <LayoutGrid />,
   props: field.object({
     eyebrow: field.string({ label: 'Eyebrow Text' }),
     title: field.richtext({

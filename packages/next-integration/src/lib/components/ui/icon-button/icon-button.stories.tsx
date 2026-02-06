@@ -1,8 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { DotsGrid } from '@untitledui/icons/DotsGrid';
-import { Plus } from '@untitledui/icons/Plus';
-import { Trash01 } from '@untitledui/icons/Trash01';
-import { X } from '@untitledui/icons/X';
+import { GripVertical, Plus, Trash2, X } from 'lucide-react';
 import { IconButton } from './icon-button';
 
 /**
@@ -69,7 +66,7 @@ export const Secondary: Story = {
 export const Ghost: Story = {
   args: {
     variant: 'ghost',
-    children: <Trash01 />,
+    children: <Trash2 />,
     'aria-label': 'Delete item',
   },
 };
@@ -114,7 +111,7 @@ export const DragHandle: Story = {
   args: {
     variant: 'ghost',
     size: 'sm',
-    children: <DotsGrid />,
+    children: <GripVertical />,
     'aria-label': 'Drag to reorder',
   },
 };

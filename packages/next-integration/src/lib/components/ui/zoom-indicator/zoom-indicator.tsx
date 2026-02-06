@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronDown } from '@untitledui/icons/ChevronDown';
 import clsx from 'clsx';
+import { ChevronDown } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Menu } from '@/lib/components/ui/menu';
 import styles from './styles.module.css';

@@ -1,7 +1,6 @@
 import { Field as BaseField } from '@base-ui/react/field';
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
-import { InfoCircle } from '@untitledui/icons/InfoCircle';
 import clsx from 'clsx';
+import { Info, TriangleAlert } from 'lucide-react';
 import {
   type ComponentProps,
   createContext,
@@ -38,7 +37,7 @@ const FieldError = () => {
           setOpened(open);
         }}
         triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
-        trigger={<AlertTriangle className={styles.errorIcon} />}
+        trigger={<TriangleAlert className={styles.errorIcon} />}
       >
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
@@ -72,7 +71,7 @@ export function FieldLabel({
         <Tooltip
           triggerProps={{ 'aria-label': 'Helper text' }}
           portalProps={{ keepMounted: true }}
-          trigger={<InfoCircle className={styles.helperIcon} />}
+          trigger={<Info className={styles.helperIcon} />}
         >
           {helperText}
         </Tooltip>

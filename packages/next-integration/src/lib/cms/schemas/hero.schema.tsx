@@ -1,9 +1,9 @@
-import { Lightning01 } from '@untitledui/icons/Lightning01';
+import { Zap } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const heroSchema = defineComponent({
   type: 'hero',
-  treeIcon: <Lightning01 />,
+  treeIcon: <Zap />,
   props: field.object({
     headline: field.richtext({
       label: 'Headline',

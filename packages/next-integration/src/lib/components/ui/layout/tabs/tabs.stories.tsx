@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File06 } from '@untitledui/icons/File06';
-import { Settings01 } from '@untitledui/icons/Settings01';
-import { User01 } from '@untitledui/icons/User01';
+import { File, Settings, User } from 'lucide-react';
 import { useState } from 'react';
 import { Tabs } from './tabs';
 
@@ -64,13 +62,13 @@ export const WithIcons: Story = {
   render: () => (
     <div style={{ width: '400px' }}>
       <Tabs.Root>
-        <Tabs.Item value="files" label="Files" icon={<File06 />}>
+        <Tabs.Item value="files" label="Files" icon={<File />}>
           <p>File browser content</p>
         </Tabs.Item>
-        <Tabs.Item value="user" label="Profile" icon={<User01 />}>
+        <Tabs.Item value="user" label="Profile" icon={<User />}>
           <p>User profile content</p>
         </Tabs.Item>
-        <Tabs.Item value="settings" label="Settings" icon={<Settings01 />}>
+        <Tabs.Item value="settings" label="Settings" icon={<Settings />}>
           <p>Settings content</p>
         </Tabs.Item>
       </Tabs.Root>

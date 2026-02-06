@@ -1,8 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Heart } from '@untitledui/icons/Heart';
-import { Moon02 } from '@untitledui/icons/Moon02';
-import { Star01 } from '@untitledui/icons/Star01';
-import { Sun } from '@untitledui/icons/Sun';
+import { Heart, Moon, Star, Sun } from 'lucide-react';
 import { fn } from 'storybook/test';
 import { ToggleButton } from './toggle-button';
 
@@ -40,7 +37,7 @@ export const Default: Story = {
 export const WithActiveIcon: Story = {
   args: {
     icon: <Sun />,
-    activeIcon: <Moon02 />,
+    activeIcon: <Moon />,
     'aria-label': 'Toggle theme',
   },
 };
@@ -51,7 +48,7 @@ export const WithActiveIcon: Story = {
  */
 export const Pressed: Story = {
   args: {
-    icon: <Star01 />,
+    icon: <Star />,
     defaultPressed: true,
     'aria-label': 'Starred',
   },

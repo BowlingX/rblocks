@@ -1,9 +1,9 @@
-import { Image01 } from '@untitledui/icons/Image01';
+import { Image } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const imageSectionSchema = defineComponent({
   type: 'imageSection',
-  treeIcon: <Image01 />,
+  treeIcon: <Image />,
   props: field.object({
     imageUrl: field.string({ label: 'Image URL' }),
     alt: field.string({ label: 'Alt Text' }),

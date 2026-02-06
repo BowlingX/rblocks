@@ -1,7 +1,5 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
-import { Check } from '@untitledui/icons/Check';
-import { ChevronDown } from '@untitledui/icons/ChevronDown';
-import { ChevronUp } from '@untitledui/icons/ChevronUp';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type * as React from 'react';
 import { type ComponentProps, type ReactNode, useCallback } from 'react';
 import { usePortalContainer } from '@/lib/components/ui/theme';

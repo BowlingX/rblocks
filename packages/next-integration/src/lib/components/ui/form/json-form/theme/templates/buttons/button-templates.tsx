@@ -5,10 +5,7 @@ import {
   type StrictRJSFSchema,
   TranslatableString,
 } from '@rjsf/utils';
-import { Copy01 } from '@untitledui/icons/Copy01';
-import { Plus } from '@untitledui/icons/Plus';
-import { Trash01 } from '@untitledui/icons/Trash01';
-import { X } from '@untitledui/icons/X';
+import { Copy, Plus, Trash2, X } from 'lucide-react';
 import { IconButton } from '@/lib/components/ui/icon-button';
 
 export function AddButton<
@@ -44,7 +41,7 @@ export function RemoveButton<
       aria-label={translateString(TranslatableString.RemoveButton)}
       {...props}
     >
-      <Trash01 />
+      <Trash2 />
     </IconButton>
   );
 }
@@ -63,7 +60,7 @@ export function CopyButton<
       aria-label={translateString(TranslatableString.CopyButton)}
       {...props}
     >
-      <Copy01 />
+      <Copy />
     </IconButton>
   );
 }

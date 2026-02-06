@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Grid01, List, Monitor01, Moon01, Sun, Table } from '@untitledui/icons';
+import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Field } from '@/lib/components/ui/form/field';
@@ -182,7 +182,7 @@ export const IconsOnly: Story = {
     defaultValue: 'grid',
     options: [
       { label: <List style={iconStyle} />, value: 'list' },
-      { label: <Grid01 style={iconStyle} />, value: 'grid' },
+      { label: <LayoutGrid style={iconStyle} />, value: 'grid' },
       { label: <Table style={iconStyle} />, value: 'table' },
     ],
   },
@@ -211,7 +211,7 @@ export const IconsWithLabels: Story = {
           <span
             style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
           >
-            <Grid01 style={iconStyle} />
+            <LayoutGrid style={iconStyle} />
             Grid
           </span>
         ),
@@ -240,8 +240,8 @@ export const ThemeSwitcher: Story = {
     defaultValue: 'system',
     options: [
       { label: <Sun style={iconStyle} />, value: 'light' },
-      { label: <Monitor01 style={iconStyle} />, value: 'system' },
-      { label: <Moon01 style={iconStyle} />, value: 'dark' },
+      { label: <Monitor style={iconStyle} />, value: 'system' },
+      { label: <Moon style={iconStyle} />, value: 'dark' },
     ],
   },
 };

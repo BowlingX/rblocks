@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { DotsGrid } from '@untitledui/icons/DotsGrid';
+import { GripVertical } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { IconButton } from '@/lib/components/ui/icon-button';
 import styles from './styles.module.css';
@@ -54,7 +54,7 @@ export function SortableItem({
         {...listeners}
         aria-label="Drag to reorder"
       >
-        <DotsGrid />
+        <GripVertical />
       </IconButton>
       <div className={styles.itemContent}>{children}</div>
       {actions && <div className={styles.itemActions}>{actions}</div>}

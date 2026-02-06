@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { InfoCircle } from '@untitledui/icons/InfoCircle';
+import { Info } from 'lucide-react';
 import { Tooltip } from './tooltip';
 
 /**
@@ -23,7 +23,7 @@ type Story = StoryObj<typeof Tooltip>;
 export const Simple: Story = {
   args: {
     open: true,
-    trigger: <InfoCircle />,
+    trigger: <Info />,
     children: 'This is a helpful tooltip message.',
   },
 };

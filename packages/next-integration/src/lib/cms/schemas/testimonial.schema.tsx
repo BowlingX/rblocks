@@ -1,9 +1,9 @@
-import { MessageChatSquare } from '@untitledui/icons/MessageChatSquare';
+import { MessageSquare } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
-  treeIcon: <MessageChatSquare />,
+  treeIcon: <MessageSquare />,
   props: field.object({
     quote: field.richtext({
       label: 'Quote',

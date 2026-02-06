@@ -1,5 +1,4 @@
-import { File06 } from '@untitledui/icons/File06';
-import { Folder } from '@untitledui/icons/Folder';
+import { File, Folder } from 'lucide-react';
 import * as Y from 'yjs';
 import {
   createPageDocument,
@@ -211,7 +210,7 @@ export function getNodeIcon(node: NodeData) {
   if (node.type === 'folder') {
     return <Folder />;
   }
-  return <File06 />;
+  return <File />;
 }
 
 /**

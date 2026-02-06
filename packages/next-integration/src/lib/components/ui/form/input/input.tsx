@@ -1,8 +1,8 @@
 'use client';
 
 import { Input as BaseInput } from '@base-ui/react/input';
-import { XClose } from '@untitledui/icons/XClose';
 import clsx from 'clsx';
+import { X } from 'lucide-react';
 import { type ReactNode, useCallback, useRef } from 'react';
 import { IconButton } from '../../icon-button/icon-button';
 import styles from './styles.module.css';
@@ -98,7 +98,7 @@ export function Input({
           variant="ghost"
           size="sm"
         >
-          <XClose />
+          <X />
         </IconButton>
       )}
       {endAdornment && (

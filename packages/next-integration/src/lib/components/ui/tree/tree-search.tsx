@@ -1,6 +1,6 @@
 'use client';
 
-import { SearchMd } from '@untitledui/icons/SearchMd';
+import { Search } from 'lucide-react';
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -71,7 +71,7 @@ export const TreeSearch = memo(function TreeSearch({
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         aria-label="Search tree"
-        startAdornment={<SearchMd />}
+        startAdornment={<Search />}
         clearable
         onClear={handleClear}
       />

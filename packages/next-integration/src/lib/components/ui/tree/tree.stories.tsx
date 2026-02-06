@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File06 } from '@untitledui/icons/File06';
-import { Folder } from '@untitledui/icons/Folder';
+import { File, Folder } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import type { PageDocumentTreeNode } from '@/lib/components/ui/tree/adapters';
@@ -587,9 +586,9 @@ export const StaticTree: Story = {
           label: 'Documents',
           icon: <Folder />,
           children: [
-            { id: 'report', label: 'Report.pdf', icon: <File06 /> },
-            { id: 'notes', label: 'Notes.txt', icon: <File06 /> },
-            { id: 'presentation', label: 'Slides.pptx', icon: <File06 /> },
+            { id: 'report', label: 'Report.pdf', icon: <File /> },
+            { id: 'notes', label: 'Notes.txt', icon: <File /> },
+            { id: 'presentation', label: 'Slides.pptx', icon: <File /> },
           ],
         },
         {
@@ -597,21 +596,21 @@ export const StaticTree: Story = {
           label: 'Images',
           icon: <Folder />,
           children: [
-            { id: 'photo1', label: 'Photo1.jpg', icon: <File06 /> },
-            { id: 'photo2', label: 'Photo2.png', icon: <File06 /> },
+            { id: 'photo1', label: 'Photo1.jpg', icon: <File /> },
+            { id: 'photo2', label: 'Photo2.png', icon: <File /> },
             {
               id: 'screenshots',
               label: 'Screenshots',
               icon: <Folder />,
               children: [
-                { id: 'screen1', label: 'Screen1.png', icon: <File06 /> },
-                { id: 'screen2', label: 'Screen2.png', icon: <File06 /> },
+                { id: 'screen1', label: 'Screen1.png', icon: <File /> },
+                { id: 'screen2', label: 'Screen2.png', icon: <File /> },
               ],
             },
           ],
         },
-        { id: 'readme', label: 'README.md', icon: <File06 /> },
-        { id: 'license', label: 'LICENSE', icon: <File06 /> },
+        { id: 'readme', label: 'README.md', icon: <File /> },
+        { id: 'license', label: 'LICENSE', icon: <File /> },
       ],
       [],
     );

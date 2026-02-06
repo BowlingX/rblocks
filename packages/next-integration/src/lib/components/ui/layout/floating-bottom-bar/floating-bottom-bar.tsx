@@ -1,10 +1,7 @@
 'use client';
 
-import { Cursor04 } from '@untitledui/icons/Cursor04';
-import { Hand } from '@untitledui/icons/Hand';
-import { Moon02 } from '@untitledui/icons/Moon02';
-import { Sun } from '@untitledui/icons/Sun';
 import clsx from 'clsx';
+import { Hand, Moon, MousePointer2, Sun } from 'lucide-react';
 import type { ComponentProps, Ref } from 'react';
 import { ToggleButton } from '../../toggle-button';
 import { ToggleGroup } from '../../toggle-group';
@@ -62,7 +59,7 @@ function FloatingBottomBar({
           render={
             <ToggleGroup.Item
               value="select"
-              icon={<Cursor04 />}
+              icon={<MousePointer2 />}
               aria-label="Select tool"
             />
           }
@@ -95,7 +92,7 @@ function FloatingBottomBar({
         render={
           <ToggleButton
             icon={<Sun />}
-            activeIcon={<Moon02 />}
+            activeIcon={<Moon />}
             pressed={darkMode}
             onPressedChange={onDarkModeChange}
             aria-label="Toggle dark mode"

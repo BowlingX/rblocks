@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { AlignCenter } from '@untitledui/icons/AlignCenter';
-import { AlignLeft } from '@untitledui/icons/AlignLeft';
-import { AlignRight } from '@untitledui/icons/AlignRight';
-import { Cursor04 } from '@untitledui/icons/Cursor04';
-import { Hand } from '@untitledui/icons/Hand';
-import { Moon02 } from '@untitledui/icons/Moon02';
-import { Sun } from '@untitledui/icons/Sun';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Hand,
+  Moon,
+  MousePointer,
+  Sun,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ToggleButton } from '../toggle-button';
 import { ToggleGroup } from '../toggle-group';
@@ -78,7 +80,7 @@ export const WithGroups: Story = {
           render={
             <ToggleGroup.Item
               value="pointer"
-              icon={<Cursor04 />}
+              icon={<MousePointer />}
               aria-label="Select tool"
             />
           }
@@ -100,7 +102,7 @@ export const WithGroups: Story = {
         render={
           <ToggleButton
             icon={<Sun />}
-            activeIcon={<Moon02 />}
+            activeIcon={<Moon />}
             aria-label="Toggle dark mode"
           />
         }
@@ -123,7 +125,7 @@ export const WithZoomIndicator: Story = {
             render={
               <ToggleGroup.Item
                 value="pointer"
-                icon={<Cursor04 />}
+                icon={<MousePointer />}
                 aria-label="Select tool"
               />
             }
@@ -170,7 +172,7 @@ export const FullComposition: Story = {
             render={
               <ToggleGroup.Item
                 value="select"
-                icon={<Cursor04 />}
+                icon={<MousePointer />}
                 aria-label="Select tool"
               />
             }
@@ -203,7 +205,7 @@ export const FullComposition: Story = {
           render={
             <ToggleButton
               icon={<Sun />}
-              activeIcon={<Moon02 />}
+              activeIcon={<Moon />}
               pressed={darkMode}
               onPressedChange={setDarkMode}
               aria-label="Toggle dark mode"

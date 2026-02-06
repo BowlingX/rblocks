@@ -1,9 +1,9 @@
-import { Type01 } from '@untitledui/icons/Type01';
+import { Type } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const textSchema = defineComponent({
   type: 'text',
-  treeIcon: <Type01 />,
+  treeIcon: <Type />,
   props: field.object({
     content: field.richtext({ label: 'Content' }),
     tag: field.enum(['p', 'h1', 'h2', 'h3', 'span'] as const, { label: 'Tag' }),

@@ -19,7 +19,7 @@ type Story = StoryObj<typeof Popover>;
  */
 export const Default: Story = {
   args: {
-    trigger: <Button>Open Popover</Button>,
+    renderTrigger: <Button>Open Popover</Button>,
     title: 'Settings',
     description: 'Configure your preferences',
     children: <p>Popover content goes here.</p>,
@@ -31,7 +31,7 @@ export const Default: Story = {
  */
 export const ContentOnly: Story = {
   args: {
-    trigger: <Button>Click me</Button>,
+    renderTrigger: <Button>Click me</Button>,
     children: (
       <>
         <span>Option 1</span>

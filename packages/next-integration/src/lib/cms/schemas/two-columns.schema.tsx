@@ -1,9 +1,9 @@
-import { Columns02 } from '@untitledui/icons/Columns02';
+import { Columns2 } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const twoColumnsSchema = defineComponent({
   type: 'twoColumns',
-  treeIcon: <Columns02 />,
+  treeIcon: <Columns2 />,
   props: field.object({
     gap: field.enum(['none', 'small', 'medium', 'large'], {
       label: 'Gap',

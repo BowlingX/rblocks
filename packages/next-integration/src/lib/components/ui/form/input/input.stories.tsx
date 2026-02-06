@@ -1,8 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { AlertCircle } from '@untitledui/icons/AlertCircle';
-import { CheckCircle } from '@untitledui/icons/CheckCircle';
-import { Mail01 } from '@untitledui/icons/Mail01';
-import { SearchMd } from '@untitledui/icons/SearchMd';
+import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react';
 import { useState } from 'react';
 import { ThemeProvider } from '../../theme';
 import { Input } from './input';
@@ -46,7 +43,7 @@ export const Default: Story = {
 export const WithStartAdornment: Story = {
   args: {
     placeholder: 'Search...',
-    startAdornment: <SearchMd />,
+    startAdornment: <Search />,
   },
 };
 
@@ -56,7 +53,7 @@ export const WithStartAdornment: Story = {
 export const WithEndAdornment: Story = {
   args: {
     placeholder: 'Enter email...',
-    endAdornment: <Mail01 />,
+    endAdornment: <Mail />,
   },
 };
 
@@ -66,8 +63,8 @@ export const WithEndAdornment: Story = {
 export const WithBothAdornments: Story = {
   args: {
     placeholder: 'Search emails...',
-    startAdornment: <SearchMd />,
-    endAdornment: <Mail01 />,
+    startAdornment: <Search />,
+    endAdornment: <Mail />,
   },
 };
 
@@ -102,7 +99,7 @@ export const SearchInput: Story = {
         placeholder="Search..."
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        startAdornment={<SearchMd />}
+        startAdornment={<Search />}
         clearable
         onClear={() => setValue('')}
       />
@@ -122,7 +119,7 @@ export const WithValidationError: Story = {
         defaultValue="invalid-email"
         data-invalid=""
         endAdornment={
-          <AlertCircle style={{ color: 'var(--blocks-color-error)' }} />
+          <CircleAlert style={{ color: 'var(--blocks-color-error)' }} />
         }
       />
     );
@@ -140,7 +137,7 @@ export const WithValidationSuccess: Story = {
         defaultValue="valid@email.com"
         data-valid=""
         endAdornment={
-          <CheckCircle style={{ color: 'var(--blocks-color-success)' }} />
+          <CircleCheck style={{ color: 'var(--blocks-color-success)' }} />
         }
       />
     );
@@ -165,9 +162,9 @@ export const ClearableWithValidation: Story = {
         onClear={() => setValue('')}
         endAdornment={
           isValid ? (
-            <CheckCircle style={{ color: 'var(--blocks-color-success)' }} />
+            <CircleCheck style={{ color: 'var(--blocks-color-success)' }} />
           ) : (
-            <AlertCircle style={{ color: 'var(--blocks-color-error)' }} />
+            <CircleAlert style={{ color: 'var(--blocks-color-error)' }} />
           )
         }
         data-invalid={!isValid ? '' : undefined}
@@ -184,7 +181,7 @@ export const Disabled: Story = {
   args: {
     placeholder: 'Disabled input',
     disabled: true,
-    startAdornment: <SearchMd />,
+    startAdornment: <Search />,
   },
 };
 
@@ -198,11 +195,8 @@ export const AllFeatures: Story = {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Input placeholder="Basic input" />
-        <Input
-          placeholder="With start adornment"
-          startAdornment={<SearchMd />}
-        />
-        <Input placeholder="With end adornment" endAdornment={<Mail01 />} />
+        <Input placeholder="With start adornment" startAdornment={<Search />} />
+        <Input placeholder="With end adornment" endAdornment={<Mail />} />
         <Input
           placeholder="Clearable"
           value={value}
@@ -214,11 +208,11 @@ export const AllFeatures: Story = {
           placeholder="Start adornment + clearable"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          startAdornment={<SearchMd />}
+          startAdornment={<Search />}
           clearable
           onClear={() => setValue('')}
         />
-        <Input placeholder="Disabled" disabled startAdornment={<SearchMd />} />
+        <Input placeholder="Disabled" disabled startAdornment={<Search />} />
       </div>
     );
   },

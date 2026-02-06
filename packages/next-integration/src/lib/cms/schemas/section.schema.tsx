@@ -1,4 +1,4 @@
-import { Box } from '@untitledui/icons/Box';
+import { Box } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const sectionSchema = defineComponent({

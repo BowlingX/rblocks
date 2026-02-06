@@ -1,7 +1,6 @@
 'use client';
 
-import { Atom01 } from '@untitledui/icons/Atom01';
-import { Cube01 } from '@untitledui/icons/Cube01';
+import { Atom, Component } from 'lucide-react';
 import { memo, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type {
@@ -18,10 +17,10 @@ import { getSelectionInfo } from '../selection';
 import { useEditorStore } from '../store';
 
 /** Default icon for slot nodes */
-const slotIcon = <Atom01 />;
+const slotIcon = <Atom />;
 
 /** Default fallback icon for unknown component types */
-const defaultIcon = <Cube01 />;
+const defaultIcon = <Component />;
 
 interface DocumentTreeProps {
   doc: PageDocument<SchemaRegistry>;

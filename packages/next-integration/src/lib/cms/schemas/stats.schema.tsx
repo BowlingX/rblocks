@@ -1,9 +1,9 @@
-import { BarChart01 } from '@untitledui/icons/BarChart01';
+import { BarChart3 } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const statsSchema = defineComponent({
   type: 'stats',
-  treeIcon: <BarChart01 />,
+  treeIcon: <BarChart3 />,
   props: field.object({
     eyebrow: field.string({ label: 'Eyebrow Text' }),
     title: field.richtext({

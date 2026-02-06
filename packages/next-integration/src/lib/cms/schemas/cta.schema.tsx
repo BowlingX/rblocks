@@ -1,9 +1,9 @@
-import { CursorClick01 } from '@untitledui/icons/CursorClick01';
+import { MousePointerClick } from 'lucide-react';
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
 
 export const ctaSchema = defineComponent({
   type: 'cta',
-  treeIcon: <CursorClick01 />,
+  treeIcon: <MousePointerClick />,
   props: field.object({
     title: field.richtext({
       label: 'Title',

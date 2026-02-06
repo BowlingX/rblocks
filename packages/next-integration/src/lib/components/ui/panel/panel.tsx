@@ -3,8 +3,8 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { ChevronRight } from '@untitledui/icons/ChevronRight';
 import clsx from 'clsx';
+import { ChevronRight } from 'lucide-react';
 import {
   type ComponentProps,
   type ComponentPropsWithRef,

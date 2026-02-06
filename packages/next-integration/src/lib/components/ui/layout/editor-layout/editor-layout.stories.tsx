@@ -1,9 +1,7 @@
 import type { IChangeEvent } from '@rjsf/core';
 import type { RJSFSchema } from '@rjsf/utils';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File06 } from '@untitledui/icons/File06';
-import { Folder } from '@untitledui/icons/Folder';
-import { X } from '@untitledui/icons/X';
+import { File, Folder, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { fn } from 'storybook/test';
 import * as Y from 'yjs';
@@ -118,7 +116,7 @@ function getNodeIconFromData(node: NodeData) {
   if (node.type === 'section') {
     return <Folder />;
   }
-  return <File06 />;
+  return <File />;
 }
 
 function getNodeIcon(node: PageDocumentTreeNode) {

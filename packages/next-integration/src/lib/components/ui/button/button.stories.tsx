@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Plus } from '@untitledui/icons/Plus';
-import { Trash01 } from '@untitledui/icons/Trash01';
+import { Plus, Trash2 } from 'lucide-react';
 import { Button } from './button';
 
 /**
@@ -92,7 +91,7 @@ export const WithStartIcon: Story = {
  */
 export const WithEndIcon: Story = {
   args: {
-    endIcon: <Trash01 />,
+    endIcon: <Trash2 />,
     children: 'Delete',
   },
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from '@untitledui/icons/ChevronRight';
+import { ChevronRight } from 'lucide-react';
 import {
   type CSSProperties,
   type DragEvent,

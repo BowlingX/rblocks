@@ -7,8 +7,7 @@ import {
   type StrictRJSFSchema,
   TranslatableString,
 } from '@rjsf/utils';
-import { AlertCircle } from '@untitledui/icons/AlertCircle';
-import { AlertTriangle } from '@untitledui/icons/AlertTriangle';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Popover } from '@/lib/components/ui/popover';
 import { useErrorsOptional } from '../../errors-context';
@@ -190,7 +189,7 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
 
   return (
     <button type="button" className={styles.errorItem} onClick={handleClick}>
-      <AlertCircle className={styles.errorIcon} />
+      <CircleAlert className={styles.errorIcon} />
       <span className={styles.errorMessage}>
         <ErrorBreadcrumbs property={error.property} schema={schema} />
         <span className={styles.errorText}>
@@ -274,7 +273,7 @@ export function ErrorsPopoverTrigger<
       open={open}
       onOpenChange={setOpen}
       triggerProps={triggerProps}
-      trigger={<AlertTriangle className={styles.triggerIcon} />}
+      trigger={<TriangleAlert className={styles.triggerIcon} />}
       title={translateString(TranslatableString.ErrorsLabel)}
     >
       <ErrorsPopoverContent

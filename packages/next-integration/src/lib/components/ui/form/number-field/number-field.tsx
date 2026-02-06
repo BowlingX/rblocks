@@ -1,7 +1,6 @@
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
-import { ChevronDown } from '@untitledui/icons/ChevronDown';
-import { ChevronUp } from '@untitledui/icons/ChevronUp';
 import clsx from 'clsx';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { ComponentProps, Ref } from 'react';
 import styles from './styles.module.css';
 
