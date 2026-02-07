@@ -381,62 +381,21 @@ export function useCanvasGestures({
   }, [canvasRef, setTransform, zoomAtPoint, minZoom, maxZoom]);
 
   // ========================================================================
-  // Keyboard for drag mode (Space key)
-  // ========================================================================
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.code === 'Space' && !e.repeat) {
-          const activeElement = document.activeElement;
-          if (activeElement && activeElement !== document.body) {
-            // Skip if focused on an element outside the canvas
-            if (!canvasRef.current?.contains(activeElement)) {
-              return;
-            }
-            // Skip if focused inside a contenteditable element (e.g., TipTap editor)
-            if (
-              activeElement instanceof HTMLElement &&
-              activeElement.closest('[contenteditable="true"]')
-            ) {
-              return;
-            }
-          }
-          e.preventDefault();
-          if (activeElement instanceof HTMLElement) {
-            activeElement.blur();
-          }
-          setDragModeEnabled(true);
-        }
-      },
-      { signal },
-    );
-
-    window.addEventListener(
-      'keyup',
-      (e) => {
-        if (e.code === 'Space') {
-          setDragModeEnabled(false);
-          setIsDragging(false);
-        }
-      },
-      { signal },
-    );
-
-    return () => controller.abort();
-  }, [canvasRef]);
-
-  // ========================================================================
   // Pointer events for drag (Space + mouse)
   // ========================================================================
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (!dragModeEnabled || e.button !== 0) return;
+
+      // Blur any focused element before preventing default,
+      // since preventDefault() suppresses the native blur-on-click.
+      if (
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body
+      ) {
+        document.activeElement.blur();
+      }
 
       e.preventDefault();
       setIsDragging(true);
@@ -481,8 +440,10 @@ export function useCanvasGestures({
     () => ({
       transformStateRef,
       isDragging,
+      setIsDragging,
       setTransform,
       dragModeEnabled,
+      setDragModeEnabled,
       handlePointerDown,
       handlePointerMove,
       handlePointerUp,

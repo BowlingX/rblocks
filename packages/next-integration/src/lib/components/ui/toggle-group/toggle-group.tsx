@@ -28,7 +28,6 @@ function ToggleGroupItem({ className, ...props }: ToggleButtonProps) {
   return <ToggleButton className={clsx(styles.item, className)} {...props} />;
 }
 
-// Compound component export
 const ToggleGroup = Object.assign(ToggleGroupRoot, {
   Item: ToggleGroupItem,
 });

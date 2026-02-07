@@ -20,6 +20,7 @@ import styles from './styles.module.css';
 export interface CanvasControls {
   dragModeEnabled: boolean;
   isDragging: boolean;
+  setDragModeEnabled: (enabled: boolean) => void;
   animateTo: (
     x: number,
     y: number,
@@ -34,8 +35,11 @@ export interface CanvasControls {
     element: HTMLElement,
     options?: { padding?: number; immediate?: boolean },
   ) => void;
+  fitToContent: (options?: { padding?: number; immediate?: boolean }) => void;
   resetView: (immediate?: boolean) => void;
   zoomTo: (scale: number, immediate?: boolean) => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
 }
 
 export interface InfiniteCanvasRef extends CanvasControls {
@@ -56,6 +60,7 @@ interface InfiniteCanvasProps {
   center?: boolean | 'horizontal' | 'vertical' | 'both';
   onTransformStart?: () => void;
   onTransformEnd?: () => void;
+  onScaleChange?: (scale: number) => void;
   ref?: Ref<InfiniteCanvasRef>;
 }
 
@@ -85,6 +90,7 @@ function InfiniteCanvas({
   center,
   onTransformEnd,
   onTransformStart,
+  onScaleChange,
   ref,
 }: InfiniteCanvasProps) {
   const centerAxis = center === true ? 'both' : center;
@@ -97,6 +103,8 @@ function InfiniteCanvas({
   // Track if we're currently transforming
   const isTransformingRef = useRef(false);
   const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const dragModeEnabledRef = useRef(false);
+
   const handleTransformStart = useCallback(() => {
     if (!isTransformingRef.current) {
       isTransformingRef.current = true;
@@ -121,12 +129,18 @@ function InfiniteCanvas({
     }, 150);
   }, [onTransformEnd]);
 
+  const onScaleChangeRef = useRef(onScaleChange);
+  onScaleChangeRef.current = onScaleChange;
+
   const onGestureChange = useCallback(
     (transform: Transform, isDragging: boolean) => {
       if (contentRef.current) {
         const { x, y, scale } = transform;
         contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        if (!isDragging) {
+        onScaleChangeRef.current?.(scale);
+        // Skip debounced transform start/end during drag mode — the
+        // useEffect on dragModeEnabled already manages isCanvasTransforming.
+        if (!isDragging && !dragModeEnabledRef.current) {
           handleTransformStart();
           handleTransformEnd();
         }
@@ -148,7 +162,9 @@ function InfiniteCanvas({
     transformStateRef,
     setTransform,
     isDragging,
+    setIsDragging,
     dragModeEnabled,
+    setDragModeEnabled,
     handlePointerDown,
     handlePointerUp,
     handlePointerMove,
@@ -161,6 +177,8 @@ function InfiniteCanvas({
     minZoom,
     maxZoom,
   });
+
+  dragModeEnabledRef.current = dragModeEnabled;
 
   useEffect(() => {
     if (dragModeEnabled) {
@@ -354,6 +372,35 @@ function InfiniteCanvas({
     [transformStateRef, minZoom, maxZoom, animateTransform],
   );
 
+  const fitToContent = useCallback(
+    (options: { padding?: number; immediate?: boolean } = {}) => {
+      if (contentRef.current) {
+        fitToElement(contentRef.current, options);
+      }
+    },
+    [fitToElement],
+  );
+
+  const zoomIn = useCallback(() => {
+    const newScale = transformStateRef.current.scale + 0.1;
+    zoomTo(newScale);
+  }, [zoomTo, transformStateRef]);
+
+  const zoomOut = useCallback(() => {
+    const newScale = transformStateRef.current.scale - 0.1;
+    zoomTo(newScale);
+  }, [zoomTo, transformStateRef]);
+
+  const setDragMode = useCallback(
+    (enabled: boolean) => {
+      setDragModeEnabled(enabled);
+      if (!enabled) {
+        setIsDragging(false);
+      }
+    },
+    [setDragModeEnabled, setIsDragging],
+  );
+
   // ========================================================================
   // Controls object & ref
   // ========================================================================
@@ -363,19 +410,27 @@ function InfiniteCanvas({
       animateTo,
       isDragging,
       dragModeEnabled,
+      setDragModeEnabled: setDragMode,
       animateToElement,
       fitToElement,
+      fitToContent,
       resetView,
       zoomTo,
+      zoomIn,
+      zoomOut,
     }),
     [
       animateTo,
       isDragging,
       dragModeEnabled,
+      setDragMode,
       animateToElement,
       fitToElement,
+      fitToContent,
       resetView,
       zoomTo,
+      zoomIn,
+      zoomOut,
     ],
   );
 

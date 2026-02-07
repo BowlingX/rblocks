@@ -3,8 +3,10 @@
 import {
   type ComponentProps,
   memo,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
 } from 'react';
 import {
@@ -19,8 +21,10 @@ import { useEditorStore } from '../store';
 
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,
-  'onTransformStart' | 'onTransformEnd'
->;
+  'onTransformStart' | 'onTransformEnd' | 'ref'
+> & {
+  ref?: Ref<InfiniteCanvasRef>;
+};
 
 /**
  * EditorCanvas wraps InfiniteCanvas and automatically integrates with the
@@ -31,9 +35,10 @@ type EditorCanvasProps = Omit<
  */
 export const EditorCanvas = memo(function EditorCanvas({
   children,
+  ref,
   ...canvasProps
 }: EditorCanvasProps) {
-  const canvasRef = useRef<InfiniteCanvasRef>(null);
+  const internalRef = useRef<InfiniteCanvasRef>(null);
 
   const setIsCanvasTransforming = useEditorStore(
     (s) => s.setIsCanvasTransforming,
@@ -43,14 +48,17 @@ export const EditorCanvas = memo(function EditorCanvas({
   );
   const setCanvasElement = useEditorStore((s) => s.setCanvasElement);
 
+  // Forward the internal ref to the parent
+  useImperativeHandle(ref, () => internalRef.current as InfiniteCanvasRef, []);
+
   // Register refs with the store on mount
   useEffect(() => {
     setTransformedElementRef({
       get current() {
-        return canvasRef.current?.contentElement ?? null;
+        return internalRef.current?.contentElement ?? null;
       },
     });
-    setCanvasElement(canvasRef.current?.canvasElement ?? null);
+    setCanvasElement(internalRef.current?.canvasElement ?? null);
 
     return () => {
       setCanvasElement(null);
@@ -67,7 +75,7 @@ export const EditorCanvas = memo(function EditorCanvas({
 
   return (
     <InfiniteCanvas
-      ref={canvasRef}
+      ref={internalRef}
       onTransformStart={handleTransformStart}
       onTransformEnd={handleTransformEnd}
       {...canvasProps}
