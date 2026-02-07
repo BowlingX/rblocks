@@ -13,6 +13,8 @@ interface ToggleButtonProps
   activeIcon?: ReactNode;
   /** Additional class name */
   className?: string;
+  /** Accessible label for the button */
+  'aria-label': string;
 }
 
 function ToggleButton({

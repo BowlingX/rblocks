@@ -17,44 +17,22 @@
       flex-direction: column;
     }
   }
+}
 
+@layer blocks-modifiers {
   .item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* should be as high in total as the small button */
     width: calc(2rem - 6px);
     height: calc(2rem - 6px);
-    padding: 0;
-    margin: 0;
-    border: none;
-    border-radius: calc(var(--blocks-radius-sm) - 2px);
-    background-color: transparent;
+    border-radius: var(--blocks-radius-sm);
     color: var(--blocks-color-gray-500);
-    cursor: pointer;
-    outline: 0;
-    transition:
-      background-color var(--blocks-transition-fast),
-      color var(--blocks-transition-fast);
-
-    & > svg {
-      width: 1rem;
-      height: 1rem;
-    }
 
     @media (hover: hover) {
       &:hover:not([data-disabled]):not([data-pressed]):not(:active) {
-        background-color: var(--blocks-color-gray-100);
         color: var(--blocks-color-gray-700);
       }
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: -1px;
-      z-index: 1;
-    }
-
+    /* Always show pressed state in group (not just standalone) */
     &[data-pressed] {
       background-color: var(--blocks-color-gray-200);
       color: var(--blocks-color-gray-900);
@@ -63,11 +41,6 @@
     &:active:not([data-disabled]) {
       background-color: var(--blocks-color-gray-300);
       color: var(--blocks-color-gray-700);
-    }
-
-    &[data-disabled] {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
   }
 }
