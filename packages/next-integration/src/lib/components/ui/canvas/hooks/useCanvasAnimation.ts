@@ -69,5 +69,12 @@ export function useCanvasAnimation({
     [setTransform, transformRef],
   );
 
-  return { animateTransform };
+  const cancelAnimation = useCallback(() => {
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = null;
+    }
+  }, []);
+
+  return { animateTransform, cancelAnimation };
 }

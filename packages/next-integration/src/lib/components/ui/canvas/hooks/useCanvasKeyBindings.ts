@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import { useEffect, useRef } from 'react';
 import type { CanvasControls } from '../infinite-canvas';
 
@@ -25,6 +26,24 @@ export function useCanvasKeyBindings({
 
     const getControls = () => controlsRef.current;
 
+    // Track whether the pointer is over the canvas
+    let pointerOverCanvas = false;
+
+    canvasRef.current?.addEventListener(
+      'pointerenter',
+      () => {
+        pointerOverCanvas = true;
+      },
+      { signal },
+    );
+    canvasRef.current?.addEventListener(
+      'pointerleave',
+      () => {
+        pointerOverCanvas = false;
+      },
+      { signal },
+    );
+
     // Space hold: enable drag mode temporarily (only when tool is 'select')
     window.addEventListener(
       'keydown',
@@ -33,21 +52,25 @@ export function useCanvasKeyBindings({
           // Only activate drag mode when using the select tool
           if (toolRef.current !== 'select') return;
 
+          // Skip if focused inside a contenteditable element
           const activeElement = document.activeElement;
-          if (activeElement && activeElement !== document.body) {
-            // Skip if focused on an element outside the canvas
-            if (!canvasRef.current?.contains(activeElement)) {
-              return;
-            }
-            // Skip if focused inside a contenteditable element
-            if (
-              activeElement instanceof HTMLElement &&
-              activeElement.closest('[contenteditable="true"]')
-            ) {
-              return;
-            }
+          if (
+            activeElement instanceof HTMLElement &&
+            activeElement.closest('[contenteditable="true"]')
+          ) {
+            return;
           }
+
+          // Allow if pointer is over the canvas OR focus is inside the canvas
+          const focusInCanvas =
+            !activeElement ||
+            activeElement === document.body ||
+            canvasRef.current?.contains(activeElement);
+
+          if (!pointerOverCanvas && !focusInCanvas) return;
+
           e.preventDefault();
+
           if (activeElement instanceof HTMLElement) {
             activeElement.blur();
           }

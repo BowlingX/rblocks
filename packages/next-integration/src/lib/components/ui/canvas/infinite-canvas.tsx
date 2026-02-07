@@ -180,13 +180,6 @@ function InfiniteCanvas({
 
   dragModeEnabledRef.current = dragModeEnabled;
 
-  useEffect(() => {
-    if (dragModeEnabled) {
-      return onTransformStart?.();
-    }
-    onTransformEnd?.();
-  }, [dragModeEnabled, onTransformEnd, onTransformStart]);
-
   // Center content in viewport on mount
   const hasCenteredRef = useRef(false);
   useIsoLayoutEffect(() => {
@@ -217,7 +210,7 @@ function InfiniteCanvas({
   ]);
 
   // Animation
-  const { animateTransform } = useCanvasAnimation({
+  const { animateTransform, cancelAnimation } = useCanvasAnimation({
     transformRef: transformStateRef,
     setTransform,
   });
@@ -393,12 +386,34 @@ function InfiniteCanvas({
 
   const setDragMode = useCallback(
     (enabled: boolean) => {
+      if (enabled) {
+        // Cancel any running animation (e.g. scrollToRect) so it doesn't
+        // interfere with drag mode or fire stale transformEnd callbacks.
+        cancelAnimation();
+        if (transformEndTimeoutRef.current) {
+          clearTimeout(transformEndTimeoutRef.current);
+          transformEndTimeoutRef.current = null;
+        }
+        // Reset the internal guard so subsequent gesture changes (panning)
+        // correctly fire onTransformStart after drag mode ends.
+        isTransformingRef.current = false;
+      }
       setDragModeEnabled(enabled);
-      if (!enabled) {
+      if (enabled) {
+        onTransformStart?.();
+      } else {
         setIsDragging(false);
+        isTransformingRef.current = false;
+        onTransformEnd?.();
       }
     },
-    [setDragModeEnabled, setIsDragging],
+    [
+      setDragModeEnabled,
+      setIsDragging,
+      onTransformStart,
+      onTransformEnd,
+      cancelAnimation,
+    ],
   );
 
   // ========================================================================
