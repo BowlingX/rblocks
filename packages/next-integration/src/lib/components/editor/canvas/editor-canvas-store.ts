@@ -22,6 +22,7 @@ interface EditorCanvasActions {
   setSpaceDragActive: (active: boolean) => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  zoomTo100: () => void;
   resetView: () => void;
   fitToContent: () => void;
   /** Scroll (and zoom if needed) to bring a screen-space rect into view. */
@@ -63,6 +64,10 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
 
     zoomOut: () => {
       canvasRef.current?.zoomOut();
+    },
+
+    zoomTo100: () => {
+      canvasRef.current?.zoomTo(1);
     },
 
     resetView: () => {

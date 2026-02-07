@@ -18,6 +18,8 @@ interface ZoomIndicatorProps
   onZoomTo100?: () => void;
   /** Callback when zoom to fit is selected */
   onZoomToFit?: () => void;
+  /** Callback when reset view is selected */
+  onResetView?: () => void;
   /** Additional class name */
   className?: string;
   /** Whether the component is disabled */
@@ -32,6 +34,7 @@ function ZoomIndicator({
   onZoomOut,
   onZoomTo100,
   onZoomToFit,
+  onResetView,
   className,
   disabled,
   render,
@@ -63,6 +66,8 @@ function ZoomIndicator({
             <Menu.Item onClick={onZoomToFit} shortcut="⌘1">
               Zoom to Fit
             </Menu.Item>
+            <Menu.Separator />
+            <Menu.Item onClick={onResetView}>Reset View</Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

@@ -14,7 +14,12 @@ type Tool = 'select' | 'hand';
 interface FloatingBottomBarProps
   extends Pick<
     ComponentProps<typeof ZoomIndicator>,
-    'zoom' | 'onZoomIn' | 'onZoomOut' | 'onZoomTo100' | 'onZoomToFit'
+    | 'zoom'
+    | 'onZoomIn'
+    | 'onZoomOut'
+    | 'onZoomTo100'
+    | 'onZoomToFit'
+    | 'onResetView'
   > {
   /** Current tool */
   tool?: Tool;
@@ -35,6 +40,7 @@ function FloatingBottomBar({
   onZoomOut,
   onZoomTo100,
   onZoomToFit,
+  onResetView,
   tool = 'select',
   onToolChange,
   darkMode = false,
@@ -84,6 +90,7 @@ function FloatingBottomBar({
         onZoomOut={onZoomOut}
         onZoomTo100={onZoomTo100}
         onZoomToFit={onZoomToFit}
+        onResetView={onResetView}
       />
 
       <Toolbar.Separator />

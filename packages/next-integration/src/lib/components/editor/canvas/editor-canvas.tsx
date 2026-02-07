@@ -30,6 +30,7 @@ function CanvasToolbar() {
     setTool,
     zoomIn,
     zoomOut,
+    zoomTo100,
     resetView,
     fitToContent,
   } = useEditorCanvasStore(
@@ -40,6 +41,7 @@ function CanvasToolbar() {
       setTool: s.setTool,
       zoomIn: s.zoomIn,
       zoomOut: s.zoomOut,
+      zoomTo100: s.zoomTo100,
       resetView: s.resetView,
       fitToContent: s.fitToContent,
     })),
@@ -54,8 +56,9 @@ function CanvasToolbar() {
       zoom={zoom}
       onZoomIn={zoomIn}
       onZoomOut={zoomOut}
-      onZoomTo100={resetView}
+      onZoomTo100={zoomTo100}
       onZoomToFit={fitToContent}
+      onResetView={resetView}
     />
   );
 }

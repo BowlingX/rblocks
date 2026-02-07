@@ -118,7 +118,7 @@ export function useCanvasKeyBindings({
               break;
             case '0':
               e.preventDefault();
-              controls?.resetView();
+              controls?.zoomTo(1);
               break;
             case '1':
               e.preventDefault();
