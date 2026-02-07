@@ -375,12 +375,12 @@ function InfiniteCanvas({
   );
 
   const zoomIn = useCallback(() => {
-    const newScale = transformStateRef.current.scale + 0.1;
+    const newScale = transformStateRef.current.scale + 0.2;
     zoomTo(newScale);
   }, [zoomTo, transformStateRef]);
 
   const zoomOut = useCallback(() => {
-    const newScale = transformStateRef.current.scale - 0.1;
+    const newScale = transformStateRef.current.scale - 0.2;
     zoomTo(newScale);
   }, [zoomTo, transformStateRef]);
 

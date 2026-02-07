@@ -6,19 +6,39 @@ import type { CanvasControls } from '../infinite-canvas';
 
 type Tool = 'select' | 'hand';
 
+function isEditingText() {
+  const el = document.activeElement;
+  if (!el || !(el instanceof HTMLElement)) return false;
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el.closest('[contenteditable="true"]') != null
+  );
+}
+
 interface UseCanvasKeyBindingsOptions {
   controlsRef: React.RefObject<CanvasControls | null>;
   tool: Tool;
   canvasRef: React.RefObject<HTMLElement | null>;
+  /** Called when space-hold drag starts/stops (for visual feedback). */
+  onSpaceHoldChange?: (active: boolean) => void;
+  /** Called when a tool keyboard shortcut is pressed (e.g. V, H). */
+  onToolChange?: (tool: Tool) => void;
 }
 
 export function useCanvasKeyBindings({
   controlsRef,
   tool,
   canvasRef,
+  onSpaceHoldChange,
+  onToolChange,
 }: UseCanvasKeyBindingsOptions) {
   const toolRef = useRef(tool);
   toolRef.current = tool;
+  const onSpaceHoldChangeRef = useRef(onSpaceHoldChange);
+  onSpaceHoldChangeRef.current = onSpaceHoldChange;
+  const onToolChangeRef = useRef(onToolChange);
+  onToolChangeRef.current = onToolChange;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,30 +71,36 @@ export function useCanvasKeyBindings({
         if (e.code === 'Space' && !e.repeat) {
           // Only activate drag mode when using the select tool
           if (toolRef.current !== 'select') return;
-
-          // Skip if focused inside a contenteditable element
-          const activeElement = document.activeElement;
-          if (
-            activeElement instanceof HTMLElement &&
-            activeElement.closest('[contenteditable="true"]')
-          ) {
-            return;
-          }
+          if (isEditingText()) return;
 
           // Allow if pointer is over the canvas OR focus is inside the canvas
+          const active = document.activeElement;
           const focusInCanvas =
-            !activeElement ||
-            activeElement === document.body ||
-            canvasRef.current?.contains(activeElement);
+            !active ||
+            active === document.body ||
+            canvasRef.current?.contains(active);
 
           if (!pointerOverCanvas && !focusInCanvas) return;
 
           e.preventDefault();
 
-          if (activeElement instanceof HTMLElement) {
-            activeElement.blur();
+          if (active instanceof HTMLElement) {
+            active.blur();
           }
           getControls()?.setDragModeEnabled(true);
+          onSpaceHoldChangeRef.current?.(true);
+        }
+
+        // Tool shortcuts (no modifier)
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditingText()) {
+          switch (e.key) {
+            case 'v':
+              onToolChangeRef.current?.('select');
+              break;
+            case 'h':
+              onToolChangeRef.current?.('hand');
+              break;
+          }
         }
 
         // Zoom shortcuts (Cmd/Ctrl + key)
@@ -111,6 +137,7 @@ export function useCanvasKeyBindings({
           // Only release if we're in select mode (space-hold drag)
           if (toolRef.current === 'select') {
             getControls()?.setDragModeEnabled(false);
+            onSpaceHoldChangeRef.current?.(false);
           }
         }
       },

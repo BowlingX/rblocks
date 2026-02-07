@@ -8,6 +8,7 @@ import {
   useMemo,
 } from 'react';
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import { useCanvasKeyBindings } from '@/lib/components/ui/canvas/hooks/useCanvasKeyBindings';
 import { InfiniteCanvas } from '@/lib/components/ui/canvas/infinite-canvas';
 import { FloatingBottomBar } from '@/lib/components/ui/layout/floating-bottom-bar/floating-bottom-bar';
@@ -22,17 +23,33 @@ import {
 // =============================================================================
 
 function CanvasToolbar() {
-  const tool = useEditorCanvasStore((s) => s.tool);
-  const zoom = useEditorCanvasStore((s) => s.zoom);
-  const setTool = useEditorCanvasStore((s) => s.setTool);
-  const zoomIn = useEditorCanvasStore((s) => s.zoomIn);
-  const zoomOut = useEditorCanvasStore((s) => s.zoomOut);
-  const resetView = useEditorCanvasStore((s) => s.resetView);
-  const fitToContent = useEditorCanvasStore((s) => s.fitToContent);
+  const {
+    tool,
+    spaceDragActive,
+    zoom,
+    setTool,
+    zoomIn,
+    zoomOut,
+    resetView,
+    fitToContent,
+  } = useEditorCanvasStore(
+    useShallow((s) => ({
+      tool: s.tool,
+      spaceDragActive: s.spaceDragActive,
+      zoom: s.zoom,
+      setTool: s.setTool,
+      zoomIn: s.zoomIn,
+      zoomOut: s.zoomOut,
+      resetView: s.resetView,
+      fitToContent: s.fitToContent,
+    })),
+  );
+
+  const visualTool = spaceDragActive ? 'hand' : tool;
 
   return (
     <FloatingBottomBar
-      tool={tool}
+      tool={visualTool}
       onToolChange={setTool}
       zoom={zoom}
       onZoomIn={zoomIn}
@@ -65,13 +82,17 @@ export const EditorCanvas = memo(function EditorCanvas({
 }: EditorCanvasProps) {
   const { store, canvasRef } = useEditorCanvasContext();
 
-  const setIsCanvasTransforming = useEditorStore(
-    (s) => s.setIsCanvasTransforming,
+  const {
+    setIsCanvasTransforming,
+    setTransformedElementRef,
+    setCanvasElement,
+  } = useEditorStore(
+    useShallow((s) => ({
+      setIsCanvasTransforming: s.setIsCanvasTransforming,
+      setTransformedElementRef: s.setTransformedElementRef,
+      setCanvasElement: s.setCanvasElement,
+    })),
   );
-  const setTransformedElementRef = useEditorStore(
-    (s) => s.setTransformedElementRef,
-  );
-  const setCanvasElement = useEditorStore((s) => s.setCanvasElement);
 
   // Register refs with the editor store on mount
   useEffect(() => {
@@ -123,12 +144,21 @@ export const EditorCanvas = memo(function EditorCanvas({
   );
 
   // Subscribe to tool for the useCanvasKeyBindings hook
-  const tool = useStore(store, (s) => s.tool);
+  const { tool, setTool, setSpaceDragActive } = useStore(
+    store,
+    useShallow((s) => ({
+      tool: s.tool,
+      setTool: s.setTool,
+      setSpaceDragActive: s.setSpaceDragActive,
+    })),
+  );
 
   useCanvasKeyBindings({
     controlsRef,
     tool,
     canvasRef: canvasElementRef,
+    onSpaceHoldChange: setSpaceDragActive,
+    onToolChange: setTool,
   });
 
   return (

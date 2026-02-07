@@ -12,11 +12,14 @@ type Tool = 'select' | 'hand';
 
 interface EditorCanvasState {
   tool: Tool;
+  /** Whether space-hold drag is temporarily active (visual-only). */
+  spaceDragActive: boolean;
   zoom: number;
 }
 
 interface EditorCanvasActions {
   setTool: (tool: Tool) => void;
+  setSpaceDragActive: (active: boolean) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   resetView: () => void;
@@ -42,11 +45,16 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
 
   const store = createStore<EditorCanvasStore>((set) => ({
     tool: 'select',
+    spaceDragActive: false,
     zoom: 100,
 
     setTool: (tool) => {
-      set({ tool });
+      set({ tool, spaceDragActive: false });
       canvasRef.current?.setDragModeEnabled(tool === 'hand');
+    },
+
+    setSpaceDragActive: (active) => {
+      set({ spaceDragActive: active });
     },
 
     zoomIn: () => {
