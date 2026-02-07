@@ -7,7 +7,7 @@ import { createPageDocument } from '@/lib/cms/document';
 import { componentRegistry, schemaRegistry } from '@/lib/cms/registry';
 import { PageRenderer } from '@/lib/cms/renderer';
 import { defineComponent, field, type ProseMirrorJSON } from '@/lib/schema/cms';
-import { EditorCanvas } from '../canvas';
+import { EditorCanvas, EditorCanvasProvider } from '../canvas';
 import { EditorEventLayer } from '../event-layer/editor-event-layer';
 import { EditorIframe } from '../iframe/editor-iframe';
 import { EditorVisualOverlay } from '../overlays/visual-overlay';
@@ -276,7 +276,7 @@ function StoryWrapper({
   const doc = storyDoc;
 
   return (
-    <>
+    <EditorCanvasProvider>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
         <EditorCanvas>
@@ -311,7 +311,7 @@ function StoryWrapper({
         </EditorCanvas>
         {children}
       </div>
-    </>
+    </EditorCanvasProvider>
   );
 }
 
@@ -323,7 +323,7 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = styledDoc;
 
   return (
-    <>
+    <EditorCanvasProvider>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
         <EditorCanvas>
@@ -358,7 +358,7 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
         </EditorCanvas>
         {children}
       </div>
-    </>
+    </EditorCanvasProvider>
   );
 }
 
@@ -370,7 +370,7 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = singleBlockDoc;
 
   return (
-    <>
+    <EditorCanvasProvider>
       <EditorVisualOverlay />
       <div style={{ width: '100vw', height: '100vh' }}>
         <EditorCanvas>
@@ -408,7 +408,7 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
         </EditorCanvas>
         {children}
       </div>
-    </>
+    </EditorCanvasProvider>
   );
 }
 

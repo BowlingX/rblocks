@@ -3,17 +3,45 @@
 import {
   type ComponentProps,
   memo,
-  type Ref,
   useCallback,
   useEffect,
-  useImperativeHandle,
-  useRef,
+  useMemo,
 } from 'react';
-import {
-  InfiniteCanvas,
-  type InfiniteCanvasRef,
-} from '@/lib/components/ui/canvas/infinite-canvas';
+import { useStore } from 'zustand';
+import { useCanvasKeyBindings } from '@/lib/components/ui/canvas/hooks/useCanvasKeyBindings';
+import { InfiniteCanvas } from '@/lib/components/ui/canvas/infinite-canvas';
+import { FloatingBottomBar } from '@/lib/components/ui/layout/floating-bottom-bar/floating-bottom-bar';
 import { useEditorStore } from '../store';
+import {
+  useEditorCanvasContext,
+  useEditorCanvasStore,
+} from './editor-canvas-context';
+
+// =============================================================================
+// CanvasToolbar — reads from the store via context
+// =============================================================================
+
+function CanvasToolbar() {
+  const tool = useEditorCanvasStore((s) => s.tool);
+  const zoom = useEditorCanvasStore((s) => s.zoom);
+  const setTool = useEditorCanvasStore((s) => s.setTool);
+  const zoomIn = useEditorCanvasStore((s) => s.zoomIn);
+  const zoomOut = useEditorCanvasStore((s) => s.zoomOut);
+  const resetView = useEditorCanvasStore((s) => s.resetView);
+  const fitToContent = useEditorCanvasStore((s) => s.fitToContent);
+
+  return (
+    <FloatingBottomBar
+      tool={tool}
+      onToolChange={setTool}
+      zoom={zoom}
+      onZoomIn={zoomIn}
+      onZoomOut={zoomOut}
+      onZoomTo100={resetView}
+      onZoomToFit={fitToContent}
+    />
+  );
+}
 
 // =============================================================================
 // EditorCanvas Component
@@ -21,24 +49,21 @@ import { useEditorStore } from '../store';
 
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,
-  'onTransformStart' | 'onTransformEnd' | 'ref'
-> & {
-  ref?: Ref<InfiniteCanvasRef>;
-};
+  'onTransformStart' | 'onTransformEnd' | 'onScaleChange' | 'ref'
+>;
 
 /**
  * EditorCanvas wraps InfiniteCanvas and automatically integrates with the
- * editor store for transform state and content element ref tracking.
+ * editor store for transform state, content element ref tracking, and
+ * provides canvas controls via a Zustand store + context.
  *
- * This follows the composition pattern - keeping InfiniteCanvas generic
- * while providing a specialized wrapper for the editor context.
+ * Must be rendered inside an `<EditorCanvasProvider>`.
  */
 export const EditorCanvas = memo(function EditorCanvas({
   children,
-  ref,
   ...canvasProps
 }: EditorCanvasProps) {
-  const internalRef = useRef<InfiniteCanvasRef>(null);
+  const { store, canvasRef } = useEditorCanvasContext();
 
   const setIsCanvasTransforming = useEditorStore(
     (s) => s.setIsCanvasTransforming,
@@ -48,22 +73,27 @@ export const EditorCanvas = memo(function EditorCanvas({
   );
   const setCanvasElement = useEditorStore((s) => s.setCanvasElement);
 
-  // Forward the internal ref to the parent
-  useImperativeHandle(ref, () => internalRef.current as InfiniteCanvasRef, []);
-
-  // Register refs with the store on mount
+  // Register refs with the editor store on mount
   useEffect(() => {
     setTransformedElementRef({
       get current() {
-        return internalRef.current?.contentElement ?? null;
+        return canvasRef.current?.contentElement ?? null;
       },
     });
-    setCanvasElement(internalRef.current?.canvasElement ?? null);
+    setCanvasElement(canvasRef.current?.canvasElement ?? null);
 
     return () => {
       setCanvasElement(null);
     };
-  }, [setTransformedElementRef, setCanvasElement]);
+  }, [setTransformedElementRef, setCanvasElement, canvasRef]);
+
+  // Wire onScaleChange → store
+  const handleScaleChange = useCallback(
+    (scale: number) => {
+      store.setState({ zoom: Math.round(scale * 100) });
+    },
+    [store],
+  );
 
   const handleTransformStart = useCallback(() => {
     setIsCanvasTransforming(true);
@@ -73,14 +103,46 @@ export const EditorCanvas = memo(function EditorCanvas({
     setIsCanvasTransforming(false);
   }, [setIsCanvasTransforming]);
 
+  // Key bindings — derive refs that read from canvasRef at event time
+  const canvasElementRef = useMemo(
+    () => ({
+      get current() {
+        return canvasRef.current?.canvasElement ?? null;
+      },
+    }),
+    [canvasRef],
+  );
+
+  const controlsRef = useMemo(
+    () => ({
+      get current() {
+        return canvasRef.current;
+      },
+    }),
+    [canvasRef],
+  );
+
+  // Subscribe to tool for the useCanvasKeyBindings hook
+  const tool = useStore(store, (s) => s.tool);
+
+  useCanvasKeyBindings({
+    controlsRef,
+    tool,
+    canvasRef: canvasElementRef,
+  });
+
   return (
-    <InfiniteCanvas
-      ref={internalRef}
-      onTransformStart={handleTransformStart}
-      onTransformEnd={handleTransformEnd}
-      {...canvasProps}
-    >
-      {children}
-    </InfiniteCanvas>
+    <>
+      <InfiniteCanvas
+        ref={canvasRef}
+        onTransformStart={handleTransformStart}
+        onTransformEnd={handleTransformEnd}
+        onScaleChange={handleScaleChange}
+        {...canvasProps}
+      >
+        {children}
+      </InfiniteCanvas>
+      <CanvasToolbar />
+    </>
   );
 });

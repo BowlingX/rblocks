@@ -13,6 +13,7 @@ import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
 } from '@/lib/components/ui/tree/adapters';
+import { useEditorCanvasStore } from '../canvas';
 import { getSelectionInfo } from '../selection';
 import { useEditorStore } from '../store';
 
@@ -70,6 +71,7 @@ export const DocumentTree = memo(function DocumentTree({
     );
   const setSelected = useEditorStore((s) => s.setSelected);
   const setHovered = useEditorStore((s) => s.setHovered);
+  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect);
 
   const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
 
@@ -106,11 +108,12 @@ export const DocumentTree = memo(function DocumentTree({
           selectionInfo.parent?.nodeId,
           selectionInfo.parent?.rect,
         );
+        scrollToRect(selectionInfo.rect);
       } else {
         setSelected(iframeId, id, null);
       }
     },
-    [setSelected, iframes, iframeId, transformedElementRef],
+    [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],
   );
 
   const handleHoverChange = useCallback(
