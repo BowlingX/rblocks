@@ -89,7 +89,6 @@ export function ObjectPreview({
   const previewInput = (
     <Input
       readOnly
-      tabIndex={-1}
       value={preview || '(empty)'}
       className={styles.previewInput}
     />
@@ -110,9 +109,8 @@ export function ObjectPreview({
     <FormPopover.Trigger
       fieldId={fieldId}
       payload={{ content: children, title, description }}
-    >
-      {previewInput}
-    </FormPopover.Trigger>
+      render={previewInput}
+    />
   );
 
   return (

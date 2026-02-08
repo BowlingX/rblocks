@@ -1,7 +1,9 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
-import clsx from 'clsx';
+import { useRender } from '@base-ui/react/use-render';
+import type React from 'react';
 import {
   createContext,
+  type ReactElement,
   type ReactNode,
   type RefObject,
   useContext,
@@ -145,10 +147,10 @@ function Root({ formRef, children }: RootProps) {
 interface TriggerProps {
   fieldId: string;
   payload: FormPopoverPayload;
-  children: ReactNode;
+  render: ReactElement;
 }
 
-function Trigger({ fieldId, payload, children }: TriggerProps) {
+function Trigger({ fieldId, payload, render: renderProp }: TriggerProps) {
   const { handle, setActiveTrigger } = useFormPopoverContext();
   const navigation = useFormNavigationOptional();
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -168,42 +170,32 @@ function Trigger({ fieldId, payload, children }: TriggerProps) {
     });
   }, [navigation, fieldId, handle, setActiveTrigger]);
 
+  // Merge our custom props onto the render element (no wrapper div).
+  // BasePopover.Trigger will further merge its own trigger props (ARIA, handlers).
+  const element = useRender({
+    render: renderProp,
+    ref: triggerRef,
+    props: {
+      className: styles.trigger,
+      onClick: (e: React.MouseEvent<HTMLElement>) => {
+        setActiveTrigger(e.currentTarget);
+      },
+      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setActiveTrigger(e.currentTarget);
+        }
+      },
+    },
+  });
+
   return (
     <BasePopover.Trigger
       handle={handle}
       payload={payload}
       id={fieldId}
       nativeButton={false}
-      render={({ ref, onClick, onKeyDown, className, ...restProps }) => (
-        // biome-ignore lint/a11y/noStaticElementInteractions: Base UI spreads role via restProps
-        <div
-          {...restProps}
-          className={clsx(styles.trigger, className)}
-          ref={(el) => {
-            triggerRef.current = el;
-            if (typeof ref === 'function') ref(el);
-            else if (ref)
-              (ref as React.MutableRefObject<HTMLElement | null>).current = el;
-          }}
-          onClick={(e) => {
-            setActiveTrigger(e.currentTarget);
-            onClick?.(e);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setActiveTrigger(e.currentTarget);
-              // Use handle.open() directly instead of Base UI's onKeyDown
-              // to always switch (not toggle), preserving the transition animation.
-              handle.open(fieldId);
-              return;
-            }
-            onKeyDown?.(e);
-          }}
-        >
-          {children}
-        </div>
-      )}
+      render={element}
     />
   );
 }
