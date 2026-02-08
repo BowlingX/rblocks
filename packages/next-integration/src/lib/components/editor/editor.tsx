@@ -18,10 +18,6 @@ import { RichTextEditorOverlay } from './richtext/richtext-overlay';
 import { ComponentPropsForm } from './sidebar/component-props-form';
 import { DocumentTree } from './sidebar/document-tree';
 
-// =============================================================================
-// EDITOR (main export)
-// =============================================================================
-
 export function Editor() {
   const { document, synced } = useDocument();
 

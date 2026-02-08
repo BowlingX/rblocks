@@ -12,10 +12,6 @@ import {
 } from './adapters/page-document-adapter';
 import type { TreeDataSource } from './tree-data-source';
 
-// =============================================================================
-// Schema definitions
-// =============================================================================
-
 const folderSchema = defineComponent({
   type: 'folder',
   props: field.object({
@@ -37,10 +33,6 @@ export const storyRegistry = {
 } as const;
 
 export type StoryRegistry = typeof storyRegistry;
-
-// =============================================================================
-// Document factories
-// =============================================================================
 
 export interface FileTreeResult {
   doc: PageDocument<StoryRegistry>;
@@ -154,10 +146,6 @@ export function createLargeTreeDoc(nodeCount: number): LargeTreeResult {
 
   return { doc, dataSource, deepNodeId, deepNodeAncestors };
 }
-
-// =============================================================================
-// Node accessors
-// =============================================================================
 
 /**
  * Find a deeply nested node ID (first file inside components folder).

@@ -12,10 +12,6 @@ import {
 } from 'react';
 import styles from './styles.module.css';
 
-// =============================================================================
-// Types
-// =============================================================================
-
 interface TabItemData {
   value: string;
   label: ReactNode;
@@ -24,15 +20,7 @@ interface TabItemData {
   content: ReactNode;
 }
 
-// =============================================================================
-// Context
-// =============================================================================
-
 const TabsContext = createContext<{ items: TabItemData[] } | null>(null);
-
-// =============================================================================
-// Item - Individual tab definition
-// =============================================================================
 
 interface ItemProps {
   /** Unique identifier for the tab */
@@ -56,10 +44,6 @@ function Item(_props: ItemProps) {
   // by Tabs.Root which extracts props from children
   return null;
 }
-
-// =============================================================================
-// Root - Container that renders tabs from Item children
-// =============================================================================
 
 interface RootProps {
   /** Default active tab value */
@@ -142,10 +126,6 @@ function Root({
   );
 }
 
-// =============================================================================
-// Hook
-// =============================================================================
-
 export function useTabsContext() {
   const context = use(TabsContext);
   if (!context) {
@@ -153,10 +133,6 @@ export function useTabsContext() {
   }
   return context;
 }
-
-// =============================================================================
-// Compound Component Export
-// =============================================================================
 
 export const Tabs = {
   Root,

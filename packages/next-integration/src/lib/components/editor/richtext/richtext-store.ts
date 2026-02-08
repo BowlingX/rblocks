@@ -2,10 +2,6 @@ import type * as Y from 'yjs';
 import { create } from 'zustand';
 import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
 
-// =============================================================================
-// TYPES
-// =============================================================================
-
 export interface RichTextHoverState {
   iframeId: string | null;
   nodeId: string | null;
@@ -51,10 +47,6 @@ export interface RichTextEditingActions {
     dims: { width: number; height: number },
   ) => void;
 }
-
-// =============================================================================
-// STORE
-// =============================================================================
 
 type RichTextEditingStore = RichTextEditingState & RichTextEditingActions;
 

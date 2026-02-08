@@ -4,10 +4,6 @@ import { createStore } from 'zustand';
 import type { InfiniteCanvasRef } from '@/lib/components/ui/canvas/infinite-canvas';
 import type { OverlayRect } from '../store';
 
-// =============================================================================
-// TYPES
-// =============================================================================
-
 type Tool = 'select' | 'hand';
 
 interface EditorCanvasState {
@@ -30,10 +26,6 @@ interface EditorCanvasActions {
 }
 
 export type EditorCanvasStore = EditorCanvasState & EditorCanvasActions;
-
-// =============================================================================
-// STORE FACTORY
-// =============================================================================
 
 export interface EditorCanvasStoreBundle {
   store: EditorCanvasStoreApi;

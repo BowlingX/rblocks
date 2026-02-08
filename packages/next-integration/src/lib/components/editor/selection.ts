@@ -2,10 +2,6 @@ import type { RefObject } from 'react';
 import type { OverlayRect, RegisteredIframe } from './store';
 import { getScale } from './utils';
 
-// =============================================================================
-// SELECTION INFO (includes parent information)
-// =============================================================================
-
 export interface SelectionInfo {
   iframeId: string;
   nodeId: string;
@@ -17,10 +13,6 @@ export interface SelectionInfo {
     element: Element;
   } | null;
 }
-
-// =============================================================================
-// SELECTION UTILITIES
-// =============================================================================
 
 /**
  * Calculate screen rect for an element in an iframe

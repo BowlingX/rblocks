@@ -16,19 +16,11 @@ import {
   mapsEqual,
 } from './richtext-style-utils';
 
-// =============================================================================
-// Types
-// =============================================================================
-
 interface StyleCache {
   rootStyle: string | null;
   baseStyles: Map<string, string>;
   overrides: Map<string, string>;
 }
-
-// =============================================================================
-// Transaction Analysis
-// =============================================================================
 
 /**
  * Checks if a transaction contains structural changes that require style resync.
@@ -71,10 +63,6 @@ function hasStructuralChanges(tr: Transaction) {
 
   return false;
 }
-
-// =============================================================================
-// Hook
-// =============================================================================
 
 /**
  * Hook to sync styles from source richtext element to editor overlay.

@@ -12,10 +12,6 @@ import cssStyles from './editor-event-layer.module.css';
 import { getRichTextAtPoint } from './richtext-detection';
 import { useOverlayRecalculation } from './use-overlay-recalculation';
 
-// =============================================================================
-// EDITOR EVENT LAYER (handles pointer events and drag/drop)
-// =============================================================================
-
 interface EditorEventLayerProps {
   doc?: PageDocument<SchemaRegistry> | null;
 }

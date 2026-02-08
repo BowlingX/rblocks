@@ -44,10 +44,6 @@ function createSingleBlockDocument(config: SingleBlockConfig) {
   });
 }
 
-// =============================================================================
-// EXTENSION BUILDER
-// =============================================================================
-
 export interface BuildExtensionsOptions {
   nodeClasses?: RichTextNodeClasses | null;
   singleBlock?: SingleBlockConfig | null;

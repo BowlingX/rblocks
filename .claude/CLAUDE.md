@@ -227,6 +227,16 @@ When adding new components:
   }
   ```
 
+## Comments Policy
+
+- **No section banner comments** — Do not add decorative dividers like `// ===...` or `// ---...`. The code structure should speak for itself.
+- **No descriptive comments** — Do not add comments that describe what code does. No inline explanations, no function-level summaries, no "this section handles X" comments.
+- **Only documentation comments** — Comments are allowed ONLY when they serve Storybook/documentation generation:
+  - JSDoc on component props (`/** Description for Storybook controls */`)
+  - JSDoc on the component itself (renders in Storybook docs)
+  - Comments on stories or story files for documentation rendering
+- When in doubt, don't comment. Clean, well-named code is preferred over commented code.
+
 ## Notes
 
 - Uses Next.js App Router (not Pages Router)

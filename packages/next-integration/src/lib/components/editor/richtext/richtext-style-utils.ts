@@ -1,7 +1,3 @@
-// =============================================================================
-// Constants
-// =============================================================================
-
 /** Element types we extract base styles for */
 const PROSE_ELEMENTS = [
   'h1',
@@ -91,10 +87,6 @@ const toKebabCase = (str: string) =>
 const STYLE_PROPERTIES_KEBAB = STYLE_PROPERTIES_CAMEL.map(toKebabCase);
 const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map(toKebabCase);
 
-// =============================================================================
-// Style Extraction Helpers
-// =============================================================================
-
 /**
  * Builds a CSS declaration string from computed styles.
  * Uses array accumulation for better performance than string concatenation.
@@ -147,10 +139,6 @@ function getPseudoStyleString(element: Element, pseudo: string, win: Window) {
   const result = buildStyleString(computed, PSEUDO_PROPERTIES_KEBAB);
   return result || null;
 }
-
-// =============================================================================
-// Style Collection
-// =============================================================================
 
 /**
  * Extract one style rule per tag from PROSE_ELEMENTS.
@@ -240,10 +228,6 @@ export function collectOverrides(
   }
 }
 
-// =============================================================================
-// CSS Building
-// =============================================================================
-
 /**
  * Build the full CSS string from base tag styles + per-element overrides.
  */
@@ -273,10 +257,6 @@ export function buildCSS(
 
   return rules.join('\n');
 }
-
-// =============================================================================
-// Utilities
-// =============================================================================
 
 export function mapsEqual(a: Map<string, string>, b: Map<string, string>) {
   if (a === b) return true;

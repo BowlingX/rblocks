@@ -2,10 +2,6 @@ import { memo } from 'react';
 import type { DropTarget } from '../store';
 import styles from './drop-indicator.module.css';
 
-// =============================================================================
-// DROP INDICATOR
-// =============================================================================
-
 interface DropIndicatorProps {
   target: DropTarget;
 }

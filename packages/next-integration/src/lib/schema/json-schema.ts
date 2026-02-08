@@ -6,10 +6,6 @@ import {
   unwrapZodSchema,
 } from './cms';
 
-// =============================================================================
-// Convert CMS component schema to JSON Schema + UI Schema
-// =============================================================================
-
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema;
   uiSchema: UiSchema;

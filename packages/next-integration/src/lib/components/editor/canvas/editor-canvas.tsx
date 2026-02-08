@@ -18,10 +18,6 @@ import {
   useEditorCanvasStore,
 } from './editor-canvas-context';
 
-// =============================================================================
-// CanvasToolbar — reads from the store via context
-// =============================================================================
-
 function CanvasToolbar() {
   const {
     tool,
@@ -62,10 +58,6 @@ function CanvasToolbar() {
     />
   );
 }
-
-// =============================================================================
-// EditorCanvas Component
-// =============================================================================
 
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,

@@ -7,10 +7,6 @@ import { defineComponent, field } from '@/lib/schema/cms';
 import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
 import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form';
 
-// =============================================================================
-// Test Schema - Complex structure with richtext at multiple levels
-// =============================================================================
-
 /**
  * Complex test schema with:
  * - First level: richtext + validated text (minLength)
@@ -49,10 +45,6 @@ const complexTestSchema = defineComponent({
     notes: field.array(field.richtext({ label: 'Note' }), { label: 'Notes' }),
   }),
 });
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
 
 // Test registry with our complex schema
 const testRegistry = {
@@ -133,10 +125,6 @@ function createTestDocument() {
   return { ydoc, doc, nodeId, proxy };
 }
 
-// =============================================================================
-// Story Meta
-// =============================================================================
-
 const meta: Meta = {
   title: 'Editor/ComponentPropsForm',
   decorators: [
@@ -155,10 +143,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-// =============================================================================
-// Stories
-// =============================================================================
 
 /**
  * Basic rendering of the complex form with richtext fields.

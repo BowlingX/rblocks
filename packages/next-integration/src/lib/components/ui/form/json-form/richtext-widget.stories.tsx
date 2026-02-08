@@ -16,10 +16,6 @@ import { JsonForm, YjsFormProvider } from './json-form';
 // Create ProseMirror schema for fragment conversion
 const pmSchema = getSchema([StarterKit]);
 
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
 // Augment Window interface for test utilities
 declare global {
   interface Window {
@@ -83,10 +79,6 @@ function createNestedTestSetup() {
   return { doc, fragment, proxy };
 }
 
-// =============================================================================
-// Story Meta
-// =============================================================================
-
 const meta: Meta = {
   title: 'Forms/JSONForm/RichTextField',
   decorators: [
@@ -105,10 +97,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-// =============================================================================
-// Stories
-// =============================================================================
 
 const basicSchema: RJSFSchema = {
   type: 'object',

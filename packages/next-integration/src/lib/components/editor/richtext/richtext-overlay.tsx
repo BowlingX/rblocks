@@ -22,10 +22,6 @@ import styles from './richtext-overlay.module.css';
 import { useRichTextEditingStore } from './richtext-store';
 import { useRichtextStyleSync } from './richtext-style-sync';
 
-// =============================================================================
-// RICHTEXT EDITOR OVERLAY
-// =============================================================================
-
 interface RichTextEditorOverlayProps {
   doc?: PageDocument<SchemaRegistry> | null;
 }

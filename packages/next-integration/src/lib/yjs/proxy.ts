@@ -65,18 +65,10 @@ export function isRichText(value: unknown): value is RichText {
 
 export type RichTextRenderer = (fragment: Y.XmlFragment) => ReactNode;
 
-// =============================================================================
-// Proxy Configuration
-// =============================================================================
-
 export interface ProxyConfig {
   doc: Y.Doc;
   richTextRenderer?: RichTextRenderer;
 }
-
-// =============================================================================
-// Caches
-// =============================================================================
 
 const proxyCache = new WeakMap<Y.Map<unknown>, object>();
 const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>();
@@ -98,10 +90,6 @@ export type YMapProxy<T extends Record<string, unknown>> = T &
 
 /** A proxied Y.Array with additional methods */
 export type YArrayProxy<T> = T[] & YArrayProxyMethods<T>;
-
-// =============================================================================
-// Y.Map Proxy
-// =============================================================================
 
 export function createYMapProxy<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
@@ -241,10 +229,6 @@ export function createYMapProxy<T extends Record<string, unknown>>(
   proxyCache.set(ymap, proxy);
   return proxy;
 }
-
-// =============================================================================
-// Y.Array Proxy
-// =============================================================================
 
 function createYArrayProxy<T>(
   yarray: Y.Array<unknown>,
@@ -570,10 +554,6 @@ function createYArrayProxy<T>(
   arrayProxyCache.set(yarray, proxy);
   return proxy;
 }
-
-// =============================================================================
-// Conversion Helpers
-// =============================================================================
 
 /**
  * Recursively converts Y.js types to JSON, using a placeholder for XmlFragments

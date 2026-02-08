@@ -13,10 +13,6 @@ import * as iframeLayoutObserver from '../iframe-observer';
 import { useEditorStore } from '../store';
 import cssStyles from './editor-iframe.module.css';
 
-// =============================================================================
-// EDITOR IFRAME
-// =============================================================================
-
 interface EditorIframeProps {
   id: string;
   children: ReactNode;

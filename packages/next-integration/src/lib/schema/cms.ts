@@ -112,10 +112,6 @@ export type CMSFieldMeta =
 
 export const cms = z.registry<CMSFieldMeta>();
 
-// =============================================================================
-// ProseMirror JSON Schema
-// =============================================================================
-
 /** Zod schema for ProseMirror marks */
 export const proseMirrorMarkSchema = z.object({
   type: z.string(),
@@ -151,10 +147,6 @@ export interface ProseMirrorNode {
 /** ProseMirror document JSON (what richtext fields store/default to) */
 export type ProseMirrorJSON = ProseMirrorNode;
 
-// =============================================================================
-// Branded Types for Special Fields
-// =============================================================================
-
 declare const RichTextBrand: unique symbol;
 /** RichText field renders as ReactNode but stores as ProseMirrorJSON */
 export type RichTextField = ReactNode & { readonly [RichTextBrand]: true };
@@ -167,18 +159,10 @@ export type ImageField = { src: string; alt?: string } & {
 declare const ColorBrand: unique symbol;
 export type ColorField = string & { readonly [ColorBrand]: true };
 
-// =============================================================================
-// Y.js Field Handler for RichText
-// =============================================================================
-
 export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
   init: () => new Y.XmlFragment(),
   isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
 };
-
-// =============================================================================
-// Field helpers
-// =============================================================================
 
 export const field = {
   string: (meta?: TextFieldMeta) =>
@@ -241,10 +225,6 @@ export const field = {
       widget: 'datetime',
     }),
 };
-
-// =============================================================================
-// Slot & Component Definition
-// =============================================================================
 
 interface SlotDef {
   label?: string;

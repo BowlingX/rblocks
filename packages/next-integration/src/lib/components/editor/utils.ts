@@ -2,10 +2,6 @@ import type { RefObject } from 'react';
 import { getDomMatrix } from '@/lib/math/transform';
 import type { DropPosition, LayoutDirection, OverlayRect } from './store';
 
-// =============================================================================
-// ELEMENT RECT UTILITIES
-// =============================================================================
-
 /**
  * Gets the bounding rect of an element, handling `display: contents` elements
  * by calculating the combined rect of all children.
@@ -47,10 +43,6 @@ export function getElementRect(element: Element) {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-// =============================================================================
-// TRANSFORM UTILITIES
-// =============================================================================
-
 export function getInverseMatrix(
   transformedElementRef: RefObject<HTMLElement | null>,
 ) {
@@ -88,10 +80,6 @@ export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   const matrix = getDomMatrix(transformedElementRef.current);
   return matrix.a;
 }
-
-// =============================================================================
-// ELEMENT DETECTION
-// =============================================================================
 
 export function getElementAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
@@ -185,10 +173,6 @@ export function getElementAtPoint(
 
   return null;
 }
-
-// =============================================================================
-// LAYOUT DETECTION
-// =============================================================================
 
 /**
  * Find the next/previous CMS node sibling (skipping non-CMS DOM elements)
@@ -315,10 +299,6 @@ export function getDropInfo(
   };
 }
 
-// =============================================================================
-// SCHEDULING UTILITIES
-// =============================================================================
-
 /**
  * Schedules a callback after the next animation frame.
  * Returns a cancel function.
@@ -327,10 +307,6 @@ export function scheduleAfterDomUpdate(callback: () => void) {
   const id = requestAnimationFrame(callback);
   return () => cancelAnimationFrame(id);
 }
-
-// =============================================================================
-// DRAG PREVIEW
-// =============================================================================
 
 /**
  * Creates a simple drag preview showing the component type name.

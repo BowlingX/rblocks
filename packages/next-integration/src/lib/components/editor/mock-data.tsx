@@ -1,7 +1,3 @@
-// =============================================================================
-// MOCK PAGE CONTENT (for testing)
-// =============================================================================
-
 import type React from 'react';
 
 export function MockHeadline({ nodeId }: { nodeId: string }) {

@@ -2,10 +2,6 @@ import type { RefObject } from 'react';
 import type { RegisteredIframe } from '../store';
 import { getElementRect, getScale } from '../utils';
 
-// =============================================================================
-// RICHTEXT DETECTION HELPER
-// =============================================================================
-
 export interface RichTextAtPointResult {
   iframeId: string;
   nodeId: string;

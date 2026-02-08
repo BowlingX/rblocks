@@ -2,10 +2,6 @@ import type { RefObject } from 'react';
 import { create } from 'zustand';
 import { getSelectionInfo } from './selection';
 
-// =============================================================================
-// TYPES
-// =============================================================================
-
 export interface OverlayRect {
   top: number;
   left: number;
@@ -47,10 +43,6 @@ export interface ElementAtPointResult {
   rect: OverlayRect; // Screen coordinates
 }
 
-// =============================================================================
-// STORE STATE
-// =============================================================================
-
 interface EditorState {
   // Canvas state
   isCanvasTransforming: boolean;
@@ -88,10 +80,6 @@ interface EditorState {
   // Logging
   logs: string[];
 }
-
-// =============================================================================
-// STORE ACTIONS
-// =============================================================================
 
 interface EditorActions {
   // Canvas actions
@@ -136,10 +124,6 @@ interface EditorActions {
   // Reset
   reset: () => void;
 }
-
-// =============================================================================
-// STORE
-// =============================================================================
 
 type EditorStore = EditorState & EditorActions;
 

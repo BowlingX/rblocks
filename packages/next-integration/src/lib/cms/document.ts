@@ -43,10 +43,6 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
   registry: TRegistry;
 }
 
-// =============================================================================
-// Helper: Initialize props using schema field handlers
-// =============================================================================
-
 /**
  * Populates an integrated Y.Map with props from schema.
  * The propsMap must already be integrated into a Y.Doc before calling this.
@@ -99,10 +95,6 @@ function populatePropsFromSchema(
   // Populate all pending XmlFragments - they are integrated at this point
   processPendingFragments(ctx);
 }
-
-// =============================================================================
-// Document Factory
-// =============================================================================
 
 export function createPageDocument<TRegistry extends SchemaRegistry>(
   config: PageDocumentConfig<TRegistry>,

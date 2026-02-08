@@ -1,9 +1,3 @@
-// =============================================================================
-// IFRAME LAYOUT OBSERVER
-// Centralized per-iframe ResizeObserver on document.body. Notifies subscribers
-// when the body resizes so overlays can recalculate their positions.
-// =============================================================================
-
 type LayoutChangeCallback = () => void;
 
 interface IframeObserverEntry {

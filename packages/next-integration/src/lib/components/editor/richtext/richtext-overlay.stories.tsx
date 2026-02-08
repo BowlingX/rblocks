@@ -14,10 +14,6 @@ import { EditorVisualOverlay } from '../overlays/visual-overlay';
 import { RichTextEditorOverlay } from './richtext-overlay';
 import styles from './richtext-overlay.stories.module.css';
 
-// =============================================================================
-// Mock RichText Component Schema
-// =============================================================================
-
 const richTextBlockSchema = defineComponent({
   type: 'richTextBlock',
   props: field.object({
@@ -152,10 +148,6 @@ const singleBlockComponentRegistry = {
   },
 } as const;
 
-// =============================================================================
-// Helper: ProseMirror JSON builders
-// =============================================================================
-
 const pm = {
   doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
     type: 'doc',
@@ -171,10 +163,6 @@ const pm = {
     content: [{ type: 'text', text }],
   }),
 };
-
-// =============================================================================
-// Helper: Create document with RichText content
-// =============================================================================
 
 function createRichTextDocument() {
   const ydoc = new Y.Doc();
@@ -201,10 +189,6 @@ function createRichTextDocument() {
 // Create document once at module level for stable reference
 const { doc: storyDoc } = createRichTextDocument();
 
-// =============================================================================
-// Helper: Create styled document with RichText content
-// =============================================================================
-
 function createStyledRichTextDocument() {
   const ydoc = new Y.Doc();
   const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry });
@@ -230,10 +214,6 @@ function createStyledRichTextDocument() {
 }
 
 const { doc: styledDoc } = createStyledRichTextDocument();
-
-// =============================================================================
-// Helper: Create document with singleBlock content
-// =============================================================================
 
 function createSingleBlockDocument() {
   const ydoc = new Y.Doc();
@@ -262,10 +242,6 @@ function createSingleBlockDocument() {
 }
 
 const { doc: singleBlockDoc } = createSingleBlockDocument();
-
-// =============================================================================
-// Story Wrapper Component
-// =============================================================================
 
 function StoryWrapper({
   children,
@@ -315,10 +291,6 @@ function StoryWrapper({
   );
 }
 
-// =============================================================================
-// Styled Story Wrapper Component (demonstrates nodeClasses)
-// =============================================================================
-
 function StyledStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = styledDoc;
 
@@ -361,10 +333,6 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
     </EditorCanvasProvider>
   );
 }
-
-// =============================================================================
-// Single Block Story Wrapper Component (demonstrates singleBlock mode)
-// =============================================================================
 
 function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = singleBlockDoc;
@@ -412,10 +380,6 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
   );
 }
 
-// =============================================================================
-// Story Meta
-// =============================================================================
-
 const meta: Meta = {
   title: 'Editor/InlineRichTextEditor',
   parameters: {
@@ -425,10 +389,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-// =============================================================================
-// Stories
-// =============================================================================
 
 export const Default: Story = {
   render: () => <StoryWrapper />,

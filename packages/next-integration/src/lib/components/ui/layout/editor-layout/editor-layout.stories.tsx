@@ -27,10 +27,6 @@ import { Tabs } from '../tabs';
 import { Topbar } from '../topbar';
 import { EditorLayout } from './editor-layout';
 
-// ============================================================================
-// Tree Setup
-// ============================================================================
-
 const sectionSchema = defineComponent({
   type: 'section',
   props: field.object({
@@ -122,10 +118,6 @@ function getNodeIconFromData(node: NodeData) {
 function getNodeIcon(node: PageDocumentTreeNode) {
   return getNodeIconFromData(node.data);
 }
-
-// ============================================================================
-// JsonForm Schema
-// ============================================================================
 
 const heroSchema: RJSFSchema = {
   type: 'object',
@@ -368,10 +360,6 @@ const complexComponentData = {
   },
   tags: ['hero', 'landing', 'featured'],
 };
-
-// ============================================================================
-// Story Setup
-// ============================================================================
 
 const meta: Meta<typeof EditorLayout.Root> = {
   title: 'UI/Layout/EditorLayout',

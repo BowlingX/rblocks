@@ -22,25 +22,13 @@ import { useYjsFormContext } from '../yjs-form-context';
 
 type EditorMode = 'collaborative' | 'standalone';
 
-// =============================================================================
-// FIELD PATH UTILITIES
-// =============================================================================
-
 function idToFieldPath(id: string) {
   return id.replace(/^root_/, '').replace(/_/g, '.');
 }
 
-// =============================================================================
-// RICHTEXT FIELD OPTIONS
-// =============================================================================
-
 interface RichTextFieldOptions {
   singleBlock?: SingleBlockConfig;
 }
-
-// =============================================================================
-// RICHTEXT FIELD COMPONENT
-// =============================================================================
 
 /**
  * RichTextField - Custom field component for richtext content.

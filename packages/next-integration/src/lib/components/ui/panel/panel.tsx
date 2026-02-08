@@ -16,10 +16,6 @@ import {
 import { PanelContext, usePanelContext } from './panel-context';
 import styles from './styles.module.css';
 
-// ============================================================================
-// Panel Root
-// ============================================================================
-
 export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
   /**
    * Allows you to replace the default rendered element with your own.
@@ -95,10 +91,6 @@ function PanelRoot({
   return element;
 }
 
-// ============================================================================
-// Panel Header
-// ============================================================================
-
 export interface PanelHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
   /** The title displayed in the header */
   title: ReactNode;
@@ -149,10 +141,6 @@ function PanelHeader(props: PanelHeaderProps) {
   return <PanelHeaderStatic {...props} />;
 }
 
-// ============================================================================
-// Panel Body
-// ============================================================================
-
 export interface PanelBodyProps extends ComponentProps<'div'> {
   /** The body content */
   children: ReactNode;
@@ -189,10 +177,6 @@ function PanelBody(props: PanelBodyProps) {
   return <PanelBodyStatic {...props} />;
 }
 
-// ============================================================================
-// Panel Footer
-// ============================================================================
-
 export interface PanelFooterProps extends ComponentProps<'div'> {
   /** The footer content */
   children: ReactNode;
@@ -205,10 +189,6 @@ function PanelFooter({ children, className, ...rest }: PanelFooterProps) {
     </div>
   );
 }
-
-// ============================================================================
-// Compound Component Export
-// ============================================================================
 
 const Panel = Object.assign(PanelRoot, {
   Header: PanelHeader,

@@ -8,10 +8,6 @@ import { DropIndicator } from './drop-indicator';
 import { SelectionOverlay } from './selection-overlay';
 import styles from './visual-overlay.module.css';
 
-// =============================================================================
-// RICHTEXT HOVER OVERLAY
-// =============================================================================
-
 interface RichTextHoverOverlayProps {
   rect: { top: number; left: number; width: number; height: number };
 }
@@ -29,10 +25,6 @@ function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
     />
   );
 }
-
-// =============================================================================
-// EDITOR VISUAL OVERLAY (renders selection/drop indicators)
-// =============================================================================
 
 export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
   const {

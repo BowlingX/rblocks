@@ -2,10 +2,6 @@ import { memo } from 'react';
 import type { OverlayRect } from '../store';
 import styles from './selection-overlay.module.css';
 
-// =============================================================================
-// SELECTION OVERLAY
-// =============================================================================
-
 interface SelectionOverlayProps {
   rect: OverlayRect;
   color: string;

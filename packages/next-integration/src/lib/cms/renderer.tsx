@@ -30,10 +30,6 @@ import { isRichText } from '@/lib/yjs/proxy';
 import type { NodeData, PageDocument, SchemaRegistry } from './document';
 import styles from './renderer.module.css';
 
-// =============================================================================
-// Types
-// =============================================================================
-
 /** Entry in a component registry - schema + React component */
 export interface ComponentRegistryEntry<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
@@ -49,17 +45,9 @@ export type ComponentRegistry<
   [K in keyof TSchemaRegistry]: ComponentRegistryEntry<TSchemaRegistry[K]>;
 };
 
-// =============================================================================
-// TipTap Schema (for Y.js to ProseMirror conversion)
-// =============================================================================
-
 // Base extensions include all node types (paragraph, heading, inlineSpan, etc.)
 const baseExtensions = buildExtensions();
 const pmSchema = getSchema(baseExtensions);
-
-// =============================================================================
-// RichText to React Renderer
-// =============================================================================
 
 function renderRichTextToReact(
   fragment: Y.XmlFragment,
@@ -115,10 +103,6 @@ function renderRichTextToReact(
 
   return content;
 }
-
-// =============================================================================
-// Props Processing - Convert RichText to ReactNode
-// =============================================================================
 
 /**
  * Gets richtext metadata (nodeClasses, singleBlock) from its schema metadata.
@@ -226,10 +210,6 @@ function processPropsForRender(
 
   return processed;
 }
-
-// =============================================================================
-// Context for passing doc and registry down
-// =============================================================================
 
 interface RendererContextValue<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>;
@@ -339,9 +319,6 @@ function useChildren<T extends SchemaRegistry>(
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
-// =============================================================================
-// Components
-// =============================================================================
 
 const NodeRenderer = memo(function NodeRenderer({
   nodeId,
@@ -412,10 +389,6 @@ const SlotRenderer = memo(function SlotRenderer({
     </div>
   );
 });
-
-// =============================================================================
-// Main Export
-// =============================================================================
 
 export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>;
