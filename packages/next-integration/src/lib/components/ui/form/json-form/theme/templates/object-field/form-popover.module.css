@@ -21,17 +21,10 @@
     transition-property: top, left, right, bottom, transform;
     transition-timing-function: var(--easing);
     transition-duration: var(--duration);
-
-    &[data-instant] {
-      transition: none;
-    }
   }
 
   .popup {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-md);
     min-width: 16rem;
     max-width: min(calc(100vw - 2rem), 24rem);
     padding: var(--blocks-spacing-md);
@@ -54,10 +47,6 @@
       opacity: 0;
       transform: scale(0.95);
     }
-
-    &[data-instant] {
-      transition: none;
-    }
   }
 
   .title {
@@ -73,12 +62,6 @@
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-color-neutral-500);
-  }
-
-  .content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-xs);
   }
 
   .arrow {
@@ -110,6 +93,13 @@
     position: relative;
     width: 100%;
     height: 100%;
+
+    & [data-previous],
+    & [data-current] {
+      display: flex;
+      flex-direction: column;
+      gap: var(--blocks-spacing-md);
+    }
 
     &[data-transitioning] {
       overflow: clip;

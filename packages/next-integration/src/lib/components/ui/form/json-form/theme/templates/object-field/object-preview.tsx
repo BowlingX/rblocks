@@ -37,6 +37,7 @@ type ObjectPreviewProps<
 };
 
 /**
+ * TODO: Render better previews
  * Stringifies object values for preview display
  */
 function stringifyPreview(data: unknown): string {
@@ -86,14 +87,6 @@ export function ObjectPreview({
     return stringifyPreview(formData);
   }, [formData, customPreview]);
 
-  const previewInput = (
-    <Input
-      readOnly
-      value={preview || '(empty)'}
-      className={styles.previewInput}
-    />
-  );
-
   // First-level popovers use FormPopover (positioned to the left of the form)
   // Nested popovers (inside the form popover) use the standard Popover
   const popoverContent = insideFormPopover ? (
@@ -109,7 +102,14 @@ export function ObjectPreview({
     <FormPopover.Trigger
       fieldId={fieldId}
       payload={{ content: children, title, description }}
-      render={previewInput}
+      render={
+        <Input
+          type="button"
+          readOnly
+          value={preview || '(empty)'}
+          className={styles.previewInput}
+        />
+      }
     />
   );
 
@@ -127,10 +127,6 @@ export function ObjectPreview({
     </BaseField.Root>
   );
 }
-
-// ---------------------------------------------------------------------------
-// NestedPopover – used for depth 3+ objects inside the form popover
-// ---------------------------------------------------------------------------
 
 function NestedPopover({
   title,
@@ -156,12 +152,10 @@ function NestedPopover({
     return isOpen;
   }, [isOpen]);
 
-  // Register this popover with the navigation context
   useEffect(() => {
     if (!navigation) {
       return;
     }
-
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,

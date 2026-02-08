@@ -1,11 +1,11 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
-import type React from 'react';
-import {
+import React, {
   createContext,
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -17,19 +17,11 @@ import { usePortalContainer } from '@/lib/components/ui/theme';
 import { useFormNavigationOptional } from '../../form-navigation-context';
 import styles from './form-popover.module.css';
 
-// ---------------------------------------------------------------------------
-// Payload type
-// ---------------------------------------------------------------------------
-
 interface FormPopoverPayload {
   content: ReactNode;
   title?: ReactNode;
   description?: ReactNode;
 }
-
-// ---------------------------------------------------------------------------
-// Contexts
-// ---------------------------------------------------------------------------
 
 interface FormPopoverContextValue {
   handle: BasePopover.Handle<FormPopoverPayload>;
@@ -52,10 +44,6 @@ const InsideFormPopoverContext = createContext(false);
 export function useInsideFormPopover() {
   return useContext(InsideFormPopoverContext);
 }
-
-// ---------------------------------------------------------------------------
-// FormPopover.Root
-// ---------------------------------------------------------------------------
 
 interface RootProps {
   formRef: RefObject<HTMLElement | null>;
@@ -127,7 +115,7 @@ function Root({ formRef, children }: RootProps) {
                       </BasePopover.Description>
                     )}
                     <InsideFormPopoverContext.Provider value={true}>
-                      <div className={styles.content}>{payload.content}</div>
+                      {payload.content}
                     </InsideFormPopoverContext.Provider>
                   </BasePopover.Viewport>
                 </BasePopover.Popup>
@@ -140,10 +128,6 @@ function Root({ formRef, children }: RootProps) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// FormPopover.Trigger
-// ---------------------------------------------------------------------------
-
 interface TriggerProps {
   fieldId: string;
   payload: FormPopoverPayload;
@@ -155,7 +139,6 @@ function Trigger({ fieldId, payload, render: renderProp }: TriggerProps) {
   const navigation = useFormNavigationOptional();
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  // Register with FormNavigation for programmatic opening
   useEffect(() => {
     if (!navigation) return;
 
@@ -170,28 +153,23 @@ function Trigger({ fieldId, payload, render: renderProp }: TriggerProps) {
     });
   }, [navigation, fieldId, handle, setActiveTrigger]);
 
-  // Merge our custom props onto the render element (no wrapper div).
-  // BasePopover.Trigger will further merge its own trigger props (ARIA, handlers).
   const element = useRender({
     render: renderProp,
     ref: triggerRef,
-    props: {
-      className: styles.trigger,
-      onClick: (e: React.MouseEvent<HTMLElement>) => {
-        setActiveTrigger(e.currentTarget);
-      },
-      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setActiveTrigger(e.currentTarget);
-        }
-      },
-    },
   });
+
+  const onClick = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      setActiveTrigger(e.currentTarget);
+    },
+    [setActiveTrigger],
+  );
 
   return (
     <BasePopover.Trigger
       handle={handle}
+      onClick={onClick}
+      className={styles.trigger}
       payload={payload}
       id={fieldId}
       nativeButton={false}
@@ -199,9 +177,5 @@ function Trigger({ fieldId, payload, render: renderProp }: TriggerProps) {
     />
   );
 }
-
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
 
 export const FormPopover = { Root, Trigger };

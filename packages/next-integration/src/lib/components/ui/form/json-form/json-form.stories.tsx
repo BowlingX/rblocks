@@ -666,6 +666,7 @@ const complexNestedSchema: RJSFSchema = {
       description: 'Content sections of the page',
       items: {
         type: 'object',
+        description: 'Section settings',
         properties: {
           sectionTitle: {
             type: 'string',
@@ -689,6 +690,7 @@ const complexNestedSchema: RJSFSchema = {
           styling: {
             type: 'object',
             title: 'Styling',
+            description: 'Styling',
             properties: {
               backgroundColor: {
                 type: 'string',
