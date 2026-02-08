@@ -17,6 +17,7 @@ import { Input } from '@/lib/components/ui/form/input/input';
 import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
 import { Popover } from '@/lib/components/ui/popover';
 import { useFormNavigationOptional } from '../../form-navigation-context';
+import { FormPopover, useInsideFormPopover } from './form-popover';
 import styles from './styles.module.css';
 
 type ObjectPreviewProps<
@@ -73,8 +74,7 @@ export function ObjectPreview({
   children,
   preview: customPreview,
 }: ObjectPreviewProps) {
-  const navigation = useFormNavigationOptional();
-  const [isOpen, setIsOpen] = useState(false);
+  const insideFormPopover = useInsideFormPopover();
 
   const preview = useMemo(() => {
     if (typeof customPreview === 'string') {
@@ -85,6 +85,70 @@ export function ObjectPreview({
     }
     return stringifyPreview(formData);
   }, [formData, customPreview]);
+
+  const previewInput = (
+    <Input
+      readOnly
+      tabIndex={-1}
+      value={preview || '(empty)'}
+      className={styles.previewInput}
+    />
+  );
+
+  // First-level popovers use FormPopover (positioned to the left of the form)
+  // Nested popovers (inside the form popover) use the standard Popover
+  const popoverContent = insideFormPopover ? (
+    <NestedPopover
+      title={title}
+      description={description}
+      fieldId={fieldId}
+      preview={preview}
+    >
+      {children}
+    </NestedPopover>
+  ) : (
+    <FormPopover.Trigger
+      fieldId={fieldId}
+      payload={{ content: children, title, description }}
+    >
+      {previewInput}
+    </FormPopover.Trigger>
+  );
+
+  return (
+    <BaseField.Root className={styles.previewRoot}>
+      <BaseField.Label className={styles.previewLabel}>
+        <span
+          className={styles.labelText}
+          title={typeof title === 'string' ? title : undefined}
+        >
+          {title}
+        </span>
+      </BaseField.Label>
+      <div className={styles.previewControlWrapper}>{popoverContent}</div>
+    </BaseField.Root>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// NestedPopover – used for depth 3+ objects inside the form popover
+// ---------------------------------------------------------------------------
+
+function NestedPopover({
+  title,
+  description,
+  fieldId,
+  preview,
+  children,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  fieldId: string;
+  preview: string;
+  children: ReactNode;
+}) {
+  const navigation = useFormNavigationOptional();
+  const [isOpen, setIsOpen] = useState(false);
 
   const expand = useCallback(() => {
     setIsOpen(true);
@@ -119,27 +183,15 @@ export function ObjectPreview({
   );
 
   return (
-    <BaseField.Root className={styles.previewRoot}>
-      <BaseField.Label className={styles.previewLabel}>
-        <span
-          className={styles.labelText}
-          title={typeof title === 'string' ? title : undefined}
-        >
-          {title}
-        </span>
-      </BaseField.Label>
-      <div className={styles.previewControlWrapper}>
-        <Popover
-          open={isOpen}
-          onOpenChange={setIsOpen}
-          triggerProps={triggerProps}
-          renderTrigger={renderTrigger}
-          title={title}
-          description={description}
-        >
-          {children}
-        </Popover>
-      </div>
-    </BaseField.Root>
+    <Popover
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      triggerProps={triggerProps}
+      renderTrigger={renderTrigger}
+      title={title}
+      description={description}
+    >
+      {children}
+    </Popover>
   );
 }

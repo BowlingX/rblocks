@@ -102,18 +102,18 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     selectionAnchor: number;
   } | null>(null);
 
-  // Store initial content for standalone mode (only captured once)
-  const initialContentRef = useRef<JSONContent | null>(
-    !currentFragment && isProseMirrorJson(formData) ? formData : null,
-  );
-
   // Reference to the current editor for focus tracking
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
-  // Detect transition from standalone to collaborative
+  // Sync mode + fragment state when the underlying fragment changes
+  // (same-field async load, or component reused for a different field)
   useEffect(() => {
-    if (mode === 'standalone' && currentFragment) {
-      // Capture focus state before transition
+    const targetMode = currentFragment ? 'collaborative' : 'standalone';
+    if (mode === targetMode && fragment === currentFragment) {
+      return;
+    }
+
+    if (targetMode === 'collaborative') {
       const currentEditor = editorRef.current;
       if (currentEditor?.isFocused) {
         focusStateRef.current = {
@@ -121,10 +121,11 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           selectionAnchor: currentEditor.state.selection.anchor,
         };
       }
-      setMode('collaborative');
-      setFragment(currentFragment);
     }
-  }, [mode, currentFragment]);
+
+    setMode(targetMode);
+    setFragment(currentFragment);
+  }, [mode, fragment, currentFragment]);
 
   // Build extensions based on mode - stable reference
   const extensions = useMemo(
@@ -168,8 +169,8 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     {
       extensions,
       content:
-        mode === 'standalone'
-          ? (initialContentRef.current ?? undefined)
+        mode === 'standalone' && isProseMirrorJson(formData)
+          ? (formData as JSONContent)
           : undefined,
       immediatelyRender: false,
       editable: !disabled && !readonly,
@@ -183,7 +184,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       },
       onUpdate: mode === 'standalone' ? handleUpdate : undefined,
     },
-    [extensions, disabled, readonly, fragment],
+    [extensions, disabled, readonly, fragment, id],
   );
 
   // Keep editor ref updated for focus tracking

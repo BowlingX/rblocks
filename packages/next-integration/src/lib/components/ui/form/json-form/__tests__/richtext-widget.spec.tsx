@@ -1,7 +1,8 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { JsonForm } from '../json-form';
+import { renderWithProviders } from './test-utils';
 
 /**
  * Unit tests for RichTextField.
@@ -26,7 +27,9 @@ describe('RichTextField', () => {
       },
     };
 
-    render(<JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />);
+    renderWithProviders(
+      <JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />,
+    );
 
     // Field should render with its title in standalone mode
     expect(screen.getByText('Content')).toBeInTheDocument();

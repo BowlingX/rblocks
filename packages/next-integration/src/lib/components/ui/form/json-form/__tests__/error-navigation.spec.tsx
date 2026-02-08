@@ -213,11 +213,13 @@ describe('JsonForm Error Navigation', () => {
 
       // Wait for popover to open and find the input
       await waitFor(() => {
-        expect(screen.getByRole('textbox')).toBeInTheDocument();
+        expect(
+          screen.getByRole('textbox', { name: /Title/ }),
+        ).toBeInTheDocument();
       });
 
       // Clear field to trigger validation error
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole('textbox', { name: /Title/ });
       await userEvent.clear(input);
 
       // Wait for error trigger
@@ -260,11 +262,13 @@ describe('JsonForm Error Navigation', () => {
 
       // Wait for popover to open
       await waitFor(() => {
-        expect(screen.getByRole('textbox')).toBeInTheDocument();
+        expect(
+          screen.getByRole('textbox', { name: /Name/ }),
+        ).toBeInTheDocument();
       });
 
       // Trigger validation by clearing field
-      const input = screen.getByRole('textbox');
+      const input = screen.getByRole('textbox', { name: /Name/ });
       await userEvent.clear(input);
 
       // Open error popover
