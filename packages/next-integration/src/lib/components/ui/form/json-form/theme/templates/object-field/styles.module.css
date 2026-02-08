@@ -104,7 +104,11 @@
 
   /* Preview input - styled to look clickable */
   .previewInput {
+    width: 0;
+    min-width: 0;
+    flex: 1 1 0;
     cursor: pointer;
+    text-overflow: ellipsis;
     white-space: pre;
     caret-color: transparent;
     text-align: left;
