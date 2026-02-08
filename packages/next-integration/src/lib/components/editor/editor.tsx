@@ -57,6 +57,11 @@ export function Editor() {
                     <PageRenderer doc={doc} registry={componentRegistry} />
                   )}
                 </EditorIframe>
+                <EditorIframe id="page-2" style={{ width: 480 }}>
+                  {doc && (
+                    <PageRenderer doc={doc} registry={componentRegistry} />
+                  )}
+                </EditorIframe>
               </div>
             </EditorCanvas>
           </EditorDragWrapper>
