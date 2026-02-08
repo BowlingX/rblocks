@@ -7,7 +7,7 @@
 @layer blocks-components {
   .positioner {
     outline: 0;
-    z-index: 400;
+    z-index: var(--blocks-z-popup);
   }
 
   .popup {

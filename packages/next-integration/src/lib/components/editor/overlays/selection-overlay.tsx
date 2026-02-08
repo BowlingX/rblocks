@@ -35,7 +35,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
         height: rect.height,
         outline: isDotted ? `2px dotted ${color}` : `2px solid ${color}`,
         opacity: isDragging ? 0.5 : isDotted ? 0.6 : 1,
-        zIndex: isDotted ? 1000 : 1001,
+        zIndex: isDotted ? 1 : 2,
       }}
     >
       {label && (

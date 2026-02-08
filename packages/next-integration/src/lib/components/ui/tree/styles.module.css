@@ -222,7 +222,7 @@
     height: 2px;
     background-color: var(--blocks-color-accent);
     pointer-events: none;
-    z-index: 10;
+    z-index: 1;
 
     &::before {
       content: "";
@@ -242,7 +242,7 @@
     border: 2px solid var(--blocks-color-accent);
     border-radius: var(--blocks-radius-sm);
     pointer-events: none;
-    z-index: 10;
+    z-index: 1;
   }
 
   /* Search input container */

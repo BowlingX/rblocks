@@ -313,6 +313,14 @@
     /* Transitions */
     --blocks-transition-fast: 150ms ease-out;
 
+    /* Stacking layers (layout-level z-index) */
+    --blocks-z-canvas: 10;
+    --blocks-z-sidebar: 50;
+    --blocks-z-overlay: 100;
+    --blocks-z-sticky: 200;
+    --blocks-z-chrome: 300;
+    --blocks-z-popup: 400;
+
     /* Shadows */
     --blocks-shadow-popup:
       0 10px 15px -3px var(--blocks-color-gray-200),

@@ -10,7 +10,7 @@
     top: 0;
     bottom: 0;
     width: 16px;
-    z-index: 101;
+    z-index: 1;
     transition:
       left 200ms ease-out,
       right 200ms ease-out,
@@ -71,7 +71,7 @@
     position: fixed;
     top: calc(3rem + var(--blocks-spacing-md));
     bottom: calc(var(--blocks-spacing-md) + 3rem);
-    z-index: 100;
+    z-index: var(--blocks-z-overlay);
     width: var(--sidebar-width, 280px);
     transition:
       width 200ms ease-out,
