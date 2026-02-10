@@ -76,9 +76,6 @@ interface EditorState {
 
   // Drop state
   dropTarget: DropTarget | null;
-
-  // Logging
-  logs: string[];
 }
 
 interface EditorActions {
@@ -118,9 +115,6 @@ interface EditorActions {
   // Drop actions
   setDropTarget: (target: DropTarget | null) => void;
 
-  // Logging actions
-  log: (msg: string) => void;
-
   // Reset
   reset: () => void;
 }
@@ -147,7 +141,6 @@ const initialState: EditorState = {
   draggedIframeId: null,
   dragPreviewElement: null,
   dropTarget: null,
-  logs: [],
 };
 
 export const useEditorStore = create<EditorStore>((set) => ({
@@ -235,12 +228,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
 
   // Drop actions
   setDropTarget: (target) => set({ dropTarget: target }),
-
-  // Logging actions
-  log: (msg) =>
-    set((state) => ({
-      logs: [...state.logs.slice(-4), msg],
-    })),
 
   // Reset
   reset: () => set(initialState),

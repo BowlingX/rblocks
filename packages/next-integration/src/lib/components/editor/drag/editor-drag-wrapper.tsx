@@ -40,7 +40,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement);
   const setSelected = useEditorStore((s) => s.setSelected);
   const setHovered = useEditorStore((s) => s.setHovered);
-  const log = useEditorStore((s) => s.log);
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
 
   const handleDragStart = useCallback(
@@ -131,10 +130,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       if (rect) {
         setSelected(iframeId, nodeId, rect);
       }
-
-      log(
-        `Drag started from ${isToolbarDrag ? 'toolbar' : 'canvas'}: ${nodeId}`,
-      );
     },
     [
       transformedElementRef,
@@ -143,7 +138,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       setDragState,
       setSelected,
       setHovered,
-      log,
       isEditingRichText,
     ],
   );

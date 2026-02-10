@@ -24,7 +24,6 @@ function NodeMoveHandlerInner<TRegistry extends SchemaRegistry>({
       dropTarget: s.dropTarget,
     })),
   );
-  const log = useEditorStore((s) => s.log);
 
   // Track values in refs so we have them when drag ends
   const draggedNodeIdRef = useRef<string | null>(null);
@@ -58,14 +57,11 @@ function NodeMoveHandlerInner<TRegistry extends SchemaRegistry>({
           position,
           slotName ?? undefined,
         );
-        log?.(
-          `Moved ${nodeId} ${position} ${targetNodeId}${slotName ? ` (slot: ${slotName})` : ''}`,
-        );
-      } catch (err) {
-        log?.(`Move failed: ${err instanceof Error ? err.message : err}`);
+      } catch {
+        // FIXME: Decide how we handle errors
       }
     }
-  }, [isDragging, draggedNodeId, dropTarget, doc, log]);
+  }, [isDragging, draggedNodeId, dropTarget, doc]);
 
   return null;
 }

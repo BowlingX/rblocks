@@ -52,7 +52,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
       dropTarget: s.dropTarget,
-      logs: s.logs,
     })),
   );
 
