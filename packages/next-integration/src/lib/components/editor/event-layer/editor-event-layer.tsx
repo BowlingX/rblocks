@@ -28,6 +28,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     isDragging,
     hoveredNodeId,
     selectedNodeId,
+    selectedIframeId,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
@@ -37,6 +38,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       isDragging: s.isDragging,
       hoveredNodeId: s.hoveredNodeId,
       selectedNodeId: s.selectedNodeId,
+      selectedIframeId: s.selectedIframeId,
     })),
   );
 
@@ -78,7 +80,13 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         e.clientX,
         e.clientY,
       );
-      if (selectedNodeId === result?.nodeId) {
+
+      // unselect if we select the (exact) same item again.
+      // ... but allow selecting the same node in a different frame
+      if (
+        selectedNodeId === result?.nodeId &&
+        selectedIframeId === result?.iframeId
+      ) {
         return setSelected(null, null, null);
       }
       if (result) {
@@ -89,6 +97,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
           result.iframeId,
           result.nodeId,
         );
+
         if (selectionInfo) {
           return setSelected(
             selectionInfo.iframeId,
@@ -109,6 +118,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       isDragging,
       selectedNodeId,
       setSelected,
+      selectedIframeId,
     ],
   );
 
@@ -260,6 +270,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   return (
     <div
       className={cssStyles.root}
+      // FIXME: Move to css class
       style={{
         cursor: isRichTextHovered
           ? 'pointer'

@@ -167,15 +167,8 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         e.clientY,
       );
 
-      if (!result) {
-        setDropTarget(null);
-        return;
-      }
-
-      if (
-        result.iframeId === draggedIframeId &&
-        result.nodeId === draggedNodeId
-      ) {
+      // skip results in case we try to drop on ourself
+      if (!result || result.nodeId === draggedNodeId) {
         setDropTarget(null);
         return;
       }
