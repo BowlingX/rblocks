@@ -60,6 +60,10 @@ export function useCanvasGestures({
     scale: initialScale,
   });
 
+  const wheelRef = useRef({
+    lastTime: 0,
+  });
+
   // Interaction state
   const [dragModeEnabled, setDragModeEnabled] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -152,7 +156,7 @@ export function useCanvasGestures({
           };
         }
       },
-      { signal, capture: true },
+      { signal, capture: true, passive: true },
     );
 
     // ----- Safari gesture events on canvas -----
@@ -240,8 +244,20 @@ export function useCanvasGestures({
         if (e.ctrlKey || e.metaKey) {
           const pointX = e.clientX - rect.left;
           const pointY = e.clientY - rect.top;
-          const zoomIntensity = 0.01;
-          const scaleDelta = 1 - e.deltaY * zoomIntensity;
+
+          const rawDelta = e.deltaY;
+          const clamped = Math.max(-300, Math.min(300, rawDelta));
+
+          const now = e.timeStamp;
+          const dt = now - wheelRef.current.lastTime;
+          wheelRef.current.lastTime = now;
+
+          // Trackpad heuristic: small delta + high event frequency
+          const isTrackpad = Math.abs(clamped) < 25 && dt > 0 && dt < 20;
+
+          const zoomSpeed = isTrackpad ? 0.01 : 0.0015;
+
+          const scaleDelta = Math.exp(-clamped * zoomSpeed);
           const newScale = transformStateRef.current.scale * scaleDelta;
 
           zoomAtPoint(newScale, pointX, pointY);
@@ -379,10 +395,6 @@ export function useCanvasGestures({
 
     return () => controller.abort();
   }, [canvasRef, setTransform, zoomAtPoint, minZoom, maxZoom]);
-
-  // ========================================================================
-  // Pointer events for drag (Space + mouse)
-  // ========================================================================
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
