@@ -34,6 +34,8 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
     selectedNodeId,
     selectedRect,
     selectedParentNodeId,
+    selectedIframeId,
+    hoveredIframeId,
     selectedParentRect,
     isDragging,
     dropTarget,
@@ -49,8 +51,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       selectedParentNodeId: s.selectedParentNodeId,
       selectedParentRect: s.selectedParentRect,
       isDragging: s.isDragging,
-      draggedNodeId: s.draggedNodeId,
-      draggedIframeId: s.draggedIframeId,
       dropTarget: s.dropTarget,
     })),
   );
@@ -82,7 +82,8 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       {/* Node hover overlay */}
       {showOverlays &&
         hoveredRect &&
-        hoveredNodeId !== selectedNodeId &&
+        (hoveredNodeId !== selectedNodeId ||
+          selectedIframeId !== hoveredIframeId) &&
         !isDragging && (
           <SelectionOverlay
             rect={hoveredRect}

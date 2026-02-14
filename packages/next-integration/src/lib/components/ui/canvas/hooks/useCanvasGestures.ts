@@ -2,12 +2,16 @@
 
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  clamp,
+  computePinchTransform,
+  computeWheelScale,
+  getTouchCenter,
+  type Transform,
+  zoomAtPoint,
+} from '../geometry';
 
-export interface Transform {
-  x: number;
-  y: number;
-  scale: number;
-}
+export type { Transform };
 
 interface UseCanvasGesturesOptions {
   canvasRef: React.RefObject<HTMLDivElement | null>;
@@ -18,21 +22,6 @@ interface UseCanvasGesturesOptions {
   minZoom: number;
   maxZoom: number;
 }
-
-const getCenter = (touches: TouchList) => {
-  const [t1, t2] = Array.from(touches);
-
-  const distance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-  const centerX = (t1.clientX + t2.clientX) / 2;
-  const centerY = (t1.clientY + t2.clientY) / 2;
-
-  return { distance, centerX, centerY };
-};
-
-// Note: As the scroll momentum is different between trackpad and mouse wheel, we use different zoom speeds for each.
-// This works at least well on a MacBook Trackpad...We might want to tune this in the future for different devices.
-const ZOOM_SPEED_TRACKPAD = 0.01;
-const ZOOM_SPEED_MOUSE_WHEEL = 0.0015;
 
 export function useCanvasGestures({
   canvasRef,
@@ -86,7 +75,7 @@ export function useCanvasGestures({
     [onChange, isDragging],
   );
 
-  const zoomAtPoint = useCallback(
+  const zoomToPoint = useCallback(
     (
       newScaleAttempt: number,
       pointX: number,
@@ -94,13 +83,8 @@ export function useCanvasGestures({
       baseTransform?: Transform,
     ) => {
       const base = baseTransform || transformStateRef.current;
-      const newScale = Math.max(minZoom, Math.min(maxZoom, newScaleAttempt));
-
-      const scaleRatio = newScale / base.scale;
-      const newX = pointX - scaleRatio * (pointX - base.x);
-      const newY = pointY - scaleRatio * (pointY - base.y);
-
-      setTransform({ x: newX, y: newY, scale: newScale });
+      const clamped = clamp(newScaleAttempt, minZoom, maxZoom);
+      setTransform(zoomAtPoint(base, clamped, pointX, pointY));
     },
     [minZoom, maxZoom, setTransform],
   );
@@ -213,7 +197,7 @@ export function useCanvasGestures({
         const newScale = gestureRef.current.startTransform.scale * scaleDelta;
 
         // Use the stored center point from gesture start
-        zoomAtPoint(
+        zoomToPoint(
           newScale,
           gestureRef.current.centerPoint.x,
           gestureRef.current.centerPoint.y,
@@ -250,24 +234,17 @@ export function useCanvasGestures({
           const pointX = e.clientX - rect.left;
           const pointY = e.clientY - rect.top;
 
-          const rawDelta = e.deltaY;
-          const clamped = Math.max(-300, Math.min(300, rawDelta));
-
           const now = e.timeStamp;
           const dt = now - wheelRef.current.lastTime;
           wheelRef.current.lastTime = now;
 
-          // Trackpad heuristic: small delta + high event frequency
-          const isTrackpad = Math.abs(clamped) < 25 && dt > 0 && dt < 20;
+          const newScale = computeWheelScale(
+            e.deltaY,
+            dt,
+            transformStateRef.current.scale,
+          );
 
-          const zoomSpeed = isTrackpad
-            ? ZOOM_SPEED_TRACKPAD
-            : ZOOM_SPEED_MOUSE_WHEEL;
-
-          const scaleDelta = Math.exp(-clamped * zoomSpeed);
-          const newScale = transformStateRef.current.scale * scaleDelta;
-
-          zoomAtPoint(newScale, pointX, pointY);
+          zoomToPoint(newScale, pointX, pointY);
         } else {
           setTransform((prev) => ({
             ...prev,
@@ -288,7 +265,7 @@ export function useCanvasGestures({
           e.preventDefault();
           touchPanRef.current = null;
 
-          const { distance, centerX, centerY } = getCenter(e.touches);
+          const { distance, centerX, centerY } = getTouchCenter(e.touches);
 
           pinchRef.current = {
             lastDistance: distance,
@@ -312,36 +289,29 @@ export function useCanvasGestures({
         if (e.touches.length === 2 && pinchRef.current && !isInGesture) {
           e.preventDefault();
 
-          const { distance, centerX, centerY } = getCenter(e.touches);
+          const { distance, centerX, centerY } = getTouchCenter(e.touches);
 
           const rect = canvas.getBoundingClientRect();
-          const current = transformStateRef.current;
-
-          const centerInCanvas = {
+          const focalPoint = {
             x: centerX - rect.left,
             y: centerY - rect.top,
           };
+          const pan = {
+            x: centerX - pinchRef.current.lastCenter.x,
+            y: centerY - pinchRef.current.lastCenter.y,
+          };
 
-          const panX = centerX - pinchRef.current.lastCenter.x;
-          const panY = centerY - pinchRef.current.lastCenter.y;
-
-          const scaleRatio = distance / pinchRef.current.lastDistance;
-          const newScale = Math.max(
-            minZoom,
-            Math.min(maxZoom, current.scale * scaleRatio),
+          setTransform(
+            computePinchTransform(
+              transformStateRef.current,
+              distance,
+              pinchRef.current.lastDistance,
+              focalPoint,
+              pan,
+              minZoom,
+              maxZoom,
+            ),
           );
-          const actualScaleRatio = newScale / current.scale;
-
-          const newX =
-            centerInCanvas.x -
-            actualScaleRatio * (centerInCanvas.x - current.x) +
-            panX;
-          const newY =
-            centerInCanvas.y -
-            actualScaleRatio * (centerInCanvas.y - current.y) +
-            panY;
-
-          setTransform({ x: newX, y: newY, scale: newScale });
 
           pinchRef.current.lastDistance = distance;
           pinchRef.current.lastCenter = {
@@ -401,7 +371,7 @@ export function useCanvasGestures({
     );
 
     return () => controller.abort();
-  }, [canvasRef, setTransform, zoomAtPoint, minZoom, maxZoom]);
+  }, [canvasRef, setTransform, zoomToPoint, minZoom, maxZoom]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
