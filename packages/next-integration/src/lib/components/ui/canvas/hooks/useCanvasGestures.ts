@@ -29,6 +29,11 @@ const getCenter = (touches: TouchList) => {
   return { distance, centerX, centerY };
 };
 
+// Note: As the scroll momentum is different between trackpad and mouse wheel, we use different zoom speeds for each.
+// This works at least well on a MacBook Trackpad...We might want to tune this in the future for different devices.
+const ZOOM_SPEED_TRACKPAD = 0.01;
+const ZOOM_SPEED_MOUSE_WHEEL = 0.0015;
+
 export function useCanvasGestures({
   canvasRef,
   initialX,
@@ -255,7 +260,9 @@ export function useCanvasGestures({
           // Trackpad heuristic: small delta + high event frequency
           const isTrackpad = Math.abs(clamped) < 25 && dt > 0 && dt < 20;
 
-          const zoomSpeed = isTrackpad ? 0.01 : 0.0015;
+          const zoomSpeed = isTrackpad
+            ? ZOOM_SPEED_TRACKPAD
+            : ZOOM_SPEED_MOUSE_WHEEL;
 
           const scaleDelta = Math.exp(-clamped * zoomSpeed);
           const newScale = transformStateRef.current.scale * scaleDelta;
