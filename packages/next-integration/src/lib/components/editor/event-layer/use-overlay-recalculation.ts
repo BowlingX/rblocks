@@ -98,13 +98,7 @@ export function useOverlayRecalculation(
         nodeId,
       );
       if (selectionInfo) {
-        setSelected(
-          selectionInfo.iframeId,
-          selectionInfo.nodeId,
-          selectionInfo.rect,
-          selectionInfo.parent?.nodeId,
-          selectionInfo.parent?.rect,
-        );
+        setSelected(selectionInfo);
       }
     }
   }, [transformedElementRef, iframes, setSelected]);
@@ -156,17 +150,15 @@ export function useOverlayRecalculation(
             nodeId,
           );
           if (selectionInfo) {
-            setSelected(
-              selectionInfo.iframeId,
-              selectionInfo.nodeId,
-              selectionInfo.rect,
-              selectionInfo.parent?.nodeId,
-              selectionInfo.parent?.rect,
-            );
+            setSelected(selectionInfo);
           } else {
-            // Node was deleted, clear selection
-            setSelected(null, null, null);
+            setSelected(null);
           }
+        }
+
+        const { lastPointerPosition } = useEditorStore.getState();
+        if (lastPointerPosition) {
+          recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y);
         }
       });
     };
@@ -177,7 +169,13 @@ export function useOverlayRecalculation(
       doc.tree.unobserve(handleStructureChange);
       cancelScheduled?.();
     };
-  }, [doc, transformedElementRef, iframes, setSelected]);
+  }, [
+    doc,
+    transformedElementRef,
+    iframes,
+    setSelected,
+    recalculateHoverAtPoint,
+  ]);
 
   return { recalculateHoverAtPoint };
 }

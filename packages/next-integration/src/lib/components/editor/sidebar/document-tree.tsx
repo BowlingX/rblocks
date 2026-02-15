@@ -83,12 +83,12 @@ export const DocumentTree = memo(function DocumentTree({
   const handleSelectChange = useCallback(
     (id: string | null) => {
       if (!id) {
-        setSelected(null, null, null);
+        setSelected(null);
         return;
       }
 
       if (!transformedElementRef) {
-        setSelected(iframeId, id, null);
+        setSelected({ iframeId, nodeId: id, rect: null });
         return;
       }
 
@@ -101,16 +101,10 @@ export const DocumentTree = memo(function DocumentTree({
       );
 
       if (selectionInfo) {
-        setSelected(
-          selectionInfo.iframeId,
-          selectionInfo.nodeId,
-          selectionInfo.rect,
-          selectionInfo.parent?.nodeId,
-          selectionInfo.parent?.rect,
-        );
+        setSelected(selectionInfo);
         scrollToRect(selectionInfo.rect);
       } else {
-        setSelected(iframeId, id, null);
+        setSelected({ iframeId, nodeId: id, rect: null });
       }
     },
     [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],

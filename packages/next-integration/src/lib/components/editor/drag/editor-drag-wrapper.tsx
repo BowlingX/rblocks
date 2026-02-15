@@ -128,7 +128,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
       // Update selection if dragging from canvas
       if (rect) {
-        setSelected(iframeId, nodeId, rect);
+        setSelected({ iframeId, nodeId, rect });
       }
     },
     [
@@ -237,7 +237,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
       setDragState(false, null, null);
       setDropTarget(null);
-      setSelected(null, null, null);
+      setSelected(null);
     },
     [
       isDragging,

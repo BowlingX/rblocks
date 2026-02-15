@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { create } from 'zustand';
+import type { SelectionInfo } from './selection';
 import { getSelectionInfo } from './selection';
 
 export interface OverlayRect {
@@ -21,11 +22,15 @@ export interface DropTarget {
   slotName?: string | null; // Only present when position is 'inside' and element has data-slot
 }
 
-export interface HoveredElement {
-  iframeId: string;
-  nodeId: string;
-  rect: OverlayRect; // Screen coordinates
-  element: Element;
+export type HoveredElement = Pick<
+  ElementAtPointResult,
+  'iframeId' | 'nodeId' | 'rect' | 'element'
+>;
+
+export interface SelectedElement
+  extends Pick<SelectionInfo, 'iframeId' | 'nodeId'>,
+    Partial<Pick<SelectionInfo, 'parent'>> {
+  rect: OverlayRect | null;
 }
 
 export interface RegisteredIframe {
@@ -95,13 +100,7 @@ interface EditorActions {
   setHovered: (hovered: HoveredElement | null) => void;
 
   // Selection actions
-  setSelected: (
-    iframeId: string | null,
-    nodeId: string | null,
-    rect: OverlayRect | null,
-    parentNodeId?: string | null,
-    parentRect?: OverlayRect | null,
-  ) => void;
+  setSelected: (selected: SelectedElement | null) => void;
   selectParent: () => void;
 
   // Drag actions
@@ -178,13 +177,13 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }),
 
   // Selection actions
-  setSelected: (iframeId, nodeId, rect, parentNodeId, parentRect) =>
+  setSelected: (selected) =>
     set({
-      selectedIframeId: iframeId,
-      selectedNodeId: nodeId,
-      selectedRect: rect,
-      selectedParentNodeId: parentNodeId ?? null,
-      selectedParentRect: parentRect ?? null,
+      selectedIframeId: selected?.iframeId ?? null,
+      selectedNodeId: selected?.nodeId ?? null,
+      selectedRect: selected?.rect ?? null,
+      selectedParentNodeId: selected?.parent?.nodeId ?? null,
+      selectedParentRect: selected?.parent?.rect ?? null,
     }),
 
   selectParent: () => {
@@ -197,7 +196,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
     )
       return;
 
-    // Use the selection API to get full parent info
     const parentInfo = getSelectionInfo(
       state.transformedElementRef,
       state.iframes,
@@ -206,13 +204,7 @@ export const useEditorStore = create<EditorStore>((set) => ({
     );
 
     if (parentInfo) {
-      set({
-        selectedIframeId: parentInfo.iframeId,
-        selectedNodeId: parentInfo.nodeId,
-        selectedRect: parentInfo.rect,
-        selectedParentNodeId: parentInfo.parent?.nodeId ?? null,
-        selectedParentRect: parentInfo.parent?.rect ?? null,
-      });
+      state.setSelected(parentInfo);
     }
   },
 

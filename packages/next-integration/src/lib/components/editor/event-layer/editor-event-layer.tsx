@@ -87,7 +87,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         selectedNodeId === result?.nodeId &&
         selectedIframeId === result?.iframeId
       ) {
-        return setSelected(null, null, null);
+        return setSelected(null);
       }
       if (result) {
         // Get full selection info including parent
@@ -99,16 +99,10 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         );
 
         if (selectionInfo) {
-          return setSelected(
-            selectionInfo.iframeId,
-            selectionInfo.nodeId,
-            selectionInfo.rect,
-            selectionInfo.parent?.nodeId,
-            selectionInfo.parent?.rect,
-          );
+          return setSelected(selectionInfo);
         }
       }
-      setSelected(null, null, null);
+      setSelected(null);
     },
     [
       transformedElementRef,
@@ -173,7 +167,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         fieldMeta?.widget === 'richtext' ? fieldMeta.wrapperClass : undefined;
 
       // Clear selection when entering richtext editing mode
-      setSelected(null, null, null);
+      setSelected(null);
       setHovered(null);
 
       // Start editing — the overlay's recalculate() effect handles
