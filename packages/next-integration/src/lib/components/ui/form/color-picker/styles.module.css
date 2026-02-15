@@ -2,21 +2,14 @@
   .trigger {
     display: flex;
     align-items: center;
-    gap: var(--blocks-spacing-sm);
+    position: relative;
     height: 2rem;
-    padding-left: 0.625rem;
-    padding-right: var(--blocks-spacing-sm);
-    margin: 0;
-    outline: 0;
     border: 1px solid var(--blocks-color-gray-200);
     border-radius: var(--blocks-radius-sm);
     background-color: canvas;
-    font-family: inherit;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-color-gray-900);
-    user-select: none;
-    cursor: pointer;
     width: 100%;
 
     @media (hover: hover) {
@@ -25,11 +18,11 @@
       }
     }
 
-    &[data-popup-open] {
+    &:has([data-popup-open]) {
       background-color: var(--blocks-color-gray-100);
     }
 
-    &:focus-visible {
+    &:has(.triggerButton:focus-visible) {
       outline: 2px solid var(--blocks-color-accent);
       outline-offset: -1px;
     }
@@ -38,6 +31,27 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
+  }
+
+  .triggerButton {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding-left: 0.625rem;
+    padding-right: var(--blocks-spacing-sm);
+    margin: 0;
+    outline: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+    user-select: none;
+    cursor: pointer;
   }
 
   .triggerLabel {
@@ -51,6 +65,43 @@
   .triggerIcon {
     display: flex;
     flex-shrink: 0;
+  }
+
+  .clearButton {
+    position: absolute;
+    right: calc(var(--blocks-spacing-sm) + 1rem);
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    padding-inline: var(--blocks-spacing-xs);
+    margin: 0;
+    border: none;
+    background-color: inherit;
+    color: var(--blocks-color-neutral-500);
+    cursor: pointer;
+    border-radius: var(--blocks-radius-xs);
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--blocks-color-gray-900);
+      }
+    }
+
+    &:focus-visible {
+      color: var(--blocks-color-gray-900);
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+  }
+
+  .hiddenInput {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   .icon {

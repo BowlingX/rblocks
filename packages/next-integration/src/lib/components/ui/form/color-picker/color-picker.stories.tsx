@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
+import { Field } from '@/lib/components/ui/form/field/field';
 import { ColorPicker } from './color-picker';
 
 /** A color picker with visual area, hex input, and preset search. */
@@ -107,9 +108,42 @@ export const WithTransparency: Story = {
   ],
 };
 
+export const Clearable: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+    clearable: true,
+  },
+};
+
 export const Disabled: Story = {
   args: {
     defaultValue: '#3b82f6',
     disabled: true,
   },
+};
+
+/** ColorPicker inside a Field with required validation. */
+export const WithField: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field name="color" label="Brand Color">
+      <ColorPicker
+        name="color"
+        required
+        clearable
+        presets={[
+          { value: '#1e40af', label: 'Brand Primary' },
+          { value: '#9333ea', label: 'Brand Secondary' },
+          { value: '#059669', label: 'Success' },
+          { value: '#dc2626', label: 'Error' },
+        ]}
+      />
+    </Field>
+  ),
 };

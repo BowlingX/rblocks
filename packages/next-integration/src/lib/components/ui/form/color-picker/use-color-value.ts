@@ -225,6 +225,17 @@ export function useColorValue({
     [format, setValue, onChangeEnd, resolveEl],
   );
 
+  const clear = useCallback(() => {
+    lastOutputRef.current = '';
+    if (!isControlled) {
+      setInternalValue('');
+    }
+    setPickerColor(DEFAULT_HSB);
+    setResolvedCssColor(null);
+    onChange?.('');
+    onChangeEnd?.('');
+  }, [isControlled, onChange, onChangeEnd]);
+
   return {
     rawValue,
     pickerColor,
@@ -237,5 +248,6 @@ export function useColorValue({
     previewHexInput,
     commitHexInput,
     handlePresetSelect,
+    clear,
   };
 }

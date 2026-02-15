@@ -2,7 +2,7 @@
 
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import clsx from 'clsx';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -33,12 +33,16 @@ export interface ColorPickerProps {
   defaultValue?: string;
   onChange?: (value: string) => void;
   onChangeEnd?: (value: string) => void;
-  /** @default 'Pick a color…' */
+  /** @default 'Pick a color' */
   placeholder?: string;
   disabled?: boolean;
+  /** Show a clear button when a value is selected */
+  clearable?: boolean;
   presets?: readonly ColorPreset[];
   /** @default 'hex' */
   format?: Format;
+  name?: string;
+  required?: boolean;
   className?: string;
 }
 
@@ -49,8 +53,11 @@ export function ColorPicker({
   onChangeEnd,
   placeholder = 'Pick a color',
   disabled = false,
+  clearable = false,
   presets = defaultPresets,
   format = 'hex',
+  name,
+  required,
   className,
 }: ColorPickerProps) {
   const {
@@ -64,6 +71,7 @@ export function ColorPicker({
     previewHexInput,
     commitHexInput,
     handlePresetSelect,
+    clear,
   } = useColorValue({ value, defaultValue, onChange, onChangeEnd, format });
 
   const [isOpen, setIsOpen] = useState(false);
@@ -126,6 +134,17 @@ export function ColorPicker({
     [handlePresetSelect],
   );
 
+  const handleClear = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      clear();
+    },
+    [clear],
+  );
+
+  const showClear = clearable && !!rawValue && !disabled;
+
   const displayLabel = useMemo(() => {
     if (!rawValue) return null;
     const match = presets.find(
@@ -136,13 +155,7 @@ export function ColorPicker({
   }, [rawValue, presets]);
 
   const triggerButton = (
-    <button
-      type="button"
-      className={clsx(styles.trigger, className)}
-      disabled={disabled}
-      data-disabled={disabled || undefined}
-    >
-      <span ref={resolveRef} style={{ display: 'none' }} />
+    <button type="button" className={styles.triggerButton} disabled={disabled}>
       <ColorSwatch color={displayColor} />
       <span
         className={clsx(styles.triggerLabel, !rawValue && styles.placeholder)}
@@ -156,96 +169,123 @@ export function ColorPicker({
   );
 
   return (
-    <Popover
-      open={isOpen}
-      onOpenChange={handleOpenChange}
-      renderTrigger={triggerButton}
-      arrow={false}
-      popupClassName={styles.popup}
+    <div
+      className={clsx(styles.trigger, className)}
+      data-disabled={disabled || undefined}
     >
-      <div className={styles.section}>
-        <ColorArea
-          className={styles.colorArea}
-          value={pickerColor}
-          onChange={handleColorChange}
-          onChangeEnd={handleColorChangeEnd}
-          xChannel="saturation"
-          yChannel="brightness"
-        >
-          <ColorThumb className={styles.colorThumb} />
-        </ColorArea>
-        <ColorSlider
-          className={styles.hueSlider}
-          channel="hue"
-          value={pickerColor}
-          onChange={handleColorChange}
-          onChangeEnd={handleColorChangeEnd}
-        >
-          <SliderTrack className={styles.hueSliderTrack}>
-            <ColorThumb className={styles.hueSliderThumb} />
-          </SliderTrack>
-        </ColorSlider>
-        <ColorSlider
-          className={styles.alphaSlider}
-          channel="alpha"
-          value={pickerColor}
-          onChange={handleColorChange}
-          onChangeEnd={handleColorChangeEnd}
-        >
-          <SliderTrack className={styles.alphaSliderTrack}>
-            <ColorThumb className={styles.hueSliderThumb} />
-          </SliderTrack>
-        </ColorSlider>
-      </div>
-
-      <div className={styles.section}>
-        <Input
-          className={styles.hexInput}
-          value={isInputFocused ? inputText : displayHex}
-          onChange={handleHexInputChange}
-          onFocus={handleHexInputFocus}
-          onBlur={handleHexInputBlur}
-          onKeyDown={handleHexInputKeyDown}
-          startAdornment={<ColorSwatch color={displayColor} />}
-          placeholder="#000000"
+      <span ref={resolveRef} style={{ display: 'none' }} />
+      {name != null && (
+        <input
+          aria-hidden
+          tabIndex={-1}
+          className={styles.hiddenInput}
+          name={name}
+          value={rawValue}
+          required={required}
+          onChange={() => {}}
         />
-      </div>
-
-      <div className={styles.separator} />
-
-      <Autocomplete.Root
-        open
-        items={presets as ColorPreset[]}
-        autoHighlight="always"
-        keepHighlight
+      )}
+      <Popover
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        renderTrigger={triggerButton}
+        arrow={false}
+        popupClassName={styles.popup}
       >
-        <Autocomplete.Input
-          className={styles.searchInput}
-          placeholder="Search colors"
-        />
-        <Autocomplete.Empty className={styles.emptyMessage}>
-          No colors found
-        </Autocomplete.Empty>
-        <Autocomplete.List ref={listRef} className={styles.presetList}>
-          {(preset: ColorPreset) => (
-            <Autocomplete.Item
-              key={preset.value}
-              value={preset}
-              className={styles.presetItem}
-              onClick={() => handleItemClick(preset)}
-              data-selected={
-                rawValue.toLowerCase() === preset.value.toLowerCase()
-                  ? ''
-                  : undefined
-              }
-            >
-              <ColorSwatch color={preset.value} />
-              <span className={styles.presetItemLabel}>{preset.label}</span>
-              <span className={styles.presetItemValue}>{preset.value}</span>
-            </Autocomplete.Item>
-          )}
-        </Autocomplete.List>
-      </Autocomplete.Root>
-    </Popover>
+        <div className={styles.section}>
+          <ColorArea
+            className={styles.colorArea}
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+            xChannel="saturation"
+            yChannel="brightness"
+          >
+            <ColorThumb className={styles.colorThumb} />
+          </ColorArea>
+          <ColorSlider
+            className={styles.hueSlider}
+            channel="hue"
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+          >
+            <SliderTrack className={styles.hueSliderTrack}>
+              <ColorThumb className={styles.hueSliderThumb} />
+            </SliderTrack>
+          </ColorSlider>
+          <ColorSlider
+            className={styles.alphaSlider}
+            channel="alpha"
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+          >
+            <SliderTrack className={styles.alphaSliderTrack}>
+              <ColorThumb className={styles.hueSliderThumb} />
+            </SliderTrack>
+          </ColorSlider>
+        </div>
+
+        <div className={styles.section}>
+          <Input
+            className={styles.hexInput}
+            value={isInputFocused ? inputText : displayHex}
+            onChange={handleHexInputChange}
+            onFocus={handleHexInputFocus}
+            onBlur={handleHexInputBlur}
+            onKeyDown={handleHexInputKeyDown}
+            startAdornment={<ColorSwatch color={displayColor} />}
+            placeholder="#000000"
+          />
+        </div>
+
+        <div className={styles.separator} />
+
+        <Autocomplete.Root
+          open
+          items={presets as ColorPreset[]}
+          autoHighlight="always"
+          keepHighlight
+        >
+          <Autocomplete.Input
+            className={styles.searchInput}
+            placeholder="Search colors"
+          />
+          <Autocomplete.Empty className={styles.emptyMessage}>
+            No colors found
+          </Autocomplete.Empty>
+          <Autocomplete.List ref={listRef} className={styles.presetList}>
+            {(preset: ColorPreset) => (
+              <Autocomplete.Item
+                key={preset.value}
+                value={preset}
+                className={styles.presetItem}
+                onClick={() => handleItemClick(preset)}
+                data-selected={
+                  rawValue.toLowerCase() === preset.value.toLowerCase()
+                    ? ''
+                    : undefined
+                }
+              >
+                <ColorSwatch color={preset.value} />
+                <span className={styles.presetItemLabel}>{preset.label}</span>
+                <span className={styles.presetItemValue}>{preset.value}</span>
+              </Autocomplete.Item>
+            )}
+          </Autocomplete.List>
+        </Autocomplete.Root>
+      </Popover>
+      {showClear && (
+        <button
+          type="button"
+          className={styles.clearButton}
+          onClick={handleClear}
+          aria-label="Clear color"
+        >
+          <X className={styles.icon} />
+        </button>
+      )}
+    </div>
   );
 }
