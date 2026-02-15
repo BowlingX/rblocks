@@ -1,0 +1,115 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
+import { ColorPicker } from './color-picker';
+
+/** A color picker with visual area, hex input, and preset search. */
+const meta: Meta<typeof ColorPicker> = {
+  title: 'UI/Form/ColorPicker',
+  component: ColorPicker,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export default meta;
+
+type Story = StoryObj<typeof ColorPicker>;
+
+export const Default: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+  },
+};
+
+export const WithCssVariable: Story = {
+  args: {
+    defaultValue: 'var(--blocks-color-accent)',
+  },
+};
+
+export const CustomPresets: Story = {
+  args: {
+    defaultValue: '#1e40af',
+    presets: [
+      { value: '#1e40af', label: 'Brand Primary' },
+      { value: '#9333ea', label: 'Brand Secondary' },
+      { value: '#059669', label: 'Brand Success' },
+      { value: '#dc2626', label: 'Brand Error' },
+      { value: '#f5f5f4', label: 'Background' },
+      { value: '#1c1917', label: 'Foreground' },
+    ],
+  },
+};
+
+/** Presets can include CSS custom properties. onChange returns the var() string. */
+export const CssVariablePresets: Story = {
+  args: {
+    defaultValue: 'var(--blocks-color-accent)',
+    presets: [
+      { value: 'var(--blocks-color-accent)', label: 'Accent' },
+      { value: 'var(--blocks-color-error)', label: 'Error' },
+      { value: 'var(--blocks-color-success)', label: 'Success' },
+      { value: '#000000', label: 'Black' },
+      { value: '#ffffff', label: 'White' },
+    ],
+  },
+};
+
+const ControlledExample = () => {
+  const [color, setColor] = useState('var(--blocks-color-accent)');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <ColorPicker
+        value={color}
+        onChange={setColor}
+        presets={[
+          { value: 'var(--blocks-color-accent)', label: 'Accent' },
+          { value: '#ef4444', label: 'Red' },
+          { value: '#3b82f6', label: 'Blue' },
+        ]}
+      />
+      <code style={{ fontSize: 12 }}>{color}</code>
+    </div>
+  );
+};
+
+export const Controlled: Story = {
+  render: () => <ControlledExample />,
+};
+
+/** Colors with transparency. The alpha slider and hexa output are wired up. */
+export const WithTransparency: Story = {
+  args: {
+    defaultValue: '#3b82f680',
+    presets: [
+      { value: '#3b82f680', label: 'Blue 50%' },
+      { value: '#ef444466', label: 'Red 40%' },
+      { value: '#00000000', label: 'Transparent' },
+      { value: 'var(--story-transparent-accent)', label: 'Accent 60%' },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div
+        style={
+          {
+            '--story-transparent-accent': 'rgba(139, 92, 246, 0.6)',
+          } as React.CSSProperties
+        }
+      >
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const Disabled: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+    disabled: true,
+  },
+};
