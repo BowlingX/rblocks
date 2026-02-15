@@ -83,8 +83,10 @@ function Root({ formRef, children }: RootProps) {
   const onOpenChange = useCallback<
     NonNullable<ComponentProps<typeof BasePopover.Root>['onOpenChange']>
   >((open, eventDetails) => {
-    if (open && eventDetails?.trigger instanceof HTMLElement) {
-      setActiveTriggerEl(eventDetails.trigger);
+    if (open) {
+      if (eventDetails?.trigger instanceof HTMLElement) {
+        setActiveTriggerEl(eventDetails.trigger);
+      }
     }
   }, []);
 
@@ -92,40 +94,38 @@ function Root({ formRef, children }: RootProps) {
     <FormPopoverContext.Provider value={ctxValue}>
       {children}
       <BasePopover.Root onOpenChange={onOpenChange} handle={handle}>
-        {({ payload }) =>
-          payload && (
-            <BasePopover.Portal container={portalContainer}>
-              <BasePopover.Positioner
-                side="left"
-                sideOffset={16}
-                anchor={anchor}
-                collisionAvoidance={{ side: 'flip', align: 'shift' }}
-                className={styles.positioner}
-              >
-                <BasePopover.Popup className={styles.popup}>
-                  <BasePopover.Arrow className={styles.arrow}>
-                    <ArrowSvg />
-                  </BasePopover.Arrow>
-                  <BasePopover.Viewport className={styles.viewport}>
-                    {payload.title && (
-                      <BasePopover.Title className={styles.title}>
-                        {payload.title}
-                      </BasePopover.Title>
-                    )}
-                    {payload.description && (
-                      <BasePopover.Description className={styles.description}>
-                        {payload.description}
-                      </BasePopover.Description>
-                    )}
-                    <InsideFormPopoverContext.Provider value={true}>
-                      {payload.content}
-                    </InsideFormPopoverContext.Provider>
-                  </BasePopover.Viewport>
-                </BasePopover.Popup>
-              </BasePopover.Positioner>
-            </BasePopover.Portal>
-          )
-        }
+        {({ payload }) => (
+          <BasePopover.Portal container={portalContainer}>
+            <BasePopover.Positioner
+              side="left"
+              sideOffset={16}
+              anchor={anchor}
+              collisionAvoidance={{ side: 'flip', align: 'shift' }}
+              className={styles.positioner}
+            >
+              <BasePopover.Popup className={styles.popup}>
+                <BasePopover.Arrow className={styles.arrow}>
+                  <ArrowSvg />
+                </BasePopover.Arrow>
+                <BasePopover.Viewport className={styles.viewport}>
+                  {payload?.title && (
+                    <BasePopover.Title className={styles.title}>
+                      {payload.title}
+                    </BasePopover.Title>
+                  )}
+                  {payload?.description && (
+                    <BasePopover.Description className={styles.description}>
+                      {payload.description}
+                    </BasePopover.Description>
+                  )}
+                  <InsideFormPopoverContext.Provider value={true}>
+                    {payload?.content}
+                  </InsideFormPopoverContext.Provider>
+                </BasePopover.Viewport>
+              </BasePopover.Popup>
+            </BasePopover.Positioner>
+          </BasePopover.Portal>
+        )}
       </BasePopover.Root>
     </FormPopoverContext.Provider>
   );
