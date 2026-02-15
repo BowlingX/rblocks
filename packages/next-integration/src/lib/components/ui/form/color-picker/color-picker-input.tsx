@@ -27,19 +27,25 @@ export function ColorPickerInput({
 }: ColorPickerInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const isOpenRef = useRef(false);
 
   const handleChange = useCallback((newValue: string) => {
     const input = inputRef.current;
-    if (input) {
-      nativeValueSetter?.call(input, newValue);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
+    if (!input) return;
+    nativeValueSetter?.call(input, newValue);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, []);
+
+  const handleOpenChange = useCallback((open: boolean) => {
+    isOpenRef.current = open;
   }, []);
 
   const handleBlur = useCallback(() => {
-    inputRef.current?.dispatchEvent(
-      new FocusEvent('focusout', { bubbles: true }),
-    );
+    if (!isOpenRef.current) {
+      inputRef.current?.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true }),
+      );
+    }
   }, []);
 
   const handleFocus = useCallback(() => {
@@ -56,7 +62,15 @@ export function ColorPickerInput({
     <BaseField.Control
       {...controlProps}
       render={(renderProps: HTMLProps<HTMLInputElement>) => {
-        const { id, ref, defaultValue, value, ...inputProps } = renderProps;
+        const {
+          id,
+          ref,
+          defaultValue,
+          value,
+          'aria-labelledby': ariaLabelledBy,
+          'aria-describedby': ariaDescribedBy,
+          ...inputProps
+        } = renderProps;
         const thisDefaultValue =
           typeof defaultValue === 'string' ? defaultValue : '';
         return (
@@ -81,8 +95,11 @@ export function ColorPickerInput({
               value={value as string | undefined}
               defaultValue={thisDefaultValue}
               onChange={handleChange}
+              onOpenChange={handleOpenChange}
               onClear={handleClear}
               id={id}
+              aria-labelledby={ariaLabelledBy}
+              aria-describedby={ariaDescribedBy}
               onBlur={handleBlur}
               onFocus={handleFocus}
             />

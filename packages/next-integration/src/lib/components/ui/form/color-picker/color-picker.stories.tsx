@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Field } from '@/lib/components/ui/form/field/field';
 import { ColorPicker } from './color-picker';
 import { ColorPickerInput } from './color-picker-input';
@@ -146,4 +147,104 @@ export const WithField: Story = {
       />
     </Field>
   ),
+};
+
+const fieldPresets = [
+  { value: '#1e40af', label: 'Brand Primary' },
+  { value: '#9333ea', label: 'Brand Secondary' },
+] as const;
+
+/** Validates on change: selecting a preset then clearing marks the field invalid. */
+export const ValidationOnChange: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field
+      data-testid="field"
+      validationMode="onChange"
+      name="color"
+      label="Color"
+    >
+      <ColorPickerInput required clearable presets={[...fieldPresets]} />
+    </Field>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const field = canvas.getByTestId('field');
+
+    const trigger = canvas.getByRole('button', { name: 'Color' });
+    await userEvent.click(trigger);
+
+    const preset = await body.findByText('Brand Primary');
+    await userEvent.click(preset);
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-dirty', '');
+    });
+
+    await userEvent.keyboard('{Escape}');
+
+    const clearButton = await canvas.findByLabelText('Clear color');
+    await userEvent.click(clearButton);
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '');
+    });
+  },
+};
+
+/** Validates on blur: opening the popover while invalid must not reset validation. */
+export const ValidationOnBlur: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field
+      data-testid="field"
+      validationMode="onBlur"
+      name="color"
+      label="Color"
+    >
+      <ColorPickerInput required clearable presets={[...fieldPresets]} />
+    </Field>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const field = canvas.getByTestId('field');
+
+    const trigger = canvas.getByRole('button', { name: 'Color' });
+    await userEvent.click(trigger);
+
+    const preset = await body.findByText('Brand Primary');
+    await userEvent.click(preset);
+
+    await userEvent.keyboard('{Escape}');
+
+    const clearButton = await canvas.findByLabelText('Clear color');
+    await userEvent.click(clearButton);
+
+    await userEvent.tab();
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '');
+    });
+
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '');
+    });
+  },
 };

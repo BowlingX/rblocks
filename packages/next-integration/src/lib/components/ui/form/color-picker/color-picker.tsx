@@ -33,13 +33,17 @@ import { useColorValue } from './use-color-value';
 type Format = 'hex' | 'rgb' | 'hsl';
 
 export interface ColorPickerProps
-  extends Pick<ComponentProps<'button'>, 'id' | 'onBlur' | 'onFocus'> {
+  extends Pick<
+    ComponentProps<'button'>,
+    'id' | 'onBlur' | 'onFocus' | 'aria-labelledby' | 'aria-describedby'
+  > {
   ref?: Ref<HTMLButtonElement>;
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
   onChangeEnd?: (value: string) => void;
   onClear?: () => void;
+  onOpenChange?: (open: boolean) => void;
   /** @default 'Pick a color' */
   placeholder?: string;
   disabled?: boolean;
@@ -58,6 +62,7 @@ export function ColorPicker({
   onChange,
   onChangeEnd,
   onClear,
+  onOpenChange: onOpenChangeProp,
   placeholder = 'Pick a color',
   disabled = false,
   clearable = false,
@@ -66,6 +71,8 @@ export function ColorPicker({
   id,
   onBlur,
   onFocus,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
   className,
 }: ColorPickerProps) {
   const {
@@ -87,9 +94,13 @@ export function ColorPicker({
   const [isInputFocused, setIsInputFocused] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const handleOpenChange = useCallback((open: boolean) => {
-    setIsOpen(open);
-  }, []);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      onOpenChangeProp?.(open);
+    },
+    [onOpenChangeProp],
+  );
 
   useEffect(() => {
     if (!isInputFocused) {
@@ -172,6 +183,8 @@ export function ColorPicker({
       disabled={disabled}
       onBlur={onBlur}
       onFocus={onFocus}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
     >
       <ColorSwatch color={displayColor} />
       <span
