@@ -70,29 +70,6 @@
   .clearButton {
     position: absolute;
     right: calc(var(--blocks-spacing-sm) + 1rem);
-    top: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    padding-inline: var(--blocks-spacing-xs);
-    margin: 0;
-    border: none;
-    background-color: inherit;
-    color: var(--blocks-color-neutral-500);
-    cursor: pointer;
-    border-radius: var(--blocks-radius-xs);
-
-    @media (hover: hover) {
-      &:hover {
-        color: var(--blocks-color-gray-900);
-      }
-    }
-
-    &:focus-visible {
-      color: var(--blocks-color-gray-900);
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: -1px;
-    }
   }
 
   .hiddenInput {

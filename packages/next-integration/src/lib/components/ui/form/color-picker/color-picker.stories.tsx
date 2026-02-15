@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { Field } from '@/lib/components/ui/form/field/field';
 import { ColorPicker } from './color-picker';
+import { ColorPickerInput } from './color-picker-input';
 
 /** A color picker with visual area, hex input, and preset search. */
 const meta: Meta<typeof ColorPicker> = {
@@ -122,7 +123,7 @@ export const Disabled: Story = {
   },
 };
 
-/** ColorPicker inside a Field with required validation. */
+/** ColorPickerInput inside a Field with required validation. */
 export const WithField: Story = {
   decorators: [
     (Story) => (
@@ -132,9 +133,8 @@ export const WithField: Story = {
     ),
   ],
   render: () => (
-    <Field name="color" label="Brand Color">
-      <ColorPicker
-        name="color"
+    <Field validationMode="onBlur" name="color" label="Brand Color">
+      <ColorPickerInput
         required
         clearable
         presets={[

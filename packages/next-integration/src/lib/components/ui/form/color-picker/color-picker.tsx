@@ -5,7 +5,10 @@ import clsx from 'clsx';
 import { ChevronDown, X } from 'lucide-react';
 import {
   type ChangeEvent,
+  type ComponentProps,
   type KeyboardEvent,
+  type MouseEvent,
+  type Ref,
   useCallback,
   useEffect,
   useMemo,
@@ -18,6 +21,7 @@ import {
   ColorThumb,
   SliderTrack,
 } from 'react-aria-components';
+import { IconButton } from '../../icon-button/icon-button';
 import { Popover } from '../../popover/popover';
 import { Input } from '../input/input';
 import { ColorSwatch } from './color-swatch';
@@ -28,11 +32,14 @@ import { useColorValue } from './use-color-value';
 
 type Format = 'hex' | 'rgb' | 'hsl';
 
-export interface ColorPickerProps {
+export interface ColorPickerProps
+  extends Pick<ComponentProps<'button'>, 'id' | 'onBlur' | 'onFocus'> {
+  ref?: Ref<HTMLButtonElement>;
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
   onChangeEnd?: (value: string) => void;
+  onClear?: () => void;
   /** @default 'Pick a color' */
   placeholder?: string;
   disabled?: boolean;
@@ -41,23 +48,24 @@ export interface ColorPickerProps {
   presets?: readonly ColorPreset[];
   /** @default 'hex' */
   format?: Format;
-  name?: string;
-  required?: boolean;
   className?: string;
 }
 
 export function ColorPicker({
+  ref,
   value,
   defaultValue,
   onChange,
   onChangeEnd,
+  onClear,
   placeholder = 'Pick a color',
   disabled = false,
   clearable = false,
   presets = defaultPresets,
   format = 'hex',
-  name,
-  required,
+  id,
+  onBlur,
+  onFocus,
   className,
 }: ColorPickerProps) {
   const {
@@ -135,12 +143,13 @@ export function ColorPicker({
   );
 
   const handleClear = useCallback(
-    (e: React.MouseEvent) => {
+    (e: MouseEvent) => {
       e.stopPropagation();
       e.preventDefault();
       clear();
+      onClear?.();
     },
-    [clear],
+    [clear, onClear],
   );
 
   const showClear = clearable && !!rawValue && !disabled;
@@ -154,8 +163,16 @@ export function ColorPicker({
     return rawValue;
   }, [rawValue, presets]);
 
-  const triggerButton = (
-    <button type="button" className={styles.triggerButton} disabled={disabled}>
+  const triggerControl = (
+    <button
+      ref={ref}
+      id={id}
+      type="button"
+      className={styles.triggerButton}
+      disabled={disabled}
+      onBlur={onBlur}
+      onFocus={onFocus}
+    >
       <ColorSwatch color={displayColor} />
       <span
         className={clsx(styles.triggerLabel, !rawValue && styles.placeholder)}
@@ -174,21 +191,10 @@ export function ColorPicker({
       data-disabled={disabled || undefined}
     >
       <span ref={resolveRef} style={{ display: 'none' }} />
-      {name != null && (
-        <input
-          aria-hidden
-          tabIndex={-1}
-          className={styles.hiddenInput}
-          name={name}
-          value={rawValue}
-          required={required}
-          onChange={() => {}}
-        />
-      )}
       <Popover
         open={isOpen}
         onOpenChange={handleOpenChange}
-        renderTrigger={triggerButton}
+        renderTrigger={triggerControl}
         arrow={false}
         popupClassName={styles.popup}
       >
@@ -277,14 +283,16 @@ export function ColorPicker({
         </Autocomplete.Root>
       </Popover>
       {showClear && (
-        <button
-          type="button"
+        <IconButton
           className={styles.clearButton}
           onClick={handleClear}
           aria-label="Clear color"
+          tabIndex={-1}
+          variant="ghost"
+          size="sm"
         >
-          <X className={styles.icon} />
-        </button>
+          <X />
+        </IconButton>
       )}
     </div>
   );

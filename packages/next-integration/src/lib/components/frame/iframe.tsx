@@ -1,28 +1,17 @@
 'use client';
 
 import type React from 'react';
-import { type Ref, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { mergeRefs } from '@/lib/utils/merge-refs';
 import styles from './iframe.module.css';
 import { useSyncWindowHeadNodes } from './sync';
-
-const mergeRefs = <T,>(...refs: (Ref<T> | undefined)[]) => {
-  return (node: T) => {
-    for (const ref of refs) {
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        ref.current = node;
-      }
-    }
-  };
-};
 
 interface IFrameProps
   extends React.PropsWithChildren<React.HTMLAttributes<HTMLIFrameElement>> {
   /** Called when the iframe document body is ready for content */
   onLoad?: () => void;
-  ref?: Ref<HTMLIFrameElement>;
+  ref?: React.Ref<HTMLIFrameElement>;
 }
 
 export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
