@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { X } from 'lucide-react';
 import { type ReactNode, useCallback, useRef } from 'react';
 import { IconButton } from '../../icon-button/icon-button';
+import { setNativeInputValue } from '../set-native-input-value';
 import styles from './styles.module.css';
 
 export interface InputProps extends BaseInput.Props {
@@ -35,18 +36,7 @@ export function Input({
 
   const handleClear = useCallback(() => {
     if (inputRef.current) {
-      // Create a native input event to trigger onChange
-      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        'value',
-      )?.set;
-      nativeInputValueSetter?.call(inputRef.current, '');
-
-      // Dispatch input event
-      const event = new Event('input', { bubbles: true });
-      inputRef.current.dispatchEvent(event);
-
-      // Focus the input after clearing
+      setNativeInputValue(inputRef.current, '');
       inputRef.current.focus();
     }
     onClear?.();

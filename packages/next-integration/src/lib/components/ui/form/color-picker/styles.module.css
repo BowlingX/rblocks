@@ -72,15 +72,6 @@
     right: calc(var(--blocks-spacing-sm) + 1rem);
   }
 
-  .hiddenInput {
-    position: absolute;
-    width: 0;
-    height: 0;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
   .icon {
     display: block;
     width: 1rem;
@@ -265,7 +256,7 @@
       }
 
       & .presetItemValue {
-        color: var(--blocks-color-gray-300);
+        color: var(--blocks-color-gray-50);
       }
     }
   }
@@ -278,7 +269,7 @@
   }
 
   .presetItemValue {
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-color-neutral-400);
     font-size: var(--blocks-font-size-xs);
   }
 
@@ -287,6 +278,10 @@
     text-align: center;
     color: var(--blocks-color-neutral-500);
     font-size: var(--blocks-font-size-xs);
+
+    &:empty {
+      display: none;
+    }
   }
 
   .separator {
@@ -298,6 +293,7 @@
 
 @layer blocks-modifiers {
   .hexInput {
+    margin-top: var(--blocks-spacing-xs);
     border-color: var(--blocks-color-gray-200);
   }
 }

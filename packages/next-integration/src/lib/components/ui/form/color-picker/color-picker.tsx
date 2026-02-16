@@ -203,6 +203,7 @@ export function ColorPicker({
       className={clsx(styles.trigger, className)}
       data-disabled={disabled || undefined}
     >
+      {/* This is just to resolve our color values */}
       <span ref={resolveRef} style={{ display: 'none' }} />
       <Popover
         open={isOpen}
@@ -210,6 +211,7 @@ export function ColorPicker({
         renderTrigger={triggerControl}
         arrow={false}
         popupClassName={styles.popup}
+        aria-label="Color picker"
       >
         <div className={styles.section}>
           <ColorArea
