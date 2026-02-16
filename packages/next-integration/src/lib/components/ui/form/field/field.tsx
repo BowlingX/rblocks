@@ -20,8 +20,6 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   controlProps?: Omit<BaseField.Control.Props, 'render'>
   /** The control you want to render */
   children?: ReactNode
-  /** Explicit `htmlFor` for when the control's id is known externally (e.g. RJSF widgets) */
-  htmlFor?: string
 }
 
 const FieldContext = createContext<{ focused: boolean }>({
@@ -88,7 +86,6 @@ export function Field({
   controlProps,
   render = Input,
   children,
-  htmlFor,
   ...rest
 }: Props) {
   const rootRenderer: RootRenderFunction = useCallback(
@@ -108,15 +105,9 @@ export function Field({
 
   return (
     <BaseField.Root render={rootRenderer} className={styles.root} {...rest}>
-      {htmlFor ? (
-        <FieldLabel htmlFor={htmlFor} helperText={helperText}>
-          {label}
-        </FieldLabel>
-      ) : (
-        <BaseField.Label render={<FieldLabel helperText={helperText} />}>
-          {label}
-        </BaseField.Label>
-      )}
+      <BaseField.Label render={<FieldLabel helperText={helperText} />}>
+        {label}
+      </BaseField.Label>
       <div className={styles.controlWrapper}>
         {children ? (
           children

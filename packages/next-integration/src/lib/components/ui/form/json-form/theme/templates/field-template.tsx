@@ -77,7 +77,6 @@ export function FieldTemplate<
           validationMode="onBlur"
           label={label}
           helperText={rawDescription ? description : null}
-          htmlFor={id}
         >
           {children}
         </Field>

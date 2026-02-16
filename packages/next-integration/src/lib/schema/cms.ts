@@ -48,6 +48,11 @@ interface ColorFieldMeta extends BaseFieldMeta {
   format?: 'hex' | 'rgb' | 'hsl'
 }
 
+type ColorBaseOptions = Omit<
+  ColorFieldMeta,
+  'widget' | 'presets' | 'presetsOnly'
+>
+
 interface DateFieldMeta extends BaseFieldMeta {
   widget: 'date' | 'datetime'
   minDate?: string
@@ -167,6 +172,43 @@ export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
   isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
 }
 
+function colorField<const T extends ColorPreset>(
+  options: ColorBaseOptions & {
+    presets: readonly T[]
+    presetsOnly: false
+  },
+): z.ZodType<ColorLikeValue>
+function colorField<const T extends ColorPreset>(
+  options: ColorBaseOptions & {
+    presets: readonly T[]
+    presetsOnly?: true
+  },
+): z.ZodEnum<{ [K in T['value']]: K }>
+function colorField(options?: ColorBaseOptions): z.ZodType<ColorLikeValue>
+function colorField(
+  options?: ColorBaseOptions & {
+    presets?: readonly ColorPreset[]
+    presetsOnly?: boolean
+  },
+): z.ZodType {
+  const presets: readonly ColorPreset[] = options?.presets ?? []
+  const presetsOnly = presets.length > 0 && options?.presetsOnly !== false
+
+  const colorMeta: ColorFieldMeta = {
+    ...options,
+    widget: 'color',
+    presets,
+    presetsOnly,
+  }
+
+  if (!presetsOnly) {
+    return z.string().register(cms, colorMeta)
+  }
+
+  const [first, ...rest] = presets.map((p) => p.value)
+  return z.enum([first, ...rest]).register(cms, colorMeta)
+}
+
 export const field = {
   string: (meta?: TextFieldMeta) =>
     meta ? z.string().register(cms, meta) : z.string(),
@@ -200,31 +242,7 @@ export const field = {
       })
       .default({ type: 'doc' }),
 
-  color: <
-    const T extends readonly [
-      ColorPreset<ColorLikeValue>,
-      ...ColorPreset<ColorLikeValue>[],
-    ],
-  >(
-    presets: T,
-    meta?: Omit<ColorFieldMeta, 'widget' | 'presets'>,
-  ) => {
-    const colorMeta = {
-      ...meta,
-      widget: 'color' as const,
-      presets: presets as unknown as readonly ColorPreset[],
-    }
-
-    if (meta?.presetsOnly === false) {
-      return z.string().register(cms, colorMeta)
-    }
-
-    const values = presets.map((p) => p.value) as unknown as readonly [
-      T[number]['value'],
-      ...T[number]['value'][],
-    ]
-    return z.enum(values).register(cms, colorMeta)
-  },
+  color: colorField,
 
   image: (meta?: Omit<ImageFieldMeta, 'widget'>) =>
     z

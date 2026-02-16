@@ -9,8 +9,9 @@ export const bannerSchema = defineComponent({
       label: 'Text',
       singleBlock: { tag: 'paragraph' },
     }),
-    backgroundColor: field.color(
-      [
+    backgroundColor: field.color({
+      label: 'Background Color',
+      presets: [
         { value: 'var(--banner-bg-brand)', label: 'Brand', swatch: '#1e40af' },
         { value: 'var(--banner-bg-accent, #7c3aed)', label: 'Accent' },
         { value: 'var(--banner-bg-success, #059669)', label: 'Success' },
@@ -18,18 +19,33 @@ export const bannerSchema = defineComponent({
         { value: '#d97706', label: 'Amber' },
         { value: '#1f2937', label: 'Dark' },
       ],
-      { label: 'Background Color' },
-    ),
-    textColor: field.color(
-      [
+    }),
+    textColor: field.color({
+      label: 'Text Color',
+      presets: [
         { value: 'var(--banner-text-light, #ffffff)', label: 'Light' },
         { value: 'var(--banner-text-muted, #f9fafb)', label: 'Muted' },
         { value: 'var(--banner-text-dark, #1f2937)', label: 'Dark' },
         { value: '#fef3c7', label: 'Warm Light' },
         { value: 'currentColor', label: 'Current color', swatch: '#374151' },
       ],
-      { label: 'Text Color' },
-    ),
+    }),
+    borderColor: field
+      .color({
+        label: 'Border Color',
+        presetsOnly: false,
+        presets: [
+          {
+            value: 'var(--banner-bg-brand)',
+            label: 'Brand',
+            swatch: '#1e40af',
+          },
+          { value: 'var(--banner-bg-accent, #7c3aed)', label: 'Accent' },
+          { value: '#d97706', label: 'Amber' },
+          { value: 'transparent', label: 'None' },
+        ],
+      })
+      .optional(),
   }),
   defaultValues: () =>
     ({

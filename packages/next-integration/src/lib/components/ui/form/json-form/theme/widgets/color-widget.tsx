@@ -27,7 +27,7 @@ export function ColorWidget<
   onFocus,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue = null, presetsOnly = true } = options
+  const { enumOptions, emptyValue = '', presetsOnly = true } = options
 
   const presets: ColorPreset[] =
     (options.presets as ColorPreset[] | undefined) ??
@@ -60,7 +60,7 @@ export function ColorWidget<
       presetsOnly={presetsOnly}
       clearable={!required}
       disabled={disabled || readonly}
-      placeholder={placeholder}
+      placeholder={placeholder || 'Select a color'}
       onValueChange={handleValueChange}
       onFocus={handleFocus}
       onBlur={handleBlur}

@@ -60,7 +60,11 @@ function SyntheticInputControlInner<V extends string = string>({
     ...inputProps
   } = renderProps
   const normalizedDefaultValue =
-    typeof defaultValue === 'string' ? defaultValue : ''
+    typeof value === 'string'
+      ? undefined
+      : typeof defaultValue === 'string'
+        ? defaultValue
+        : ''
 
   const onChange = useCallback((newValue: string) => {
     if (inputRef.current) {
@@ -106,7 +110,7 @@ function SyntheticInputControlInner<V extends string = string>({
         disabled={disabled}
         required={required}
         value={value}
-        defaultValue={value ? undefined : normalizedDefaultValue}
+        defaultValue={normalizedDefaultValue}
         ref={mergeRefs(inputRef, ref)}
         aria-hidden
         tabIndex={-1}
