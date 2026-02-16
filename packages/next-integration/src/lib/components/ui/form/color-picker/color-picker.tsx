@@ -226,59 +226,60 @@ export function ColorPicker({
         popupClassName={styles.popup}
         aria-label="Color picker"
       >
-        {!presetsOnly && (
-          <>
-            <div className={styles.section}>
-              <ColorArea
-                className={styles.colorArea}
-                value={pickerColor}
-                onChange={handleColorChange}
-                onChangeEnd={handleColorChangeEnd}
-                xChannel="saturation"
-                yChannel="brightness"
-              >
-                <ColorThumb className={styles.colorThumb} />
-              </ColorArea>
-              <ColorSlider
-                className={styles.hueSlider}
-                channel="hue"
-                value={pickerColor}
-                onChange={handleColorChange}
-                onChangeEnd={handleColorChangeEnd}
-              >
-                <SliderTrack className={styles.hueSliderTrack}>
-                  <ColorThumb className={styles.hueSliderThumb} />
-                </SliderTrack>
-              </ColorSlider>
-              <ColorSlider
-                className={styles.alphaSlider}
-                channel="alpha"
-                value={pickerColor}
-                onChange={handleColorChange}
-                onChangeEnd={handleColorChangeEnd}
-              >
-                <SliderTrack className={styles.alphaSliderTrack}>
-                  <ColorThumb className={styles.hueSliderThumb} />
-                </SliderTrack>
-              </ColorSlider>
-            </div>
+        <div className={styles.section}>
+          <ColorArea
+            isDisabled={presetsOnly}
+            className={styles.colorArea}
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+            xChannel="saturation"
+            yChannel="brightness"
+          >
+            <ColorThumb className={styles.colorThumb} />
+          </ColorArea>
+          <ColorSlider
+            isDisabled={presetsOnly}
+            className={styles.hueSlider}
+            channel="hue"
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+          >
+            <SliderTrack className={styles.hueSliderTrack}>
+              <ColorThumb className={styles.hueSliderThumb} />
+            </SliderTrack>
+          </ColorSlider>
+          <ColorSlider
+            isDisabled={presetsOnly}
+            className={styles.alphaSlider}
+            channel="alpha"
+            value={pickerColor}
+            onChange={handleColorChange}
+            onChangeEnd={handleColorChangeEnd}
+          >
+            <SliderTrack className={styles.alphaSliderTrack}>
+              <ColorThumb className={styles.hueSliderThumb} />
+            </SliderTrack>
+          </ColorSlider>
+        </div>
 
-            <div className={styles.section}>
-              <Input
-                className={styles.hexInput}
-                value={isInputFocused ? inputText : displayHex}
-                onChange={handleHexInputChange}
-                onFocus={handleHexInputFocus}
-                onBlur={handleHexInputBlur}
-                onKeyDown={handleHexInputKeyDown}
-                startAdornment={<ColorSwatch color={displayColor} />}
-                placeholder="#000000"
-              />
-            </div>
+        <div className={styles.section}>
+          <Input
+            disabled={presetsOnly}
+            wrapperClassName={styles.hexInputWrapper}
+            className={styles.hexInput}
+            value={isInputFocused ? inputText : displayHex}
+            onChange={handleHexInputChange}
+            onFocus={handleHexInputFocus}
+            onBlur={handleHexInputBlur}
+            onKeyDown={handleHexInputKeyDown}
+            startAdornment={<ColorSwatch color={displayColor} />}
+            placeholder="#000000"
+          />
+        </div>
 
-            <div className={styles.separator} />
-          </>
-        )}
+        <div className={styles.separator} />
 
         <Autocomplete.Root
           open

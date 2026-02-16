@@ -12,7 +12,7 @@ export function ImageSection({
       <div className={fullWidth ? 'w-full' : 'mx-auto max-w-7xl px-6 lg:px-8'}>
         <figure>
           {imageUrl && (
-            // biome-ignore lint/performance/noImgElement: CMS components render in iframes, cannot use next/image
+            // biome-ignore lint/performance/noImgElement: not required for test case
             <img
               src={imageUrl}
               alt={alt || 'Section image'}

@@ -36,7 +36,7 @@ export function Hero({
         </div>
         {imageUrl && (
           <div className="mt-16 sm:mt-24 lg:mt-0 lg:flex-shrink-0 lg:flex-grow">
-            {/* biome-ignore lint/performance/noImgElement: CMS components render in iframes, cannot use next/image */}
+            {/* biome-ignore lint/performance/noImgElement: not required for test case */}
             <img
               src={imageUrl}
               alt={imageAlt || 'Hero image'}
