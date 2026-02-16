@@ -16,13 +16,13 @@ export interface YjsFieldHandler<TYjsType = unknown> {
 interface BaseFieldMeta {
   label?: string
   description?: string
+  placeholder?: string
   /** Optional Y.js-specific initialization and handling */
   yjs?: YjsFieldHandler
 }
 
 interface TextFieldMeta extends BaseFieldMeta {
   widget?: 'text' | 'textarea'
-  placeholder?: string
   maxLength?: number
 }
 

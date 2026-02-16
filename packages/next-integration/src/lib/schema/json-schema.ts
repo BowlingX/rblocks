@@ -62,6 +62,10 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
       uiSchema['ui:description'] = meta.description
     }
 
+    if (meta.placeholder) {
+      uiSchema['ui:placeholder'] = meta.placeholder
+    }
+
     if ('enumNames' in meta && meta.enumNames) {
       uiSchema['ui:enumNames'] = meta.enumNames
     }

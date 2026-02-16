@@ -60,7 +60,7 @@ export function ColorWidget<
       presetsOnly={presetsOnly}
       clearable={!required}
       disabled={disabled || readonly}
-      placeholder={placeholder || 'Select a color'}
+      placeholder={placeholder}
       onValueChange={handleValueChange}
       onFocus={handleFocus}
       onBlur={handleBlur}

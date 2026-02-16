@@ -33,6 +33,7 @@ export const bannerSchema = defineComponent({
     borderColor: field
       .color({
         label: 'Border Color',
+        placeholder: 'Select a color',
         presetsOnly: false,
         presets: [
           {
