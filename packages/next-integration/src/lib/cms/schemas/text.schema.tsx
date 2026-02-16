@@ -6,7 +6,7 @@ export const textSchema = defineComponent({
   treeIcon: <Type />,
   props: field.object({
     content: field.richtext({ label: 'Content' }),
-    tag: field.enum(['p', 'h1', 'h2', 'h3', 'span'] as const, { label: 'Tag' }),
+    tag: field.enum({ label: 'Tag', options: ['p', 'h1', 'h2', 'h3', 'span'] }),
     foo: field.array(field.string(), { label: 'Foo' }),
     blub: field.object({
       bar: field.string({ label: 'Bar' }),

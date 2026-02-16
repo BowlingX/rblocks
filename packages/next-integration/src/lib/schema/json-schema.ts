@@ -14,10 +14,6 @@ export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
   const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema
   delete jsonSchema.$schema
 
-  // Post-process JSON Schema to simplify richtext fields
-  // Richtext fields generate complex $ref schemas, but we need simple string types
-  // so RJSF uses our RichTextWidget instead of rendering nested object forms
-
   const uiSchema = buildUiSchema(schema.props)
 
   return { jsonSchema, uiSchema }
@@ -66,6 +62,10 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
       uiSchema['ui:description'] = meta.description
     }
 
+    if ('enumNames' in meta && meta.enumNames) {
+      uiSchema['ui:enumNames'] = meta.enumNames
+    }
+
     // Widget-specific handling
     if ('widget' in meta) {
       if (meta.widget === 'textarea') {
@@ -88,6 +88,8 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
         if (Object.keys(options).length > 0) {
           uiSchema['ui:options'] = options
         }
+      } else if (meta.widget === 'radio') {
+        uiSchema['ui:widget'] = 'RadioWidget'
       } else if (meta.widget === 'richtext') {
         // Use custom field (not widget) for full control over data type
         uiSchema['ui:field'] = 'RichTextField'

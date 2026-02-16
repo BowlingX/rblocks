@@ -37,9 +37,17 @@ interface BooleanFieldMeta extends BaseFieldMeta {
   widget?: 'checkbox' | 'switch'
 }
 
+export interface EnumOption<T extends string = string> {
+  readonly value: T
+  readonly label: string
+}
+
 interface EnumFieldMeta extends BaseFieldMeta {
   widget?: 'select' | 'radio' | 'segmented'
+  enumNames?: string[]
 }
+
+type EnumBaseOptions = Omit<EnumFieldMeta, 'enumNames'>
 
 interface ColorFieldMeta extends BaseFieldMeta {
   widget: 'color'
@@ -209,6 +217,33 @@ function colorField(
   return z.enum([first, ...rest]).register(cms, colorMeta)
 }
 
+function enumField<const T extends EnumOption>(
+  options: EnumBaseOptions & { options: readonly T[] },
+): z.ZodEnum<{ [K in T['value']]: K }>
+function enumField<const T extends string>(
+  options: EnumBaseOptions & { options: readonly T[] },
+): z.ZodEnum<{ [K in T]: K }>
+function enumField(
+  options: EnumBaseOptions & {
+    options: readonly (string | EnumOption)[]
+  },
+): z.ZodType {
+  // FIXME: Review this again
+  const { options: rawOptions, ...rest } = options
+  const entries = rawOptions.map((o) =>
+    typeof o === 'string' ? { value: o, label: o } : o,
+  )
+  const hasLabels = rawOptions.some((o) => typeof o !== 'string')
+  const enumNames = hasLabels ? entries.map((e) => e.label) : undefined
+
+  const meta: EnumFieldMeta = {
+    ...rest,
+    enumNames,
+  }
+
+  return z.enum(entries.map((e) => e.value)).register(cms, meta)
+}
+
 export const field = {
   string: (meta?: TextFieldMeta) =>
     meta ? z.string().register(cms, meta) : z.string(),
@@ -219,10 +254,7 @@ export const field = {
   boolean: (meta?: BooleanFieldMeta) =>
     meta ? z.boolean().register(cms, meta) : z.boolean(),
 
-  enum: <T extends string>(
-    values: readonly [T, ...T[]],
-    meta?: EnumFieldMeta,
-  ) => (meta ? z.enum(values).register(cms, meta) : z.enum(values)),
+  enum: enumField,
 
   object: <T extends z.ZodRawShape>(shape: T, meta?: ObjectFieldMeta) =>
     meta ? z.object(shape).register(cms, meta) : z.object(shape),

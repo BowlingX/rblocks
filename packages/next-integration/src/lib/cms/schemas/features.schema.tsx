@@ -22,10 +22,23 @@ export const featuresSchema = defineComponent({
     }),
     features: field.array(
       field.object({
-        icon: field.enum(
-          ['sparkles', 'bolt', 'shield', 'chart', 'globe', 'heart'] as const,
-          { label: 'Icon' },
-        ),
+        icon: field.enum({
+          label: 'Icon',
+          options: [
+            {
+              value: 'sparkles',
+              label: 'Sparkles',
+            },
+            { value: 'bolt', label: 'Bolt' },
+            { value: 'shield', label: 'Shield' },
+            {
+              value: 'chart',
+              label: 'Chart',
+            },
+            { value: 'globe', label: 'Globe' },
+            { value: 'heart', label: 'Heart' },
+          ],
+        }),
         title: field.richtext({
           label: 'Feature Title',
           singleBlock: { tag: 'paragraph' },

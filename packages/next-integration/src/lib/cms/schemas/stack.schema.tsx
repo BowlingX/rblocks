@@ -6,7 +6,10 @@ export const stackSchema = defineComponent({
   treeIcon: <Rows3 />,
   props: field.object({
     gap: field.number({ label: 'Gap' }),
-    direction: field.enum(['vertical', 'horizontal'], { label: 'Direction' }),
+    direction: field.enum({
+      label: 'Direction',
+      options: ['vertical', 'horizontal'],
+    }),
   }),
   slots: {
     children: { label: 'Children' },
