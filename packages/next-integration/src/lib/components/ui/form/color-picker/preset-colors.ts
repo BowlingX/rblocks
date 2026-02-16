@@ -1,7 +1,33 @@
-export interface ColorPreset {
-  readonly value: string
+// TODO: Check what color like strings we should allow
+export type ColorLikeValue =
+  | `#${string}`
+  | `rgb(${string})`
+  | `rgba(${string})`
+  | `hsl(${string})`
+  | `hsla(${string})`
+  | `var(${string})`
+  | 'transparent'
+  | 'currentColor'
+  | 'inherit'
+
+export type SwatchColor =
+  | `#${string}`
+  | `rgb(${string})`
+  | `rgba(${string})`
+  | `hsl(${string})`
+  | `hsla(${string})`
+  | 'transparent'
+
+export const TRANSPARENT_HEX = '#00000000'
+
+export interface ColorPreset<Value extends string = ColorLikeValue> {
+  readonly value: Value
   readonly label: string
+  /** Fallback color for the swatch when the value can't be visually resolved (e.g. `currentColor`, `inherit`, or variables without a fallback) */
+  readonly swatch?: SwatchColor
 }
+
+export type ExtractPresetValue<T> = T extends ColorPreset<infer V> ? V : never
 
 export const defaultPresets: readonly ColorPreset[] = [
   { value: '#000000', label: 'Black' },

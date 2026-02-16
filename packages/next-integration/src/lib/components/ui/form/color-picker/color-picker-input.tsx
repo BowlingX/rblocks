@@ -6,19 +6,24 @@ import {
   type SyntheticInputControlProps,
 } from '../field/synthetic-input-control'
 import { ColorPicker, type ColorPickerProps } from './color-picker'
+import type { ColorPreset, ExtractPresetValue } from './preset-colors'
 
-export type ColorPickerInputProps = Pick<
-  ColorPickerProps,
-  | 'placeholder'
-  | 'clearable'
-  | 'presets'
-  | 'format'
-  | 'presetsOnly'
-  | 'className'
-> &
-  Omit<SyntheticInputControlProps, 'render' | 'className'>
+export type ColorPickerInputProps<TPreset extends ColorPreset = ColorPreset> =
+  Pick<
+    ColorPickerProps<TPreset>,
+    | 'placeholder'
+    | 'clearable'
+    | 'presets'
+    | 'format'
+    | 'presetsOnly'
+    | 'className'
+  > &
+    Omit<
+      SyntheticInputControlProps<ExtractPresetValue<TPreset>>,
+      'render' | 'className'
+    >
 
-export function ColorPickerInput({
+export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
   placeholder,
   clearable,
   presets,
@@ -26,7 +31,7 @@ export function ColorPickerInput({
   presetsOnly,
   className,
   ...controlProps
-}: ColorPickerInputProps) {
+}: ColorPickerInputProps<TPreset>) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const isOpenRef = useRef(false)
 
@@ -39,7 +44,7 @@ export function ColorPickerInput({
   }, [])
 
   return (
-    <SyntheticInputControl
+    <SyntheticInputControl<ExtractPresetValue<TPreset>>
       {...controlProps}
       render={(props) => (
         <ColorPicker

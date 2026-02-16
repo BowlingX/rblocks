@@ -70,6 +70,21 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
     if ('widget' in meta) {
       if (meta.widget === 'textarea') {
         uiSchema['ui:widget'] = 'textarea'
+      } else if (meta.widget === 'color') {
+        uiSchema['ui:widget'] = 'ColorWidget'
+
+        const options: UiSchema['ui:options'] = {}
+
+        if ('presets' in meta && meta.presets) {
+          options.presets = meta.presets
+        }
+        if ('format' in meta && meta.format) {
+          options.format = meta.format
+        }
+
+        if (Object.keys(options).length > 0) {
+          uiSchema['ui:options'] = options
+        }
       } else if (meta.widget === 'richtext') {
         // Use custom field (not widget) for full control over data type
         uiSchema['ui:field'] = 'RichTextField'

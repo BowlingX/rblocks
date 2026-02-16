@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { type Color, parseColor } from 'react-aria-components'
+import { TRANSPARENT_HEX } from './preset-colors'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
@@ -19,26 +20,7 @@ const DEFAULT_HSB = parseColor('hsb(0, 100%, 100%)')
 function tryParseColor(value: string): Color | null {
   if (!value || CSS_VAR_RE.test(value)) return null
   try {
-    return parseColor(value === 'transparent' ? '#00000000' : value)
-  } catch {
-    return null
-  }
-}
-
-function normalizeComputedColor(computed: string): string | null {
-  if (!computed) return null
-  if (computed.startsWith('rgb')) return computed
-  try {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return null
-    ctx.clearRect(0, 0, 1, 1)
-    ctx.fillStyle = computed
-    ctx.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-    if (a < 255) return `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(2)})`
-    return `rgb(${r}, ${g}, ${b})`
+    return parseColor(value === 'transparent' ? TRANSPARENT_HEX : value)
   } catch {
     return null
   }
@@ -46,7 +28,8 @@ function normalizeComputedColor(computed: string): string | null {
 
 function colorToString(color: Color, format: Format) {
   const hasAlpha = color.getChannelValue('alpha') < 1
-  if (format === 'hex') return color.toString(hasAlpha ? 'hexa' : 'hex')
+  if (format === 'hex')
+    return color.toString(hasAlpha ? 'hexa' : 'hex').toLowerCase()
   if (format === 'rgb') return color.toString(hasAlpha ? 'rgba' : 'rgb')
   return color.toString(hasAlpha ? 'hsla' : 'hsl')
 }
@@ -56,14 +39,13 @@ function resolveCssVariable(el: HTMLElement, value: string): string | null {
   el.style.color = value
   const computed = getComputedStyle(el).color
   el.style.color = prev
-  return normalizeComputedColor(computed)
+  return computed || null
 }
 
 interface UseColorValueOptions {
   value?: string
   defaultValue?: string
   onChange?: (value: string) => void
-  onChangeEnd?: (value: string) => void
   format?: Format
 }
 
@@ -71,7 +53,6 @@ export function useColorValue({
   value: controlledValue,
   defaultValue = '',
   onChange,
-  onChangeEnd,
   format = 'hex',
 }: UseColorValueOptions) {
   const isControlled = controlledValue !== undefined
@@ -156,18 +137,6 @@ export function useColorValue({
     [format, setValue],
   )
 
-  const handleColorChangeEnd = useCallback(
-    (color: Color) => {
-      const str = colorToString(color, format)
-      lastOutputRef.current = str
-      if (!isControlled) {
-        setInternalValue(str)
-      }
-      onChangeEnd?.(str)
-    },
-    [format, isControlled, onChangeEnd],
-  )
-
   const previewHexInput = useCallback(
     (inputValue: string) => {
       const parsed = tryParseColor(inputValue)
@@ -185,7 +154,6 @@ export function useColorValue({
     (inputValue: string) => {
       if (CSS_VAR_RE.test(inputValue)) {
         setValue(inputValue)
-        onChangeEnd?.(inputValue)
         return
       }
       const parsed = tryParseColor(inputValue)
@@ -193,10 +161,9 @@ export function useColorValue({
         const str = colorToString(parsed, format)
         setValue(str)
         setPickerColor(parsed.toFormat('hsb'))
-        onChangeEnd?.(str)
       }
     },
-    [format, setValue, onChangeEnd],
+    [format, setValue],
   )
 
   const handlePresetSelect = useCallback(
@@ -206,7 +173,6 @@ export function useColorValue({
         const str = colorToString(color, format)
         setValue(str)
         setPickerColor(color.toFormat('hsb'))
-        onChangeEnd?.(str)
         return
       }
       if (CSS_VAR_RE.test(presetValue) && resolveEl) {
@@ -220,9 +186,8 @@ export function useColorValue({
         }
       }
       setValue(presetValue)
-      onChangeEnd?.(presetValue)
     },
-    [format, setValue, onChangeEnd, resolveEl],
+    [format, setValue, resolveEl],
   )
 
   const clear = useCallback(() => {
@@ -233,8 +198,7 @@ export function useColorValue({
     setPickerColor(DEFAULT_HSB)
     setResolvedCssColor(null)
     onChange?.('')
-    onChangeEnd?.('')
-  }, [isControlled, onChange, onChangeEnd])
+  }, [isControlled, onChange])
 
   return {
     rawValue,
@@ -244,7 +208,6 @@ export function useColorValue({
     displayHex,
     resolveRef,
     handleColorChange,
-    handleColorChangeEnd,
     previewHexInput,
     commitHexInput,
     handlePresetSelect,

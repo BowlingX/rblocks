@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Field } from '@/lib/components/ui/form/field/field'
 import { ColorPicker } from './color-picker'
 import { ColorPickerInput } from './color-picker-input'
+import type { ColorLikeValue, ColorPreset } from './preset-colors'
 
 /** A color picker with visual area, hex input, and preset search. */
 const meta: Meta<typeof ColorPicker> = {
@@ -62,18 +63,22 @@ export const CssVariablePresets: Story = {
   },
 }
 
+const controlledPresets: ColorPreset[] = [
+  { value: 'var(--blocks-color-accent)', label: 'Accent' },
+  { value: '#ef4444', label: 'Red' },
+  { value: '#3b82f6', label: 'Blue' },
+]
+
 const ControlledExample = () => {
-  const [color, setColor] = useState('var(--blocks-color-accent)')
+  const [color, setColor] = useState<ColorLikeValue>(
+    'var(--blocks-color-accent)',
+  )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <ColorPicker
         value={color}
         onChange={setColor}
-        presets={[
-          { value: 'var(--blocks-color-accent)', label: 'Accent' },
-          { value: '#ef4444', label: 'Red' },
-          { value: '#3b82f6', label: 'Blue' },
-        ]}
+        presets={controlledPresets}
       />
       <code style={{ fontSize: 12 }}>{color}</code>
     </div>
@@ -186,7 +191,7 @@ export const ValidationOnChange: Story = {
       name="color"
       label="Color"
     >
-      <ColorPickerInput required clearable presets={[...fieldPresets]} />
+      <ColorPickerInput required clearable presets={fieldPresets} />
     </Field>
   ),
   play: async ({ canvasElement }) => {
@@ -231,7 +236,7 @@ export const ValidationOnBlur: Story = {
       name="color"
       label="Color"
     >
-      <ColorPickerInput required clearable presets={[...fieldPresets]} />
+      <ColorPickerInput required clearable presets={fieldPresets} />
     </Field>
   ),
   play: async ({ canvasElement }) => {

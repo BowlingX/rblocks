@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 import * as Y from 'yjs'
 import { z } from 'zod'
+import type {
+  ColorLikeValue,
+  ColorPreset,
+} from '@/lib/components/ui/form/color-picker/preset-colors'
 
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
@@ -39,6 +43,7 @@ interface EnumFieldMeta extends BaseFieldMeta {
 
 interface ColorFieldMeta extends BaseFieldMeta {
   widget: 'color'
+  presets: readonly ColorPreset[]
   format?: 'hex' | 'rgb' | 'hsl'
 }
 
@@ -156,9 +161,6 @@ export type ImageField = { src: string; alt?: string } & {
   readonly [ImageBrand]: true
 }
 
-declare const ColorBrand: unique symbol
-export type ColorField = string & { readonly [ColorBrand]: true }
-
 export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
   init: () => new Y.XmlFragment(),
   isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
@@ -197,13 +199,25 @@ export const field = {
       })
       .default({ type: 'doc' }),
 
-  color: (meta?: Omit<ColorFieldMeta, 'widget'>) =>
-    z
-      .custom<ColorField>(() => true)
-      .register(cms, {
-        ...meta,
-        widget: 'color',
-      }),
+  color: <
+    const T extends readonly [
+      ColorPreset<ColorLikeValue>,
+      ...ColorPreset<ColorLikeValue>[],
+    ],
+  >(
+    presets: T,
+    meta?: Omit<ColorFieldMeta, 'widget' | 'presets'>,
+  ) => {
+    const values = presets.map((p) => p.value) as unknown as readonly [
+      T[number]['value'],
+      ...T[number]['value'][],
+    ]
+    return z.enum(values).register(cms, {
+      ...meta,
+      widget: 'color',
+      presets: presets as unknown as readonly ColorPreset[],
+    })
+  },
 
   image: (meta?: Omit<ImageFieldMeta, 'widget'>) =>
     z

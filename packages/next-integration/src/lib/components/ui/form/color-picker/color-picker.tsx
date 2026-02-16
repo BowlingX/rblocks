@@ -19,29 +19,35 @@ import {
   ColorArea,
   ColorSlider,
   ColorThumb,
+  parseColor,
   SliderTrack,
 } from 'react-aria-components'
 import { IconButton } from '../../icon-button/icon-button'
 import { Popover } from '../../popover/popover'
 import { Input } from '../input/input'
 import { ColorSwatch } from './color-swatch'
-import type { ColorPreset } from './preset-colors'
-import { defaultPresets } from './preset-colors'
+import {
+  type ColorPreset,
+  defaultPresets,
+  type ExtractPresetValue,
+  TRANSPARENT_HEX,
+} from './preset-colors'
 import styles from './styles.module.css'
 import { useColorValue } from './use-color-value'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
-export interface ColorPickerProps
-  extends Pick<
+export interface ColorPickerProps<
+  TPreset extends ColorPreset = ColorPreset,
+  Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
+> extends Pick<
     ComponentProps<'button'>,
     'id' | 'onBlur' | 'onFocus' | 'aria-labelledby' | 'aria-describedby'
   > {
   ref?: Ref<HTMLButtonElement>
-  value?: string
-  defaultValue?: string
-  onChange?: (value: string) => void
-  onChangeEnd?: (value: string) => void
+  value?: Value
+  defaultValue?: Value
+  onChange?: (value: Value) => void
   onClear?: () => void
   onOpenChange?: (open: boolean) => void
   /** @default 'Pick a color' */
@@ -49,7 +55,7 @@ export interface ColorPickerProps
   disabled?: boolean
   /** Show a clear button when a value is selected */
   clearable?: boolean
-  presets?: readonly ColorPreset[]
+  presets?: readonly TPreset[]
   /** @default 'hex' */
   format?: Format
   /** Only show the preset list, hiding the color area, sliders, and hex input */
@@ -57,18 +63,20 @@ export interface ColorPickerProps
   className?: string
 }
 
-export function ColorPicker({
+export function ColorPicker<
+  TPreset extends ColorPreset = ColorPreset,
+  Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
+>({
   ref,
   value,
   defaultValue,
   onChange,
-  onChangeEnd,
   onClear,
   onOpenChange: onOpenChangeProp,
   placeholder = 'Pick a color',
   disabled = false,
   clearable = false,
-  presets = defaultPresets,
+  presets = defaultPresets as readonly TPreset[],
   format = 'hex',
   presetsOnly = false,
   id,
@@ -77,7 +85,7 @@ export function ColorPicker({
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
   className,
-}: ColorPickerProps) {
+}: ColorPickerProps<TPreset, Value>) {
   const {
     rawValue,
     pickerColor,
@@ -85,12 +93,16 @@ export function ColorPicker({
     displayHex,
     resolveRef,
     handleColorChange,
-    handleColorChangeEnd,
     previewHexInput,
     commitHexInput,
     handlePresetSelect,
     clear,
-  } = useColorValue({ value, defaultValue, onChange, onChangeEnd, format })
+  } = useColorValue({
+    value: value as string | undefined,
+    defaultValue: defaultValue as string | undefined,
+    onChange: onChange as ((value: string) => void) | undefined,
+    format,
+  })
 
   const [isOpen, setIsOpen] = useState(false)
   const [inputText, setInputText] = useState(displayHex)
@@ -177,15 +189,24 @@ export function ColorPicker({
 
   const showClear = clearable && !!rawValue && !disabled
 
-  const displayLabel = useMemo(() => {
+  const matchedPreset = useMemo(() => {
     if (!rawValue) return null
     const normalize = (v: string) =>
-      v.toLowerCase() === 'transparent' ? '#00000000' : v.toLowerCase()
+      v.toLowerCase() === 'transparent' ? TRANSPARENT_HEX : v.toLowerCase()
     const normalizedRaw = normalize(rawValue)
-    const match = presets.find((p) => normalize(p.value) === normalizedRaw)
-    if (match) return match.label
-    return rawValue
+    return presets.find((p) => normalize(p.value) === normalizedRaw) ?? null
   }, [rawValue, presets])
+
+  const swatchPickerColor = useMemo(() => {
+    const swatch = matchedPreset?.swatch
+    if (!swatch) return null
+    return parseColor(swatch).toFormat('hsb')
+  }, [matchedPreset?.swatch])
+
+  const effectivePickerColor = swatchPickerColor ?? pickerColor
+  const effectiveDisplayColor = matchedPreset?.swatch ?? displayColor
+
+  const displayLabel = matchedPreset?.label ?? (rawValue || null)
 
   const triggerControl = (
     <button
@@ -199,7 +220,7 @@ export function ColorPicker({
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
     >
-      <ColorSwatch color={displayColor} />
+      <ColorSwatch color={effectiveDisplayColor} />
       <span
         className={clsx(styles.triggerLabel, !rawValue && styles.placeholder)}
       >
@@ -230,9 +251,8 @@ export function ColorPicker({
           <ColorArea
             isDisabled={presetsOnly}
             className={styles.colorArea}
-            value={pickerColor}
+            value={effectivePickerColor}
             onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
             xChannel="saturation"
             yChannel="brightness"
           >
@@ -242,9 +262,8 @@ export function ColorPicker({
             isDisabled={presetsOnly}
             className={styles.hueSlider}
             channel="hue"
-            value={pickerColor}
+            value={effectivePickerColor}
             onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
           >
             <SliderTrack className={styles.hueSliderTrack}>
               <ColorThumb className={styles.hueSliderThumb} />
@@ -254,9 +273,8 @@ export function ColorPicker({
             isDisabled={presetsOnly}
             className={styles.alphaSlider}
             channel="alpha"
-            value={pickerColor}
+            value={effectivePickerColor}
             onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
           >
             <SliderTrack className={styles.alphaSliderTrack}>
               <ColorThumb className={styles.hueSliderThumb} />
@@ -269,12 +287,14 @@ export function ColorPicker({
             disabled={presetsOnly}
             wrapperClassName={styles.hexInputWrapper}
             className={styles.hexInput}
-            value={isInputFocused ? inputText : displayHex}
+            value={
+              isInputFocused ? inputText : (matchedPreset?.swatch ?? displayHex)
+            }
             onChange={handleHexInputChange}
             onFocus={handleHexInputFocus}
             onBlur={handleHexInputBlur}
             onKeyDown={handleHexInputKeyDown}
-            startAdornment={<ColorSwatch color={displayColor} />}
+            startAdornment={<ColorSwatch color={effectiveDisplayColor} />}
             placeholder="#000000"
           />
         </div>
@@ -283,7 +303,7 @@ export function ColorPicker({
 
         <Autocomplete.Root
           open
-          items={presets as ColorPreset[]}
+          items={presets as unknown as ColorPreset[]}
           autoHighlight="always"
           keepHighlight
         >
@@ -308,7 +328,7 @@ export function ColorPicker({
                     : undefined
                 }
               >
-                <ColorSwatch color={preset.value} />
+                <ColorSwatch color={preset.swatch ?? preset.value} />
                 <span className={styles.presetItemLabel}>{preset.label}</span>
                 <span className={styles.presetItemValue}>{preset.value}</span>
               </Autocomplete.Item>

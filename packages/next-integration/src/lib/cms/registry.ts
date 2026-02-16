@@ -1,4 +1,5 @@
 import { Article } from './components/Article'
+import { Banner } from './components/Banner'
 import { Cta } from './components/Cta'
 import { Features } from './components/Features'
 import { Hero } from './components/Hero'
@@ -8,6 +9,7 @@ import { Stats } from './components/Stats'
 import { Testimonial } from './components/Testimonial'
 import { TwoColumns } from './components/TwoColumns'
 import { articleSchema } from './schemas/article.schema'
+import { bannerSchema } from './schemas/banner.schema'
 import { ctaSchema } from './schemas/cta.schema'
 import { featuresSchema } from './schemas/features.schema'
 import { heroSchema } from './schemas/hero.schema'
@@ -20,6 +22,7 @@ import { twoColumnsSchema } from './schemas/two-columns.schema'
 /** Schema-only registry for document layer */
 export const schemaRegistry = {
   article: articleSchema,
+  banner: bannerSchema,
   hero: heroSchema,
   features: featuresSchema,
   testimonial: testimonialSchema,
@@ -33,6 +36,7 @@ export const schemaRegistry = {
 /** Full registry with components for rendering */
 export const componentRegistry = {
   article: { schema: articleSchema, component: Article },
+  banner: { schema: bannerSchema, component: Banner },
   hero: { schema: heroSchema, component: Hero },
   features: { schema: featuresSchema, component: Features },
   testimonial: { schema: testimonialSchema, component: Testimonial },

@@ -13,20 +13,20 @@ import { mergeRefs } from '@/lib/utils/merge-refs'
 import { setNativeInputValue } from '../set-native-input-value'
 import styles from './styles.module.css'
 
-export interface SyntheticInputControlRenderProps
+export interface SyntheticInputControlRenderProps<V extends string = string>
   extends Pick<ComponentProps<'input'>, 'id' | 'disabled'> {
-  value: string | undefined
-  defaultValue: string
-  onChange: (value: string) => void
+  value: V | undefined
+  defaultValue: V
+  onChange: (value: V) => void
   onFocus: () => void
   onBlur: () => void
 }
 
-export interface SyntheticInputControlProps
+export interface SyntheticInputControlProps<V extends string = string>
   extends Omit<BaseField.Control.Props, 'render' | 'onChange' | 'children'> {
   render:
     | ReactElement
-    | ((props: SyntheticInputControlRenderProps) => ReactElement)
+    | ((props: SyntheticInputControlRenderProps<V>) => ReactElement)
   className?: string
 }
 
@@ -36,12 +36,12 @@ interface ControlRenderProps extends HTMLProps<HTMLInputElement> {
   disabled?: boolean
 }
 
-function SyntheticInputControlInner({
+function SyntheticInputControlInner<V extends string = string>({
   renderProps,
   render,
 }: {
   renderProps: ControlRenderProps
-  render: SyntheticInputControlProps['render']
+  render: SyntheticInputControlProps<V>['render']
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -85,7 +85,7 @@ function SyntheticInputControlInner({
     props: {
       ...inputProps,
       id,
-      value: value as string | undefined,
+      value: value as V | undefined,
       defaultValue: normalizedDefaultValue,
       disabled,
       onChange,
@@ -117,15 +117,15 @@ function SyntheticInputControlInner({
   )
 }
 
-export function SyntheticInputControl({
+export function SyntheticInputControl<V extends string = string>({
   render,
   ...controlProps
-}: SyntheticInputControlProps) {
+}: SyntheticInputControlProps<V>) {
   return (
     <BaseField.Control
       {...controlProps}
       render={(renderProps) => (
-        <SyntheticInputControlInner
+        <SyntheticInputControlInner<V>
           renderProps={renderProps as ControlRenderProps}
           render={render}
         />

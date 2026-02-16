@@ -685,6 +685,12 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
   // ==========================================================================
   // Hero Section
   // ==========================================================================
+  doc.addNode('root', 'banner', {
+    text: richText('New: Introducing real-time collaboration for teams'),
+    backgroundColor: 'var(--banner-bg-accent, #7c3aed)',
+    textColor: 'var(--banner-text-light, #ffffff)',
+  })
+
   doc.addNode('root', 'hero', {
     headline: heading('Build beautiful pages with collaborative editing'),
     subheadline: richText(

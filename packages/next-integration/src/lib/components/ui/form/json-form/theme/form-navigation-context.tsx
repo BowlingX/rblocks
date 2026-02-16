@@ -106,6 +106,12 @@ export function FormNavigationProvider({
               : element.querySelector<HTMLElement>(
                   'input, select, textarea, button, [contenteditable], [tabindex]:not([tabindex="-1"])',
                 )
+
+          if (focusable instanceof HTMLButtonElement) {
+            focusable.click()
+            return
+          }
+
           focusable?.focus()
         }
       }

@@ -5,6 +5,7 @@ import type {
   StrictRJSFSchema,
 } from '@rjsf/utils'
 import { CheckboxWidget } from './widgets/checkbox-widget'
+import { ColorWidget } from './widgets/color-widget'
 import { RadioWidget } from './widgets/radio-widget'
 import { SelectWidget } from './widgets/select-widget'
 
@@ -17,6 +18,7 @@ export function generateWidgets<
     SelectWidget,
     RadioWidget,
     CheckboxWidget,
+    ColorWidget,
   }
 }
 
