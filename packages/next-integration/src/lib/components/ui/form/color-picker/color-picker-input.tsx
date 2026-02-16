@@ -9,7 +9,12 @@ import { ColorPicker, type ColorPickerProps } from './color-picker';
 
 export type ColorPickerInputProps = Pick<
   ColorPickerProps,
-  'placeholder' | 'clearable' | 'presets' | 'format' | 'className'
+  | 'placeholder'
+  | 'clearable'
+  | 'presets'
+  | 'format'
+  | 'presetsOnly'
+  | 'className'
 > &
   Omit<SyntheticInputControlProps, 'render' | 'className'>;
 
@@ -18,6 +23,7 @@ export function ColorPickerInput({
   clearable,
   presets,
   format,
+  presetsOnly,
   className,
   ...controlProps
 }: ColorPickerInputProps) {
@@ -43,6 +49,7 @@ export function ColorPickerInput({
           clearable={clearable}
           presets={presets}
           format={format}
+          presetsOnly={presetsOnly}
           className={className}
           onOpenChange={handleOpenChange}
           onClear={handleClear}

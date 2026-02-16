@@ -52,6 +52,8 @@ export interface ColorPickerProps
   presets?: readonly ColorPreset[];
   /** @default 'hex' */
   format?: Format;
+  /** Only show the preset list, hiding the color area, sliders, and hex input */
+  presetsOnly?: boolean;
   className?: string;
 }
 
@@ -68,6 +70,7 @@ export function ColorPicker({
   clearable = false,
   presets = defaultPresets,
   format = 'hex',
+  presetsOnly = false,
   id,
   onBlur,
   onFocus,
@@ -214,55 +217,59 @@ export function ColorPicker({
         popupClassName={styles.popup}
         aria-label="Color picker"
       >
-        <div className={styles.section}>
-          <ColorArea
-            className={styles.colorArea}
-            value={pickerColor}
-            onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
-            xChannel="saturation"
-            yChannel="brightness"
-          >
-            <ColorThumb className={styles.colorThumb} />
-          </ColorArea>
-          <ColorSlider
-            className={styles.hueSlider}
-            channel="hue"
-            value={pickerColor}
-            onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
-          >
-            <SliderTrack className={styles.hueSliderTrack}>
-              <ColorThumb className={styles.hueSliderThumb} />
-            </SliderTrack>
-          </ColorSlider>
-          <ColorSlider
-            className={styles.alphaSlider}
-            channel="alpha"
-            value={pickerColor}
-            onChange={handleColorChange}
-            onChangeEnd={handleColorChangeEnd}
-          >
-            <SliderTrack className={styles.alphaSliderTrack}>
-              <ColorThumb className={styles.hueSliderThumb} />
-            </SliderTrack>
-          </ColorSlider>
-        </div>
+        {!presetsOnly && (
+          <>
+            <div className={styles.section}>
+              <ColorArea
+                className={styles.colorArea}
+                value={pickerColor}
+                onChange={handleColorChange}
+                onChangeEnd={handleColorChangeEnd}
+                xChannel="saturation"
+                yChannel="brightness"
+              >
+                <ColorThumb className={styles.colorThumb} />
+              </ColorArea>
+              <ColorSlider
+                className={styles.hueSlider}
+                channel="hue"
+                value={pickerColor}
+                onChange={handleColorChange}
+                onChangeEnd={handleColorChangeEnd}
+              >
+                <SliderTrack className={styles.hueSliderTrack}>
+                  <ColorThumb className={styles.hueSliderThumb} />
+                </SliderTrack>
+              </ColorSlider>
+              <ColorSlider
+                className={styles.alphaSlider}
+                channel="alpha"
+                value={pickerColor}
+                onChange={handleColorChange}
+                onChangeEnd={handleColorChangeEnd}
+              >
+                <SliderTrack className={styles.alphaSliderTrack}>
+                  <ColorThumb className={styles.hueSliderThumb} />
+                </SliderTrack>
+              </ColorSlider>
+            </div>
 
-        <div className={styles.section}>
-          <Input
-            className={styles.hexInput}
-            value={isInputFocused ? inputText : displayHex}
-            onChange={handleHexInputChange}
-            onFocus={handleHexInputFocus}
-            onBlur={handleHexInputBlur}
-            onKeyDown={handleHexInputKeyDown}
-            startAdornment={<ColorSwatch color={displayColor} />}
-            placeholder="#000000"
-          />
-        </div>
+            <div className={styles.section}>
+              <Input
+                className={styles.hexInput}
+                value={isInputFocused ? inputText : displayHex}
+                onChange={handleHexInputChange}
+                onFocus={handleHexInputFocus}
+                onBlur={handleHexInputBlur}
+                onKeyDown={handleHexInputKeyDown}
+                startAdornment={<ColorSwatch color={displayColor} />}
+                placeholder="#000000"
+              />
+            </div>
 
-        <div className={styles.separator} />
+            <div className={styles.separator} />
+          </>
+        )}
 
         <Autocomplete.Root
           open

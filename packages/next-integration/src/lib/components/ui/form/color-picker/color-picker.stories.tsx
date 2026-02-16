@@ -110,6 +110,22 @@ export const WithTransparency: Story = {
   ],
 };
 
+/** Only the preset list is shown — no color area, sliders, or hex input. */
+export const PresetsOnly: Story = {
+  args: {
+    defaultValue: '#1e40af',
+    presetsOnly: true,
+    presets: [
+      { value: '#1e40af', label: 'Brand Primary' },
+      { value: '#9333ea', label: 'Brand Secondary' },
+      { value: '#059669', label: 'Success' },
+      { value: '#dc2626', label: 'Error' },
+      { value: '#f5f5f4', label: 'Background' },
+      { value: '#1c1917', label: 'Foreground' },
+    ],
+  },
+};
+
 export const Clearable: Story = {
   args: {
     defaultValue: '#3b82f6',
