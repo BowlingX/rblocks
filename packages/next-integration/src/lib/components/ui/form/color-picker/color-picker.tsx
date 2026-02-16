@@ -149,6 +149,15 @@ export function ColorPicker({
     [commitHexInput, inputText],
   );
 
+  const handleSearchKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Escape') {
+        handleOpenChange(false);
+      }
+    },
+    [handleOpenChange],
+  );
+
   const handleItemClick = useCallback(
     (preset: ColorPreset) => {
       handlePresetSelect(preset.value);
@@ -280,6 +289,7 @@ export function ColorPicker({
           <Autocomplete.Input
             className={styles.searchInput}
             placeholder="Search colors"
+            onKeyDown={handleSearchKeyDown}
           />
           <Autocomplete.Empty className={styles.emptyMessage}>
             No colors found
