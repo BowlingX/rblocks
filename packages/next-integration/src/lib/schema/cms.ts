@@ -44,6 +44,7 @@ interface EnumFieldMeta extends BaseFieldMeta {
 interface ColorFieldMeta extends BaseFieldMeta {
   widget: 'color'
   presets: readonly ColorPreset[]
+  presetsOnly?: boolean
   format?: 'hex' | 'rgb' | 'hsl'
 }
 
@@ -208,15 +209,21 @@ export const field = {
     presets: T,
     meta?: Omit<ColorFieldMeta, 'widget' | 'presets'>,
   ) => {
+    const colorMeta = {
+      ...meta,
+      widget: 'color' as const,
+      presets: presets as unknown as readonly ColorPreset[],
+    }
+
+    if (meta?.presetsOnly === false) {
+      return z.string().register(cms, colorMeta)
+    }
+
     const values = presets.map((p) => p.value) as unknown as readonly [
       T[number]['value'],
       ...T[number]['value'][],
     ]
-    return z.enum(values).register(cms, {
-      ...meta,
-      widget: 'color',
-      presets: presets as unknown as readonly ColorPreset[],
-    })
+    return z.enum(values).register(cms, colorMeta)
   },
 
   image: (meta?: Omit<ImageFieldMeta, 'widget'>) =>

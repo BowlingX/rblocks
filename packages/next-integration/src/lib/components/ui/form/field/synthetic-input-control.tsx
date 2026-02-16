@@ -106,7 +106,7 @@ function SyntheticInputControlInner<V extends string = string>({
         disabled={disabled}
         required={required}
         value={value}
-        defaultValue={normalizedDefaultValue}
+        defaultValue={value ? undefined : normalizedDefaultValue}
         ref={mergeRefs(inputRef, ref)}
         aria-hidden
         tabIndex={-1}

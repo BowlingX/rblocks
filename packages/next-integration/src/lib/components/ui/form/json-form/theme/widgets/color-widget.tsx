@@ -5,7 +5,7 @@ import type {
   WidgetProps,
 } from '@rjsf/utils'
 import { useCallback } from 'react'
-import { ColorPicker } from '@/lib/components/ui/form/color-picker/color-picker'
+import { ColorPickerInput } from '@/lib/components/ui/form/color-picker/color-picker-input'
 import type {
   ColorLikeValue,
   ColorPreset,
@@ -27,7 +27,7 @@ export function ColorWidget<
   onFocus,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue = null } = options
+  const { enumOptions, emptyValue = null, presetsOnly = true } = options
 
   const presets: ColorPreset[] =
     (options.presets as ColorPreset[] | undefined) ??
@@ -37,16 +37,12 @@ export function ColorWidget<
     })) ??
     []
 
-  const handleChange = useCallback(
+  const handleValueChange = useCallback(
     (color: string) => {
-      onChange(color)
+      onChange(color || emptyValue)
     },
-    [onChange],
+    [onChange, emptyValue],
   )
-
-  const handleClear = useCallback(() => {
-    onChange(emptyValue)
-  }, [onChange, emptyValue])
 
   const handleFocus = useCallback(() => {
     onFocus(id, value)
@@ -57,18 +53,17 @@ export function ColorWidget<
   }, [id, onBlur, value])
 
   return (
-    <ColorPicker
+    <ColorPickerInput
       id={id}
-      value={value ?? undefined}
-      onChange={handleChange}
-      onBlur={handleBlur}
-      onFocus={handleFocus}
+      value={value ?? emptyValue}
       presets={presets}
-      presetsOnly
+      presetsOnly={presetsOnly}
       clearable={!required}
-      onClear={handleClear}
       disabled={disabled || readonly}
       placeholder={placeholder}
+      onValueChange={handleValueChange}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
     />
   )
 }

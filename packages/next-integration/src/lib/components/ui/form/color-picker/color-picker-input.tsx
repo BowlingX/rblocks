@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react'
 import {
   SyntheticInputControl,
   type SyntheticInputControlProps,
-} from '../field/synthetic-input-control'
+} from '@/lib/components/ui/form/field'
 import { ColorPicker, type ColorPickerProps } from './color-picker'
 import type { ColorPreset, ExtractPresetValue } from './preset-colors'
 
@@ -21,7 +21,9 @@ export type ColorPickerInputProps<TPreset extends ColorPreset = ColorPreset> =
     Omit<
       SyntheticInputControlProps<ExtractPresetValue<TPreset>>,
       'render' | 'className'
-    >
+    > & {
+      onValueChange?: (value: ExtractPresetValue<TPreset>) => void
+    }
 
 export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
   placeholder,

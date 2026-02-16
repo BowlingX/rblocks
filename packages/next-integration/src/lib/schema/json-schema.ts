@@ -78,6 +78,9 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
         if ('presets' in meta && meta.presets) {
           options.presets = meta.presets
         }
+        if ('presetsOnly' in meta && meta.presetsOnly === false) {
+          options.presetsOnly = false
+        }
         if ('format' in meta && meta.format) {
           options.format = meta.format
         }
