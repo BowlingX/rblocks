@@ -167,9 +167,10 @@ export function ColorPicker({
 
   const displayLabel = useMemo(() => {
     if (!rawValue) return null;
-    const match = presets.find(
-      (p) => p.value.toLowerCase() === rawValue.toLowerCase(),
-    );
+    const normalize = (v: string) =>
+      v.toLowerCase() === 'transparent' ? '#00000000' : v.toLowerCase();
+    const normalizedRaw = normalize(rawValue);
+    const match = presets.find((p) => normalize(p.value) === normalizedRaw);
     if (match) return match.label;
     return rawValue;
   }, [rawValue, presets]);
