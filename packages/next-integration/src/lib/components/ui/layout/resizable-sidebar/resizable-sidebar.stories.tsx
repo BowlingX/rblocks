@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
-import { Button } from '../../button';
-import { Collapsible } from '../../collapsible';
-import { Field } from '../../form/field';
-import { Switch } from '../../form/switch';
-import { Tabs } from '../tabs';
-import { ResizableSidebar } from './resizable-sidebar';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { Button } from '../../button'
+import { Collapsible } from '../../collapsible'
+import { Field } from '../../form/field'
+import { Switch } from '../../form/switch'
+import { Tabs } from '../tabs'
+import { ResizableSidebar } from './resizable-sidebar'
 
 /**
  * ResizableSidebar component for floating panels with resize handles.
@@ -16,11 +16,11 @@ const meta: Meta<typeof ResizableSidebar> = {
   parameters: {
     layout: 'fullscreen',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof ResizableSidebar>;
+type Story = StoryObj<typeof ResizableSidebar>
 
 /**
  * Left sidebar (default position)
@@ -43,7 +43,7 @@ export const Left: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Right sidebar
@@ -66,7 +66,7 @@ export const Right: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Sidebar with multiple nested collapsible panels
@@ -101,7 +101,7 @@ export const WithNestedPanels: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Sidebar with tabs
@@ -131,15 +131,15 @@ export const WithTabs: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Controlled width example
  */
 export const Controlled: Story = {
   render: () => {
-    const [width, setWidth] = useState(300);
-    const [open, setOpen] = useState(true);
+    const [width, setWidth] = useState(300)
+    const [open, setOpen] = useState(true)
 
     return (
       <div style={{ height: '100vh', paddingTop: '3rem' }}>
@@ -185,9 +185,9 @@ export const Controlled: Story = {
           </Collapsible>
         </ResizableSidebar>
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Both sidebars open
@@ -208,4 +208,4 @@ export const BothSides: Story = {
       </ResizableSidebar>
     </div>
   ),
-};
+}

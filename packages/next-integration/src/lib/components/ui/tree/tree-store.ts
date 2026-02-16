@@ -1,48 +1,48 @@
-import { createStore } from 'zustand';
+import { createStore } from 'zustand'
 
 export interface TreeState {
   /** Set of expanded node IDs */
-  expandedIds: Set<string>;
+  expandedIds: Set<string>
   /** Currently selected node ID */
-  selectedId: string | null;
+  selectedId: string | null
   /** Currently hovered node ID */
-  hoveredId: string | null;
+  hoveredId: string | null
   /** Currently focused node ID (keyboard navigation) */
-  focusedId: string | null;
+  focusedId: string | null
   /** Search/filter text */
-  filterText: string;
+  filterText: string
   /** Whether user is currently dragging */
-  isDragging: boolean;
+  isDragging: boolean
   /** ID of node being dragged */
-  draggedId: string | null;
+  draggedId: string | null
 }
 
 export interface TreeActions {
   /** Toggle expand state of a node */
-  toggleExpanded: (nodeId: string) => void;
+  toggleExpanded: (nodeId: string) => void
   /** Set multiple nodes as expanded */
-  setExpanded: (nodeIds: string[]) => void;
+  setExpanded: (nodeIds: string[]) => void
   /** Expand a single node */
-  expand: (nodeId: string) => void;
+  expand: (nodeId: string) => void
   /** Collapse a single node */
-  collapse: (nodeId: string) => void;
+  collapse: (nodeId: string) => void
   /** Expand all ancestors of a node */
-  expandAncestors: (nodeIds: string[]) => void;
+  expandAncestors: (nodeIds: string[]) => void
   /** Set selected node */
-  setSelectedId: (nodeId: string | null) => void;
+  setSelectedId: (nodeId: string | null) => void
   /** Set hovered node */
-  setHoveredId: (nodeId: string | null) => void;
+  setHoveredId: (nodeId: string | null) => void
   /** Set focused node */
-  setFocusedId: (nodeId: string | null) => void;
+  setFocusedId: (nodeId: string | null) => void
   /** Set filter text */
-  setFilterText: (text: string) => void;
+  setFilterText: (text: string) => void
   /** Set dragging state */
-  setDragging: (isDragging: boolean, draggedId: string | null) => void;
+  setDragging: (isDragging: boolean, draggedId: string | null) => void
   /** Reset all state */
-  reset: () => void;
+  reset: () => void
 }
 
-export type TreeStore = TreeState & TreeActions;
+export type TreeStore = TreeState & TreeActions
 
 const initialState: TreeState = {
   expandedIds: new Set<string>(),
@@ -52,7 +52,7 @@ const initialState: TreeState = {
   filterText: '',
   isDragging: false,
   draggedId: null,
-};
+}
 
 export function createTreeStore(defaultExpandedIds?: string[]) {
   return createStore<TreeStore>((set) => ({
@@ -61,13 +61,13 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
 
     toggleExpanded: (nodeId) =>
       set((state) => {
-        const newSet = new Set(state.expandedIds);
+        const newSet = new Set(state.expandedIds)
         if (newSet.has(nodeId)) {
-          newSet.delete(nodeId);
+          newSet.delete(nodeId)
         } else {
-          newSet.add(nodeId);
+          newSet.add(nodeId)
         }
-        return { expandedIds: newSet };
+        return { expandedIds: newSet }
       }),
 
     setExpanded: (nodeIds) =>
@@ -77,27 +77,27 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
 
     expand: (nodeId) =>
       set((state) => {
-        if (state.expandedIds.has(nodeId)) return state;
-        const newSet = new Set(state.expandedIds);
-        newSet.add(nodeId);
-        return { expandedIds: newSet };
+        if (state.expandedIds.has(nodeId)) return state
+        const newSet = new Set(state.expandedIds)
+        newSet.add(nodeId)
+        return { expandedIds: newSet }
       }),
 
     collapse: (nodeId) =>
       set((state) => {
-        if (!state.expandedIds.has(nodeId)) return state;
-        const newSet = new Set(state.expandedIds);
-        newSet.delete(nodeId);
-        return { expandedIds: newSet };
+        if (!state.expandedIds.has(nodeId)) return state
+        const newSet = new Set(state.expandedIds)
+        newSet.delete(nodeId)
+        return { expandedIds: newSet }
       }),
 
     expandAncestors: (nodeIds) =>
       set((state) => {
-        const newSet = new Set(state.expandedIds);
+        const newSet = new Set(state.expandedIds)
         for (const id of nodeIds) {
-          newSet.add(id);
+          newSet.add(id)
         }
-        return { expandedIds: newSet };
+        return { expandedIds: newSet }
       }),
 
     setSelectedId: (nodeId) =>
@@ -128,7 +128,7 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
       })),
 
     reset: () => set(() => ({ ...initialState })),
-  }));
+  }))
 }
 
-export type TreeStoreApi = ReturnType<typeof createTreeStore>;
+export type TreeStoreApi = ReturnType<typeof createTreeStore>

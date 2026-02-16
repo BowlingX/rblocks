@@ -1,5 +1,5 @@
-import { MousePointerClick } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { MousePointerClick } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const ctaSchema = defineComponent({
   type: 'cta',
@@ -22,6 +22,6 @@ export const ctaSchema = defineComponent({
     primaryButtonText: field.string({ label: 'Primary Button Text' }),
     secondaryButtonText: field.string({ label: 'Secondary Button Text' }),
   }),
-});
+})
 
-export type CtaProps = PropsOf<typeof ctaSchema>;
+export type CtaProps = PropsOf<typeof ctaSchema>

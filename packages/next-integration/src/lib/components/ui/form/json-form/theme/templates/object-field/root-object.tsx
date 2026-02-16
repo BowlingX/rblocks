@@ -5,21 +5,21 @@ import {
   type ObjectFieldTemplatePropertyType,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
+} from '@rjsf/utils'
 import React, {
   type ComponentProps,
   memo,
   type ReactNode,
   useMemo,
   useRef,
-} from 'react';
-import { Panel } from '@/lib/components/ui/panel';
-import { ErrorsPopoverTrigger } from '../error-list';
-import { CollapsibleObject } from './collapsible-object';
-import { FormPopover } from './form-popover';
-import type { ObjectFieldTemplate } from './object-field';
-import { PropertyFields } from './property-fields';
-import styles from './styles.module.css';
+} from 'react'
+import { Panel } from '@/lib/components/ui/panel'
+import { ErrorsPopoverTrigger } from '../error-list'
+import { CollapsibleObject } from './collapsible-object'
+import { FormPopover } from './form-popover'
+import type { ObjectFieldTemplate } from './object-field'
+import { PropertyFields } from './property-fields'
+import styles from './styles.module.css'
 
 interface RootObjectProps<
   T = unknown,
@@ -37,8 +37,8 @@ interface RootObjectProps<
     | 'onAddProperty'
     | 'properties'
   > {
-  schemaProperties: Record<string, unknown>;
-  title?: ReactNode;
+  schemaProperties: Record<string, unknown>
+  title?: ReactNode
 }
 
 /**
@@ -65,40 +65,40 @@ function RootObjectComponent<
 }: RootObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates;
+  } = registry.templates
 
   // Memoize property separation to avoid recalculation on every render
   // Separates into primitives (in Panel), objects (in Collapsibles), and arrays (rendered directly)
   // Properties with custom fields (ui:field) are treated as primitives since they handle their own rendering
   const { primitiveProperties, objectProperties, arrayProperties } =
     useMemo(() => {
-      const primitives: ObjectFieldTemplatePropertyType[] = [];
-      const objects: ObjectFieldTemplatePropertyType[] = [];
-      const arrays: ObjectFieldTemplatePropertyType[] = [];
+      const primitives: ObjectFieldTemplatePropertyType[] = []
+      const objects: ObjectFieldTemplatePropertyType[] = []
+      const arrays: ObjectFieldTemplatePropertyType[] = []
 
       for (const prop of properties) {
-        const propSchema = schemaProperties[prop.name];
-        const propUiSchema = uiSchema?.[prop.name];
+        const propSchema = schemaProperties[prop.name]
+        const propUiSchema = uiSchema?.[prop.name]
 
         // Custom fields (ui:field) should be treated as primitives
         const hasCustomField =
           propUiSchema &&
           typeof propUiSchema === 'object' &&
-          'ui:field' in propUiSchema;
+          'ui:field' in propUiSchema
 
         if (hasCustomField) {
-          primitives.push(prop);
+          primitives.push(prop)
         } else if (propSchema && typeof propSchema === 'object') {
-          const schemaType = (propSchema as RJSFSchema).type;
+          const schemaType = (propSchema as RJSFSchema).type
           if (schemaType === 'object') {
-            objects.push(prop);
+            objects.push(prop)
           } else if (schemaType === 'array') {
-            arrays.push(prop);
+            arrays.push(prop)
           } else {
-            primitives.push(prop);
+            primitives.push(prop)
           }
         } else {
-          primitives.push(prop);
+          primitives.push(prop)
         }
       }
 
@@ -106,12 +106,12 @@ function RootObjectComponent<
         primitiveProperties: primitives,
         objectProperties: objects,
         arrayProperties: arrays,
-      };
-    }, [properties, schemaProperties, uiSchema]);
+      }
+    }, [properties, schemaProperties, uiSchema])
 
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
-  const hasPrimitives = primitiveProperties.length > 0;
-  const rootRef = useRef<HTMLDivElement>(null);
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const hasPrimitives = primitiveProperties.length > 0
+  const rootRef = useRef<HTMLDivElement>(null)
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -130,9 +130,9 @@ function RootObjectComponent<
 
         {objectProperties.length > 0 &&
           objectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema;
+            const propSchema = schemaProperties[prop.name] as RJSFSchema
             // Construct field ID from parent path and property name
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`;
+            const propFieldId = `${fieldPathId.$id}_${prop.name}`
 
             return (
               <CollapsibleObject
@@ -143,7 +143,7 @@ function RootObjectComponent<
               >
                 {prop.content}
               </CollapsibleObject>
-            );
+            )
           })}
 
         {/* Arrays are rendered directly since ArrayFieldTemplate already provides the collapsible */}
@@ -166,9 +166,9 @@ function RootObjectComponent<
         )}
       </FormPopover.Root>
     </div>
-  );
+  )
 }
 
 export const RootObject = memo(
   RootObjectComponent,
-) as typeof RootObjectComponent;
+) as typeof RootObjectComponent

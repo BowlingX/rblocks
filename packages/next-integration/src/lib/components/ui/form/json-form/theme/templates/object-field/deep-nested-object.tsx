@@ -7,12 +7,12 @@ import {
   getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
-import { type ComponentProps, memo } from 'react';
-import type { ObjectFieldTemplate } from './object-field';
-import { ObjectPreview } from './object-preview';
-import { PropertyFields } from './property-fields';
-import styles from './styles.module.css';
+} from '@rjsf/utils'
+import { type ComponentProps, memo } from 'react'
+import type { ObjectFieldTemplate } from './object-field'
+import { ObjectPreview } from './object-preview'
+import { PropertyFields } from './property-fields'
+import styles from './styles.module.css'
 
 type DeepNestedObjectProps<
   T = unknown,
@@ -32,7 +32,7 @@ type DeepNestedObjectProps<
   | 'properties'
   | 'description'
   | 'required'
->;
+>
 
 /**
  * Component for rendering deeply nested objects (depth 2+).
@@ -58,19 +58,19 @@ function DeepNestedObjectComponent<
 }: DeepNestedObjectProps<T, S, F>) {
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates;
+  } = registry.templates
 
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
-  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const DescriptionFieldTemplate = getTemplate<
     'DescriptionFieldTemplate',
     T,
     S,
     F
-  >('DescriptionFieldTemplate', registry, uiOptions);
+  >('DescriptionFieldTemplate', registry, uiOptions)
 
   // Get the field ID for this object
-  const fieldId = fieldPathId.$id;
+  const fieldId = fieldPathId.$id
 
   return (
     <ObjectPreview
@@ -106,9 +106,9 @@ function DeepNestedObjectComponent<
         )}
       </div>
     </ObjectPreview>
-  );
+  )
 }
 
 export const DeepNestedObject = memo(
   DeepNestedObjectComponent,
-) as typeof DeepNestedObjectComponent;
+) as typeof DeepNestedObjectComponent

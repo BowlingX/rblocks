@@ -5,10 +5,10 @@ import {
   getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
-import { useCallback } from 'react';
-import { Field } from '@/lib/components/ui/form/field';
-import styles from './field-template.module.css';
+} from '@rjsf/utils'
+import { useCallback } from 'react'
+import { Field } from '@/lib/components/ui/form/field'
+import styles from './field-template.module.css'
 
 export function FieldTemplate<
   T,
@@ -35,20 +35,20 @@ export function FieldTemplate<
   uiSchema,
   registry,
 }: FieldTemplateProps<T, S, F>) {
-  const uiOptions = getUiOptions(uiSchema);
+  const uiOptions = getUiOptions(uiSchema)
   const WrapIfAdditionalTemplate = getTemplate<
     'WrapIfAdditionalTemplate',
     T,
     S,
     F
-  >('WrapIfAdditionalTemplate', registry, uiOptions);
+  >('WrapIfAdditionalTemplate', registry, uiOptions)
 
   const validate = useCallback(() => {
-    return rawErrors[0] || null;
-  }, [rawErrors]);
+    return rawErrors[0] || null
+  }, [rawErrors])
 
   if (hidden) {
-    return <div className={styles.hidden}>{children}</div>;
+    return <div className={styles.hidden}>{children}</div>
   }
 
   return (
@@ -82,5 +82,5 @@ export function FieldTemplate<
         </Field>
       )}
     </WrapIfAdditionalTemplate>
-  );
+  )
 }

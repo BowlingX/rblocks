@@ -1,5 +1,5 @@
-export { EditorCanvas } from './editor-canvas';
+export { EditorCanvas } from './editor-canvas'
 export {
   EditorCanvasProvider,
   useEditorCanvasStore,
-} from './editor-canvas-context';
+} from './editor-canvas-context'

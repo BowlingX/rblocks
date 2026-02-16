@@ -1,9 +1,9 @@
-import type { ObjectFieldTemplatePropertyType } from '@rjsf/utils';
-import { memo } from 'react';
-import styles from './styles.module.css';
+import type { ObjectFieldTemplatePropertyType } from '@rjsf/utils'
+import { memo } from 'react'
+import styles from './styles.module.css'
 
 interface PropertyFieldsProps {
-  properties: ObjectFieldTemplatePropertyType[];
+  properties: ObjectFieldTemplatePropertyType[]
 }
 
 function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
@@ -18,7 +18,7 @@ function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
         </div>
       ))}
     </div>
-  );
+  )
 }
 
-export const PropertyFields = memo(PropertyFieldsComponent);
+export const PropertyFields = memo(PropertyFieldsComponent)

@@ -18,16 +18,16 @@ const PROSE_ELEMENTS = [
   'em',
   'img',
   'br',
-] as const;
+] as const
 
 /** Pseudo elements to check for styles */
-const PSEUDO_ELEMENTS = ['::before', '::after', '::marker'] as const;
+const PSEUDO_ELEMENTS = ['::before', '::after', '::marker'] as const
 
 /** Values to ignore when extracting styles (common defaults) */
-const IGNORED_STYLE_VALUES = new Set(['', 'none', 'normal', '0px']);
+const IGNORED_STYLE_VALUES = new Set(['', 'none', 'normal', '0px'])
 
 /** Values indicating a pseudo element has no content (doesn't exist visually) */
-const EMPTY_CONTENT_VALUES = new Set(['', 'none', '""', "''"]);
+const EMPTY_CONTENT_VALUES = new Set(['', 'none', '""', "''"])
 
 /** CSS properties to extract for each element (camelCase) */
 const STYLE_PROPERTIES_CAMEL = [
@@ -52,7 +52,7 @@ const STYLE_PROPERTIES_CAMEL = [
   'borderLeft',
   'wordWrap',
   'whiteSpace',
-] as const;
+] as const
 
 /** Additional CSS properties for pseudo elements (camelCase) */
 const PSEUDO_PROPERTIES_CAMEL = [
@@ -77,15 +77,15 @@ const PSEUDO_PROPERTIES_CAMEL = [
   'background',
   'border',
   'borderRadius',
-] as const;
+] as const
 
 // Pre-compute kebab-case versions for CSS output
-const CAMEL_TO_KEBAB_REGEX = /([A-Z])/g;
+const CAMEL_TO_KEBAB_REGEX = /([A-Z])/g
 const toKebabCase = (str: string) =>
-  str.replace(CAMEL_TO_KEBAB_REGEX, '-$1').toLowerCase();
+  str.replace(CAMEL_TO_KEBAB_REGEX, '-$1').toLowerCase()
 
-const STYLE_PROPERTIES_KEBAB = STYLE_PROPERTIES_CAMEL.map(toKebabCase);
-const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map(toKebabCase);
+const STYLE_PROPERTIES_KEBAB = STYLE_PROPERTIES_CAMEL.map(toKebabCase)
+const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map(toKebabCase)
 
 /**
  * Builds a CSS declaration string from computed styles.
@@ -95,16 +95,16 @@ function buildStyleString(
   computed: CSSStyleDeclaration,
   properties: readonly string[],
 ) {
-  const declarations: string[] = [];
+  const declarations: string[] = []
 
   for (const prop of properties) {
-    const value = computed.getPropertyValue(prop);
+    const value = computed.getPropertyValue(prop)
     if (!IGNORED_STYLE_VALUES.has(value)) {
-      declarations.push(`${prop}: ${value}`);
+      declarations.push(`${prop}: ${value}`)
     }
   }
 
-  return declarations.join('; ');
+  return declarations.join('; ')
 }
 
 /**
@@ -116,13 +116,13 @@ export function getElementStyleString(
   win: Window,
   cache: WeakMap<Element, string>,
 ) {
-  const cached = cache.get(element);
-  if (cached !== undefined) return cached;
+  const cached = cache.get(element)
+  if (cached !== undefined) return cached
 
-  const computed = win.getComputedStyle(element);
-  const result = buildStyleString(computed, STYLE_PROPERTIES_KEBAB);
-  cache.set(element, result);
-  return result;
+  const computed = win.getComputedStyle(element)
+  const result = buildStyleString(computed, STYLE_PROPERTIES_KEBAB)
+  cache.set(element, result)
+  return result
 }
 
 /**
@@ -130,14 +130,14 @@ export function getElementStyleString(
  * Returns null if the pseudo element has no content (doesn't exist visually).
  */
 function getPseudoStyleString(element: Element, pseudo: string, win: Window) {
-  const computed = win.getComputedStyle(element, pseudo);
-  const content = computed.getPropertyValue('content');
+  const computed = win.getComputedStyle(element, pseudo)
+  const content = computed.getPropertyValue('content')
 
   // Pseudo element doesn't exist if content is empty
-  if (EMPTY_CONTENT_VALUES.has(content)) return null;
+  if (EMPTY_CONTENT_VALUES.has(content)) return null
 
-  const result = buildStyleString(computed, PSEUDO_PROPERTIES_KEBAB);
-  return result || null;
+  const result = buildStyleString(computed, PSEUDO_PROPERTIES_KEBAB)
+  return result || null
 }
 
 /**
@@ -150,27 +150,27 @@ export function extractBaseTagStyles(
   win: Window,
   cache: WeakMap<Element, string>,
 ) {
-  const baseStyles = new Map<string, string>();
+  const baseStyles = new Map<string, string>()
 
   for (const tag of PROSE_ELEMENTS) {
-    const element = richtextElement.querySelector(tag);
-    if (!element) continue;
+    const element = richtextElement.querySelector(tag)
+    if (!element) continue
 
-    const styleString = getElementStyleString(element, win, cache);
+    const styleString = getElementStyleString(element, win, cache)
     if (styleString) {
-      baseStyles.set(tag, styleString);
+      baseStyles.set(tag, styleString)
     }
 
     // Extract pseudo element styles
     for (const pseudo of PSEUDO_ELEMENTS) {
-      const pseudoStyle = getPseudoStyleString(element, pseudo, win);
+      const pseudoStyle = getPseudoStyleString(element, pseudo, win)
       if (pseudoStyle) {
-        baseStyles.set(`${tag}${pseudo}`, pseudoStyle);
+        baseStyles.set(`${tag}${pseudo}`, pseudoStyle)
       }
     }
   }
 
-  return baseStyles;
+  return baseStyles
 }
 
 /**
@@ -188,42 +188,42 @@ export function collectOverrides(
   cache: WeakMap<Element, string>,
 ) {
   // Short-circuit if no base styles exist (nothing to compare against)
-  if (baseStyles.size === 0) return;
+  if (baseStyles.size === 0) return
 
-  const children = parent.children;
-  const tagCounts = new Map<string, number>();
+  const children = parent.children
+  const tagCounts = new Map<string, number>()
 
   for (let i = 0; i < children.length; i++) {
-    const child = children[i];
-    const tag = child.tagName.toLowerCase();
-    const count = (tagCounts.get(tag) ?? 0) + 1;
-    tagCounts.set(tag, count);
+    const child = children[i]
+    const tag = child.tagName.toLowerCase()
+    const count = (tagCounts.get(tag) ?? 0) + 1
+    tagCounts.set(tag, count)
 
-    const path = `${pathPrefix} > ${tag}:nth-of-type(${count})`;
-    const styleString = getElementStyleString(child, win, cache);
-    const baseStyle = baseStyles.get(tag);
+    const path = `${pathPrefix} > ${tag}:nth-of-type(${count})`
+    const styleString = getElementStyleString(child, win, cache)
+    const baseStyle = baseStyles.get(tag)
 
     // Only add if this element's styles differ from its tag's base
     if (styleString && styleString !== baseStyle) {
-      result.set(path, styleString);
+      result.set(path, styleString)
     }
 
     // Check pseudo elements for differences from base (or add if no base exists)
     for (const pseudo of PSEUDO_ELEMENTS) {
-      const pseudoStyle = getPseudoStyleString(child, pseudo, win);
-      if (!pseudoStyle) continue;
+      const pseudoStyle = getPseudoStyleString(child, pseudo, win)
+      if (!pseudoStyle) continue
 
-      const basePseudoKey = `${tag}${pseudo}`;
-      const basePseudoStyle = baseStyles.get(basePseudoKey);
+      const basePseudoKey = `${tag}${pseudo}`
+      const basePseudoStyle = baseStyles.get(basePseudoKey)
 
       // Add override if style differs from base, or if no base exists for this pseudo
       if (pseudoStyle !== basePseudoStyle) {
-        result.set(`${path}${pseudo}`, pseudoStyle);
+        result.set(`${path}${pseudo}`, pseudoStyle)
       }
     }
 
     if (child.children.length > 0) {
-      collectOverrides(child, win, path, baseStyles, result, cache);
+      collectOverrides(child, win, path, baseStyles, result, cache)
     }
   }
 }
@@ -237,33 +237,33 @@ export function buildCSS(
   overrides: Map<string, string>,
   editorId: string,
 ) {
-  const escapedId = CSS.escape(editorId);
-  const rules: string[] = [];
+  const escapedId = CSS.escape(editorId)
+  const rules: string[] = []
 
   // Root element styles
   if (rootStyleString) {
-    rules.push(`#${escapedId} { ${rootStyleString} }`);
+    rules.push(`#${escapedId} { ${rootStyleString} }`)
   }
 
   // Base tag rules (e.g. #editor .ProseMirror p { ... })
   for (const [selector, styleString] of baseStyles) {
-    rules.push(`#${escapedId} .ProseMirror ${selector} { ${styleString} }`);
+    rules.push(`#${escapedId} .ProseMirror ${selector} { ${styleString} }`)
   }
 
   // Per-element overrides (nth-of-type selectors)
   for (const [selector, styleString] of overrides) {
-    rules.push(`${selector} { ${styleString} }`);
+    rules.push(`${selector} { ${styleString} }`)
   }
 
-  return rules.join('\n');
+  return rules.join('\n')
 }
 
 export function mapsEqual(a: Map<string, string>, b: Map<string, string>) {
-  if (a === b) return true;
-  if (a.size !== b.size) return false;
+  if (a === b) return true
+  if (a.size !== b.size) return false
 
   for (const key of a.keys()) {
-    if (a.get(key) !== b.get(key)) return false;
+    if (a.get(key) !== b.get(key)) return false
   }
-  return true;
+  return true
 }

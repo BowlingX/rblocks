@@ -1,31 +1,31 @@
-'use client';
+'use client'
 
-import { useMemo } from 'react';
-import { useDocument } from '@/components/cms/TestHocuspocus';
-import { createExampleDocument } from '@/lib/cms/example';
-import { componentRegistry } from '@/lib/cms/registry';
-import { PageRenderer } from '@/lib/cms/renderer';
-import { EditorLayout } from '@/lib/components/ui/layout/editor-layout';
-import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar';
-import { EditorCanvas, EditorCanvasProvider } from './canvas';
-import { EditorDragWrapper } from './drag/editor-drag-wrapper';
-import { NodeMoveHandler } from './drag/move-handler';
-import styles from './editor.module.css';
-import { EditorEventLayer } from './event-layer/editor-event-layer';
-import { EditorIframe } from './iframe/editor-iframe';
-import { EditorVisualOverlay } from './overlays/visual-overlay';
-import { RichTextEditorOverlay } from './richtext/richtext-overlay';
-import { ComponentPropsForm } from './sidebar/component-props-form';
-import { DocumentTree } from './sidebar/document-tree';
+import { useMemo } from 'react'
+import { useDocument } from '@/components/cms/TestHocuspocus'
+import { createExampleDocument } from '@/lib/cms/example'
+import { componentRegistry } from '@/lib/cms/registry'
+import { PageRenderer } from '@/lib/cms/renderer'
+import { EditorLayout } from '@/lib/components/ui/layout/editor-layout'
+import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar'
+import { EditorCanvas, EditorCanvasProvider } from './canvas'
+import { EditorDragWrapper } from './drag/editor-drag-wrapper'
+import { NodeMoveHandler } from './drag/move-handler'
+import styles from './editor.module.css'
+import { EditorEventLayer } from './event-layer/editor-event-layer'
+import { EditorIframe } from './iframe/editor-iframe'
+import { EditorVisualOverlay } from './overlays/visual-overlay'
+import { RichTextEditorOverlay } from './richtext/richtext-overlay'
+import { ComponentPropsForm } from './sidebar/component-props-form'
+import { DocumentTree } from './sidebar/document-tree'
 
 export function Editor() {
-  const { document, synced } = useDocument();
+  const { document, synced } = useDocument()
 
   // FIXME: Won't stay in here
   const { doc } = useMemo(
     () => (synced && document ? createExampleDocument(document) : {}),
     [document, synced],
-  );
+  )
 
   return (
     <EditorCanvasProvider>
@@ -69,5 +69,5 @@ export function Editor() {
         )}
       </EditorLayout.Root>
     </EditorCanvasProvider>
-  );
+  )
 }

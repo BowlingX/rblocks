@@ -5,7 +5,8 @@
   },
   "javascript": {
     "formatter": {
-      "quoteStyle": "single"
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
     }
   },
   "css": {
@@ -27,7 +28,7 @@
   "overrides": [
     {
       // Next.js pages and layouts require default exports
-      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx", "next.config.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -49,7 +50,7 @@
     },
     {
       // Storybook config files require default exports
-      "includes": [".storybook/*.ts", ".storybook/*.tsx"],
+      "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts"],
       "linter": {
         "rules": {
           "style": {

@@ -1,17 +1,17 @@
-import { Form as BaseUiForm } from '@base-ui/react/form';
-import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import validator from '@rjsf/validator-ajv8';
-import type { ComponentProps } from 'react';
-import { ErrorsProvider } from './theme/errors-context';
-import { Form } from './theme/form';
-import { FormNavigationProvider } from './theme/form-navigation-context';
+import { Form as BaseUiForm } from '@base-ui/react/form'
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import validator from '@rjsf/validator-ajv8'
+import type { ComponentProps } from 'react'
+import { ErrorsProvider } from './theme/errors-context'
+import { Form } from './theme/form'
+import { FormNavigationProvider } from './theme/form-navigation-context'
 
 // Re-export Y.js form context for richtext widget support
 export {
   useYjsFormContext,
   type YjsFormContextValue,
   YjsFormProvider,
-} from './theme/yjs-form-context';
+} from './theme/yjs-form-context'
 
 interface JsonFormProps
   extends Omit<
@@ -24,8 +24,8 @@ interface JsonFormProps
     | 'liveValidate'
     | 'showErrorList'
   > {
-  schema: RJSFSchema;
-  uiSchema?: UiSchema;
+  schema: RJSFSchema
+  uiSchema?: UiSchema
 }
 
 export function JsonForm({
@@ -50,5 +50,5 @@ export function JsonForm({
         />
       </FormNavigationProvider>
     </ErrorsProvider>
-  );
+  )
 }

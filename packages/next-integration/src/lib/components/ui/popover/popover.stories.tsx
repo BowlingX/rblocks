@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Button } from '../button/button';
-import { Popover } from './popover';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Button } from '../button/button'
+import { Popover } from './popover'
 
 /**
  * A popover component for displaying interactive content in a floating panel.
@@ -8,11 +8,11 @@ import { Popover } from './popover';
 const meta: Meta<typeof Popover> = {
   title: 'UI/Popover',
   component: Popover,
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Popover>;
+type Story = StoryObj<typeof Popover>
 
 /**
  * Basic popover with a button trigger, title, and description.
@@ -24,7 +24,7 @@ export const Default: Story = {
     description: 'Configure your preferences',
     children: <p>Popover content goes here.</p>,
   },
-};
+}
 
 /**
  * Popover without title or description, showing only content.
@@ -40,4 +40,4 @@ export const ContentOnly: Story = {
       </>
     ),
   },
-};
+}

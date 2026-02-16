@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
-import { ZoomIndicator } from './zoom-indicator';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { fn } from 'storybook/test'
+import { ZoomIndicator } from './zoom-indicator'
 
 /**
  * A dropdown-style zoom indicator that displays the current zoom level
@@ -19,11 +19,11 @@ const meta: Meta<typeof ZoomIndicator> = {
     onZoomTo100: fn(),
     onZoomToFit: fn(),
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof ZoomIndicator>;
+type Story = StoryObj<typeof ZoomIndicator>
 
 /**
  * Default zoom indicator at 100%
@@ -32,7 +32,7 @@ export const Default: Story = {
   args: {
     zoom: 100,
   },
-};
+}
 
 /**
  * Zoom indicator showing a zoomed-in state
@@ -41,7 +41,7 @@ export const ZoomedIn: Story = {
   args: {
     zoom: 150,
   },
-};
+}
 
 /**
  * Zoom indicator showing a zoomed-out state
@@ -50,7 +50,7 @@ export const ZoomedOut: Story = {
   args: {
     zoom: 50,
   },
-};
+}
 
 /**
  * Disabled zoom indicator
@@ -60,4 +60,4 @@ export const Disabled: Story = {
     zoom: 100,
     disabled: true,
   },
-};
+}

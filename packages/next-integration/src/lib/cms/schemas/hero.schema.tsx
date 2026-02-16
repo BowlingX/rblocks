@@ -1,5 +1,5 @@
-import { Zap } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { Zap } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const heroSchema = defineComponent({
   type: 'hero',
@@ -28,6 +28,6 @@ export const heroSchema = defineComponent({
     imageUrl: field.string({ label: 'Image URL' }),
     imageAlt: field.string({ label: 'Image Alt Text' }),
   }),
-});
+})
 
-export type HeroProps = PropsOf<typeof heroSchema>;
+export type HeroProps = PropsOf<typeof heroSchema>

@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Avatar } from './avatar';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Avatar } from './avatar'
 
 /**
  * Avatar component for displaying user profile images with fallback support.
@@ -16,11 +16,11 @@ const meta: Meta<typeof Avatar> = {
       options: ['sm', 'md', 'lg'],
     },
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Avatar>;
+type Story = StoryObj<typeof Avatar>
 
 /**
  * Default avatar with image
@@ -30,7 +30,7 @@ export const Default: Story = {
     src: 'https://i.pravatar.cc/150?u=a042581f4e29026704d',
     alt: 'John Doe',
   },
-};
+}
 
 /**
  * Avatar with fallback text when no image
@@ -40,7 +40,7 @@ export const WithFallback: Story = {
     fallback: 'JD',
     alt: 'John Doe',
   },
-};
+}
 
 /**
  * Avatar showing auto-generated fallback from alt text
@@ -49,7 +49,7 @@ export const AutoFallback: Story = {
   args: {
     alt: 'John Doe',
   },
-};
+}
 
 /**
  * All avatar sizes
@@ -62,7 +62,7 @@ export const AllSizes: Story = {
       <Avatar size="lg" fallback="LG" alt="Large" />
     </div>
   ),
-};
+}
 
 /**
  * All sizes with images
@@ -87,4 +87,4 @@ export const AllSizesWithImages: Story = {
       />
     </div>
   ),
-};
+}

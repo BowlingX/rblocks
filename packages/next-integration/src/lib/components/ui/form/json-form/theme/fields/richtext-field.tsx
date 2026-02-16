@@ -1,33 +1,33 @@
-'use client';
+'use client'
 
-import type { FieldProps, RJSFSchema } from '@rjsf/utils';
-import type { JSONContent } from '@tiptap/core';
-import Collaboration from '@tiptap/extension-collaboration';
-import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
-import { EditorContent, useEditor } from '@tiptap/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type * as Y from 'yjs';
-import { useDocumentProvider } from '@/components/cms/TestHocuspocus';
+import type { FieldProps, RJSFSchema } from '@rjsf/utils'
+import type { JSONContent } from '@tiptap/core'
+import Collaboration from '@tiptap/extension-collaboration'
+import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
+import { EditorContent, useEditor } from '@tiptap/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type * as Y from 'yjs'
+import { useDocumentProvider } from '@/components/cms/TestHocuspocus'
 import {
   renderCollabCaret,
   renderCollabSelection,
   SESSION_COLOR,
-} from '@/lib/components/editor/tiptap/collaboration-caret';
-import { buildExtensions } from '@/lib/components/editor/tiptap/extensions';
-import { FieldLabel } from '@/lib/components/ui/form/field';
-import type { SingleBlockConfig } from '@/lib/schema/cms';
-import { isProseMirrorJson, isRichTextPlaceholder } from '@/lib/yjs/proxy';
-import styles from '../widgets/richtext-widget.module.css';
-import { useYjsFormContext } from '../yjs-form-context';
+} from '@/lib/components/editor/tiptap/collaboration-caret'
+import { buildExtensions } from '@/lib/components/editor/tiptap/extensions'
+import { FieldLabel } from '@/lib/components/ui/form/field'
+import type { SingleBlockConfig } from '@/lib/schema/cms'
+import { isProseMirrorJson, isRichTextPlaceholder } from '@/lib/yjs/proxy'
+import styles from '../widgets/richtext-widget.module.css'
+import { useYjsFormContext } from '../yjs-form-context'
 
-type EditorMode = 'collaborative' | 'standalone';
+type EditorMode = 'collaborative' | 'standalone'
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replace(/_/g, '.');
+  return id.replace(/^root_/, '').replace(/_/g, '.')
 }
 
 interface RichTextFieldOptions {
-  singleBlock?: SingleBlockConfig;
+  singleBlock?: SingleBlockConfig
 }
 
 /**
@@ -48,17 +48,17 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   uiSchema,
   schema,
 }: FieldProps<T, S>) {
-  const id = fieldPathId.$id;
-  const fieldPath = idToFieldPath(id);
-  const yjsContext = useYjsFormContext();
-  const provider = useDocumentProvider();
+  const id = fieldPathId.$id
+  const fieldPath = idToFieldPath(id)
+  const yjsContext = useYjsFormContext()
+  const provider = useDocumentProvider()
 
-  const thisFieldTypeId = `${id}_type`;
-  const labelId = `${thisFieldTypeId}_label`;
+  const thisFieldTypeId = `${id}_type`
+  const labelId = `${thisFieldTypeId}_label`
 
   // Extract options from uiSchema
-  const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions;
-  const singleBlock = options.singleBlock ?? null;
+  const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions
+  const singleBlock = options.singleBlock ?? null
 
   // Detect current fragment - check on every render to catch transitions
   const currentFragment = useMemo(() => {
@@ -68,52 +68,52 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       // case when a new item is added
       (formData && Object.keys(formData).length === 0)
     )
-      return null;
+      return null
 
-    const richText = yjsContext?.getRichText(fieldPath);
-    return richText?.fragment ?? null;
-  }, [yjsContext, fieldPath, formData]);
+    const richText = yjsContext?.getRichText(fieldPath)
+    return richText?.fragment ?? null
+  }, [yjsContext, fieldPath, formData])
 
   // Track mode - starts based on initial fragment availability
   const [mode, setMode] = useState<EditorMode>(() =>
     currentFragment ? 'collaborative' : 'standalone',
-  );
+  )
 
   // Track the fragment we're using
   const [fragment, setFragment] = useState<Y.XmlFragment | null>(
     currentFragment,
-  );
+  )
 
   // Track focus state for restoration after mode transition
   const focusStateRef = useRef<{
-    hadFocus: boolean;
-    selectionAnchor: number;
-  } | null>(null);
+    hadFocus: boolean
+    selectionAnchor: number
+  } | null>(null)
 
   // Reference to the current editor for focus tracking
-  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null)
 
   // Sync mode + fragment state when the underlying fragment changes
   // (same-field async load, or component reused for a different field)
   useEffect(() => {
-    const targetMode = currentFragment ? 'collaborative' : 'standalone';
+    const targetMode = currentFragment ? 'collaborative' : 'standalone'
     if (mode === targetMode && fragment === currentFragment) {
-      return;
+      return
     }
 
     if (targetMode === 'collaborative') {
-      const currentEditor = editorRef.current;
+      const currentEditor = editorRef.current
       if (currentEditor?.isFocused) {
         focusStateRef.current = {
           hadFocus: true,
           selectionAnchor: currentEditor.state.selection.anchor,
-        };
+        }
       }
     }
 
-    setMode(targetMode);
-    setFragment(currentFragment);
-  }, [mode, fragment, currentFragment]);
+    setMode(targetMode)
+    setFragment(currentFragment)
+  }, [mode, fragment, currentFragment])
 
   // Build extensions based on mode - stable reference
   const extensions = useMemo(
@@ -137,19 +137,19 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         : []),
     ],
     [singleBlock, mode, fragment, provider],
-  );
+  )
 
   // Stable onUpdate handler
   const handleUpdate = useCallback(
     ({ editor: ed }: { editor: unknown }) => {
-      if (mode !== 'standalone') return;
-      const json = (ed as { getJSON: () => JSONContent }).getJSON();
+      if (mode !== 'standalone') return
+      const json = (ed as { getJSON: () => JSONContent }).getJSON()
       // In standalone mode, store the actual content as an object
       // Args: newValue, path (empty = this field), errorSchema, id
-      onChange(json as T, fieldPathId.path, undefined, id);
+      onChange(json as T, fieldPathId.path, undefined, id)
     },
     [mode, id, onChange, fieldPathId],
-  );
+  )
 
   // Create TipTap editor
   // Note: fragment is in deps to recreate editor when transitioning to collaborative
@@ -173,50 +173,50 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       onUpdate: mode === 'standalone' ? handleUpdate : undefined,
     },
     [extensions, disabled, readonly, fragment, id],
-  );
+  )
 
   // Keep editor ref updated for focus tracking
   useEffect(() => {
-    editorRef.current = editor;
-  }, [editor]);
+    editorRef.current = editor
+  }, [editor])
 
   // Restore focus after mode transition
   useEffect(() => {
-    if (!editor || !focusStateRef.current) return;
+    if (!editor || !focusStateRef.current) return
 
-    const { hadFocus, selectionAnchor } = focusStateRef.current;
-    focusStateRef.current = null;
+    const { hadFocus, selectionAnchor } = focusStateRef.current
+    focusStateRef.current = null
 
     if (hadFocus) {
       // Use requestAnimationFrame to ensure editor is fully initialized
       requestAnimationFrame(() => {
         if (!editor.isDestroyed) {
-          editor.commands.focus();
+          editor.commands.focus()
           // Try to restore selection position, clamped to valid range
-          const maxPos = editor.state.doc.content.size;
-          const safePos = Math.min(selectionAnchor, maxPos);
+          const maxPos = editor.state.doc.content.size
+          const safePos = Math.min(selectionAnchor, maxPos)
           if (safePos > 0) {
-            editor.commands.setTextSelection(safePos);
+            editor.commands.setTextSelection(safePos)
           }
         }
-      });
+      })
     }
-  }, [editor]);
+  }, [editor])
 
   // Cleanup editor on unmount
   useEffect(() => {
     return () => {
-      editor?.destroy();
-    };
-  }, [editor]);
+      editor?.destroy()
+    }
+  }, [editor])
 
   // Get label from schema
-  const title = schema.title ?? uiSchema?.['ui:title'];
-  const description = schema.description ?? uiSchema?.['ui:description'];
+  const title = schema.title ?? uiSchema?.['ui:title']
+  const description = schema.description ?? uiSchema?.['ui:description']
 
   const handleLabelClick = useCallback(() => {
-    editor?.commands.focus();
-  }, [editor]);
+    editor?.commands.focus()
+  }, [editor])
 
   // Note: We don't require yjsContext for standalone mode.
   // When yjsContext is null, the field operates in standalone mode only,
@@ -237,5 +237,5 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         <EditorContent editor={editor} />
       </div>
     </div>
-  );
+  )
 }

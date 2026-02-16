@@ -6,11 +6,11 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
   titleId,
-} from '@rjsf/utils';
-import { DeepNestedObject } from './deep-nested-object';
-import { NestedObject } from './nested-object';
-import { RootObject } from './root-object';
-import { getDepth } from './utils';
+} from '@rjsf/utils'
+import { DeepNestedObject } from './deep-nested-object'
+import { NestedObject } from './nested-object'
+import { RootObject } from './root-object'
+import { getDepth } from './utils'
 
 /**
  * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
@@ -34,16 +34,16 @@ export function ObjectFieldTemplate<
   disabled,
   ...rest
 }: ObjectFieldTemplateProps<T, S, F>) {
-  const depth = getDepth(fieldPathId.$id);
-  const schemaProperties = schema.properties || {};
+  const depth = getDepth(fieldPathId.$id)
+  const schemaProperties = schema.properties || {}
 
-  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const TitleFieldTemplate = getTemplate<'TitleFieldTemplate', T, S, F>(
     'TitleFieldTemplate',
     registry,
     uiOptions,
-  );
-  const showOptionalDataControlInTitle = !readonly && !disabled;
+  )
+  const showOptionalDataControlInTitle = !readonly && !disabled
 
   // Root level (depth 0): primitives in Panel, then objects in Collapsibles
   if (depth === 0) {
@@ -60,7 +60,7 @@ export function ObjectFieldTemplate<
           showOptionalDataControlInTitle ? optionalDataControl : undefined
         }
       />
-    );
+    )
 
     return (
       <RootObject<T, S, F>
@@ -74,7 +74,7 @@ export function ObjectFieldTemplate<
         schema={schema}
         {...rest}
       />
-    );
+    )
   }
 
   // Depth 1 (inside collapsible): render fields directly
@@ -87,7 +87,7 @@ export function ObjectFieldTemplate<
         fieldPathId={fieldPathId}
         {...rest}
       />
-    );
+    )
   }
 
   // Depth 2+: render as a popover with preview
@@ -99,5 +99,5 @@ export function ObjectFieldTemplate<
       fieldPathId={fieldPathId}
       {...rest}
     />
-  );
+  )
 }

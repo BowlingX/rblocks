@@ -1,23 +1,23 @@
-'use client';
+'use client'
 
-import { Avatar as BaseAvatar } from '@base-ui/react/avatar';
-import clsx from 'clsx';
-import type { ComponentProps, Ref } from 'react';
-import styles from './styles.module.css';
+import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
+import clsx from 'clsx'
+import type { ComponentProps, Ref } from 'react'
+import styles from './styles.module.css'
 
-type AvatarSize = 'sm' | 'md' | 'lg';
+type AvatarSize = 'sm' | 'md' | 'lg'
 
 interface AvatarProps
   extends Omit<ComponentProps<typeof BaseAvatar.Root>, 'children'> {
   /** Image source URL */
-  src?: string;
+  src?: string
   /** Alt text for the image */
-  alt?: string;
+  alt?: string
   /** Fallback text (initials) when image fails to load */
-  fallback?: string;
+  fallback?: string
   /** Size of the avatar */
-  size?: AvatarSize;
-  ref?: Ref<HTMLSpanElement>;
+  size?: AvatarSize
+  ref?: Ref<HTMLSpanElement>
 }
 
 function Avatar({
@@ -40,7 +40,7 @@ function Avatar({
         {fallback || alt?.charAt(0).toUpperCase() || '?'}
       </BaseAvatar.Fallback>
     </BaseAvatar.Root>
-  );
+  )
 }
 
-export { Avatar, type AvatarProps, type AvatarSize };
+export { Avatar, type AvatarProps, type AvatarSize }

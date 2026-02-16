@@ -1,15 +1,15 @@
-'use client';
+'use client'
 
-import clsx from 'clsx';
-import { Hand, Moon, MousePointer2, Sun } from 'lucide-react';
-import type { ComponentProps, Ref } from 'react';
-import { ToggleButton } from '../../toggle-button';
-import { ToggleGroup } from '../../toggle-group';
-import { Toolbar } from '../../toolbar';
-import { ZoomIndicator } from '../../zoom-indicator';
-import styles from './styles.module.css';
+import clsx from 'clsx'
+import { Hand, Moon, MousePointer2, Sun } from 'lucide-react'
+import type { ComponentProps, Ref } from 'react'
+import { ToggleButton } from '../../toggle-button'
+import { ToggleGroup } from '../../toggle-group'
+import { Toolbar } from '../../toolbar'
+import { ZoomIndicator } from '../../zoom-indicator'
+import styles from './styles.module.css'
 
-type Tool = 'select' | 'hand';
+type Tool = 'select' | 'hand'
 
 interface FloatingBottomBarProps
   extends Pick<
@@ -22,16 +22,16 @@ interface FloatingBottomBarProps
     | 'onResetView'
   > {
   /** Current tool */
-  tool?: Tool;
+  tool?: Tool
   /** Callback when tool changes */
-  onToolChange?: (tool: Tool) => void;
+  onToolChange?: (tool: Tool) => void
   /** Whether dark mode is enabled */
-  darkMode?: boolean;
+  darkMode?: boolean
   /** Callback when dark mode changes */
-  onDarkModeChange?: (darkMode: boolean) => void;
+  onDarkModeChange?: (darkMode: boolean) => void
   /** Additional class name */
-  className?: string;
-  ref?: Ref<HTMLDivElement>;
+  className?: string
+  ref?: Ref<HTMLDivElement>
 }
 
 function FloatingBottomBar({
@@ -50,9 +50,9 @@ function FloatingBottomBar({
 }: FloatingBottomBarProps) {
   const handleToolChange = (value: string[]) => {
     if (value.length > 0) {
-      onToolChange?.(value[0] as Tool);
+      onToolChange?.(value[0] as Tool)
     }
-  };
+  }
 
   return (
     <Toolbar.Root
@@ -107,7 +107,7 @@ function FloatingBottomBar({
         }
       />
     </Toolbar.Root>
-  );
+  )
 }
 
-export { FloatingBottomBar, type FloatingBottomBarProps };
+export { FloatingBottomBar, type FloatingBottomBarProps }

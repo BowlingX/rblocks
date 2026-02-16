@@ -1,4 +1,4 @@
-import type { CtaProps } from '../schemas/cta.schema';
+import type { CtaProps } from '../schemas/cta.schema'
 
 export function Cta({
   title,
@@ -33,5 +33,5 @@ export function Cta({
         </div>
       </div>
     </section>
-  );
+  )
 }

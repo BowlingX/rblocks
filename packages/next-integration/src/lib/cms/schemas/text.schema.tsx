@@ -1,5 +1,5 @@
-import { Type } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { Type } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const textSchema = defineComponent({
   type: 'text',
@@ -14,6 +14,6 @@ export const textSchema = defineComponent({
       xyz: field.array(field.object({ qux: field.array(field.string()) })),
     }),
   }),
-});
+})
 
-export type TextProps = PropsOf<typeof textSchema>;
+export type TextProps = PropsOf<typeof textSchema>

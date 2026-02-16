@@ -1,8 +1,8 @@
-'use client';
+'use client'
 
-import { Autocomplete } from '@base-ui/react/autocomplete';
-import clsx from 'clsx';
-import { ChevronDown, X } from 'lucide-react';
+import { Autocomplete } from '@base-ui/react/autocomplete'
+import clsx from 'clsx'
+import { ChevronDown, X } from 'lucide-react'
 import {
   type ChangeEvent,
   type ComponentProps,
@@ -14,47 +14,47 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
+} from 'react'
 import {
   ColorArea,
   ColorSlider,
   ColorThumb,
   SliderTrack,
-} from 'react-aria-components';
-import { IconButton } from '../../icon-button/icon-button';
-import { Popover } from '../../popover/popover';
-import { Input } from '../input/input';
-import { ColorSwatch } from './color-swatch';
-import type { ColorPreset } from './preset-colors';
-import { defaultPresets } from './preset-colors';
-import styles from './styles.module.css';
-import { useColorValue } from './use-color-value';
+} from 'react-aria-components'
+import { IconButton } from '../../icon-button/icon-button'
+import { Popover } from '../../popover/popover'
+import { Input } from '../input/input'
+import { ColorSwatch } from './color-swatch'
+import type { ColorPreset } from './preset-colors'
+import { defaultPresets } from './preset-colors'
+import styles from './styles.module.css'
+import { useColorValue } from './use-color-value'
 
-type Format = 'hex' | 'rgb' | 'hsl';
+type Format = 'hex' | 'rgb' | 'hsl'
 
 export interface ColorPickerProps
   extends Pick<
     ComponentProps<'button'>,
     'id' | 'onBlur' | 'onFocus' | 'aria-labelledby' | 'aria-describedby'
   > {
-  ref?: Ref<HTMLButtonElement>;
-  value?: string;
-  defaultValue?: string;
-  onChange?: (value: string) => void;
-  onChangeEnd?: (value: string) => void;
-  onClear?: () => void;
-  onOpenChange?: (open: boolean) => void;
+  ref?: Ref<HTMLButtonElement>
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
+  onChangeEnd?: (value: string) => void
+  onClear?: () => void
+  onOpenChange?: (open: boolean) => void
   /** @default 'Pick a color' */
-  placeholder?: string;
-  disabled?: boolean;
+  placeholder?: string
+  disabled?: boolean
   /** Show a clear button when a value is selected */
-  clearable?: boolean;
-  presets?: readonly ColorPreset[];
+  clearable?: boolean
+  presets?: readonly ColorPreset[]
   /** @default 'hex' */
-  format?: Format;
+  format?: Format
   /** Only show the preset list, hiding the color area, sliders, and hex input */
-  presetsOnly?: boolean;
-  className?: string;
+  presetsOnly?: boolean
+  className?: string
 }
 
 export function ColorPicker({
@@ -90,102 +90,102 @@ export function ColorPicker({
     commitHexInput,
     handlePresetSelect,
     clear,
-  } = useColorValue({ value, defaultValue, onChange, onChangeEnd, format });
+  } = useColorValue({ value, defaultValue, onChange, onChangeEnd, format })
 
-  const [isOpen, setIsOpen] = useState(false);
-  const [inputText, setInputText] = useState(displayHex);
-  const [isInputFocused, setIsInputFocused] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false)
+  const [inputText, setInputText] = useState(displayHex)
+  const [isInputFocused, setIsInputFocused] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
-      setIsOpen(open);
-      onOpenChangeProp?.(open);
+      setIsOpen(open)
+      onOpenChangeProp?.(open)
     },
     [onOpenChangeProp],
-  );
+  )
 
   useEffect(() => {
     if (!isInputFocused) {
-      setInputText(displayHex);
+      setInputText(displayHex)
     }
-  }, [displayHex, isInputFocused]);
+  }, [displayHex, isInputFocused])
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return
     const frame = requestAnimationFrame(() => {
-      const selected = listRef.current?.querySelector('[data-selected]');
+      const selected = listRef.current?.querySelector('[data-selected]')
       // @ts-expect-error `container` is not typed yet, see https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView#container
-      selected?.scrollIntoView({ block: 'nearest', container: 'nearest' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [isOpen]);
+      selected?.scrollIntoView({ block: 'nearest', container: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [isOpen])
 
   const handleHexInputChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value;
-      setInputText(val);
-      previewHexInput(val);
+      const val = e.target.value
+      setInputText(val)
+      previewHexInput(val)
     },
     [previewHexInput],
-  );
+  )
 
   const handleHexInputBlur = useCallback(() => {
-    setIsInputFocused(false);
-    commitHexInput(inputText);
-  }, [commitHexInput, inputText]);
+    setIsInputFocused(false)
+    commitHexInput(inputText)
+  }, [commitHexInput, inputText])
 
   const handleHexInputFocus = useCallback(() => {
-    setIsInputFocused(true);
-  }, []);
+    setIsInputFocused(true)
+  }, [])
 
   const handleHexInputKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') {
-        commitHexInput(inputText);
-        e.currentTarget.blur();
+        commitHexInput(inputText)
+        e.currentTarget.blur()
       }
     },
     [commitHexInput, inputText],
-  );
+  )
 
   const handleSearchKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Escape') {
-        handleOpenChange(false);
+        handleOpenChange(false)
       }
     },
     [handleOpenChange],
-  );
+  )
 
   const handleItemClick = useCallback(
     (preset: ColorPreset) => {
-      handlePresetSelect(preset.value);
+      handlePresetSelect(preset.value)
     },
     [handlePresetSelect],
-  );
+  )
 
   const handleClear = useCallback(
     (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      clear();
-      onClear?.();
+      e.stopPropagation()
+      e.preventDefault()
+      clear()
+      onClear?.()
     },
     [clear, onClear],
-  );
+  )
 
-  const showClear = clearable && !!rawValue && !disabled;
+  const showClear = clearable && !!rawValue && !disabled
 
   const displayLabel = useMemo(() => {
-    if (!rawValue) return null;
+    if (!rawValue) return null
     const normalize = (v: string) =>
-      v.toLowerCase() === 'transparent' ? '#00000000' : v.toLowerCase();
-    const normalizedRaw = normalize(rawValue);
-    const match = presets.find((p) => normalize(p.value) === normalizedRaw);
-    if (match) return match.label;
-    return rawValue;
-  }, [rawValue, presets]);
+      v.toLowerCase() === 'transparent' ? '#00000000' : v.toLowerCase()
+    const normalizedRaw = normalize(rawValue)
+    const match = presets.find((p) => normalize(p.value) === normalizedRaw)
+    if (match) return match.label
+    return rawValue
+  }, [rawValue, presets])
 
   const triggerControl = (
     <button
@@ -209,7 +209,7 @@ export function ColorPicker({
         <ChevronDown className={styles.icon} />
       </span>
     </button>
-  );
+  )
 
   return (
     <div
@@ -329,5 +329,5 @@ export function ColorPicker({
         </IconButton>
       )}
     </div>
-  );
+  )
 }

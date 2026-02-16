@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import {
   AlignCenter,
   AlignLeft,
@@ -7,9 +7,9 @@ import {
   LayoutGrid,
   List,
   MousePointer,
-} from 'lucide-react';
-import { fn } from 'storybook/test';
-import { ToggleGroup } from './toggle-group';
+} from 'lucide-react'
+import { fn } from 'storybook/test'
+import { ToggleGroup } from './toggle-group'
 
 /**
  * A group of toggle buttons with shared state.
@@ -23,11 +23,11 @@ const meta: Meta<typeof ToggleGroup> = {
   args: {
     onValueChange: fn(),
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof ToggleGroup>;
+type Story = StoryObj<typeof ToggleGroup>
 
 /**
  * Single selection toggle group (default)
@@ -52,7 +52,7 @@ export const Default: Story = {
       />
     </ToggleGroup>
   ),
-};
+}
 
 /**
  * Tool selection (pointer vs hand)
@@ -68,7 +68,7 @@ export const ToolSelection: Story = {
       <ToggleGroup.Item value="hand" icon={<Hand />} aria-label="Hand tool" />
     </ToggleGroup>
   ),
-};
+}
 
 /**
  * View mode selection
@@ -84,7 +84,7 @@ export const ViewMode: Story = {
       />
     </ToggleGroup>
   ),
-};
+}
 
 /**
  * Multiple selection enabled
@@ -109,7 +109,7 @@ export const MultipleSelection: Story = {
       />
     </ToggleGroup>
   ),
-};
+}
 
 /**
  * Disabled toggle group
@@ -134,4 +134,4 @@ export const Disabled: Story = {
       />
     </ToggleGroup>
   ),
-};
+}

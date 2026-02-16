@@ -1,49 +1,49 @@
-'use client';
+'use client'
 
-import { Field as BaseField } from '@base-ui/react/field';
-import { useRender } from '@base-ui/react/use-render';
+import { Field as BaseField } from '@base-ui/react/field'
+import { useRender } from '@base-ui/react/use-render'
 import {
   type ComponentProps,
   type HTMLProps,
   type ReactElement,
   useCallback,
   useRef,
-} from 'react';
-import { mergeRefs } from '@/lib/utils/merge-refs';
-import { setNativeInputValue } from '../set-native-input-value';
-import styles from './styles.module.css';
+} from 'react'
+import { mergeRefs } from '@/lib/utils/merge-refs'
+import { setNativeInputValue } from '../set-native-input-value'
+import styles from './styles.module.css'
 
 export interface SyntheticInputControlRenderProps
   extends Pick<ComponentProps<'input'>, 'id' | 'disabled'> {
-  value: string | undefined;
-  defaultValue: string;
-  onChange: (value: string) => void;
-  onFocus: () => void;
-  onBlur: () => void;
+  value: string | undefined
+  defaultValue: string
+  onChange: (value: string) => void
+  onFocus: () => void
+  onBlur: () => void
 }
 
 export interface SyntheticInputControlProps
   extends Omit<BaseField.Control.Props, 'render' | 'onChange' | 'children'> {
   render:
     | ReactElement
-    | ((props: SyntheticInputControlRenderProps) => ReactElement);
-  className?: string;
+    | ((props: SyntheticInputControlRenderProps) => ReactElement)
+  className?: string
 }
 
 interface ControlRenderProps extends HTMLProps<HTMLInputElement> {
-  value?: string;
-  defaultValue?: string;
-  disabled?: boolean;
+  value?: string
+  defaultValue?: string
+  disabled?: boolean
 }
 
 function SyntheticInputControlInner({
   renderProps,
   render,
 }: {
-  renderProps: ControlRenderProps;
-  render: SyntheticInputControlProps['render'];
+  renderProps: ControlRenderProps
+  render: SyntheticInputControlProps['render']
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const {
     id,
@@ -58,27 +58,27 @@ function SyntheticInputControlInner({
     onFocus: onInputFocus,
     required,
     ...inputProps
-  } = renderProps;
+  } = renderProps
   const normalizedDefaultValue =
-    typeof defaultValue === 'string' ? defaultValue : '';
+    typeof defaultValue === 'string' ? defaultValue : ''
 
   const onChange = useCallback((newValue: string) => {
     if (inputRef.current) {
-      setNativeInputValue(inputRef.current, newValue);
+      setNativeInputValue(inputRef.current, newValue)
     }
-  }, []);
+  }, [])
 
   const onFocus = useCallback(() => {
     inputRef.current?.dispatchEvent(
       new FocusEvent('focusin', { bubbles: true }),
-    );
-  }, []);
+    )
+  }, [])
 
   const onBlur = useCallback(() => {
     inputRef.current?.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true }),
-    );
-  }, []);
+    )
+  }, [])
 
   const renderElement = useRender({
     render: render as useRender.RenderProp,
@@ -93,7 +93,7 @@ function SyntheticInputControlInner({
       onBlur,
     },
     defaultTagName: 'div',
-  });
+  })
 
   return (
     <>
@@ -114,7 +114,7 @@ function SyntheticInputControlInner({
       />
       {renderElement}
     </>
-  );
+  )
 }
 
 export function SyntheticInputControl({
@@ -131,5 +131,5 @@ export function SyntheticInputControl({
         />
       )}
     />
-  );
+  )
 }

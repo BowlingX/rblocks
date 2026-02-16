@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import {
   AlignCenter,
   AlignLeft,
@@ -7,12 +7,12 @@ import {
   Moon,
   MousePointer,
   Sun,
-} from 'lucide-react';
-import { useState } from 'react';
-import { ToggleButton } from '../toggle-button';
-import { ToggleGroup } from '../toggle-group';
-import { ZoomIndicator } from '../zoom-indicator';
-import { Toolbar } from './toolbar';
+} from 'lucide-react'
+import { useState } from 'react'
+import { ToggleButton } from '../toggle-button'
+import { ToggleGroup } from '../toggle-group'
+import { ZoomIndicator } from '../zoom-indicator'
+import { Toolbar } from './toolbar'
 
 /**
  * An accessible toolbar with roving keyboard navigation.
@@ -24,11 +24,11 @@ const meta: Meta<typeof Toolbar.Root> = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Toolbar.Root>;
+type Story = StoryObj<typeof Toolbar.Root>
 
 /**
  * Basic toolbar with icon buttons
@@ -67,7 +67,7 @@ export const Default: Story = {
       </ToggleGroup>
     </Toolbar.Root>
   ),
-};
+}
 
 /**
  * Toolbar with groups separated by dividers
@@ -109,14 +109,14 @@ export const WithGroups: Story = {
       />
     </Toolbar.Root>
   ),
-};
+}
 
 /**
  * Toolbar with ZoomIndicator menu integration
  */
 export const WithZoomIndicator: Story = {
   render: function WithZoomIndicatorStory() {
-    const [zoom, setZoom] = useState(100);
+    const [zoom, setZoom] = useState(100)
 
     return (
       <Toolbar.Root aria-label="Canvas toolbar">
@@ -152,18 +152,18 @@ export const WithZoomIndicator: Story = {
           onZoomToFit={() => setZoom(75)}
         />
       </Toolbar.Root>
-    );
+    )
   },
-};
+}
 
 /**
  * Full toolbar composition matching FloatingBottomBar layout
  */
 export const FullComposition: Story = {
   render: function FullCompositionStory() {
-    const [zoom, setZoom] = useState(100);
-    const [tool, setTool] = useState<string[]>(['select']);
-    const [darkMode, setDarkMode] = useState(false);
+    const [zoom, setZoom] = useState(100)
+    const [tool, setTool] = useState<string[]>(['select'])
+    const [darkMode, setDarkMode] = useState(false)
 
     return (
       <Toolbar.Root aria-label="Editor toolbar">
@@ -213,6 +213,6 @@ export const FullComposition: Story = {
           }
         />
       </Toolbar.Root>
-    );
+    )
   },
-};
+}

@@ -1,100 +1,100 @@
-import type { ReactNode } from 'react';
-import * as Y from 'yjs';
-import { z } from 'zod';
+import type { ReactNode } from 'react'
+import * as Y from 'yjs'
+import { z } from 'zod'
 
 export interface YjsFieldHandler<TYjsType = unknown> {
   /** Create the Y.js structure for this field */
-  init: () => TYjsType;
+  init: () => TYjsType
   /** Check if a Y.js value matches this field type */
-  isMatch: (value: unknown) => value is TYjsType;
+  isMatch: (value: unknown) => value is TYjsType
 }
 
 interface BaseFieldMeta {
-  label?: string;
-  description?: string;
+  label?: string
+  description?: string
   /** Optional Y.js-specific initialization and handling */
-  yjs?: YjsFieldHandler;
+  yjs?: YjsFieldHandler
 }
 
 interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text' | 'textarea';
-  placeholder?: string;
-  maxLength?: number;
+  widget?: 'text' | 'textarea'
+  placeholder?: string
+  maxLength?: number
 }
 
 interface NumberFieldMeta extends BaseFieldMeta {
-  widget?: 'number' | 'slider' | 'range';
-  min?: number;
-  max?: number;
-  step?: number;
+  widget?: 'number' | 'slider' | 'range'
+  min?: number
+  max?: number
+  step?: number
 }
 
 interface BooleanFieldMeta extends BaseFieldMeta {
-  widget?: 'checkbox' | 'switch';
+  widget?: 'checkbox' | 'switch'
 }
 
 interface EnumFieldMeta extends BaseFieldMeta {
-  widget?: 'select' | 'radio' | 'segmented';
+  widget?: 'select' | 'radio' | 'segmented'
 }
 
 interface ColorFieldMeta extends BaseFieldMeta {
-  widget: 'color';
-  format?: 'hex' | 'rgb' | 'hsl';
+  widget: 'color'
+  format?: 'hex' | 'rgb' | 'hsl'
 }
 
 interface DateFieldMeta extends BaseFieldMeta {
-  widget: 'date' | 'datetime';
-  minDate?: string;
-  maxDate?: string;
+  widget: 'date' | 'datetime'
+  minDate?: string
+  maxDate?: string
 }
 
 /** Class names to apply to TipTap nodes */
 export interface RichTextNodeClasses {
-  paragraph?: string;
-  heading?: string;
-  bulletList?: string;
-  orderedList?: string;
-  listItem?: string;
-  blockquote?: string;
-  codeBlock?: string;
-  hardBreak?: string;
+  paragraph?: string
+  heading?: string
+  bulletList?: string
+  orderedList?: string
+  listItem?: string
+  blockquote?: string
+  codeBlock?: string
+  hardBreak?: string
   /** Class for inline-mode span wrapper */
-  inlineSpan?: string;
+  inlineSpan?: string
   /** Class for images */
-  image?: string;
+  image?: string
 }
 
 /** Configuration for single block mode */
 export type SingleBlockConfig =
   | { tag: 'paragraph' }
   | { tag: 'heading' }
-  | { tag: 'inline' };
+  | { tag: 'inline' }
 
 interface RichTextFieldMeta extends BaseFieldMeta {
-  widget: 'richtext';
-  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[];
+  widget: 'richtext'
+  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[]
   /** Class names to apply to rendered nodes */
-  nodeClasses?: RichTextNodeClasses;
+  nodeClasses?: RichTextNodeClasses
   /** Limit editor to a single block. Specify tag type and options. */
-  singleBlock?: SingleBlockConfig;
+  singleBlock?: SingleBlockConfig
   /** Class name to apply to the editor wrapper element */
-  wrapperClass?: string;
+  wrapperClass?: string
 }
 
 interface ImageFieldMeta extends BaseFieldMeta {
-  widget: 'image';
-  accept?: string[];
-  maxSize?: number;
+  widget: 'image'
+  accept?: string[]
+  maxSize?: number
 }
 
 interface ObjectFieldMeta extends BaseFieldMeta {
-  widget?: 'object' | 'collapsed';
+  widget?: 'object' | 'collapsed'
 }
 
 interface ArrayFieldMeta extends BaseFieldMeta {
-  widget?: 'array' | 'tags';
-  minItems?: number;
-  maxItems?: number;
+  widget?: 'array' | 'tags'
+  minItems?: number
+  maxItems?: number
 }
 
 // Union of all field metas
@@ -108,15 +108,15 @@ export type CMSFieldMeta =
   | RichTextFieldMeta
   | ImageFieldMeta
   | ObjectFieldMeta
-  | ArrayFieldMeta;
+  | ArrayFieldMeta
 
-export const cms = z.registry<CMSFieldMeta>();
+export const cms = z.registry<CMSFieldMeta>()
 
 /** Zod schema for ProseMirror marks */
 export const proseMirrorMarkSchema = z.object({
   type: z.string(),
   attrs: z.record(z.string(), z.unknown()).optional(),
-});
+})
 
 /** Zod schema for ProseMirror nodes (recursive) */
 export const proseMirrorNodeSchema: z.ZodType<ProseMirrorNode> = z.lazy(() =>
@@ -127,42 +127,42 @@ export const proseMirrorNodeSchema: z.ZodType<ProseMirrorNode> = z.lazy(() =>
     attrs: z.record(z.string(), z.unknown()).optional(),
     marks: z.array(proseMirrorMarkSchema).optional(),
   }),
-);
+)
 
 /** Minimal ProseMirror mark structure */
 export interface ProseMirrorMark {
-  type: string;
-  attrs?: Record<string, unknown>;
+  type: string
+  attrs?: Record<string, unknown>
 }
 
 /** Minimal ProseMirror node structure - allows additional properties */
 export interface ProseMirrorNode {
-  type: string;
-  content?: ProseMirrorNode[];
-  text?: string;
-  attrs?: Record<string, unknown>;
-  marks?: ProseMirrorMark[];
+  type: string
+  content?: ProseMirrorNode[]
+  text?: string
+  attrs?: Record<string, unknown>
+  marks?: ProseMirrorMark[]
 }
 
 /** ProseMirror document JSON (what richtext fields store/default to) */
-export type ProseMirrorJSON = ProseMirrorNode;
+export type ProseMirrorJSON = ProseMirrorNode
 
-declare const RichTextBrand: unique symbol;
+declare const RichTextBrand: unique symbol
 /** RichText field renders as ReactNode but stores as ProseMirrorJSON */
-export type RichTextField = ReactNode & { readonly [RichTextBrand]: true };
+export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }
 
-declare const ImageBrand: unique symbol;
+declare const ImageBrand: unique symbol
 export type ImageField = { src: string; alt?: string } & {
-  readonly [ImageBrand]: true;
-};
+  readonly [ImageBrand]: true
+}
 
-declare const ColorBrand: unique symbol;
-export type ColorField = string & { readonly [ColorBrand]: true };
+declare const ColorBrand: unique symbol
+export type ColorField = string & { readonly [ColorBrand]: true }
 
 export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
   init: () => new Y.XmlFragment(),
   isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
-};
+}
 
 export const field = {
   string: (meta?: TextFieldMeta) =>
@@ -224,12 +224,12 @@ export const field = {
       ...meta,
       widget: 'datetime',
     }),
-};
+}
 
 interface SlotDef {
-  label?: string;
-  optional?: boolean;
-  allowedTypes?: string[];
+  label?: string
+  optional?: boolean
+  allowedTypes?: string[]
 }
 
 export interface ComponentSchemaInput<
@@ -237,26 +237,26 @@ export interface ComponentSchemaInput<
   TProps extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, SlotDef>,
 > {
-  type: TType;
-  props: TProps;
-  slots?: TSlots;
-  defaultValues?: () => Partial<z.infer<TProps>>;
+  type: TType
+  props: TProps
+  slots?: TSlots
+  defaultValues?: () => Partial<z.infer<TProps>>
   /** Icon to display in the document tree */
-  treeIcon?: ReactNode;
+  treeIcon?: ReactNode
 }
 
 export type InferSlots<TSlots extends Record<string, SlotDef>> = {
   [K in keyof TSlots]: TSlots[K]['optional'] extends true
     ? ReactNode | undefined
-    : ReactNode;
-};
+    : ReactNode
+}
 
 export function defineComponent<
   TType extends string,
   TProps extends z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, never>,
 >(input: ComponentSchemaInput<TType, TProps, TSlots>) {
-  return input;
+  return input
 }
 
 /** Transform richtext fields (ProseMirrorNode) to ReactNode for component rendering */
@@ -266,15 +266,15 @@ type TransformRichText<T> = T extends ProseMirrorNode
     ? TransformRichText<U>[]
     : T extends object
       ? { [K in keyof T]: TransformRichText<T[K]> }
-      : T;
+      : T
 
 export type PropsOf<T> = T extends {
-  props: infer P extends z.ZodType;
-  slots?: infer S extends Record<string, SlotDef>;
+  props: infer P extends z.ZodType
+  slots?: infer S extends Record<string, SlotDef>
 }
   ? TransformRichText<z.infer<P>> &
       (keyof S extends never ? object : { slots: InferSlots<S> })
-  : never;
+  : never
 
 /**
  * Iterate through Zod wrapper layers, calling the visitor at each level.
@@ -285,19 +285,19 @@ function walkZodWrappers<T>(
   schema: z.ZodTypeAny,
   visitor: (current: z.ZodTypeAny) => T | undefined,
 ): { result: T | undefined; innermost: z.ZodTypeAny } {
-  let current: z.ZodTypeAny = schema;
-  const visited = new Set<z.ZodTypeAny>();
+  let current: z.ZodTypeAny = schema
+  const visited = new Set<z.ZodTypeAny>()
 
   while (current && !visited.has(current)) {
-    visited.add(current);
+    visited.add(current)
 
-    const result = visitor(current);
+    const result = visitor(current)
     if (result !== undefined) {
-      return { result, innermost: current };
+      return { result, innermost: current }
     }
 
     // Try to unwrap one level
-    let next: z.ZodTypeAny = current;
+    let next: z.ZodTypeAny = current
 
     if (
       current instanceof z.ZodDefault ||
@@ -307,23 +307,23 @@ function walkZodWrappers<T>(
       current instanceof z.ZodCatch ||
       current instanceof z.ZodReadonly
     ) {
-      next = current.unwrap() as z.ZodTypeAny;
+      next = current.unwrap() as z.ZodTypeAny
     } else if (current instanceof z.ZodPipe) {
-      const def = current.def as unknown as { in?: z.ZodTypeAny };
+      const def = current.def as unknown as { in?: z.ZodTypeAny }
       if (def.in instanceof z.ZodType) {
-        next = def.in;
+        next = def.in
       }
     }
 
-    if (next === current) break;
-    current = next;
+    if (next === current) break
+    current = next
   }
 
-  return { result: undefined, innermost: current };
+  return { result: undefined, innermost: current }
 }
 
-const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>();
-const unwrapCache = new WeakMap<z.ZodTypeAny, z.ZodTypeAny>();
+const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>()
+const unwrapCache = new WeakMap<z.ZodTypeAny, z.ZodTypeAny>()
 
 /**
  * Unwrap Zod wrapper types (ZodDefault, ZodOptional, ZodNullable, ZodLazy, etc.)
@@ -333,12 +333,12 @@ const unwrapCache = new WeakMap<z.ZodTypeAny, z.ZodTypeAny>();
 export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
   if (unwrapCache.has(schema)) {
     // biome-ignore lint/style/noNonNullAssertion: checked
-    return unwrapCache.get(schema)!;
+    return unwrapCache.get(schema)!
   }
 
-  const { innermost } = walkZodWrappers(schema, () => undefined);
-  unwrapCache.set(schema, innermost);
-  return innermost;
+  const { innermost } = walkZodWrappers(schema, () => undefined)
+  unwrapCache.set(schema, innermost)
+  return innermost
 }
 
 /**
@@ -348,16 +348,16 @@ export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
  */
 export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
   if (fieldMetaCache.has(schema)) {
-    return fieldMetaCache.get(schema);
+    return fieldMetaCache.get(schema)
   }
 
   const { result } = walkZodWrappers(schema, (current) => {
-    const meta = cms.get(current);
-    return meta ? (meta as CMSFieldMeta) : undefined;
-  });
+    const meta = cms.get(current)
+    return meta ? (meta as CMSFieldMeta) : undefined
+  })
 
-  fieldMetaCache.set(schema, result);
-  return result;
+  fieldMetaCache.set(schema, result)
+  return result
 }
 
 /**
@@ -365,30 +365,30 @@ export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
  * Handles objects (shape) and arrays (element), unwrapping wrappers at each level.
  */
 export function getSchemaAtPath(schema: z.ZodTypeAny, path: string | string[]) {
-  const parts = Array.isArray(path) ? path : path.split('.');
-  let current: z.ZodTypeAny = schema;
+  const parts = Array.isArray(path) ? path : path.split('.')
+  let current: z.ZodTypeAny = schema
 
   for (const part of parts) {
-    const unwrapped = unwrapZodSchema(current);
+    const unwrapped = unwrapZodSchema(current)
 
     if ('shape' in unwrapped && unwrapped.shape) {
-      const shape = unwrapped.shape as Record<string, z.ZodTypeAny>;
+      const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
       if (part in shape) {
-        current = shape[part];
+        current = shape[part]
       } else {
-        return null;
+        return null
       }
     } else if ('element' in unwrapped && unwrapped.element) {
       // Array: numeric index navigates to element schema
-      const index = Number.parseInt(part, 10);
-      if (Number.isNaN(index)) return null;
-      current = unwrapped.element as z.ZodTypeAny;
+      const index = Number.parseInt(part, 10)
+      if (Number.isNaN(index)) return null
+      current = unwrapped.element as z.ZodTypeAny
     } else {
-      return null;
+      return null
     }
   }
 
-  return current;
+  return current
 }
 
 /**
@@ -399,6 +399,6 @@ export function getFieldMetaAtPath(
   schema: z.ZodTypeAny,
   path: string | string[],
 ): CMSFieldMeta | undefined {
-  const fieldSchema = getSchemaAtPath(schema, path);
-  return fieldSchema ? getFieldMeta(fieldSchema) : undefined;
+  const fieldSchema = getSchemaAtPath(schema, path)
+  return fieldSchema ? getFieldMeta(fieldSchema) : undefined
 }

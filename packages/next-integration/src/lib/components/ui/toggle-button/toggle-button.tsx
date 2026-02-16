@@ -1,20 +1,20 @@
-'use client';
+'use client'
 
-import { Toggle } from '@base-ui/react/toggle';
-import clsx from 'clsx';
-import type { ComponentProps, ReactNode } from 'react';
-import styles from './styles.module.css';
+import { Toggle } from '@base-ui/react/toggle'
+import clsx from 'clsx'
+import type { ComponentProps, ReactNode } from 'react'
+import styles from './styles.module.css'
 
 interface ToggleButtonProps
   extends Omit<ComponentProps<typeof Toggle>, 'children' | 'render'> {
   /** Icon to display when not pressed */
-  icon: ReactNode;
+  icon: ReactNode
   /** Icon to display when pressed (defaults to icon if not provided) */
-  activeIcon?: ReactNode;
+  activeIcon?: ReactNode
   /** Additional class name */
-  className?: string;
+  className?: string
   /** Accessible label for the button */
-  'aria-label': string;
+  'aria-label': string
 }
 
 function ToggleButton({
@@ -35,7 +35,7 @@ function ToggleButton({
       )}
       {...props}
     />
-  );
+  )
 }
 
-export { ToggleButton, type ToggleButtonProps };
+export { ToggleButton, type ToggleButtonProps }

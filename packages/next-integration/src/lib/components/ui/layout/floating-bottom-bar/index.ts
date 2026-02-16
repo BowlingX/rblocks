@@ -1,4 +1,4 @@
 export {
   FloatingBottomBar,
   type FloatingBottomBarProps,
-} from './floating-bottom-bar';
+} from './floating-bottom-bar'

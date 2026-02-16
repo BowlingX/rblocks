@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import type { ImageSectionProps } from '../schemas/image-section.schema';
+import type { ImageSectionProps } from '../schemas/image-section.schema'
 
 export function ImageSection({
   imageUrl,
@@ -29,5 +29,5 @@ export function ImageSection({
         </figure>
       </div>
     </section>
-  );
+  )
 }

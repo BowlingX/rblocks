@@ -1,5 +1,5 @@
-import { Columns2 } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { Columns2 } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const twoColumnsSchema = defineComponent({
   type: 'twoColumns',
@@ -28,6 +28,6 @@ export const twoColumnsSchema = defineComponent({
     verticalAlign: 'top',
     reverseOnMobile: false,
   }),
-});
+})
 
-export type TwoColumnsProps = PropsOf<typeof twoColumnsSchema>;
+export type TwoColumnsProps = PropsOf<typeof twoColumnsSchema>

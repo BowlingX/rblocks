@@ -4,4 +4,4 @@ export {
   type PanelFooterProps,
   type PanelHeaderProps,
   type PanelProps,
-} from './panel';
+} from './panel'

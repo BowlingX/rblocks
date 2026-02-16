@@ -4,16 +4,16 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
   TranslatableString,
-} from '@rjsf/utils';
-import { Copy, Plus, Trash2, X } from 'lucide-react';
-import { IconButton } from '@/lib/components/ui/icon-button';
+} from '@rjsf/utils'
+import { Copy, Plus, Trash2, X } from 'lucide-react'
+import { IconButton } from '@/lib/components/ui/icon-button'
 
 export function AddButton<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
-  const { translateString } = registry;
+  const { translateString } = registry
 
   return (
     <IconButton
@@ -24,7 +24,7 @@ export function AddButton<
     >
       <Plus />
     </IconButton>
-  );
+  )
 }
 
 export function RemoveButton<
@@ -32,7 +32,7 @@ export function RemoveButton<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
-  const { translateString } = registry;
+  const { translateString } = registry
 
   return (
     <IconButton
@@ -43,7 +43,7 @@ export function RemoveButton<
     >
       <Trash2 />
     </IconButton>
-  );
+  )
 }
 
 export function CopyButton<
@@ -51,7 +51,7 @@ export function CopyButton<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
-  const { translateString } = registry;
+  const { translateString } = registry
 
   return (
     <IconButton
@@ -62,7 +62,7 @@ export function CopyButton<
     >
       <Copy />
     </IconButton>
-  );
+  )
 }
 
 export function ClearButton<
@@ -70,7 +70,7 @@ export function ClearButton<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
-  const { translateString } = registry;
+  const { translateString } = registry
 
   return (
     <IconButton
@@ -81,5 +81,5 @@ export function ClearButton<
     >
       <X />
     </IconButton>
-  );
+  )
 }

@@ -1,4 +1,4 @@
-import { Popover as BasePopover } from '@base-ui/react/popover';
+import { Popover as BasePopover } from '@base-ui/react/popover'
 import {
   type ComponentProps,
   createContext,
@@ -10,85 +10,85 @@ import {
   useEffect,
   useMemo,
   useState,
-} from 'react';
-import { ArrowSvg } from '@/lib/components/ui/shared/icons/arrow';
-import { usePortalContainer } from '@/lib/components/ui/theme';
-import { useFormNavigationOptional } from '../../form-navigation-context';
-import styles from './form-popover.module.css';
+} from 'react'
+import { ArrowSvg } from '@/lib/components/ui/shared/icons/arrow'
+import { usePortalContainer } from '@/lib/components/ui/theme'
+import { useFormNavigationOptional } from '../../form-navigation-context'
+import styles from './form-popover.module.css'
 
 interface FormPopoverPayload {
-  content: ReactNode;
-  title?: ReactNode;
-  description?: ReactNode;
+  content: ReactNode
+  title?: ReactNode
+  description?: ReactNode
 }
 
 interface FormPopoverContextValue {
-  handle: BasePopover.Handle<FormPopoverPayload>;
+  handle: BasePopover.Handle<FormPopoverPayload>
 }
 
-const FormPopoverContext = createContext<FormPopoverContextValue | null>(null);
+const FormPopoverContext = createContext<FormPopoverContextValue | null>(null)
 
 function useFormPopoverContext() {
-  const ctx = useContext(FormPopoverContext);
+  const ctx = useContext(FormPopoverContext)
   if (!ctx) {
-    throw new Error('FormPopover.Trigger must be used inside FormPopover.Root');
+    throw new Error('FormPopover.Trigger must be used inside FormPopover.Root')
   }
-  return ctx;
+  return ctx
 }
 
 /** True when rendering inside the form popover popup */
-const InsideFormPopoverContext = createContext(false);
+const InsideFormPopoverContext = createContext(false)
 
 export function useInsideFormPopover() {
-  return useContext(InsideFormPopoverContext);
+  return useContext(InsideFormPopoverContext)
 }
 
 interface RootProps {
-  formRef: RefObject<HTMLElement | null>;
-  children: ReactNode;
+  formRef: RefObject<HTMLElement | null>
+  children: ReactNode
 }
 
 function Root({ formRef, children }: RootProps) {
   const handle = useMemo(
     () => BasePopover.createHandle<FormPopoverPayload>(),
     [],
-  );
+  )
   const [activeTriggerEl, setActiveTriggerEl] = useState<HTMLElement | null>(
     null,
-  );
-  const portalContainer = usePortalContainer();
+  )
+  const portalContainer = usePortalContainer()
 
   // VirtualElement: X from the form container, Y from the active trigger.
   const anchor = useMemo(
     () => ({
       getBoundingClientRect() {
-        const formRect = formRef.current?.getBoundingClientRect();
-        const triggerRect = activeTriggerEl?.getBoundingClientRect();
+        const formRect = formRef.current?.getBoundingClientRect()
+        const triggerRect = activeTriggerEl?.getBoundingClientRect()
         if (!formRect || !triggerRect) {
-          return new DOMRect();
+          return new DOMRect()
         }
         return new DOMRect(
           formRect.x,
           triggerRect.y,
           formRect.width,
           triggerRect.height,
-        );
+        )
       },
     }),
     [formRef, activeTriggerEl],
-  );
+  )
 
-  const ctxValue = useMemo(() => ({ handle }), [handle]);
+  const ctxValue = useMemo(() => ({ handle }), [handle])
 
   const onOpenChange = useCallback<
     NonNullable<ComponentProps<typeof BasePopover.Root>['onOpenChange']>
   >((open, eventDetails) => {
     if (open) {
       if (eventDetails?.trigger instanceof HTMLElement) {
-        setActiveTriggerEl(eventDetails.trigger);
+        setActiveTriggerEl(eventDetails.trigger)
       }
     }
-  }, []);
+  }, [])
 
   return (
     <FormPopoverContext.Provider value={ctxValue}>
@@ -128,29 +128,29 @@ function Root({ formRef, children }: RootProps) {
         )}
       </BasePopover.Root>
     </FormPopoverContext.Provider>
-  );
+  )
 }
 
 interface TriggerProps {
-  fieldId: string;
-  payload: FormPopoverPayload;
-  render: ReactElement;
+  fieldId: string
+  payload: FormPopoverPayload
+  render: ReactElement
 }
 
 function Trigger({ fieldId, payload, render }: TriggerProps) {
-  const { handle } = useFormPopoverContext();
-  const navigation = useFormNavigationOptional();
+  const { handle } = useFormPopoverContext()
+  const navigation = useFormNavigationOptional()
 
   useEffect(() => {
-    if (!navigation) return;
+    if (!navigation) return
 
     return navigation.registerContainer(fieldId, {
       expand: () => {
-        handle.open(fieldId);
+        handle.open(fieldId)
       },
       isExpanded: () => handle.isOpen,
-    });
-  }, [navigation, fieldId, handle]);
+    })
+  }, [navigation, fieldId, handle])
 
   return (
     <BasePopover.Trigger
@@ -161,7 +161,7 @@ function Trigger({ fieldId, payload, render }: TriggerProps) {
       nativeButton={false}
       render={render}
     />
-  );
+  )
 }
 
-export const FormPopover = { Root, Trigger };
+export const FormPopover = { Root, Trigger }

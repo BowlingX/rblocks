@@ -1,42 +1,42 @@
-import { Popover as BasePopover } from '@base-ui/react/popover';
-import clsx from 'clsx';
-import type * as React from 'react';
-import { memo, type PropsWithChildren, type ReactNode } from 'react';
-import { usePortalContainer } from '@/lib/components/ui/theme';
-import { ArrowSvg } from '../shared/icons/arrow';
-import styles from './styles.module.css';
+import { Popover as BasePopover } from '@base-ui/react/popover'
+import clsx from 'clsx'
+import type * as React from 'react'
+import { memo, type PropsWithChildren, type ReactNode } from 'react'
+import { usePortalContainer } from '@/lib/components/ui/theme'
+import { ArrowSvg } from '../shared/icons/arrow'
+import styles from './styles.module.css'
 
 type BaseProps = PropsWithChildren<{
-  title?: ReactNode;
-  description?: ReactNode;
+  title?: ReactNode
+  description?: ReactNode
   /** Whether to show the arrow indicator. @default true */
-  arrow?: boolean;
+  arrow?: boolean
   /** Additional class name for the popup element */
-  popupClassName?: string;
+  popupClassName?: string
   triggerProps?: Omit<
     React.ComponentProps<typeof BasePopover.Trigger>,
     'render'
-  >;
-  portalProps?: React.ComponentProps<typeof BasePopover.Portal>;
+  >
+  portalProps?: React.ComponentProps<typeof BasePopover.Portal>
 }> &
   BasePopover.Root.Props &
-  Pick<React.ComponentProps<typeof BasePopover.Popup>, 'aria-label'>;
+  Pick<React.ComponentProps<typeof BasePopover.Popup>, 'aria-label'>
 
 type WithTrigger = BaseProps & {
   /** Content to render inside the default button trigger */
-  trigger: ReactNode;
-  renderTrigger?: never;
-};
+  trigger: ReactNode
+  renderTrigger?: never
+}
 
 type WithRenderTrigger = BaseProps & {
   /** Custom element to render as trigger (e.g., input) */
-  renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render'];
+  renderTrigger: React.ComponentProps<typeof BasePopover.Trigger>['render']
   /** Content to render inside the custom trigger element */
-  triggerContent?: ReactNode;
-  trigger?: never;
-};
+  triggerContent?: ReactNode
+  trigger?: never
+}
 
-export type PopoverProps = WithTrigger | WithRenderTrigger;
+export type PopoverProps = WithTrigger | WithRenderTrigger
 
 const Popover = memo(function InnerPopover(props: PopoverProps) {
   const {
@@ -49,8 +49,8 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     portalProps,
     'aria-label': ariaLabel,
     ...rest
-  } = props;
-  const portalContainer = usePortalContainer();
+  } = props
+  const portalContainer = usePortalContainer()
 
   return (
     <BasePopover.Root {...rest}>
@@ -89,7 +89,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
         </BasePopover.Positioner>
       </BasePopover.Portal>
     </BasePopover.Root>
-  );
-});
+  )
+})
 
-export { Popover };
+export { Popover }

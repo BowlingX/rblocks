@@ -1,38 +1,38 @@
-import type { IChangeEvent } from '@rjsf/core';
-import type { RJSFSchema } from '@rjsf/utils';
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File, Folder, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { fn } from 'storybook/test';
-import * as Y from 'yjs';
+import type { IChangeEvent } from '@rjsf/core'
+import type { RJSFSchema } from '@rjsf/utils'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { File, Folder, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { fn } from 'storybook/test'
+import * as Y from 'yjs'
 import {
   createPageDocument,
   type NodeData,
   type PageDocument,
-} from '@/lib/cms/document';
-import { defineComponent, field } from '@/lib/schema/cms';
-import { Button } from '../../button';
-import { JsonForm } from '../../form/json-form/json-form';
-import { IconButton } from '../../icon-button';
-import { Tree } from '../../tree';
+} from '@/lib/cms/document'
+import { defineComponent, field } from '@/lib/schema/cms'
+import { Button } from '../../button'
+import { JsonForm } from '../../form/json-form/json-form'
+import { IconButton } from '../../icon-button'
+import { Tree } from '../../tree'
 import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
-} from '../../tree/adapters';
-import { Avatar } from '../avatar';
-import { FloatingBottomBar } from '../floating-bottom-bar';
-import { Menubar } from '../menubar';
-import { ResizableSidebar } from '../resizable-sidebar';
-import { Tabs } from '../tabs';
-import { Topbar } from '../topbar';
-import { EditorLayout } from './editor-layout';
+} from '../../tree/adapters'
+import { Avatar } from '../avatar'
+import { FloatingBottomBar } from '../floating-bottom-bar'
+import { Menubar } from '../menubar'
+import { ResizableSidebar } from '../resizable-sidebar'
+import { Tabs } from '../tabs'
+import { Topbar } from '../topbar'
+import { EditorLayout } from './editor-layout'
 
 const sectionSchema = defineComponent({
   type: 'section',
   props: field.object({
     name: field.string({ label: 'Name' }),
   }),
-});
+})
 
 const componentSchema = defineComponent({
   type: 'component',
@@ -40,83 +40,83 @@ const componentSchema = defineComponent({
     name: field.string({ label: 'Name' }),
     componentType: field.string({ label: 'Type' }),
   }),
-});
+})
 
 const storyRegistry = {
   section: sectionSchema,
   component: componentSchema,
-} as const;
+} as const
 
-type StoryRegistry = typeof storyRegistry;
+type StoryRegistry = typeof storyRegistry
 
 function createEditorDoc(): PageDocument<StoryRegistry> {
-  const ydoc = new Y.Doc();
-  const doc = createPageDocument({ ydoc, registry: storyRegistry });
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: storyRegistry })
 
   ydoc.transact(() => {
-    const headerId = doc.addNode('root', 'section', { name: 'Header' });
+    const headerId = doc.addNode('root', 'section', { name: 'Header' })
     doc.addNode(headerId, 'component', {
       name: 'Logo',
       componentType: 'image',
-    });
+    })
     doc.addNode(headerId, 'component', {
       name: 'Navigation',
       componentType: 'nav',
-    });
+    })
 
-    const heroId = doc.addNode('root', 'section', { name: 'Hero' });
+    const heroId = doc.addNode('root', 'section', { name: 'Hero' })
     doc.addNode(heroId, 'component', {
       name: 'Headline',
       componentType: 'text',
-    });
+    })
     doc.addNode(heroId, 'component', {
       name: 'Subheadline',
       componentType: 'text',
-    });
+    })
     doc.addNode(heroId, 'component', {
       name: 'CTA Button',
       componentType: 'button',
-    });
+    })
 
-    const featuresId = doc.addNode('root', 'section', { name: 'Features' });
+    const featuresId = doc.addNode('root', 'section', { name: 'Features' })
     doc.addNode(featuresId, 'component', {
       name: 'Feature 1',
       componentType: 'card',
-    });
+    })
     doc.addNode(featuresId, 'component', {
       name: 'Feature 2',
       componentType: 'card',
-    });
+    })
     doc.addNode(featuresId, 'component', {
       name: 'Feature 3',
       componentType: 'card',
-    });
+    })
 
-    doc.addNode('root', 'section', { name: 'Testimonials' });
-    doc.addNode('root', 'section', { name: 'Footer' });
-  });
+    doc.addNode('root', 'section', { name: 'Testimonials' })
+    doc.addNode('root', 'section', { name: 'Footer' })
+  })
 
-  return doc;
+  return doc
 }
 
 function getNodeLabelFromData(node: NodeData): string {
-  if (node.type === '$slot') return '';
-  return (node.props?.name as string) || node.type;
+  if (node.type === '$slot') return ''
+  return (node.props?.name as string) || node.type
 }
 
 function getNodeLabel(node: PageDocumentTreeNode): string {
-  return getNodeLabelFromData(node.data);
+  return getNodeLabelFromData(node.data)
 }
 
 function getNodeIconFromData(node: NodeData) {
   if (node.type === 'section') {
-    return <Folder />;
+    return <Folder />
   }
-  return <File />;
+  return <File />
 }
 
 function getNodeIcon(node: PageDocumentTreeNode) {
-  return getNodeIconFromData(node.data);
+  return getNodeIconFromData(node.data)
 }
 
 const heroSchema: RJSFSchema = {
@@ -150,7 +150,7 @@ const heroSchema: RJSFSchema = {
       default: 'gradient',
     },
   },
-};
+}
 
 // Complex schema for component properties with nested structures
 const complexComponentSchema: RJSFSchema = {
@@ -316,7 +316,7 @@ const complexComponentSchema: RJSFSchema = {
     },
   },
   required: ['name'],
-};
+}
 
 const complexComponentData = {
   name: 'Hero Section',
@@ -359,7 +359,7 @@ const complexComponentData = {
     },
   },
   tags: ['hero', 'landing', 'featured'],
-};
+}
 
 const meta: Meta<typeof EditorLayout.Root> = {
   title: 'UI/Layout/EditorLayout',
@@ -367,13 +367,13 @@ const meta: Meta<typeof EditorLayout.Root> = {
   parameters: {
     layout: 'fullscreen',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof EditorLayout.Root>;
+type Story = StoryObj<typeof EditorLayout.Root>
 
-const handleClick = fn();
+const handleClick = fn()
 
 const defaultMenus = [
   {
@@ -401,7 +401,7 @@ const defaultMenus = [
       { label: 'Toggle Sidebar', shortcut: '⌘\\', onClick: handleClick },
     ],
   },
-];
+]
 
 const SampleCanvas = () => (
   <div
@@ -416,7 +416,7 @@ const SampleCanvas = () => (
   >
     Canvas Area
   </div>
-);
+)
 
 /**
  * Default layout with minimal content
@@ -435,7 +435,7 @@ export const Default: Story = {
       </EditorLayout.Main>
     </EditorLayout.Root>
   ),
-};
+}
 
 /**
  * Full features editor layout with Tree and JsonForm components.
@@ -445,32 +445,32 @@ export const Default: Story = {
  */
 export const FullFeatures: Story = {
   render: function FullFeaturesStory() {
-    const doc = useMemo(() => createEditorDoc(), []);
-    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [darkMode, setDarkMode] = useState(false);
-    const [leftCollapsed, setLeftCollapsed] = useState(false);
-    const [rightCollapsed, setRightCollapsed] = useState(false);
+    const doc = useMemo(() => createEditorDoc(), [])
+    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [darkMode, setDarkMode] = useState(false)
+    const [leftCollapsed, setLeftCollapsed] = useState(false)
+    const [rightCollapsed, setRightCollapsed] = useState(false)
     const [formData, setFormData] = useState({
       headline: 'Welcome to our site',
       subheadline: 'The best solution for your needs',
       ctaText: 'Get Started',
       alignment: 'center',
       backgroundColor: 'gradient',
-    });
+    })
 
     // Get all section IDs to expand by default
     const allSectionIds = useMemo(() => {
-      const ids: string[] = [];
-      const children = doc.getChildren('root');
+      const ids: string[] = []
+      const children = doc.getChildren('root')
       for (const childId of children) {
-        const node = doc.getNode(childId);
+        const node = doc.getNode(childId)
         if (node?.type === 'section') {
-          ids.push(childId);
+          ids.push(childId)
         }
       }
-      return ids;
-    }, [doc]);
+      return ids
+    }, [doc])
 
     return (
       <EditorLayout.Root>
@@ -589,9 +589,9 @@ export const FullFeatures: Story = {
           onDarkModeChange={setDarkMode}
         />
       </EditorLayout.Root>
-    );
+    )
   },
-};
+}
 
 /**
  * Full features editor with complex nested form.
@@ -603,26 +603,26 @@ export const FullFeatures: Story = {
  */
 export const ComplexNestedForm: Story = {
   render: function ComplexNestedFormStory() {
-    const doc = useMemo(() => createEditorDoc(), []);
-    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc]);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [darkMode, setDarkMode] = useState(false);
-    const [leftCollapsed, setLeftCollapsed] = useState(false);
-    const [rightCollapsed, setRightCollapsed] = useState(false);
-    const [formData, setFormData] = useState(complexComponentData);
+    const doc = useMemo(() => createEditorDoc(), [])
+    const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [darkMode, setDarkMode] = useState(false)
+    const [leftCollapsed, setLeftCollapsed] = useState(false)
+    const [rightCollapsed, setRightCollapsed] = useState(false)
+    const [formData, setFormData] = useState(complexComponentData)
 
     // Get all section IDs to expand by default
     const allSectionIds = useMemo(() => {
-      const ids: string[] = [];
-      const children = doc.getChildren('root');
+      const ids: string[] = []
+      const children = doc.getChildren('root')
       for (const childId of children) {
-        const node = doc.getNode(childId);
+        const node = doc.getNode(childId)
         if (node?.type === 'section') {
-          ids.push(childId);
+          ids.push(childId)
         }
       }
-      return ids;
-    }, [doc]);
+      return ids
+    }, [doc])
 
     return (
       <EditorLayout.Root>
@@ -741,9 +741,9 @@ export const ComplexNestedForm: Story = {
           onDarkModeChange={setDarkMode}
         />
       </EditorLayout.Root>
-    );
+    )
   },
-};
+}
 
 /**
  * Mobile-friendly layout (sidebars closed)
@@ -761,4 +761,4 @@ export const MobileView: Story = {
       <FloatingBottomBar zoom={100} />
     </EditorLayout.Root>
   ),
-};
+}

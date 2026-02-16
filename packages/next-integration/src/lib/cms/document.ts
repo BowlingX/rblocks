@@ -1,11 +1,11 @@
-import * as Y from 'yjs';
-import type { z } from 'zod';
+import * as Y from 'yjs'
+import type { z } from 'zod'
 import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
   getFieldMeta,
   getFieldMetaAtPath,
-} from '@/lib/schema/cms';
+} from '@/lib/schema/cms'
 import {
   type ConversionContext,
   createYMapProxy,
@@ -13,34 +13,34 @@ import {
   processPendingFragments,
   toYjs,
   type YMapProxy,
-} from '@/lib/yjs/proxy';
-import { Ytree } from '@/lib/yjs/ytree';
+} from '@/lib/yjs/proxy'
+import { Ytree } from '@/lib/yjs/ytree'
 
 /** A registry mapping component type names to their schemas */
-export type SchemaRegistry = Record<string, ComponentSchemaInput>;
+export type SchemaRegistry = Record<string, ComponentSchemaInput>
 
 /** Extract props type from a schema */
-type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>;
+type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>
 
 type AnyPropsOf<TRegistry extends SchemaRegistry> = {
-  [K in keyof TRegistry]: SchemaProps<TRegistry[K]>;
-}[keyof TRegistry];
+  [K in keyof TRegistry]: SchemaProps<TRegistry[K]>
+}[keyof TRegistry]
 
 /** Extract props type for a component type from the registry */
 type PropsForType<
   TRegistry extends SchemaRegistry,
   TType extends keyof TRegistry,
-> = SchemaProps<TRegistry[TType]>;
+> = SchemaProps<TRegistry[TType]>
 
 export interface NodeData<TType extends string = string> {
-  type: TType | '$slot';
-  props: YMapProxy<Record<string, unknown>> | null;
-  slotName?: string;
+  type: TType | '$slot'
+  props: YMapProxy<Record<string, unknown>> | null
+  slotName?: string
 }
 
 export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
-  ydoc: Y.Doc;
-  registry: TRegistry;
+  ydoc: Y.Doc
+  registry: TRegistry
 }
 
 /**
@@ -54,91 +54,91 @@ function populatePropsFromSchema(
   providedProps: Record<string, unknown>,
   doc: Y.Doc,
 ): void {
-  const shape = schema.props.shape;
-  const explicitDefaults = schema.defaultValues?.() ?? {};
-  const processedKeys = new Set<string>();
+  const shape = schema.props.shape
+  const explicitDefaults = schema.defaultValues?.() ?? {}
+  const processedKeys = new Set<string>()
 
   // Collect pending XmlFragments that need population after integration
-  const ctx: ConversionContext = { pendingFragments: [] };
+  const ctx: ConversionContext = { pendingFragments: [] }
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
-    const zodField = fieldSchema as z.ZodTypeAny;
-    const meta = getFieldMeta(zodField);
+    const zodField = fieldSchema as z.ZodTypeAny
+    const meta = getFieldMeta(zodField)
 
     if (key in providedProps) {
-      const value = providedProps[key];
-      processedKeys.add(key);
+      const value = providedProps[key]
+      processedKeys.add(key)
       // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, doc, ctx);
-      propsMap.set(key, converted);
+      const converted = toYjs(value, doc, ctx)
+      propsMap.set(key, converted)
     } else if (key in explicitDefaults) {
-      const value = explicitDefaults[key];
-      processedKeys.add(key);
+      const value = explicitDefaults[key]
+      processedKeys.add(key)
       // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, doc, ctx);
-      propsMap.set(key, converted);
+      const converted = toYjs(value, doc, ctx)
+      propsMap.set(key, converted)
     } else if (meta?.yjs) {
       // Custom Yjs initializer (e.g., for richtext fields without default values)
-      processedKeys.add(key);
-      propsMap.set(key, meta.yjs.init());
+      processedKeys.add(key)
+      propsMap.set(key, meta.yjs.init())
     }
   }
 
   // Add any extra provided props not in schema
   for (const [key, value] of Object.entries(providedProps)) {
     if (!processedKeys.has(key)) {
-      const converted = toYjs(value, doc, ctx);
-      propsMap.set(key, converted);
+      const converted = toYjs(value, doc, ctx)
+      propsMap.set(key, converted)
     }
   }
 
   // Populate all pending XmlFragments - they are integrated at this point
-  processPendingFragments(ctx);
+  processPendingFragments(ctx)
 }
 
 export function createPageDocument<TRegistry extends SchemaRegistry>(
   config: PageDocumentConfig<TRegistry>,
 ) {
-  const { ydoc, registry } = config;
+  const { ydoc, registry } = config
 
-  type ComponentType = keyof TRegistry & string;
+  type ComponentType = keyof TRegistry & string
 
-  const structure = ydoc.getMap<Y.Map<string>>('structure');
-  const values = ydoc.getMap<Y.Map<unknown> | null>('values');
-  const tree = new Ytree(structure, values);
+  const structure = ydoc.getMap<Y.Map<string>>('structure')
+  const values = ydoc.getMap<Y.Map<unknown> | null>('values')
+  const tree = new Ytree(structure, values)
 
-  const proxyConfig: ProxyConfig = { doc: ydoc };
+  const proxyConfig: ProxyConfig = { doc: ydoc }
 
   function getSchema(type: ComponentType): ComponentSchemaInput {
-    const schema = registry[type];
-    if (!schema) throw new Error(`Unknown component type: ${type}`);
-    return schema;
+    const schema = registry[type]
+    if (!schema) throw new Error(`Unknown component type: ${type}`)
+    return schema
   }
 
   function moveNode(nodeId: string, targetParentId: string, index?: number) {
     ydoc.transact(() => {
-      const currentParent = tree.getNodeParentFromKey(nodeId);
+      const currentParent = tree.getNodeParentFromKey(nodeId)
 
       if (currentParent !== targetParentId) {
-        tree.moveChildToParent(nodeId, targetParentId);
+        tree.moveChildToParent(nodeId, targetParentId)
       }
 
       if (index !== undefined) {
-        const siblings = tree.getNodeChildrenFromKey(targetParentId);
-        const otherSiblings = siblings.filter((id) => id !== nodeId);
+        const siblings = tree.getNodeChildrenFromKey(targetParentId)
+        const otherSiblings = siblings.filter((id) => id !== nodeId)
 
         if (index === 0 || otherSiblings.length === 0) {
-          tree.setNodeOrderToStart(nodeId);
+          tree.setNodeOrderToStart(nodeId)
         } else if (index >= otherSiblings.length) {
-          tree.setNodeOrderToEnd(nodeId);
+          tree.setNodeOrderToEnd(nodeId)
         } else {
-          tree.setNodeAfter(nodeId, otherSiblings[index - 1]);
+          tree.setNodeAfter(nodeId, otherSiblings[index - 1])
         }
-        return;
+        return
       }
       // move to end if no index specified
-      tree.setNodeOrderToEnd(nodeId);
-    });
+      tree.setNodeOrderToEnd(nodeId)
+    })
   }
 
   return {
@@ -147,31 +147,31 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     registry,
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
-      const nodeMap = values.get(nodeId);
-      if (!nodeMap) return null;
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
 
-      const type = nodeMap.get('type') as NodeData<ComponentType>['type'];
-      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined;
+      const type = nodeMap.get('type') as NodeData<ComponentType>['type']
+      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined
 
       return {
         type,
         props: propsMap ? createYMapProxy(propsMap, proxyConfig) : null,
         slotName: nodeMap.get('slotName') as string | undefined,
-      };
+      }
     },
 
     getChildren(nodeId: string): string[] {
-      return tree.getNodeChildrenFromKey(nodeId);
+      return tree.getNodeChildrenFromKey(nodeId)
     },
 
     getNodeProps(nodeId: string): AnyPropsOf<TRegistry> | null {
-      const nodeMap = values.get(nodeId);
-      if (!nodeMap) return null;
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined;
-      if (!propsMap) return null;
+      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined
+      if (!propsMap) return null
 
-      return createYMapProxy<AnyPropsOf<TRegistry>>(propsMap, proxyConfig);
+      return createYMapProxy<AnyPropsOf<TRegistry>>(propsMap, proxyConfig)
     },
 
     /**
@@ -182,20 +182,20 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       type: TType,
       props?: Partial<PropsForType<TRegistry, TType>>,
     ): string {
-      const schema = getSchema(type);
-      const nodeId = tree.generateNodeKey();
+      const schema = getSchema(type)
+      const nodeId = tree.generateNodeKey()
 
       ydoc.transact(() => {
-        tree.createNode(parentId, nodeId, null);
+        tree.createNode(parentId, nodeId, null)
 
-        const propsMap = new Y.Map<unknown>();
+        const propsMap = new Y.Map<unknown>()
         const nodeMap = new Y.Map<unknown>([
           ['type', type],
           ['props', propsMap],
-        ]);
+        ])
 
         // Integrate into document first
-        values.set(nodeId, nodeMap);
+        values.set(nodeId, nodeMap)
 
         // Populate props - propsMap is now integrated
         populatePropsFromSchema(
@@ -203,86 +203,86 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           schema,
           (props ?? {}) as Record<string, unknown>,
           ydoc,
-        );
+        )
 
         if (schema.slots) {
           for (const slotName of Object.keys(schema.slots)) {
-            const slotId = `${nodeId}:${slotName}`;
-            tree.createNode(nodeId, slotId, null);
+            const slotId = `${nodeId}:${slotName}`
+            tree.createNode(nodeId, slotId, null)
 
             // Create slotMap with initial entries
             const slotMap = new Y.Map<unknown>([
               ['type', '$slot'],
               ['slotName', slotName],
               ['props', new Y.Map()],
-            ]);
+            ])
 
-            values.set(slotId, slotMap);
+            values.set(slotId, slotMap)
           }
         }
-      });
+      })
 
-      return nodeId;
+      return nodeId
     },
 
     getRichTextFragment(
       nodeId: string,
       fieldPath: string,
     ): Y.XmlFragment | null {
-      const nodeMap = values.get(nodeId);
-      if (!nodeMap) return null;
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown>;
-      if (!propsMap) return null;
+      const propsMap = nodeMap.get('props') as Y.Map<unknown>
+      if (!propsMap) return null
 
-      const parts = fieldPath.split('.');
-      let current: unknown = propsMap;
+      const parts = fieldPath.split('.')
+      let current: unknown = propsMap
 
       for (const part of parts) {
         if (current instanceof Y.Map) {
-          current = current.get(part);
+          current = current.get(part)
         } else if (current instanceof Y.Array) {
           // Handle array index navigation
-          const index = Number.parseInt(part, 10);
-          if (Number.isNaN(index)) return null;
-          current = current.get(index);
+          const index = Number.parseInt(part, 10)
+          if (Number.isNaN(index)) return null
+          current = current.get(index)
         } else {
-          return null;
+          return null
         }
       }
 
-      return current instanceof Y.XmlFragment ? current : null;
+      return current instanceof Y.XmlFragment ? current : null
     },
 
     /**
      * Get the CMS field metadata for a field at the given path.
      */
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
-      const nodeMap = values.get(nodeId);
-      if (!nodeMap) return null;
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
 
-      const type = nodeMap.get('type') as string | undefined;
-      if (!type || !(type in registry)) return null;
+      const type = nodeMap.get('type') as string | undefined
+      if (!type || !(type in registry)) return null
 
-      const schema = registry[type as ComponentType];
-      return getFieldMetaAtPath(schema.props, fieldPath) ?? null;
+      const schema = registry[type as ComponentType]
+      return getFieldMetaAtPath(schema.props, fieldPath) ?? null
     },
 
     updateNode<TType extends ComponentType>(
       nodeId: string,
       props: Partial<PropsForType<TRegistry, TType>>,
     ) {
-      const nodeMap = values.get(nodeId);
-      if (!nodeMap) return;
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown>;
-      if (!propsMap) return;
+      const propsMap = nodeMap.get('props') as Y.Map<unknown>
+      if (!propsMap) return
 
       ydoc.transact(() => {
         for (const [key, value] of Object.entries(props)) {
-          propsMap.set(key, value);
+          propsMap.set(key, value)
         }
-      });
+      })
     },
 
     /**
@@ -300,89 +300,89 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       slotName?: string,
     ) {
       if (position === 'inside') {
-        const targetNode = values.get(targetId);
+        const targetNode = values.get(targetId)
         if (!targetNode) {
-          throw new Error(`Target node "${targetId}" not found`);
+          throw new Error(`Target node "${targetId}" not found`)
         }
 
-        const targetType = targetNode.get('type') as string;
+        const targetType = targetNode.get('type') as string
 
         // If target is a $slot node, slotName must not be provided
         if (targetType === '$slot') {
           if (slotName) {
             throw new Error(
               `Cannot specify slotName when target is a slot node`,
-            );
+            )
           }
           // Move directly into the slot
-          moveNode(nodeId, targetId);
-          return;
+          moveNode(nodeId, targetId)
+          return
         }
 
-        const schema = registry[targetType];
+        const schema = registry[targetType]
         if (!schema) {
-          throw new Error(`Schema not found for type "${targetType}"`);
+          throw new Error(`Schema not found for type "${targetType}"`)
         }
 
-        const validSlots = schema.slots ? Object.keys(schema.slots) : [];
+        const validSlots = schema.slots ? Object.keys(schema.slots) : []
 
         // Determine the effective slot name
-        let effectiveSlotName = slotName;
+        let effectiveSlotName = slotName
 
         if (validSlots.length > 0) {
           if (!slotName) {
             // Default to first slot when component has slots but none specified
-            effectiveSlotName = validSlots[0];
+            effectiveSlotName = validSlots[0]
           } else if (!validSlots.includes(slotName)) {
             throw new Error(
               `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.join(', ')}`,
-            );
+            )
           }
         } else if (slotName) {
           // Component has no slots but slotName was provided
           throw new Error(
             `Component "${targetType}" has no slots, but slot "${slotName}" was specified`,
-          );
+          )
         }
 
         const parentId = effectiveSlotName
           ? `${targetId}:${effectiveSlotName}`
-          : targetId;
-        moveNode(nodeId, parentId);
-        return;
+          : targetId
+        moveNode(nodeId, parentId)
+        return
       }
 
-      const targetParent = tree.getNodeParentFromKey(targetId);
-      if (!targetParent) return;
+      const targetParent = tree.getNodeParentFromKey(targetId)
+      if (!targetParent) return
 
       ydoc.transact(() => {
         // First move to parent (removes from current position, places at end)
-        moveNode(nodeId, targetParent);
+        moveNode(nodeId, targetParent)
 
         // Get siblings after the move - nodeId is now at the end
-        const siblings = tree.getNodeChildrenFromKey(targetParent);
-        const targetIndex = siblings.indexOf(targetId);
+        const siblings = tree.getNodeChildrenFromKey(targetParent)
+        const targetIndex = siblings.indexOf(targetId)
 
-        if (targetIndex === -1) return;
+        if (targetIndex === -1) return
 
         // Calculate new index based on position
-        const newIndex = position === 'before' ? targetIndex : targetIndex + 1;
-        moveNode(nodeId, targetParent, newIndex);
-      });
+        const newIndex = position === 'before' ? targetIndex : targetIndex + 1
+        moveNode(nodeId, targetParent, newIndex)
+      })
     },
 
     deleteNode(nodeId: string) {
       ydoc.transact(() => {
-        const descendants = tree.getAllDescendants(nodeId);
+        const descendants = tree.getAllDescendants(nodeId)
         for (const id of [nodeId, ...descendants]) {
-          values.delete(id);
+          values.delete(id)
         }
-        tree.deleteNodeAndDescendants(nodeId);
-      });
+        tree.deleteNodeAndDescendants(nodeId)
+      })
     },
-  };
+  }
 }
 
 export type PageDocument<TRegistry extends SchemaRegistry> = ReturnType<
   typeof createPageDocument<TRegistry>
->;
+>

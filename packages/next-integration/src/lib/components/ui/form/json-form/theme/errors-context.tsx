@@ -1,4 +1,4 @@
-import type { RJSFSchema, RJSFValidationError } from '@rjsf/utils';
+import type { RJSFSchema, RJSFValidationError } from '@rjsf/utils'
 import {
   createContext,
   type ReactNode,
@@ -6,58 +6,58 @@ import {
   useContext,
   useMemo,
   useState,
-} from 'react';
+} from 'react'
 
 interface ErrorsContextValue {
-  errors: RJSFValidationError[];
-  setErrors: (errors: RJSFValidationError[]) => void;
-  idPrefix: string;
-  setIdPrefix: (prefix: string) => void;
-  schema: RJSFSchema | null;
-  setSchema: (schema: RJSFSchema) => void;
+  errors: RJSFValidationError[]
+  setErrors: (errors: RJSFValidationError[]) => void
+  idPrefix: string
+  setIdPrefix: (prefix: string) => void
+  schema: RJSFSchema | null
+  setSchema: (schema: RJSFSchema) => void
 }
 
-const ErrorsContext = createContext<ErrorsContextValue | null>(null);
+const ErrorsContext = createContext<ErrorsContextValue | null>(null)
 
 interface ErrorsProviderProps {
-  children: ReactNode;
+  children: ReactNode
 }
 
 export function ErrorsProvider({ children }: ErrorsProviderProps) {
-  const [errors, setErrorsState] = useState<RJSFValidationError[]>([]);
-  const [idPrefix, setIdPrefixState] = useState('root');
-  const [schema, setSchemaState] = useState<RJSFSchema | null>(null);
+  const [errors, setErrorsState] = useState<RJSFValidationError[]>([])
+  const [idPrefix, setIdPrefixState] = useState('root')
+  const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
 
   const setErrors = useCallback((newErrors: RJSFValidationError[]) => {
-    setErrorsState(newErrors);
-  }, []);
+    setErrorsState(newErrors)
+  }, [])
 
   const setIdPrefix = useCallback((prefix: string) => {
-    setIdPrefixState(prefix);
-  }, []);
+    setIdPrefixState(prefix)
+  }, [])
 
   const setSchema = useCallback((newSchema: RJSFSchema) => {
-    setSchemaState(newSchema);
-  }, []);
+    setSchemaState(newSchema)
+  }, [])
 
   const value = useMemo(
     () => ({ errors, setErrors, idPrefix, setIdPrefix, schema, setSchema }),
     [errors, setErrors, idPrefix, setIdPrefix, schema, setSchema],
-  );
+  )
 
   return (
     <ErrorsContext.Provider value={value}>{children}</ErrorsContext.Provider>
-  );
+  )
 }
 
 export function useErrors() {
-  const context = useContext(ErrorsContext);
+  const context = useContext(ErrorsContext)
   if (!context) {
-    throw new Error('useErrors must be used within an ErrorsProvider');
+    throw new Error('useErrors must be used within an ErrorsProvider')
   }
-  return context;
+  return context
 }
 
 export function useErrorsOptional() {
-  return useContext(ErrorsContext);
+  return useContext(ErrorsContext)
 }

@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Plus, Trash2 } from 'lucide-react';
-import { Button } from './button';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Plus, Trash2 } from 'lucide-react'
+import { Button } from './button'
 
 /**
  * A button component built on base-ui with variant and size support.
@@ -21,11 +21,11 @@ const meta: Meta<typeof Button> = {
       options: ['sm', 'md'],
     },
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Button>;
+type Story = StoryObj<typeof Button>
 
 /**
  * Default button with secondary variant
@@ -34,7 +34,7 @@ export const Default: Story = {
   args: {
     children: 'Button',
   },
-};
+}
 
 /**
  * Primary button for main actions
@@ -44,7 +44,7 @@ export const Primary: Story = {
     variant: 'primary',
     children: 'Primary',
   },
-};
+}
 
 /**
  * Secondary button for secondary actions
@@ -54,7 +54,7 @@ export const Secondary: Story = {
     variant: 'secondary',
     children: 'Secondary',
   },
-};
+}
 
 /**
  * Ghost button for minimal UI
@@ -64,7 +64,7 @@ export const Ghost: Story = {
     variant: 'ghost',
     children: 'Ghost',
   },
-};
+}
 
 /**
  * Small size button
@@ -74,7 +74,7 @@ export const Small: Story = {
     size: 'sm',
     children: 'Small',
   },
-};
+}
 
 /**
  * Button with start icon
@@ -84,7 +84,7 @@ export const WithStartIcon: Story = {
     startIcon: <Plus />,
     children: 'Add Item',
   },
-};
+}
 
 /**
  * Button with end icon
@@ -94,7 +94,7 @@ export const WithEndIcon: Story = {
     endIcon: <Trash2 />,
     children: 'Delete',
   },
-};
+}
 
 /**
  * Disabled button
@@ -104,7 +104,7 @@ export const Disabled: Story = {
     disabled: true,
     children: 'Disabled',
   },
-};
+}
 
 /**
  * All variants side by side
@@ -117,7 +117,7 @@ export const AllVariants: Story = {
       <Button variant="ghost">Ghost</Button>
     </div>
   ),
-};
+}
 
 /**
  * All sizes side by side
@@ -129,4 +129,4 @@ export const AllSizes: Story = {
       <Button size="md">Medium</Button>
     </div>
   ),
-};
+}

@@ -1,43 +1,43 @@
-'use client';
+'use client'
 
-import clsx from 'clsx';
+import clsx from 'clsx'
 
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react'
 
-import { Panel } from '../../panel';
-import styles from './styles.module.css';
-import { useResize } from './use-resize';
+import { Panel } from '../../panel'
+import styles from './styles.module.css'
+import { useResize } from './use-resize'
 
 interface ResizableSidebarProps {
   /** Position of the sidebar */
-  position: 'left' | 'right';
+  position: 'left' | 'right'
   /** Whether the sidebar is open */
-  open?: boolean;
+  open?: boolean
   /** Callback when open state changes */
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void
   /** Default width when uncontrolled */
-  defaultWidth?: number;
+  defaultWidth?: number
   /** Minimum width constraint */
-  minWidth?: number;
+  minWidth?: number
   /** Maximum width constraint */
-  maxWidth?: number;
+  maxWidth?: number
   /** Controlled width */
-  width?: number;
+  width?: number
   /** Callback when width changes */
-  onWidthChange?: (width: number) => void;
+  onWidthChange?: (width: number) => void
   /** Controlled collapsed state */
-  collapsed?: boolean;
+  collapsed?: boolean
   /** Callback when collapsed state changes */
-  onCollapsedChange?: (collapsed: boolean) => void;
+  onCollapsedChange?: (collapsed: boolean) => void
   /** Header content (title) */
-  header?: ReactNode;
+  header?: ReactNode
   /** Header suffix content (e.g., close button) */
-  headerSuffix?: ReactNode;
+  headerSuffix?: ReactNode
   /** Main content */
-  children: ReactNode;
+  children: ReactNode
   /** Additional class name */
-  className?: string;
-  ref?: Ref<HTMLElement>;
+  className?: string
+  ref?: Ref<HTMLElement>
 }
 
 function ResizableSidebar({
@@ -65,7 +65,7 @@ function ResizableSidebar({
     position,
     collapsed: controlledCollapsed,
     onCollapsedChange,
-  });
+  })
 
   return (
     <div
@@ -102,7 +102,7 @@ function ResizableSidebar({
         aria-valuenow={width}
       />
     </div>
-  );
+  )
 }
 
-export { ResizableSidebar, type ResizableSidebarProps };
+export { ResizableSidebar, type ResizableSidebarProps }

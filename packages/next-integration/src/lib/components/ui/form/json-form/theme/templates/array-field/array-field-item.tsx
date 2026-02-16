@@ -5,8 +5,8 @@ import {
   getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
-import { SortableItem } from '@/lib/components/ui/form/json-form/theme/templates/array-field/sortable-item';
+} from '@rjsf/utils'
+import { SortableItem } from '@/lib/components/ui/form/json-form/theme/templates/array-field/sortable-item'
 
 /** The `ArrayFieldItemTemplate` component is the template used to render an items of an array.
  *
@@ -18,14 +18,14 @@ export function ArrayFieldItemTemplate<
   F extends FormContextType = FormContextType,
 >(props: ArrayFieldItemTemplateProps<T, S, F>) {
   const { children, buttonsProps, itemKey, uiSchema, registry, disabled } =
-    props;
-  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+    props
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const ArrayFieldItemButtonsTemplate = getTemplate<
     'ArrayFieldItemButtonsTemplate',
     T,
     S,
     F
-  >('ArrayFieldItemButtonsTemplate', registry, uiOptions);
+  >('ArrayFieldItemButtonsTemplate', registry, uiOptions)
 
   return (
     <SortableItem
@@ -35,5 +35,5 @@ export function ArrayFieldItemTemplate<
     >
       {children}
     </SortableItem>
-  );
+  )
 }

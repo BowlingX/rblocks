@@ -1,6 +1,6 @@
-'use client';
+'use client'
 
-import { Search } from 'lucide-react';
+import { Search } from 'lucide-react'
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -8,59 +8,59 @@ import {
   useCallback,
   useEffect,
   useState,
-} from 'react';
-import { Input } from '../form/input/input';
-import styles from './styles.module.css';
-import { useTreeActions, useTreeStore } from './tree-context';
+} from 'react'
+import { Input } from '../form/input/input'
+import styles from './styles.module.css'
+import { useTreeActions, useTreeStore } from './tree-context'
 
 interface TreeSearchProps {
   /** Placeholder text */
-  placeholder?: string;
+  placeholder?: string
   /** Debounce delay in milliseconds */
-  debounceMs?: number;
+  debounceMs?: number
 }
 
 export const TreeSearch = memo(function TreeSearch({
   placeholder = 'Search...',
   debounceMs = 150,
 }: TreeSearchProps) {
-  const filterText = useTreeStore((s) => s.filterText);
-  const { setFilterText } = useTreeActions();
+  const filterText = useTreeStore((s) => s.filterText)
+  const { setFilterText } = useTreeActions()
 
   // Local state for immediate input feedback
-  const [localValue, setLocalValue] = useState(filterText);
+  const [localValue, setLocalValue] = useState(filterText)
 
   // Sync local value when filter text changes externally
   useEffect(() => {
-    setLocalValue(filterText);
-  }, [filterText]);
+    setLocalValue(filterText)
+  }, [filterText])
 
   // Debounced update to store
   useEffect(() => {
     const handler = setTimeout(() => {
-      setFilterText(localValue);
-    }, debounceMs);
+      setFilterText(localValue)
+    }, debounceMs)
 
-    return () => clearTimeout(handler);
-  }, [localValue, debounceMs, setFilterText]);
+    return () => clearTimeout(handler)
+  }, [localValue, debounceMs, setFilterText])
 
   const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setLocalValue(e.target.value);
-  }, []);
+    setLocalValue(e.target.value)
+  }, [])
 
   const handleClear = useCallback(() => {
-    setLocalValue('');
-    setFilterText('');
-  }, [setFilterText]);
+    setLocalValue('')
+    setFilterText('')
+  }, [setFilterText])
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Escape') {
-        handleClear();
+        handleClear()
       }
     },
     [handleClear],
-  );
+  )
 
   return (
     <div className={styles.searchContainer}>
@@ -76,5 +76,5 @@ export const TreeSearch = memo(function TreeSearch({
         onClear={handleClear}
       />
     </div>
-  );
-});
+  )
+})

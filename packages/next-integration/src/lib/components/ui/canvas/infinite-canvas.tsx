@@ -1,8 +1,8 @@
-'use client';
+'use client'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
-import clsx from 'clsx';
-import type React from 'react';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import clsx from 'clsx'
+import type React from 'react'
 import {
   createContext,
   type Ref,
@@ -12,67 +12,62 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
-} from 'react';
-import { useCanvasAnimation } from './hooks/useCanvasAnimation';
-import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures';
-import styles from './styles.module.css';
+} from 'react'
+import { useCanvasAnimation } from './hooks/useCanvasAnimation'
+import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures'
+import styles from './styles.module.css'
 
 export interface CanvasControls {
-  dragModeEnabled: boolean;
-  isDragging: boolean;
-  setDragModeEnabled: (enabled: boolean) => void;
-  animateTo: (
-    x: number,
-    y: number,
-    scale?: number,
-    immediate?: boolean,
-  ) => void;
+  dragModeEnabled: boolean
+  isDragging: boolean
+  setDragModeEnabled: (enabled: boolean) => void
+  animateTo: (x: number, y: number, scale?: number, immediate?: boolean) => void
   animateToElement: (
     element: HTMLElement,
     options?: { scale?: number; padding?: number; immediate?: boolean },
-  ) => void;
+  ) => void
   fitToElement: (
     element: HTMLElement,
     options?: { padding?: number; immediate?: boolean },
-  ) => void;
-  fitToContent: (options?: { padding?: number; immediate?: boolean }) => void;
-  resetView: (immediate?: boolean) => void;
-  zoomTo: (scale: number, immediate?: boolean) => void;
-  zoomIn: () => void;
-  zoomOut: () => void;
+  ) => void
+  fitToContent: (options?: { padding?: number; immediate?: boolean }) => void
+  resetView: (immediate?: boolean) => void
+  zoomTo: (scale: number, immediate?: boolean) => void
+  zoomIn: () => void
+  zoomOut: () => void
 }
 
 export interface InfiniteCanvasRef extends CanvasControls {
-  canvasElement: HTMLDivElement | null;
-  contentElement: HTMLDivElement | null;
+  canvasElement: HTMLDivElement | null
+  contentElement: HTMLDivElement | null
 }
 
 interface InfiniteCanvasProps {
-  children: React.ReactNode;
-  minZoom?: number;
-  maxZoom?: number;
-  className?: string;
-  style?: React.CSSProperties;
-  contentClassName?: string;
-  initialScale?: number;
-  initialTranslateX?: number;
-  initialTranslateY?: number;
-  center?: boolean | 'horizontal' | 'vertical' | 'both';
-  onTransformStart?: () => void;
-  onTransformEnd?: () => void;
-  onScaleChange?: (scale: number) => void;
-  ref?: Ref<InfiniteCanvasRef>;
+  children: React.ReactNode
+  minZoom?: number
+  maxZoom?: number
+  className?: string
+  style?: React.CSSProperties
+  contentClassName?: string
+  initialScale?: number
+  initialTranslateX?: number
+  initialTranslateY?: number
+  center?: boolean | 'horizontal' | 'vertical' | 'both'
+  onTransformStart?: () => void
+  onTransformEnd?: () => void
+  onScaleChange?: (scale: number) => void
+  ref?: Ref<InfiniteCanvasRef>
 }
 
-const CanvasContext = createContext<CanvasControls | null>(null);
+const CanvasContext = createContext<CanvasControls | null>(null)
 
 export const useCanvasControls = (): CanvasControls => {
-  const context = useContext(CanvasContext);
+  const context = useContext(CanvasContext)
   if (!context) {
-    throw new Error('useCanvasControls must be used within an InfiniteCanvas');
+    throw new Error('useCanvasControls must be used within an InfiniteCanvas')
   }
-  return context;
-};
+  return context
+}
 
 /**
  * An **Infinite Canvas** component that supports zooming, panning, and dragging.
@@ -93,69 +88,69 @@ function InfiniteCanvas({
   onScaleChange,
   ref,
 }: InfiniteCanvasProps) {
-  const centerAxis = center === true ? 'both' : center;
-  const centerX = centerAxis === 'both' || centerAxis === 'horizontal';
-  const centerY = centerAxis === 'both' || centerAxis === 'vertical';
+  const centerAxis = center === true ? 'both' : center
+  const centerX = centerAxis === 'both' || centerAxis === 'horizontal'
+  const centerY = centerAxis === 'both' || centerAxis === 'vertical'
 
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   // Track if we're currently transforming
-  const isTransformingRef = useRef(false);
-  const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const dragModeEnabledRef = useRef(false);
+  const isTransformingRef = useRef(false)
+  const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const dragModeEnabledRef = useRef(false)
 
   const handleTransformStart = useCallback(() => {
     if (!isTransformingRef.current) {
-      isTransformingRef.current = true;
-      onTransformStart?.();
+      isTransformingRef.current = true
+      onTransformStart?.()
     }
     // Clear any pending end timeout
     if (transformEndTimeoutRef.current) {
-      clearTimeout(transformEndTimeoutRef.current);
-      transformEndTimeoutRef.current = null;
+      clearTimeout(transformEndTimeoutRef.current)
+      transformEndTimeoutRef.current = null
     }
-  }, [onTransformStart]);
+  }, [onTransformStart])
 
   const handleTransformEnd = useCallback(() => {
     // Debounce the end event to avoid flickering during rapid transforms
     if (transformEndTimeoutRef.current) {
-      clearTimeout(transformEndTimeoutRef.current);
+      clearTimeout(transformEndTimeoutRef.current)
     }
     transformEndTimeoutRef.current = setTimeout(() => {
-      isTransformingRef.current = false;
-      onTransformEnd?.();
-      transformEndTimeoutRef.current = null;
-    }, 150);
-  }, [onTransformEnd]);
+      isTransformingRef.current = false
+      onTransformEnd?.()
+      transformEndTimeoutRef.current = null
+    }, 150)
+  }, [onTransformEnd])
 
-  const onScaleChangeRef = useRef(onScaleChange);
-  onScaleChangeRef.current = onScaleChange;
+  const onScaleChangeRef = useRef(onScaleChange)
+  onScaleChangeRef.current = onScaleChange
 
   const onGestureChange = useCallback(
     (transform: Transform, isDragging: boolean) => {
       if (contentRef.current) {
-        const { x, y, scale } = transform;
-        contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-        onScaleChangeRef.current?.(scale);
+        const { x, y, scale } = transform
+        contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+        onScaleChangeRef.current?.(scale)
         // Skip debounced transform start/end during drag mode — the
         // useEffect on dragModeEnabled already manages isCanvasTransforming.
         if (!isDragging && !dragModeEnabledRef.current) {
-          handleTransformStart();
-          handleTransformEnd();
+          handleTransformStart()
+          handleTransformEnd()
         }
       }
     },
     [handleTransformEnd, handleTransformStart],
-  );
+  )
 
   useEffect(() => {
     return () => {
       if (transformEndTimeoutRef.current) {
-        clearTimeout(transformEndTimeoutRef.current);
+        clearTimeout(transformEndTimeoutRef.current)
       }
-    };
-  }, []);
+    }
+  }, [])
 
   // Gesture handling
   const {
@@ -176,12 +171,12 @@ function InfiniteCanvas({
     initialY: initialTranslateY,
     minZoom,
     maxZoom,
-  });
+  })
 
-  dragModeEnabledRef.current = dragModeEnabled;
+  dragModeEnabledRef.current = dragModeEnabled
 
   // Center content in viewport on mount
-  const hasCenteredRef = useRef(false);
+  const hasCenteredRef = useRef(false)
   useIsoLayoutEffect(() => {
     if (
       (!centerX && !centerY) ||
@@ -189,17 +184,17 @@ function InfiniteCanvas({
       !canvasRef.current ||
       !contentRef.current
     )
-      return;
-    hasCenteredRef.current = true;
-    const canvasRect = canvasRef.current.getBoundingClientRect();
-    const contentRect = contentRef.current.getBoundingClientRect();
+      return
+    hasCenteredRef.current = true
+    const canvasRect = canvasRef.current.getBoundingClientRect()
+    const contentRect = contentRef.current.getBoundingClientRect()
     const x = centerX
       ? (canvasRect.width - contentRect.width * initialScale) / 2
-      : initialTranslateX;
+      : initialTranslateX
     const y = centerY
       ? (canvasRect.height - contentRect.height * initialScale) / 2
-      : initialTranslateY;
-    setTransform({ x, y, scale: initialScale });
+      : initialTranslateY
+    setTransform({ x, y, scale: initialScale })
   }, [
     centerX,
     centerY,
@@ -207,13 +202,13 @@ function InfiniteCanvas({
     initialTranslateX,
     initialTranslateY,
     setTransform,
-  ]);
+  ])
 
   // Animation
   const { animateTransform, cancelAnimation } = useCanvasAnimation({
     transformRef: transformStateRef,
     setTransform,
-  });
+  })
 
   // ========================================================================
   // Control methods
@@ -224,96 +219,96 @@ function InfiniteCanvas({
       animateTransform(
         { x, y, scale: scale ?? transformStateRef.current.scale },
         immediate,
-      );
+      )
     },
     [animateTransform, transformStateRef],
-  );
+  )
 
   const animateToElement = useCallback(
     (
       element: HTMLElement,
       options: { scale?: number; padding?: number; immediate?: boolean } = {},
     ) => {
-      if (!canvasRef.current) return;
+      if (!canvasRef.current) return
 
-      const { scale: targetScale, padding = 0, immediate = false } = options;
-      const canvasRect = canvasRef.current.getBoundingClientRect();
-      const elementRect = element.getBoundingClientRect();
-      const current = transformStateRef.current;
+      const { scale: targetScale, padding = 0, immediate = false } = options
+      const canvasRect = canvasRef.current.getBoundingClientRect()
+      const elementRect = element.getBoundingClientRect()
+      const current = transformStateRef.current
 
       const elementX =
-        (elementRect.left - canvasRect.left - current.x) / current.scale;
+        (elementRect.left - canvasRect.left - current.x) / current.scale
       const elementY =
-        (elementRect.top - canvasRect.top - current.y) / current.scale;
-      const elementWidth = elementRect.width / current.scale;
-      const elementHeight = elementRect.height / current.scale;
+        (elementRect.top - canvasRect.top - current.y) / current.scale
+      const elementWidth = elementRect.width / current.scale
+      const elementHeight = elementRect.height / current.scale
 
-      const elementCenterX = elementX + elementWidth / 2;
-      const elementCenterY = elementY + elementHeight / 2;
+      const elementCenterX = elementX + elementWidth / 2
+      const elementCenterY = elementY + elementHeight / 2
 
       const newScale = targetScale
         ? Math.max(minZoom, Math.min(maxZoom, targetScale))
-        : current.scale;
+        : current.scale
 
-      const viewportCenterX = (canvasRect.width - padding * 2) / 2 + padding;
-      const viewportCenterY = (canvasRect.height - padding * 2) / 2 + padding;
+      const viewportCenterX = (canvasRect.width - padding * 2) / 2 + padding
+      const viewportCenterY = (canvasRect.height - padding * 2) / 2 + padding
 
-      const newX = viewportCenterX - elementCenterX * newScale;
-      const newY = viewportCenterY - elementCenterY * newScale;
+      const newX = viewportCenterX - elementCenterX * newScale
+      const newY = viewportCenterY - elementCenterY * newScale
 
-      animateTransform({ x: newX, y: newY, scale: newScale }, immediate);
+      animateTransform({ x: newX, y: newY, scale: newScale }, immediate)
     },
     [transformStateRef, minZoom, maxZoom, animateTransform],
-  );
+  )
 
   const fitToElement = useCallback(
     (
       element: HTMLElement,
       options: { padding?: number; immediate?: boolean } = {},
     ) => {
-      if (!canvasRef.current) return;
+      if (!canvasRef.current) return
 
-      const { padding = 50, immediate = false } = options;
-      const canvasRect = canvasRef.current.getBoundingClientRect();
-      const elementRect = element.getBoundingClientRect();
-      const current = transformStateRef.current;
+      const { padding = 50, immediate = false } = options
+      const canvasRect = canvasRef.current.getBoundingClientRect()
+      const elementRect = element.getBoundingClientRect()
+      const current = transformStateRef.current
 
-      const elementWidth = elementRect.width / current.scale;
-      const elementHeight = elementRect.height / current.scale;
+      const elementWidth = elementRect.width / current.scale
+      const elementHeight = elementRect.height / current.scale
 
-      const availableWidth = canvasRect.width - padding * 2;
-      const availableHeight = canvasRect.height - padding * 2;
+      const availableWidth = canvasRect.width - padding * 2
+      const availableHeight = canvasRect.height - padding * 2
 
-      const scaleX = availableWidth / elementWidth;
-      const scaleY = availableHeight / elementHeight;
+      const scaleX = availableWidth / elementWidth
+      const scaleY = availableHeight / elementHeight
       const newScale = Math.max(
         minZoom,
         Math.min(maxZoom, Math.min(scaleX, scaleY)),
-      );
+      )
 
-      animateToElement(element, { scale: newScale, padding, immediate });
+      animateToElement(element, { scale: newScale, padding, immediate })
     },
     [transformStateRef, minZoom, maxZoom, animateToElement],
-  );
+  )
 
   const resetView = useCallback(
     (immediate = false) => {
       if ((centerX || centerY) && contentRef.current && canvasRef.current) {
-        const canvasRect = canvasRef.current.getBoundingClientRect();
-        const contentRect = contentRef.current.getBoundingClientRect();
-        const current = transformStateRef.current;
+        const canvasRect = canvasRef.current.getBoundingClientRect()
+        const contentRect = contentRef.current.getBoundingClientRect()
+        const current = transformStateRef.current
 
-        const contentW = contentRect.width / current.scale;
-        const contentH = contentRect.height / current.scale;
+        const contentW = contentRect.width / current.scale
+        const contentH = contentRect.height / current.scale
         const originX =
-          (contentRect.left - canvasRect.left - current.x) / current.scale;
+          (contentRect.left - canvasRect.left - current.x) / current.scale
         const originY =
-          (contentRect.top - canvasRect.top - current.y) / current.scale;
+          (contentRect.top - canvasRect.top - current.y) / current.scale
 
         const centeredX =
-          canvasRect.width / 2 - (originX + contentW / 2) * initialScale;
+          canvasRect.width / 2 - (originX + contentW / 2) * initialScale
         const centeredY =
-          canvasRect.height / 2 - (originY + contentH / 2) * initialScale;
+          canvasRect.height / 2 - (originY + contentH / 2) * initialScale
 
         animateTransform(
           {
@@ -322,7 +317,7 @@ function InfiniteCanvas({
             scale: initialScale,
           },
           immediate,
-        );
+        )
       } else {
         animateTransform(
           {
@@ -331,7 +326,7 @@ function InfiniteCanvas({
             scale: initialScale,
           },
           immediate,
-        );
+        )
       }
     },
     [
@@ -343,68 +338,68 @@ function InfiniteCanvas({
       initialTranslateY,
       initialScale,
     ],
-  );
+  )
 
   const zoomTo = useCallback(
     (scale: number, immediate = false) => {
-      if (!canvasRef.current) return;
+      if (!canvasRef.current) return
 
-      const canvasRect = canvasRef.current.getBoundingClientRect();
-      const centerX = canvasRect.width / 2;
-      const centerY = canvasRect.height / 2;
-      const current = transformStateRef.current;
+      const canvasRect = canvasRef.current.getBoundingClientRect()
+      const centerX = canvasRect.width / 2
+      const centerY = canvasRect.height / 2
+      const current = transformStateRef.current
 
-      const newScale = Math.max(minZoom, Math.min(maxZoom, scale));
-      const scaleRatio = newScale / current.scale;
+      const newScale = Math.max(minZoom, Math.min(maxZoom, scale))
+      const scaleRatio = newScale / current.scale
 
-      const newX = centerX - scaleRatio * (centerX - current.x);
-      const newY = centerY - scaleRatio * (centerY - current.y);
+      const newX = centerX - scaleRatio * (centerX - current.x)
+      const newY = centerY - scaleRatio * (centerY - current.y)
 
-      animateTransform({ x: newX, y: newY, scale: newScale }, immediate);
+      animateTransform({ x: newX, y: newY, scale: newScale }, immediate)
     },
     [transformStateRef, minZoom, maxZoom, animateTransform],
-  );
+  )
 
   const fitToContent = useCallback(
     (options: { padding?: number; immediate?: boolean } = {}) => {
       if (contentRef.current) {
-        fitToElement(contentRef.current, options);
+        fitToElement(contentRef.current, options)
       }
     },
     [fitToElement],
-  );
+  )
 
   const zoomIn = useCallback(() => {
-    const newScale = transformStateRef.current.scale + 0.2;
-    zoomTo(newScale);
-  }, [zoomTo, transformStateRef]);
+    const newScale = transformStateRef.current.scale + 0.2
+    zoomTo(newScale)
+  }, [zoomTo, transformStateRef])
 
   const zoomOut = useCallback(() => {
-    const newScale = transformStateRef.current.scale - 0.2;
-    zoomTo(newScale);
-  }, [zoomTo, transformStateRef]);
+    const newScale = transformStateRef.current.scale - 0.2
+    zoomTo(newScale)
+  }, [zoomTo, transformStateRef])
 
   const setDragMode = useCallback(
     (enabled: boolean) => {
       if (enabled) {
         // Cancel any running animation (e.g. scrollToRect) so it doesn't
         // interfere with drag mode or fire stale transformEnd callbacks.
-        cancelAnimation();
+        cancelAnimation()
         if (transformEndTimeoutRef.current) {
-          clearTimeout(transformEndTimeoutRef.current);
-          transformEndTimeoutRef.current = null;
+          clearTimeout(transformEndTimeoutRef.current)
+          transformEndTimeoutRef.current = null
         }
         // Reset the internal guard so subsequent gesture changes (panning)
         // correctly fire onTransformStart after drag mode ends.
-        isTransformingRef.current = false;
+        isTransformingRef.current = false
       }
-      setDragModeEnabled(enabled);
+      setDragModeEnabled(enabled)
       if (enabled) {
-        onTransformStart?.();
+        onTransformStart?.()
       } else {
-        setIsDragging(false);
-        isTransformingRef.current = false;
-        onTransformEnd?.();
+        setIsDragging(false)
+        isTransformingRef.current = false
+        onTransformEnd?.()
       }
     },
     [
@@ -414,7 +409,7 @@ function InfiniteCanvas({
       onTransformEnd,
       cancelAnimation,
     ],
-  );
+  )
 
   // ========================================================================
   // Controls object & ref
@@ -447,7 +442,7 @@ function InfiniteCanvas({
       zoomIn,
       zoomOut,
     ],
-  );
+  )
 
   useImperativeHandle(
     ref,
@@ -457,7 +452,7 @@ function InfiniteCanvas({
       contentElement: contentRef.current,
     }),
     [controls],
-  );
+  )
 
   return (
     <CanvasContext.Provider value={controls}>
@@ -490,7 +485,7 @@ function InfiniteCanvas({
         </div>
       </div>
     </CanvasContext.Provider>
-  );
+  )
 }
 
-export { InfiniteCanvas };
+export { InfiniteCanvas }

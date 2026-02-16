@@ -1,15 +1,15 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { IconButton } from '@/lib/components/ui/icon-button';
-import styles from './styles.module.css';
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { IconButton } from '@/lib/components/ui/icon-button'
+import styles from './styles.module.css'
 
 interface SortableItemProps {
-  id: string;
-  disabled?: boolean;
-  children: ReactNode;
-  actions?: ReactNode;
+  id: string
+  disabled?: boolean
+  children: ReactNode
+  actions?: ReactNode
 }
 
 export function SortableItem({
@@ -30,12 +30,12 @@ export function SortableItem({
   } = useSortable({
     id,
     disabled,
-  });
+  })
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-  };
+  }
 
   return (
     <div
@@ -59,5 +59,5 @@ export function SortableItem({
       <div className={styles.itemContent}>{children}</div>
       {actions && <div className={styles.itemActions}>{actions}</div>}
     </div>
-  );
+  )
 }

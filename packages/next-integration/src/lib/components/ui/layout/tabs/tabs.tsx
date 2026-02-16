@@ -1,7 +1,7 @@
-'use client';
+'use client'
 
-import { Tabs as BaseTabs } from '@base-ui/react/tabs';
-import clsx from 'clsx';
+import { Tabs as BaseTabs } from '@base-ui/react/tabs'
+import clsx from 'clsx'
 import {
   Children,
   createContext,
@@ -9,30 +9,30 @@ import {
   type ReactNode,
   use,
   useMemo,
-} from 'react';
-import styles from './styles.module.css';
+} from 'react'
+import styles from './styles.module.css'
 
 interface TabItemData {
-  value: string;
-  label: ReactNode;
-  icon?: ReactNode;
-  disabled?: boolean;
-  content: ReactNode;
+  value: string
+  label: ReactNode
+  icon?: ReactNode
+  disabled?: boolean
+  content: ReactNode
 }
 
-const TabsContext = createContext<{ items: TabItemData[] } | null>(null);
+const TabsContext = createContext<{ items: TabItemData[] } | null>(null)
 
 interface ItemProps {
   /** Unique identifier for the tab */
-  value: string;
+  value: string
   /** Label displayed in the tab trigger */
-  label: ReactNode;
+  label: ReactNode
   /** Whether the tab is disabled */
-  disabled?: boolean;
+  disabled?: boolean
   /** Optional icon before the label */
-  icon?: ReactNode;
+  icon?: ReactNode
   /** Content rendered when tab is active */
-  children: ReactNode;
+  children: ReactNode
 }
 
 /**
@@ -42,20 +42,20 @@ interface ItemProps {
 function Item(_props: ItemProps) {
   // This component doesn't render anything directly - it's used as a data source
   // by Tabs.Root which extracts props from children
-  return null;
+  return null
 }
 
 interface RootProps {
   /** Default active tab value */
-  defaultValue?: string;
+  defaultValue?: string
   /** Controlled active tab value */
-  value?: string;
+  value?: string
   /** Callback when active tab changes */
-  onValueChange?: (value: string) => void;
+  onValueChange?: (value: string) => void
   /** Additional class name */
-  className?: string;
+  className?: string
   /** Tabs.Item children */
-  children: ReactNode;
+  children: ReactNode
 }
 
 /**
@@ -70,25 +70,25 @@ function Root({
 }: RootProps) {
   // Extract tab data from Item children
   const items = useMemo(() => {
-    const result: TabItemData[] = [];
+    const result: TabItemData[] = []
     Children.forEach(children, (child) => {
       if (isValidElement(child) && child.type === Item) {
-        const props = child.props as ItemProps;
+        const props = child.props as ItemProps
         result.push({
           value: props.value,
           label: props.label,
           icon: props.icon,
           disabled: props.disabled,
           content: props.children,
-        });
+        })
       }
-    });
-    return result;
-  }, [children]);
+    })
+    return result
+  }, [children])
 
-  const initialValue = defaultValue ?? items[0]?.value;
+  const initialValue = defaultValue ?? items[0]?.value
 
-  const contextValue = useMemo(() => ({ items }), [items]);
+  const contextValue = useMemo(() => ({ items }), [items])
 
   return (
     <TabsContext value={contextValue}>
@@ -123,20 +123,20 @@ function Root({
         ))}
       </BaseTabs.Root>
     </TabsContext>
-  );
+  )
 }
 
 export function useTabsContext() {
-  const context = use(TabsContext);
+  const context = use(TabsContext)
   if (!context) {
-    throw new Error('useTabsContext must be used within Tabs.Root');
+    throw new Error('useTabsContext must be used within Tabs.Root')
   }
-  return context;
+  return context
 }
 
 export const Tabs = {
   Root,
   Item,
-};
+}
 
-export type { RootProps as TabsRootProps, ItemProps as TabsItemProps };
+export type { RootProps as TabsRootProps, ItemProps as TabsItemProps }

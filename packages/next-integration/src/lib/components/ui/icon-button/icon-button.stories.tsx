@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { GripVertical, Plus, Trash2, X } from 'lucide-react';
-import { IconButton } from './icon-button';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { GripVertical, Plus, Trash2, X } from 'lucide-react'
+import { IconButton } from './icon-button'
 
 /**
  * A square button optimized for icons with proper centering and sizing.
@@ -22,11 +22,11 @@ const meta: Meta<typeof IconButton> = {
       options: ['sm', 'md'],
     },
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof IconButton>;
+type Story = StoryObj<typeof IconButton>
 
 /**
  * Default ghost icon button
@@ -36,7 +36,7 @@ export const Default: Story = {
     children: <Plus />,
     'aria-label': 'Add item',
   },
-};
+}
 
 /**
  * Primary icon button
@@ -47,7 +47,7 @@ export const Primary: Story = {
     children: <Plus />,
     'aria-label': 'Add item',
   },
-};
+}
 
 /**
  * Secondary icon button
@@ -58,7 +58,7 @@ export const Secondary: Story = {
     children: <Plus />,
     'aria-label': 'Add item',
   },
-};
+}
 
 /**
  * Ghost icon button (default)
@@ -69,7 +69,7 @@ export const Ghost: Story = {
     children: <Trash2 />,
     'aria-label': 'Delete item',
   },
-};
+}
 
 /**
  * Small icon button
@@ -80,7 +80,7 @@ export const Small: Story = {
     children: <X />,
     'aria-label': 'Close',
   },
-};
+}
 
 /**
  * Medium icon button
@@ -91,7 +91,7 @@ export const Medium: Story = {
     children: <X />,
     'aria-label': 'Close',
   },
-};
+}
 
 /**
  * Disabled icon button
@@ -102,7 +102,7 @@ export const Disabled: Story = {
     children: <Plus />,
     'aria-label': 'Add item',
   },
-};
+}
 
 /**
  * Drag handle icon button (used in sortable lists)
@@ -114,7 +114,7 @@ export const DragHandle: Story = {
     children: <GripVertical />,
     'aria-label': 'Drag to reorder',
   },
-};
+}
 
 /**
  * All variants side by side
@@ -133,7 +133,7 @@ export const AllVariants: Story = {
       </IconButton>
     </div>
   ),
-};
+}
 
 /**
  * All sizes side by side
@@ -149,4 +149,4 @@ export const AllSizes: Story = {
       </IconButton>
     </div>
   ),
-};
+}

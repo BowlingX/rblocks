@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
-import { fn } from 'storybook/test';
-import { FloatingBottomBar } from './floating-bottom-bar';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { fn } from 'storybook/test'
+import { FloatingBottomBar } from './floating-bottom-bar'
 
 /**
  * FloatingBottomBar component for tool selection, zoom, and theme toggle.
@@ -20,11 +20,11 @@ const meta: Meta<typeof FloatingBottomBar> = {
     onToolChange: fn(),
     onDarkModeChange: fn(),
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof FloatingBottomBar>;
+type Story = StoryObj<typeof FloatingBottomBar>
 
 /**
  * Default bottom bar
@@ -42,7 +42,7 @@ export const Default: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Bottom bar with hand tool selected
@@ -60,7 +60,7 @@ export const HandTool: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Bottom bar in dark mode
@@ -78,21 +78,21 @@ export const DarkMode: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Interactive example with working controls
  */
 export const Interactive: Story = {
   render: function InteractiveStory() {
-    const [zoom, setZoom] = useState(100);
-    const [tool, setTool] = useState<'select' | 'hand'>('select');
-    const [darkMode, setDarkMode] = useState(false);
+    const [zoom, setZoom] = useState(100)
+    const [tool, setTool] = useState<'select' | 'hand'>('select')
+    const [darkMode, setDarkMode] = useState(false)
 
-    const handleZoomIn = () => setZoom((z) => Math.min(z + 25, 400));
-    const handleZoomOut = () => setZoom((z) => Math.max(z - 25, 25));
-    const handleZoomTo100 = () => setZoom(100);
-    const handleZoomToFit = () => setZoom(75);
+    const handleZoomIn = () => setZoom((z) => Math.min(z + 25, 400))
+    const handleZoomOut = () => setZoom((z) => Math.max(z - 25, 25))
+    const handleZoomTo100 = () => setZoom(100)
+    const handleZoomToFit = () => setZoom(75)
 
     return (
       <div style={{ height: '200px' }}>
@@ -108,6 +108,6 @@ export const Interactive: Story = {
           onDarkModeChange={setDarkMode}
         />
       </div>
-    );
+    )
   },
-};
+}

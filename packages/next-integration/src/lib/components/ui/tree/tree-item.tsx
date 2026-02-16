@@ -1,6 +1,6 @@
-'use client';
+'use client'
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react'
 import {
   type CSSProperties,
   type DragEvent,
@@ -10,29 +10,29 @@ import {
   type ReactNode,
   useCallback,
   useMemo,
-} from 'react';
-import { IconButton } from '../icon-button/icon-button';
-import styles from './styles.module.css';
+} from 'react'
+import { IconButton } from '../icon-button/icon-button'
+import styles from './styles.module.css'
 import {
   useTreeActions,
   useTreeContext,
   useTreeNodeData,
   useTreeStore,
-} from './tree-context';
-import type { FlatTreeNode } from './use-flat-tree';
+} from './tree-context'
+import type { FlatTreeNode } from './use-flat-tree'
 
 interface TreeItemProps {
-  node: FlatTreeNode;
+  node: FlatTreeNode
   /** Vertical offset for virtualization (pixels) */
-  offsetY: number;
+  offsetY: number
   /** Callback when drag ends */
-  onDragEnd?: () => void;
+  onDragEnd?: () => void
   /** Optional action buttons to render on the right side */
-  actions?: ReactNode;
+  actions?: ReactNode
 }
 
-const INDENT_PER_LEVEL = 16;
-const ITEM_HEIGHT = 32;
+const INDENT_PER_LEVEL = 16
+const ITEM_HEIGHT = 32
 
 export const TreeItem = memo(function TreeItem({
   node,
@@ -49,104 +49,104 @@ export const TreeItem = memo(function TreeItem({
     onHoverChange,
     handleDragStart,
     treeRef,
-  } = useTreeContext();
+  } = useTreeContext()
 
   // Use granular selectors - only re-render when THIS node's state changes
-  const isSelected = useTreeStore((s) => s.selectedId === node.id);
-  const isHovered = useTreeStore((s) => s.hoveredId === node.id);
-  const isFocused = useTreeStore((s) => s.focusedId === node.id);
+  const isSelected = useTreeStore((s) => s.selectedId === node.id)
+  const isHovered = useTreeStore((s) => s.hoveredId === node.id)
+  const isFocused = useTreeStore((s) => s.focusedId === node.id)
   const isBeingDragged = useTreeStore(
     (s) => s.isDragging && s.draggedId === node.id,
-  );
-  const filterText = useTreeStore((s) => s.filterText);
+  )
+  const filterText = useTreeStore((s) => s.filterText)
 
   const { toggleExpanded, setSelectedId, setHoveredId, setFocusedId } =
-    useTreeActions();
+    useTreeActions()
 
   // Subscribe to node data changes to trigger re-renders when props change
   // The return value is not used directly - we use getNodeLabel/getNodeIcon from context
-  useTreeNodeData(node.id);
+  useTreeNodeData(node.id)
 
-  const label = getNodeLabel(node.id);
-  const icon = getNodeIcon?.(node.id);
+  const label = getNodeLabel(node.id)
+  const icon = getNodeIcon?.(node.id)
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
-      e.stopPropagation();
-      setSelectedId(node.id);
-      setFocusedId(node.id);
-      onSelectChange?.(node.id);
+      e.stopPropagation()
+      setSelectedId(node.id)
+      setFocusedId(node.id)
+      onSelectChange?.(node.id)
       // Keep focus on tree container, not individual items
       // This is crucial for virtualized trees where items can be removed from DOM
-      treeRef.current?.focus();
+      treeRef.current?.focus()
     },
     [node.id, setSelectedId, setFocusedId, onSelectChange, treeRef],
-  );
+  )
 
   const handleDoubleClick = useCallback(
     (e: MouseEvent) => {
-      e.stopPropagation();
+      e.stopPropagation()
       if (node.hasChildren) {
-        toggleExpanded(node.id);
+        toggleExpanded(node.id)
       }
       // Keep focus on tree container
-      treeRef.current?.focus();
+      treeRef.current?.focus()
     },
     [node.id, node.hasChildren, toggleExpanded, treeRef],
-  );
+  )
 
   const handleExpandClick = useCallback(
     (e: MouseEvent) => {
-      e.stopPropagation();
-      toggleExpanded(node.id);
+      e.stopPropagation()
+      toggleExpanded(node.id)
       // Keep focus on tree container after expanding/collapsing
-      treeRef.current?.focus();
+      treeRef.current?.focus()
     },
     [node.id, toggleExpanded, treeRef],
-  );
+  )
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       // Allow Enter/Space to select - handled by parent tree keyboard handler
       // This handler is just to satisfy accessibility requirements
       if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        setSelectedId(node.id);
-        setFocusedId(node.id);
-        onSelectChange?.(node.id);
+        e.preventDefault()
+        setSelectedId(node.id)
+        setFocusedId(node.id)
+        onSelectChange?.(node.id)
       }
     },
     [node.id, setSelectedId, setFocusedId, onSelectChange],
-  );
+  )
 
   // Native drag start handler
   const onNativeDragStart = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
       if (enableDragDrop && !readOnly && handleDragStart) {
-        handleDragStart(e, node.id);
+        handleDragStart(e, node.id)
       }
     },
     [enableDragDrop, readOnly, handleDragStart, node.id],
-  );
+  )
 
   // Native drag end handler
   const onNativeDragEnd = useCallback(() => {
-    onDragEnd?.();
-  }, [onDragEnd]);
+    onDragEnd?.()
+  }, [onDragEnd])
 
   // Hover handlers
   const handleMouseEnter = useCallback(() => {
-    setHoveredId(node.id);
-    onHoverChange?.(node.id);
-  }, [node.id, setHoveredId, onHoverChange]);
+    setHoveredId(node.id)
+    onHoverChange?.(node.id)
+  }, [node.id, setHoveredId, onHoverChange])
 
   const handleMouseLeave = useCallback(() => {
-    setHoveredId(null);
-    onHoverChange?.(null);
-  }, [setHoveredId, onHoverChange]);
+    setHoveredId(null)
+    onHoverChange?.(null)
+  }, [setHoveredId, onHoverChange])
 
-  const indentWidth = node.depth * INDENT_PER_LEVEL;
-  const isDraggable = enableDragDrop && !readOnly;
+  const indentWidth = node.depth * INDENT_PER_LEVEL
+  const isDraggable = enableDragDrop && !readOnly
 
   // Memoize style to prevent unnecessary re-renders
   const style = useMemo<CSSProperties>(
@@ -159,7 +159,7 @@ export const TreeItem = memo(function TreeItem({
       transform: `translateY(${offsetY}px)`,
     }),
     [offsetY],
-  );
+  )
 
   return (
     <div
@@ -229,30 +229,30 @@ export const TreeItem = memo(function TreeItem({
         </div>
       )}
     </div>
-  );
-});
+  )
+})
 
 interface HighlightedTextProps {
-  text: string;
-  highlight: string;
+  text: string
+  highlight: string
 }
 
 function HighlightedText({ text, highlight }: HighlightedTextProps) {
   if (!highlight || highlight.trim() === '') {
-    return <>{text}</>;
+    return <>{text}</>
   }
 
-  const normalizedHighlight = highlight.toLowerCase().trim();
-  const lowerText = text.toLowerCase();
-  const index = lowerText.indexOf(normalizedHighlight);
+  const normalizedHighlight = highlight.toLowerCase().trim()
+  const lowerText = text.toLowerCase()
+  const index = lowerText.indexOf(normalizedHighlight)
 
   if (index === -1) {
-    return <>{text}</>;
+    return <>{text}</>
   }
 
-  const before = text.slice(0, index);
-  const match = text.slice(index, index + highlight.trim().length);
-  const after = text.slice(index + highlight.trim().length);
+  const before = text.slice(0, index)
+  const match = text.slice(index, index + highlight.trim().length)
+  const after = text.slice(index + highlight.trim().length)
 
   return (
     <>
@@ -260,5 +260,5 @@ function HighlightedText({ text, highlight }: HighlightedTextProps) {
       <mark className={styles.highlight}>{match}</mark>
       {after}
     </>
-  );
+  )
 }

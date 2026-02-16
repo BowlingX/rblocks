@@ -1,16 +1,16 @@
-import type { RJSFSchema } from '@rjsf/utils';
-import { memo, type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Collapsible } from '@/lib/components/ui/collapsible';
-import { useFormNavigationOptional } from '../../form-navigation-context';
+import type { RJSFSchema } from '@rjsf/utils'
+import { memo, type ReactNode, useCallback, useEffect, useState } from 'react'
+import { Collapsible } from '@/lib/components/ui/collapsible'
+import { useFormNavigationOptional } from '../../form-navigation-context'
 
 interface CollapsibleObjectProps {
   /** The property name */
-  name: string;
+  name: string
   /** The schema for this property */
-  propSchema: RJSFSchema;
+  propSchema: RJSFSchema
   /** The field ID prefix for this collapsible's contents */
-  fieldId: string;
-  children: ReactNode;
+  fieldId: string
+  children: ReactNode
 }
 
 /**
@@ -23,35 +23,33 @@ function CollapsibleObjectComponent({
   fieldId,
   children,
 }: CollapsibleObjectProps) {
-  const navigation = useFormNavigationOptional();
-  const [isOpen, setIsOpen] = useState(true);
+  const navigation = useFormNavigationOptional()
+  const [isOpen, setIsOpen] = useState(true)
 
   const propTitle =
-    typeof propSchema === 'object' && propSchema.title
-      ? propSchema.title
-      : name;
+    typeof propSchema === 'object' && propSchema.title ? propSchema.title : name
 
   const expand = useCallback(() => {
-    setIsOpen(true);
-  }, []);
+    setIsOpen(true)
+  }, [])
 
-  const isExpanded = useCallback(() => isOpen, [isOpen]);
+  const isExpanded = useCallback(() => isOpen, [isOpen])
 
   // Register this collapsible with the navigation context
   useEffect(() => {
-    if (!navigation) return;
+    if (!navigation) return
 
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,
-    });
-  }, [navigation, fieldId, expand, isExpanded]);
+    })
+  }, [navigation, fieldId, expand, isExpanded])
 
   return (
     <Collapsible title={propTitle} open={isOpen} onOpenChange={setIsOpen}>
       {children}
     </Collapsible>
-  );
+  )
 }
 
-export const CollapsibleObject = memo(CollapsibleObjectComponent);
+export const CollapsibleObject = memo(CollapsibleObjectComponent)

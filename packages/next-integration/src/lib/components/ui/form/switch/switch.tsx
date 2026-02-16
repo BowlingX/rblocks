@@ -1,7 +1,7 @@
-import { Switch as BaseSwitch } from '@base-ui/react/switch';
-import clsx from 'clsx';
-import { type ComponentProps, useId } from 'react';
-import styles from './styles.module.css';
+import { Switch as BaseSwitch } from '@base-ui/react/switch'
+import clsx from 'clsx'
+import { type ComponentProps, useId } from 'react'
+import styles from './styles.module.css'
 
 interface SwitchProps
   extends Omit<
@@ -9,12 +9,12 @@ interface SwitchProps
     'children' | 'className'
   > {
   /** Label to display next to the switch, use if not within `Field` */
-  className?: string;
-  label?: string;
+  className?: string
+  label?: string
 }
 
 export function Switch({ label, className, ...rest }: SwitchProps) {
-  const labelId = useId();
+  const labelId = useId()
 
   if (label) {
     return (
@@ -31,7 +31,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
           {label}
         </span>
       </label>
-    );
+    )
   }
 
   return (
@@ -40,5 +40,5 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
         <BaseSwitch.Thumb className={styles.thumb} />
       </BaseSwitch.Root>
     </div>
-  );
+  )
 }

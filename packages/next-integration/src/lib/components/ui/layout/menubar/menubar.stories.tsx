@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
-import { Menubar } from './menubar';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { fn } from 'storybook/test'
+import { Menubar } from './menubar'
 
 /**
  * Menubar component for application menus with keyboard navigation.
@@ -11,13 +11,13 @@ const meta: Meta<typeof Menubar> = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Menubar>;
+type Story = StoryObj<typeof Menubar>
 
-const handleClick = fn();
+const handleClick = fn()
 
 /**
  * Default menubar with basic items
@@ -46,7 +46,7 @@ export const Default: Story = {
       },
     ],
   },
-};
+}
 
 /**
  * Menubar with keyboard shortcuts displayed
@@ -92,7 +92,7 @@ export const WithShortcuts: Story = {
       },
     ],
   },
-};
+}
 
 /**
  * Menubar with nested submenus
@@ -146,7 +146,7 @@ export const WithSubmenus: Story = {
       },
     ],
   },
-};
+}
 
 /**
  * Full example with disabled items
@@ -283,4 +283,4 @@ export const FullExample: Story = {
       },
     ],
   },
-};
+}

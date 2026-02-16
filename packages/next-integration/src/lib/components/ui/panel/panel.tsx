@@ -1,10 +1,10 @@
-'use client';
+'use client'
 
-import { Collapsible } from '@base-ui/react/collapsible';
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
-import clsx from 'clsx';
-import { ChevronRight } from 'lucide-react';
+import { Collapsible } from '@base-ui/react/collapsible'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
+import clsx from 'clsx'
+import { ChevronRight } from 'lucide-react'
 import {
   type ComponentProps,
   type ComponentPropsWithRef,
@@ -12,9 +12,9 @@ import {
   type ReactNode,
   type Ref,
   useMemo,
-} from 'react';
-import { PanelContext, usePanelContext } from './panel-context';
-import styles from './styles.module.css';
+} from 'react'
+import { PanelContext, usePanelContext } from './panel-context'
+import styles from './styles.module.css'
 
 export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
   /**
@@ -23,20 +23,20 @@ export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
    */
   render?:
     | ReactElement<ComponentPropsWithRef<'div'>>
-    | ((props: ComponentPropsWithRef<'div'>) => ReactElement);
+    | ((props: ComponentPropsWithRef<'div'>) => ReactElement)
   /** Whether the panel is collapsible */
-  collapsible?: boolean;
+  collapsible?: boolean
   /** Controlled open state (only applicable when collapsible) */
-  open?: boolean;
+  open?: boolean
   /** Callback when open state changes (only applicable when collapsible) */
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void
   /** Default open state when uncontrolled (only applicable when collapsible) */
-  defaultOpen?: boolean;
+  defaultOpen?: boolean
   /** Whether the panel is disabled */
-  disabled?: boolean;
+  disabled?: boolean
   /** The panel content - typically Panel.Header, Panel.Body, Panel.Footer */
-  children: ReactNode;
-  ref?: Ref<HTMLDivElement>;
+  children: ReactNode
+  ref?: Ref<HTMLDivElement>
 }
 
 function PanelRoot({
@@ -54,7 +54,7 @@ function PanelRoot({
   const contextValue = useMemo(
     () => ({ collapsible, disabled }),
     [collapsible, disabled],
-  );
+  )
 
   const element = useRender({
     render,
@@ -67,7 +67,7 @@ function PanelRoot({
         </PanelContext.Provider>
       ),
     }),
-  });
+  })
 
   if (collapsible) {
     return (
@@ -85,17 +85,17 @@ function PanelRoot({
           {children}
         </PanelContext.Provider>
       </Collapsible.Root>
-    );
+    )
   }
 
-  return element;
+  return element
 }
 
 export interface PanelHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
   /** The title displayed in the header */
-  title: ReactNode;
+  title: ReactNode
   /** Optional content to display at the end of the header (e.g., actions, badges) */
-  suffix?: ReactNode;
+  suffix?: ReactNode
 }
 
 function PanelHeaderCollapsible({
@@ -112,7 +112,7 @@ function PanelHeaderCollapsible({
       </Collapsible.Trigger>
       {suffix && <div className={styles.headerSuffix}>{suffix}</div>}
     </div>
-  );
+  )
 }
 
 function PanelHeaderStatic({
@@ -129,21 +129,21 @@ function PanelHeaderStatic({
       <span className={styles.headerTitle}>{title}</span>
       {suffix}
     </div>
-  );
+  )
 }
 
 function PanelHeader(props: PanelHeaderProps) {
-  const { collapsible } = usePanelContext();
+  const { collapsible } = usePanelContext()
 
   if (collapsible) {
-    return <PanelHeaderCollapsible {...props} />;
+    return <PanelHeaderCollapsible {...props} />
   }
-  return <PanelHeaderStatic {...props} />;
+  return <PanelHeaderStatic {...props} />
 }
 
 export interface PanelBodyProps extends ComponentProps<'div'> {
   /** The body content */
-  children: ReactNode;
+  children: ReactNode
 }
 
 function PanelBodyCollapsible({
@@ -157,7 +157,7 @@ function PanelBodyCollapsible({
         {children}
       </div>
     </Collapsible.Panel>
-  );
+  )
 }
 
 function PanelBodyStatic({ children, className, ...rest }: PanelBodyProps) {
@@ -165,21 +165,21 @@ function PanelBodyStatic({ children, className, ...rest }: PanelBodyProps) {
     <div className={clsx(styles.body, className)} {...rest}>
       {children}
     </div>
-  );
+  )
 }
 
 function PanelBody(props: PanelBodyProps) {
-  const { collapsible } = usePanelContext();
+  const { collapsible } = usePanelContext()
 
   if (collapsible) {
-    return <PanelBodyCollapsible {...props} />;
+    return <PanelBodyCollapsible {...props} />
   }
-  return <PanelBodyStatic {...props} />;
+  return <PanelBodyStatic {...props} />
 }
 
 export interface PanelFooterProps extends ComponentProps<'div'> {
   /** The footer content */
-  children: ReactNode;
+  children: ReactNode
 }
 
 function PanelFooter({ children, className, ...rest }: PanelFooterProps) {
@@ -187,13 +187,13 @@ function PanelFooter({ children, className, ...rest }: PanelFooterProps) {
     <div className={clsx(styles.footer, className)} {...rest}>
       {children}
     </div>
-  );
+  )
 }
 
 const Panel = Object.assign(PanelRoot, {
   Header: PanelHeader,
   Body: PanelBody,
   Footer: PanelFooter,
-});
+})
 
-export { Panel };
+export { Panel }

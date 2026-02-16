@@ -1,39 +1,39 @@
-'use client';
+'use client'
 
-import { Menu as BaseMenu } from '@base-ui/react/menu';
-import { Menubar as BaseMenubar } from '@base-ui/react/menubar';
-import clsx from 'clsx';
-import { Fragment } from 'react';
-import { Menu } from '@/lib/components/ui/menu';
-import styles from './styles.module.css';
+import { Menu as BaseMenu } from '@base-ui/react/menu'
+import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
+import clsx from 'clsx'
+import { Fragment } from 'react'
+import { Menu } from '@/lib/components/ui/menu'
+import styles from './styles.module.css'
 
 interface MenubarMenuItem {
   /** Display label for the menu item */
-  label: string;
+  label: string
   /** Keyboard shortcut to display */
-  shortcut?: string;
+  shortcut?: string
   /** Click handler */
-  onClick?: () => void;
+  onClick?: () => void
   /** Whether the item is disabled */
-  disabled?: boolean;
+  disabled?: boolean
   /** Whether to render a separator before this item */
-  separator?: boolean;
+  separator?: boolean
   /** Nested submenu items */
-  items?: MenubarMenuItem[];
+  items?: MenubarMenuItem[]
 }
 
 interface MenubarMenu {
   /** Label for the top-level menu trigger */
-  label: string;
+  label: string
   /** Items in this menu */
-  items: MenubarMenuItem[];
+  items: MenubarMenuItem[]
 }
 
 interface MenubarProps {
   /** Array of menus to render */
-  menus: MenubarMenu[];
+  menus: MenubarMenu[]
   /** Additional class name */
-  className?: string;
+  className?: string
 }
 
 function MenuItemContent({ item }: { item: MenubarMenuItem }) {
@@ -58,7 +58,7 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.SubmenuRoot>
-    );
+    )
   }
 
   // Regular item
@@ -70,7 +70,7 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
     >
       {item.label}
     </Menu.Item>
-  );
+  )
 }
 
 function Menubar({ menus, className }: MenubarProps) {
@@ -94,7 +94,7 @@ function Menubar({ menus, className }: MenubarProps) {
         </Menu.Root>
       ))}
     </BaseMenubar>
-  );
+  )
 }
 
-export { Menubar, type MenubarProps, type MenubarMenu, type MenubarMenuItem };
+export { Menubar, type MenubarProps, type MenubarMenu, type MenubarMenuItem }

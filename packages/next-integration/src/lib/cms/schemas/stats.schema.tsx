@@ -1,5 +1,5 @@
-import { BarChart3 } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { BarChart3 } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const statsSchema = defineComponent({
   type: 'stats',
@@ -28,6 +28,6 @@ export const statsSchema = defineComponent({
       { label: 'Stats' },
     ),
   }),
-});
+})
 
-export type StatsProps = PropsOf<typeof statsSchema>;
+export type StatsProps = PropsOf<typeof statsSchema>

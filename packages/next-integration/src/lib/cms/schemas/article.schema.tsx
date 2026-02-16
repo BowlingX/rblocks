@@ -1,5 +1,5 @@
-import { File } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { File } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const articleSchema = defineComponent({
   type: 'article',
@@ -9,6 +9,6 @@ export const articleSchema = defineComponent({
       label: 'Content',
     }),
   }),
-});
+})
 
-export type ArticleProps = PropsOf<typeof articleSchema>;
+export type ArticleProps = PropsOf<typeof articleSchema>

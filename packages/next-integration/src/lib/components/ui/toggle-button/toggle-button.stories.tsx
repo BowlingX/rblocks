@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Heart, Moon, Star, Sun } from 'lucide-react';
-import { fn } from 'storybook/test';
-import { ToggleButton } from './toggle-button';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Heart, Moon, Star, Sun } from 'lucide-react'
+import { fn } from 'storybook/test'
+import { ToggleButton } from './toggle-button'
 
 /**
  * A two-state button that can be on or off, optimized for icon content.
@@ -15,11 +15,11 @@ const meta: Meta<typeof ToggleButton> = {
   args: {
     onPressedChange: fn(),
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof ToggleButton>;
+type Story = StoryObj<typeof ToggleButton>
 
 /**
  * Default toggle button with a heart icon
@@ -29,7 +29,7 @@ export const Default: Story = {
     icon: <Heart />,
     'aria-label': 'Favorite',
   },
-};
+}
 
 /**
  * Toggle button with different icons for pressed/unpressed states
@@ -40,7 +40,7 @@ export const WithActiveIcon: Story = {
     activeIcon: <Moon />,
     'aria-label': 'Toggle theme',
   },
-};
+}
 
 /**
  * Toggle button in pressed state, without an `activeIcon`,
@@ -52,7 +52,7 @@ export const Pressed: Story = {
     defaultPressed: true,
     'aria-label': 'Starred',
   },
-};
+}
 
 /**
  * Disabled toggle button
@@ -63,7 +63,7 @@ export const Disabled: Story = {
     disabled: true,
     'aria-label': 'Favorite',
   },
-};
+}
 
 /**
  * Disabled & Active toggle button
@@ -75,4 +75,4 @@ export const ActiveDisabled: Story = {
     defaultPressed: true,
     'aria-label': 'Favorite',
   },
-};
+}

@@ -1,5 +1,5 @@
-import { Box } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { Box } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const sectionSchema = defineComponent({
   type: 'section',
@@ -23,6 +23,6 @@ export const sectionSchema = defineComponent({
     padding: 'medium',
     maxWidth: 'wide',
   }),
-});
+})
 
-export type SectionProps = PropsOf<typeof sectionSchema>;
+export type SectionProps = PropsOf<typeof sectionSchema>

@@ -1,5 +1,5 @@
-import { MessageSquare } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { MessageSquare } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
@@ -17,6 +17,6 @@ export const testimonialSchema = defineComponent({
     authorImage: field.string({ label: 'Author Image URL' }),
     companyLogo: field.string({ label: 'Company Logo URL' }),
   }),
-});
+})
 
-export type TestimonialProps = PropsOf<typeof testimonialSchema>;
+export type TestimonialProps = PropsOf<typeof testimonialSchema>

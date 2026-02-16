@@ -1,6 +1,6 @@
 export interface ColorPreset {
-  readonly value: string;
-  readonly label: string;
+  readonly value: string
+  readonly label: string
 }
 
 export const defaultPresets: readonly ColorPreset[] = [
@@ -23,4 +23,4 @@ export const defaultPresets: readonly ColorPreset[] = [
   { value: '#a855f7', label: 'Purple' },
   { value: '#ec4899', label: 'Pink' },
   { value: '#f43f5e', label: 'Rose' },
-];
+]

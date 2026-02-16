@@ -1,1 +1,1 @@
-export { ZoomIndicator, type ZoomIndicatorProps } from './zoom-indicator';
+export { ZoomIndicator, type ZoomIndicatorProps } from './zoom-indicator'

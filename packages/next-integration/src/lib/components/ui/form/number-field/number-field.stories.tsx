@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
-import { NumberField } from './number-field';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { NumberField } from './number-field'
 
 /**
  * A number input field with increment/decrement buttons.
@@ -9,11 +9,11 @@ import { NumberField } from './number-field';
 const meta: Meta<typeof NumberField> = {
   title: 'UI/Form/NumberField',
   component: NumberField,
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof NumberField>;
+type Story = StoryObj<typeof NumberField>
 
 /**
  * Basic number field
@@ -22,7 +22,7 @@ export const Simple: Story = {
   args: {
     defaultValue: 0,
   },
-};
+}
 
 /**
  * With placeholder text
@@ -31,7 +31,7 @@ export const WithPlaceholder: Story = {
   args: {
     placeholder: 'Enter a number',
   },
-};
+}
 
 /**
  * With min and max constraints
@@ -42,7 +42,7 @@ export const WithMinMax: Story = {
     min: 0,
     max: 10,
   },
-};
+}
 
 /**
  * With step value
@@ -52,7 +52,7 @@ export const WithStep: Story = {
     defaultValue: 0,
     step: 5,
   },
-};
+}
 
 /**
  * Decimal step (for floats)
@@ -64,7 +64,7 @@ export const DecimalStep: Story = {
     min: 0,
     max: 1,
   },
-};
+}
 
 /**
  * Without increment/decrement buttons
@@ -74,7 +74,7 @@ export const WithoutButtons: Story = {
     defaultValue: 42,
     showButtons: false,
   },
-};
+}
 
 /**
  * Disabled state
@@ -84,14 +84,14 @@ export const Disabled: Story = {
     defaultValue: 10,
     disabled: true,
   },
-};
+}
 
 /**
  * Controlled number field with external state
  */
 export const Controlled: Story = {
   render: () => {
-    const [value, setValue] = useState<number | null>(25);
+    const [value, setValue] = useState<number | null>(25)
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <NumberField value={value} onValueChange={setValue} min={0} max={100} />
@@ -104,9 +104,9 @@ export const Controlled: Story = {
           Value: {value ?? 'null'}
         </p>
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Quantity selector example
@@ -118,7 +118,7 @@ export const QuantitySelector: Story = {
     max: 99,
     step: 1,
   },
-};
+}
 
 /**
  * Percentage input example
@@ -130,4 +130,4 @@ export const PercentageInput: Story = {
     max: 100,
     step: 1,
   },
-};
+}

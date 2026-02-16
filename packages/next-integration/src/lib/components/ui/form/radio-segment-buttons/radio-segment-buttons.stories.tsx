@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react';
-import { useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { Field } from '@/lib/components/ui/form/field';
-import { RadioSegmentButtons } from './radio-segment-buttons';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react'
+import { useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { Field } from '@/lib/components/ui/form/field'
+import { RadioSegmentButtons } from './radio-segment-buttons'
 
 /**
  * A segmented radio button component with a sliding indicator.
@@ -12,17 +12,17 @@ import { RadioSegmentButtons } from './radio-segment-buttons';
 const meta: Meta<typeof RadioSegmentButtons> = {
   title: 'UI/Form/RadioSegmentButtons',
   component: RadioSegmentButtons,
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof RadioSegmentButtons>;
+type Story = StoryObj<typeof RadioSegmentButtons>
 
 const viewOptions = [
   { label: 'Day', value: 'day' },
   { label: 'Week', value: 'week' },
   { label: 'Month', value: 'month' },
-];
+]
 
 /**
  * Basic example with three options
@@ -32,7 +32,7 @@ export const Simple: Story = {
     defaultValue: 'week',
     options: viewOptions,
   },
-};
+}
 
 /**
  * Without a default selection - indicator only appears after user interaction
@@ -41,7 +41,7 @@ export const Unselected: Story = {
   args: {
     options: viewOptions,
   },
-};
+}
 
 /**
  * Nested inside a Field component with label
@@ -55,7 +55,7 @@ export const WithField: Story = {
       <RadioSegmentButtons defaultValue="week" options={viewOptions} />
     </Field>
   ),
-};
+}
 
 /**
  * Field with unselected state
@@ -72,14 +72,14 @@ export const WithFieldUnselected: Story = {
       />
     </Field>
   ),
-};
+}
 
 /**
  * Controlled component with external state
  */
 export const Controlled: Story = {
   render: function Inner() {
-    const [value, setValue] = useState<string>('list');
+    const [value, setValue] = useState<string>('list')
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <RadioSegmentButtons
@@ -100,9 +100,9 @@ export const Controlled: Story = {
           Selected: {value}
         </p>
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * With disabled options
@@ -116,7 +116,7 @@ export const WithDisabledOption: Story = {
       { label: 'Archived', value: 'archived', disabled: true },
     ],
   },
-};
+}
 
 /**
  * Entire group disabled
@@ -127,7 +127,7 @@ export const Disabled: Story = {
     disabled: true,
     options: viewOptions,
   },
-};
+}
 
 /**
  * With numeric values
@@ -141,7 +141,7 @@ export const NumericValues: Story = {
       { label: '48h', value: 48 },
     ],
   },
-};
+}
 
 /**
  * Two options (toggle-style)
@@ -154,7 +154,7 @@ export const Toggle: Story = {
       { label: 'Dark', value: 'dark' },
     ],
   },
-};
+}
 
 /**
  * Many options
@@ -170,9 +170,9 @@ export const ManyOptions: Story = {
       { label: 'Archived', value: 'archived' },
     ],
   },
-};
+}
 
-const iconStyle = { width: '1rem', height: '1rem' };
+const iconStyle = { width: '1rem', height: '1rem' }
 
 /**
  * With icons only (no text labels)
@@ -186,7 +186,7 @@ export const IconsOnly: Story = {
       { label: <Table style={iconStyle} />, value: 'table' },
     ],
   },
-};
+}
 
 /**
  * Icons with text labels
@@ -230,7 +230,7 @@ export const IconsWithLabels: Story = {
       },
     ],
   },
-};
+}
 
 /**
  * Theme switcher with icons
@@ -244,7 +244,7 @@ export const ThemeSwitcher: Story = {
       { label: <Moon style={iconStyle} />, value: 'dark' },
     ],
   },
-};
+}
 
 /**
  * Interaction test for SegmentIndicator positioning
@@ -255,39 +255,39 @@ export const IndicatorTest: Story = {
     options: viewOptions,
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const radiogroup = canvas.getByRole('radiogroup');
+    const canvas = within(canvasElement)
+    const radiogroup = canvas.getByRole('radiogroup')
 
     // Find the indicator element (direct child div with aria-hidden that has positioning styles)
     const findIndicator = () =>
-      radiogroup.querySelector<HTMLElement>(':scope > div[aria-hidden="true"]');
+      radiogroup.querySelector<HTMLElement>(':scope > div[aria-hidden="true"]')
 
     // Wait for indicator to render
     await waitFor(() => {
-      expect(findIndicator()).toBeTruthy();
-    });
+      expect(findIndicator()).toBeTruthy()
+    })
 
-    const indicator = findIndicator();
-    expect(indicator?.style.left).toBeTruthy();
-    expect(indicator?.style.width).toBeTruthy();
+    const indicator = findIndicator()
+    expect(indicator?.style.left).toBeTruthy()
+    expect(indicator?.style.width).toBeTruthy()
 
-    const initialLeft = indicator?.style.left;
+    const initialLeft = indicator?.style.left
 
     // Click on a different option
-    await userEvent.click(canvas.getByText('Week'));
+    await userEvent.click(canvas.getByText('Week'))
 
     // Verify indicator moved
     await waitFor(() => {
-      expect(findIndicator()?.style.left).not.toBe(initialLeft);
-    });
+      expect(findIndicator()?.style.left).not.toBe(initialLeft)
+    })
 
     // Click on third option
-    const weekLeft = findIndicator()?.style.left;
-    await userEvent.click(canvas.getByText('Month'));
+    const weekLeft = findIndicator()?.style.left
+    await userEvent.click(canvas.getByText('Month'))
 
     // Verify indicator moved again
     await waitFor(() => {
-      expect(findIndicator()?.style.left).not.toBe(weekLeft);
-    });
+      expect(findIndicator()?.style.left).not.toBe(weekLeft)
+    })
   },
-};
+}

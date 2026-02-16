@@ -1,21 +1,21 @@
-import { Button as BaseButton } from '@base-ui/react/button';
-import clsx from 'clsx';
-import type { ComponentProps, ReactNode, Ref } from 'react';
-import styles from './styles.module.css';
+import { Button as BaseButton } from '@base-ui/react/button'
+import clsx from 'clsx'
+import type { ComponentProps, ReactNode, Ref } from 'react'
+import styles from './styles.module.css'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
-type ButtonSize = 'sm' | 'md';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+type ButtonSize = 'sm' | 'md'
 
 interface ButtonProps extends ComponentProps<typeof BaseButton> {
   /** Visual style variant */
-  variant?: ButtonVariant;
+  variant?: ButtonVariant
   /** Size of the button */
-  size?: ButtonSize;
+  size?: ButtonSize
   /** Icon to display before the label */
-  startIcon?: ReactNode;
+  startIcon?: ReactNode
   /** Icon to display after the label */
-  endIcon?: ReactNode;
-  ref?: Ref<HTMLButtonElement>;
+  endIcon?: ReactNode
+  ref?: Ref<HTMLButtonElement>
 }
 
 function Button({
@@ -40,7 +40,7 @@ function Button({
       {children}
       {endIcon && <span className={styles.icon}>{endIcon}</span>}
     </BaseButton>
-  );
+  )
 }
 
-export { Button, type ButtonProps, type ButtonVariant, type ButtonSize };
+export { Button, type ButtonProps, type ButtonVariant, type ButtonSize }

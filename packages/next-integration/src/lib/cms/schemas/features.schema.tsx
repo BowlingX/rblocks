@@ -1,5 +1,5 @@
-import { LayoutGrid } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { LayoutGrid } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const featuresSchema = defineComponent({
   type: 'features',
@@ -38,6 +38,6 @@ export const featuresSchema = defineComponent({
       { label: 'Features' },
     ),
   }),
-});
+})
 
-export type FeaturesProps = PropsOf<typeof featuresSchema>;
+export type FeaturesProps = PropsOf<typeof featuresSchema>

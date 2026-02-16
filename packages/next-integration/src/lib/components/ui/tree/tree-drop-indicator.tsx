@@ -1,18 +1,18 @@
-'use client';
+'use client'
 
-import styles from './styles.module.css';
-import type { DropIndicatorState } from './use-tree-dnd';
+import styles from './styles.module.css'
+import type { DropIndicatorState } from './use-tree-dnd'
 
 interface TreeDropIndicatorProps {
-  indicator: DropIndicatorState;
+  indicator: DropIndicatorState
 }
 
-const INDENT_PER_LEVEL = 16;
-const ITEM_HEIGHT = 32;
+const INDENT_PER_LEVEL = 16
+const ITEM_HEIGHT = 32
 
 export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
-  const { position, y, depth, targetId } = indicator;
-  const indentWidth = depth * INDENT_PER_LEVEL;
+  const { position, y, depth, targetId } = indicator
+  const indentWidth = depth * INDENT_PER_LEVEL
 
   if (position === 'inside') {
     // Show a border around the target item
@@ -26,7 +26,7 @@ export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
         }}
         data-target={targetId}
       />
-    );
+    )
   }
 
   // Show a line above or below the target
@@ -40,5 +40,5 @@ export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
       data-position={position}
       data-target={targetId}
     />
-  );
+  )
 }

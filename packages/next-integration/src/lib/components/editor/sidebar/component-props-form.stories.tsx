@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import * as Y from 'yjs';
-import { createPageDocument } from '@/lib/cms/document';
-import { ThemeProvider } from '@/lib/components/ui/theme';
-import { defineComponent, field } from '@/lib/schema/cms';
-import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
-import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import * as Y from 'yjs'
+import { createPageDocument } from '@/lib/cms/document'
+import { ThemeProvider } from '@/lib/components/ui/theme'
+import { defineComponent, field } from '@/lib/schema/cms'
+import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema'
+import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form'
 
 /**
  * Complex test schema with:
@@ -44,19 +44,19 @@ const complexTestSchema = defineComponent({
     // Array of richtext elements
     notes: field.array(field.richtext({ label: 'Note' }), { label: 'Notes' }),
   }),
-});
+})
 
 // Test registry with our complex schema
 const testRegistry = {
   testComponent: complexTestSchema,
-} as const;
+} as const
 
 // Augment Window interface for test utilities
 declare global {
   interface Window {
-    __testDoc?: Y.Doc;
-    __testProxy?: ReturnType<typeof createPageDocument>['getNodeProps'];
-    __simulateCollaboratorUpdate?: () => void;
+    __testDoc?: Y.Doc
+    __testProxy?: ReturnType<typeof createPageDocument>['getNodeProps']
+    __simulateCollaboratorUpdate?: () => void
   }
 }
 
@@ -72,15 +72,15 @@ function richTextContent(text: string) {
         content: [{ type: 'text', text }],
       },
     ],
-  };
+  }
 }
 
 /**
  * Create a test document with a component node using createPageDocument.
  */
 function createTestDocument() {
-  const ydoc = new Y.Doc();
-  const doc = createPageDocument({ ydoc, registry: testRegistry });
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: testRegistry })
 
   // Add a test component with initial data
   const nodeId = doc.addNode('root', 'testComponent', {
@@ -117,12 +117,12 @@ function createTestDocument() {
       },
     ],
     notes: [richTextContent('First note'), richTextContent('Second note')],
-  });
+  })
 
-  const node = doc.getNode(nodeId);
-  const proxy = node?.props ?? null;
+  const node = doc.getNode(nodeId)
+  const proxy = node?.props ?? null
 
-  return { ydoc, doc, nodeId, proxy };
+  return { ydoc, doc, nodeId, proxy }
 }
 
 const meta: Meta = {
@@ -139,21 +139,21 @@ const meta: Meta = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
-type Story = StoryObj;
+export default meta
+type Story = StoryObj
 
 /**
  * Basic rendering of the complex form with richtext fields.
  */
 export const Default: Story = {
   render: () => {
-    const { proxy } = createTestDocument();
+    const { proxy } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -164,25 +164,23 @@ export const Default: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Wait for and verify the title input has the initial value
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Verify richtext editors are present
     await waitFor(() => {
-      const editors = canvasElement.querySelectorAll(
-        '[contenteditable="true"]',
-      );
-      expect(editors.length).toBeGreaterThan(0);
-    });
+      const editors = canvasElement.querySelectorAll('[contenteditable="true"]')
+      expect(editors.length).toBeGreaterThan(0)
+    })
   },
-};
+}
 
 /**
  * Test intermediate state when form has validation errors.
@@ -190,12 +188,12 @@ export const Default: Story = {
  */
 export const ValidationErrors: Story = {
   render: () => {
-    const { proxy } = createTestDocument();
+    const { proxy } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
-    const onChange = fn();
+      componentSchemaToJsonSchema(complexTestSchema)
+    const onChange = fn()
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -206,53 +204,53 @@ export const ValidationErrors: Story = {
           onChange={onChange}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Find the title input and clear it to trigger validation error
-    const titleInput = canvas.getByDisplayValue('Hello');
-    await user.clear(titleInput);
+    const titleInput = canvas.getByDisplayValue('Hello')
+    await user.clear(titleInput)
 
     // Type something too short (less than 3 chars) and blur to trigger validation
-    await user.type(titleInput, 'Hi');
-    await user.tab(); // Blur the field to trigger onBlur validation
+    await user.type(titleInput, 'Hi')
+    await user.tab() // Blur the field to trigger onBlur validation
 
     // Should show validation error (wait for it to appear)
     await waitFor(
       () => {
         const errorIcon = canvasElement.querySelector(
           '[aria-label="Error message"]',
-        );
-        expect(errorIcon).toBeInTheDocument();
+        )
+        expect(errorIcon).toBeInTheDocument()
       },
       { timeout: 2000 },
-    );
+    )
 
     // Go back to the title input and fix the error
-    await user.click(titleInput);
-    await user.type(titleInput, 'llo'); // Now "Hillo" = 5 chars
-    await user.tab(); // Blur to revalidate
+    await user.click(titleInput)
+    await user.type(titleInput, 'llo') // Now "Hillo" = 5 chars
+    await user.tab() // Blur to revalidate
 
     // Error should clear
     await waitFor(
       () => {
         const errorIcon = canvasElement.querySelector(
           '[aria-label="Error message"]',
-        );
-        expect(errorIcon).not.toBeInTheDocument();
+        )
+        expect(errorIcon).not.toBeInTheDocument()
       },
       { timeout: 2000 },
-    );
+    )
   },
-};
+}
 
 /**
  * Test adding items to an array with richtext fields.
@@ -260,13 +258,13 @@ export const ValidationErrors: Story = {
  */
 export const AddArrayItems: Story = {
   render: () => {
-    const { proxy, ydoc } = createTestDocument();
+    const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -277,46 +275,46 @@ export const AddArrayItems: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Count initial section items (drag handles with aria-label "Drag to reorder")
     await waitFor(() => {
       const dragHandles = canvasElement.querySelectorAll(
         '[aria-label="Drag to reorder"]',
-      );
+      )
       // We have 2 sections, each section has 2 items = 6 drag handles total at start
-      expect(dragHandles.length).toBeGreaterThanOrEqual(2);
-    });
+      expect(dragHandles.length).toBeGreaterThanOrEqual(2)
+    })
 
     const initialDragHandles = canvasElement.querySelectorAll(
       '[aria-label="Drag to reorder"]',
-    );
-    const initialCount = initialDragHandles.length;
+    )
+    const initialCount = initialDragHandles.length
 
     // Find the add button for sections (first add button in the form)
-    const addButtons = canvas.getAllByRole('button', { name: /add/i });
-    const sectionsAddButton = addButtons[0];
-    await user.click(sectionsAddButton);
+    const addButtons = canvas.getAllByRole('button', { name: /add/i })
+    const sectionsAddButton = addButtons[0]
+    await user.click(sectionsAddButton)
 
     // Should have one more drag handle (for the new section)
     await waitFor(
       () => {
         const dragHandles = canvasElement.querySelectorAll(
           '[aria-label="Drag to reorder"]',
-        );
-        expect(dragHandles.length).toBe(initialCount + 1);
+        )
+        expect(dragHandles.length).toBe(initialCount + 1)
       },
       { timeout: 2000 },
-    );
+    )
 
     // Verify existing content is preserved - find first section's preview input
     // Section previews show "heading: Section 1" in the input value
@@ -324,13 +322,13 @@ export const AddArrayItems: Story = {
       () => {
         const sectionPreviews = canvasElement.querySelectorAll(
           'input[readonly][value*="heading"]',
-        );
-        expect(sectionPreviews.length).toBeGreaterThanOrEqual(2);
+        )
+        expect(sectionPreviews.length).toBeGreaterThanOrEqual(2)
       },
       { timeout: 2000 },
-    );
+    )
   },
-};
+}
 
 /**
  * Test reordering array items with richtext fields via drag and drop.
@@ -338,13 +336,13 @@ export const AddArrayItems: Story = {
  */
 export const ReorderArrayItems: Story = {
   render: () => {
-    const { proxy, ydoc } = createTestDocument();
+    const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -355,24 +353,24 @@ export const ReorderArrayItems: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const _user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const _user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Wait for sections to render (check for drag handles)
     await waitFor(() => {
       const dragHandles = canvasElement.querySelectorAll(
         '[aria-label="Drag to reorder"]',
-      );
-      expect(dragHandles.length).toBeGreaterThanOrEqual(2);
-    });
+      )
+      expect(dragHandles.length).toBeGreaterThanOrEqual(2)
+    })
 
     // Note: Full drag-and-drop testing requires more complex setup
     // with @dnd-kit testing utilities. This test verifies the structure.
@@ -380,29 +378,29 @@ export const ReorderArrayItems: Story = {
     // Verify the sections collapsible header exists (use getAllByRole since there may be multiple)
     const sectionsButtons = canvas.getAllByRole('button', {
       name: /sections/i,
-    });
-    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1);
+    })
+    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1)
 
     // Verify drag handles are present (items are sortable)
     const dragHandles = canvasElement.querySelectorAll(
       '[aria-label="Drag to reorder"]',
-    );
-    expect(dragHandles.length).toBeGreaterThanOrEqual(2);
+    )
+    expect(dragHandles.length).toBeGreaterThanOrEqual(2)
   },
-};
+}
 
 /**
  * Test that adding items to nested arrays preserves richtext content.
  */
 export const NestedArrayItems: Story = {
   render: () => {
-    const { proxy, ydoc } = createTestDocument();
+    const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -413,24 +411,24 @@ export const NestedArrayItems: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const _user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const _user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Wait for sections to render (check for drag handles)
     await waitFor(() => {
       const dragHandles = canvasElement.querySelectorAll(
         '[aria-label="Drag to reorder"]',
-      );
-      expect(dragHandles.length).toBeGreaterThanOrEqual(2);
-    });
+      )
+      expect(dragHandles.length).toBeGreaterThanOrEqual(2)
+    })
 
     // This test verifies nested array items structure
     // Sections are at depth 1, rendered as sortable items within the Sections collapsible
@@ -438,30 +436,30 @@ export const NestedArrayItems: Story = {
     // Verify the sections collapsible header exists (use getAllByRole since there may be multiple)
     const sectionsButtons = canvas.getAllByRole('button', {
       name: /sections/i,
-    });
-    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1);
+    })
+    expect(sectionsButtons.length).toBeGreaterThanOrEqual(1)
 
     // The array items within sections are sortable
     const dragHandles = canvasElement.querySelectorAll(
       '[aria-label="Drag to reorder"]',
-    );
+    )
     // 2 sections + 2 items in section 1 + 2 items in section 2 = 6 drag handles
-    expect(dragHandles.length).toBeGreaterThanOrEqual(2);
+    expect(dragHandles.length).toBeGreaterThanOrEqual(2)
   },
-};
+}
 
 /**
  * Test array of richtext elements (not objects with richtext, but direct richtext array).
  */
 export const RichtextArray: Story = {
   render: () => {
-    const { proxy, ydoc } = createTestDocument();
+    const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -472,46 +470,46 @@ export const RichtextArray: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Find and expand the Notes collapsible
     await waitFor(() => {
-      const notesButton = canvas.getByRole('button', { name: /notes/i });
-      expect(notesButton).toBeInTheDocument();
-    });
+      const notesButton = canvas.getByRole('button', { name: /notes/i })
+      expect(notesButton).toBeInTheDocument()
+    })
 
     // Notes array should have richtext editors
     // Find all contenteditable elements
-    const editors = canvasElement.querySelectorAll('[contenteditable="true"]');
-    expect(editors.length).toBeGreaterThan(0);
+    const editors = canvasElement.querySelectorAll('[contenteditable="true"]')
+    expect(editors.length).toBeGreaterThan(0)
 
     // Find add button for notes
-    const addButtons = canvas.getAllByRole('button', { name: /add/i });
+    const addButtons = canvas.getAllByRole('button', { name: /add/i })
     // Notes add button should be the last one (after sections add button)
-    const notesAddButton = addButtons[addButtons.length - 1];
-    await user.click(notesAddButton);
+    const notesAddButton = addButtons[addButtons.length - 1]
+    await user.click(notesAddButton)
 
     // Should add a new note
     await waitFor(
       () => {
         const newEditors = canvasElement.querySelectorAll(
           '[contenteditable="true"]',
-        );
-        expect(newEditors.length).toBeGreaterThan(editors.length);
+        )
+        expect(newEditors.length).toBeGreaterThan(editors.length)
       },
       { timeout: 2000 },
-    );
+    )
   },
-};
+}
 
 /**
  * Test that pending form state is preserved when a collaborator updates other fields.
@@ -522,30 +520,30 @@ export const RichtextArray: Story = {
  */
 export const PendingStatePreservation: Story = {
   render: () => {
-    const { proxy, ydoc, doc, nodeId } = createTestDocument();
+    const { proxy, ydoc, doc, nodeId } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
     // Simulate a collaborator updating a field
     window.__simulateCollaboratorUpdate = () => {
       ydoc.transact(() => {
         // Collaborator updates description (different field)
-        const descFragment = doc.getRichTextFragment(nodeId, 'description');
+        const descFragment = doc.getRichTextFragment(nodeId, 'description')
         if (descFragment && descFragment.length > 0) {
           // Add some text to simulate collaborator edit
-          const para = descFragment.get(0) as Y.XmlElement | undefined;
+          const para = descFragment.get(0) as Y.XmlElement | undefined
           if (para) {
-            const textElement = new Y.XmlText();
-            textElement.insert(0, ' [collaborator added this]');
-            para.insert(para.length, [textElement]);
+            const textElement = new Y.XmlText()
+            textElement.insert(0, ' [collaborator added this]')
+            para.insert(para.length, [textElement])
           }
         }
-      });
-    };
+      })
+    }
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <div>
@@ -566,55 +564,55 @@ export const PendingStatePreservation: Story = {
           />
         </YjsFormProvider>
       </div>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // Find the title input and make it invalid
-    const titleInput = canvas.getByDisplayValue('Hello');
-    await user.clear(titleInput);
-    await user.type(titleInput, 'Hi'); // Too short, triggers validation error
-    await user.tab(); // Blur to trigger onBlur validation
+    const titleInput = canvas.getByDisplayValue('Hello')
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Hi') // Too short, triggers validation error
+    await user.tab() // Blur to trigger onBlur validation
 
     // Verify validation error is shown
     await waitFor(
       () => {
         const errorIcon = canvasElement.querySelector(
           '[aria-label="Error message"]',
-        );
-        expect(errorIcon).toBeInTheDocument();
+        )
+        expect(errorIcon).toBeInTheDocument()
       },
       { timeout: 2000 },
-    );
+    )
 
     // Remember the current invalid value
-    expect(titleInput).toHaveValue('Hi');
+    expect(titleInput).toHaveValue('Hi')
 
     // Simulate collaborator update
-    const collaboratorButton = canvas.getByTestId('simulate-collaborator');
-    await user.click(collaboratorButton);
+    const collaboratorButton = canvas.getByTestId('simulate-collaborator')
+    await user.click(collaboratorButton)
 
     // Wait a bit for any potential state updates
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 200))
 
     // The pending invalid value should still be preserved
     // (not reset to the original 'Hello')
-    expect(titleInput).toHaveValue('Hi');
+    expect(titleInput).toHaveValue('Hi')
 
     // Validation error should still be visible
     const errorIcon = canvasElement.querySelector(
       '[aria-label="Error message"]',
-    );
-    expect(errorIcon).toBeInTheDocument();
+    )
+    expect(errorIcon).toBeInTheDocument()
   },
-};
+}
 
 /**
  * Test complex scenario: Add item while form is in invalid state.
@@ -622,13 +620,13 @@ export const PendingStatePreservation: Story = {
  */
 export const AddItemWhileInvalid: Story = {
   render: () => {
-    const { proxy, ydoc } = createTestDocument();
+    const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema);
+      componentSchemaToJsonSchema(complexTestSchema)
 
-    window.__testDoc = ydoc;
+    window.__testDoc = ydoc
 
-    if (!proxy) return <div>No proxy</div>;
+    if (!proxy) return <div>No proxy</div>
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -639,63 +637,63 @@ export const AddItemWhileInvalid: Story = {
           onChange={(data) => console.log('Form changed:', data.formData)}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const user = userEvent.setup();
+    const canvas = within(canvasElement)
+    const user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
-      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument();
-    });
+      expect(canvas.getByDisplayValue('Hello')).toBeInTheDocument()
+    })
 
     // First, make the form invalid
-    const titleInput = canvas.getByDisplayValue('Hello');
-    await user.clear(titleInput);
-    await user.type(titleInput, 'Hi');
-    await user.tab(); // Blur to trigger onBlur validation
+    const titleInput = canvas.getByDisplayValue('Hello')
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Hi')
+    await user.tab() // Blur to trigger onBlur validation
 
     // Verify validation error
     await waitFor(
       () => {
         const errorIcon = canvasElement.querySelector(
           '[aria-label="Error message"]',
-        );
-        expect(errorIcon).toBeInTheDocument();
+        )
+        expect(errorIcon).toBeInTheDocument()
       },
       { timeout: 2000 },
-    );
+    )
 
     // Count initial drag handles
     const initialDragHandles = canvasElement.querySelectorAll(
       '[aria-label="Drag to reorder"]',
-    );
-    const initialCount = initialDragHandles.length;
+    )
+    const initialCount = initialDragHandles.length
 
     // Now add a new section while form is invalid
-    const addButtons = canvas.getAllByRole('button', { name: /add/i });
-    const sectionsAddButton = addButtons[0];
-    await user.click(sectionsAddButton);
+    const addButtons = canvas.getAllByRole('button', { name: /add/i })
+    const sectionsAddButton = addButtons[0]
+    await user.click(sectionsAddButton)
 
     // Should have added a section (one more drag handle)
     await waitFor(
       () => {
         const dragHandles = canvasElement.querySelectorAll(
           '[aria-label="Drag to reorder"]',
-        );
-        expect(dragHandles.length).toBe(initialCount + 1);
+        )
+        expect(dragHandles.length).toBe(initialCount + 1)
       },
       { timeout: 2000 },
-    );
+    )
 
     // Invalid title value should still be preserved
-    expect(titleInput).toHaveValue('Hi');
+    expect(titleInput).toHaveValue('Hi')
 
     // Validation error should still be visible
     const errorIcon = canvasElement.querySelector(
       '[aria-label="Error message"]',
-    );
-    expect(errorIcon).toBeInTheDocument();
+    )
+    expect(errorIcon).toBeInTheDocument()
   },
-};
+}

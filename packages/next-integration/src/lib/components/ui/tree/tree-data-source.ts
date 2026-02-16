@@ -4,11 +4,11 @@
  */
 export interface TreeNode {
   /** Unique node identifier */
-  id: string;
+  id: string
   /** Parent node ID, or null for root-level nodes */
-  parentId: string | null;
+  parentId: string | null
   /** Whether this node has children */
-  hasChildren: boolean;
+  hasChildren: boolean
 }
 
 /**
@@ -23,21 +23,21 @@ export interface TreeDataSource<TNode extends TreeNode = TreeNode> {
    * @param parentId - The parent node ID
    * @returns Array of child node IDs in order
    */
-  getChildren(parentId: string): string[];
+  getChildren(parentId: string): string[]
 
   /**
    * Get the parent ID of a node.
    * @param nodeId - The node ID
    * @returns The parent ID, or null if at root level
    */
-  getParent(nodeId: string): string | null;
+  getParent(nodeId: string): string | null
 
   /**
    * Get node data by ID.
    * @param nodeId - The node ID
    * @returns The node data, or null if not found
    */
-  getNode(nodeId: string): TNode | null;
+  getNode(nodeId: string): TNode | null
 
   /**
    * Subscribe to tree structure changes.
@@ -45,7 +45,7 @@ export interface TreeDataSource<TNode extends TreeNode = TreeNode> {
    * @param callback - Function to call when structure changes
    * @returns Cleanup function to unsubscribe
    */
-  subscribe?(callback: () => void): () => void;
+  subscribe?(callback: () => void): () => void
 
   /**
    * Subscribe to changes on a specific node.
@@ -54,5 +54,5 @@ export interface TreeDataSource<TNode extends TreeNode = TreeNode> {
    * @param callback - Function to call when node changes
    * @returns Cleanup function to unsubscribe
    */
-  subscribeToNode?(nodeId: string, callback: () => void): () => void;
+  subscribeToNode?(nodeId: string, callback: () => void): () => void
 }

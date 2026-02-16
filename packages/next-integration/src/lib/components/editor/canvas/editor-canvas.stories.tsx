@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Button } from '@/lib/components/ui/button';
-import { EditorCanvas } from './editor-canvas';
-import { EditorCanvasProvider } from './editor-canvas-context';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Button } from '@/lib/components/ui/button'
+import { EditorCanvas } from './editor-canvas'
+import { EditorCanvasProvider } from './editor-canvas-context'
 
 const meta: Meta<typeof EditorCanvas> = {
   title: 'Editor/EditorCanvas',
@@ -9,10 +9,10 @@ const meta: Meta<typeof EditorCanvas> = {
   parameters: {
     layout: 'fullscreen',
   },
-};
+}
 
-export default meta;
-type Story = StoryObj<typeof EditorCanvas>;
+export default meta
+type Story = StoryObj<typeof EditorCanvas>
 
 export const WithControls: Story = {
   render: () => (
@@ -39,4 +39,4 @@ export const WithControls: Story = {
       </div>
     </EditorCanvasProvider>
   ),
-};
+}

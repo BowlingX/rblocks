@@ -1,16 +1,16 @@
-import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
-import clsx from 'clsx';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import type { ComponentProps, Ref } from 'react';
-import styles from './styles.module.css';
+import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
+import clsx from 'clsx'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import type { ComponentProps, Ref } from 'react'
+import styles from './styles.module.css'
 
 export interface NumberFieldProps
   extends Omit<ComponentProps<typeof BaseNumberField.Root>, 'children'> {
   /** Placeholder text for the input */
-  placeholder?: string;
+  placeholder?: string
   /** Whether to show increment/decrement buttons */
-  showButtons?: boolean;
-  ref?: Ref<HTMLInputElement>;
+  showButtons?: boolean
+  ref?: Ref<HTMLInputElement>
 }
 
 function NumberField({
@@ -45,7 +45,7 @@ function NumberField({
         )}
       </BaseNumberField.Group>
     </BaseNumberField.Root>
-  );
+  )
 }
 
-export { NumberField };
+export { NumberField }

@@ -3,8 +3,8 @@ import type {
   RegistryFieldsType,
   RJSFSchema,
   StrictRJSFSchema,
-} from '@rjsf/utils';
-import { RichTextField } from './fields/richtext-field';
+} from '@rjsf/utils'
+import { RichTextField } from './fields/richtext-field'
 
 export function generateFields<
   T,
@@ -13,7 +13,7 @@ export function generateFields<
 >(): RegistryFieldsType<T, S, F> {
   return {
     RichTextField,
-  };
+  }
 }
 
-export const fields = generateFields();
+export const fields = generateFields()

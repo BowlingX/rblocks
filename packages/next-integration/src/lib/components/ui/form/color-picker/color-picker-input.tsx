@@ -1,11 +1,11 @@
-'use client';
+'use client'
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef } from 'react'
 import {
   SyntheticInputControl,
   type SyntheticInputControlProps,
-} from '../field/synthetic-input-control';
-import { ColorPicker, type ColorPickerProps } from './color-picker';
+} from '../field/synthetic-input-control'
+import { ColorPicker, type ColorPickerProps } from './color-picker'
 
 export type ColorPickerInputProps = Pick<
   ColorPickerProps,
@@ -16,7 +16,7 @@ export type ColorPickerInputProps = Pick<
   | 'presetsOnly'
   | 'className'
 > &
-  Omit<SyntheticInputControlProps, 'render' | 'className'>;
+  Omit<SyntheticInputControlProps, 'render' | 'className'>
 
 export function ColorPickerInput({
   placeholder,
@@ -27,16 +27,16 @@ export function ColorPickerInput({
   className,
   ...controlProps
 }: ColorPickerInputProps) {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const isOpenRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const isOpenRef = useRef(false)
 
   const handleOpenChange = useCallback((open: boolean) => {
-    isOpenRef.current = open;
-  }, []);
+    isOpenRef.current = open
+  }, [])
 
   const handleClear = useCallback(() => {
-    triggerRef.current?.focus();
-  }, []);
+    triggerRef.current?.focus()
+  }, [])
 
   return (
     <SyntheticInputControl
@@ -54,10 +54,10 @@ export function ColorPickerInput({
           onOpenChange={handleOpenChange}
           onClear={handleClear}
           onBlur={() => {
-            if (!isOpenRef.current) props.onBlur();
+            if (!isOpenRef.current) props.onBlur()
           }}
         />
       )}
     />
-  );
+  )
 }

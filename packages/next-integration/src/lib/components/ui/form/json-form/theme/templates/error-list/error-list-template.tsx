@@ -6,13 +6,13 @@ import {
   type RJSFValidationError,
   type StrictRJSFSchema,
   TranslatableString,
-} from '@rjsf/utils';
-import { CircleAlert, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Popover } from '@/lib/components/ui/popover';
-import { useErrorsOptional } from '../../errors-context';
-import { useFormNavigationOptional } from '../../form-navigation-context';
-import styles from './styles.module.css';
+} from '@rjsf/utils'
+import { CircleAlert, TriangleAlert } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Popover } from '@/lib/components/ui/popover'
+import { useErrorsOptional } from '../../errors-context'
+import { useFormNavigationOptional } from '../../form-navigation-context'
+import styles from './styles.module.css'
 
 /**
  * Converts an RJSF property path (e.g., ".foo.bar" or ".foo['bar-baz']")
@@ -22,31 +22,31 @@ export function propertyToFieldId(
   property: string | undefined,
   idPrefix: string,
 ) {
-  if (!property) return idPrefix;
+  if (!property) return idPrefix
 
   // Remove leading dot if present
-  const path = property.startsWith('.') ? property.slice(1) : property;
+  const path = property.startsWith('.') ? property.slice(1) : property
 
   // Convert bracket notation to dot notation, then split
   // e.g., "foo['bar-baz']" -> "foo.bar-baz" -> ["foo", "bar-baz"]
-  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?\]/g, '.$1');
-  const parts = normalized.split('.').filter(Boolean);
+  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?\]/g, '.$1')
+  const parts = normalized.split('.').filter(Boolean)
 
-  return [idPrefix, ...parts].join('_');
+  return [idPrefix, ...parts].join('_')
 }
 
 /**
  * Parses a property path into segments
  */
 function parsePropertyPath(property: string | undefined) {
-  if (!property) return [];
+  if (!property) return []
 
   // Remove leading dot if present
-  const path = property.startsWith('.') ? property.slice(1) : property;
+  const path = property.startsWith('.') ? property.slice(1) : property
 
   // Convert bracket notation to dot notation, then split
-  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?]/g, '.$1');
-  return normalized.split('.').filter(Boolean);
+  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?]/g, '.$1')
+  return normalized.split('.').filter(Boolean)
 }
 
 /**
@@ -57,36 +57,36 @@ function getTitleFromSchema(
   pathSegments: string[],
   segmentIndex: number,
 ) {
-  if (!schema) return null;
+  if (!schema) return null
 
-  let currentSchema: RJSFSchema | undefined = schema;
+  let currentSchema: RJSFSchema | undefined = schema
 
   for (let i = 0; i <= segmentIndex; i++) {
-    const segment = pathSegments[i];
-    if (!currentSchema) break;
+    const segment = pathSegments[i]
+    if (!currentSchema) break
 
     // Check if it's an array index
     if (/^\d+$/.test(segment)) {
       // For array indices, move to items schema
-      currentSchema = currentSchema.items as RJSFSchema | undefined;
-      continue;
+      currentSchema = currentSchema.items as RJSFSchema | undefined
+      continue
     }
 
     // Check properties
     const properties = currentSchema.properties as
       | Record<string, RJSFSchema>
-      | undefined;
+      | undefined
     if (properties?.[segment]) {
-      currentSchema = properties[segment];
+      currentSchema = properties[segment]
       if (i === segmentIndex) {
-        return currentSchema.title || null;
+        return currentSchema.title || null
       }
     } else {
-      break;
+      break
     }
   }
 
-  return null;
+  return null
 }
 
 /**
@@ -97,59 +97,59 @@ function buildBreadcrumbs(
   schema: RJSFSchema | null,
   maxSegments = 4,
 ) {
-  const segments = parsePropertyPath(property);
-  if (segments.length === 0) return [{ label: 'Form' }];
+  const segments = parsePropertyPath(property)
+  if (segments.length === 0) return [{ label: 'Form' }]
 
-  const breadcrumbs: { label: string; isEllipsis?: boolean }[] = [];
+  const breadcrumbs: { label: string; isEllipsis?: boolean }[] = []
 
   // If too many segments, show first, ellipsis, and last few
   if (segments.length > maxSegments) {
     // First segment
-    const firstTitle = getTitleFromSchema(schema, segments, 0);
-    breadcrumbs.push({ label: firstTitle || segments[0] });
+    const firstTitle = getTitleFromSchema(schema, segments, 0)
+    breadcrumbs.push({ label: firstTitle || segments[0] })
 
     // Ellipsis
-    breadcrumbs.push({ label: '…', isEllipsis: true });
+    breadcrumbs.push({ label: '…', isEllipsis: true })
 
     // Last segments (maxSegments - 2 to account for first and ellipsis)
-    const startIndex = segments.length - (maxSegments - 2);
+    const startIndex = segments.length - (maxSegments - 2)
     for (let i = startIndex; i < segments.length; i++) {
-      const segment = segments[i];
+      const segment = segments[i]
       if (/^\d+$/.test(segment)) {
         // Array index - show as 1-based
-        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` });
+        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
       } else {
-        const title = getTitleFromSchema(schema, segments, i);
-        breadcrumbs.push({ label: title || segment });
+        const title = getTitleFromSchema(schema, segments, i)
+        breadcrumbs.push({ label: title || segment })
       }
     }
   } else {
     // Show all segments
     for (let i = 0; i < segments.length; i++) {
-      const segment = segments[i];
+      const segment = segments[i]
       if (/^\d+$/.test(segment)) {
         // Array index - show as 1-based
-        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` });
+        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
       } else {
-        const title = getTitleFromSchema(schema, segments, i);
-        breadcrumbs.push({ label: title || segment });
+        const title = getTitleFromSchema(schema, segments, i)
+        breadcrumbs.push({ label: title || segment })
       }
     }
   }
 
-  return breadcrumbs;
+  return breadcrumbs
 }
 
 interface ErrorBreadcrumbsProps {
-  property: string | undefined;
-  schema: RJSFSchema | null;
+  property: string | undefined
+  schema: RJSFSchema | null
 }
 
 function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
   const breadcrumbs = useMemo(
     () => buildBreadcrumbs(property, schema),
     [property, schema],
-  );
+  )
 
   return (
     <span className={styles.breadcrumbs}>
@@ -168,24 +168,24 @@ function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
         </span>
       ))}
     </span>
-  );
+  )
 }
 
 interface ErrorItemProps {
-  error: RJSFValidationError;
-  idPrefix: string;
-  schema: RJSFSchema | null;
-  onNavigate: () => void;
+  error: RJSFValidationError
+  idPrefix: string
+  schema: RJSFSchema | null
+  onNavigate: () => void
 }
 
 function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
-  const navigation = useFormNavigationOptional();
+  const navigation = useFormNavigationOptional()
 
   const handleClick = useCallback(() => {
-    const fieldId = propertyToFieldId(error.property, idPrefix);
-    navigation?.navigateToField(fieldId);
-    onNavigate();
-  }, [error.property, idPrefix, navigation, onNavigate]);
+    const fieldId = propertyToFieldId(error.property, idPrefix)
+    navigation?.navigateToField(fieldId)
+    onNavigate()
+  }, [error.property, idPrefix, navigation, onNavigate])
 
   return (
     <button type="button" className={styles.errorItem} onClick={handleClick}>
@@ -197,14 +197,14 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
         </span>
       </span>
     </button>
-  );
+  )
 }
 
 interface ErrorsPopoverContentProps {
-  errors: RJSFValidationError[];
-  idPrefix: string;
-  schema: RJSFSchema | null;
-  onNavigate: () => void;
+  errors: RJSFValidationError[]
+  idPrefix: string
+  schema: RJSFSchema | null
+  onNavigate: () => void
 }
 
 export function ErrorsPopoverContent({
@@ -226,7 +226,7 @@ export function ErrorsPopoverContent({
         </li>
       ))}
     </ul>
-  );
+  )
 }
 
 type ErrorsPopoverProps<
@@ -234,8 +234,8 @@ type ErrorsPopoverProps<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 > = {
-  registry: Registry<T, S, F>;
-};
+  registry: Registry<T, S, F>
+}
 
 /**
  * Popover trigger component that can be used in Panel suffix.
@@ -246,13 +246,13 @@ export function ErrorsPopoverTrigger<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ registry }: ErrorsPopoverProps<T, S, F>) {
-  const errorsContext = useErrorsOptional();
-  const [open, setOpen] = useState(false);
+  const errorsContext = useErrorsOptional()
+  const [open, setOpen] = useState(false)
 
   const handleNavigate = useCallback(() => {
-    setOpen(false);
-  }, []);
-  const { translateString } = registry;
+    setOpen(false)
+  }, [])
+  const { translateString } = registry
 
   const triggerProps = useMemo(
     () => ({
@@ -260,13 +260,13 @@ export function ErrorsPopoverTrigger<
       'aria-label': translateString(TranslatableString.ErrorsLabel),
     }),
     [translateString],
-  );
+  )
 
   if (!errorsContext || errorsContext.errors.length === 0) {
-    return null;
+    return null
   }
 
-  const { errors, idPrefix, schema } = errorsContext;
+  const { errors, idPrefix, schema } = errorsContext
 
   return (
     <Popover
@@ -283,7 +283,7 @@ export function ErrorsPopoverTrigger<
         onNavigate={handleNavigate}
       />
     </Popover>
-  );
+  )
 }
 
 /**
@@ -296,27 +296,27 @@ export function ErrorListTemplate<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >({ errors, schema, registry }: ErrorListProps<T, S, F>) {
-  const errorsContext = useErrorsOptional();
-  const idPrefix = registry.globalFormOptions.idPrefix;
+  const errorsContext = useErrorsOptional()
+  const idPrefix = registry.globalFormOptions.idPrefix
 
   // Sync errors to context
   useEffect(() => {
     if (errorsContext) {
-      errorsContext.setErrors(errors);
-      errorsContext.setIdPrefix(idPrefix);
-      errorsContext.setSchema(schema);
+      errorsContext.setErrors(errors)
+      errorsContext.setIdPrefix(idPrefix)
+      errorsContext.setSchema(schema)
     }
-  }, [errors, idPrefix, schema, errorsContext]);
+  }, [errors, idPrefix, schema, errorsContext])
 
   // Clear errors when the template unmounts (when all errors are resolved)
   useEffect(() => {
     return () => {
       if (errorsContext) {
-        errorsContext.setErrors([]);
+        errorsContext.setErrors([])
       }
-    };
-  }, [errorsContext]);
+    }
+  }, [errorsContext])
 
   // This template doesn't render anything - the UI is in ErrorsPopoverTrigger
-  return null;
+  return null
 }

@@ -1,124 +1,124 @@
-import type { RefObject } from 'react';
-import { create } from 'zustand';
-import type { SelectionInfo } from './selection';
-import { getSelectionInfo } from './selection';
+import type { RefObject } from 'react'
+import { create } from 'zustand'
+import type { SelectionInfo } from './selection'
+import { getSelectionInfo } from './selection'
 
 export interface OverlayRect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
+  top: number
+  left: number
+  width: number
+  height: number
 }
 
-export type DropPosition = 'before' | 'after' | 'inside';
-export type LayoutDirection = 'horizontal' | 'vertical';
+export type DropPosition = 'before' | 'after' | 'inside'
+export type LayoutDirection = 'horizontal' | 'vertical'
 
 export interface DropTarget {
-  iframeId: string;
-  nodeId: string;
-  position: DropPosition;
-  direction: LayoutDirection;
-  rect: OverlayRect; // Screen coordinates
-  slotName?: string | null; // Only present when position is 'inside' and element has data-slot
+  iframeId: string
+  nodeId: string
+  position: DropPosition
+  direction: LayoutDirection
+  rect: OverlayRect // Screen coordinates
+  slotName?: string | null // Only present when position is 'inside' and element has data-slot
 }
 
 export type HoveredElement = Pick<
   ElementAtPointResult,
   'iframeId' | 'nodeId' | 'rect' | 'element'
->;
+>
 
 export interface SelectedElement
   extends Pick<SelectionInfo, 'iframeId' | 'nodeId'>,
     Partial<Pick<SelectionInfo, 'parent'>> {
-  rect: OverlayRect | null;
+  rect: OverlayRect | null
 }
 
 export interface RegisteredIframe {
-  id: string;
-  iframeRef: RefObject<HTMLIFrameElement | null>;
+  id: string
+  iframeRef: RefObject<HTMLIFrameElement | null>
 }
 
 export interface ElementAtPointResult {
-  iframeId: string;
-  element: Element;
-  slotElement: Element | null;
+  iframeId: string
+  element: Element
+  slotElement: Element | null
   /** The node that owns the slot (if slotElement is present) */
-  slotOwnerNodeId: string | null;
-  nodeId: string;
-  rect: OverlayRect; // Screen coordinates
+  slotOwnerNodeId: string | null
+  nodeId: string
+  rect: OverlayRect // Screen coordinates
 }
 
 interface EditorState {
   // Canvas state
-  isCanvasTransforming: boolean;
-  transformedElementRef: RefObject<HTMLElement | null> | null;
-  canvasElement: HTMLElement | null;
+  isCanvasTransforming: boolean
+  transformedElementRef: RefObject<HTMLElement | null> | null
+  canvasElement: HTMLElement | null
 
   // Iframe registry
-  iframes: Map<string, RegisteredIframe>;
+  iframes: Map<string, RegisteredIframe>
 
   // Pointer tracking
-  lastPointerPosition: { x: number; y: number } | null;
+  lastPointerPosition: { x: number; y: number } | null
 
   // Hover state
-  hoveredNodeId: string | null;
-  hoveredIframeId: string | null;
-  hoveredRect: OverlayRect | null;
-  hoveredElement: Element | null;
+  hoveredNodeId: string | null
+  hoveredIframeId: string | null
+  hoveredRect: OverlayRect | null
+  hoveredElement: Element | null
 
   // Selection state
-  selectedNodeId: string | null;
-  selectedIframeId: string | null;
-  selectedRect: OverlayRect | null;
-  selectedParentNodeId: string | null;
-  selectedParentRect: OverlayRect | null;
+  selectedNodeId: string | null
+  selectedIframeId: string | null
+  selectedRect: OverlayRect | null
+  selectedParentNodeId: string | null
+  selectedParentRect: OverlayRect | null
 
   // Drag state
-  isDragging: boolean;
-  draggedNodeId: string | null;
-  draggedIframeId: string | null;
-  dragPreviewElement: HTMLElement | null;
+  isDragging: boolean
+  draggedNodeId: string | null
+  draggedIframeId: string | null
+  dragPreviewElement: HTMLElement | null
 
   // Drop state
-  dropTarget: DropTarget | null;
+  dropTarget: DropTarget | null
 }
 
 interface EditorActions {
   // Canvas actions
-  setIsCanvasTransforming: (transforming: boolean) => void;
-  setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void;
-  setCanvasElement: (element: HTMLElement | null) => void;
+  setIsCanvasTransforming: (transforming: boolean) => void
+  setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
+  setCanvasElement: (element: HTMLElement | null) => void
 
   // Iframe actions
-  registerIframe: (iframe: RegisteredIframe) => void;
-  unregisterIframe: (id: string) => void;
+  registerIframe: (iframe: RegisteredIframe) => void
+  unregisterIframe: (id: string) => void
 
   // Pointer actions
-  setLastPointerPosition: (position: { x: number; y: number } | null) => void;
+  setLastPointerPosition: (position: { x: number; y: number } | null) => void
 
   // Hover actions
-  setHovered: (hovered: HoveredElement | null) => void;
+  setHovered: (hovered: HoveredElement | null) => void
 
   // Selection actions
-  setSelected: (selected: SelectedElement | null) => void;
-  selectParent: () => void;
+  setSelected: (selected: SelectedElement | null) => void
+  selectParent: () => void
 
   // Drag actions
   setDragState: (
     dragging: boolean,
     iframeId: string | null,
     nodeId: string | null,
-  ) => void;
-  setDragPreviewElement: (element: HTMLElement | null) => void;
+  ) => void
+  setDragPreviewElement: (element: HTMLElement | null) => void
 
   // Drop actions
-  setDropTarget: (target: DropTarget | null) => void;
+  setDropTarget: (target: DropTarget | null) => void
 
   // Reset
-  reset: () => void;
+  reset: () => void
 }
 
-type EditorStore = EditorState & EditorActions;
+type EditorStore = EditorState & EditorActions
 
 const initialState: EditorState = {
   isCanvasTransforming: false,
@@ -140,7 +140,7 @@ const initialState: EditorState = {
   draggedIframeId: null,
   dragPreviewElement: null,
   dropTarget: null,
-};
+}
 
 export const useEditorStore = create<EditorStore>((set) => ({
   ...initialState,
@@ -157,11 +157,11 @@ export const useEditorStore = create<EditorStore>((set) => ({
   // Note: We mutate the Map directly since it doesn't need to trigger re-renders
   // Components that need iframe data access it via utils, not subscriptions
   registerIframe: (iframe) => {
-    useEditorStore.getState().iframes.set(iframe.id, iframe);
+    useEditorStore.getState().iframes.set(iframe.id, iframe)
   },
 
   unregisterIframe: (id) => {
-    useEditorStore.getState().iframes.delete(id);
+    useEditorStore.getState().iframes.delete(id)
   },
 
   // Pointer actions
@@ -187,24 +187,24 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }),
 
   selectParent: () => {
-    const state = useEditorStore.getState();
+    const state = useEditorStore.getState()
     if (
       !state.selectedParentNodeId ||
       !state.selectedParentRect ||
       !state.transformedElementRef ||
       !state.selectedIframeId
     )
-      return;
+      return
 
     const parentInfo = getSelectionInfo(
       state.transformedElementRef,
       state.iframes,
       state.selectedIframeId,
       state.selectedParentNodeId,
-    );
+    )
 
     if (parentInfo) {
-      state.setSelected(parentInfo);
+      state.setSelected(parentInfo)
     }
   },
 
@@ -223,4 +223,4 @@ export const useEditorStore = create<EditorStore>((set) => ({
 
   // Reset
   reset: () => set(initialState),
-}));
+}))

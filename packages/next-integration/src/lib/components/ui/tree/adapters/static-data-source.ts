@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { TreeDataSource, TreeNode } from '../tree-data-source';
+import type { ReactNode } from 'react'
+import type { TreeDataSource, TreeNode } from '../tree-data-source'
 
 /**
  * Static tree node definition for plain JavaScript tree structures.
@@ -7,15 +7,15 @@ import type { TreeDataSource, TreeNode } from '../tree-data-source';
  */
 export interface StaticTreeNode {
   /** Unique node identifier */
-  id: string;
+  id: string
   /** Display label for the node */
-  label: string;
+  label: string
   /** Optional icon to display */
-  icon?: ReactNode;
+  icon?: ReactNode
   /** Child nodes */
-  children?: StaticTreeNode[];
+  children?: StaticTreeNode[]
   /** Additional custom data */
-  [key: string]: unknown;
+  [key: string]: unknown
 }
 
 /**
@@ -23,17 +23,17 @@ export interface StaticTreeNode {
  */
 export interface StaticDataSourceNode extends TreeNode {
   /** Display label */
-  label: string;
+  label: string
   /** Optional icon */
-  icon?: ReactNode;
+  icon?: ReactNode
   /** Original static node data */
-  data: StaticTreeNode;
+  data: StaticTreeNode
 }
 
 interface NodeLookup {
-  node: StaticTreeNode;
-  parentId: string | null;
-  childrenIds: string[];
+  node: StaticTreeNode
+  parentId: string | null
+  childrenIds: string[]
 }
 
 /**
@@ -60,48 +60,48 @@ export function createStaticDataSource(
   rootId = 'root',
 ): TreeDataSource<StaticDataSourceNode> {
   // Build lookup maps for efficient access
-  const nodeLookup = new Map<string, NodeLookup>();
-  const rootChildrenIds: string[] = [];
+  const nodeLookup = new Map<string, NodeLookup>()
+  const rootChildrenIds: string[] = []
 
   function processNode(node: StaticTreeNode, parentId: string | null): void {
-    const childrenIds = node.children?.map((child) => child.id) ?? [];
+    const childrenIds = node.children?.map((child) => child.id) ?? []
 
     nodeLookup.set(node.id, {
       node,
       parentId,
       childrenIds,
-    });
+    })
 
     if (node.children) {
       for (const child of node.children) {
-        processNode(child, node.id);
+        processNode(child, node.id)
       }
     }
   }
 
   // Process all root-level nodes
   for (const node of nodes) {
-    rootChildrenIds.push(node.id);
-    processNode(node, null);
+    rootChildrenIds.push(node.id)
+    processNode(node, null)
   }
 
   return {
     getChildren(parentId: string): string[] {
       if (parentId === rootId) {
-        return rootChildrenIds;
+        return rootChildrenIds
       }
-      const lookup = nodeLookup.get(parentId);
-      return lookup?.childrenIds ?? [];
+      const lookup = nodeLookup.get(parentId)
+      return lookup?.childrenIds ?? []
     },
 
     getParent(nodeId: string): string | null {
-      const lookup = nodeLookup.get(nodeId);
-      return lookup?.parentId ?? null;
+      const lookup = nodeLookup.get(nodeId)
+      return lookup?.parentId ?? null
     },
 
     getNode(nodeId: string): StaticDataSourceNode | null {
-      const lookup = nodeLookup.get(nodeId);
-      if (!lookup) return null;
+      const lookup = nodeLookup.get(nodeId)
+      if (!lookup) return null
 
       return {
         id: nodeId,
@@ -110,19 +110,19 @@ export function createStaticDataSource(
         label: lookup.node.label,
         icon: lookup.node.icon,
         data: lookup.node,
-      };
+      }
     },
 
     // Static data sources don't need subscriptions since they don't change
     // We still provide the methods to satisfy the interface
     subscribe(_callback: () => void): () => void {
       // No-op for static data
-      return () => {};
+      return () => {}
     },
 
     subscribeToNode(_nodeId: string, _callback: () => void): () => void {
       // No-op for static data
-      return () => {};
+      return () => {}
     },
-  };
+  }
 }

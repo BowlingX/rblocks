@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import type { TestimonialProps } from '../schemas/testimonial.schema';
+import type { TestimonialProps } from '../schemas/testimonial.schema'
 
 export function Testimonial({
   quote,
@@ -46,5 +46,5 @@ export function Testimonial({
         </div>
       </div>
     </section>
-  );
+  )
 }

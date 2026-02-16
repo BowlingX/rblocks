@@ -1,15 +1,15 @@
-'use client';
+'use client'
 
-import React, { memo, type ReactNode, useCallback } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import './editor-drag-preview.css';
-import { useRichTextEditingStore } from '@/lib/components/editor/richtext/richtext-store';
-import { type OverlayRect, useEditorStore } from '../store';
-import { createDragPreview, getDropInfo, getElementAtPoint } from '../utils';
-import cssStyles from './editor-drag-wrapper.module.css';
+import React, { memo, type ReactNode, useCallback } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import './editor-drag-preview.css'
+import { useRichTextEditingStore } from '@/lib/components/editor/richtext/richtext-store'
+import { type OverlayRect, useEditorStore } from '../store'
+import { createDragPreview, getDropInfo, getElementAtPoint } from '../utils'
+import cssStyles from './editor-drag-wrapper.module.css'
 
 interface EditorDragWrapperProps {
-  children: ReactNode;
+  children: ReactNode
 }
 
 /**
@@ -33,61 +33,61 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
     })),
-  );
+  )
 
-  const setDropTarget = useEditorStore((s) => s.setDropTarget);
-  const setDragState = useEditorStore((s) => s.setDragState);
-  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement);
-  const setSelected = useEditorStore((s) => s.setSelected);
-  const setHovered = useEditorStore((s) => s.setHovered);
-  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
+  const setDropTarget = useEditorStore((s) => s.setDropTarget)
+  const setDragState = useEditorStore((s) => s.setDragState)
+  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement)
+  const setSelected = useEditorStore((s) => s.setSelected)
+  const setHovered = useEditorStore((s) => s.setHovered)
+  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
       // Note: We don't want to allow dragging when rich text editing is active
       if (!transformedElementRef || isEditingRichText) {
-        return;
+        return
       }
 
       // Determine drag source and get node info
-      const target = e.target as HTMLElement;
-      const isToolbarDrag = target.closest('[data-toolbar-drag-handle]');
+      const target = e.target as HTMLElement
+      const isToolbarDrag = target.closest('[data-toolbar-drag-handle]')
 
-      let iframeId: string;
-      let nodeId: string;
-      let nodeType: string;
-      let rect: DOMRect | OverlayRect | undefined;
+      let iframeId: string
+      let nodeId: string
+      let nodeType: string
+      let rect: DOMRect | OverlayRect | undefined
 
       if (isToolbarDrag) {
         // Drag from toolbar button - use selected node
-        const selectedNodeId = useEditorStore.getState().selectedNodeId;
-        const selectedIframeId = useEditorStore.getState().selectedIframeId;
+        const selectedNodeId = useEditorStore.getState().selectedNodeId
+        const selectedIframeId = useEditorStore.getState().selectedIframeId
 
         if (!selectedNodeId || !selectedIframeId) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
 
-        const iframe = iframes.get(selectedIframeId);
+        const iframe = iframes.get(selectedIframeId)
         const foundElement =
           iframe?.iframeRef.current?.contentWindow?.document.querySelector(
             `[data-node-id="${selectedNodeId}"]`,
-          );
+          )
 
         if (!foundElement) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
 
-        const foundType = foundElement.getAttribute('data-type');
+        const foundType = foundElement.getAttribute('data-type')
         if (!foundType) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
 
-        iframeId = selectedIframeId;
-        nodeId = selectedNodeId;
-        nodeType = foundType;
+        iframeId = selectedIframeId
+        nodeId = selectedNodeId
+        nodeType = foundType
         // rect is undefined for toolbar drag, will update selection state
       } else {
         // Drag from canvas - detect element at pointer position
@@ -96,39 +96,39 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
           iframes,
           e.clientX,
           e.clientY,
-        );
+        )
 
         if (!result) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
 
         // FIXME: Replace with reading data from schema
-        const resultType = result.element.getAttribute('data-type');
+        const resultType = result.element.getAttribute('data-type')
         if (!resultType) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
 
-        iframeId = result.iframeId;
-        nodeId = result.nodeId;
-        nodeType = resultType;
-        rect = result.rect;
+        iframeId = result.iframeId
+        nodeId = result.nodeId
+        nodeType = resultType
+        rect = result.rect
       }
 
-      const preview = createDragPreview(nodeType);
+      const preview = createDragPreview(nodeType)
 
-      e.dataTransfer.setDragImage(preview, 0, 0);
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', nodeId);
+      e.dataTransfer.setDragImage(preview, 0, 0)
+      e.dataTransfer.effectAllowed = 'move'
+      e.dataTransfer.setData('text/plain', nodeId)
 
-      setDragPreviewElement(preview);
-      setDragState(true, iframeId, nodeId);
-      setHovered(null);
+      setDragPreviewElement(preview)
+      setDragState(true, iframeId, nodeId)
+      setHovered(null)
 
       // Update selection if dragging from canvas
       if (rect) {
-        setSelected({ iframeId, nodeId, rect });
+        setSelected({ iframeId, nodeId, rect })
       }
     },
     [
@@ -140,18 +140,18 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       setHovered,
       isEditingRichText,
     ],
-  );
+  )
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
-      if (!isDragging) return;
+      if (!isDragging) return
 
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
 
       if (!transformedElementRef || !draggedIframeId) {
-        setDropTarget(null);
-        return;
+        setDropTarget(null)
+        return
       }
 
       const result = getElementAtPoint(
@@ -159,40 +159,40 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         iframes,
         e.clientX,
         e.clientY,
-      );
+      )
 
       // skip results in case we try to drop on ourself
       if (!result || result.nodeId === draggedNodeId) {
-        setDropTarget(null);
-        return;
+        setDropTarget(null)
+        return
       }
 
-      const draggedIframe = iframes.get(draggedIframeId);
+      const draggedIframe = iframes.get(draggedIframeId)
       if (draggedIframe?.iframeRef.current?.contentWindow) {
         const draggedEl =
           draggedIframe.iframeRef.current.contentWindow.document.querySelector(
             `[data-node-id="${draggedNodeId}"]`,
-          );
+          )
         if (draggedEl?.contains(result.element)) {
-          setDropTarget(null);
-          return;
+          setDropTarget(null)
+          return
         }
       }
 
       // FIXME: Replace with schema check
       const acceptsChildren =
-        result.element.getAttribute('data-accepts-children') === 'true';
+        result.element.getAttribute('data-accepts-children') === 'true'
       const { position, direction } = getDropInfo(
         e.clientX,
         e.clientY,
         result.element,
         result.rect,
         acceptsChildren,
-      );
+      )
 
       // Get slot info if dropping inside a slot
-      let targetNodeId = result.nodeId;
-      let slotName: string | undefined | null;
+      let targetNodeId = result.nodeId
+      let slotName: string | undefined | null
 
       if (
         position === 'inside' &&
@@ -200,8 +200,8 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         result.slotOwnerNodeId
       ) {
         // When dropping inside a slot, use the slot owner as the target
-        targetNodeId = result.slotOwnerNodeId;
-        slotName = result.slotElement.getAttribute('data-slot');
+        targetNodeId = result.slotOwnerNodeId
+        slotName = result.slotElement.getAttribute('data-slot')
       }
 
       setDropTarget({
@@ -211,7 +211,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         direction,
         rect: result.rect,
         slotName,
-      });
+      })
     },
     [
       isDragging,
@@ -221,23 +221,23 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       draggedNodeId,
       setDropTarget,
     ],
-  );
+  )
 
   const handleDragEnd = useCallback(
     (e: React.DragEvent) => {
-      if (!isDragging) return;
+      if (!isDragging) return
 
-      e.preventDefault();
+      e.preventDefault()
 
-      const dragPreview = useEditorStore.getState().dragPreviewElement;
+      const dragPreview = useEditorStore.getState().dragPreviewElement
       if (dragPreview) {
-        dragPreview.remove();
-        setDragPreviewElement(null);
+        dragPreview.remove()
+        setDragPreviewElement(null)
       }
 
-      setDragState(false, null, null);
-      setDropTarget(null);
-      setSelected(null);
+      setDragState(false, null, null)
+      setDropTarget(null)
+      setSelected(null)
     },
     [
       isDragging,
@@ -246,7 +246,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       setDropTarget,
       setSelected,
     ],
-  );
+  )
 
   return (
     <div
@@ -259,5 +259,5 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     >
       {children}
     </div>
-  );
-});
+  )
+})

@@ -2,4 +2,4 @@ export {
   ThemeProvider,
   usePortalContainer,
   useTheme,
-} from './ThemeProvider';
+} from './ThemeProvider'

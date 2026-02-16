@@ -1,6 +1,6 @@
-import { Field as BaseField } from '@base-ui/react/field';
-import clsx from 'clsx';
-import { Info, TriangleAlert } from 'lucide-react';
+import { Field as BaseField } from '@base-ui/react/field'
+import clsx from 'clsx'
+import { Info, TriangleAlert } from 'lucide-react'
 import {
   type ComponentProps,
   createContext,
@@ -8,33 +8,33 @@ import {
   use,
   useCallback,
   useState,
-} from 'react';
-import { Input } from '@/lib/components/ui/form/input/input';
-import { Tooltip } from '@/lib/components/ui/tooltip';
-import styles from './styles.module.css';
+} from 'react'
+import { Input } from '@/lib/components/ui/form/input/input'
+import { Tooltip } from '@/lib/components/ui/tooltip'
+import styles from './styles.module.css'
 
 export interface Props extends Omit<BaseField.Root.Props, 'children'> {
-  label: ReactNode;
-  helperText?: ReactNode;
-  render?: BaseField.Control.Props['render'];
-  controlProps?: Omit<BaseField.Control.Props, 'render'>;
+  label: ReactNode
+  helperText?: ReactNode
+  render?: BaseField.Control.Props['render']
+  controlProps?: Omit<BaseField.Control.Props, 'render'>
   /** The control you want to render */
-  children?: ReactNode;
+  children?: ReactNode
 }
 
 const FieldContext = createContext<{ focused: boolean }>({
   focused: false,
-});
+})
 
 const FieldError = () => {
-  const { focused } = use(FieldContext);
-  const [opened, setOpened] = useState(false);
+  const { focused } = use(FieldContext)
+  const [opened, setOpened] = useState(false)
   return (
     <BaseField.Error className={styles.error}>
       <Tooltip
         open={opened || focused}
         onOpenChange={(open) => {
-          setOpened(open);
+          setOpened(open)
         }}
         triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
         trigger={<TriangleAlert className={styles.errorIcon} />}
@@ -42,15 +42,15 @@ const FieldError = () => {
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
     </BaseField.Error>
-  );
-};
+  )
+}
 
 // biome-ignore lint/complexity/noBannedTypes: required for assertion
-type Renderer<T> = T extends Function ? T : never;
+type Renderer<T> = T extends Function ? T : never
 
 type RootRenderFunction = Renderer<
   ComponentProps<typeof BaseField.Root>['render']
->;
+>
 
 export function FieldLabel({
   children,
@@ -77,7 +77,7 @@ export function FieldLabel({
         </Tooltip>
       )}
     </label>
-  );
+  )
 }
 
 export function Field({
@@ -98,10 +98,10 @@ export function Field({
         >
           <div {...rest}>{children}</div>
         </FieldContext>
-      );
+      )
     },
     [],
-  );
+  )
 
   return (
     <BaseField.Root render={rootRenderer} className={styles.root} {...rest}>
@@ -117,5 +117,5 @@ export function Field({
         <FieldError />
       </div>
     </BaseField.Root>
-  );
+  )
 }

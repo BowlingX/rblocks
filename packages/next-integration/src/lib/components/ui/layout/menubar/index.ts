@@ -3,4 +3,4 @@ export {
   type MenubarMenu,
   type MenubarMenuItem,
   type MenubarProps,
-} from './menubar';
+} from './menubar'

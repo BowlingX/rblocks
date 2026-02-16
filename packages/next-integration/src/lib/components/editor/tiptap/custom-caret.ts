@@ -1,7 +1,7 @@
-import { Extension } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import styles from './custom-caret.module.css';
+import { Extension } from '@tiptap/core'
+import { Plugin } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import styles from './custom-caret.module.css'
 
 /**
  * Replaces the native browser caret with a custom inline widget decoration.
@@ -22,7 +22,7 @@ export const CustomCaret = Extension.create({
     // Track pointer state so the widget is removed during drag-select.
     // Chrome's selection initiation can be blocked by the inline widget;
     // removing it on pointerdown and restoring on pointerup avoids this.
-    let pointerDown = false;
+    let pointerDown = false
 
     return [
       new Plugin({
@@ -31,53 +31,53 @@ export const CustomCaret = Extension.create({
             class: styles.editor,
           },
           decorations(state) {
-            if (pointerDown) return DecorationSet.empty;
+            if (pointerDown) return DecorationSet.empty
 
-            const { selection } = state;
-            if (!selection.empty) return DecorationSet.empty;
+            const { selection } = state
+            if (!selection.empty) return DecorationSet.empty
 
-            const caret = document.createElement('span');
-            caret.className = styles.caret;
+            const caret = document.createElement('span')
+            caret.className = styles.caret
 
             return DecorationSet.create(state.doc, [
               Decoration.widget(selection.head, caret, {
                 side: -1,
                 key: 'custom-caret',
               }),
-            ]);
+            ])
           },
         },
         view(editorView) {
-          const controller = new AbortController();
-          const { signal } = controller;
+          const controller = new AbortController()
+          const { signal } = controller
 
           editorView.dom.addEventListener(
             'pointerdown',
             () => {
-              pointerDown = true;
+              pointerDown = true
             },
             { signal },
-          );
+          )
 
           document.addEventListener(
             'pointerup',
             () => {
-              if (!pointerDown) return;
-              pointerDown = false;
+              if (!pointerDown) return
+              pointerDown = false
               editorView.dispatch(
                 editorView.state.tr.setMeta('customCaretUpdate', true),
-              );
+              )
             },
             { signal },
-          );
+          )
 
           return {
             destroy() {
-              controller.abort();
+              controller.abort()
             },
-          };
+          }
         },
       }),
-    ];
+    ]
   },
-});
+})

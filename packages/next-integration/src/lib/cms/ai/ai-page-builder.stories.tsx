@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useMemo } from 'react';
-import * as Y from 'yjs';
-import { createPageDocument } from '../document';
-import { componentRegistry, schemaRegistry } from '../registry';
-import { PageRenderer } from '../renderer';
-import { AIPageBuilder } from './ai-page-builder';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useMemo } from 'react'
+import * as Y from 'yjs'
+import { createPageDocument } from '../document'
+import { componentRegistry, schemaRegistry } from '../registry'
+import { PageRenderer } from '../renderer'
+import { AIPageBuilder } from './ai-page-builder'
 
 const meta: Meta<typeof AIPageBuilder> = {
   title: 'CMS/AI Page Builder',
@@ -19,29 +19,29 @@ const meta: Meta<typeof AIPageBuilder> = {
       </div>
     ),
   ],
-};
+}
 
-export default meta;
-type Story = StoryObj<typeof AIPageBuilder>;
+export default meta
+type Story = StoryObj<typeof AIPageBuilder>
 
 /**
  * Story wrapper that creates a fresh Yjs document and PageDocument.
  */
 function AIPageBuilderDemo() {
   const { doc } = useMemo(() => {
-    const ydoc = new Y.Doc();
-    const doc = createPageDocument({ ydoc, registry: schemaRegistry });
+    const ydoc = new Y.Doc()
+    const doc = createPageDocument({ ydoc, registry: schemaRegistry })
 
     // Initialize root node
     if (!ydoc.getMap('structure').has('root')) {
-      const structure = ydoc.getMap('structure');
-      const values = ydoc.getMap('values');
-      structure.set('root', new Y.Map());
-      values.set('root', new Y.Map([['type', 'root']]));
+      const structure = ydoc.getMap('structure')
+      const values = ydoc.getMap('values')
+      structure.set('root', new Y.Map())
+      values.set('root', new Y.Map([['type', 'root']]))
     }
 
-    return { doc, ydoc };
-  }, []);
+    return { doc, ydoc }
+  }, [])
 
   return (
     <>
@@ -92,39 +92,39 @@ function AIPageBuilderDemo() {
         </div>
       </div>
     </>
-  );
+  )
 }
 
 export const Default: Story = {
   render: () => <AIPageBuilderDemo />,
-};
+}
 
 /**
  * Story showing just the chat interface.
  */
 function ChatOnlyDemo() {
   const { doc } = useMemo(() => {
-    const ydoc = new Y.Doc();
-    const doc = createPageDocument({ ydoc, registry: schemaRegistry });
+    const ydoc = new Y.Doc()
+    const doc = createPageDocument({ ydoc, registry: schemaRegistry })
 
     // Initialize root node
-    const structure = ydoc.getMap('structure');
-    const values = ydoc.getMap('values');
+    const structure = ydoc.getMap('structure')
+    const values = ydoc.getMap('values')
     if (!structure.has('root')) {
-      structure.set('root', new Y.Map());
-      values.set('root', new Y.Map([['type', 'root']]));
+      structure.set('root', new Y.Map())
+      values.set('root', new Y.Map([['type', 'root']]))
     }
 
-    return { doc };
-  }, []);
+    return { doc }
+  }, [])
 
   return (
     <div style={{ width: 400, height: '100%' }}>
       <AIPageBuilder doc={doc} registry={componentRegistry} />
     </div>
-  );
+  )
 }
 
 export const ChatOnly: Story = {
   render: () => <ChatOnlyDemo />,
-};
+}

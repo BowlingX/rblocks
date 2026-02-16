@@ -1,19 +1,19 @@
-'use client';
+'use client'
 
-import clsx from 'clsx';
-import type { ReactNode, Ref } from 'react';
-import styles from './styles.module.css';
+import clsx from 'clsx'
+import type { ReactNode, Ref } from 'react'
+import styles from './styles.module.css'
 
 interface TopbarProps {
   /** Menubar content (left side) */
-  menubar?: ReactNode;
+  menubar?: ReactNode
   /** Center actions content */
-  actions?: ReactNode;
+  actions?: ReactNode
   /** Trailing content (right side) */
-  trailing?: ReactNode;
+  trailing?: ReactNode
   /** Additional class name */
-  className?: string;
-  ref?: Ref<HTMLElement>;
+  className?: string
+  ref?: Ref<HTMLElement>
 }
 
 function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
@@ -23,7 +23,7 @@ function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
       {actions && <div className={styles.center}>{actions}</div>}
       <div className={styles.end}>{trailing}</div>
     </header>
-  );
+  )
 }
 
-export { Topbar, type TopbarProps };
+export { Topbar, type TopbarProps }

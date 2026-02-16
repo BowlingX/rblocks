@@ -1,31 +1,31 @@
-'use client';
+'use client'
 
-import clsx from 'clsx';
-import { ChevronDown } from 'lucide-react';
-import type { ComponentProps } from 'react';
-import { Menu } from '@/lib/components/ui/menu';
-import styles from './styles.module.css';
+import clsx from 'clsx'
+import { ChevronDown } from 'lucide-react'
+import type { ComponentProps } from 'react'
+import { Menu } from '@/lib/components/ui/menu'
+import styles from './styles.module.css'
 
 interface ZoomIndicatorProps
   extends Pick<ComponentProps<typeof Menu.Positioner>, 'sideOffset'> {
   /** Current zoom level as a percentage (e.g., 100 for 100%) */
-  zoom: number;
+  zoom: number
   /** Callback when zoom in is selected */
-  onZoomIn?: () => void;
+  onZoomIn?: () => void
   /** Callback when zoom out is selected */
-  onZoomOut?: () => void;
+  onZoomOut?: () => void
   /** Callback when zoom to 100% is selected */
-  onZoomTo100?: () => void;
+  onZoomTo100?: () => void
   /** Callback when zoom to fit is selected */
-  onZoomToFit?: () => void;
+  onZoomToFit?: () => void
   /** Callback when reset view is selected */
-  onResetView?: () => void;
+  onResetView?: () => void
   /** Additional class name */
-  className?: string;
+  className?: string
   /** Whether the component is disabled */
-  disabled?: boolean;
+  disabled?: boolean
   /** Render prop forwarded to Menu.Trigger for composition (e.g. Toolbar.Button) */
-  render?: ComponentProps<typeof Menu.Trigger>['render'];
+  render?: ComponentProps<typeof Menu.Trigger>['render']
 }
 
 function ZoomIndicator({
@@ -72,7 +72,7 @@ function ZoomIndicator({
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
-  );
+  )
 }
 
-export { ZoomIndicator, type ZoomIndicatorProps };
+export { ZoomIndicator, type ZoomIndicatorProps }

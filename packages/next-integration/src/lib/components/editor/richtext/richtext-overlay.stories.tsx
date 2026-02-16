@@ -1,25 +1,25 @@
-'use client';
+'use client'
 
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { ReactNode } from 'react';
-import * as Y from 'yjs';
-import { createPageDocument } from '@/lib/cms/document';
-import { componentRegistry, schemaRegistry } from '@/lib/cms/registry';
-import { PageRenderer } from '@/lib/cms/renderer';
-import { defineComponent, field, type ProseMirrorJSON } from '@/lib/schema/cms';
-import { EditorCanvas, EditorCanvasProvider } from '../canvas';
-import { EditorEventLayer } from '../event-layer/editor-event-layer';
-import { EditorIframe } from '../iframe/editor-iframe';
-import { EditorVisualOverlay } from '../overlays/visual-overlay';
-import { RichTextEditorOverlay } from './richtext-overlay';
-import styles from './richtext-overlay.stories.module.css';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import type { ReactNode } from 'react'
+import * as Y from 'yjs'
+import { createPageDocument } from '@/lib/cms/document'
+import { componentRegistry, schemaRegistry } from '@/lib/cms/registry'
+import { PageRenderer } from '@/lib/cms/renderer'
+import { defineComponent, field, type ProseMirrorJSON } from '@/lib/schema/cms'
+import { EditorCanvas, EditorCanvasProvider } from '../canvas'
+import { EditorEventLayer } from '../event-layer/editor-event-layer'
+import { EditorIframe } from '../iframe/editor-iframe'
+import { EditorVisualOverlay } from '../overlays/visual-overlay'
+import { RichTextEditorOverlay } from './richtext-overlay'
+import styles from './richtext-overlay.stories.module.css'
 
 const richTextBlockSchema = defineComponent({
   type: 'richTextBlock',
   props: field.object({
     content: field.richtext({ label: 'Content' }),
   }),
-});
+})
 
 // Schema with nodeClasses for styled paragraphs
 const styledRichTextBlockSchema = defineComponent({
@@ -33,7 +33,7 @@ const styledRichTextBlockSchema = defineComponent({
       },
     }),
   }),
-});
+})
 
 // Schema with singleBlock for single-line editing
 const singleBlockSchema = defineComponent({
@@ -51,7 +51,7 @@ const singleBlockSchema = defineComponent({
       label: 'Description',
     }),
   }),
-});
+})
 
 // Simple RichText Block Component
 function RichTextBlock({ content }: { content: ReactNode }) {
@@ -67,25 +67,25 @@ function RichTextBlock({ content }: { content: ReactNode }) {
     >
       {content}
     </div>
-  );
+  )
 }
 
 // Extended registry with richtext component
 const storySchemaRegistry = {
   ...schemaRegistry,
   richTextBlock: richTextBlockSchema,
-} as const;
+} as const
 
 const storyComponentRegistry = {
   ...componentRegistry,
   richTextBlock: { schema: richTextBlockSchema, component: RichTextBlock },
-} as const;
+} as const
 
 // Styled registry with nodeClasses
 const styledSchemaRegistry = {
   ...schemaRegistry,
   styledRichTextBlock: styledRichTextBlockSchema,
-} as const;
+} as const
 
 const styledComponentRegistry = {
   ...componentRegistry,
@@ -93,7 +93,7 @@ const styledComponentRegistry = {
     schema: styledRichTextBlockSchema,
     component: RichTextBlock,
   },
-} as const;
+} as const
 
 // Single block component that shows title + heading + description
 function SingleBlockRichTextComponent({
@@ -101,9 +101,9 @@ function SingleBlockRichTextComponent({
   heading,
   description,
 }: {
-  title: ReactNode;
-  heading: ReactNode;
-  description: ReactNode;
+  title: ReactNode
+  heading: ReactNode
+  description: ReactNode
 }) {
   return (
     <div
@@ -131,14 +131,14 @@ function SingleBlockRichTextComponent({
       </div>
       <div style={{ color: '#666' }}>{description}</div>
     </div>
-  );
+  )
 }
 
 // Single block registry
 const singleBlockSchemaRegistry = {
   ...schemaRegistry,
   singleBlockRichText: singleBlockSchema,
-} as const;
+} as const
 
 const singleBlockComponentRegistry = {
   ...componentRegistry,
@@ -146,7 +146,7 @@ const singleBlockComponentRegistry = {
     schema: singleBlockSchema,
     component: SingleBlockRichTextComponent,
   },
-} as const;
+} as const
 
 const pm = {
   doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
@@ -162,36 +162,36 @@ const pm = {
     attrs: { level },
     content: [{ type: 'text', text }],
   }),
-};
+}
 
 function createRichTextDocument() {
-  const ydoc = new Y.Doc();
-  const doc = createPageDocument({ ydoc, registry: storySchemaRegistry });
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: storySchemaRegistry })
 
   // Add richtext blocks using ProseMirror JSON
   doc.addNode('root', 'richTextBlock', {
     content: pm.doc(pm.p('Double-click here to edit this text.')),
-  });
+  })
 
   doc.addNode('root', 'richTextBlock', {
     content: pm.doc(
       pm.p('This is another editable text block.'),
       pm.p('It has multiple paragraphs.'),
     ),
-  });
+  })
 
   // Add an empty richtext block
-  doc.addNode('root', 'richTextBlock', {});
+  doc.addNode('root', 'richTextBlock', {})
 
-  return { ydoc, doc };
+  return { ydoc, doc }
 }
 
 // Create document once at module level for stable reference
-const { doc: storyDoc } = createRichTextDocument();
+const { doc: storyDoc } = createRichTextDocument()
 
 function createStyledRichTextDocument() {
-  const ydoc = new Y.Doc();
-  const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry });
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: styledSchemaRegistry })
 
   doc.addNode('root', 'styledRichTextBlock', {
     content: pm.doc(
@@ -201,23 +201,23 @@ function createStyledRichTextDocument() {
       ),
       pm.p('Double-click to edit and notice the margins are preserved.'),
     ),
-  });
+  })
 
   doc.addNode('root', 'styledRichTextBlock', {
     content: pm.doc(
       pm.p('This is a second content block.'),
       pm.p('It also uses the same nodeClasses for consistent styling.'),
     ),
-  });
+  })
 
-  return { ydoc, doc };
+  return { ydoc, doc }
 }
 
-const { doc: styledDoc } = createStyledRichTextDocument();
+const { doc: styledDoc } = createStyledRichTextDocument()
 
 function createSingleBlockDocument() {
-  const ydoc = new Y.Doc();
-  const doc = createPageDocument({ ydoc, registry: singleBlockSchemaRegistry });
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: singleBlockSchemaRegistry })
 
   doc.addNode('root', 'singleBlockRichText', {
     title: pm.doc(pm.p('This is a single-block title (paragraph)')),
@@ -226,7 +226,7 @@ function createSingleBlockDocument() {
       pm.p('This description allows multiple paragraphs.'),
       pm.p('Press Enter here to create a new paragraph.'),
     ),
-  });
+  })
 
   doc.addNode('root', 'singleBlockRichText', {
     title: pm.doc(pm.p('Another single-block title')),
@@ -236,20 +236,20 @@ function createSingleBlockDocument() {
         'Edit the fields above - Enter is disabled in title/heading fields.',
       ),
     ),
-  });
+  })
 
-  return { ydoc, doc };
+  return { ydoc, doc }
 }
 
-const { doc: singleBlockDoc } = createSingleBlockDocument();
+const { doc: singleBlockDoc } = createSingleBlockDocument()
 
 function StoryWrapper({
   children,
 }: {
-  children?: ReactNode;
-  showGrid?: boolean;
+  children?: ReactNode
+  showGrid?: boolean
 }) {
-  const doc = storyDoc;
+  const doc = storyDoc
 
   return (
     <EditorCanvasProvider>
@@ -288,11 +288,11 @@ function StoryWrapper({
         {children}
       </div>
     </EditorCanvasProvider>
-  );
+  )
 }
 
 function StyledStoryWrapper({ children }: { children?: ReactNode }) {
-  const doc = styledDoc;
+  const doc = styledDoc
 
   return (
     <EditorCanvasProvider>
@@ -331,11 +331,11 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
         {children}
       </div>
     </EditorCanvasProvider>
-  );
+  )
 }
 
 function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
-  const doc = singleBlockDoc;
+  const doc = singleBlockDoc
 
   return (
     <EditorCanvasProvider>
@@ -377,7 +377,7 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
         {children}
       </div>
     </EditorCanvasProvider>
-  );
+  )
 }
 
 const meta: Meta = {
@@ -385,14 +385,14 @@ const meta: Meta = {
   parameters: {
     layout: 'fullscreen',
   },
-};
+}
 
-export default meta;
-type Story = StoryObj;
+export default meta
+type Story = StoryObj
 
 export const Default: Story = {
   render: () => <StoryWrapper />,
-};
+}
 
 export const WithInstructions: Story = {
   render: () => (
@@ -426,7 +426,7 @@ export const WithInstructions: Story = {
       </div>
     </StoryWrapper>
   ),
-};
+}
 
 export const WithStyledParagraphs: Story = {
   render: () => (
@@ -460,7 +460,7 @@ export const WithStyledParagraphs: Story = {
       </div>
     </StyledStoryWrapper>
   ),
-};
+}
 
 export const WithSingleBlockMode: Story = {
   render: () => (
@@ -501,4 +501,4 @@ export const WithSingleBlockMode: Story = {
       </div>
     </SingleBlockStoryWrapper>
   ),
-};
+}

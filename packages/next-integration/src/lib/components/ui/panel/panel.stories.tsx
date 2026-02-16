@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Button } from '../button';
-import { Field } from '../form/field';
-import { Switch } from '../form/switch';
-import { Panel } from './panel';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Button } from '../button'
+import { Field } from '../form/field'
+import { Switch } from '../form/switch'
+import { Panel } from './panel'
 
 /**
  * A compound component for displaying content in a panel with optional header, body, and footer.
@@ -27,11 +27,11 @@ import { Panel } from './panel';
 const meta: Meta<typeof Panel> = {
   title: 'UI/Panel',
   component: Panel,
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Panel>;
+type Story = StoryObj<typeof Panel>
 
 /**
  * Basic static panel with header and body
@@ -46,7 +46,7 @@ export const Default: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Panel with suffix content in header (e.g., action button)
@@ -64,7 +64,7 @@ export const WithSuffix: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Collapsible panel with expand/collapse functionality
@@ -79,7 +79,7 @@ export const Collapsible: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Collapsible panel with suffix in header
@@ -97,7 +97,7 @@ export const CollapsibleWithSuffix: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Panel with footer containing action buttons
@@ -116,7 +116,7 @@ export const WithFooter: Story = {
       </Panel.Footer>
     </Panel>
   ),
-};
+}
 
 /**
  * Nested panels - child panels automatically have no side margin and rounded borders
@@ -147,7 +147,7 @@ export const Nested: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Deep nesting with 3 levels
@@ -171,7 +171,7 @@ export const DeepNesting: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}
 
 /**
  * Long title with truncation
@@ -187,7 +187,7 @@ export const LongTitle: Story = {
       </Panel>
     </div>
   ),
-};
+}
 
 /**
  * Multiple panels stacked vertically
@@ -215,7 +215,7 @@ export const Stacked: Story = {
       </Panel>
     </div>
   ),
-};
+}
 
 /**
  * Disabled collapsible panel
@@ -229,4 +229,4 @@ export const Disabled: Story = {
       </Panel.Body>
     </Panel>
   ),
-};
+}

@@ -1,4 +1,4 @@
-import type { StatsProps } from '../schemas/stats.schema';
+import type { StatsProps } from '../schemas/stats.schema'
 
 export function Stats({ eyebrow, title, description, stats }: StatsProps) {
   return (
@@ -29,5 +29,5 @@ export function Stats({ eyebrow, title, description, stats }: StatsProps) {
         </div>
       </div>
     </section>
-  );
+  )
 }

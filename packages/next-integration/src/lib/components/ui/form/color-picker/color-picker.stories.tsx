@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { Field } from '@/lib/components/ui/form/field/field';
-import { ColorPicker } from './color-picker';
-import { ColorPickerInput } from './color-picker-input';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { Field } from '@/lib/components/ui/form/field/field'
+import { ColorPicker } from './color-picker'
+import { ColorPickerInput } from './color-picker-input'
 
 /** A color picker with visual area, hex input, and preset search. */
 const meta: Meta<typeof ColorPicker> = {
@@ -16,23 +16,23 @@ const meta: Meta<typeof ColorPicker> = {
       </div>
     ),
   ],
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof ColorPicker>;
+type Story = StoryObj<typeof ColorPicker>
 
 export const Default: Story = {
   args: {
     defaultValue: '#3b82f6',
   },
-};
+}
 
 export const WithCssVariable: Story = {
   args: {
     defaultValue: 'var(--blocks-color-accent)',
   },
-};
+}
 
 export const CustomPresets: Story = {
   args: {
@@ -46,7 +46,7 @@ export const CustomPresets: Story = {
       { value: '#1c1917', label: 'Foreground' },
     ],
   },
-};
+}
 
 /** Presets can include CSS custom properties. onChange returns the var() string. */
 export const CssVariablePresets: Story = {
@@ -60,10 +60,10 @@ export const CssVariablePresets: Story = {
       { value: '#ffffff', label: 'White' },
     ],
   },
-};
+}
 
 const ControlledExample = () => {
-  const [color, setColor] = useState('var(--blocks-color-accent)');
+  const [color, setColor] = useState('var(--blocks-color-accent)')
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <ColorPicker
@@ -77,12 +77,12 @@ const ControlledExample = () => {
       />
       <code style={{ fontSize: 12 }}>{color}</code>
     </div>
-  );
-};
+  )
+}
 
 export const Controlled: Story = {
   render: () => <ControlledExample />,
-};
+}
 
 /** Colors with transparency. The alpha slider and hexa output are wired up. */
 export const WithTransparency: Story = {
@@ -108,7 +108,7 @@ export const WithTransparency: Story = {
       </div>
     ),
   ],
-};
+}
 
 /** Only the preset list is shown — no color area, sliders, or hex input. */
 export const PresetsOnly: Story = {
@@ -124,21 +124,21 @@ export const PresetsOnly: Story = {
       { value: '#1c1917', label: 'Foreground' },
     ],
   },
-};
+}
 
 export const Clearable: Story = {
   args: {
     defaultValue: '#3b82f6',
     clearable: true,
   },
-};
+}
 
 export const Disabled: Story = {
   args: {
     defaultValue: '#3b82f6',
     disabled: true,
   },
-};
+}
 
 /** ColorPickerInput inside a Field with required validation. */
 export const WithField: Story = {
@@ -163,12 +163,12 @@ export const WithField: Story = {
       />
     </Field>
   ),
-};
+}
 
 const fieldPresets = [
   { value: '#1e40af', label: 'Brand Primary' },
   { value: '#9333ea', label: 'Brand Secondary' },
-] as const;
+] as const
 
 /** Validates on change: selecting a preset then clearing marks the field invalid. */
 export const ValidationOnChange: Story = {
@@ -190,30 +190,30 @@ export const ValidationOnChange: Story = {
     </Field>
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const field = canvas.getByTestId('field');
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const field = canvas.getByTestId('field')
 
-    const trigger = canvas.getByRole('button', { name: 'Color' });
-    await userEvent.click(trigger);
+    const trigger = canvas.getByRole('button', { name: 'Color' })
+    await userEvent.click(trigger)
 
-    const preset = await body.findByText('Brand Primary');
-    await userEvent.click(preset);
-
-    await waitFor(() => {
-      expect(field).toHaveAttribute('data-dirty', '');
-    });
-
-    await userEvent.keyboard('{Escape}');
-
-    const clearButton = await canvas.findByLabelText('Clear color');
-    await userEvent.click(clearButton);
+    const preset = await body.findByText('Brand Primary')
+    await userEvent.click(preset)
 
     await waitFor(() => {
-      expect(field).toHaveAttribute('data-invalid', '');
-    });
+      expect(field).toHaveAttribute('data-dirty', '')
+    })
+
+    await userEvent.keyboard('{Escape}')
+
+    const clearButton = await canvas.findByLabelText('Clear color')
+    await userEvent.click(clearButton)
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
   },
-};
+}
 
 /** Validates on blur: opening the popover while invalid must not reset validation. */
 export const ValidationOnBlur: Story = {
@@ -235,32 +235,32 @@ export const ValidationOnBlur: Story = {
     </Field>
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const field = canvas.getByTestId('field');
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const field = canvas.getByTestId('field')
 
-    const trigger = canvas.getByRole('button', { name: 'Color' });
-    await userEvent.click(trigger);
+    const trigger = canvas.getByRole('button', { name: 'Color' })
+    await userEvent.click(trigger)
 
-    const preset = await body.findByText('Brand Primary');
-    await userEvent.click(preset);
+    const preset = await body.findByText('Brand Primary')
+    await userEvent.click(preset)
 
-    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard('{Escape}')
 
-    const clearButton = await canvas.findByLabelText('Clear color');
-    await userEvent.click(clearButton);
+    const clearButton = await canvas.findByLabelText('Clear color')
+    await userEvent.click(clearButton)
 
-    await userEvent.tab();
-
-    await waitFor(() => {
-      expect(field).toHaveAttribute('data-invalid', '');
-    });
-
-    await userEvent.click(trigger);
-    await userEvent.keyboard('{Escape}');
+    await userEvent.tab()
 
     await waitFor(() => {
-      expect(field).toHaveAttribute('data-invalid', '');
-    });
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
+
+    await userEvent.click(trigger)
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
   },
-};
+}

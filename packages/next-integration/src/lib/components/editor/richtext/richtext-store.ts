@@ -1,61 +1,61 @@
-import type * as Y from 'yjs';
-import { create } from 'zustand';
-import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
+import type * as Y from 'yjs'
+import { create } from 'zustand'
+import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms'
 
 export interface RichTextHoverState {
-  iframeId: string | null;
-  nodeId: string | null;
-  fieldPath: string | null;
-  rect: { top: number; left: number; width: number; height: number } | null;
+  iframeId: string | null
+  nodeId: string | null
+  fieldPath: string | null
+  rect: { top: number; left: number; width: number; height: number } | null
 }
 
 export interface RichTextEditingState {
   // Hover state for richtext fields
-  hoveredRichText: RichTextHoverState;
+  hoveredRichText: RichTextHoverState
 
   // Editing state
-  isEditing: boolean;
-  iframeId: string | null;
-  nodeId: string | null;
-  fieldPath: string | null;
+  isEditing: boolean
+  iframeId: string | null
+  nodeId: string | null
+  fieldPath: string | null
   // Position in CANVAS coordinates (not screen)
-  canvasPosition: { x: number; y: number } | null;
-  dimensions: { width: number; height: number } | null;
-  fragment: Y.XmlFragment | null;
+  canvasPosition: { x: number; y: number } | null
+  dimensions: { width: number; height: number } | null
+  fragment: Y.XmlFragment | null
   // Class names for TipTap nodes
-  nodeClasses: RichTextNodeClasses | null;
+  nodeClasses: RichTextNodeClasses | null
   // Single block configuration (null = multi-block allowed)
-  singleBlock: SingleBlockConfig | null;
+  singleBlock: SingleBlockConfig | null
   // Class name for the editor wrapper element
-  wrapperClass: string | null;
+  wrapperClass: string | null
 }
 
 export interface RichTextEditingActions {
-  setRichTextHovered: (hover: RichTextHoverState | null) => void;
+  setRichTextHovered: (hover: RichTextHoverState | null) => void
   startEditing: (params: {
-    iframeId: string;
-    nodeId: string;
-    fieldPath: string;
-    fragment: Y.XmlFragment;
-    nodeClasses?: RichTextNodeClasses;
-    singleBlock?: SingleBlockConfig;
-    wrapperClass?: string;
-  }) => void;
-  stopEditing: () => void;
+    iframeId: string
+    nodeId: string
+    fieldPath: string
+    fragment: Y.XmlFragment
+    nodeClasses?: RichTextNodeClasses
+    singleBlock?: SingleBlockConfig
+    wrapperClass?: string
+  }) => void
+  stopEditing: () => void
   updatePosition: (
     pos: { x: number; y: number },
     dims: { width: number; height: number },
-  ) => void;
+  ) => void
 }
 
-type RichTextEditingStore = RichTextEditingState & RichTextEditingActions;
+type RichTextEditingStore = RichTextEditingState & RichTextEditingActions
 
 const initialHoverState: RichTextHoverState = {
   iframeId: null,
   nodeId: null,
   fieldPath: null,
   rect: null,
-};
+}
 
 const initialState: RichTextEditingState = {
   hoveredRichText: initialHoverState,
@@ -69,7 +69,7 @@ const initialState: RichTextEditingState = {
   nodeClasses: null,
   singleBlock: null,
   wrapperClass: null,
-};
+}
 
 export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
   ...initialState,
@@ -100,4 +100,4 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       canvasPosition: pos,
       dimensions: dims,
     }),
-}));
+}))

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import type { HeroProps } from '../schemas/hero.schema';
+import type { HeroProps } from '../schemas/hero.schema'
 
 export function Hero({
   headline,
@@ -46,5 +46,5 @@ export function Hero({
         )}
       </div>
     </section>
-  );
+  )
 }

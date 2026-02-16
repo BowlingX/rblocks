@@ -1,6 +1,6 @@
-import type * as Y from 'yjs';
-import { createPageDocument } from './document';
-import { schemaRegistry } from './registry';
+import type * as Y from 'yjs'
+import { createPageDocument } from './document'
+import { schemaRegistry } from './registry'
 
 /** Helper to create a simple ProseMirror document with a single paragraph */
 function richText(text: string) {
@@ -12,7 +12,7 @@ function richText(text: string) {
         content: [{ type: 'text', text }],
       },
     ],
-  };
+  }
 }
 
 function inlineText(text: string) {
@@ -24,7 +24,7 @@ function inlineText(text: string) {
         content: [{ type: 'text', text }],
       },
     ],
-  };
+  }
 }
 
 /** Helper to create a ProseMirror document with a heading */
@@ -38,7 +38,7 @@ function heading(text: string, level = 1) {
         content: [{ type: 'text', text }],
       },
     ],
-  };
+  }
 }
 
 /** Helper to create a rich prose document with various elements for testing */
@@ -666,21 +666,21 @@ function proseContent() {
         ],
       },
     ],
-  };
+  }
 }
 
 export function createExampleDocument(ydoc?: Y.Doc | null) {
   if (!ydoc) {
-    return {};
+    return {}
   }
 
   // Only create example when not initialized yet
   if (ydoc.getMap('structure').has('root')) {
-    const doc = createPageDocument({ ydoc, registry: schemaRegistry });
-    return { ydoc, doc };
+    const doc = createPageDocument({ ydoc, registry: schemaRegistry })
+    return { ydoc, doc }
   }
 
-  const doc = createPageDocument({ ydoc, registry: schemaRegistry });
+  const doc = createPageDocument({ ydoc, registry: schemaRegistry })
 
   // ==========================================================================
   // Hero Section
@@ -695,14 +695,14 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     imageUrl:
       'https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',
     imageAlt: 'Team collaborating on a project',
-  });
+  })
 
   // ==========================================================================
   // Article Section (for testing richtext with various elements)
   // ==========================================================================
   doc.addNode('root', 'article', {
     content: proseContent(),
-  });
+  })
 
   // ==========================================================================
   // Features Section
@@ -733,7 +733,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
           'Bank-grade encryption and compliance certifications keep your data safe and secure.',
       },
     ],
-  });
+  })
 
   // ==========================================================================
   // Section with Two-Column Layout
@@ -742,7 +742,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     background: 'gray',
     padding: 'large',
     maxWidth: 'wide',
-  });
+  })
 
   // Add a two-column layout inside the section
   const twoColId = doc.addNode(`${sectionId}:children`, 'twoColumns', {
@@ -750,7 +750,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     leftWidth: '1/2',
     verticalAlign: 'center',
     reverseOnMobile: true,
-  });
+  })
 
   // Add image to the left column
   doc.addNode(`${twoColId}:left`, 'imageSection', {
@@ -759,7 +759,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     alt: 'Team working together',
     caption: richText('Teams around the world trust our platform'),
     fullWidth: false,
-  });
+  })
 
   // Add stats to the right column
   doc.addNode(`${twoColId}:right`, 'stats', {
@@ -774,7 +774,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
       { value: '150+', label: 'Countries' },
       { value: '24/7', label: 'Support' },
     ],
-  });
+  })
 
   // ==========================================================================
   // Testimonial Section
@@ -789,7 +789,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
       'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-4.0.3&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
     companyLogo:
       'https://tailwindui.com/plus-assets/img/logos/tuple-logo-gray-900.svg',
-  });
+  })
 
   // ==========================================================================
   // More Features Section
@@ -820,7 +820,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
           'Crafted by a passionate team dedicated to making content creation delightful.',
       },
     ],
-  });
+  })
 
   // ==========================================================================
   // CTA Section
@@ -832,7 +832,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ),
     primaryButtonText: 'Start Free Trial',
     secondaryButtonText: 'Contact Sales',
-  });
+  })
 
-  return { ydoc, doc };
+  return { ydoc, doc }
 }

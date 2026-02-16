@@ -1,14 +1,14 @@
-import type { StorybookConfig } from '@storybook/nextjs-vite';
+import type { StorybookConfig } from '@storybook/nextjs-vite'
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   async viteFinal(config) {
-    const { mergeConfig } = await import('vite');
-    const { default: tailwindcss } = await import('@tailwindcss/vite');
+    const { mergeConfig } = await import('vite')
+    const { default: tailwindcss } = await import('@tailwindcss/vite')
 
     return mergeConfig(config, {
       plugins: [tailwindcss()],
-    });
+    })
   },
   addons: [
     '@chromatic-com/storybook',
@@ -21,5 +21,5 @@ const config: StorybookConfig = {
     options: {},
   },
   staticDirs: ['../public'],
-};
-export default config;
+}
+export default config

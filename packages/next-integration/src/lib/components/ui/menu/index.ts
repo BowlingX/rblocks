@@ -5,4 +5,4 @@ export {
   type PortalProps as MenuPortalProps,
   type PositionerProps as MenuPositionerProps,
   type SeparatorProps as MenuSeparatorProps,
-} from './menu';
+} from './menu'

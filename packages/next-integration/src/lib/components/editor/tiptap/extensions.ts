@@ -1,10 +1,10 @@
-import { Node as TiptapNode } from '@tiptap/core';
-import Image from '@tiptap/extension-image';
-import StarterKit from '@tiptap/starter-kit';
-import clsx from 'clsx';
-import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms';
-import proseStyles from './components/prose.module.css';
-import extensionStyles from './extensions.module.css';
+import { Node as TiptapNode } from '@tiptap/core'
+import Image from '@tiptap/extension-image'
+import StarterKit from '@tiptap/starter-kit'
+import clsx from 'clsx'
+import type { RichTextNodeClasses, SingleBlockConfig } from '@/lib/schema/cms'
+import proseStyles from './components/prose.module.css'
+import extensionStyles from './extensions.module.css'
 
 /**
  * Creates an inline span node for inline-only richtext fields.
@@ -16,7 +16,7 @@ export function createInlineSpanNode(className?: string) {
     group: 'block',
     content: 'inline*',
     parseHTML() {
-      return [{ tag: 'span' }];
+      return [{ tag: 'span' }]
     },
     renderHTML({ HTMLAttributes }) {
       return [
@@ -26,9 +26,9 @@ export function createInlineSpanNode(className?: string) {
           ...(className ? { class: className } : {}),
         },
         0,
-      ];
+      ]
     },
-  });
+  })
 }
 
 /**
@@ -36,19 +36,19 @@ export function createInlineSpanNode(className?: string) {
  * Used for fields like "title" that should only allow one heading.
  */
 function createSingleBlockDocument(config: SingleBlockConfig) {
-  const content = config.tag === 'inline' ? 'inlineSpan' : config.tag;
+  const content = config.tag === 'inline' ? 'inlineSpan' : config.tag
   return TiptapNode.create({
     name: 'doc',
     topNode: true,
     content,
-  });
+  })
 }
 
 export interface BuildExtensionsOptions {
-  nodeClasses?: RichTextNodeClasses | null;
-  singleBlock?: SingleBlockConfig | null;
+  nodeClasses?: RichTextNodeClasses | null
+  singleBlock?: SingleBlockConfig | null
   /** Enable undo/redo. Default: false (disabled for collaborative editing). */
-  undoRedo?: false | Record<string, never>;
+  undoRedo?: false | Record<string, never>
 }
 
 /**
@@ -62,7 +62,7 @@ export interface BuildExtensionsOptions {
  * keeping that dependency out of shared code.
  */
 export function buildExtensions(options: BuildExtensionsOptions = {}) {
-  const { nodeClasses, singleBlock, undoRedo = false } = options;
+  const { nodeClasses, singleBlock, undoRedo = false } = options
 
   return [
     StarterKit.configure({
@@ -108,5 +108,5 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     Image.configure({
       HTMLAttributes: nodeClasses?.image ? { class: nodeClasses.image } : {},
     }),
-  ];
+  ]
 }

@@ -1,34 +1,34 @@
-'use client';
+'use client'
 
-import { Menu as BaseMenu } from '@base-ui/react/menu';
-import type { ComponentProps, ReactNode } from 'react';
-import { usePortalContainer } from '@/lib/components/ui/theme';
-import styles from './styles.module.css';
+import { Menu as BaseMenu } from '@base-ui/react/menu'
+import type { ComponentProps, ReactNode } from 'react'
+import { usePortalContainer } from '@/lib/components/ui/theme'
+import styles from './styles.module.css'
 
 // Re-export base components for convenience
-const Root = BaseMenu.Root;
-const Trigger = BaseMenu.Trigger;
-const SubmenuRoot = BaseMenu.SubmenuRoot;
-const SubmenuTrigger = BaseMenu.SubmenuTrigger;
+const Root = BaseMenu.Root
+const Trigger = BaseMenu.Trigger
+const SubmenuRoot = BaseMenu.SubmenuRoot
+const SubmenuTrigger = BaseMenu.SubmenuTrigger
 
 // Portal with automatic container resolution
 interface PortalProps
   extends Omit<ComponentProps<typeof BaseMenu.Portal>, 'container'> {
-  children: ReactNode;
+  children: ReactNode
 }
 
 function Portal({ children, ...props }: PortalProps) {
-  const container = usePortalContainer();
+  const container = usePortalContainer()
   return (
     <BaseMenu.Portal container={container} {...props}>
       {children}
     </BaseMenu.Portal>
-  );
+  )
 }
 
 // Positioner with default styling
 interface PositionerProps extends ComponentProps<typeof BaseMenu.Positioner> {
-  children: ReactNode;
+  children: ReactNode
 }
 
 function Positioner({
@@ -45,12 +45,12 @@ function Positioner({
     >
       {children}
     </BaseMenu.Positioner>
-  );
+  )
 }
 
 // Popup with default styling
 interface PopupProps extends ComponentProps<typeof BaseMenu.Popup> {
-  children: ReactNode;
+  children: ReactNode
 }
 
 function Popup({ children, className, ...props }: PopupProps) {
@@ -58,14 +58,14 @@ function Popup({ children, className, ...props }: PopupProps) {
     <BaseMenu.Popup className={className ?? styles.popup} {...props}>
       {children}
     </BaseMenu.Popup>
-  );
+  )
 }
 
 // Item with default styling and optional shortcut
 interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
   /** Keyboard shortcut to display */
-  shortcut?: string;
-  children: ReactNode;
+  shortcut?: string
+  children: ReactNode
 }
 
 function Item({ children, shortcut, className, ...props }: ItemProps) {
@@ -74,7 +74,7 @@ function Item({ children, shortcut, className, ...props }: ItemProps) {
       <span>{children}</span>
       {shortcut && <span className={styles.shortcut}>{shortcut}</span>}
     </BaseMenu.Item>
-  );
+  )
 }
 
 // Separator with default styling
@@ -83,7 +83,7 @@ interface SeparatorProps extends ComponentProps<typeof BaseMenu.Separator> {}
 function Separator({ className, ...props }: SeparatorProps) {
   return (
     <BaseMenu.Separator className={className ?? styles.separator} {...props} />
-  );
+  )
 }
 
 // Compound component export
@@ -97,7 +97,7 @@ export const Menu = {
   Separator,
   SubmenuRoot,
   SubmenuTrigger,
-};
+}
 
 export type {
   PortalProps,
@@ -105,4 +105,4 @@ export type {
   PopupProps,
   ItemProps,
   SeparatorProps,
-};
+}

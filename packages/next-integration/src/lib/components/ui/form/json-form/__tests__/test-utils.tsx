@@ -1,24 +1,24 @@
-import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import { cleanup, type RenderOptions, render } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
-import { afterEach } from 'vitest';
-import { ThemeProvider } from '@/lib/components/ui/theme';
-import { JsonForm } from '../json-form';
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import { cleanup, type RenderOptions, render } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+import { afterEach } from 'vitest'
+import { ThemeProvider } from '@/lib/components/ui/theme'
+import { JsonForm } from '../json-form'
 
 // Cleanup after each test
 afterEach(() => {
-  cleanup();
-});
+  cleanup()
+})
 
 interface JsonFormWrapperProps {
-  children: ReactNode;
+  children: ReactNode
 }
 
 /**
  * Wrapper component that provides all necessary providers for testing.
  */
 function JsonFormWrapper({ children }: JsonFormWrapperProps) {
-  return <ThemeProvider>{children}</ThemeProvider>;
+  return <ThemeProvider>{children}</ThemeProvider>
 }
 
 /**
@@ -28,16 +28,16 @@ export function renderWithProviders(
   ui: ReactElement,
   options?: Omit<RenderOptions, 'wrapper'>,
 ) {
-  return render(ui, { wrapper: JsonFormWrapper, ...options });
+  return render(ui, { wrapper: JsonFormWrapper, ...options })
 }
 
 interface RenderJsonFormOptions {
-  schema: RJSFSchema;
-  uiSchema?: UiSchema;
-  formData?: unknown;
-  onChange?: (data: { formData?: unknown; errors: unknown[] }) => void;
-  onSubmit?: (data: { formData?: unknown }) => void;
-  onError?: (errors: unknown[]) => void;
+  schema: RJSFSchema
+  uiSchema?: UiSchema
+  formData?: unknown
+  onChange?: (data: { formData?: unknown; errors: unknown[] }) => void
+  onSubmit?: (data: { formData?: unknown }) => void
+  onError?: (errors: unknown[]) => void
 }
 
 /**
@@ -60,7 +60,7 @@ export function renderJsonForm({
       onSubmit={onSubmit}
       onError={onError}
     />,
-  );
+  )
 }
 
 /**
@@ -186,4 +186,4 @@ export const testSchemas = {
     },
     required: ['email'],
   } as RJSFSchema,
-};
+}

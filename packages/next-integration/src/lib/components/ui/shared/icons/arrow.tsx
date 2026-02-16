@@ -1,5 +1,5 @@
-import type * as React from 'react';
-import styles from './arrow.module.css';
+import type * as React from 'react'
+import styles from './arrow.module.css'
 
 export function ArrowSvg(props: React.ComponentProps<'svg'>) {
   return (
@@ -18,5 +18,5 @@ export function ArrowSvg(props: React.ComponentProps<'svg'>) {
         className={styles.arrowInnerStroke}
       />
     </svg>
-  );
+  )
 }

@@ -1,15 +1,15 @@
-import { memo } from 'react';
-import type { OverlayRect } from '../store';
-import styles from './selection-overlay.module.css';
+import { memo } from 'react'
+import type { OverlayRect } from '../store'
+import styles from './selection-overlay.module.css'
 
 interface SelectionOverlayProps {
-  rect: OverlayRect;
-  color: string;
-  label?: string;
-  isDragging?: boolean;
-  showToolbar?: boolean;
-  onSelectParent?: () => void;
-  isDotted?: boolean;
+  rect: OverlayRect
+  color: string
+  label?: string
+  isDragging?: boolean
+  showToolbar?: boolean
+  onSelectParent?: () => void
+  isDotted?: boolean
 }
 
 export const SelectionOverlay = memo(function SelectionOverlay({
@@ -89,5 +89,5 @@ export const SelectionOverlay = memo(function SelectionOverlay({
         </div>
       )}
     </div>
-  );
-});
+  )
+})

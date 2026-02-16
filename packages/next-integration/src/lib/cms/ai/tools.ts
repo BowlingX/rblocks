@@ -1,9 +1,9 @@
-import type { ClientTool, Tool } from '@tanstack/ai';
-import type { PageDocument, SchemaRegistry } from '../document';
-import type { ComponentRegistry } from '../renderer';
-import type { ProseMirrorDoc } from './richtext-utils';
-import { writeRichTextContent } from './richtext-utils';
-import { getComponentJsonSchema, validateProps } from './validation';
+import type { ClientTool, Tool } from '@tanstack/ai'
+import type { PageDocument, SchemaRegistry } from '../document'
+import type { ComponentRegistry } from '../renderer'
+import type { ProseMirrorDoc } from './richtext-utils'
+import { writeRichTextContent } from './richtext-utils'
+import { getComponentJsonSchema, validateProps } from './validation'
 
 /**
  * Tool definitions for AI page building using JSON Schema.
@@ -12,36 +12,36 @@ import { getComponentJsonSchema, validateProps } from './validation';
 
 // Input types for tools
 interface AddNodeInput {
-  parentId: string;
-  type: string;
-  props?: Record<string, unknown>;
+  parentId: string
+  type: string
+  props?: Record<string, unknown>
 }
 
 interface UpdateNodeInput {
-  nodeId: string;
-  props: Record<string, unknown>;
+  nodeId: string
+  props: Record<string, unknown>
 }
 
 interface WriteRichTextInput {
-  nodeId: string;
-  fieldPath: string;
-  content: ProseMirrorDoc;
+  nodeId: string
+  fieldPath: string
+  content: ProseMirrorDoc
 }
 
 interface DeleteNodeInput {
-  nodeId: string;
+  nodeId: string
 }
 
 interface MoveNodeInput {
-  nodeId: string;
-  targetId: string;
-  position: 'before' | 'after' | 'inside';
-  slotName?: string;
+  nodeId: string
+  targetId: string
+  position: 'before' | 'after' | 'inside'
+  slotName?: string
 }
 
 interface ValidatePropsInput {
-  type: string;
-  props: Record<string, unknown>;
+  type: string
+  props: Record<string, unknown>
 }
 
 // Tool definitions as plain objects with JSON schemas
@@ -71,7 +71,7 @@ export const addNodeTool: Tool = {
     },
     required: ['parentId', 'type'],
   },
-};
+}
 
 export const updateNodeTool: Tool = {
   name: 'updateNode',
@@ -92,7 +92,7 @@ export const updateNodeTool: Tool = {
     },
     required: ['nodeId', 'props'],
   },
-};
+}
 
 export const writeRichTextTool: Tool = {
   name: 'writeRichText',
@@ -123,7 +123,7 @@ export const writeRichTextTool: Tool = {
     },
     required: ['nodeId', 'fieldPath', 'content'],
   },
-};
+}
 
 export const deleteNodeTool: Tool = {
   name: 'deleteNode',
@@ -138,7 +138,7 @@ export const deleteNodeTool: Tool = {
     },
     required: ['nodeId'],
   },
-};
+}
 
 export const moveNodeTool: Tool = {
   name: 'moveNode',
@@ -169,7 +169,7 @@ export const moveNodeTool: Tool = {
     },
     required: ['nodeId', 'targetId', 'position'],
   },
-};
+}
 
 export const getStructureTool: Tool = {
   name: 'getStructure',
@@ -179,7 +179,7 @@ export const getStructureTool: Tool = {
     type: 'object',
     properties: {},
   },
-};
+}
 
 export const validatePropsTool: Tool = {
   name: 'validateProps',
@@ -200,14 +200,14 @@ export const validatePropsTool: Tool = {
     },
     required: ['type', 'props'],
   },
-};
+}
 
 /**
  * Configuration for createPageBuilderTools.
  */
 export interface PageBuilderToolsConfig<TRegistry extends SchemaRegistry> {
-  doc: PageDocument<TRegistry>;
-  registry: ComponentRegistry<TRegistry>;
+  doc: PageDocument<TRegistry>
+  registry: ComponentRegistry<TRegistry>
 }
 
 /**
@@ -216,8 +216,8 @@ export interface PageBuilderToolsConfig<TRegistry extends SchemaRegistry> {
 export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
   config: PageBuilderToolsConfig<TRegistry>,
 ) {
-  const { doc, registry } = config;
-  const allowedTypes = Object.keys(registry);
+  const { doc, registry } = config
+  const allowedTypes = Object.keys(registry)
 
   const addNode: ClientTool = {
     ...addNodeTool,
@@ -228,18 +228,18 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
         return {
           success: false,
           error: `Unknown component type: ${input.type}. Available types: ${allowedTypes.join(', ')}`,
-        };
+        }
       }
 
       // Validate props against schema
       if (input.props) {
-        const validation = validateProps(registry, input.type, input.props);
+        const validation = validateProps(registry, input.type, input.props)
         if (!validation.valid) {
           return {
             success: false,
             error: `Invalid props for ${input.type}:\n${validation.errorMessage}`,
             schema: getComponentJsonSchema(registry, input.type),
-          };
+          }
         }
       }
 
@@ -247,18 +247,18 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
         input.parentId,
         input.type as keyof TRegistry & string,
         input.props as Parameters<typeof doc.addNode>[2],
-      );
-      return { success: true, nodeId };
+      )
+      return { success: true, nodeId }
     },
-  };
+  }
 
   const updateNode: ClientTool = {
     ...updateNodeTool,
     __toolSide: 'client',
     execute: async (input: UpdateNodeInput) => {
-      const node = doc.getNode(input.nodeId);
+      const node = doc.getNode(input.nodeId)
       if (!node) {
-        return { success: false, error: `Node not found: ${input.nodeId}` };
+        return { success: false, error: `Node not found: ${input.nodeId}` }
       }
 
       // Validate props against schema (partial validation for updates)
@@ -266,111 +266,111 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
         const validation = validateProps(registry, node.type, {
           ...(node.props ? JSON.parse(JSON.stringify(node.props)) : {}),
           ...input.props,
-        });
+        })
         if (!validation.valid) {
           return {
             success: false,
             error: `Invalid props for ${node.type}:\n${validation.errorMessage}`,
             schema: getComponentJsonSchema(registry, node.type),
-          };
+          }
         }
       }
 
       doc.updateNode(
         input.nodeId,
         input.props as Parameters<typeof doc.updateNode>[1],
-      );
-      return { success: true };
+      )
+      return { success: true }
     },
-  };
+  }
 
   const writeRichText: ClientTool = {
     ...writeRichTextTool,
     __toolSide: 'client',
     execute: async (input: WriteRichTextInput) => {
-      const fragment = doc.getRichTextFragment(input.nodeId, input.fieldPath);
+      const fragment = doc.getRichTextFragment(input.nodeId, input.fieldPath)
       if (!fragment) {
         return {
           success: false,
           error: `Rich text field not found: ${input.nodeId}.${input.fieldPath}`,
-        };
+        }
       }
-      writeRichTextContent(fragment, input.content, doc.ydoc);
-      return { success: true };
+      writeRichTextContent(fragment, input.content, doc.ydoc)
+      return { success: true }
     },
-  };
+  }
 
   const deleteNode: ClientTool = {
     ...deleteNodeTool,
     __toolSide: 'client',
     execute: async (input: DeleteNodeInput) => {
-      const node = doc.getNode(input.nodeId);
+      const node = doc.getNode(input.nodeId)
       if (!node) {
-        return { success: false, error: `Node not found: ${input.nodeId}` };
+        return { success: false, error: `Node not found: ${input.nodeId}` }
       }
-      doc.deleteNode(input.nodeId);
-      return { success: true };
+      doc.deleteNode(input.nodeId)
+      return { success: true }
     },
-  };
+  }
 
   const moveNode: ClientTool = {
     ...moveNodeTool,
     __toolSide: 'client',
     execute: async (input: MoveNodeInput) => {
-      const node = doc.getNode(input.nodeId);
+      const node = doc.getNode(input.nodeId)
       if (!node) {
-        return { success: false, error: `Node not found: ${input.nodeId}` };
+        return { success: false, error: `Node not found: ${input.nodeId}` }
       }
       doc.moveNodeRelativeTo(
         input.nodeId,
         input.targetId,
         input.position,
         input.slotName,
-      );
-      return { success: true };
+      )
+      return { success: true }
     },
-  };
+  }
 
   const getStructure: ClientTool = {
     ...getStructureTool,
     __toolSide: 'client',
     execute: async () => {
       function buildTree(nodeId: string): object | null {
-        const node = doc.getNode(nodeId);
-        if (!node) return null;
+        const node = doc.getNode(nodeId)
+        if (!node) return null
 
-        const children = doc.getChildren(nodeId);
+        const children = doc.getChildren(nodeId)
         const childTrees = children
           .map((childId) => {
-            const childNode = doc.getNode(childId);
+            const childNode = doc.getNode(childId)
             if (childNode?.type === '$slot') {
-              const slotChildren = doc.getChildren(childId);
+              const slotChildren = doc.getChildren(childId)
               return {
                 slot: childNode.slotName,
                 slotId: childId,
                 children: slotChildren
                   .map((id) => buildTree(id))
                   .filter(Boolean),
-              };
+              }
             }
-            return buildTree(childId);
+            return buildTree(childId)
           })
-          .filter(Boolean);
+          .filter(Boolean)
 
         return {
           id: nodeId,
           type: node.type,
           props: node.props ? JSON.parse(JSON.stringify(node.props)) : {},
           children: childTrees,
-        };
+        }
       }
 
-      const rootChildren = doc.getChildren('root');
+      const rootChildren = doc.getChildren('root')
       return {
         root: rootChildren.map((id) => buildTree(id)).filter(Boolean),
-      };
+      }
     },
-  };
+  }
 
   const validatePropsClient: ClientTool = {
     ...validatePropsTool,
@@ -380,21 +380,21 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
         return {
           valid: false,
           error: `Unknown component type: ${input.type}. Available types: ${allowedTypes.join(', ')}`,
-        };
+        }
       }
 
-      const validation = validateProps(registry, input.type, input.props);
+      const validation = validateProps(registry, input.type, input.props)
       if (validation.valid) {
-        return { valid: true, message: 'Props are valid.' };
+        return { valid: true, message: 'Props are valid.' }
       }
 
       return {
         valid: false,
         errors: validation.errorMessage,
         schema: getComponentJsonSchema(registry, input.type),
-      };
+      }
     },
-  };
+  }
 
   return [
     validatePropsClient,
@@ -404,10 +404,10 @@ export function createPageBuilderTools<TRegistry extends SchemaRegistry>(
     deleteNode,
     moveNode,
     getStructure,
-  ];
+  ]
 }
 
-export type PageBuilderTools = ReturnType<typeof createPageBuilderTools>;
+export type PageBuilderTools = ReturnType<typeof createPageBuilderTools>
 
 /**
  * Get tool definitions for sending to the server.
@@ -422,5 +422,5 @@ export function getToolDefinitions() {
     deleteNodeTool,
     moveNodeTool,
     getStructureTool,
-  ];
+  ]
 }

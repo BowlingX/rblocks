@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File, Settings, User } from 'lucide-react';
-import { useState } from 'react';
-import { Tabs } from './tabs';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { File, Settings, User } from 'lucide-react'
+import { useState } from 'react'
+import { Tabs } from './tabs'
 
 /**
  * Tabs component for organizing content into switchable panels.
@@ -13,11 +13,11 @@ const meta: Meta<typeof Tabs.Root> = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Tabs.Root>;
+type Story = StoryObj<typeof Tabs.Root>
 
 /**
  * Default tabs example
@@ -53,7 +53,7 @@ export const Default: Story = {
       </Tabs.Root>
     </div>
   ),
-};
+}
 
 /**
  * Tabs with icons
@@ -74,7 +74,7 @@ export const WithIcons: Story = {
       </Tabs.Root>
     </div>
   ),
-};
+}
 
 /**
  * Tabs with disabled item
@@ -95,14 +95,14 @@ export const WithDisabled: Story = {
       </Tabs.Root>
     </div>
   ),
-};
+}
 
 /**
  * Controlled tabs with external state
  */
 export const Controlled: Story = {
   render: function ControlledStory() {
-    const [value, setValue] = useState('first');
+    const [value, setValue] = useState('first')
 
     return (
       <div style={{ width: '400px' }}>
@@ -131,6 +131,6 @@ export const Controlled: Story = {
           </button>
         </div>
       </div>
-    );
+    )
   },
-};
+}

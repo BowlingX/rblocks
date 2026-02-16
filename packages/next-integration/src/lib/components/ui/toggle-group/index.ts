@@ -1,4 +1,4 @@
 export {
   ToggleGroup,
   type ToggleGroupProps,
-} from './toggle-group';
+} from './toggle-group'

@@ -1,5 +1,5 @@
-import { Image } from 'lucide-react';
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { Image } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const imageSectionSchema = defineComponent({
   type: 'imageSection',
@@ -16,6 +16,6 @@ export const imageSectionSchema = defineComponent({
     }),
     fullWidth: field.boolean({ label: 'Full Width' }),
   }),
-});
+})
 
-export type ImageSectionProps = PropsOf<typeof imageSectionSchema>;
+export type ImageSectionProps = PropsOf<typeof imageSectionSchema>

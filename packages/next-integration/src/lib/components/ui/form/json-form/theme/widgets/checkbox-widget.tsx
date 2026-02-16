@@ -3,9 +3,9 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
-} from '@rjsf/utils';
-import { useCallback } from 'react';
-import { Switch } from '@/lib/components/ui/form/switch';
+} from '@rjsf/utils'
+import { useCallback } from 'react'
+import { Switch } from '@/lib/components/ui/form/switch'
 
 /**
  * CheckboxWidget using Switch component for a modern toggle appearance.
@@ -26,18 +26,18 @@ export function CheckboxWidget<
 }: WidgetProps<T, S, F>) {
   const handleChange = useCallback(
     (checked: boolean) => {
-      onChange(checked);
+      onChange(checked)
     },
     [onChange],
-  );
+  )
 
   const handleFocus = useCallback(() => {
-    onFocus(id, value);
-  }, [id, onFocus, value]);
+    onFocus(id, value)
+  }, [id, onFocus, value])
 
   const handleBlur = useCallback(() => {
-    onBlur(id, value);
-  }, [id, onBlur, value]);
+    onBlur(id, value)
+  }, [id, onBlur, value])
 
   return (
     <Switch
@@ -47,5 +47,5 @@ export function CheckboxWidget<
       onFocus={handleFocus}
       onBlur={handleBlur}
     />
-  );
+  )
 }

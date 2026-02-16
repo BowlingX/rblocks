@@ -7,11 +7,11 @@ import {
   getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
-import { type ComponentProps, memo } from 'react';
-import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field';
-import { PropertyFields } from './property-fields';
-import styles from './styles.module.css';
+} from '@rjsf/utils'
+import { type ComponentProps, memo } from 'react'
+import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field'
+import { PropertyFields } from './property-fields'
+import styles from './styles.module.css'
 
 type NestedObjectProps<
   T = unknown,
@@ -30,7 +30,7 @@ type NestedObjectProps<
   | 'onAddProperty'
   | 'properties'
   | 'description'
->;
+>
 
 /**
  * Component for rendering nested objects (depth 1).
@@ -52,19 +52,19 @@ function NestedObjectComponent<
   registry,
   onAddProperty,
 }: NestedObjectProps<T, S, F>) {
-  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const DescriptionFieldTemplate = getTemplate<
     'DescriptionFieldTemplate',
     T,
     S,
     F
-  >('DescriptionFieldTemplate', registry, uiOptions);
+  >('DescriptionFieldTemplate', registry, uiOptions)
 
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates;
+  } = registry.templates
 
-  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData);
+  const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
 
   return (
     <div className={styles.nested}>
@@ -91,9 +91,9 @@ function NestedObjectComponent<
         </div>
       )}
     </div>
-  );
+  )
 }
 
 export const NestedObject = memo(
   NestedObjectComponent,
-) as typeof NestedObjectComponent;
+) as typeof NestedObjectComponent

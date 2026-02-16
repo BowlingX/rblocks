@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Info } from 'lucide-react';
-import { Tooltip } from './tooltip';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { Info } from 'lucide-react'
+import { Tooltip } from './tooltip'
 
 /**
  * A tooltip component that displays contextual information on hover or focus
@@ -11,11 +11,11 @@ const meta: Meta<typeof Tooltip> = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Tooltip>;
+type Story = StoryObj<typeof Tooltip>
 
 /**
  * Basic tooltip with an information icon trigger
@@ -26,4 +26,4 @@ export const Simple: Story = {
     trigger: <Info />,
     children: 'This is a helpful tooltip message.',
   },
-};
+}

@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react';
-import { useState } from 'react';
-import { ThemeProvider } from '../../theme';
-import { Input } from './input';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
+import { useState } from 'react'
+import { ThemeProvider } from '../../theme'
+import { Input } from './input'
 
 /**
  * Enhanced input component with support for start/end adornments (icons),
@@ -23,10 +23,10 @@ const meta: Meta<typeof Input> = {
       </ThemeProvider>
     ),
   ],
-};
+}
 
-export default meta;
-type Story = StoryObj<typeof Input>;
+export default meta
+type Story = StoryObj<typeof Input>
 
 /**
  * Basic input without any adornments.
@@ -35,7 +35,7 @@ export const Default: Story = {
   args: {
     placeholder: 'Enter text...',
   },
-};
+}
 
 /**
  * Input with a start adornment icon (e.g., search icon).
@@ -45,7 +45,7 @@ export const WithStartAdornment: Story = {
     placeholder: 'Search...',
     startAdornment: <Search />,
   },
-};
+}
 
 /**
  * Input with an end adornment icon (e.g., email icon).
@@ -55,7 +55,7 @@ export const WithEndAdornment: Story = {
     placeholder: 'Enter email...',
     endAdornment: <Mail />,
   },
-};
+}
 
 /**
  * Input with both start and end adornments.
@@ -66,14 +66,14 @@ export const WithBothAdornments: Story = {
     startAdornment: <Search />,
     endAdornment: <Mail />,
   },
-};
+}
 
 /**
  * Clearable input that shows a clear button when there's a value.
  */
 export const Clearable: Story = {
   render: function ClearableStory() {
-    const [value, setValue] = useState('Some text to clear');
+    const [value, setValue] = useState('Some text to clear')
 
     return (
       <Input
@@ -83,16 +83,16 @@ export const Clearable: Story = {
         clearable
         onClear={() => setValue('')}
       />
-    );
+    )
   },
-};
+}
 
 /**
  * Search input with start adornment icon and clearable functionality.
  */
 export const SearchInput: Story = {
   render: function SearchInputStory() {
-    const [value, setValue] = useState('');
+    const [value, setValue] = useState('')
 
     return (
       <Input
@@ -103,9 +103,9 @@ export const SearchInput: Story = {
         clearable
         onClear={() => setValue('')}
       />
-    );
+    )
   },
-};
+}
 
 /**
  * Input with validation error state.
@@ -122,9 +122,9 @@ export const WithValidationError: Story = {
           <CircleAlert style={{ color: 'var(--blocks-color-error)' }} />
         }
       />
-    );
+    )
   },
-};
+}
 
 /**
  * Input with validation success state.
@@ -140,9 +140,9 @@ export const WithValidationSuccess: Story = {
           <CircleCheck style={{ color: 'var(--blocks-color-success)' }} />
         }
       />
-    );
+    )
   },
-};
+}
 
 /**
  * Clearable input with validation end adornment.
@@ -150,8 +150,8 @@ export const WithValidationSuccess: Story = {
  */
 export const ClearableWithValidation: Story = {
   render: function ClearableValidationStory() {
-    const [value, setValue] = useState('valid@email.com');
-    const isValid = value.includes('@');
+    const [value, setValue] = useState('valid@email.com')
+    const isValid = value.includes('@')
 
     return (
       <Input
@@ -170,9 +170,9 @@ export const ClearableWithValidation: Story = {
         data-invalid={!isValid ? '' : undefined}
         data-valid={isValid ? '' : undefined}
       />
-    );
+    )
   },
-};
+}
 
 /**
  * Disabled input.
@@ -183,14 +183,14 @@ export const Disabled: Story = {
     disabled: true,
     startAdornment: <Search />,
   },
-};
+}
 
 /**
  * Input with all features combined.
  */
 export const AllFeatures: Story = {
   render: function AllFeaturesStory() {
-    const [value, setValue] = useState('Hello world');
+    const [value, setValue] = useState('Hello world')
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -214,7 +214,7 @@ export const AllFeatures: Story = {
         />
         <Input placeholder="Disabled" disabled startAdornment={<Search />} />
       </div>
-    );
+    )
   },
   decorators: [
     (Story) => (
@@ -225,4 +225,4 @@ export const AllFeatures: Story = {
       </ThemeProvider>
     ),
   ],
-};
+}

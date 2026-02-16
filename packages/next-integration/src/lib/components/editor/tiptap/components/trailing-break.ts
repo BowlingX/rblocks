@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from 'react'
 
 /**
  * Checks if a trailing break should be rendered for TipTap content.
@@ -14,18 +14,18 @@ export function shouldRenderTrailingBreak(children: ReactNode) {
     ? children
     : children
       ? [children]
-      : [];
+      : []
 
   if (childArray.length === 0) {
-    return true;
+    return true
   }
 
-  const lastChild = childArray[childArray.length - 1];
+  const lastChild = childArray[childArray.length - 1]
   const lastChildIsHardBreak =
     lastChild &&
     typeof lastChild === 'object' &&
     'props' in lastChild &&
-    lastChild.props?.node?.type?.name === 'hardBreak';
+    lastChild.props?.node?.type?.name === 'hardBreak'
 
-  return lastChildIsHardBreak;
+  return lastChildIsHardBreak
 }

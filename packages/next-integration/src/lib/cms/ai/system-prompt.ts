@@ -1,7 +1,7 @@
-import { z } from 'zod/v4';
-import { type ComponentSchemaInput, getFieldMeta } from '@/lib/schema/cms';
-import type { SchemaRegistry } from '../document';
-import type { ComponentRegistry } from '../renderer';
+import { z } from 'zod/v4'
+import { type ComponentSchemaInput, getFieldMeta } from '@/lib/schema/cms'
+import type { SchemaRegistry } from '../document'
+import type { ComponentRegistry } from '../renderer'
 
 /**
  * Build a system prompt for the AI page builder based on the component registry.
@@ -11,7 +11,7 @@ export function buildSystemPrompt<TRegistry extends SchemaRegistry>(
 ) {
   const componentDocs = Object.entries(registry)
     .map(([name, entry]) => formatComponentSchema(name, entry.schema))
-    .join('\n\n');
+    .join('\n\n')
 
   return `You are an AI assistant that helps build web pages using a component-based CMS.
 
@@ -70,7 +70,7 @@ Text marks (formatting):
 5. **Check Before Modifying**: Use \`getStructure\` to understand the current page state before making changes.
 
 6. **Respond Naturally**: After completing actions, describe what you did in a conversational way.
-`;
+`
 }
 
 /**
@@ -78,19 +78,19 @@ Text marks (formatting):
  */
 function formatComponentSchema(name: string, schema: ComponentSchemaInput) {
   // Convert props to JSON Schema for better model understanding
-  const jsonSchema = z.toJSONSchema(schema.props);
+  const jsonSchema = z.toJSONSchema(schema.props)
 
   // Mark rich text fields in the schema
-  const richTextFields = getRichTextFields(schema.props);
+  const richTextFields = getRichTextFields(schema.props)
 
   const slotsDoc = schema.slots
     ? `\nSlots: ${Object.keys(schema.slots).join(', ')}`
-    : '';
+    : ''
 
   const richTextDoc =
     richTextFields.length > 0
       ? `\nRich text fields (use writeRichText tool): ${richTextFields.join(', ')}`
-      : '';
+      : ''
 
   return `### ${name}
 
@@ -98,25 +98,25 @@ Props schema:
 \`\`\`json
 ${JSON.stringify(jsonSchema, null, 2)}
 \`\`\`
-${richTextDoc}${slotsDoc}`;
+${richTextDoc}${slotsDoc}`
 }
 
 /**
  * Get field names that are rich text (have yjs handler).
  */
 function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>) {
-  const shape = propsSchema.shape;
-  const richTextFields: string[] = [];
+  const shape = propsSchema.shape
+  const richTextFields: string[] = []
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
-    const zodField = fieldSchema as z.ZodTypeAny;
-    const meta = getFieldMeta(zodField);
+    const zodField = fieldSchema as z.ZodTypeAny
+    const meta = getFieldMeta(zodField)
     if (meta?.yjs !== undefined) {
-      richTextFields.push(key);
+      richTextFields.push(key)
     }
   }
 
-  return richTextFields;
+  return richTextFields
 }
 
 /**
@@ -125,5 +125,5 @@ function getRichTextFields(propsSchema: z.ZodObject<z.ZodRawShape>) {
 export function getAvailableTypes<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
 ) {
-  return Object.keys(registry);
+  return Object.keys(registry)
 }

@@ -1,4 +1,4 @@
-import type { FeaturesProps } from '../schemas/features.schema';
+import type { FeaturesProps } from '../schemas/features.schema'
 
 const icons = {
   sparkles: (
@@ -97,7 +97,7 @@ const icons = {
       />
     </svg>
   ),
-};
+}
 
 export function Features({
   eyebrow,
@@ -137,5 +137,5 @@ export function Features({
         </div>
       </div>
     </section>
-  );
+  )
 }

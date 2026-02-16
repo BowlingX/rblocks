@@ -1,16 +1,12 @@
-import type {
-  NodeData,
-  PageDocument,
-  SchemaRegistry,
-} from '@/lib/cms/document';
-import type { TreeDataSource, TreeNode } from '../tree-data-source';
+import type { NodeData, PageDocument, SchemaRegistry } from '@/lib/cms/document'
+import type { TreeDataSource, TreeNode } from '../tree-data-source'
 
 /**
  * Extended TreeNode that includes the underlying PageDocument node data.
  */
 export interface PageDocumentTreeNode extends TreeNode {
   /** The underlying node data from PageDocument */
-  data: NodeData;
+  data: NodeData
 }
 
 /**
@@ -25,37 +21,37 @@ export function createPageDocumentDataSource<T extends SchemaRegistry>(
 ): TreeDataSource<PageDocumentTreeNode> {
   return {
     getChildren(parentId: string): string[] {
-      return doc.getChildren(parentId);
+      return doc.getChildren(parentId)
     },
 
     getParent(nodeId: string): string | null {
-      return doc.tree.getNodeParentFromKey(nodeId);
+      return doc.tree.getNodeParentFromKey(nodeId)
     },
 
     getNode(nodeId: string): PageDocumentTreeNode | null {
-      const data = doc.getNode(nodeId);
-      if (!data) return null;
+      const data = doc.getNode(nodeId)
+      if (!data) return null
 
-      const children = doc.getChildren(nodeId);
-      const parentId = doc.tree.getNodeParentFromKey(nodeId);
+      const children = doc.getChildren(nodeId)
+      const parentId = doc.tree.getNodeParentFromKey(nodeId)
 
       return {
         id: nodeId,
         parentId,
         hasChildren: children.length > 0,
         data,
-      };
+      }
     },
 
     subscribe(callback: () => void): () => void {
-      doc.tree.observe(callback);
-      return () => doc.tree.unobserve(callback);
+      doc.tree.observe(callback)
+      return () => doc.tree.unobserve(callback)
     },
 
     subscribeToNode(nodeId: string, callback: () => void): () => void {
       // Use observeNode to listen for changes to this specific node's data
-      doc.tree.observeNode(nodeId, callback);
-      return () => doc.tree.unobserveNode(nodeId, callback);
+      doc.tree.observeNode(nodeId, callback)
+      return () => doc.tree.unobserveNode(nodeId, callback)
     },
-  };
+  }
 }

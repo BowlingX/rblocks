@@ -1,12 +1,12 @@
-'use client';
+'use client'
 
-import { memo, useEffect, useRef } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
-import { useEditorStore } from '../store';
+import { memo, useEffect, useRef } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import type { PageDocument, SchemaRegistry } from '@/lib/cms/document'
+import { useEditorStore } from '../store'
 
 interface NodeMoveHandlerProps<TRegistry extends SchemaRegistry> {
-  doc: PageDocument<TRegistry>;
+  doc: PageDocument<TRegistry>
 }
 
 /**
@@ -23,32 +23,32 @@ function NodeMoveHandlerInner<TRegistry extends SchemaRegistry>({
       draggedNodeId: s.draggedNodeId,
       dropTarget: s.dropTarget,
     })),
-  );
+  )
 
   // Track values in refs so we have them when drag ends
-  const draggedNodeIdRef = useRef<string | null>(null);
-  const dropTargetRef = useRef<typeof dropTarget>(null);
+  const draggedNodeIdRef = useRef<string | null>(null)
+  const dropTargetRef = useRef<typeof dropTarget>(null)
 
   // Keep refs in sync with store state
   useEffect(() => {
     if (isDragging) {
       // Update refs during drag
       // Also clear refs if store state becomes null (drag cancelled/cleared)
-      draggedNodeIdRef.current = draggedNodeId;
-      dropTargetRef.current = dropTarget;
+      draggedNodeIdRef.current = draggedNodeId
+      dropTargetRef.current = dropTarget
     } else {
       // When drag ends, process the move and then clear refs
-      const nodeId = draggedNodeIdRef.current;
-      const target = dropTargetRef.current;
+      const nodeId = draggedNodeIdRef.current
+      const target = dropTargetRef.current
 
       // Clear refs immediately to prevent stale data
-      draggedNodeIdRef.current = null;
-      dropTargetRef.current = null;
+      draggedNodeIdRef.current = null
+      dropTargetRef.current = null
 
       // If either is missing, don't execute the move
-      if (!nodeId || !target) return;
+      if (!nodeId || !target) return
 
-      const { nodeId: targetNodeId, position, slotName } = target;
+      const { nodeId: targetNodeId, position, slotName } = target
 
       try {
         doc.moveNodeRelativeTo(
@@ -56,16 +56,16 @@ function NodeMoveHandlerInner<TRegistry extends SchemaRegistry>({
           targetNodeId,
           position,
           slotName ?? undefined,
-        );
+        )
       } catch {
         // FIXME: Decide how we handle errors
       }
     }
-  }, [isDragging, draggedNodeId, dropTarget, doc]);
+  }, [isDragging, draggedNodeId, dropTarget, doc])
 
-  return null;
+  return null
 }
 
 export const NodeMoveHandler = memo(
   NodeMoveHandlerInner,
-) as typeof NodeMoveHandlerInner;
+) as typeof NodeMoveHandlerInner

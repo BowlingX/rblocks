@@ -1,32 +1,32 @@
-'use client';
+'use client'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
-import clsx from 'clsx';
-import type React from 'react';
-import { createContext, useContext, useRef, useState } from 'react';
-import styles from './blocks.module.css';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import clsx from 'clsx'
+import type React from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
+import styles from './blocks.module.css'
 
-type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark' | 'system'
 
 interface ThemeProviderProps {
-  children: React.ReactNode;
-  theme?: Theme;
-  className?: string;
+  children: React.ReactNode
+  theme?: Theme
+  className?: string
 }
 
 interface ThemeContextValue {
-  theme: Theme;
-  portalContainer: HTMLElement | null;
+  theme: Theme
+  portalContainer: HTMLElement | null
 }
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 export function useTheme() {
-  const context = useContext(ThemeContext);
+  const context = useContext(ThemeContext)
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error('useTheme must be used within a ThemeProvider')
   }
-  return context;
+  return context
 }
 
 /**
@@ -38,11 +38,11 @@ export function useTheme() {
  * <Menu.Portal container={portalContainer}>...</Menu.Portal>
  */
 export function usePortalContainer() {
-  const context = useContext(ThemeContext);
+  const context = useContext(ThemeContext)
   if (!context) {
-    throw new Error('usePortalContainer must be used within a ThemeProvider');
+    throw new Error('usePortalContainer must be used within a ThemeProvider')
   }
-  return context.portalContainer;
+  return context.portalContainer
 }
 
 /**
@@ -57,38 +57,38 @@ export function ThemeProvider({
   theme = 'system',
   className,
 }: ThemeProviderProps) {
-  const themeClass = theme !== 'system' ? styles[theme] : undefined;
-  const rootClassName = clsx(styles.root, themeClass, className);
+  const themeClass = theme !== 'system' ? styles[theme] : undefined
+  const rootClassName = clsx(styles.root, themeClass, className)
 
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,
-  );
-  const portalRef = useRef<HTMLDivElement | null>(null);
+  )
+  const portalRef = useRef<HTMLDivElement | null>(null)
 
   useIsoLayoutEffect(() => {
     // Create portal container and append to body
-    const container = document.createElement('div');
-    container.className = rootClassName;
-    document.body.appendChild(container);
-    portalRef.current = container;
-    setPortalContainer(container);
+    const container = document.createElement('div')
+    container.className = rootClassName
+    document.body.appendChild(container)
+    portalRef.current = container
+    setPortalContainer(container)
 
     return () => {
-      document.body.removeChild(container);
-      portalRef.current = null;
-    };
-  }, []);
+      document.body.removeChild(container)
+      portalRef.current = null
+    }
+  }, [])
 
   // Keep portal container classes in sync
   useIsoLayoutEffect(() => {
     if (portalRef.current) {
-      portalRef.current.className = rootClassName;
+      portalRef.current.className = rootClassName
     }
-  }, [rootClassName]);
+  }, [rootClassName])
 
   return (
     <ThemeContext.Provider value={{ theme, portalContainer }}>
       <div className={rootClassName}>{children}</div>
     </ThemeContext.Provider>
-  );
+  )
 }

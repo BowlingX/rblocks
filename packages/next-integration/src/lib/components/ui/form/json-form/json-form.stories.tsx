@@ -1,6 +1,6 @@
-import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { JsonForm } from './json-form';
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { JsonForm } from './json-form'
 
 /**
  * A JSON form renderer that generates forms from JSON Schema using RJSF and custom field components
@@ -11,11 +11,11 @@ const meta: Meta<typeof JsonForm> = {
   parameters: {
     layout: 'padded',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof JsonForm>;
+type Story = StoryObj<typeof JsonForm>
 
 // Example schema with 2 simple text fields
 const simpleSchema: RJSFSchema = {
@@ -64,12 +64,12 @@ const simpleSchema: RJSFSchema = {
     },
   },
   required: ['firstName', 'lastName', 'more'],
-};
+}
 
 const simpleInitialData = {
   firstName: '',
   lastName: '',
-};
+}
 
 /**
  * Basic JSON form with two text fields
@@ -81,7 +81,7 @@ export const Simple: Story = {
     onChange: (data) => console.log('Form data changed:', data),
     onError: (errors) => console.log('Form errors:', errors),
   },
-};
+}
 
 // More complex schema for demonstration
 const userProfileSchema: RJSFSchema = {
@@ -121,7 +121,7 @@ const userProfileSchema: RJSFSchema = {
     },
   },
   required: ['email', 'username', 'someField'],
-};
+}
 
 /**
  * Form with validation and formatting requirements
@@ -136,7 +136,7 @@ export const WithValidation: Story = {
     onChange: (data) => console.log('User profile data:', data),
     onError: (errors) => console.log('Validation errors:', errors),
   },
-};
+}
 
 /**
  * Form with pre-filled data
@@ -150,7 +150,7 @@ export const WithInitialData: Story = {
     },
     onChange: (data) => console.log('Updated data:', data),
   },
-};
+}
 
 /**
  * Form with submit functionality
@@ -164,11 +164,11 @@ export const WithSubmit: Story = {
     },
     onChange: (data) => console.log('Form data changed:', data),
     onSubmit: (data) => {
-      console.log('Form submitted:', data);
-      alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`);
+      console.log('Form submitted:', data)
+      alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`)
     },
   },
-};
+}
 
 // Schema demonstrating radio widget with enum
 const radioEnumSchema: RJSFSchema = {
@@ -204,7 +204,7 @@ const radioEnumSchema: RJSFSchema = {
       ],
     },
   },
-};
+}
 
 /**
  * Form with radio segment buttons for enum fields
@@ -219,7 +219,7 @@ export const WithRadioEnums: Story = {
     },
     onChange: (data) => console.log('Settings changed:', data),
   },
-};
+}
 
 // Schema with enum that defaults to select widget
 const selectableFieldSchema: RJSFSchema = {
@@ -258,7 +258,7 @@ const selectableFieldSchema: RJSFSchema = {
       ],
     },
   },
-};
+}
 
 // UI Schema to override widget type to radio
 const radioUiSchema: UiSchema = {
@@ -269,7 +269,7 @@ const radioUiSchema: UiSchema = {
     'ui:widget': 'RadioWidget',
   },
   // language uses default SelectWidget (more than 3 options)
-};
+}
 
 /**
  * Form using UI Schema to explicitly select the radio widget.
@@ -287,7 +287,7 @@ export const WithUiSchemaRadio: Story = {
     },
     onChange: (data) => console.log('Display settings:', data),
   },
-};
+}
 
 // Schema demonstrating boolean switch widget
 const booleanSchema: RJSFSchema = {
@@ -315,7 +315,7 @@ const booleanSchema: RJSFSchema = {
       description: 'Receive promotional content and offers',
     },
   },
-};
+}
 
 /**
  * Form with switch toggles for boolean fields
@@ -331,7 +331,7 @@ export const WithBooleans: Story = {
     },
     onChange: (data) => console.log('Notification settings:', data),
   },
-};
+}
 
 // Schema demonstrating number field widget
 const numberSchema: RJSFSchema = {
@@ -368,7 +368,7 @@ const numberSchema: RJSFSchema = {
       multipleOf: 0.5,
     },
   },
-};
+}
 
 /**
  * Form with number fields for numeric inputs
@@ -384,7 +384,7 @@ export const WithNumbers: Story = {
     },
     onChange: (data) => console.log('Product config:', data),
   },
-};
+}
 
 // Combined schema showcasing all widget types
 const combinedSchema: RJSFSchema = {
@@ -438,7 +438,7 @@ const combinedSchema: RJSFSchema = {
     },
   },
   required: ['productName', 'quantity', 'price'],
-};
+}
 
 /**
  * Combined form showcasing all widget types (radio, switch, number)
@@ -457,7 +457,7 @@ export const CombinedWidgets: Story = {
     },
     onChange: (data) => console.log('Order data:', data),
   },
-};
+}
 
 // Schema demonstrating array field with drag-and-drop reordering
 const arraySchema: RJSFSchema = {
@@ -493,7 +493,7 @@ const arraySchema: RJSFSchema = {
       },
     },
   },
-};
+}
 
 /**
  * Form with array field supporting drag-and-drop reordering
@@ -510,7 +510,7 @@ export const WithArray: Story = {
     },
     onChange: (data) => console.log('Tasks changed:', data),
   },
-};
+}
 
 // Schema demonstrating simple string array
 const simpleArraySchema: RJSFSchema = {
@@ -527,7 +527,7 @@ const simpleArraySchema: RJSFSchema = {
       },
     },
   },
-};
+}
 
 /**
  * Form with simple string array
@@ -540,7 +540,7 @@ export const WithSimpleArray: Story = {
     },
     onChange: (data) => console.log('Tags changed:', data),
   },
-};
+}
 
 // Schema demonstrating empty array
 const emptyArraySchema: RJSFSchema = {
@@ -568,7 +568,7 @@ const emptyArraySchema: RJSFSchema = {
       },
     },
   },
-};
+}
 
 /**
  * Form with empty array showing empty state
@@ -581,7 +581,7 @@ export const WithEmptyArray: Story = {
     },
     onChange: (data) => console.log('Bookmarks changed:', data),
   },
-};
+}
 
 // Complex deeply nested schema with multiple layers
 const complexNestedSchema: RJSFSchema = {
@@ -806,7 +806,7 @@ const complexNestedSchema: RJSFSchema = {
     },
   },
   required: ['title', 'slug'],
-};
+}
 
 const complexNestedData = {
   title: 'Welcome to Our Platform',
@@ -891,7 +891,7 @@ const complexNestedData = {
     },
   },
   tags: ['welcome', 'getting-started', 'landing-page'],
-};
+}
 
 /**
  * Complex deeply nested form with:
@@ -909,7 +909,7 @@ export const ComplexNested: Story = {
     formData: complexNestedData,
     onChange: (data) => console.log('Complex data changed:', data),
   },
-};
+}
 
 // Schema with array containing objects that have arrays (nested arrays focus)
 const nestedArraysSchema: RJSFSchema = {
@@ -973,7 +973,7 @@ const nestedArraysSchema: RJSFSchema = {
       },
     },
   },
-};
+}
 
 const nestedArraysData = {
   quizTitle: 'JavaScript Fundamentals',
@@ -1001,7 +1001,7 @@ const nestedArraysData = {
       ],
     },
   ],
-};
+}
 
 /**
  * Schema focused on nested arrays - arrays containing objects with their own arrays.
@@ -1013,7 +1013,7 @@ export const NestedArrays: Story = {
     formData: nestedArraysData,
     onChange: (data) => console.log('Quiz data changed:', data),
   },
-};
+}
 
 // Schema from user's test case - mixed primitives, arrays, and nested objects
 const mixedNestedSchema: RJSFSchema = {
@@ -1068,7 +1068,7 @@ const mixedNestedSchema: RJSFSchema = {
     },
   },
   required: ['content', 'tag', 'foo', 'blub'],
-};
+}
 
 const mixedNestedData = {
   content: 'Hello World',
@@ -1083,7 +1083,7 @@ const mixedNestedData = {
       },
     ],
   },
-};
+}
 
 /**
  * Test case for mixed primitives, arrays, and nested objects.
@@ -1103,4 +1103,4 @@ export const MixedNested: Story = {
     formData: mixedNestedData,
     onChange: (data) => console.log('Mixed nested changed:', data),
   },
-};
+}

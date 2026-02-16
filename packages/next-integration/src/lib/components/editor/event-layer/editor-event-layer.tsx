@@ -1,19 +1,19 @@
-'use client';
+'use client'
 
-import type React from 'react';
-import { memo, useCallback, useEffect } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import type { PageDocument, SchemaRegistry } from '@/lib/cms/document';
-import { useRichTextEditingStore } from '../richtext/richtext-store';
-import { getSelectionInfo } from '../selection';
-import { useEditorStore } from '../store';
-import { getElementAtPoint } from '../utils';
-import cssStyles from './editor-event-layer.module.css';
-import { getRichTextAtPoint } from './richtext-detection';
-import { useOverlayRecalculation } from './use-overlay-recalculation';
+import type React from 'react'
+import { memo, useCallback, useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import type { PageDocument, SchemaRegistry } from '@/lib/cms/document'
+import { useRichTextEditingStore } from '../richtext/richtext-store'
+import { getSelectionInfo } from '../selection'
+import { useEditorStore } from '../store'
+import { getElementAtPoint } from '../utils'
+import cssStyles from './editor-event-layer.module.css'
+import { getRichTextAtPoint } from './richtext-detection'
+import { useOverlayRecalculation } from './use-overlay-recalculation'
 
 interface EditorEventLayerProps {
-  doc?: PageDocument<SchemaRegistry> | null;
+  doc?: PageDocument<SchemaRegistry> | null
 }
 
 export const EditorEventLayer = memo(function EditorEventLayer({
@@ -40,46 +40,44 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       selectedNodeId: s.selectedNodeId,
       selectedIframeId: s.selectedIframeId,
     })),
-  );
+  )
 
   // Actions are stable, so we can select them separately
-  const setLastPointerPosition = useEditorStore(
-    (s) => s.setLastPointerPosition,
-  );
-  const setHovered = useEditorStore((s) => s.setHovered);
-  const setSelected = useEditorStore((s) => s.setSelected);
+  const setLastPointerPosition = useEditorStore((s) => s.setLastPointerPosition)
+  const setHovered = useEditorStore((s) => s.setHovered)
+  const setSelected = useEditorStore((s) => s.setSelected)
 
   // RichText editing actions
-  const startEditing = useRichTextEditingStore((s) => s.startEditing);
+  const startEditing = useRichTextEditingStore((s) => s.startEditing)
   const setRichTextHovered = useRichTextEditingStore(
     (s) => s.setRichTextHovered,
-  );
-  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing);
+  )
+  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
   const isRichTextHovered = useRichTextEditingStore((s) =>
     Boolean(s.hoveredRichText?.rect),
-  );
+  )
 
   // Overlay recalculation (canvas transform, iframe layout, tree changes)
-  const { recalculateHoverAtPoint } = useOverlayRecalculation(doc);
+  const { recalculateHoverAtPoint } = useOverlayRecalculation(doc)
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
       if (e.target && !canvasElement?.contains?.(e.target as Node)) {
-        return;
+        return
       }
 
       if (isDragging || isCanvasTransforming) {
-        return;
+        return
       }
 
-      if (!transformedElementRef) return;
+      if (!transformedElementRef) return
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
         e.clientX,
         e.clientY,
-      );
+      )
 
       // unselect if we select the (exact) same item again.
       // ... but allow selecting the same node in a different frame
@@ -87,7 +85,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         selectedNodeId === result?.nodeId &&
         selectedIframeId === result?.iframeId
       ) {
-        return setSelected(null);
+        return setSelected(null)
       }
       if (result) {
         // Get full selection info including parent
@@ -96,13 +94,13 @@ export const EditorEventLayer = memo(function EditorEventLayer({
           iframes,
           result.iframeId,
           result.nodeId,
-        );
+        )
 
         if (selectionInfo) {
-          return setSelected(selectionInfo);
+          return setSelected(selectionInfo)
         }
       }
-      setSelected(null);
+      setSelected(null)
     },
     [
       transformedElementRef,
@@ -114,18 +112,18 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       setSelected,
       selectedIframeId,
     ],
-  );
+  )
 
   // Handle double-click to enter richtext inline editing
   const handleDoubleClick = useCallback(
     (e: MouseEvent) => {
       // Skip if already editing, dragging, or transforming
-      if (isEditingRichText || isDragging || isCanvasTransforming) return;
-      if (!transformedElementRef || !doc) return;
+      if (isEditingRichText || isDragging || isCanvasTransforming) return
+      if (!transformedElementRef || !doc) return
 
       // Only handle clicks inside canvas
       if (e.target && !canvasElement?.contains?.(e.target as Node)) {
-        return;
+        return
       }
 
       // Find element at click point
@@ -134,8 +132,8 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         iframes,
         e.clientX,
         e.clientY,
-      );
-      if (!result) return;
+      )
+      if (!result) return
 
       // Find richtext field at click point
       const richText = getRichTextAtPoint(
@@ -144,31 +142,31 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         result.iframeId,
         e.clientX,
         e.clientY,
-      );
-      if (!richText) return;
+      )
+      if (!richText) return
 
       // Get Y.XmlFragment from document API
       const fragment = doc.getRichTextFragment(
         richText.nodeId,
         richText.fieldPath,
-      );
-      if (!fragment) return;
+      )
+      if (!fragment) return
 
       // Get field metadata for nodeClasses, singleBlock, and wrapperClass
       const fieldMeta = doc.getNodeFieldMeta(
         richText.nodeId,
         richText.fieldPath,
-      );
+      )
       const nodeClasses =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined;
+        fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined
       const singleBlock =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined;
+        fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined
       const wrapperClass =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.wrapperClass : undefined;
+        fieldMeta?.widget === 'richtext' ? fieldMeta.wrapperClass : undefined
 
       // Clear selection when entering richtext editing mode
-      setSelected(null);
-      setHovered(null);
+      setSelected(null)
+      setHovered(null)
 
       // Start editing — the overlay's recalculate() effect handles
       // position and dimensions from the iframe element directly
@@ -180,7 +178,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         nodeClasses,
         singleBlock,
         wrapperClass,
-      });
+      })
     },
     [
       transformedElementRef,
@@ -194,72 +192,72 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       setSelected,
       setHovered,
     ],
-  );
+  )
 
   useEffect(() => {
-    const controller = new AbortController();
+    const controller = new AbortController()
     // globally capture drag and pointermove to keep track of the last pointer position
     window.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY });
+        setLastPointerPosition({ x: e.clientX, y: e.clientY })
       },
       { signal: controller.signal },
-    );
+    )
     window.addEventListener(
       'dragover',
       (e: DragEvent) => {
-        setLastPointerPosition({ x: e.clientX, y: e.clientY });
+        setLastPointerPosition({ x: e.clientX, y: e.clientY })
       },
       { signal: controller.signal },
-    );
+    )
     window.addEventListener('click', handleClick, {
       signal: controller.signal,
-    });
+    })
     window.addEventListener('dblclick', handleDoubleClick, {
       signal: controller.signal,
-    });
+    })
     return () => {
-      controller.abort();
-    };
-  }, [handleClick, handleDoubleClick, setLastPointerPosition]);
+      controller.abort()
+    }
+  }, [handleClick, handleDoubleClick, setLastPointerPosition])
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (isDragging) return;
-      recalculateHoverAtPoint(e.clientX, e.clientY);
+      if (isDragging) return
+      recalculateHoverAtPoint(e.clientX, e.clientY)
     },
     [isDragging, recalculateHoverAtPoint],
-  );
+  )
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (!transformedElementRef) return;
+      if (!transformedElementRef) return
 
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
         e.clientX,
         e.clientY,
-      );
+      )
       if (result) {
         setHovered({
           iframeId: result.iframeId,
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
-        });
+        })
       }
     },
     [transformedElementRef, iframes, setHovered],
-  );
+  )
 
   const handlePointerLeave = useCallback(() => {
     if (!isDragging) {
-      setHovered(null);
-      setRichTextHovered(null);
+      setHovered(null)
+      setRichTextHovered(null)
     }
-  }, [isDragging, setHovered, setRichTextHovered]);
+  }, [isDragging, setHovered, setRichTextHovered])
 
   return (
     <div
@@ -279,5 +277,5 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
     />
-  );
-});
+  )
+})

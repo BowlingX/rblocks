@@ -1,15 +1,15 @@
-'use client';
+'use client'
 
-import { memo } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { useRichTextEditingStore } from '../richtext/richtext-store';
-import { useEditorStore } from '../store';
-import { DropIndicator } from './drop-indicator';
-import { SelectionOverlay } from './selection-overlay';
-import styles from './visual-overlay.module.css';
+import { memo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { useRichTextEditingStore } from '../richtext/richtext-store'
+import { useEditorStore } from '../store'
+import { DropIndicator } from './drop-indicator'
+import { SelectionOverlay } from './selection-overlay'
+import styles from './visual-overlay.module.css'
 
 interface RichTextHoverOverlayProps {
-  rect: { top: number; left: number; width: number; height: number };
+  rect: { top: number; left: number; width: number; height: number }
 }
 
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
@@ -23,7 +23,7 @@ function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
         height: rect.height,
       }}
     />
-  );
+  )
 }
 
 export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
@@ -53,23 +53,23 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       isDragging: s.isDragging,
       dropTarget: s.dropTarget,
     })),
-  );
+  )
 
   const { isEditingRichText, hoveredRichText } = useRichTextEditingStore(
     useShallow((s) => ({
       isEditingRichText: s.isEditing,
       hoveredRichText: s.hoveredRichText,
     })),
-  );
+  )
 
-  const selectParent = useEditorStore((s) => s.selectParent);
+  const selectParent = useEditorStore((s) => s.selectParent)
 
   // Hide overlays during canvas transform
-  const showOverlays = !isCanvasTransforming;
+  const showOverlays = !isCanvasTransforming
 
   // When editing richtext, don't show selection/hover overlays
   if (isEditingRichText) {
-    return null;
+    return null
   }
 
   return (
@@ -118,5 +118,5 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       {/* Drop indicator */}
       {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
     </>
-  );
-});
+  )
+})

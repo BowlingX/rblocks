@@ -1,4 +1,4 @@
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms';
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 export const cardSchema = defineComponent({
   type: 'card',
 
@@ -14,6 +14,6 @@ export const cardSchema = defineComponent({
     header: { label: 'Header' },
     content: { label: 'Content' },
   },
-});
+})
 
-export type Props = PropsOf<typeof cardSchema>;
+export type Props = PropsOf<typeof cardSchema>

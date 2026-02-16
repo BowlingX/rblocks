@@ -6,10 +6,10 @@ import {
   type InputPropsType,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
-import { type ChangeEvent, type FocusEvent, useCallback } from 'react';
-import { Input } from '@/lib/components/ui/form/input/input';
-import { NumberField } from '@/lib/components/ui/form/number-field';
+} from '@rjsf/utils'
+import { type ChangeEvent, type FocusEvent, useCallback } from 'react'
+import { Input } from '@/lib/components/ui/form/input/input'
+import { NumberField } from '@/lib/components/ui/form/number-field'
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -42,30 +42,30 @@ export function BaseInputTemplate<
   const inputProps: InputPropsType = {
     ...extraProps,
     ...getInputProps<T, S, F>(schema, type, options),
-  };
+  }
 
   const _onChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
-    onChange(value === '' ? options.emptyValue : value);
+    onChange(value === '' ? options.emptyValue : value)
   const _onBlur = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onBlur(id, target?.value);
+    onBlur(id, target?.value)
   const _onFocus = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onFocus(id, target?.value);
+    onFocus(id, target?.value)
 
   // Handlers for NumberField
   const handleNumberChange = useCallback(
     (newValue: number | null) => {
-      onChange(newValue === null ? options.emptyValue : newValue);
+      onChange(newValue === null ? options.emptyValue : newValue)
     },
     [onChange, options.emptyValue],
-  );
+  )
 
   const handleNumberBlur = useCallback(() => {
-    onBlur(id, value);
-  }, [id, onBlur, value]);
+    onBlur(id, value)
+  }, [id, onBlur, value])
 
   const handleNumberFocus = useCallback(() => {
-    onFocus(id, value);
-  }, [id, onFocus, value]);
+    onFocus(id, value)
+  }, [id, onFocus, value])
 
   if (inputProps.type === 'number') {
     return (
@@ -87,7 +87,7 @@ export function BaseInputTemplate<
         />
         {children}
       </>
-    );
+    )
   }
 
   return (
@@ -117,10 +117,10 @@ export function BaseInputTemplate<
                 : [],
             )
             .map((example) => {
-              return <option key={example} value={example} />;
+              return <option key={example} value={example} />
             })}
         </datalist>
       ) : null}
     </>
-  );
+  )
 }

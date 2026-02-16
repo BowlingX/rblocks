@@ -1,23 +1,23 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { File, Folder } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
-import type { PageDocumentTreeNode } from '@/lib/components/ui/tree/adapters';
-import { Button } from '../button/button';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { File, Folder } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { expect, userEvent, within } from 'storybook/test'
+import type { PageDocumentTreeNode } from '@/lib/components/ui/tree/adapters'
+import { Button } from '../button/button'
 import {
   createStaticDataSource,
   type StaticDataSourceNode,
   type StaticTreeNode,
-} from './adapters/static-data-source';
-import { type NodePosition, Tree } from './tree';
+} from './adapters/static-data-source'
+import { type NodePosition, Tree } from './tree'
 import {
   createFileTree,
   createLargeTreeDoc,
   findHiddenNodeId,
   getNodeIconFromTreeNode,
   getNodeLabelFromTreeNode,
-} from './tree.story-fixtures';
-import type { TreeDropEvent } from './tree-context';
+} from './tree.story-fixtures'
+import type { TreeDropEvent } from './tree-context'
 
 /**
  * Virtualized tree component for displaying hierarchical data.
@@ -31,18 +31,18 @@ const meta: Meta<typeof Tree> = {
   parameters: {
     layout: 'padded',
   },
-};
+}
 
-export default meta;
-type Story = StoryObj<typeof Tree>;
+export default meta
+type Story = StoryObj<typeof Tree>
 
 /**
  * Basic tree with expand/collapse functionality.
  */
 export const Default: Story = {
   render: function DefaultStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -55,9 +55,9 @@ export const Default: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Tree with search/filter functionality enabled.
@@ -65,8 +65,8 @@ export const Default: Story = {
  */
 export const WithSearch: Story = {
   render: function WithSearchStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -80,17 +80,17 @@ export const WithSearch: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Tree with controlled selection from outside.
  */
 export const WithSelection: Story = {
   render: function WithSelectionStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -103,9 +103,9 @@ export const WithSelection: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Tree with drag and drop reordering enabled.
@@ -113,26 +113,26 @@ export const WithSelection: Story = {
  */
 export const DragAndDrop: Story = {
   render: function DragAndDropStory() {
-    const { doc, dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { doc, dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     const handleDrop = useCallback(
       (event: TreeDropEvent) => {
-        const { draggedId, targetId, position } = event;
-        doc.moveNodeRelativeTo(draggedId, targetId, position);
+        const { draggedId, targetId, position } = event
+        doc.moveNodeRelativeTo(draggedId, targetId, position)
       },
       [doc],
-    );
+    )
 
     const canDrop = useCallback(
       (node: PageDocumentTreeNode, position: NodePosition) => {
         if (position === 'inside') {
-          return node.data.type === 'folder';
+          return node.data.type === 'folder'
         }
-        return true;
+        return true
       },
       [],
-    );
+    )
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -148,9 +148,9 @@ export const DragAndDrop: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Large tree with 1000+ nodes for virtualization testing.
@@ -158,8 +158,8 @@ export const DragAndDrop: Story = {
  */
 export const LargeTree: Story = {
   render: function LargeTreeStory() {
-    const { dataSource } = useMemo(() => createLargeTreeDoc(1000), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createLargeTreeDoc(1000), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 600, width: 400 }}>
@@ -173,9 +173,9 @@ export const LargeTree: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Large tree with a pre-selected node further down.
@@ -187,8 +187,8 @@ export const LargeTreeWithDeepSelection: Story = {
     const { dataSource, deepNodeId, deepNodeAncestors } = useMemo(
       () => createLargeTreeDoc(1000),
       [],
-    );
-    const [selectedId, setSelectedId] = useState<string | null>(deepNodeId);
+    )
+    const [selectedId, setSelectedId] = useState<string | null>(deepNodeId)
 
     return (
       <div style={{ height: 600, width: 400 }}>
@@ -202,35 +202,35 @@ export const LargeTreeWithDeepSelection: Story = {
           defaultExpandedIds={deepNodeAncestors}
         />
       </div>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Wait for tree to render
-    const tree = await canvas.findByRole('tree');
+    const tree = await canvas.findByRole('tree')
 
     // Find the selected item
     const selectedItem = await canvas.findByRole('treeitem', {
       name: /TARGET FILE/,
-    });
-    expect(selectedItem).toBeTruthy();
-    expect(selectedItem.getAttribute('data-selected')).toBe('true');
+    })
+    expect(selectedItem).toBeTruthy()
+    expect(selectedItem.getAttribute('data-selected')).toBe('true')
 
     // Verify the selected item is visible in the viewport
-    const treeRect = tree.getBoundingClientRect();
-    const itemRect = selectedItem.getBoundingClientRect();
+    const treeRect = tree.getBoundingClientRect()
+    const itemRect = selectedItem.getBoundingClientRect()
 
-    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top);
-    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom);
+    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top)
+    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom)
 
     // Check that the item is roughly centered (within middle 60% of viewport)
-    const treeCenter = treeRect.top + treeRect.height / 2;
-    const itemCenter = itemRect.top + itemRect.height / 2;
-    const tolerance = treeRect.height * 0.3;
-    expect(Math.abs(itemCenter - treeCenter)).toBeLessThan(tolerance);
+    const treeCenter = treeRect.top + treeRect.height / 2
+    const itemCenter = itemRect.top + itemRect.height / 2
+    const tolerance = treeRect.height * 0.3
+    expect(Math.abs(itemCenter - treeCenter)).toBeLessThan(tolerance)
   },
-};
+}
 
 /**
  * Keyboard navigation demo.
@@ -245,8 +245,8 @@ export const LargeTreeWithDeepSelection: Story = {
  */
 export const KeyboardNavigation: Story = {
   render: function KeyboardNavigationStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -259,9 +259,9 @@ export const KeyboardNavigation: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Accessibility testing story.
@@ -276,8 +276,8 @@ export const KeyboardNavigation: Story = {
  */
 export const Accessibility: Story = {
   render: function AccessibilityStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -290,16 +290,16 @@ export const Accessibility: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Read-only tree (no selection change, no drag and drop).
  */
 export const ReadOnly: Story = {
   render: function ReadOnlyStory() {
-    const { dataSource } = useMemo(() => createFileTree(), []);
+    const { dataSource } = useMemo(() => createFileTree(), [])
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -311,33 +311,33 @@ export const ReadOnly: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Tree with all nodes expanded by default.
  */
 export const ExpandedByDefault: Story = {
   render: function ExpandedByDefaultStory() {
-    const { doc, dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { doc, dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     const allFolderIds = useMemo(() => {
-      const ids: string[] = [];
+      const ids: string[] = []
       function collectFolders(parentId: string) {
-        const children = doc.getChildren(parentId);
+        const children = doc.getChildren(parentId)
         for (const childId of children) {
-          const node = doc.getNode(childId);
+          const node = doc.getNode(childId)
           if (node?.type === 'folder') {
-            ids.push(childId);
-            collectFolders(childId);
+            ids.push(childId)
+            collectFolders(childId)
           }
         }
       }
-      collectFolders('root');
-      return ids;
-    }, [doc]);
+      collectFolders('root')
+      return ids
+    }, [doc])
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -350,9 +350,9 @@ export const ExpandedByDefault: Story = {
           defaultExpandedIds={allFolderIds}
         />
       </div>
-    );
+    )
   },
-};
+}
 
 /**
  * Tests auto-expansion when selecting a hidden node from outside.
@@ -365,21 +365,21 @@ export const ExpandedByDefault: Story = {
  */
 export const AutoExpandOnSelection: Story = {
   render: function AutoExpandOnSelectionStory() {
-    const { doc, dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { doc, dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     // Find a deeply nested node ID (a file inside components folder)
-    const hiddenNodeId = useMemo(() => findHiddenNodeId(doc), [doc]);
+    const hiddenNodeId = useMemo(() => findHiddenNodeId(doc), [doc])
 
     const handleSelectHiddenNode = useCallback(() => {
       if (hiddenNodeId) {
-        setSelectedId(hiddenNodeId);
+        setSelectedId(hiddenNodeId)
       }
-    }, [hiddenNodeId]);
+    }, [hiddenNodeId])
 
     const handleClearSelection = useCallback(() => {
-      setSelectedId(null);
-    }, []);
+      setSelectedId(null)
+    }, [])
 
     return (
       <div
@@ -419,62 +419,62 @@ export const AutoExpandOnSelection: Story = {
           />
         </div>
       </div>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Wait for tree to be rendered
-    const tree = await canvas.findByRole('tree');
+    const tree = await canvas.findByRole('tree')
 
     // Initial state: verify the hidden node is NOT visible
-    const initialItems = canvasElement.querySelectorAll('[role="treeitem"]');
+    const initialItems = canvasElement.querySelectorAll('[role="treeitem"]')
     const initialLabels = Array.from(initialItems).map(
       (item) => item.textContent,
-    );
+    )
 
     // Button.tsx should NOT be visible initially
     expect(initialLabels.some((label) => label?.includes('Button.tsx'))).toBe(
       false,
-    );
+    )
 
     // Verify 'src' folder is visible but collapsed
     const srcFolder = Array.from(initialItems).find((item) =>
       item.textContent?.includes('src'),
-    );
-    expect(srcFolder).toBeTruthy();
-    expect(srcFolder?.getAttribute('aria-expanded')).toBe('false');
+    )
+    expect(srcFolder).toBeTruthy()
+    expect(srcFolder?.getAttribute('aria-expanded')).toBe('false')
 
     // Click the button to select the hidden node
-    const selectButton = canvas.getByTestId('select-hidden-node');
-    await userEvent.click(selectButton);
+    const selectButton = canvas.getByTestId('select-hidden-node')
+    await userEvent.click(selectButton)
 
     // Wait for the Button.tsx item to appear and be selected
     const selectedItem = await canvas.findByRole('treeitem', {
       name: /Button\.tsx/,
-    });
-    expect(selectedItem).toBeTruthy();
-    expect(selectedItem.getAttribute('data-selected')).toBe('true');
+    })
+    expect(selectedItem).toBeTruthy()
+    expect(selectedItem.getAttribute('data-selected')).toBe('true')
 
     // Verify the ancestors are now expanded
     const srcFolderAfter = await canvas.findByRole('treeitem', {
       name: /^src$/,
-    });
+    })
     const componentsFolderAfter = await canvas.findByRole('treeitem', {
       name: /components/,
-    });
+    })
 
-    expect(srcFolderAfter.getAttribute('aria-expanded')).toBe('true');
-    expect(componentsFolderAfter.getAttribute('aria-expanded')).toBe('true');
+    expect(srcFolderAfter.getAttribute('aria-expanded')).toBe('true')
+    expect(componentsFolderAfter.getAttribute('aria-expanded')).toBe('true')
 
     // Verify the selected item is visible in the viewport
-    const treeRect = tree.getBoundingClientRect();
-    const itemRect = selectedItem.getBoundingClientRect();
+    const treeRect = tree.getBoundingClientRect()
+    const itemRect = selectedItem.getBoundingClientRect()
 
-    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top);
-    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom);
+    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top)
+    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom)
   },
-};
+}
 
 /**
  * Tests that tree items re-render when node data changes.
@@ -482,30 +482,30 @@ export const AutoExpandOnSelection: Story = {
  */
 export const NodeDataReactivity: Story = {
   render: function NodeDataReactivityStory() {
-    const { doc, dataSource } = useMemo(() => createFileTree(), []);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [updateCount, setUpdateCount] = useState(0);
+    const { doc, dataSource } = useMemo(() => createFileTree(), [])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [updateCount, setUpdateCount] = useState(0)
 
     // Get the first file node ID for testing
     const testNodeId = useMemo(() => {
-      const rootChildren = doc.getChildren('root');
+      const rootChildren = doc.getChildren('root')
       for (const childId of rootChildren) {
-        const node = doc.getNode(childId);
+        const node = doc.getNode(childId)
         if (node?.type === 'file') {
-          return childId;
+          return childId
         }
       }
       // Fallback to first child
-      return rootChildren[0];
-    }, [doc]);
+      return rootChildren[0]
+    }, [doc])
 
     const handleUpdateNode = useCallback(() => {
       if (testNodeId) {
-        const count = updateCount + 1;
-        doc.updateNode(testNodeId, { name: `Updated File ${count}` });
-        setUpdateCount(count);
+        const count = updateCount + 1
+        doc.updateNode(testNodeId, { name: `Updated File ${count}` })
+        setUpdateCount(count)
       }
-    }, [doc, testNodeId, updateCount]);
+    }, [doc, testNodeId, updateCount])
 
     return (
       <div
@@ -535,43 +535,43 @@ export const NodeDataReactivity: Story = {
           />
         </div>
       </div>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Wait for tree to be rendered
-    await canvas.findByRole('tree');
+    await canvas.findByRole('tree')
 
     // Find the initial file (should be something like "package.json" or similar)
-    const initialItems = canvasElement.querySelectorAll('[role="treeitem"]');
-    expect(initialItems.length).toBeGreaterThan(0);
+    const initialItems = canvasElement.querySelectorAll('[role="treeitem"]')
+    expect(initialItems.length).toBeGreaterThan(0)
 
     // Click the update button
-    const updateButton = canvas.getByTestId('update-node-btn');
-    await userEvent.click(updateButton);
+    const updateButton = canvas.getByTestId('update-node-btn')
+    await userEvent.click(updateButton)
 
     // Verify the node label has been updated
     const updatedItem = await canvas.findByRole('treeitem', {
       name: /Updated File 1/,
-    });
-    expect(updatedItem).toBeTruthy();
+    })
+    expect(updatedItem).toBeTruthy()
 
     // Click again to verify multiple updates work
-    await userEvent.click(updateButton);
+    await userEvent.click(updateButton)
 
     const updatedItem2 = await canvas.findByRole('treeitem', {
       name: /Updated File 2/,
-    });
-    expect(updatedItem2).toBeTruthy();
+    })
+    expect(updatedItem2).toBeTruthy()
 
     // Verify the old label is gone
     const oldItem = canvasElement.querySelector(
       '[role="treeitem"][aria-label*="Updated File 1"]',
-    );
-    expect(oldItem).toBeNull();
+    )
+    expect(oldItem).toBeNull()
   },
-};
+}
 
 /**
  * Tree using plain JavaScript data without Yjs/CRDT.
@@ -613,24 +613,24 @@ export const StaticTree: Story = {
         { id: 'license', label: 'LICENSE', icon: <File /> },
       ],
       [],
-    );
+    )
 
     const dataSource = useMemo(
       () => createStaticDataSource(staticNodes),
       [staticNodes],
-    );
+    )
 
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(null)
 
     const getNodeLabel = useCallback(
       (node: StaticDataSourceNode) => node.label,
       [],
-    );
+    )
 
     const getNodeIcon = useCallback(
       (node: StaticDataSourceNode) => node.icon,
       [],
-    );
+    )
 
     return (
       <div style={{ height: 400, width: 300 }}>
@@ -643,6 +643,6 @@ export const StaticTree: Story = {
           defaultExpandedIds={[]}
         />
       </div>
-    );
+    )
   },
-};
+}

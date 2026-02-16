@@ -1,13 +1,13 @@
-'use client';
+'use client'
 
-import { HocuspocusProvider } from '@hocuspocus/provider';
-import type { JSONContent } from '@tiptap/core';
+import { HocuspocusProvider } from '@hocuspocus/provider'
+import type { JSONContent } from '@tiptap/core'
 
-import Collaboration from '@tiptap/extension-collaboration';
-import { EditorContent, useEditor } from '@tiptap/react';
-import { BubbleMenu } from '@tiptap/react/menus';
-import { StarterKit } from '@tiptap/starter-kit';
-import { renderToReactElement } from '@tiptap/static-renderer/pm/react';
+import Collaboration from '@tiptap/extension-collaboration'
+import { EditorContent, useEditor } from '@tiptap/react'
+import { BubbleMenu } from '@tiptap/react/menus'
+import { StarterKit } from '@tiptap/starter-kit'
+import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import {
   createContext,
   type PropsWithChildren,
@@ -15,40 +15,40 @@ import {
   useEffect,
   useRef,
   useState,
-} from 'react';
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror';
-import * as Y from 'yjs';
-import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer';
-import styles from './styles.module.css';
+} from 'react'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
+import * as Y from 'yjs'
+import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer'
+import styles from './styles.module.css'
 
 const DocumentContext = createContext<{
-  document: Y.Doc | null;
-  provider: HocuspocusProvider | null;
-  synced: boolean;
-} | null>(null);
+  document: Y.Doc | null
+  provider: HocuspocusProvider | null
+  synced: boolean
+} | null>(null)
 
 export const useDocument = () => {
-  const ctx = use(DocumentContext);
+  const ctx = use(DocumentContext)
 
-  if (!ctx?.document) throw new Error('No document context');
+  if (!ctx?.document) throw new Error('No document context')
 
-  return ctx;
-};
+  return ctx
+}
 
 /** Returns the HocuspocusProvider if available, or null. */
 export const useDocumentProvider = () => {
-  const ctx = use(DocumentContext);
-  return ctx?.provider ?? null;
-};
+  const ctx = use(DocumentContext)
+  return ctx?.provider ?? null
+}
 
 type Props = PropsWithChildren & {
-  id: string;
-};
+  id: string
+}
 
 export const TestHocuspocus = ({ children, id }: Props) => {
-  const document = useRef(new Y.Doc());
-  const [synced, setSynced] = useState(false);
-  const [provider, setProvider] = useState<HocuspocusProvider | null>(null);
+  const document = useRef(new Y.Doc())
+  const [synced, setSynced] = useState(false)
+  const [provider, setProvider] = useState<HocuspocusProvider | null>(null)
 
   useEffect(() => {
     const p = new HocuspocusProvider({
@@ -56,15 +56,15 @@ export const TestHocuspocus = ({ children, id }: Props) => {
       name: id || crypto.randomUUID(),
       document: document.current,
       onSynced: () => {
-        setSynced(true);
+        setSynced(true)
       },
-    });
-    setProvider(p);
+    })
+    setProvider(p)
     return () => {
-      p.detach();
-      setProvider(null);
-    };
-  }, [id]);
+      p.detach()
+      setProvider(null)
+    }
+  }, [id])
 
   return (
     <DocumentContext.Provider
@@ -72,12 +72,12 @@ export const TestHocuspocus = ({ children, id }: Props) => {
     >
       {children}
     </DocumentContext.Provider>
-  );
-};
+  )
+}
 
 export const DocumentConsumer = () => {
-  const doc = useDocument();
-  const [json, setJson] = useState<null | JSONContent>(null);
+  const doc = useDocument()
+  const [json, setJson] = useState<null | JSONContent>(null)
   const extensions = [
     StarterKit.configure({
       undoRedo: false,
@@ -85,30 +85,30 @@ export const DocumentConsumer = () => {
     Collaboration.configure({
       fragment: doc.document?.getXmlFragment('text'),
     }),
-  ];
+  ]
   const editor = useEditor({
     immediatelyRender: false,
     extensions,
-  });
+  })
 
   useEffect(() => {
-    const fragment = doc.document?.getXmlFragment('text');
+    const fragment = doc.document?.getXmlFragment('text')
 
     const onChange = () => {
       if (editor && fragment) {
         setJson(
           yXmlFragmentToProseMirrorRootNode(fragment, editor.schema).toJSON(),
-        );
+        )
       }
-    };
-    fragment?.observeDeep(onChange);
+    }
+    fragment?.observeDeep(onChange)
     return () => {
-      fragment?.unobserveDeep(onChange);
-    };
-  }, [doc, editor]);
+      fragment?.unobserveDeep(onChange)
+    }
+  }, [doc, editor])
 
   if (!editor) {
-    return null;
+    return null
   }
   return (
     <>
@@ -137,5 +137,5 @@ export const DocumentConsumer = () => {
         </div>
       )}
     </>
-  );
-};
+  )
+}

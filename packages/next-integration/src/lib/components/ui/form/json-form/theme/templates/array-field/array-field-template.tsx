@@ -6,12 +6,12 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-} from '@dnd-kit/core';
+} from '@dnd-kit/core'
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+} from '@dnd-kit/sortable'
 import {
   type ArrayFieldTemplateProps,
   buttonId,
@@ -23,7 +23,7 @@ import {
   getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
-} from '@rjsf/utils';
+} from '@rjsf/utils'
 import {
   type MouseEvent,
   type ReactElement,
@@ -31,25 +31,25 @@ import {
   useEffect,
   useMemo,
   useState,
-} from 'react';
-import { Collapsible } from '@/lib/components/ui/collapsible';
-import { useFormNavigationOptional } from '../../form-navigation-context';
-import { useYjsFormContext } from '../../yjs-form-context';
-import { ObjectPreview } from '../object-field/object-preview';
-import { getDepth } from '../object-field/utils';
-import styles from './styles.module.css';
+} from 'react'
+import { Collapsible } from '@/lib/components/ui/collapsible'
+import { useFormNavigationOptional } from '../../form-navigation-context'
+import { useYjsFormContext } from '../../yjs-form-context'
+import { ObjectPreview } from '../object-field/object-preview'
+import { getDepth } from '../object-field/utils'
+import styles from './styles.module.css'
 
 interface InternalArrayFieldProps {
   handleReorderItems: (
     event: MouseEvent<HTMLButtonElement> | null,
     index: number,
     newIndex: number,
-  ) => void;
+  ) => void
   onChange: (
     formData: unknown[],
     path?: FieldPathList,
     errorSchema?: ErrorSchema<unknown[]>,
-  ) => void;
+  ) => void
 }
 
 export function ArrayFieldTemplate<
@@ -71,11 +71,11 @@ export function ArrayFieldTemplate<
     title,
     schema,
     formData,
-  } = props;
+  } = props
 
-  const navigation = useFormNavigationOptional();
-  const yjsContext = useYjsFormContext();
-  const [isOpen, setIsOpen] = useState(true);
+  const navigation = useFormNavigationOptional()
+  const yjsContext = useYjsFormContext()
+  const [isOpen, setIsOpen] = useState(true)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -86,100 +86,100 @@ export function ArrayFieldTemplate<
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
-  );
-  const showOptionalDataControlInTitle = !readonly && !disabled;
+  )
+  const showOptionalDataControlInTitle = !readonly && !disabled
 
   // Get the field ID and depth for this array
-  const fieldId = fieldPathId.$id;
-  const depth = getDepth(fieldId);
+  const fieldId = fieldPathId.$id
+  const depth = getDepth(fieldId)
 
   // Derive field path for reorder operations (e.g., "root_items" → "items")
   const fieldPath = useMemo(
     () => fieldId.replace(/^root_?/, '').replace(/_/g, '.'),
     [fieldId],
-  );
+  )
 
   const expand = useCallback(() => {
-    setIsOpen(true);
-  }, []);
+    setIsOpen(true)
+  }, [])
 
-  const isExpanded = useCallback(() => isOpen, [isOpen]);
+  const isExpanded = useCallback(() => isOpen, [isOpen])
 
   // Register this collapsible with the navigation context
   useEffect(() => {
     // in case `depth >= 2` is true, skip registration, as it's registered on the ObjectField
     if (!navigation || depth >= 2) {
-      return;
+      return
     }
 
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,
-    });
-  }, [navigation, fieldId, expand, isExpanded, depth]);
+    })
+  }, [navigation, fieldId, expand, isExpanded, depth])
 
-  const uiOptions = getUiOptions<T, S, F>(uiSchema);
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const ArrayFieldDescriptionTemplate = getTemplate<
     'ArrayFieldDescriptionTemplate',
     T,
     S,
     F
-  >('ArrayFieldDescriptionTemplate', registry, uiOptions);
+  >('ArrayFieldDescriptionTemplate', registry, uiOptions)
   const ArrayFieldTitleTemplate = getTemplate<
     'ArrayFieldTitleTemplate',
     T,
     S,
     F
-  >('ArrayFieldTitleTemplate', registry, uiOptions);
+  >('ArrayFieldTitleTemplate', registry, uiOptions)
   const DescriptionFieldTemplate = getTemplate<
     'DescriptionFieldTemplate',
     T,
     S,
     F
-  >('DescriptionFieldTemplate', registry, uiOptions);
+  >('DescriptionFieldTemplate', registry, uiOptions)
 
   // Create stable IDs for sortable context
-  const itemIds = useMemo(() => items.map((item) => item.key || ''), [items]);
+  const itemIds = useMemo(() => items.map((item) => item.key || ''), [items])
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
-      const { active, over } = event;
+      const { active, over } = event
 
       if (over && active.id !== over.id) {
-        const oldIndex = items.findIndex((item) => item.key === active.id);
-        const newIndex = items.findIndex((item) => item.key === over.id);
+        const oldIndex = items.findIndex((item) => item.key === active.id)
+        const newIndex = items.findIndex((item) => item.key === over.id)
 
         if (oldIndex !== -1 && newIndex !== -1) {
           const itemProps = (
             items[oldIndex] as ReactElement<InternalArrayFieldProps>
-          ).props;
+          ).props
 
           // Hydrate formData: replace RICH_TEXT_PLACEHOLDER with actual content
           const hydratedData = yjsContext?.hydrateFormData(
             formData,
             fieldPath,
-          ) as unknown[] | undefined;
+          ) as unknown[] | undefined
 
           // Reorder the hydrated data ourselves
-          let reorderedHydratedData: unknown[] | undefined;
+          let reorderedHydratedData: unknown[] | undefined
           if (hydratedData) {
-            reorderedHydratedData = [...hydratedData];
-            const [moved] = reorderedHydratedData.splice(oldIndex, 1);
-            reorderedHydratedData.splice(newIndex, 0, moved);
+            reorderedHydratedData = [...hydratedData]
+            const [moved] = reorderedHydratedData.splice(oldIndex, 1)
+            reorderedHydratedData.splice(newIndex, 0, moved)
           }
 
           // Let RJSF handle reorder (syncs internal keyed state, calls onChange with placeholders)
-          itemProps.handleReorderItems(null, oldIndex, newIndex);
+          itemProps.handleReorderItems(null, oldIndex, newIndex)
 
           // Override with our hydrated+reordered data
           if (reorderedHydratedData) {
-            itemProps.onChange(reorderedHydratedData, fieldPathId.path);
+            itemProps.onChange(reorderedHydratedData, fieldPathId.path)
           }
         }
       }
     },
     [items, yjsContext, fieldPath, fieldPathId.path, formData],
-  );
+  )
 
   // Wrap onAddClick to hydrate existing fragments before adding new item
   const handleAddClick = useCallback(
@@ -187,30 +187,30 @@ export function ArrayFieldTemplate<
       // Get the item schema for creating new items
       const itemSchema = Array.isArray(schema.items)
         ? schema.additionalItems || {}
-        : schema.items || {};
+        : schema.items || {}
 
       // Get default value
-      const { schemaUtils } = registry;
+      const { schemaUtils } = registry
       const newItemDefault = schemaUtils.getDefaultFormState(
         itemSchema as S,
-      ) as T;
+      ) as T
 
       // Hydrate existing items to persist fragment content
       const hydratedData = (yjsContext?.hydrateFormData(formData, fieldPath) ??
         formData ??
-        []) as T[];
+        []) as T[]
 
       if (items.length > 0) {
         // Get onChange from the first item's props
         const itemProps = (items[0] as ReactElement<InternalArrayFieldProps>)
-          .props;
+          .props
         itemProps.onChange(
           [...hydratedData, newItemDefault] as unknown[],
           fieldPathId.path,
-        );
+        )
       } else {
         // No items yet - call onAddClick as fallback
-        onAddClick(event);
+        onAddClick(event)
       }
     },
     [
@@ -223,12 +223,12 @@ export function ArrayFieldTemplate<
       registry,
       onAddClick,
     ],
-  );
+  )
 
   // Button templates are not overridden in the uiSchema
   const {
     ButtonTemplates: { AddButton },
-  } = registry.templates;
+  } = registry.templates
 
   // Array items (list with drag-and-drop, no add button)
   const arrayItems = (
@@ -250,7 +250,7 @@ export function ArrayFieldTemplate<
         </DndContext>
       )}
     </>
-  );
+  )
 
   // Array content with add button (for popover mode)
   const arrayContentWithAddButton = (
@@ -266,11 +266,11 @@ export function ArrayFieldTemplate<
         />
       )}
     </>
-  );
+  )
 
   // At depth 2+, render as popover preview to avoid nested collapsibles
   if (depth >= 2) {
-    const description = uiOptions.description || schema.description;
+    const description = uiOptions.description || schema.description
     return (
       <ObjectPreview
         title={uiOptions.title || title}
@@ -288,15 +288,15 @@ export function ArrayFieldTemplate<
         formData={formData}
         fieldId={fieldId}
         preview={(data) => {
-          const arr = Array.isArray(data) ? data : [];
-          const count = arr.length;
-          if (count === 0) return '(empty)';
-          return `${count} item${count === 1 ? '' : 's'}`;
+          const arr = Array.isArray(data) ? data : []
+          const count = arr.length
+          if (count === 0) return '(empty)'
+          return `${count} item${count === 1 ? '' : 's'}`
         }}
       >
         <div className={styles.popoverContent}>{arrayContentWithAddButton}</div>
       </ObjectPreview>
-    );
+    )
   }
 
   // At depth 0-1, render as collapsible
@@ -310,7 +310,7 @@ export function ArrayFieldTemplate<
         registry={registry}
       />
     </div>
-  );
+  )
 
   return (
     <Collapsible
@@ -341,5 +341,5 @@ export function ArrayFieldTemplate<
       />
       {arrayItems}
     </Collapsible>
-  );
+  )
 }

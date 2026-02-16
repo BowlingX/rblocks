@@ -1,25 +1,25 @@
-'use client';
+'use client'
 
-import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { getSchema } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import { expect, userEvent, within } from 'storybook/test';
-import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror';
-import * as Y from 'yjs';
-import { featuresSchema } from '@/lib/cms/schemas/features.schema';
-import { ThemeProvider } from '@/lib/components/ui/theme';
-import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema';
-import { createYMapProxy, type ProxyConfig } from '@/lib/yjs/proxy';
-import { JsonForm, YjsFormProvider } from './json-form';
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getSchema } from '@tiptap/core'
+import StarterKit from '@tiptap/starter-kit'
+import { expect, userEvent, within } from 'storybook/test'
+import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
+import * as Y from 'yjs'
+import { featuresSchema } from '@/lib/cms/schemas/features.schema'
+import { ThemeProvider } from '@/lib/components/ui/theme'
+import { componentSchemaToJsonSchema } from '@/lib/schema/json-schema'
+import { createYMapProxy, type ProxyConfig } from '@/lib/yjs/proxy'
+import { JsonForm, YjsFormProvider } from './json-form'
 
 // Create ProseMirror schema for fragment conversion
-const pmSchema = getSchema([StarterKit]);
+const pmSchema = getSchema([StarterKit])
 
 // Augment Window interface for test utilities
 declare global {
   interface Window {
-    __testFragment?: Y.XmlFragment;
+    __testFragment?: Y.XmlFragment
   }
 }
 
@@ -27,37 +27,37 @@ declare global {
  * Create test data with a properly integrated Y.XmlFragment.
  */
 function createTestSetup(json: object) {
-  const doc = new Y.Doc();
-  const rootMap = doc.getMap('root');
-  const dataMap = new Y.Map<unknown>();
-  const fragment = new Y.XmlFragment();
+  const doc = new Y.Doc()
+  const rootMap = doc.getMap('root')
+  const dataMap = new Y.Map<unknown>()
+  const fragment = new Y.XmlFragment()
 
   // Integrate into document first
-  rootMap.set('data', dataMap);
-  dataMap.set('content', fragment);
+  rootMap.set('data', dataMap)
+  dataMap.set('content', fragment)
 
   // Now populate the fragment
-  prosemirrorJSONToYXmlFragment(pmSchema, json, fragment);
+  prosemirrorJSONToYXmlFragment(pmSchema, json, fragment)
 
-  const config: ProxyConfig = { doc };
-  const proxy = createYMapProxy(dataMap, config);
+  const config: ProxyConfig = { doc }
+  const proxy = createYMapProxy(dataMap, config)
 
-  return { doc, fragment, proxy };
+  return { doc, fragment, proxy }
 }
 
 /**
  * Create nested test data structure.
  */
 function createNestedTestSetup() {
-  const doc = new Y.Doc();
-  const rootMap = doc.getMap('root');
-  const dataMap = new Y.Map<unknown>();
-  const nestedMap = new Y.Map<unknown>();
-  const fragment = new Y.XmlFragment();
+  const doc = new Y.Doc()
+  const rootMap = doc.getMap('root')
+  const dataMap = new Y.Map<unknown>()
+  const nestedMap = new Y.Map<unknown>()
+  const fragment = new Y.XmlFragment()
 
-  rootMap.set('data', dataMap);
-  dataMap.set('nested', nestedMap);
-  nestedMap.set('content', fragment);
+  rootMap.set('data', dataMap)
+  dataMap.set('nested', nestedMap)
+  nestedMap.set('content', fragment)
 
   prosemirrorJSONToYXmlFragment(
     pmSchema,
@@ -71,12 +71,12 @@ function createNestedTestSetup() {
       ],
     },
     fragment,
-  );
+  )
 
-  const config: ProxyConfig = { doc };
-  const proxy = createYMapProxy(dataMap, config);
+  const config: ProxyConfig = { doc }
+  const proxy = createYMapProxy(dataMap, config)
 
-  return { doc, fragment, proxy };
+  return { doc, fragment, proxy }
 }
 
 const meta: Meta = {
@@ -93,10 +93,10 @@ const meta: Meta = {
   parameters: {
     layout: 'centered',
   },
-};
+}
 
-export default meta;
-type Story = StoryObj;
+export default meta
+type Story = StoryObj
 
 const basicSchema: RJSFSchema = {
   type: 'object',
@@ -108,13 +108,13 @@ const basicSchema: RJSFSchema = {
       description: 'Rich text content field',
     },
   },
-};
+}
 
 const basicUiSchema: UiSchema = {
   content: {
     'ui:field': 'RichTextField',
   },
-};
+}
 
 export const Default: Story = {
   render: () => {
@@ -128,25 +128,25 @@ export const Default: Story = {
           ],
         },
       ],
-    });
+    })
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Hello world/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Hello world/)).toBeInTheDocument()
 
     // Verify editor is editable
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
   },
-};
+}
 
 export const WithMultipleParagraphs: Story = {
   render: () => {
@@ -168,47 +168,47 @@ export const WithMultipleParagraphs: Story = {
           ],
         },
       ],
-    });
+    })
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/First paragraph/)).toBeInTheDocument();
-    await expect(canvas.getByText(/Second paragraph/)).toBeInTheDocument();
-    await expect(canvas.getByText(/Third paragraph/)).toBeInTheDocument();
+    await expect(canvas.getByText(/First paragraph/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Second paragraph/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Third paragraph/)).toBeInTheDocument()
   },
-};
+}
 
 export const EmptyContent: Story = {
   render: () => {
-    const doc = new Y.Doc();
-    const rootMap = doc.getMap('root');
-    const dataMap = new Y.Map<unknown>();
-    const fragment = new Y.XmlFragment();
-    rootMap.set('data', dataMap);
-    dataMap.set('content', fragment);
+    const doc = new Y.Doc()
+    const rootMap = doc.getMap('root')
+    const dataMap = new Y.Map<unknown>()
+    const fragment = new Y.XmlFragment()
+    rootMap.set('data', dataMap)
+    dataMap.set('content', fragment)
 
-    const config: ProxyConfig = { doc };
-    const proxy = createYMapProxy(dataMap, config);
+    const config: ProxyConfig = { doc }
+    const proxy = createYMapProxy(dataMap, config)
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
     // Verify editor is present even with empty content
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
   },
-};
+}
 
 export const EditableInteraction: Story = {
   render: () => {
@@ -220,38 +220,38 @@ export const EditableInteraction: Story = {
           content: [{ type: 'text', text: 'Click here and type...' }],
         },
       ],
-    });
+    })
 
-    window.__testFragment = fragment;
+    window.__testFragment = fragment
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
+    const user = userEvent.setup()
 
     // Find and click the editor
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
 
     if (editor) {
-      await user.click(editor);
-      await user.type(editor, ' Added text!');
+      await user.click(editor)
+      await user.type(editor, ' Added text!')
     }
 
     // Verify the Y.XmlFragment was updated
-    const fragment = window.__testFragment as Y.XmlFragment;
-    const content = fragment.toString();
-    await expect(content).toContain('Added text');
+    const fragment = window.__testFragment as Y.XmlFragment
+    const content = fragment.toString()
+    await expect(content).toContain('Added text')
   },
-};
+}
 
 export const NestedFieldPath: Story = {
   render: () => {
-    const { proxy } = createNestedTestSetup();
+    const { proxy } = createNestedTestSetup()
 
     const nestedSchema: RJSFSchema = {
       type: 'object',
@@ -268,7 +268,7 @@ export const NestedFieldPath: Story = {
           },
         },
       },
-    };
+    }
 
     const nestedUiSchema: UiSchema = {
       nested: {
@@ -276,7 +276,7 @@ export const NestedFieldPath: Story = {
           'ui:field': 'RichTextField',
         },
       },
-    };
+    }
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -286,33 +286,33 @@ export const NestedFieldPath: Story = {
           formData={{}}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Verify nested content renders
-    await expect(canvas.getByText(/Nested content/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Nested content/)).toBeInTheDocument()
   },
-};
+}
 
 export const StandaloneMode: Story = {
   render: () => {
     // No YjsFormProvider - field should work in standalone mode
     return (
       <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
-    );
+    )
   },
   play: async ({ canvasElement }) => {
     // Verify editor is present and functional in standalone mode
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
 
     // Verify it's in standalone mode
-    const container = canvasElement.querySelector('[data-mode="standalone"]');
-    await expect(container).toBeInTheDocument();
+    const container = canvasElement.querySelector('[data-mode="standalone"]')
+    await expect(container).toBeInTheDocument()
   },
-};
+}
 
 export const WithFormattedText: Story = {
   render: () => {
@@ -338,29 +338,29 @@ export const WithFormattedText: Story = {
           ],
         },
       ],
-    });
+    })
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={basicSchema} uiSchema={basicUiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/Normal text/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Normal text/)).toBeInTheDocument()
 
     // Check for bold and italic elements
-    const boldElement = canvasElement.querySelector('strong');
-    await expect(boldElement).toBeInTheDocument();
-    await expect(boldElement?.textContent).toBe('bold text');
+    const boldElement = canvasElement.querySelector('strong')
+    await expect(boldElement).toBeInTheDocument()
+    await expect(boldElement?.textContent).toBe('bold text')
 
-    const italicElement = canvasElement.querySelector('em');
-    await expect(italicElement).toBeInTheDocument();
-    await expect(italicElement?.textContent).toBe('italic text');
+    const italicElement = canvasElement.querySelector('em')
+    await expect(italicElement).toBeInTheDocument()
+    await expect(italicElement?.textContent).toBe('italic text')
   },
-};
+}
 
 export const WithUiSchemaOptions: Story = {
   render: () => {
@@ -377,7 +377,7 @@ export const WithUiSchemaOptions: Story = {
           content: [{ type: 'text', text: 'Heading content' }],
         },
       ],
-    });
+    })
 
     const uiSchemaWithOptions: UiSchema = {
       content: {
@@ -386,7 +386,7 @@ export const WithUiSchemaOptions: Story = {
           singleBlock: null,
         },
       },
-    };
+    }
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -396,20 +396,20 @@ export const WithUiSchemaOptions: Story = {
           formData={{}}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Verify content renders correctly
-    await expect(canvas.getByText(/Text content/)).toBeInTheDocument();
-    await expect(canvas.getByText(/Heading content/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Text content/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Heading content/)).toBeInTheDocument()
 
     // Verify editor is present and functional
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
   },
-};
+}
 
 export const WithSingleBlockMode: Story = {
   render: () => {
@@ -421,7 +421,7 @@ export const WithSingleBlockMode: Story = {
           content: [{ type: 'text', text: 'Single paragraph only' }],
         },
       ],
-    });
+    })
 
     const uiSchemaWithSingleBlock: UiSchema = {
       content: {
@@ -430,7 +430,7 @@ export const WithSingleBlockMode: Story = {
           singleBlock: { tag: 'paragraph' },
         },
       },
-    };
+    }
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -440,24 +440,24 @@ export const WithSingleBlockMode: Story = {
           formData={{}}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Single paragraph only/)).toBeInTheDocument();
+    await expect(canvas.getByText(/Single paragraph only/)).toBeInTheDocument()
 
     // Verify editor is present and functional
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
 
     // In single block mode, the editor only allows one paragraph
     // Verify there is exactly one paragraph element
-    const paragraphs = canvasElement.querySelectorAll('.ProseMirror > p');
-    await expect(paragraphs.length).toBe(1);
+    const paragraphs = canvasElement.querySelectorAll('.ProseMirror > p')
+    await expect(paragraphs.length).toBe(1)
   },
-};
+}
 
 /**
  * Test the integrated case using componentSchemaToJsonSchema with a real schema.
@@ -466,18 +466,17 @@ export const WithSingleBlockMode: Story = {
 export const WithComponentSchema: Story = {
   render: () => {
     // Use the real textSchema which includes field.richtext()
-    const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(featuresSchema);
+    const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(featuresSchema)
 
     // Create Y.js data structure matching the schema
-    const doc = new Y.Doc();
-    const rootMap = doc.getMap('root');
-    const dataMap = new Y.Map<unknown>();
+    const doc = new Y.Doc()
+    const rootMap = doc.getMap('root')
+    const dataMap = new Y.Map<unknown>()
 
-    rootMap.set('data', dataMap);
+    rootMap.set('data', dataMap)
 
-    const config: ProxyConfig = { doc };
-    const proxy = createYMapProxy(dataMap, config);
+    const config: ProxyConfig = { doc }
+    const proxy = createYMapProxy(dataMap, config)
 
     return (
       <YjsFormProvider proxy={proxy}>
@@ -485,24 +484,24 @@ export const WithComponentSchema: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           onChange={(data) => {
-            console.log(data.formData);
+            console.log(data.formData)
           }}
           formData={{}}
         />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
     // Verify the richtext field is rendered as a TipTap editor (contenteditable)
     // If widget detection fails, it would render as a plain textarea or object form
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
 
     // Verify it's NOT a plain textarea (which would be used if widget detection fails)
-    const textarea = canvasElement.querySelector('textarea');
-    await expect(textarea).not.toBeInTheDocument();
+    const textarea = canvasElement.querySelector('textarea')
+    await expect(textarea).not.toBeInTheDocument()
   },
-};
+}
 
 /**
  * Test RichTextField custom field directly with explicit ui:field configuration.
@@ -517,35 +516,35 @@ export const WithCustomField: Story = {
           content: [{ type: 'text', text: 'Testing custom field' }],
         },
       ],
-    });
+    })
 
     const schema: RJSFSchema = {
       type: 'object',
       properties: {
         content: { type: 'object', additionalProperties: true },
       },
-    };
+    }
 
     const uiSchema: UiSchema = {
       content: {
         'ui:field': 'RichTextField',
         'ui:title': 'Content',
       },
-    };
+    }
 
     return (
       <YjsFormProvider proxy={proxy}>
         <JsonForm schema={schema} uiSchema={uiSchema} formData={{}} />
       </YjsFormProvider>
-    );
+    )
   },
   play: async ({ canvasElement }) => {
     // Verify the TipTap editor renders
-    const editor = canvasElement.querySelector('[contenteditable="true"]');
-    await expect(editor).toBeInTheDocument();
+    const editor = canvasElement.querySelector('[contenteditable="true"]')
+    await expect(editor).toBeInTheDocument()
 
     // Verify content renders
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Testing custom field/)).toBeInTheDocument();
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText(/Testing custom field/)).toBeInTheDocument()
   },
-};
+}

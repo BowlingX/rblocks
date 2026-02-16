@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
-import { Button } from '../../button';
-import { Avatar } from '../avatar';
-import { Menubar } from '../menubar';
-import { Topbar } from './topbar';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { fn } from 'storybook/test'
+import { Button } from '../../button'
+import { Avatar } from '../avatar'
+import { Menubar } from '../menubar'
+import { Topbar } from './topbar'
 
 /**
  * Topbar component for the CMS editor header.
@@ -14,13 +14,13 @@ const meta: Meta<typeof Topbar> = {
   parameters: {
     layout: 'fullscreen',
   },
-};
+}
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Topbar>;
+type Story = StoryObj<typeof Topbar>
 
-const handleClick = fn();
+const handleClick = fn()
 
 const defaultMenus = [
   {
@@ -38,7 +38,7 @@ const defaultMenus = [
       { label: 'Redo', shortcut: '⇧⌘Z', onClick: handleClick },
     ],
   },
-];
+]
 
 /**
  * Default topbar with just a placeholder
@@ -57,7 +57,7 @@ export const Default: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Topbar with center actions
@@ -86,7 +86,7 @@ export const WithActions: Story = {
       </div>
     ),
   ],
-};
+}
 
 /**
  * Complete topbar with menubar
@@ -119,4 +119,4 @@ export const Complete: Story = {
       </div>
     ),
   ],
-};
+}

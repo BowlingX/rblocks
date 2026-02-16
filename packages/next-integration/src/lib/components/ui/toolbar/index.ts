@@ -3,4 +3,4 @@ export {
   type RootProps as ToolbarRootProps,
   type SeparatorProps as ToolbarSeparatorProps,
   Toolbar,
-} from './toolbar';
+} from './toolbar'
