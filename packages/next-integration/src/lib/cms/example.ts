@@ -828,9 +828,31 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
-  // ==========================================================================
-  // CTA Section
-  // ==========================================================================
+  doc.addNode('root', 'showcase', {
+    heading: heading('Content Showcase', 2),
+    items: [
+      {
+        variant: 'text',
+        title: 'Did you know?',
+        body: 'Our editor supports real-time collaborative editing with conflict-free replicated data types (CRDTs).',
+        style: 'info',
+      },
+      {
+        variant: 'image',
+        src: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
+        alt: 'Code editor showing syntax highlighted code',
+        caption: 'Build with modern tools',
+      },
+      {
+        variant: 'video',
+        url: 'https://www.w3schools.com/html/mov_bbb.mp4',
+        poster:
+          'https://images.unsplash.com/photo-1536240478700-b869070f9279?w=800&q=80',
+        autoplay: false,
+      },
+    ],
+  })
+
   doc.addNode('root', 'cta', {
     title: heading('Ready to get started?', 2),
     description: richText(
