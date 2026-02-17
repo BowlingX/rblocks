@@ -41,7 +41,7 @@ export const featuresSchema = defineComponent({
         }),
         iconColor: field.color({
           label: 'Icon Color',
-        }),
+        }).optional(),
         title: field.richtext({
           label: 'Feature Title',
           singleBlock: { tag: 'paragraph' },

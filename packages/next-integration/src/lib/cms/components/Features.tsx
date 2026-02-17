@@ -123,7 +123,10 @@ export function Features({
               // biome-ignore lint/suspicious/noArrayIndexKey: features don't have stable IDs
               <div key={index} className="flex flex-col">
                 <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-gray-900">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                  <div
+                    className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white"
+                    style={feature.iconColor ? { backgroundColor: feature.iconColor } : undefined}
+                  >
                     {icons[feature.icon]}
                   </div>
                   {feature.title}
