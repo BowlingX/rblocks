@@ -34,12 +34,20 @@ function colorToString(color: Color, format: Format) {
   return color.toString(hasAlpha ? 'hsla' : 'hsl')
 }
 
+function normalizeToRgb(value: string): string {
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return value
+  ctx.fillStyle = value
+  return ctx.fillStyle
+}
+
 function resolveCssVariable(el: HTMLElement, value: string): string | null {
   const prev = el.style.color
   el.style.color = value
   const computed = getComputedStyle(el).color
   el.style.color = prev
-  return computed || null
+  if (!computed) return null
+  return normalizeToRgb(computed)
 }
 
 interface UseColorValueOptions {
