@@ -10,7 +10,6 @@ import {
   type Ref,
   useCallback,
   useMemo,
-  useState,
 } from 'react'
 import { parseColor } from 'react-aria-components'
 import { IconButton } from '../../icon-button/icon-button'
@@ -66,7 +65,7 @@ export function ColorPicker<
   defaultValue,
   onChange,
   onClear,
-  onOpenChange: onOpenChangeProp,
+  onOpenChange,
   placeholder = 'Pick a color',
   disabled = false,
   clearable = false,
@@ -98,20 +97,6 @@ export function ColorPicker<
     onChange: onChange as ((value: string) => void) | undefined,
     format,
   })
-
-  const [isOpen, setIsOpen] = useState(false)
-
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      setIsOpen(open)
-      onOpenChangeProp?.(open)
-    },
-    [onOpenChangeProp],
-  )
-
-  const handleEscape = useCallback(() => {
-    handleOpenChange(false)
-  }, [handleOpenChange])
 
   const handleClear = useCallback(
     (e: MouseEvent) => {
@@ -194,16 +179,13 @@ export function ColorPicker<
       <ColorPickerPresetList
         presets={presets}
         selectedValue={matchedPreset?.value ?? null}
-        open={isOpen}
         onSelect={handlePresetSelect}
-        onEscape={handleEscape}
       />
     </>
   )
 
   const popoverProps = {
-    open: isOpen,
-    onOpenChange: handleOpenChange,
+    onOpenChange: onOpenChange,
     renderTrigger: triggerControl,
     arrow: false,
     popupClassName: styles.popup,

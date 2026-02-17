@@ -1,7 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useMemo } from 'react'
 import { Popover, type PopoverProps } from '@/lib/components/ui/popover/popover'
 import {
   FormPopover,
@@ -12,11 +11,15 @@ import {
 export interface ConditionalFormPopoverProps
   extends Pick<
     PopoverProps,
-    'children' | 'open' | 'arrow' | 'popupClassName' | 'aria-label'
+    | 'children'
+    | 'open'
+    | 'arrow'
+    | 'popupClassName'
+    | 'aria-label'
+    | 'onOpenChange'
   > {
   fieldId: string
   nativeButton?: boolean
-  onOpenChange?: (open: boolean) => void
   renderTrigger?: PopoverProps['renderTrigger']
 }
 
@@ -24,12 +27,13 @@ export function ConditionalFormPopover({
   fieldId,
   nativeButton,
   children,
-  onOpenChange,
   renderTrigger,
   ...rest
 }: ConditionalFormPopoverProps) {
   const hasFormPopover = useHasFormPopover()
   const insideFormPopover = useInsideFormPopover()
+
+  const payload = useMemo(() => ({ content: children }), [children])
 
   if (!renderTrigger) return null
 
@@ -38,40 +42,15 @@ export function ConditionalFormPopover({
       <FormPopover.Trigger
         fieldId={fieldId}
         nativeButton={nativeButton}
-        payload={{
-          content: (
-            <OpenStateSync onOpenChange={onOpenChange}>
-              {children}
-            </OpenStateSync>
-          ),
-        }}
+        payload={payload}
         render={renderTrigger}
       />
     )
   }
 
   return (
-    <Popover
-      onOpenChange={onOpenChange}
-      renderTrigger={renderTrigger}
-      {...rest}
-    >
+    <Popover renderTrigger={renderTrigger} {...rest}>
       {children}
     </Popover>
   )
-}
-
-function OpenStateSync({
-  onOpenChange,
-  children,
-}: {
-  onOpenChange?: (open: boolean) => void
-  children: ReactNode
-}) {
-  useEffect(() => {
-    onOpenChange?.(true)
-    return () => onOpenChange?.(false)
-  }, [onOpenChange])
-
-  return children
 }
