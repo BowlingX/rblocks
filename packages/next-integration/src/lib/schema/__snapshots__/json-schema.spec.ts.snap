@@ -225,19 +225,15 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
       "url": {
         "ui:title": "Video URL",
       },
+      "variant": {
+        "ui:enumNames": [
+          "Text Callout",
+          "Image Card",
+          "Video Embed",
+        ],
+      },
     },
     "ui:title": "Items",
-  },
-}
-`;
-
-exports[`componentSchemaToJsonSchema > discriminated unions > maps optionLabels to ui:enumNames on the discriminator field 1`] = `
-{
-  "count": {
-    "ui:title": "Count",
-  },
-  "value": {
-    "ui:title": "Value",
   },
 }
 `;

@@ -157,7 +157,11 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.item).toMatchSnapshot()
+      expect(uiSchema.item).toEqual(
+        expect.objectContaining({
+          kind: { 'ui:enumNames': ['Option A', 'Option B'] },
+        }),
+      )
     })
 
     it('propagates widget metadata from union variant fields into uiSchema', () => {
