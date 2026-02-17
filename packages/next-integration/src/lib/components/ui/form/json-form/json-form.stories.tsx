@@ -509,9 +509,7 @@ const complexNestedForm = componentSchemaToJsonSchema(
                   ogDescription: field
                     .string({ label: 'OG Description' })
                     .optional(),
-                  ogImage: field
-                    .string({ label: 'OG Image URL' })
-                    .optional(),
+                  ogImage: field.string({ label: 'OG Image URL' }).optional(),
                 },
                 {
                   label: 'Open Graph',
