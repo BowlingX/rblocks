@@ -306,13 +306,18 @@ export const field = {
     }),
 
   discriminatedUnion: <
-    T extends [z.ZodObject<z.ZodRawShape>, ...z.ZodObject<z.ZodRawShape>[]],
-    K extends keyof z.infer<T[number]> & string,
+    K extends string,
+    T extends [
+      z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>,
+      ...z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>[],
+    ],
   >(
     key: K,
     options: T,
     meta?: Omit<
-      DiscriminatedUnionFieldMeta<z.infer<T[number]>[K] & string>,
+      DiscriminatedUnionFieldMeta<
+        z.infer<T[number]>[K & keyof z.infer<T[number]>] & string
+      >,
       'discriminatorKey' | 'widget'
     >,
   ) => {
