@@ -112,21 +112,19 @@ function Root({ formRef, children }: RootProps) {
                 <BasePopover.Arrow className={styles.arrow}>
                   <ArrowSvg />
                 </BasePopover.Arrow>
-                <BasePopover.Viewport className={styles.viewport}>
-                  {payload?.title && (
-                    <BasePopover.Title className={styles.title}>
-                      {payload.title}
-                    </BasePopover.Title>
-                  )}
-                  {payload?.description && (
-                    <BasePopover.Description className={styles.description}>
-                      {payload.description}
-                    </BasePopover.Description>
-                  )}
-                  <InsideFormPopoverContext.Provider value={true}>
-                    {payload?.content}
-                  </InsideFormPopoverContext.Provider>
-                </BasePopover.Viewport>
+                {payload?.title && (
+                  <BasePopover.Title className={styles.title}>
+                    {payload.title}
+                  </BasePopover.Title>
+                )}
+                {payload?.description && (
+                  <BasePopover.Description className={styles.description}>
+                    {payload.description}
+                  </BasePopover.Description>
+                )}
+                <InsideFormPopoverContext.Provider value={true}>
+                  {payload?.content}
+                </InsideFormPopoverContext.Provider>
               </BasePopover.Popup>
             </BasePopover.Positioner>
           </BasePopover.Portal>
