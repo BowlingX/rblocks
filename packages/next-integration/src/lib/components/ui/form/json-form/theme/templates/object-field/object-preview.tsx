@@ -1,19 +1,9 @@
 import { Field as BaseField } from '@base-ui/react/field'
 import type { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
-import type React from 'react'
-import {
-  type ComponentProps,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { type ComponentProps, type ReactNode, useMemo } from 'react'
 import { Input } from '@/lib/components/ui/form/input/input'
 import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field'
-import { Popover } from '@/lib/components/ui/popover'
-import { useFormNavigationOptional } from '../../form-navigation-context'
-import { FormPopover, useInsideFormPopover } from './form-popover'
+import { ConditionalFormPopover } from '@/lib/components/ui/popover/conditional-form-popover'
 import styles from './styles.module.css'
 
 type ObjectPreviewProps<
@@ -61,8 +51,6 @@ function stringifyPreview(data: unknown): string {
     .join(', ')
 }
 
-const triggerProps = { nativeButton: false }
-
 export function ObjectPreview({
   title,
   description,
@@ -71,8 +59,6 @@ export function ObjectPreview({
   children,
   preview: customPreview,
 }: ObjectPreviewProps) {
-  const insideFormPopover = useInsideFormPopover()
-
   const preview = useMemo(() => {
     if (typeof customPreview === 'string') {
       return customPreview
@@ -82,32 +68,6 @@ export function ObjectPreview({
     }
     return stringifyPreview(formData)
   }, [formData, customPreview])
-
-  // First-level popovers use FormPopover (positioned to the left of the form)
-  // Nested popovers (inside the form popover) use the standard Popover
-  const popoverContent = insideFormPopover ? (
-    <NestedPopover
-      title={title}
-      description={description}
-      fieldId={fieldId}
-      preview={preview}
-    >
-      {children}
-    </NestedPopover>
-  ) : (
-    <FormPopover.Trigger
-      fieldId={fieldId}
-      payload={{ content: children, title, description }}
-      render={
-        <Input
-          type="button"
-          readOnly
-          value={preview || '(empty)'}
-          className={styles.previewInput}
-        />
-      }
-    />
-  )
 
   return (
     <BaseField.Root className={styles.previewRoot}>
@@ -119,67 +79,24 @@ export function ObjectPreview({
           {title}
         </span>
       </BaseField.Label>
-      <div className={styles.previewControlWrapper}>{popoverContent}</div>
+      <div className={styles.previewControlWrapper}>
+        <ConditionalFormPopover
+          fieldId={fieldId}
+          title={title}
+          description={description}
+          nativeButton={false}
+          renderTrigger={
+            <Input
+              type="button"
+              readOnly
+              value={preview || '(empty)'}
+              className={styles.previewInput}
+            />
+          }
+        >
+          {children}
+        </ConditionalFormPopover>
+      </div>
     </BaseField.Root>
-  )
-}
-
-function NestedPopover({
-  title,
-  description,
-  fieldId,
-  preview,
-  children,
-}: {
-  title?: ReactNode
-  description?: ReactNode
-  fieldId: string
-  preview: string
-  children: ReactNode
-}) {
-  const navigation = useFormNavigationOptional()
-  const [isOpen, setIsOpen] = useState(false)
-
-  const expand = useCallback(() => {
-    setIsOpen(true)
-  }, [])
-
-  const isExpanded = useCallback(() => {
-    return isOpen
-  }, [isOpen])
-
-  useEffect(() => {
-    if (!navigation) {
-      return
-    }
-    return navigation.registerContainer(fieldId, {
-      expand,
-      isExpanded,
-    })
-  }, [navigation, fieldId, expand, isExpanded])
-
-  const renderTrigger = useCallback(
-    (triggerProps: React.ComponentPropsWithRef<'input'>) => (
-      <Input
-        {...triggerProps}
-        readOnly
-        value={preview || '(empty)'}
-        className={styles.previewInput}
-      />
-    ),
-    [preview],
-  )
-
-  return (
-    <Popover
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      triggerProps={triggerProps}
-      renderTrigger={renderTrigger}
-      title={title}
-      description={description}
-    >
-      {children}
-    </Popover>
   )
 }

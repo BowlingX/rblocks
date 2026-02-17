@@ -1,34 +1,131 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
-import { type ComponentSchemaInput, getFieldMeta, unwrapZodSchema } from './cms'
+import {
+  type ComponentSchemaInput,
+  type DiscriminatedUnionFieldMeta,
+  getFieldMeta,
+  unwrapZodSchema,
+} from './cms'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema
   uiSchema: UiSchema
 }
 
-/**
- * Convert a CMS component's props schema to JSON Schema + RJSF UI Schema
- */
 export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
   const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema
   delete jsonSchema.$schema
+
+  transformDiscriminatedUnions(jsonSchema)
 
   const uiSchema = buildUiSchema(schema.props)
 
   return { jsonSchema, uiSchema }
 }
 
-/**
- * Build RJSF UI Schema from Zod schema (recursively handles arrays and objects)
- */
+function detectDiscriminator(oneOf: RJSFSchema[]) {
+  if (oneOf.length < 2) return null
+
+  const firstProps = oneOf[0]?.properties
+  if (!firstProps) return null
+
+  for (const key of Object.keys(firstProps)) {
+    const prop = firstProps[key]
+    if (typeof prop !== 'object' || !('const' in prop)) continue
+
+    const allHaveConst = oneOf.every((option) => {
+      const p = option.properties?.[key]
+      return p && typeof p === 'object' && 'const' in p
+    })
+
+    if (allHaveConst) return key
+  }
+
+  return null
+}
+
+function transformDiscriminatedUnions(schema: RJSFSchema) {
+  if (!schema || typeof schema !== 'object') return
+
+  if (schema.properties) {
+    for (const value of Object.values(schema.properties)) {
+      if (typeof value === 'object') {
+        transformDiscriminatedUnions(value as RJSFSchema)
+      }
+    }
+  }
+
+  if (schema.items && typeof schema.items === 'object') {
+    transformDiscriminatedUnions(schema.items as RJSFSchema)
+  }
+
+  if (schema.oneOf && Array.isArray(schema.oneOf)) {
+    const oneOf = schema.oneOf as RJSFSchema[]
+    const discriminatorKey = detectDiscriminator(oneOf)
+
+    if (discriminatorKey) {
+      const enumValues = oneOf.map((opt) => {
+        const prop = opt.properties?.[discriminatorKey]
+        return prop && typeof prop === 'object' && 'const' in prop
+          ? (prop.const as string)
+          : ''
+      })
+
+      const dependencyOptions = oneOf.map((opt) => {
+        const { [discriminatorKey]: _disc, ...restProps } = opt.properties ?? {}
+        const requiredFields = (opt.required ?? []).filter(
+          (r: string) => r !== discriminatorKey,
+        )
+
+        const discValue =
+          _disc && typeof _disc === 'object' && 'const' in _disc
+            ? (_disc.const as string)
+            : ''
+
+        const branch: RJSFSchema = {
+          properties: {
+            [discriminatorKey]: { enum: [discValue] as string[] },
+            ...restProps,
+          },
+        }
+
+        if (requiredFields.length > 0) {
+          branch.required = requiredFields
+        }
+
+        return branch
+      })
+
+      delete schema.oneOf
+      delete schema.additionalProperties
+      schema.type = 'object'
+      schema.properties = {
+        ...schema.properties,
+        [discriminatorKey]: { type: 'string', enum: enumValues },
+      }
+      schema.required = [discriminatorKey]
+      schema.dependencies = {
+        [discriminatorKey]: { oneOf: dependencyOptions },
+      }
+
+      for (const opt of dependencyOptions) {
+        if (opt.properties) {
+          for (const value of Object.values(opt.properties)) {
+            if (typeof value === 'object') {
+              transformDiscriminatedUnions(value as RJSFSchema)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 function buildUiSchema(zodSchema: z.ZodTypeAny) {
   const uiSchema: UiSchema = {}
 
-  // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.)
   const unwrapped = unwrapZodSchema(zodSchema)
 
-  // Handle object schemas
   if ('shape' in unwrapped && unwrapped.shape) {
     const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
 
@@ -43,21 +140,15 @@ function buildUiSchema(zodSchema: z.ZodTypeAny) {
   return uiSchema
 }
 
-/**
- * Build UI schema for a single field (recursively handles arrays and objects)
- */
 function buildFieldUiSchema(zodField: z.ZodTypeAny) {
   const uiSchema: UiSchema = {}
   const meta = getFieldMeta(zodField)
 
-  // Handle metadata if present
   if (meta) {
-    // Title from label
     if (meta.label) {
       uiSchema['ui:title'] = meta.label
     }
 
-    // Description
     if (meta.description) {
       uiSchema['ui:description'] = meta.description
     }
@@ -70,7 +161,6 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
       uiSchema['ui:enumNames'] = meta.enumNames
     }
 
-    // Widget-specific handling
     if ('widget' in meta) {
       if (meta.widget === 'textarea') {
         uiSchema['ui:widget'] = 'textarea'
@@ -95,10 +185,8 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
       } else if (meta.widget === 'radio') {
         uiSchema['ui:widget'] = 'RadioWidget'
       } else if (meta.widget === 'richtext') {
-        // Use custom field (not widget) for full control over data type
         uiSchema['ui:field'] = 'RichTextField'
 
-        // Pass richtext-specific options
         const options: UiSchema['ui:options'] = {}
 
         if ('nodeClasses' in meta && meta.nodeClasses) {
@@ -115,27 +203,30 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
           uiSchema['ui:options'] = options
         }
 
-        // Don't recurse into richtext fields - they're handled by RichTextField widget
-        // and have recursive ProseMirror schema that would cause infinite loops
         return uiSchema
       }
     }
   }
 
-  // Unwrap any wrapper types (ZodDefault, ZodOptional, etc.) for structure traversal
   const unwrapped = unwrapZodSchema(zodField)
 
-  // Handle array schemas - build UI schema for items
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    buildDiscriminatedUnionUiSchema(
+      unwrapped as unknown as ZodDiscriminatedUnionLike,
+      meta,
+      uiSchema,
+    )
+    return uiSchema
+  }
+
   if ('element' in unwrapped && unwrapped.element) {
     const itemsUi = buildFieldUiSchema(unwrapped.element as z.ZodTypeAny)
 
-    // For arrays, the items UI schema goes under 'items'
     if (Object.keys(itemsUi).length > 0) {
       uiSchema.items = itemsUi
     }
   }
 
-  // Handle object schemas - recurse into shape
   if ('shape' in unwrapped && unwrapped.shape) {
     const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
 
@@ -148,4 +239,62 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
   }
 
   return uiSchema
+}
+
+function buildDiscriminatedUnionUiSchema(
+  union: ZodDiscriminatedUnionLike,
+  meta: ReturnType<typeof getFieldMeta>,
+  uiSchema: UiSchema,
+) {
+  const def = union._zod.def
+  const discriminatorKey = def.discriminator
+
+  const unionMeta = meta as DiscriminatedUnionFieldMeta | undefined
+
+  if (unionMeta?.discriminatorLabel || unionMeta?.optionLabels) {
+    const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
+
+    if (unionMeta.discriminatorLabel) {
+      discUi['ui:title'] = unionMeta.discriminatorLabel
+    }
+
+    if (unionMeta.optionLabels) {
+      const labels = def.options.map((opt) => {
+        const shape = opt.shape as Record<
+          string,
+          z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+        >
+        const discField = shape[discriminatorKey]
+        return (
+          unionMeta.optionLabels?.[String(discField?._zod?.def?.values?.[0])] ??
+          ''
+        )
+      })
+      if (labels.some(Boolean)) {
+        discUi['ui:enumNames'] = labels
+      }
+    }
+
+    uiSchema[discriminatorKey] = discUi
+  }
+
+  for (const option of def.options) {
+    const shape = option.shape as Record<string, z.ZodTypeAny>
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      if (key === discriminatorKey) continue
+      const fieldUi = buildFieldUiSchema(fieldSchema)
+      if (Object.keys(fieldUi).length > 0) {
+        uiSchema[key] = fieldUi
+      }
+    }
+  }
+}
+
+interface ZodDiscriminatedUnionLike {
+  _zod: {
+    def: {
+      discriminator: string
+      options: z.ZodObject<z.ZodRawShape>[]
+    }
+  }
 }

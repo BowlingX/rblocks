@@ -2,53 +2,41 @@
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { Variable } from 'lucide-react'
-import { type KeyboardEvent, memo, useCallback, useEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useRef } from 'react'
 import { Tooltip } from '../../tooltip/tooltip'
 import styles from './color-picker-preset-list.module.css'
 import { ColorSwatch } from './color-swatch'
 import type { ColorPreset } from './preset-colors'
 
-interface ColorPickerPresetListProps {
-  presets: readonly ColorPreset[]
-  rawValue: string
-  open: boolean
-  onSelect: (value: string) => void
-  onEscape: () => void
+interface ColorPickerPresetListProps<
+  TPreset extends ColorPreset = ColorPreset,
+> {
+  presets: readonly TPreset[]
+  selectedValue: TPreset['value'] | null
+  onSelect: (value: TPreset['value']) => void
 }
 
-export const ColorPickerPresetList = memo(function ColorPickerPresetList({
+function ColorPickerPresetListFn<TPreset extends ColorPreset = ColorPreset>({
   presets,
-  rawValue,
-  open,
+  selectedValue,
   onSelect,
-  onEscape,
-}: ColorPickerPresetListProps) {
+}: ColorPickerPresetListProps<TPreset>) {
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!open) return
     const frame = requestAnimationFrame(() => {
       const selected = listRef.current?.querySelector('[data-selected]')
       // @ts-expect-error `container` is not typed yet, see https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView#container
       selected?.scrollIntoView({ block: 'nearest', container: 'nearest' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [open])
+  }, [])
 
   const handleItemClick = useCallback(
     (preset: ColorPreset) => {
-      onSelect(preset.value)
+      onSelect(preset.value as TPreset['value'])
     },
     [onSelect],
-  )
-
-  const handleSearchKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape') {
-        onEscape()
-      }
-    },
-    [onEscape],
   )
 
   return (
@@ -61,7 +49,6 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
       <Autocomplete.Input
         className={styles.searchInput}
         placeholder="Search colors"
-        onKeyDown={handleSearchKeyDown}
       />
       <Autocomplete.Empty className={styles.emptyMessage}>
         No colors found
@@ -79,7 +66,8 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
               className={styles.presetItem}
               onClick={() => handleItemClick(preset)}
               data-selected={
-                rawValue.toLowerCase() === preset.value.toLowerCase()
+                selectedValue !== null &&
+                selectedValue.toLowerCase() === preset.value.toLowerCase()
                   ? ''
                   : undefined
               }
@@ -104,4 +92,8 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
       </Autocomplete.List>
     </Autocomplete.Root>
   )
-})
+}
+
+export const ColorPickerPresetList = memo(
+  ColorPickerPresetListFn,
+) as typeof ColorPickerPresetListFn

@@ -116,6 +116,14 @@ interface ArrayFieldMeta extends BaseFieldMeta {
   maxItems?: number
 }
 
+export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
+  extends BaseFieldMeta {
+  widget?: undefined
+  discriminatorKey: string
+  discriminatorLabel?: string
+  optionLabels?: Partial<Record<TOptionKey, string>>
+}
+
 // Union of all field metas
 export type CMSFieldMeta =
   | TextFieldMeta
@@ -128,6 +136,7 @@ export type CMSFieldMeta =
   | ImageFieldMeta
   | ObjectFieldMeta
   | ArrayFieldMeta
+  | DiscriminatedUnionFieldMeta
 
 export const cms = z.registry<CMSFieldMeta>()
 
@@ -295,6 +304,30 @@ export const field = {
       ...meta,
       widget: 'datetime',
     }),
+
+  discriminatedUnion: <
+    K extends string,
+    T extends [
+      z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>,
+      ...z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>[],
+    ],
+  >(
+    key: K,
+    options: T,
+    meta?: Omit<
+      DiscriminatedUnionFieldMeta<
+        z.infer<T[number]>[K & keyof z.infer<T[number]>] & string
+      >,
+      'discriminatorKey' | 'widget'
+    >,
+  ) => {
+    const union = z.discriminatedUnion(key, options)
+    ;(union as z.ZodTypeAny).register(cms, {
+      ...meta,
+      discriminatorKey: key,
+    })
+    return union
+  },
 }
 
 interface SlotDef {
@@ -449,8 +482,27 @@ export function getSchemaAtPath(schema: z.ZodTypeAny, path: string | string[]) {
       } else {
         return null
       }
+    } else if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+      const def = (
+        unwrapped as unknown as {
+          _zod: {
+            def: {
+              options: z.ZodObject<z.ZodRawShape>[]
+            }
+          }
+        }
+      )._zod.def
+      let found: z.ZodTypeAny | null = null
+      for (const option of def.options) {
+        const shape = option.shape as Record<string, z.ZodTypeAny>
+        if (part in shape) {
+          found = shape[part]
+          break
+        }
+      }
+      if (!found) return null
+      current = found
     } else if ('element' in unwrapped && unwrapped.element) {
-      // Array: numeric index navigates to element schema
       const index = Number.parseInt(part, 10)
       if (Number.isNaN(index)) return null
       current = unwrapped.element as z.ZodTypeAny

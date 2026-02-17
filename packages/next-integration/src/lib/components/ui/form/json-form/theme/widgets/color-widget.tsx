@@ -10,6 +10,7 @@ import type {
   ColorLikeValue,
   ColorPreset,
 } from '@/lib/components/ui/form/color-picker/preset-colors'
+import { ConditionalFormPopover } from '@/lib/components/ui/popover/conditional-form-popover'
 
 export function ColorWidget<
   T,
@@ -64,6 +65,7 @@ export function ColorWidget<
       onValueChange={handleValueChange}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      renderPopover={<ConditionalFormPopover fieldId={id} nativeButton />}
     />
   )
 }

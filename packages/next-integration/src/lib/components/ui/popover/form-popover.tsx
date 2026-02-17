@@ -1,8 +1,8 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
+import clsx from 'clsx'
 import {
   type ComponentProps,
   createContext,
-  type ReactElement,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -11,10 +11,11 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { ArrowSvg } from '@/lib/components/ui/shared/icons/arrow'
+import { useFormNavigationOptional } from '@/lib/components/ui/form/json-form/theme/form-navigation-context'
 import { usePortalContainer } from '@/lib/components/ui/theme'
-import { useFormNavigationOptional } from '../../form-navigation-context'
 import styles from './form-popover.module.css'
+import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
+import sharedStyles from './styles.module.css'
 
 interface FormPopoverPayload {
   content: ReactNode
@@ -43,10 +44,16 @@ export function useInsideFormPopover() {
   return useContext(InsideFormPopoverContext)
 }
 
+export function useHasFormPopover() {
+  return useContext(FormPopoverContext) !== null
+}
+
 interface RootProps {
   formRef: RefObject<HTMLElement | null>
   children: ReactNode
 }
+
+const colisionAvoidance = { side: 'flip', align: 'shift' } as const
 
 function Root({ formRef, children }: RootProps) {
   const handle = useMemo(
@@ -58,7 +65,6 @@ function Root({ formRef, children }: RootProps) {
   )
   const portalContainer = usePortalContainer()
 
-  // VirtualElement: X from the form container, Y from the active trigger.
   const anchor = useMemo(
     () => ({
       getBoundingClientRect() {
@@ -100,28 +106,18 @@ function Root({ formRef, children }: RootProps) {
               side="left"
               sideOffset={16}
               anchor={anchor}
-              collisionAvoidance={{ side: 'flip', align: 'shift' }}
+              collisionAvoidance={colisionAvoidance}
               className={styles.positioner}
             >
-              <BasePopover.Popup className={styles.popup}>
-                <BasePopover.Arrow className={styles.arrow}>
-                  <ArrowSvg />
-                </BasePopover.Arrow>
-                <BasePopover.Viewport className={styles.viewport}>
-                  {payload?.title && (
-                    <BasePopover.Title className={styles.title}>
-                      {payload.title}
-                    </BasePopover.Title>
-                  )}
-                  {payload?.description && (
-                    <BasePopover.Description className={styles.description}>
-                      {payload.description}
-                    </BasePopover.Description>
-                  )}
-                  <InsideFormPopoverContext.Provider value={true}>
-                    {payload?.content}
-                  </InsideFormPopoverContext.Provider>
-                </BasePopover.Viewport>
+              <BasePopover.Popup
+                className={clsx(sharedStyles.popup, styles.popup)}
+              >
+                <PopoverArrow />
+                <PopoverTitle>{payload?.title}</PopoverTitle>
+                <PopoverDescription>{payload?.description}</PopoverDescription>
+                <InsideFormPopoverContext.Provider value={true}>
+                  {payload?.content}
+                </InsideFormPopoverContext.Provider>
               </BasePopover.Popup>
             </BasePopover.Positioner>
           </BasePopover.Portal>
@@ -131,13 +127,21 @@ function Root({ formRef, children }: RootProps) {
   )
 }
 
-interface TriggerProps {
+interface TriggerProps
+  extends Pick<
+    ComponentProps<typeof BasePopover.Trigger>,
+    'render' | 'nativeButton'
+  > {
   fieldId: string
   payload: FormPopoverPayload
-  render: ReactElement
 }
 
-function Trigger({ fieldId, payload, render }: TriggerProps) {
+function Trigger({
+  fieldId,
+  payload,
+  render,
+  nativeButton = false,
+}: TriggerProps) {
   const { handle } = useFormPopoverContext()
   const navigation = useFormNavigationOptional()
 
@@ -158,7 +162,7 @@ function Trigger({ fieldId, payload, render }: TriggerProps) {
       className={styles.trigger}
       payload={payload}
       id={fieldId}
-      nativeButton={false}
+      nativeButton={nativeButton}
       render={render}
     />
   )

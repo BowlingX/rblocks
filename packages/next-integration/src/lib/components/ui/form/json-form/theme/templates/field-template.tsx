@@ -6,7 +6,7 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
 } from '@rjsf/utils'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Field } from '@/lib/components/ui/form/field'
 import styles from './field-template.module.css'
 
@@ -43,9 +43,8 @@ export function FieldTemplate<
     F
   >('WrapIfAdditionalTemplate', registry, uiOptions)
 
-  const validate = useCallback(() => {
-    return rawErrors[0] || null
-  }, [rawErrors])
+  const [touched, setTouched] = useState(false)
+  const handleBlur = useCallback(() => setTouched(true), [])
 
   if (hidden) {
     return <div className={styles.hidden}>{children}</div>
@@ -73,10 +72,10 @@ export function FieldTemplate<
         children
       ) : (
         <Field
-          validate={validate}
-          validationMode="onBlur"
+          error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
           label={label}
           helperText={rawDescription ? description : null}
+          onBlur={handleBlur}
         >
           {children}
         </Field>

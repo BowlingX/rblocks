@@ -18,6 +18,9 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   helperText?: ReactNode
   render?: BaseField.Control.Props['render']
   controlProps?: Omit<BaseField.Control.Props, 'render'>
+  /** Externally controlled error message. When provided (including null),
+   * bypasses base-ui's validation lifecycle and displays the error directly. */
+  error?: string | null
   /** The control you want to render */
   children?: ReactNode
 }
@@ -42,6 +45,25 @@ const FieldError = () => {
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
     </BaseField.Error>
+  )
+}
+
+const ControlledFieldError = ({ error }: { error: string }) => {
+  const { focused } = use(FieldContext)
+  const [opened, setOpened] = useState(false)
+  return (
+    <div className={styles.error}>
+      <Tooltip
+        open={opened || focused}
+        onOpenChange={(open) => {
+          setOpened(open)
+        }}
+        triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
+        trigger={<TriangleAlert className={styles.errorIcon} />}
+      >
+        {error}
+      </Tooltip>
+    </div>
   )
 }
 
@@ -86,6 +108,7 @@ export function Field({
   controlProps,
   render = Input,
   children,
+  error,
   ...rest
 }: Props) {
   const rootRenderer: RootRenderFunction = useCallback(
@@ -103,8 +126,15 @@ export function Field({
     [],
   )
 
+  const hasControlledError = error !== undefined
+
   return (
-    <BaseField.Root render={rootRenderer} className={styles.root} {...rest}>
+    <BaseField.Root
+      render={rootRenderer}
+      className={styles.root}
+      {...(hasControlledError ? { invalid: !!error } : {})}
+      {...rest}
+    >
       <BaseField.Label render={<FieldLabel helperText={helperText} />}>
         {label}
       </BaseField.Label>
@@ -114,7 +144,11 @@ export function Field({
         ) : (
           <BaseField.Control render={render} {...controlProps} />
         )}
-        <FieldError />
+        {hasControlledError ? (
+          error && <ControlledFieldError error={error} />
+        ) : (
+          <FieldError />
+        )}
       </div>
     </BaseField.Root>
   )

@@ -5,6 +5,7 @@ import { Features } from './components/Features'
 import { Hero } from './components/Hero'
 import { ImageSection } from './components/ImageSection'
 import { Section } from './components/Section'
+import { Showcase } from './components/Showcase'
 import { Stats } from './components/Stats'
 import { Testimonial } from './components/Testimonial'
 import { TwoColumns } from './components/TwoColumns'
@@ -15,6 +16,7 @@ import { featuresSchema } from './schemas/features.schema'
 import { heroSchema } from './schemas/hero.schema'
 import { imageSectionSchema } from './schemas/image-section.schema'
 import { sectionSchema } from './schemas/section.schema'
+import { showcaseSchema } from './schemas/showcase.schema'
 import { statsSchema } from './schemas/stats.schema'
 import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
@@ -30,6 +32,7 @@ export const schemaRegistry = {
   cta: ctaSchema,
   imageSection: imageSectionSchema,
   section: sectionSchema,
+  showcase: showcaseSchema,
   twoColumns: twoColumnsSchema,
 } as const
 
@@ -44,5 +47,6 @@ export const componentRegistry = {
   cta: { schema: ctaSchema, component: Cta },
   imageSection: { schema: imageSectionSchema, component: ImageSection },
   section: { schema: sectionSchema, component: Section },
+  showcase: { schema: showcaseSchema, component: Showcase },
   twoColumns: { schema: twoColumnsSchema, component: TwoColumns },
 } as const
