@@ -91,10 +91,10 @@ function NavigablePopover({
 
   return (
     <Popover
+      {...rest}
       open={open}
       onOpenChange={setOpen}
       triggerProps={triggerProps}
-      {...rest}
     >
       {children}
     </Popover>
