@@ -19,7 +19,16 @@
  */
 
 @layer blocks-components {
-  /* Popup */
+  .trigger {
+    border-radius: var(--blocks-radius-sm);
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+  }
+
   .popup {
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
