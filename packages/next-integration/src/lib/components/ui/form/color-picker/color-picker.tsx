@@ -174,13 +174,17 @@ export function ColorPicker<
         />
       </div>
 
-      <div className={styles.separator} />
+      {presets.length > 0 && (
+        <>
+          <div className={styles.separator} />
 
-      <ColorPickerPresetList
-        presets={presets}
-        selectedValue={matchedPreset?.value ?? null}
-        onSelect={handlePresetSelect}
-      />
+          <ColorPickerPresetList
+            presets={presets}
+            selectedValue={matchedPreset?.value ?? null}
+            onSelect={handlePresetSelect}
+          />
+        </>
+      )}
     </>
   )
 
