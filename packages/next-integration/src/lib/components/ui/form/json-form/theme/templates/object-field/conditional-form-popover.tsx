@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Popover, type PopoverProps } from '@/lib/components/ui/popover/popover'
+import { useFormNavigationOptional } from '../../form-navigation-context'
 import {
   FormPopover,
   useHasFormPopover,
@@ -12,28 +13,33 @@ export interface ConditionalFormPopoverProps
   extends Pick<
     PopoverProps,
     | 'children'
-    | 'open'
     | 'arrow'
     | 'popupClassName'
     | 'aria-label'
-    | 'onOpenChange'
+    | 'title'
+    | 'description'
+    | 'renderTrigger'
   > {
   fieldId: string
   nativeButton?: boolean
-  renderTrigger?: PopoverProps['renderTrigger']
 }
 
 export function ConditionalFormPopover({
   fieldId,
   nativeButton,
   children,
+  title,
+  description,
   renderTrigger,
   ...rest
 }: ConditionalFormPopoverProps) {
   const hasFormPopover = useHasFormPopover()
   const insideFormPopover = useInsideFormPopover()
 
-  const payload = useMemo(() => ({ content: children }), [children])
+  const payload = useMemo(
+    () => ({ content: children, title, description }),
+    [children, title, description],
+  )
 
   if (!renderTrigger) return null
 
@@ -49,7 +55,47 @@ export function ConditionalFormPopover({
   }
 
   return (
-    <Popover renderTrigger={renderTrigger} {...rest}>
+    <NavigablePopover
+      fieldId={fieldId}
+      nativeButton={nativeButton}
+      renderTrigger={renderTrigger}
+      title={title}
+      description={description}
+      {...rest}
+    >
+      {children}
+    </NavigablePopover>
+  )
+}
+
+function NavigablePopover({
+  fieldId,
+  children,
+  nativeButton,
+  ...rest
+}: ConditionalFormPopoverProps &
+  Required<Pick<ConditionalFormPopoverProps, 'renderTrigger'>>) {
+  const navigation = useFormNavigationOptional()
+
+  const [open, setOpen] = useState(false)
+
+  const expand = useCallback(() => setOpen(true), [])
+  const isExpanded = useCallback(() => open, [open])
+
+  useEffect(() => {
+    if (!navigation) return
+    return navigation.registerContainer(fieldId, { expand, isExpanded })
+  }, [navigation, fieldId, expand, isExpanded])
+
+  const triggerProps = useMemo(() => ({ nativeButton }), [nativeButton])
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      triggerProps={triggerProps}
+      {...rest}
+    >
       {children}
     </Popover>
   )
