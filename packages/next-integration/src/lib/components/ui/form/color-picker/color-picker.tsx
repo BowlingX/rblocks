@@ -1,10 +1,12 @@
 'use client'
 
+import { useRender } from '@base-ui/react/use-render'
 import clsx from 'clsx'
 import { ChevronDown, X } from 'lucide-react'
 import {
   type ComponentProps,
   type MouseEvent,
+  type ReactElement,
   type Ref,
   useCallback,
   useMemo,
@@ -52,6 +54,7 @@ export interface ColorPickerProps<
   /** Only show the preset list, hiding the color area, sliders, and hex input */
   presetsOnly?: boolean
   className?: string
+  renderPopover?: ReactElement
 }
 
 export function ColorPicker<
@@ -76,6 +79,7 @@ export function ColorPicker<
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
   className,
+  renderPopover,
 }: ColorPickerProps<TPreset, Value>) {
   const {
     rawValue,
@@ -164,46 +168,59 @@ export function ColorPicker<
     </button>
   )
 
+  const popoverContent = (
+    <>
+      <div className={styles.section}>
+        <ColorPickerEditor
+          color={effectivePickerColor}
+          onChange={handleColorChange}
+          disabled={presetsOnly}
+        />
+      </div>
+
+      <div className={styles.section}>
+        <ColorPickerHexInput
+          displayHex={displayHex}
+          displayColor={effectiveDisplayColor}
+          matchedSwatch={matchedPreset?.swatch}
+          disabled={presetsOnly}
+          onPreview={previewHexInput}
+          onCommit={commitHexInput}
+        />
+      </div>
+
+      <div className={styles.separator} />
+
+      <ColorPickerPresetList
+        presets={presets}
+        selectedValue={matchedPreset?.value ?? null}
+        open={isOpen}
+        onSelect={handlePresetSelect}
+        onEscape={handleEscape}
+      />
+    </>
+  )
+
+  const popoverProps = {
+    open: isOpen,
+    onOpenChange: handleOpenChange,
+    renderTrigger: triggerControl,
+    arrow: false,
+    popupClassName: styles.popup,
+    'aria-label': 'Color picker',
+    children: popoverContent,
+  }
+
+  const customPopover = useRender({
+    render: renderPopover,
+    props: popoverProps,
+    enabled: renderPopover != null,
+  })
+
   return (
     <div className={styles.root} data-clearable={showClear || undefined}>
       <span ref={containerRef} style={{ display: 'none' }} />
-      <Popover
-        open={isOpen}
-        onOpenChange={handleOpenChange}
-        renderTrigger={triggerControl}
-        arrow={false}
-        popupClassName={styles.popup}
-        aria-label="Color picker"
-      >
-        <div className={styles.section}>
-          <ColorPickerEditor
-            color={effectivePickerColor}
-            onChange={handleColorChange}
-            disabled={presetsOnly}
-          />
-        </div>
-
-        <div className={styles.section}>
-          <ColorPickerHexInput
-            displayHex={displayHex}
-            displayColor={effectiveDisplayColor}
-            matchedSwatch={matchedPreset?.swatch}
-            disabled={presetsOnly}
-            onPreview={previewHexInput}
-            onCommit={commitHexInput}
-          />
-        </div>
-
-        <div className={styles.separator} />
-
-        <ColorPickerPresetList
-          presets={presets}
-          selectedValue={matchedPreset?.value ?? null}
-          open={isOpen}
-          onSelect={handlePresetSelect}
-          onEscape={handleEscape}
-        />
-      </Popover>
+      {customPopover ?? <Popover {...popoverProps} />}
       {showClear && (
         <IconButton
           className={styles.clearButton}

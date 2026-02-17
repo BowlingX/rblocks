@@ -17,6 +17,7 @@ export type ColorPickerInputProps<TPreset extends ColorPreset = ColorPreset> =
     | 'format'
     | 'presetsOnly'
     | 'className'
+    | 'renderPopover'
   > &
     Omit<
       SyntheticInputControlProps<ExtractPresetValue<TPreset>>,
@@ -32,6 +33,7 @@ export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
   format,
   presetsOnly,
   className,
+  renderPopover,
   ...controlProps
 }: ColorPickerInputProps<TPreset>) {
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -58,6 +60,7 @@ export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
           format={format}
           presetsOnly={presetsOnly}
           className={className}
+          renderPopover={renderPopover}
           onOpenChange={handleOpenChange}
           onClear={handleClear}
           onBlur={() => {

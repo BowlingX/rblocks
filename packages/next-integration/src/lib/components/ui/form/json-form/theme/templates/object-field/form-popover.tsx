@@ -2,7 +2,6 @@ import { Popover as BasePopover } from '@base-ui/react/popover'
 import {
   type ComponentProps,
   createContext,
-  type ReactElement,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -41,6 +40,10 @@ const InsideFormPopoverContext = createContext(false)
 
 export function useInsideFormPopover() {
   return useContext(InsideFormPopoverContext)
+}
+
+export function useHasFormPopover() {
+  return useContext(FormPopoverContext) !== null
 }
 
 interface RootProps {
@@ -131,13 +134,21 @@ function Root({ formRef, children }: RootProps) {
   )
 }
 
-interface TriggerProps {
+interface TriggerProps
+  extends Pick<
+    ComponentProps<typeof BasePopover.Trigger>,
+    'render' | 'nativeButton'
+  > {
   fieldId: string
   payload: FormPopoverPayload
-  render: ReactElement
 }
 
-function Trigger({ fieldId, payload, render }: TriggerProps) {
+function Trigger({
+  fieldId,
+  payload,
+  render,
+  nativeButton = false,
+}: TriggerProps) {
   const { handle } = useFormPopoverContext()
   const navigation = useFormNavigationOptional()
 
@@ -158,7 +169,7 @@ function Trigger({ fieldId, payload, render }: TriggerProps) {
       className={styles.trigger}
       payload={payload}
       id={fieldId}
-      nativeButton={false}
+      nativeButton={nativeButton}
       render={render}
     />
   )
