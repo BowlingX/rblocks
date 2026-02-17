@@ -51,6 +51,8 @@ interface RootProps {
   children: ReactNode
 }
 
+const colisionAvoidance = { side: 'flip', align: 'shift' } as const
+
 function Root({ formRef, children }: RootProps) {
   const handle = useMemo(
     () => BasePopover.createHandle<FormPopoverPayload>(),
@@ -103,7 +105,7 @@ function Root({ formRef, children }: RootProps) {
               side="left"
               sideOffset={16}
               anchor={anchor}
-              collisionAvoidance={{ side: 'flip', align: 'shift' }}
+              collisionAvoidance={colisionAvoidance}
               className={styles.positioner}
             >
               <BasePopover.Popup className={styles.popup}>
