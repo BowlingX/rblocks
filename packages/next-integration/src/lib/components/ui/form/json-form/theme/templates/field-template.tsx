@@ -75,7 +75,7 @@ export function FieldTemplate<
           error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
           label={label}
           helperText={rawDescription ? description : null}
-          onBlurCapture={handleBlur}
+          onBlur={handleBlur}
         >
           {children}
         </Field>
