@@ -105,6 +105,10 @@ export function ColorPicker<
     [onOpenChangeProp],
   )
 
+  const handleEscape = useCallback(() => {
+    handleOpenChange(false)
+  }, [handleOpenChange])
+
   const handleClear = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation()
@@ -141,7 +145,7 @@ export function ColorPicker<
       ref={ref}
       id={id}
       type="button"
-      className={styles.triggerButton}
+      className={clsx(styles.trigger, className)}
       disabled={disabled}
       onBlur={onBlur}
       onFocus={onFocus}
@@ -161,11 +165,7 @@ export function ColorPicker<
   )
 
   return (
-    <div
-      className={clsx(styles.trigger, className)}
-      data-disabled={disabled || undefined}
-    >
-      {/* this is so we can resolve potential CSS variables within the scope of this component; */}
+    <div className={styles.root} data-clearable={showClear || undefined}>
       <span ref={containerRef} style={{ display: 'none' }} />
       <Popover
         open={isOpen}
@@ -198,10 +198,10 @@ export function ColorPicker<
 
         <ColorPickerPresetList
           presets={presets}
-          rawValue={rawValue}
+          selectedValue={matchedPreset?.value ?? null}
           open={isOpen}
           onSelect={handlePresetSelect}
-          onEscape={() => handleOpenChange(false)}
+          onEscape={handleEscape}
         />
       </Popover>
       {showClear && (

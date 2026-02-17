@@ -257,7 +257,10 @@ function buildDiscriminatedUnionUiSchema(
         z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
       >
       const discField = shape[discriminatorKey]
-      return unionMeta.optionLabels?.[String(discField?._zod?.def?.values?.[0])] ?? ''
+      return (
+        unionMeta.optionLabels?.[String(discField?._zod?.def?.values?.[0])] ??
+        ''
+      )
     })
     if (labels.some(Boolean)) {
       uiSchema[discriminatorKey] = {

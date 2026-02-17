@@ -25,6 +25,7 @@ export function Showcase({ heading, items }: ShowcaseProps) {
               )}
               {item.variant === 'image' && (
                 <div className="overflow-hidden rounded-xl">
+                  {/** biome-ignore lint/performance/noImgElement: demo purposes only */}
                   <img
                     src={item.src}
                     alt={item.alt}

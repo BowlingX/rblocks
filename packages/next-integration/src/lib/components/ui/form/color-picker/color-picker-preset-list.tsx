@@ -8,21 +8,23 @@ import styles from './color-picker-preset-list.module.css'
 import { ColorSwatch } from './color-swatch'
 import type { ColorPreset } from './preset-colors'
 
-interface ColorPickerPresetListProps {
-  presets: readonly ColorPreset[]
-  rawValue: string
+interface ColorPickerPresetListProps<
+  TPreset extends ColorPreset = ColorPreset,
+> {
+  presets: readonly TPreset[]
+  selectedValue: TPreset['value'] | null
   open: boolean
-  onSelect: (value: string) => void
+  onSelect: (value: TPreset['value']) => void
   onEscape: () => void
 }
 
-export const ColorPickerPresetList = memo(function ColorPickerPresetList({
+function ColorPickerPresetListFn<TPreset extends ColorPreset = ColorPreset>({
   presets,
-  rawValue,
+  selectedValue,
   open,
   onSelect,
   onEscape,
-}: ColorPickerPresetListProps) {
+}: ColorPickerPresetListProps<TPreset>) {
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
 
   const handleItemClick = useCallback(
     (preset: ColorPreset) => {
-      onSelect(preset.value)
+      onSelect(preset.value as TPreset['value'])
     },
     [onSelect],
   )
@@ -79,7 +81,8 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
               className={styles.presetItem}
               onClick={() => handleItemClick(preset)}
               data-selected={
-                rawValue.toLowerCase() === preset.value.toLowerCase()
+                selectedValue !== null &&
+                selectedValue.toLowerCase() === preset.value.toLowerCase()
                   ? ''
                   : undefined
               }
@@ -104,4 +107,8 @@ export const ColorPickerPresetList = memo(function ColorPickerPresetList({
       </Autocomplete.List>
     </Autocomplete.Root>
   )
-})
+}
+
+export const ColorPickerPresetList = memo(
+  ColorPickerPresetListFn,
+) as typeof ColorPickerPresetListFn
