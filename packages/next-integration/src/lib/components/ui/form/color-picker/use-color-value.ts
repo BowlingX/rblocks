@@ -1,5 +1,6 @@
 'use client'
 
+import { formatRgb, parse } from 'culori'
 import {
   type RefCallback,
   useCallback,
@@ -35,10 +36,9 @@ function colorToString(color: Color, format: Format) {
 }
 
 function normalizeToRgb(value: string): string {
-  const ctx = document.createElement('canvas').getContext('2d')
-  if (!ctx) return value
-  ctx.fillStyle = value
-  return ctx.fillStyle
+  const parsed = parse(value)
+  if (!parsed) return value
+  return formatRgb(parsed)
 }
 
 function resolveCssVariable(el: HTMLElement, value: string): string | null {
@@ -69,9 +69,9 @@ export function useColorValue({
 
   const isCssVariable = CSS_VAR_RE.test(rawValue)
 
-  const [resolveEl, setResolveEl] = useState<HTMLElement | null>(null)
-  const resolveRef: RefCallback<HTMLElement> = useCallback((el) => {
-    setResolveEl(el)
+  const containerElRef = useRef<HTMLElement | null>(null)
+  const containerRef: RefCallback<HTMLElement> = useCallback((el) => {
+    containerElRef.current = el
   }, [])
 
   const [resolvedCssColor, setResolvedCssColor] = useState<string | null>(null)
@@ -81,9 +81,9 @@ export function useColorValue({
       setResolvedCssColor(null)
       return
     }
-    if (!resolveEl) return
-    setResolvedCssColor(resolveCssVariable(resolveEl, rawValue))
-  }, [isCssVariable, rawValue, resolveEl])
+    if (!containerElRef.current) return
+    setResolvedCssColor(resolveCssVariable(containerElRef.current, rawValue))
+  }, [isCssVariable, rawValue])
 
   const displayColor = isCssVariable ? resolvedCssColor : rawValue || null
 
@@ -183,8 +183,8 @@ export function useColorValue({
         setPickerColor(color.toFormat('hsb'))
         return
       }
-      if (CSS_VAR_RE.test(presetValue) && resolveEl) {
-        const resolved = resolveCssVariable(resolveEl, presetValue)
+      if (CSS_VAR_RE.test(presetValue) && containerElRef.current) {
+        const resolved = resolveCssVariable(containerElRef.current, presetValue)
         if (resolved) {
           setResolvedCssColor(resolved)
           const parsed = tryParseColor(resolved)
@@ -195,7 +195,7 @@ export function useColorValue({
       }
       setValue(presetValue)
     },
-    [format, setValue, resolveEl],
+    [format, setValue],
   )
 
   const clear = useCallback(() => {
@@ -214,7 +214,7 @@ export function useColorValue({
     isCssVariable,
     displayColor,
     displayHex,
-    resolveRef,
+    containerRef,
     handleColorChange,
     previewHexInput,
     commitHexInput,

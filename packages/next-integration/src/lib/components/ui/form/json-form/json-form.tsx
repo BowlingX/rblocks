@@ -34,6 +34,7 @@ export function JsonForm({
   formData,
   ...rest
 }: JsonFormProps) {
+  console.log(schema, formData)
   return (
     <ErrorsProvider>
       <FormNavigationProvider>

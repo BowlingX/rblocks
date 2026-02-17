@@ -82,7 +82,7 @@ export function ColorPicker<
     pickerColor,
     displayColor,
     displayHex,
-    resolveRef,
+    containerRef,
     handleColorChange,
     previewHexInput,
     commitHexInput,
@@ -165,7 +165,8 @@ export function ColorPicker<
       className={clsx(styles.trigger, className)}
       data-disabled={disabled || undefined}
     >
-      <span ref={resolveRef} style={{ display: 'none' }} />
+      {/* this is so we can resolve potential CSS variables within the scope of this component; */}
+      <span ref={containerRef} style={{ display: 'none' }} />
       <Popover
         open={isOpen}
         onOpenChange={handleOpenChange}
