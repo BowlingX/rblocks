@@ -47,6 +47,7 @@ export const showcaseSchema = defineComponent({
           }),
         ],
         {
+          discriminatorLabel: 'Content Type',
           label: 'Content Items',
           optionLabels: {
             text: 'Text Callout',

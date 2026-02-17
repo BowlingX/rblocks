@@ -116,10 +116,12 @@ interface ArrayFieldMeta extends BaseFieldMeta {
   maxItems?: number
 }
 
-export interface DiscriminatedUnionFieldMeta extends BaseFieldMeta {
+export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
+  extends BaseFieldMeta {
   widget?: undefined
   discriminatorKey: string
-  optionLabels?: Record<string, string>
+  discriminatorLabel?: string
+  optionLabels?: Partial<Record<TOptionKey, string>>
 }
 
 // Union of all field metas
@@ -304,18 +306,21 @@ export const field = {
     }),
 
   discriminatedUnion: <
-    K extends string,
     T extends [z.ZodObject<z.ZodRawShape>, ...z.ZodObject<z.ZodRawShape>[]],
+    K extends keyof z.infer<T[number]> & string,
   >(
     key: K,
     options: T,
-    meta?: Omit<DiscriminatedUnionFieldMeta, 'discriminatorKey' | 'widget'>,
+    meta?: Omit<
+      DiscriminatedUnionFieldMeta<z.infer<T[number]>[K] & string>,
+      'discriminatorKey' | 'widget'
+    >,
   ) => {
     const union = z.discriminatedUnion(key, options)
     ;(union as z.ZodTypeAny).register(cms, {
       ...meta,
       discriminatorKey: key,
-    } as DiscriminatedUnionFieldMeta)
+    })
     return union
   },
 }

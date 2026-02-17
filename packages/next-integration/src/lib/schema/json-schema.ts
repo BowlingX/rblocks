@@ -250,24 +250,32 @@ function buildDiscriminatedUnionUiSchema(
   const discriminatorKey = def.discriminator
 
   const unionMeta = meta as DiscriminatedUnionFieldMeta | undefined
-  if (unionMeta?.optionLabels) {
-    const labels = def.options.map((opt) => {
-      const shape = opt.shape as Record<
-        string,
-        z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
-      >
-      const discField = shape[discriminatorKey]
-      return (
-        unionMeta.optionLabels?.[String(discField?._zod?.def?.values?.[0])] ??
-        ''
-      )
-    })
-    if (labels.some(Boolean)) {
-      uiSchema[discriminatorKey] = {
-        ...uiSchema[discriminatorKey],
-        'ui:enumNames': labels,
+
+  if (unionMeta?.discriminatorLabel || unionMeta?.optionLabels) {
+    const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
+
+    if (unionMeta.discriminatorLabel) {
+      discUi['ui:title'] = unionMeta.discriminatorLabel
+    }
+
+    if (unionMeta.optionLabels) {
+      const labels = def.options.map((opt) => {
+        const shape = opt.shape as Record<
+          string,
+          z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+        >
+        const discField = shape[discriminatorKey]
+        return (
+          unionMeta.optionLabels?.[String(discField?._zod?.def?.values?.[0])] ??
+          ''
+        )
+      })
+      if (labels.some(Boolean)) {
+        discUi['ui:enumNames'] = labels
       }
     }
+
+    uiSchema[discriminatorKey] = discUi
   }
 
   for (const option of def.options) {
