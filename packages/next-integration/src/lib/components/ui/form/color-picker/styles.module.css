@@ -11,6 +11,7 @@
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-color-gray-900);
     width: 100%;
+    overflow: hidden;
 
     @media (hover: hover) {
       &:hover {
@@ -85,92 +86,6 @@
     gap: var(--blocks-spacing-sm);
   }
 
-  .colorArea {
-    width: 100%;
-    aspect-ratio: 2 / 1;
-    border-radius: var(--blocks-radius-sm);
-    outline: 1px solid var(--blocks-color-gray-200);
-  }
-
-  .colorThumb {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    border: 2px solid white;
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.2),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.2);
-    z-index: 1;
-
-    &[data-focus-visible] {
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: 1px;
-    }
-
-    &[data-disabled] {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  .hueSlider {
-    width: 100%;
-    height: 0.75rem;
-    border-radius: var(--blocks-radius-sm);
-    outline: 1px solid var(--blocks-color-gray-200);
-  }
-
-  .hueSliderTrack {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-  }
-
-  .alphaSlider {
-    width: 100%;
-    height: 0.75rem;
-    border-radius: var(--blocks-radius-sm);
-    outline: 1px solid var(--blocks-color-gray-200);
-    background-image:
-      linear-gradient(45deg, var(--blocks-color-gray-200) 25%, transparent 25%),
-      linear-gradient(-45deg, var(--blocks-color-gray-200) 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, var(--blocks-color-gray-200) 75%),
-      linear-gradient(-45deg, transparent 75%, var(--blocks-color-gray-200) 75%);
-    background-size: 6px 6px;
-    background-position:
-      0 0,
-      0 3px,
-      3px -3px,
-      -3px 0;
-  }
-
-  .alphaSliderTrack {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-  }
-
-  .hueSliderThumb {
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
-    border: 2px solid white;
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.2),
-      inset 0 0 0 1px rgba(0, 0, 0, 0.2);
-    top: 50%;
-
-    &[data-focus-visible] {
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: 1px;
-    }
-
-    &[data-disabled] {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
   .swatch {
     position: relative;
     display: inline-block;
@@ -201,104 +116,9 @@
     }
   }
 
-  .searchInput {
-    width: 100%;
-    height: 2rem;
-    padding-left: 0.625rem;
-    padding-right: 0.625rem;
-    margin: 0;
-    outline: 0;
-    border: 1px solid var(--blocks-color-gray-200);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-color-surface);
-    font-family: inherit;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-gray-900);
-
-    &::placeholder {
-      color: var(--blocks-color-neutral-500);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: -1px;
-    }
-  }
-
-  .presetList {
-    max-height: 10rem;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    padding-block: var(--blocks-spacing-xs);
-  }
-
-  .presetItem {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-sm);
-    padding: 0.25rem var(--blocks-spacing-sm);
-    border-radius: var(--blocks-radius-xs);
-    cursor: pointer;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    outline: none;
-
-    &[data-selected] {
-      font-weight: 600;
-    }
-
-    &[data-highlighted] {
-      background-color: var(--blocks-color-accent);
-      color: var(--blocks-color-gray-50);
-
-      & .swatch {
-        outline-color: rgba(255, 255, 255, 0.3);
-      }
-
-      & .presetItemValue {
-        color: var(--blocks-color-gray-50);
-      }
-    }
-  }
-
-  .presetItemLabel {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .presetItemValue {
-    color: var(--blocks-color-neutral-400);
-    font-size: var(--blocks-font-size-xs);
-  }
-
-  .emptyMessage {
-    padding: var(--blocks-spacing-sm);
-    text-align: center;
-    color: var(--blocks-color-neutral-500);
-    font-size: var(--blocks-font-size-xs);
-
-    &:empty {
-      display: none;
-    }
-  }
-
   .separator {
     height: 1px;
     background-color: var(--blocks-color-gray-200);
     margin-block: var(--blocks-spacing-xs);
-  }
-}
-
-@layer blocks-modifiers {
-  .hexInput {
-    border-color: var(--blocks-color-gray-200);
-  }
-
-  .hexInputWrapper {
-    margin-top: var(--blocks-spacing-xs);
   }
 }

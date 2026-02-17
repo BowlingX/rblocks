@@ -1,0 +1,9 @@
+@layer blocks-modifiers {
+  .hexInput {
+    border-color: var(--blocks-color-gray-200);
+  }
+
+  .hexInputWrapper {
+    margin-top: var(--blocks-spacing-xs);
+  }
+}
