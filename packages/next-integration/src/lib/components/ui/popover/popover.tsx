@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import type * as React from 'react'
 import { memo, type PropsWithChildren, type ReactNode } from 'react'
 import { usePortalContainer } from '@/lib/components/ui/theme'
-import { ArrowSvg } from '../shared/icons/arrow'
+import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
 import styles from './styles.module.css'
 
 type BaseProps = PropsWithChildren<{
@@ -69,21 +69,9 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
             aria-label={ariaLabel}
             className={clsx(styles.popup, popupClassName)}
           >
-            {arrow && (
-              <BasePopover.Arrow className={styles.arrow}>
-                <ArrowSvg />
-              </BasePopover.Arrow>
-            )}
-            {title && (
-              <BasePopover.Title className={styles.title}>
-                {title}
-              </BasePopover.Title>
-            )}
-            {description && (
-              <BasePopover.Description className={styles.description}>
-                {description}
-              </BasePopover.Description>
-            )}
+            {arrow && <PopoverArrow />}
+            <PopoverTitle>{title}</PopoverTitle>
+            <PopoverDescription>{description}</PopoverDescription>
             <div className={styles.content}>{children}</div>
           </BasePopover.Popup>
         </BasePopover.Positioner>

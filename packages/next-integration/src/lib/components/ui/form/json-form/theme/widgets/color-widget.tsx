@@ -10,7 +10,7 @@ import type {
   ColorLikeValue,
   ColorPreset,
 } from '@/lib/components/ui/form/color-picker/preset-colors'
-import { ConditionalFormPopover } from '../templates/object-field/conditional-form-popover'
+import { ConditionalFormPopover } from '@/lib/components/ui/popover/conditional-form-popover'
 
 export function ColorWidget<
   T,

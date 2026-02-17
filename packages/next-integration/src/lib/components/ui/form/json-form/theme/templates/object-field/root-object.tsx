@@ -14,9 +14,9 @@ import React, {
   useRef,
 } from 'react'
 import { Panel } from '@/lib/components/ui/panel'
+import { FormPopover } from '@/lib/components/ui/popover/form-popover'
 import { ErrorsPopoverTrigger } from '../error-list'
 import { CollapsibleObject } from './collapsible-object'
-import { FormPopover } from './form-popover'
 import type { ObjectFieldTemplate } from './object-field'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'

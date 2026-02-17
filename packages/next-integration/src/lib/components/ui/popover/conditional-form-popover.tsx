@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Popover, type PopoverProps } from '@/lib/components/ui/popover/popover'
-import { useFormNavigationOptional } from '../../form-navigation-context'
+import { useFormNavigationOptional } from '@/lib/components/ui/form/json-form/theme/form-navigation-context'
 import {
   FormPopover,
   useHasFormPopover,
   useInsideFormPopover,
 } from './form-popover'
+import { Popover, type PopoverProps } from './popover'
 
 export interface ConditionalFormPopoverProps
   extends Pick<

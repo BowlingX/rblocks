@@ -1,4 +1,5 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
+import clsx from 'clsx'
 import {
   type ComponentProps,
   createContext,
@@ -10,10 +11,11 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { ArrowSvg } from '@/lib/components/ui/shared/icons/arrow'
+import { useFormNavigationOptional } from '@/lib/components/ui/form/json-form/theme/form-navigation-context'
 import { usePortalContainer } from '@/lib/components/ui/theme'
-import { useFormNavigationOptional } from '../../form-navigation-context'
 import styles from './form-popover.module.css'
+import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
+import sharedStyles from './styles.module.css'
 
 interface FormPopoverPayload {
   content: ReactNode
@@ -63,7 +65,6 @@ function Root({ formRef, children }: RootProps) {
   )
   const portalContainer = usePortalContainer()
 
-  // VirtualElement: X from the form container, Y from the active trigger.
   const anchor = useMemo(
     () => ({
       getBoundingClientRect() {
@@ -108,20 +109,12 @@ function Root({ formRef, children }: RootProps) {
               collisionAvoidance={colisionAvoidance}
               className={styles.positioner}
             >
-              <BasePopover.Popup className={styles.popup}>
-                <BasePopover.Arrow className={styles.arrow}>
-                  <ArrowSvg />
-                </BasePopover.Arrow>
-                {payload?.title && (
-                  <BasePopover.Title className={styles.title}>
-                    {payload.title}
-                  </BasePopover.Title>
-                )}
-                {payload?.description && (
-                  <BasePopover.Description className={styles.description}>
-                    {payload.description}
-                  </BasePopover.Description>
-                )}
+              <BasePopover.Popup
+                className={clsx(sharedStyles.popup, styles.popup)}
+              >
+                <PopoverArrow />
+                <PopoverTitle>{payload?.title}</PopoverTitle>
+                <PopoverDescription>{payload?.description}</PopoverDescription>
                 <InsideFormPopoverContext.Provider value={true}>
                   {payload?.content}
                 </InsideFormPopoverContext.Provider>

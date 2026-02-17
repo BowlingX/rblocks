@@ -3,7 +3,7 @@ import type { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
 import { Input } from '@/lib/components/ui/form/input/input'
 import type { ObjectFieldTemplate } from '@/lib/components/ui/form/json-form/theme/templates/object-field/object-field'
-import { ConditionalFormPopover } from './conditional-form-popover'
+import { ConditionalFormPopover } from '@/lib/components/ui/popover/conditional-form-popover'
 import styles from './styles.module.css'
 
 type ObjectPreviewProps<
