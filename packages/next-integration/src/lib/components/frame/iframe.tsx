@@ -53,6 +53,7 @@ export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
   return (
     <div className={styles.root}>
       <iframe
+        inert
         title="page preview"
         className={styles.frame}
         srcDoc="<!DOCTYPE html>"
