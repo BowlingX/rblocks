@@ -1,3 +1,4 @@
+import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 import type { z } from 'zod'
 import {
@@ -143,6 +144,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
   const undoManager = new Y.UndoManager([structure, values], {
     captureTimeout: 500,
+    trackedOrigins: new Set([null, ySyncPluginKey]),
   })
 
   return {
