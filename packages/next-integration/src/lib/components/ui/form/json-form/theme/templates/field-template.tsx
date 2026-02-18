@@ -10,6 +10,8 @@ import { useCallback, useState } from 'react'
 import { Field } from '@/lib/components/ui/form/field'
 import styles from './field-template.module.css'
 
+const EMPTY_ERRORS: string[] = []
+
 export function FieldTemplate<
   T,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -17,7 +19,7 @@ export function FieldTemplate<
 >({
   id,
   children,
-  rawErrors = [],
+  rawErrors = EMPTY_ERRORS,
   description,
   rawDescription,
   classNames,
