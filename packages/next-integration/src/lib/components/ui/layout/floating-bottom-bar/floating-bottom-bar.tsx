@@ -97,15 +97,19 @@ function FloatingBottomBar({
       <Toolbar.Separator />
 
       <Toolbar.Button
+        disabled={!canUndo}
+        onClick={onUndo}
         render={
-          <IconButton aria-label="Undo" disabled={!canUndo} onClick={onUndo}>
+          <IconButton aria-label="Undo">
             <Undo2 />
           </IconButton>
         }
       />
       <Toolbar.Button
+        disabled={!canRedo}
+        onClick={onRedo}
         render={
-          <IconButton aria-label="Redo" disabled={!canRedo} onClick={onRedo}>
+          <IconButton aria-label="Redo">
             <Redo2 />
           </IconButton>
         }

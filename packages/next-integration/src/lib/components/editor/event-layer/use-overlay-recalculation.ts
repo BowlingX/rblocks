@@ -107,8 +107,8 @@ export function useOverlayRecalculation(
   const recalculateOverlays = useCallback(() => {
     recalculateSelection()
 
-    const { lastPointerPosition } = useEditorStore.getState()
-    if (lastPointerPosition) {
+    const { lastPointerPosition, hoveredNodeId } = useEditorStore.getState()
+    if (lastPointerPosition && hoveredNodeId) {
       recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
     }
   }, [recalculateSelection, recalculateHoverAtPoint])
@@ -140,7 +140,12 @@ export function useOverlayRecalculation(
       cancelScheduled?.()
       cancelScheduled = scheduleAfterDomUpdate(() => {
         const state = useEditorStore.getState()
-        const { selectedNodeId: nodeId, selectedIframeId: iframeId } = state
+        const {
+          selectedNodeId: nodeId,
+          selectedIframeId: iframeId,
+          lastPointerPosition,
+          hoveredNodeId,
+        } = state
 
         if (nodeId && iframeId) {
           const selectionInfo = getSelectionInfo(
@@ -156,8 +161,7 @@ export function useOverlayRecalculation(
           }
         }
 
-        const { lastPointerPosition } = useEditorStore.getState()
-        if (lastPointerPosition) {
+        if (lastPointerPosition && hoveredNodeId) {
           recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
         }
       })
