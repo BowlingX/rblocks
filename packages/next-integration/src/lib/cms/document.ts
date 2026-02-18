@@ -141,10 +141,15 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     })
   }
 
+  const undoManager = new Y.UndoManager([structure, values], {
+    captureTimeout: 500,
+  })
+
   return {
     tree,
     ydoc,
     registry,
+    undoManager,
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
       const nodeMap = values.get(nodeId)

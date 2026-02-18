@@ -1,8 +1,9 @@
 'use client'
 
 import clsx from 'clsx'
-import { Hand, Moon, MousePointer2, Sun } from 'lucide-react'
+import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
+import { IconButton } from '../../icon-button'
 import { ToggleButton } from '../../toggle-button'
 import { ToggleGroup } from '../../toggle-group'
 import { Toolbar } from '../../toolbar'
@@ -29,6 +30,14 @@ interface FloatingBottomBarProps
   darkMode?: boolean
   /** Callback when dark mode changes */
   onDarkModeChange?: (darkMode: boolean) => void
+  /** Whether undo is available */
+  canUndo?: boolean
+  /** Whether redo is available */
+  canRedo?: boolean
+  /** Callback when undo is triggered */
+  onUndo?: () => void
+  /** Callback when redo is triggered */
+  onRedo?: () => void
   /** Additional class name */
   className?: string
   ref?: Ref<HTMLDivElement>
@@ -43,6 +52,10 @@ function FloatingBottomBar({
   onResetView,
   tool = 'select',
   onToolChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   darkMode = false,
   onDarkModeChange,
   className,
@@ -80,6 +93,23 @@ function FloatingBottomBar({
           }
         />
       </ToggleGroup>
+
+      <Toolbar.Separator />
+
+      <Toolbar.Button
+        render={
+          <IconButton aria-label="Undo" disabled={!canUndo} onClick={onUndo}>
+            <Undo2 />
+          </IconButton>
+        }
+      />
+      <Toolbar.Button
+        render={
+          <IconButton aria-label="Redo" disabled={!canRedo} onClick={onRedo}>
+            <Redo2 />
+          </IconButton>
+        }
+      />
 
       <Toolbar.Separator />
 

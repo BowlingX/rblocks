@@ -125,7 +125,11 @@ export function Features({
                 <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-gray-900">
                   <div
                     className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white"
-                    style={feature.iconColor ? { backgroundColor: feature.iconColor } : undefined}
+                    style={
+                      feature.iconColor
+                        ? { backgroundColor: feature.iconColor }
+                        : undefined
+                    }
                   >
                     {icons[feature.icon]}
                   </div>

@@ -24,6 +24,10 @@ interface UseCanvasKeyBindingsOptions {
   onSpaceHoldChange?: (active: boolean) => void
   /** Called when a tool keyboard shortcut is pressed (e.g. V, H). */
   onToolChange?: (tool: Tool) => void
+  /** Called when Cmd/Ctrl+Z is pressed. */
+  onUndo?: () => void
+  /** Called when Cmd/Ctrl+Shift+Z is pressed. */
+  onRedo?: () => void
 }
 
 export function useCanvasKeyBindings({
@@ -32,6 +36,8 @@ export function useCanvasKeyBindings({
   canvasRef,
   onSpaceHoldChange,
   onToolChange,
+  onUndo,
+  onRedo,
 }: UseCanvasKeyBindingsOptions) {
   const toolRef = useRef(tool)
   toolRef.current = tool
@@ -39,6 +45,10 @@ export function useCanvasKeyBindings({
   onSpaceHoldChangeRef.current = onSpaceHoldChange
   const onToolChangeRef = useRef(onToolChange)
   onToolChangeRef.current = onToolChange
+  const onUndoRef = useRef(onUndo)
+  onUndoRef.current = onUndo
+  const onRedoRef = useRef(onRedo)
+  onRedoRef.current = onRedo
 
   useEffect(() => {
     const controller = new AbortController()
@@ -103,8 +113,19 @@ export function useCanvasKeyBindings({
           }
         }
 
-        // Zoom shortcuts (Cmd/Ctrl + key)
+        // Cmd/Ctrl shortcuts
         if (e.metaKey || e.ctrlKey) {
+          // Undo/Redo (skip when editing text — let contenteditable handle it)
+          if (e.key === 'z' && !isEditingText()) {
+            e.preventDefault()
+            if (e.shiftKey) {
+              onRedoRef.current?.()
+            } else {
+              onUndoRef.current?.()
+            }
+          }
+
+          // Zoom shortcuts
           const controls = getControls()
           switch (e.key) {
             case '=':

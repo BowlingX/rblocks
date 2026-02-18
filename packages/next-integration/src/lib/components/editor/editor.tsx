@@ -17,6 +17,7 @@ import { EditorVisualOverlay } from './overlays/visual-overlay'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay'
 import { ComponentPropsForm } from './sidebar/component-props-form'
 import { DocumentTree } from './sidebar/document-tree'
+import { UndoManagerProvider } from './undo-context'
 
 export function Editor() {
   const { document, synced } = useDocument()
@@ -27,47 +28,40 @@ export function Editor() {
     [document, synced],
   )
 
+  if (!doc) {
+    return null
+  }
+
   return (
-    <EditorCanvasProvider>
-      <EditorLayout.Root>
-        {doc && (
+    <UndoManagerProvider undoManager={doc.undoManager}>
+      <EditorCanvasProvider>
+        <EditorLayout.Root>
           <ResizableSidebar position="left" header="Layers">
             <DocumentTree doc={doc} iframeId="page-1" />
           </ResizableSidebar>
-        )}
-        <EditorLayout.Main>
-          <EditorDragWrapper>
-            {/* Visual overlays - OUTSIDE canvas (don't scale with zoom) */}
-            <EditorVisualOverlay />
-            {doc && <NodeMoveHandler doc={doc} />}
-            <EditorCanvas center="horizontal">
-              {/* RichText editor overlay - INSIDE canvas (scales with zoom) */}
-              <RichTextEditorOverlay doc={doc} />
-
-              {/* Event layer - INSIDE canvas (doesn't block zoom/pan) */}
-              <EditorEventLayer doc={doc} />
-
-              <div className={styles.canvasContent}>
-                <EditorIframe id="page-1" style={{ width: 1024 }}>
-                  {doc && (
+          <EditorLayout.Main>
+            <EditorDragWrapper>
+              <EditorVisualOverlay />
+              <NodeMoveHandler doc={doc} />
+              <EditorCanvas center="horizontal">
+                <RichTextEditorOverlay doc={doc} />
+                <EditorEventLayer doc={doc} />
+                <div className={styles.canvasContent}>
+                  <EditorIframe id="page-1" style={{ width: 1024 }}>
                     <PageRenderer doc={doc} registry={componentRegistry} />
-                  )}
-                </EditorIframe>
-                <EditorIframe id="page-2" style={{ width: 480 }}>
-                  {doc && (
+                  </EditorIframe>
+                  <EditorIframe id="page-2" style={{ width: 480 }}>
                     <PageRenderer doc={doc} registry={componentRegistry} />
-                  )}
-                </EditorIframe>
-              </div>
-            </EditorCanvas>
-          </EditorDragWrapper>
-        </EditorLayout.Main>
-        {doc && (
+                  </EditorIframe>
+                </div>
+              </EditorCanvas>
+            </EditorDragWrapper>
+          </EditorLayout.Main>
           <ResizableSidebar position="right" header="Inspector">
             <ComponentPropsForm doc={doc} registry={componentRegistry} />
           </ResizableSidebar>
-        )}
-      </EditorLayout.Root>
-    </EditorCanvasProvider>
+        </EditorLayout.Root>
+      </EditorCanvasProvider>
+    </UndoManagerProvider>
   )
 }
