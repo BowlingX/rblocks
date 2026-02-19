@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import type {
   ComponentSchemaInput,
   ExternalFieldDescriptor,
+  ExternalFieldStatus,
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
 
@@ -22,7 +23,7 @@ export type ExternalResolver = (
 
 export type ExternalResolverRegistry = Record<string, ExternalResolver>
 
-export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
+export type { ExternalFieldStatus }
 
 export interface ExternalFieldEntry {
   status: ExternalFieldStatus

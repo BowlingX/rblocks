@@ -352,14 +352,13 @@ function mergeExternalData(
   externalData: NodeExternalData | undefined,
   externalFields: ExternalFieldDescriptor[] | undefined,
 ): Record<string, unknown> {
-  if (!externalData || !externalFields?.length) return props
+  if (!externalFields?.length) return props
 
   const result = { ...props }
 
   for (const descriptor of externalFields) {
     const key = descriptor.path.join('.')
-    const entry = externalData[key]
-    if (!entry) continue
+    const entry = externalData?.[key]
 
     let current: Record<string, unknown> = result
     for (let i = 0; i < descriptor.path.length - 1; i++) {
@@ -375,13 +374,11 @@ function mergeExternalData(
 
     const lastSegment = descriptor.path[descriptor.path.length - 1]
     current[lastSegment] = {
-      ...(current[lastSegment] as Record<string, unknown>),
-      _external: {
-        status: entry.status,
-        data: entry.data,
-        error: entry.error,
-        stale: entry.stale,
-      },
+      input: current[lastSegment] ?? {},
+      status: entry?.status ?? 'loading',
+      data: entry?.data,
+      error: entry?.error,
+      stale: entry?.stale ?? false,
     }
   }
 

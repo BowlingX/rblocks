@@ -124,6 +124,19 @@ export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
   optionLabels?: Partial<Record<TOptionKey, string>>
 }
 
+export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
+
+export interface ExternalField<
+  TData = unknown,
+  TInput = Record<string, unknown>,
+> {
+  input: TInput
+  status: ExternalFieldStatus
+  data: TData | undefined
+  error: unknown
+  stale: boolean
+}
+
 export interface ExternalFieldMeta extends BaseFieldMeta {
   widget: 'external'
   resolver: string
@@ -259,6 +272,48 @@ function enumField(
   return z.enum(entries.map((e) => e.value)).register(cms, meta)
 }
 
+type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
+
+function createExternalSchema<T extends z.ZodRawShape>(
+  resolver: string,
+  inputShape: T,
+  meta?: ExternalFieldOptions,
+) {
+  const inputSchema = z.object(inputShape)
+  inputSchema.register(cms, {
+    ...meta,
+    widget: 'external' as const,
+    resolver,
+  })
+  return inputSchema
+}
+
+function externalField<T extends z.ZodRawShape>(
+  resolver: string,
+  inputShape: T,
+  meta?: ExternalFieldOptions,
+): z.ZodObject<T> & ZodExternalField<unknown>
+function externalField<TData>(): <T extends z.ZodRawShape>(
+  resolver: string,
+  inputShape: T,
+  meta?: ExternalFieldOptions,
+) => z.ZodObject<T> & ZodExternalField<TData>
+function externalField(...args: unknown[]) {
+  if (args.length === 0) {
+    return <T extends z.ZodRawShape>(
+      resolver: string,
+      inputShape: T,
+      meta?: ExternalFieldOptions,
+    ) => createExternalSchema(resolver, inputShape, meta)
+  }
+  const [resolver, inputShape, meta] = args as [
+    string,
+    z.ZodRawShape,
+    ExternalFieldOptions | undefined,
+  ]
+  return createExternalSchema(resolver, inputShape, meta)
+}
+
 export const field = {
   string: (meta?: TextFieldMeta) =>
     meta ? z.string().register(cms, meta) : z.string(),
@@ -311,16 +366,7 @@ export const field = {
       widget: 'datetime',
     }),
 
-  external: <T extends z.ZodRawShape>(
-    resolver: string,
-    inputShape: T,
-    meta?: Omit<ExternalFieldMeta, 'widget' | 'resolver'>,
-  ) =>
-    z.object(inputShape).register(cms, {
-      ...meta,
-      widget: 'external',
-      resolver,
-    }),
+  external: externalField,
 
   discriminatedUnion: <
     K extends string,
@@ -393,11 +439,12 @@ export function collectExternalFields(
 
     const meta = getFieldMeta(current)
     if (meta?.widget === 'external') {
+      const externalMeta = meta as ExternalFieldMeta
       return [
         {
           path: currentPath,
-          resolver: (meta as ExternalFieldMeta).resolver,
-          inputSchema: unwrapZodSchema(current),
+          resolver: externalMeta.resolver,
+          inputSchema: current,
         },
       ]
     }
@@ -455,6 +502,12 @@ export function defineComponent<
   return { ...input, externalFields }
 }
 
+declare const externalDataPhantom: unique symbol
+
+interface ZodExternalField<TData = unknown> {
+  readonly [externalDataPhantom]: TData
+}
+
 /** Transform richtext fields (ProseMirrorNode) to ReactNode for component rendering */
 type TransformRichText<T> = T extends ProseMirrorNode
   ? ReactNode
@@ -464,11 +517,24 @@ type TransformRichText<T> = T extends ProseMirrorNode
       ? { [K in keyof T]: TransformRichText<T[K]> }
       : T
 
+type InferFieldWithExternals<T> =
+  T extends ZodExternalField<infer TData>
+    ? T extends z.ZodObject<infer S extends z.ZodRawShape>
+      ? ExternalField<TData, z.infer<z.ZodObject<S>>>
+      : ExternalField<TData>
+    : T extends z.ZodObject<infer S extends z.ZodRawShape>
+      ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
+      : T extends z.ZodTypeAny
+        ? z.infer<T>
+        : unknown
+
 export type PropsOf<T> = T extends {
-  props: infer P extends z.ZodType
+  props: z.ZodObject<infer TShape extends z.ZodRawShape>
   slots?: infer S extends Record<string, SlotDef>
 }
-  ? TransformRichText<z.infer<P>> &
+  ? TransformRichText<{
+      [K in keyof TShape]: InferFieldWithExternals<TShape[K]>
+    }> &
       (keyof S extends never ? object : { slots: InferSlots<S> })
   : never
 

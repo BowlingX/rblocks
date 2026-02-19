@@ -194,6 +194,17 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
           }
         }
 
+        const unwrappedField = unwrapZodSchema(zodField)
+        if ('shape' in unwrappedField && unwrappedField.shape) {
+          const shape = unwrappedField.shape as Record<string, z.ZodTypeAny>
+          for (const [key, fieldSchema] of Object.entries(shape)) {
+            const fieldUi = buildFieldUiSchema(fieldSchema)
+            if (Object.keys(fieldUi).length > 0) {
+              uiSchema[key] = fieldUi
+            }
+          }
+        }
+
         return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'
