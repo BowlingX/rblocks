@@ -84,7 +84,7 @@ describe('ExternalDataStore', () => {
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('resolved')
     expect(entry?.data).toEqual({ price: 42 })
-    expect(entry?.stale).toBe(false)
+    expect(store.isFieldStale(nodeId, 'details')).toBe(false)
   })
 
   it('ignores nodes without external fields', async () => {
@@ -421,13 +421,12 @@ describe('ExternalDataStore', () => {
       vi.advanceTimersByTime(0)
       await vi.advanceTimersByTimeAsync(10)
 
-      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(false)
+      expect(store.isFieldStale(nodeId, 'details')).toBe(false)
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
 
-      const entry = store.getFieldData(nodeId, 'details')
-      expect(entry?.stale).toBe(true)
-      expect(entry?.data).toBe('price-for-V1')
+      expect(store.isFieldStale(nodeId, 'details')).toBe(true)
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V1')
     })
 
     it('clears stale flag after refreshNode', async () => {
@@ -450,15 +449,14 @@ describe('ExternalDataStore', () => {
       await vi.advanceTimersByTimeAsync(10)
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
-      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(true)
+      expect(store.isFieldStale(nodeId, 'details')).toBe(true)
 
       store.refreshNode(nodeId)
       vi.advanceTimersByTime(0)
       await vi.advanceTimersByTimeAsync(10)
 
-      const entry = store.getFieldData(nodeId, 'details')
-      expect(entry?.stale).toBe(false)
-      expect(entry?.data).toBe('price-for-V2')
+      expect(store.isFieldStale(nodeId, 'details')).toBe(false)
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V2')
     })
 
     it('is not stale when input has not changed', async () => {
@@ -477,7 +475,7 @@ describe('ExternalDataStore', () => {
       vi.advanceTimersByTime(0)
       await vi.advanceTimersByTimeAsync(10)
 
-      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(false)
+      expect(store.isFieldStale(nodeId, 'details')).toBe(false)
     })
 
     it('does not auto-refetch when input changes', async () => {

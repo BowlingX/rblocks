@@ -49,7 +49,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
 
   const isLoading = entry?.status === 'loading'
   const isError = entry?.status === 'error'
-  const isStale = entry?.stale === true
+  const isStale = externalCtx?.isFieldStale(fieldPath) ?? false
 
   return (
     <div className={styles.root}>

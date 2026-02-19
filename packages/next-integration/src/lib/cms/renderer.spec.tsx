@@ -1,0 +1,278 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
+import { createPageDocument, type SchemaRegistry } from './document'
+import {
+  createExternalDataStore,
+  type ExternalResolver,
+  type ExternalResolverRegistry,
+} from './external-data'
+import { PageRenderer } from './renderer'
+
+const textSchema = defineComponent({
+  type: 'text',
+  props: field.object({
+    content: field.string(),
+  }),
+})
+
+function TextComponent({ content }: PropsOf<typeof textSchema>) {
+  return <p data-testid="text">{content}</p>
+}
+
+interface ProductData {
+  price: number
+  currency: string
+}
+
+const productSchema = defineComponent({
+  type: 'product',
+  props: field.object({
+    name: field.string(),
+    details: field.external<ProductData>()('products', {
+      sku: field.string({ label: 'SKU' }),
+    }),
+  }),
+})
+
+function ProductComponent({ name, details }: PropsOf<typeof productSchema>) {
+  if (details.status === 'loading') {
+    return <div data-testid="product-loading">Loading {name}...</div>
+  }
+  if (details.status === 'error') {
+    return <div data-testid="product-error">Error loading {name}</div>
+  }
+  return (
+    <div data-testid="product">
+      <span data-testid="product-name">{name}</span>
+      <span data-testid="product-sku">{details.input.sku}</span>
+      <span data-testid="product-price">
+        {details.data?.price} {details.data?.currency}
+      </span>
+    </div>
+  )
+}
+
+const testRegistry = {
+  text: textSchema,
+  product: productSchema,
+} satisfies SchemaRegistry
+
+const componentRegistry = {
+  text: { schema: textSchema, component: TextComponent },
+  product: { schema: productSchema, component: ProductComponent },
+} as const
+
+function setup(resolvers: ExternalResolverRegistry = {}, debounceMs = 0) {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: testRegistry })
+  const store = createExternalDataStore({ doc, resolvers, debounceMs })
+  return { ydoc, doc, store }
+}
+
+async function flushStore() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10)
+  })
+}
+
+describe('PageRenderer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
+
+  it('renders a simple text node', () => {
+    const { doc } = setup()
+    doc.addNode('root', 'text', { content: 'Hello world' })
+
+    render(<PageRenderer doc={doc} registry={componentRegistry} />)
+
+    expect(screen.getByTestId('text')).toHaveTextContent('Hello world')
+  })
+
+  it('renders external field in loading state before data arrives', () => {
+    const resolver = vi.fn<ExternalResolver>(() => new Promise(() => {}))
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'ABC-123' },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    expect(screen.getByTestId('product-loading')).toHaveTextContent(
+      'Loading Widget...',
+    )
+  })
+
+  it('renders resolved external data', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 42, currency: 'EUR' },
+      })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'ABC-123' },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    expect(screen.getByTestId('product-loading')).toBeInTheDocument()
+
+    await flushStore()
+
+    expect(screen.getByTestId('product')).toBeInTheDocument()
+    expect(screen.getByTestId('product-name')).toHaveTextContent('Widget')
+    expect(screen.getByTestId('product-sku')).toHaveTextContent('ABC-123')
+    expect(screen.getByTestId('product-price')).toHaveTextContent('42 EUR')
+  })
+
+  it('renders error state when resolver fails', async () => {
+    const resolver = vi.fn<ExternalResolver>(async () => {
+      throw new Error('Network error')
+    })
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'FAIL' },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('product-error')).toHaveTextContent(
+      'Error loading Widget',
+    )
+  })
+
+  it('renders multiple nodes with mixed types', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 99, currency: 'USD' },
+      })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'text', { content: 'Header' })
+    doc.addNode('root', 'product', {
+      name: 'Gadget',
+      details: { sku: 'G-001' },
+    })
+    doc.addNode('root', 'text', { content: 'Footer' })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    expect(screen.getAllByTestId('text')).toHaveLength(2)
+    expect(screen.getByTestId('product-loading')).toBeInTheDocument()
+
+    await flushStore()
+
+    expect(screen.getByTestId('product')).toBeInTheDocument()
+    expect(screen.getByTestId('product-price')).toHaveTextContent('99 USD')
+  })
+
+  it('updates when node props change via Yjs', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 10, currency: 'GBP' },
+      })),
+    )
+    const { doc, store, ydoc } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Original',
+      details: { sku: 'V1' },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('product-name')).toHaveTextContent('Original')
+
+    act(() => {
+      const values = ydoc.getMap('values')
+      const nodeMap = values.get(nodeId) as Y.Map<unknown>
+      const propsMap = nodeMap.get('props') as Y.Map<unknown>
+      propsMap.set('name', 'Updated')
+    })
+
+    expect(screen.getByTestId('product-name')).toHaveTextContent('Updated')
+  })
+
+  it('cleans up store on unmount', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 1, currency: 'JPY' },
+      })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'product', {
+      name: 'Test',
+      details: { sku: 'T-1' },
+    })
+
+    const { unmount } = render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('product')).toBeInTheDocument()
+
+    unmount()
+
+    expect(screen.queryByTestId('product')).not.toBeInTheDocument()
+  })
+})

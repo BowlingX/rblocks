@@ -31,7 +31,6 @@ export interface ExternalFieldEntry {
   error: unknown
   input: Record<string, unknown>
   inputKey: string
-  stale: boolean
 }
 
 export type NodeExternalData = Record<string, ExternalFieldEntry>
@@ -111,49 +110,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     fieldPath: string,
     entry: ExternalFieldEntry,
   ) {
-    let nodeData = data.get(nodeId)
-    if (!nodeData) {
-      nodeData = {}
-      data.set(nodeId, nodeData)
-    }
-    nodeData[fieldPath] = entry
-  }
-
-  function computeStaleFlags(nodeId: string): NodeExternalData | undefined {
-    const raw = data.get(nodeId)
-    if (!raw) return undefined
-
-    const node = doc.getNode(nodeId)
-    if (!node || node.type === '$slot' || !node.props) return raw
-
-    const externalFields = getExternalFields(node.type)
-    if (!externalFields) return raw
-
-    let changed = false
-    const result = { ...raw }
-
-    for (const descriptor of externalFields) {
-      const fieldPath = pk(descriptor.path)
-      const entry = result[fieldPath]
-      if (!entry) continue
-
-      const liveInput = getInputAtPath(
-        node.props as Record<string, unknown>,
-        descriptor.path,
-        descriptor.inputSchema,
-      )
-
-      const isStale = liveInput
-        ? inputCacheKey(liveInput) !== entry.inputKey
-        : false
-
-      if (isStale !== entry.stale) {
-        changed = true
-        result[fieldPath] = { ...entry, stale: isStale }
-      }
-    }
-
-    return changed ? result : raw
+    const existing = data.get(nodeId)
+    data.set(nodeId, { ...existing, [fieldPath]: entry })
   }
 
   function scheduleFetch(nodeIds: Iterable<string>, skipEqualCheck = false) {
@@ -216,7 +174,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           error: undefined,
           input,
           inputKey: key,
-          stale: false,
         })
         notify(nodeId)
 
@@ -242,7 +199,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             error: new Error(`Resolver "${resolverKey}" not found`),
             input: item.input,
             inputKey: inputCacheKey(item.input),
-            stale: false,
           })
           notify(item.nodeId)
         }
@@ -262,7 +218,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
                 error: undefined,
                 input: item.input,
                 inputKey: inputCacheKey(item.input),
-                stale: false,
               })
               notify(item.nodeId)
             }
@@ -276,7 +231,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
                 error,
                 input: item.input,
                 inputKey: inputCacheKey(item.input),
-                stale: false,
               })
               notify(item.nodeId)
             }
@@ -289,14 +243,35 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   return {
     getNodeExternalData(nodeId: string): NodeExternalData | undefined {
-      return computeStaleFlags(nodeId)
+      return data.get(nodeId)
     },
 
     getFieldData(
       nodeId: string,
       fieldPath: string,
     ): ExternalFieldEntry | undefined {
-      return computeStaleFlags(nodeId)?.[fieldPath]
+      return data.get(nodeId)?.[fieldPath]
+    },
+
+    isFieldStale(nodeId: string, fieldPath: string): boolean {
+      const entry = data.get(nodeId)?.[fieldPath]
+      if (!entry || entry.status !== 'resolved') return false
+
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === '$slot' || !node.props) return false
+
+      const externalFields = getExternalFields(node.type)
+      if (!externalFields) return false
+
+      const descriptor = externalFields.find((d) => pk(d.path) === fieldPath)
+      if (!descriptor) return false
+
+      const liveInput = getInputAtPath(
+        node.props as Record<string, unknown>,
+        descriptor.path,
+        descriptor.inputSchema,
+      )
+      return liveInput ? inputCacheKey(liveInput) !== entry.inputKey : false
     },
 
     subscribe(nodeId: string | null, listener: Listener): () => void {
@@ -360,7 +335,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         error: undefined,
         input,
         inputKey: key,
-        stale: false,
       })
       notify(nodeId)
 
@@ -372,7 +346,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           error: new Error(`Resolver "${descriptor.resolver}" not found`),
           input,
           inputKey: key,
-          stale: false,
         })
         notify(nodeId)
         return
@@ -387,7 +360,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             error: undefined,
             input,
             inputKey: key,
-            stale: false,
           })
           notify(nodeId)
         })
@@ -399,7 +371,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             error,
             input,
             inputKey: key,
-            stale: false,
           })
           notify(nodeId)
         })

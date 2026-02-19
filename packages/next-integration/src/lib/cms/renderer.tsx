@@ -326,6 +326,10 @@ function useChildren<T extends SchemaRegistry>(
 
 function useNodeExternalData(nodeId: string) {
   const { externalDataStore } = useRendererContext()
+  const cacheRef = useRef<{
+    data: NodeExternalData | undefined
+    version: number
+  }>({ data: undefined, version: -1 })
   const versionRef = useRef(0)
 
   const subscribe = useCallback(
@@ -341,7 +345,12 @@ function useNodeExternalData(nodeId: string) {
 
   const getSnapshot = useCallback(() => {
     if (!externalDataStore) return undefined
-    return externalDataStore.getNodeExternalData(nodeId)
+    if (cacheRef.current.version === versionRef.current) {
+      return cacheRef.current.data
+    }
+    const data = externalDataStore.getNodeExternalData(nodeId)
+    cacheRef.current = { data, version: versionRef.current }
+    return data
   }, [externalDataStore, nodeId])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
@@ -374,7 +383,7 @@ function mergeExternalData(
 
     const lastSegment = descriptor.path[descriptor.path.length - 1]
     current[lastSegment] = {
-      input: current[lastSegment] ?? {},
+      input: entry?.input ?? current[lastSegment] ?? {},
       status: entry?.status ?? 'loading',
       data: entry?.data,
       error: entry?.error,
