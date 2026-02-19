@@ -1,7 +1,5 @@
-import type {
-  ExternalResolver,
-  ExternalResolverRegistry,
-} from '../external-data'
+import { defineResolver, field } from '@/lib/schema/cms'
+import { buildResolverRegistry } from '../external-data'
 
 const MOCK_WEATHER: Record<
   string,
@@ -79,18 +77,23 @@ const DEFAULT_WEATHER = {
   icon: '\uD83C\uDF21\uFE0F',
 }
 
-const weatherResolver: ExternalResolver = async (inputs) => {
-  await new Promise((resolve) => setTimeout(resolve, 800))
+export const weatherResolver = defineResolver({
+  name: 'weather',
+  input: {
+    city: field.string({ label: 'City' }),
+  },
+  resolve: async ({ city }, { signal }) => {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, 800)
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      })
+    })
 
-  return inputs.map((input) => {
-    const city = String(input.input.city ?? '')
-      .toLowerCase()
-      .trim()
-    const data = MOCK_WEATHER[city] ?? { ...DEFAULT_WEATHER }
-    return { input: input.input, data }
-  })
-}
+    const key = city.toLowerCase().trim()
+    return MOCK_WEATHER[key] ?? { ...DEFAULT_WEATHER }
+  },
+})
 
-export const exampleResolvers: ExternalResolverRegistry = {
-  weather: weatherResolver,
-}
+export const exampleResolvers = buildResolverRegistry(weatherResolver)

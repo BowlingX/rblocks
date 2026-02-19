@@ -141,6 +141,32 @@ export interface ExternalFieldMeta extends BaseFieldMeta {
   resolver: string
 }
 
+export interface ResolverContext {
+  signal: AbortSignal
+}
+
+export type ResolverAdapter = (
+  inputs: Record<string, unknown>[],
+  context: ResolverContext,
+) => Promise<unknown[]>
+
+export interface ResolverDefinition<
+  TInputShape extends z.ZodRawShape = z.ZodRawShape,
+  TData = unknown,
+> {
+  readonly name: string
+  readonly inputShape: TInputShape
+  readonly adapter: ResolverAdapter
+  readonly resolve?: (
+    input: z.infer<z.ZodObject<TInputShape>>,
+    context: ResolverContext,
+  ) => Promise<TData>
+  readonly load?: (
+    inputs: z.infer<z.ZodObject<TInputShape>>[],
+    context: ResolverContext,
+  ) => Promise<TData[]>
+}
+
 // Union of all field metas
 export type CMSFieldMeta =
   | TextFieldMeta
@@ -287,6 +313,10 @@ function createExternalSchema<T extends z.ZodRawShape>(
   return inputSchema
 }
 
+function externalField<TInputShape extends z.ZodRawShape, TData>(
+  resolver: ResolverDefinition<TInputShape, TData>,
+  meta?: ExternalFieldOptions,
+): z.ZodObject<TInputShape> & ZodExternalField<TData>
 function externalField<T extends z.ZodRawShape>(
   resolver: string,
   inputShape: T,
@@ -304,6 +334,12 @@ function externalField(...args: unknown[]) {
       inputShape: T,
       meta?: ExternalFieldOptions,
     ) => createExternalSchema(resolver, inputShape, meta)
+  }
+  const first = args[0]
+  if (typeof first === 'object' && first !== null && 'inputShape' in first) {
+    const def = first as ResolverDefinition
+    const meta = args[1] as ExternalFieldOptions | undefined
+    return createExternalSchema(def.name, def.inputShape, meta)
   }
   const [resolver, inputShape, meta] = args as [
     string,
@@ -499,6 +535,68 @@ export function defineComponent<
 >(input: ComponentSchemaInput<TType, TProps, TSlots>) {
   const externalFields = collectExternalFields(input.props)
   return { ...input, externalFields }
+}
+
+type InferInput<T extends z.ZodRawShape> = z.infer<z.ZodObject<T>>
+
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+>(config: {
+  name: string
+  input: TInputShape
+  resolve: (
+    input: InferInput<TInputShape>,
+    context: ResolverContext,
+  ) => Promise<TData>
+}): ResolverDefinition<TInputShape, TData>
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+>(config: {
+  name: string
+  input: TInputShape
+  load: (
+    inputs: InferInput<TInputShape>[],
+    context: ResolverContext,
+  ) => Promise<TData[]>
+}): ResolverDefinition<TInputShape, TData>
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+>(config: {
+  name: string
+  input: TInputShape
+  resolve?: (
+    input: InferInput<TInputShape>,
+    context: ResolverContext,
+  ) => Promise<TData>
+  load?: (
+    inputs: InferInput<TInputShape>[],
+    context: ResolverContext,
+  ) => Promise<TData[]>
+}): ResolverDefinition<TInputShape, TData> {
+  const { load, resolve } = config
+
+  const adapter: ResolverAdapter = load
+    ? (inputs, context) => load(inputs as InferInput<TInputShape>[], context)
+    : (inputs, context) =>
+        Promise.all(
+          inputs.map((input) =>
+            (resolve as NonNullable<typeof resolve>)(
+              input as InferInput<TInputShape>,
+              context,
+            ),
+          ),
+        )
+
+  return {
+    name: config.name,
+    inputShape: config.input,
+    adapter,
+    resolve: config.resolve,
+    load: config.load,
+  }
 }
 
 declare const externalDataPhantom: unique symbol

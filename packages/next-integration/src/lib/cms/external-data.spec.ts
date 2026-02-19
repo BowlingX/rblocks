@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { defineComponent, field } from '@/lib/schema/cms'
+import { defineComponent, defineResolver, field } from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
+  buildResolverRegistry,
   createExternalDataStore,
   type ExternalResolver,
   type ExternalResolverRegistry,
@@ -77,9 +78,10 @@ describe('ExternalDataStore', () => {
     await vi.advanceTimersByTimeAsync(10)
 
     expect(resolver).toHaveBeenCalledOnce()
-    expect(resolver).toHaveBeenCalledWith([
-      { nodeId, path: ['details'], input: { sku: 'ABC-123' } },
-    ])
+    expect(resolver).toHaveBeenCalledWith(
+      [{ nodeId, path: ['details'], input: { sku: 'ABC-123' } }],
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
 
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('resolved')
@@ -500,6 +502,243 @@ describe('ExternalDataStore', () => {
       await vi.advanceTimersByTimeAsync(100)
 
       expect(resolver).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('abort signal', () => {
+    it('passes an AbortSignal to the resolver', async () => {
+      let receivedSignal: AbortSignal | undefined
+      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
+        receivedSignal = context.signal
+        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+      })
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(receivedSignal).toBeInstanceOf(AbortSignal)
+      expect((receivedSignal as AbortSignal).aborted).toBe(false)
+    })
+
+    it('aborts previous signal when same resolver is called again', async () => {
+      const signals: AbortSignal[] = []
+      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
+        signals.push(context.signal)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+      })
+
+      const { doc, store } = setup({ products: resolver })
+
+      const id1 = doc.addNode('root', 'product', {
+        name: 'A',
+        details: { sku: 'FIRST' },
+      })
+
+      store.fetchAll([id1])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      doc.updateNode(id1, { details: { sku: 'SECOND' } })
+      store.refreshNode(id1)
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(signals).toHaveLength(2)
+      expect(signals[0].aborted).toBe(true)
+      expect(signals[1].aborted).toBe(false)
+    })
+
+    it('aborts all signals on dispose', async () => {
+      let receivedSignal: AbortSignal | undefined
+      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
+        receivedSignal = context.signal
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+      })
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(receivedSignal).toBeInstanceOf(AbortSignal)
+      expect((receivedSignal as AbortSignal).aborted).toBe(false)
+
+      store.dispose()
+      expect((receivedSignal as AbortSignal).aborted).toBe(true)
+    })
+
+    it('silently ignores AbortError from aborted resolver', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (_inputs, context) => {
+        return new Promise((_resolve, reject) => {
+          context.signal.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'))
+          })
+        })
+      })
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      doc.updateNode(nodeId, { details: { sku: 'NEW' } })
+      store.refreshNode(nodeId)
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.status).not.toBe('error')
+    })
+  })
+
+  describe('buildResolverRegistry', () => {
+    it('creates registry from per-item resolver definitions', async () => {
+      const resolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        resolve: async ({ sku }) => ({ price: sku.length * 10 }),
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry)
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'ABC' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.status).toBe('resolved')
+      expect(entry?.data).toEqual({ price: 30 })
+    })
+
+    it('creates registry from batch (load) resolver definitions', async () => {
+      const resolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        load: async (inputs) =>
+          inputs.map((i) => ({ price: i.sku.length * 10 })),
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry)
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'ABCD' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.status).toBe('resolved')
+      expect(entry?.data).toEqual({ price: 40 })
+    })
+
+    it('batch resolver receives all inputs in a single call', async () => {
+      const loadFn = vi.fn(async (inputs: { sku: string }[]) =>
+        inputs.map((i) => ({ price: i.sku.length })),
+      )
+
+      const resolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        load: loadFn,
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry)
+
+      const id1 = doc.addNode('root', 'product', {
+        name: 'A',
+        details: { sku: 'ABC' },
+      })
+      const id2 = doc.addNode('root', 'product', {
+        name: 'B',
+        details: { sku: 'XY' },
+      })
+
+      store.fetchAll([id1, id2])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(loadFn).toHaveBeenCalledOnce()
+      expect(loadFn.mock.calls[0][0]).toEqual([{ sku: 'ABC' }, { sku: 'XY' }])
+
+      expect(store.getFieldData(id1, 'details')?.data).toEqual({ price: 3 })
+      expect(store.getFieldData(id2, 'details')?.data).toEqual({ price: 2 })
+    })
+
+    it('passes abort signal through to built resolver', async () => {
+      let receivedSignal: AbortSignal | null = null
+      const resolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        resolve: async (_input, { signal }) => {
+          receivedSignal = signal
+          return { price: 0 }
+        },
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry)
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(receivedSignal).toBeInstanceOf(AbortSignal)
+    })
+
+    it('combines multiple resolver definitions into one registry', async () => {
+      const productsResolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        resolve: async ({ sku }) => ({ price: sku.length }),
+      })
+      const imagesResolver = defineResolver({
+        name: 'images',
+        input: { id: field.string() },
+        resolve: async ({ id }) => ({ url: `https://img/${id}` }),
+      })
+
+      const registry = buildResolverRegistry(productsResolver, imagesResolver)
+
+      expect(registry).toHaveProperty('products')
+      expect(registry).toHaveProperty('images')
     })
   })
 })

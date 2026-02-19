@@ -3,6 +3,8 @@ import type {
   ComponentSchemaInput,
   ExternalFieldDescriptor,
   ExternalFieldStatus,
+  ResolverContext,
+  ResolverDefinition,
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
 
@@ -19,6 +21,7 @@ export interface ExternalResolverResult {
 
 export type ExternalResolver = (
   inputs: ExternalResolverInput[],
+  context: ResolverContext,
 ) => Promise<ExternalResolverResult[]>
 
 export type ExternalResolverRegistry = Record<string, ExternalResolver>
@@ -57,6 +60,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
+  const resolverControllers = new Map<string, AbortController>()
   let pending: PendingFetch | null = null
   let disposed = false
 
@@ -205,8 +209,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         continue
       }
 
+      resolverControllers.get(resolverKey)?.abort()
+      const controller = new AbortController()
+      resolverControllers.set(resolverKey, controller)
+
       promises.push(
-        resolver(batch.items)
+        resolver(batch.items, { signal: controller.signal })
           .then((results) => {
             for (let i = 0; i < batch.items.length; i++) {
               const item = batch.items[i]
@@ -223,6 +231,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             }
           })
           .catch((error) => {
+            if (error instanceof DOMException && error.name === 'AbortError')
+              return
             for (const item of batch.items) {
               if (disposed) return
               setNodeFieldEntry(item.nodeId, pk(item.path), {
@@ -233,6 +243,11 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
                 inputKey: inputCacheKey(item.input),
               })
               notify(item.nodeId)
+            }
+          })
+          .finally(() => {
+            if (resolverControllers.get(resolverKey) === controller) {
+              resolverControllers.delete(resolverKey)
             }
           }),
       )
@@ -338,12 +353,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       })
       notify(nodeId)
 
-      const resolver = resolvers[descriptor.resolver]
+      const resolverKey = descriptor.resolver
+      const resolver = resolvers[resolverKey]
       if (!resolver) {
         setNodeFieldEntry(nodeId, fieldPk, {
           status: 'error',
           data: undefined,
-          error: new Error(`Resolver "${descriptor.resolver}" not found`),
+          error: new Error(`Resolver "${resolverKey}" not found`),
           input,
           inputKey: key,
         })
@@ -351,7 +367,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         return
       }
 
-      resolver([{ nodeId, path: descriptor.path, input }])
+      resolverControllers.get(resolverKey)?.abort()
+      const controller = new AbortController()
+      resolverControllers.set(resolverKey, controller)
+
+      resolver([{ nodeId, path: descriptor.path, input }], {
+        signal: controller.signal,
+      })
         .then((results) => {
           if (disposed) return
           setNodeFieldEntry(nodeId, fieldPk, {
@@ -364,6 +386,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           notify(nodeId)
         })
         .catch((error) => {
+          if (error instanceof DOMException && error.name === 'AbortError')
+            return
           if (disposed) return
           setNodeFieldEntry(nodeId, fieldPk, {
             status: 'error',
@@ -374,6 +398,11 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           })
           notify(nodeId)
         })
+        .finally(() => {
+          if (resolverControllers.get(resolverKey) === controller) {
+            resolverControllers.delete(resolverKey)
+          }
+        })
     },
 
     dispose() {
@@ -382,6 +411,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         clearTimeout(pending.timer)
         pending = null
       }
+      for (const controller of resolverControllers.values()) {
+        controller.abort()
+      }
+      resolverControllers.clear()
       data.clear()
       listeners.clear()
     },
@@ -391,6 +424,25 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 export type ExternalDataStore<TRegistry extends SchemaRegistry> = ReturnType<
   typeof createExternalDataStore<TRegistry>
 >
+
+export function buildResolverRegistry(
+  ...resolvers: Pick<ResolverDefinition, 'name' | 'adapter'>[]
+): ExternalResolverRegistry {
+  const registry: ExternalResolverRegistry = {}
+  for (const def of resolvers) {
+    registry[def.name] = async (inputs, context) => {
+      const results = await def.adapter(
+        inputs.map((i) => i.input),
+        context,
+      )
+      return inputs.map((input, i) => ({
+        input: input.input,
+        data: results[i],
+      }))
+    }
+  }
+  return registry
+}
 
 function inputCacheKey(input: Record<string, unknown>): string {
   return JSON.stringify(input)

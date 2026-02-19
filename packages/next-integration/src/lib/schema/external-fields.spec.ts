@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { collectExternalFields, defineComponent, field } from './cms'
+import {
+  collectExternalFields,
+  defineComponent,
+  defineResolver,
+  field,
+} from './cms'
 
 describe('collectExternalFields', () => {
   it('returns empty array for schema with no external fields', () => {
@@ -151,5 +156,146 @@ describe('collectExternalFields', () => {
     const results = collectExternalFields(subSchema)
     expect(results).toHaveLength(1)
     expect(results[0].path).toEqual(['nested'])
+  })
+})
+
+describe('defineResolver', () => {
+  it('creates a resolver definition with resolve function', () => {
+    const resolver = defineResolver({
+      name: 'test',
+      input: { id: field.string() },
+      resolve: async ({ id }) => ({ value: id }),
+    })
+
+    expect(resolver.name).toBe('test')
+    expect(resolver.inputShape).toHaveProperty('id')
+    expect(resolver.resolve).toBeTypeOf('function')
+    expect(resolver.adapter).toBeTypeOf('function')
+  })
+
+  it('creates a resolver definition with load (batch) function', () => {
+    const resolver = defineResolver({
+      name: 'batch-test',
+      input: { id: field.string() },
+      load: async (inputs) => inputs.map((i) => ({ value: i.id })),
+    })
+
+    expect(resolver.name).toBe('batch-test')
+    expect(resolver.load).toBeTypeOf('function')
+    expect(resolver.adapter).toBeTypeOf('function')
+  })
+
+  it('adapter delegates to resolve for per-item resolvers', async () => {
+    const resolver = defineResolver({
+      name: 'per-item',
+      input: { city: field.string() },
+      resolve: async ({ city }) => ({ weather: `sunny in ${city}` }),
+    })
+
+    const ctx = { signal: AbortSignal.timeout(5000) }
+    const results = await resolver.adapter(
+      [{ city: 'berlin' }, { city: 'tokyo' }],
+      ctx,
+    )
+
+    expect(results).toEqual([
+      { weather: 'sunny in berlin' },
+      { weather: 'sunny in tokyo' },
+    ])
+  })
+
+  it('adapter delegates to load for batch resolvers', async () => {
+    const resolver = defineResolver({
+      name: 'batch',
+      input: { sku: field.string() },
+      load: async (inputs) =>
+        inputs.map((i) => ({ price: `$${i.sku.length}` })),
+    })
+
+    const ctx = { signal: AbortSignal.timeout(5000) }
+    const results = await resolver.adapter([{ sku: 'ABC' }, { sku: 'XY' }], ctx)
+
+    expect(results).toEqual([{ price: '$3' }, { price: '$2' }])
+  })
+
+  it('passes context with signal to resolve function', async () => {
+    const controller = new AbortController()
+    let receivedSignal: AbortSignal | null = null
+
+    const resolver = defineResolver({
+      name: 'signal-test',
+      input: { key: field.string() },
+      resolve: async (_input, { signal }) => {
+        receivedSignal = signal
+        return null
+      },
+    })
+
+    await resolver.adapter([{ key: 'test' }], { signal: controller.signal })
+    expect(receivedSignal).toBe(controller.signal)
+  })
+
+  it('passes context with signal to load function', async () => {
+    const controller = new AbortController()
+    let receivedSignal: AbortSignal | null = null
+
+    const resolver = defineResolver({
+      name: 'signal-test',
+      input: { key: field.string() },
+      load: async (_inputs, { signal }) => {
+        receivedSignal = signal
+        return [null]
+      },
+    })
+
+    await resolver.adapter([{ key: 'test' }], { signal: controller.signal })
+    expect(receivedSignal).toBe(controller.signal)
+  })
+})
+
+describe('field.external with ResolverDefinition', () => {
+  it('accepts a resolver definition and extracts name + inputShape', () => {
+    const resolver = defineResolver({
+      name: 'products',
+      input: { sku: field.string({ label: 'SKU' }) },
+      resolve: async ({ sku }) => ({ price: sku.length }),
+    })
+
+    const schema = defineComponent({
+      type: 'product',
+      props: field.object({
+        details: field.external(resolver),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(1)
+    expect(schema.externalFields[0].path).toEqual(['details'])
+    expect(schema.externalFields[0].resolver).toBe('products')
+  })
+
+  it('preserves input schema from resolver definition', () => {
+    const resolver = defineResolver({
+      name: 'api',
+      input: {
+        endpoint: field.string(),
+        region: field.string(),
+      },
+      resolve: async () => null,
+    })
+
+    const schema = defineComponent({
+      type: 'test',
+      props: field.object({
+        data: field.external(resolver),
+      }),
+    })
+
+    const shape = (
+      schema.externalFields[0].inputSchema as unknown as {
+        shape: Record<string, unknown>
+      }
+    ).shape
+    expect(shape).toHaveProperty('endpoint')
+    expect(shape).toHaveProperty('region')
   })
 })
