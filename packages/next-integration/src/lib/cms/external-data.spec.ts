@@ -45,10 +45,19 @@ const testRegistry = {
   card: cardSchema,
 } satisfies SchemaRegistry
 
-function setup(resolvers: ExternalResolverRegistry, debounceMs = 0) {
+function setup(
+  resolvers: ExternalResolverRegistry,
+  debounceMs = 0,
+  concurrency?: number,
+) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
-  const store = createExternalDataStore({ doc, resolvers, debounceMs })
+  const store = createExternalDataStore({
+    doc,
+    resolvers,
+    debounceMs,
+    concurrency,
+  })
   return { ydoc, doc, store }
 }
 
@@ -739,6 +748,115 @@ describe('ExternalDataStore', () => {
 
       expect(registry).toHaveProperty('products')
       expect(registry).toHaveProperty('images')
+    })
+  })
+
+  describe('store-level concurrency', () => {
+    it('passes concurrency to resolver context', async () => {
+      let receivedConcurrency: number | undefined
+
+      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
+        receivedConcurrency = context.concurrency
+        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+      })
+
+      const { doc, store } = setup({ products: resolver }, 0, 3)
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(receivedConcurrency).toBe(3)
+    })
+
+    it('concurrency is undefined when not configured', async () => {
+      let receivedConcurrency: number | undefined = 999
+
+      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
+        receivedConcurrency = context.concurrency
+        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+      })
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'X' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(receivedConcurrency).toBeUndefined()
+    })
+
+    it('store concurrency limits parallel resolve calls via defineResolver', async () => {
+      let active = 0
+      let maxActive = 0
+
+      const resolver = defineResolver({
+        name: 'products',
+        input: { sku: field.string() },
+        resolve: async ({ sku }) => {
+          active++
+          maxActive = Math.max(maxActive, active)
+          await new Promise((r) => setTimeout(r, 10))
+          active--
+          return { price: sku.length }
+        },
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry, 0, 2)
+
+      const ids = Array.from({ length: 5 }, (_, i) =>
+        doc.addNode('root', 'product', {
+          name: `P${i}`,
+          details: { sku: `SKU-${i}` },
+        }),
+      )
+
+      store.fetchAll(ids)
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(200)
+
+      expect(maxActive).toBe(2)
+      for (const id of ids) {
+        expect(store.getFieldData(id, 'details')?.status).toBe('resolved')
+      }
+    })
+
+    it('store concurrency also applies to refreshField', async () => {
+      let receivedConcurrency: number | undefined
+
+      const resolver = defineResolver({
+        name: 'images',
+        input: { id: field.string() },
+        resolve: async ({ id }, ctx) => {
+          receivedConcurrency = ctx.concurrency
+          return { url: `https://img/${id}` }
+        },
+      })
+
+      const registry = buildResolverRegistry(resolver)
+      const { doc, store } = setup(registry, 0, 5)
+
+      const cardId = doc.addNode('root', 'card', {
+        title: 'Card',
+        image: { id: 'img-1' },
+        link: { href: '/home' },
+      })
+
+      store.refreshField(cardId, 'image')
+      await vi.advanceTimersByTimeAsync(50)
+
+      expect(receivedConcurrency).toBe(5)
     })
   })
 })

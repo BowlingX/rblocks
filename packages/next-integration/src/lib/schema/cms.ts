@@ -143,6 +143,7 @@ export interface ExternalFieldMeta extends BaseFieldMeta {
 
 export interface ResolverContext {
   signal: AbortSignal
+  concurrency?: number
 }
 
 export type ResolverAdapter = (
@@ -155,6 +156,7 @@ export interface ResolverDefinition<
   TData = unknown,
 > {
   readonly name: string
+  readonly concurrency?: number
   readonly inputShape: TInputShape
   readonly adapter: ResolverAdapter
   readonly resolve?: (
@@ -165,6 +167,29 @@ export interface ResolverDefinition<
     inputs: z.infer<z.ZodObject<TInputShape>>[],
     context: ResolverContext,
   ) => Promise<TData[]>
+}
+
+export async function mapWithConcurrency<T, R>(
+  items: T[],
+  fn: (item: T) => Promise<R>,
+  concurrency: number,
+): Promise<R[]> {
+  if (concurrency >= items.length) return Promise.all(items.map(fn))
+
+  const results = new Array<R>(items.length)
+  let nextIndex = 0
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const i = nextIndex++
+      results[i] = await fn(items[i])
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, () => worker()),
+  )
+  return results
 }
 
 // Union of all field metas
@@ -463,69 +488,66 @@ export function collectExternalFields(
   schema: z.ZodTypeAny,
   path: string[] = [],
 ): ExternalFieldDescriptor[] {
-  const visited = new Set<z.ZodTypeAny>()
+  return [...walkExternalFields(schema, path, new Set())]
+}
 
-  function walk(
-    current: z.ZodTypeAny,
-    currentPath: string[],
-  ): ExternalFieldDescriptor[] {
-    if (visited.has(current)) return []
-    visited.add(current)
+function* walkExternalFields(
+  current: z.ZodTypeAny,
+  currentPath: string[],
+  visited: Set<z.ZodTypeAny>,
+): Generator<ExternalFieldDescriptor> {
+  if (visited.has(current)) return
+  visited.add(current)
 
-    const meta = getFieldMeta(current)
-    if (meta?.widget === 'external') {
-      const externalMeta = meta as ExternalFieldMeta
-      return [
-        {
-          path: currentPath,
-          resolver: externalMeta.resolver,
-          inputSchema: current,
-        },
-      ]
+  const meta = getFieldMeta(current)
+  if (meta?.widget === 'external') {
+    yield {
+      path: currentPath,
+      resolver: (meta as ExternalFieldMeta).resolver,
+      inputSchema: current,
     }
-
-    const unwrapped = unwrapZodSchema(current)
-    if (visited.has(unwrapped) && unwrapped !== current) return []
-    visited.add(unwrapped)
-
-    if ('shape' in unwrapped && unwrapped.shape) {
-      const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
-      const results: ExternalFieldDescriptor[] = []
-      for (const [key, fieldSchema] of Object.entries(shape)) {
-        results.push(...walk(fieldSchema, [...currentPath, key]))
-      }
-      return results
-    }
-
-    if (unwrapped instanceof z.ZodDiscriminatedUnion) {
-      const def = (
-        unwrapped as unknown as {
-          _zod: { def: { options: z.ZodObject<z.ZodRawShape>[] } }
-        }
-      )._zod.def
-      const seen = new Set<string>()
-      const results: ExternalFieldDescriptor[] = []
-      for (const option of def.options) {
-        const shape = option.shape as Record<string, z.ZodTypeAny>
-        for (const [key, fieldSchema] of Object.entries(shape)) {
-          const pathKey = [...currentPath, key].join('.')
-          if (!seen.has(pathKey)) {
-            seen.add(pathKey)
-            results.push(...walk(fieldSchema, [...currentPath, key]))
-          }
-        }
-      }
-      return results
-    }
-
-    if ('element' in unwrapped && unwrapped.element) {
-      return walk(unwrapped.element as z.ZodTypeAny, [...currentPath, '*'])
-    }
-
-    return []
+    return
   }
 
-  return walk(schema, path)
+  const unwrapped = unwrapZodSchema(current)
+  if (visited.has(unwrapped) && unwrapped !== current) return
+  visited.add(unwrapped)
+
+  if ('shape' in unwrapped && unwrapped.shape) {
+    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      yield* walkExternalFields(fieldSchema, [...currentPath, key], visited)
+    }
+    return
+  }
+
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    const def = (
+      unwrapped as unknown as {
+        _zod: { def: { options: z.ZodObject<z.ZodRawShape>[] } }
+      }
+    )._zod.def
+    const seen = new Set<string>()
+    for (const option of def.options) {
+      const shape = option.shape as Record<string, z.ZodTypeAny>
+      for (const [key, fieldSchema] of Object.entries(shape)) {
+        const pathKey = [...currentPath, key].join('.')
+        if (!seen.has(pathKey)) {
+          seen.add(pathKey)
+          yield* walkExternalFields(fieldSchema, [...currentPath, key], visited)
+        }
+      }
+    }
+    return
+  }
+
+  if ('element' in unwrapped && unwrapped.element) {
+    yield* walkExternalFields(
+      unwrapped.element as z.ZodTypeAny,
+      [...currentPath, '*'],
+      visited,
+    )
+  }
 }
 
 export function defineComponent<
@@ -539,59 +561,57 @@ export function defineComponent<
 
 type InferInput<T extends z.ZodRawShape> = z.infer<z.ZodObject<T>>
 
-export function defineResolver<
-  TInputShape extends z.ZodRawShape,
-  TData,
->(config: {
+interface DefineResolverBase<TInputShape extends z.ZodRawShape> {
   name: string
   input: TInputShape
-  resolve: (
-    input: InferInput<TInputShape>,
-    context: ResolverContext,
-  ) => Promise<TData>
-}): ResolverDefinition<TInputShape, TData>
-export function defineResolver<
-  TInputShape extends z.ZodRawShape,
-  TData,
->(config: {
-  name: string
-  input: TInputShape
-  load: (
-    inputs: InferInput<TInputShape>[],
-    context: ResolverContext,
-  ) => Promise<TData[]>
-}): ResolverDefinition<TInputShape, TData>
-export function defineResolver<
-  TInputShape extends z.ZodRawShape,
-  TData,
->(config: {
-  name: string
-  input: TInputShape
-  resolve?: (
-    input: InferInput<TInputShape>,
-    context: ResolverContext,
-  ) => Promise<TData>
-  load?: (
-    inputs: InferInput<TInputShape>[],
-    context: ResolverContext,
-  ) => Promise<TData[]>
-}): ResolverDefinition<TInputShape, TData> {
-  const { load, resolve } = config
+  concurrency?: number
+}
+
+export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+  config: DefineResolverBase<TInputShape> & {
+    resolve: (
+      input: InferInput<TInputShape>,
+      context: ResolverContext,
+    ) => Promise<TData>
+  },
+): ResolverDefinition<TInputShape, TData>
+export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+  config: DefineResolverBase<TInputShape> & {
+    load: (
+      inputs: InferInput<TInputShape>[],
+      context: ResolverContext,
+    ) => Promise<TData[]>
+  },
+): ResolverDefinition<TInputShape, TData>
+export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+  config: DefineResolverBase<TInputShape> & {
+    resolve?: (
+      input: InferInput<TInputShape>,
+      context: ResolverContext,
+    ) => Promise<TData>
+    load?: (
+      inputs: InferInput<TInputShape>[],
+      context: ResolverContext,
+    ) => Promise<TData[]>
+  },
+): ResolverDefinition<TInputShape, TData> {
+  const { load, resolve, concurrency: defaultConcurrency } = config
 
   const adapter: ResolverAdapter = load
     ? (inputs, context) => load(inputs as InferInput<TInputShape>[], context)
-    : (inputs, context) =>
-        Promise.all(
-          inputs.map((input) =>
-            (resolve as NonNullable<typeof resolve>)(
-              input as InferInput<TInputShape>,
-              context,
-            ),
-          ),
+    : (inputs, context) => {
+        const resolveFn = resolve as NonNullable<typeof resolve>
+        const limit = context.concurrency ?? defaultConcurrency ?? inputs.length
+        return mapWithConcurrency(
+          inputs,
+          (input) => resolveFn(input as InferInput<TInputShape>, context),
+          limit,
         )
+      }
 
   return {
     name: config.name,
+    concurrency: defaultConcurrency,
     inputShape: config.input,
     adapter,
     resolve: config.resolve,

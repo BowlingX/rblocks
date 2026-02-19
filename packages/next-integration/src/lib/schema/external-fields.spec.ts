@@ -4,6 +4,7 @@ import {
   defineComponent,
   defineResolver,
   field,
+  mapWithConcurrency,
 } from './cms'
 
 describe('collectExternalFields', () => {
@@ -297,5 +298,157 @@ describe('field.external with ResolverDefinition', () => {
     ).shape
     expect(shape).toHaveProperty('endpoint')
     expect(shape).toHaveProperty('region')
+  })
+})
+
+describe('mapWithConcurrency', () => {
+  it('resolves all items with unlimited concurrency', async () => {
+    const items = [1, 2, 3, 4, 5]
+    const results = await mapWithConcurrency(
+      items,
+      async (n) => n * 2,
+      items.length,
+    )
+    expect(results).toEqual([2, 4, 6, 8, 10])
+  })
+
+  it('limits parallel execution to the specified concurrency', async () => {
+    let active = 0
+    let maxActive = 0
+
+    const items = [10, 20, 30, 40, 50]
+    await mapWithConcurrency(
+      items,
+      async (n) => {
+        active++
+        maxActive = Math.max(maxActive, active)
+        await new Promise((r) => setTimeout(r, n))
+        active--
+        return n
+      },
+      2,
+    )
+
+    expect(maxActive).toBe(2)
+  })
+
+  it('preserves result order regardless of completion order', async () => {
+    const delays = [30, 10, 20]
+    const results = await mapWithConcurrency(
+      delays,
+      async (ms) => {
+        await new Promise((r) => setTimeout(r, ms))
+        return `done-${ms}`
+      },
+      2,
+    )
+
+    expect(results).toEqual(['done-30', 'done-10', 'done-20'])
+  })
+
+  it('handles concurrency of 1 (sequential)', async () => {
+    const order: number[] = []
+    const items = [1, 2, 3]
+
+    await mapWithConcurrency(
+      items,
+      async (n) => {
+        order.push(n)
+        await new Promise((r) => setTimeout(r, 1))
+        return n
+      },
+      1,
+    )
+
+    expect(order).toEqual([1, 2, 3])
+  })
+
+  it('handles empty input', async () => {
+    const results = await mapWithConcurrency([], async (n: number) => n, 5)
+    expect(results).toEqual([])
+  })
+})
+
+describe('defineResolver concurrency', () => {
+  it('stores default concurrency on the resolver definition', () => {
+    const resolver = defineResolver({
+      name: 'test',
+      input: { id: field.string() },
+      concurrency: 3,
+      resolve: async ({ id }) => ({ value: id }),
+    })
+
+    expect(resolver.concurrency).toBe(3)
+  })
+
+  it('adapter respects default concurrency from resolver definition', async () => {
+    let active = 0
+    let maxActive = 0
+
+    const resolver = defineResolver({
+      name: 'test',
+      input: { id: field.string() },
+      concurrency: 2,
+      resolve: async ({ id }) => {
+        active++
+        maxActive = Math.max(maxActive, active)
+        await new Promise((r) => setTimeout(r, 10))
+        active--
+        return { value: id }
+      },
+    })
+
+    const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
+    await resolver.adapter(items, { signal: AbortSignal.timeout(5000) })
+
+    expect(maxActive).toBe(2)
+  })
+
+  it('context.concurrency overrides resolver default', async () => {
+    let active = 0
+    let maxActive = 0
+
+    const resolver = defineResolver({
+      name: 'test',
+      input: { id: field.string() },
+      concurrency: 2,
+      resolve: async ({ id }) => {
+        active++
+        maxActive = Math.max(maxActive, active)
+        await new Promise((r) => setTimeout(r, 10))
+        active--
+        return { value: id }
+      },
+    })
+
+    const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
+    await resolver.adapter(items, {
+      signal: AbortSignal.timeout(5000),
+      concurrency: 1,
+    })
+
+    expect(maxActive).toBe(1)
+  })
+
+  it('batch (load) resolver ignores concurrency (single call)', async () => {
+    let callCount = 0
+
+    const resolver = defineResolver({
+      name: 'test',
+      input: { id: field.string() },
+      concurrency: 2,
+      load: async (inputs) => {
+        callCount++
+        return inputs.map((i) => ({ value: i.id }))
+      },
+    })
+
+    const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
+    const results = await resolver.adapter(items, {
+      signal: AbortSignal.timeout(5000),
+    })
+
+    expect(callCount).toBe(1)
+    expect(results).toHaveLength(6)
   })
 })

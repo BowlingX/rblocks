@@ -47,16 +47,23 @@ interface PendingFetch {
   nodeIds: Set<string>
 }
 
+interface FieldUpdate {
+  nodeId: string
+  fieldPath: string
+  entry: ExternalFieldEntry
+}
+
 export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   resolvers: ExternalResolverRegistry
   debounceMs?: number
+  concurrency?: number
 }
 
 export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   config: ExternalDataStoreConfig<TRegistry>,
 ) {
-  const { doc, resolvers, debounceMs = 150 } = config
+  const { doc, resolvers, debounceMs = 150, concurrency } = config
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
@@ -109,13 +116,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return path.join('.')
   }
 
-  function setNodeFieldEntry(
-    nodeId: string,
-    fieldPath: string,
-    entry: ExternalFieldEntry,
-  ) {
+  function applyUpdate({ nodeId, fieldPath, entry }: FieldUpdate) {
     const existing = data.get(nodeId)
     data.set(nodeId, { ...existing, [fieldPath]: entry })
+    notify(nodeId)
   }
 
   function scheduleFetch(nodeIds: Iterable<string>, skipEqualCheck = false) {
@@ -133,6 +137,85 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }, debounceMs)
 
     pending = { timer, nodeIds: nodeIdSet }
+  }
+
+  async function* resolveItems(
+    resolverKey: string,
+    items: ExternalResolverInput[],
+    context: ResolverContext,
+  ): AsyncGenerator<FieldUpdate> {
+    const resolver = resolvers[resolverKey]
+
+    if (!resolver) {
+      for (const item of items) {
+        yield {
+          nodeId: item.nodeId,
+          fieldPath: pk(item.path),
+          entry: {
+            status: 'error',
+            data: undefined,
+            error: new Error(`Resolver "${resolverKey}" not found`),
+            input: item.input,
+            inputKey: inputCacheKey(item.input),
+          },
+        }
+      }
+      return
+    }
+
+    try {
+      const results = await resolver(items, context)
+      for (let i = 0; i < items.length; i++) {
+        if (disposed) return
+        yield {
+          nodeId: items[i].nodeId,
+          fieldPath: pk(items[i].path),
+          entry: {
+            status: 'resolved',
+            data: results[i]?.data,
+            error: undefined,
+            input: items[i].input,
+            inputKey: inputCacheKey(items[i].input),
+          },
+        }
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      for (const item of items) {
+        if (disposed) return
+        yield {
+          nodeId: item.nodeId,
+          fieldPath: pk(item.path),
+          entry: {
+            status: 'error',
+            data: undefined,
+            error,
+            input: item.input,
+            inputKey: inputCacheKey(item.input),
+          },
+        }
+      }
+    }
+  }
+
+  function withAbortController(resolverKey: string) {
+    resolverControllers.get(resolverKey)?.abort()
+    const controller = new AbortController()
+    resolverControllers.set(resolverKey, controller)
+
+    const cleanup = () => {
+      if (resolverControllers.get(resolverKey) === controller) {
+        resolverControllers.delete(resolverKey)
+      }
+    }
+
+    return { signal: controller.signal, cleanup }
+  }
+
+  async function drainUpdates(gen: AsyncGenerator<FieldUpdate>) {
+    for await (const update of gen) {
+      applyUpdate(update)
+    }
   }
 
   async function executeFetch(nodeIds: Set<string>, skipEqualCheck = false) {
@@ -171,15 +254,17 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         }
 
         const existing = data.get(nodeId)?.[fieldPath]
-        const key = inputCacheKey(input)
-        setNodeFieldEntry(nodeId, fieldPath, {
-          status: 'loading',
-          data: existing?.data ?? undefined,
-          error: undefined,
-          input,
-          inputKey: key,
+        applyUpdate({
+          nodeId,
+          fieldPath,
+          entry: {
+            status: 'loading',
+            data: existing?.data ?? undefined,
+            error: undefined,
+            input,
+            inputKey: inputCacheKey(input),
+          },
         })
-        notify(nodeId)
 
         const resolverKey = descriptor.resolver
         let batch = batches.get(resolverKey)
@@ -191,67 +276,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     }
 
-    const promises: Promise<void>[] = []
-
-    for (const [resolverKey, batch] of batches) {
-      const resolver = resolvers[resolverKey]
-      if (!resolver) {
-        for (const item of batch.items) {
-          setNodeFieldEntry(item.nodeId, pk(item.path), {
-            status: 'error',
-            data: undefined,
-            error: new Error(`Resolver "${resolverKey}" not found`),
-            input: item.input,
-            inputKey: inputCacheKey(item.input),
-          })
-          notify(item.nodeId)
-        }
-        continue
-      }
-
-      resolverControllers.get(resolverKey)?.abort()
-      const controller = new AbortController()
-      resolverControllers.set(resolverKey, controller)
-
-      promises.push(
-        resolver(batch.items, { signal: controller.signal })
-          .then((results) => {
-            for (let i = 0; i < batch.items.length; i++) {
-              const item = batch.items[i]
-              const result = results[i]
-              if (disposed) return
-              setNodeFieldEntry(item.nodeId, pk(item.path), {
-                status: 'resolved',
-                data: result?.data,
-                error: undefined,
-                input: item.input,
-                inputKey: inputCacheKey(item.input),
-              })
-              notify(item.nodeId)
-            }
-          })
-          .catch((error) => {
-            if (error instanceof DOMException && error.name === 'AbortError')
-              return
-            for (const item of batch.items) {
-              if (disposed) return
-              setNodeFieldEntry(item.nodeId, pk(item.path), {
-                status: 'error',
-                data: undefined,
-                error,
-                input: item.input,
-                inputKey: inputCacheKey(item.input),
-              })
-              notify(item.nodeId)
-            }
-          })
-          .finally(() => {
-            if (resolverControllers.get(resolverKey) === controller) {
-              resolverControllers.delete(resolverKey)
-            }
-          }),
-      )
-    }
+    const promises = [...batches].map(([resolverKey, batch]) => {
+      const { signal, cleanup } = withAbortController(resolverKey)
+      const context: ResolverContext = { signal, concurrency }
+      return drainUpdates(
+        resolveItems(resolverKey, batch.items, context),
+      ).finally(cleanup)
+    })
 
     await Promise.all(promises)
   }
@@ -340,69 +371,29 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       )
       if (!input) return
 
-      const fieldPk = pk(descriptor.path)
-      const existing = data.get(nodeId)?.[fieldPk]
-      const key = inputCacheKey(input)
-
-      setNodeFieldEntry(nodeId, fieldPk, {
-        status: 'loading',
-        data: existing?.data ?? undefined,
-        error: undefined,
-        input,
-        inputKey: key,
+      applyUpdate({
+        nodeId,
+        fieldPath: pk(descriptor.path),
+        entry: {
+          status: 'loading',
+          data: data.get(nodeId)?.[pk(descriptor.path)]?.data ?? undefined,
+          error: undefined,
+          input,
+          inputKey: inputCacheKey(input),
+        },
       })
-      notify(nodeId)
 
       const resolverKey = descriptor.resolver
-      const resolver = resolvers[resolverKey]
-      if (!resolver) {
-        setNodeFieldEntry(nodeId, fieldPk, {
-          status: 'error',
-          data: undefined,
-          error: new Error(`Resolver "${resolverKey}" not found`),
-          input,
-          inputKey: key,
-        })
-        notify(nodeId)
-        return
-      }
+      const { signal, cleanup } = withAbortController(resolverKey)
+      const context: ResolverContext = { signal, concurrency }
 
-      resolverControllers.get(resolverKey)?.abort()
-      const controller = new AbortController()
-      resolverControllers.set(resolverKey, controller)
-
-      resolver([{ nodeId, path: descriptor.path, input }], {
-        signal: controller.signal,
-      })
-        .then((results) => {
-          if (disposed) return
-          setNodeFieldEntry(nodeId, fieldPk, {
-            status: 'resolved',
-            data: results[0]?.data,
-            error: undefined,
-            input,
-            inputKey: key,
-          })
-          notify(nodeId)
-        })
-        .catch((error) => {
-          if (error instanceof DOMException && error.name === 'AbortError')
-            return
-          if (disposed) return
-          setNodeFieldEntry(nodeId, fieldPk, {
-            status: 'error',
-            data: undefined,
-            error,
-            input,
-            inputKey: key,
-          })
-          notify(nodeId)
-        })
-        .finally(() => {
-          if (resolverControllers.get(resolverKey) === controller) {
-            resolverControllers.delete(resolverKey)
-          }
-        })
+      drainUpdates(
+        resolveItems(
+          resolverKey,
+          [{ nodeId, path: descriptor.path, input }],
+          context,
+        ),
+      ).finally(cleanup)
     },
 
     dispose() {
