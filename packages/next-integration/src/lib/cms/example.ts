@@ -853,6 +853,10 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
+  doc.addNode('root', 'weather', {
+    weather: { city: 'Berlin' },
+  })
+
   doc.addNode('root', 'cta', {
     title: heading('Ready to get started?', 2),
     description: richText(

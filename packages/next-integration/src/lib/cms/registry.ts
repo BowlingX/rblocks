@@ -9,6 +9,7 @@ import { Showcase } from './components/Showcase'
 import { Stats } from './components/Stats'
 import { Testimonial } from './components/Testimonial'
 import { TwoColumns } from './components/TwoColumns'
+import { Weather } from './components/Weather'
 import { articleSchema } from './schemas/article.schema'
 import { bannerSchema } from './schemas/banner.schema'
 import { ctaSchema } from './schemas/cta.schema'
@@ -20,6 +21,7 @@ import { showcaseSchema } from './schemas/showcase.schema'
 import { statsSchema } from './schemas/stats.schema'
 import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
+import { weatherSchema } from './schemas/weather.schema'
 
 /** Schema-only registry for document layer */
 export const schemaRegistry = {
@@ -34,6 +36,7 @@ export const schemaRegistry = {
   section: sectionSchema,
   showcase: showcaseSchema,
   twoColumns: twoColumnsSchema,
+  weather: weatherSchema,
 } as const
 
 /** Full registry with components for rendering */
@@ -49,4 +52,5 @@ export const componentRegistry = {
   section: { schema: sectionSchema, component: Section },
   showcase: { schema: showcaseSchema, component: Showcase },
   twoColumns: { schema: twoColumnsSchema, component: TwoColumns },
+  weather: { schema: weatherSchema, component: Weather },
 } as const

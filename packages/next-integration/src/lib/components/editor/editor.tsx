@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useDocument } from '@/components/cms/TestHocuspocus'
 import { createExampleDocument } from '@/lib/cms/example'
+import { createExternalDataStore } from '@/lib/cms/external-data'
 import { componentRegistry } from '@/lib/cms/registry'
 import { PageRenderer } from '@/lib/cms/renderer'
+import { exampleResolvers } from '@/lib/cms/resolvers/weather'
 import { EditorLayout } from '@/lib/components/ui/layout/editor-layout'
 import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
@@ -28,6 +30,21 @@ export function Editor() {
     [document, synced],
   )
 
+  const externalDataStore = useMemo(
+    () =>
+      doc
+        ? createExternalDataStore({
+            doc,
+            resolvers: exampleResolvers,
+          })
+        : undefined,
+    [doc],
+  )
+
+  useEffect(() => {
+    return () => externalDataStore?.dispose()
+  }, [externalDataStore])
+
   if (!doc) {
     return null
   }
@@ -48,17 +65,29 @@ export function Editor() {
                 <EditorEventLayer doc={doc} />
                 <div className={styles.canvasContent}>
                   <EditorIframe id="page-1" style={{ width: 1024 }}>
-                    <PageRenderer doc={doc} registry={componentRegistry} />
+                    <PageRenderer
+                      doc={doc}
+                      registry={componentRegistry}
+                      externalDataStore={externalDataStore}
+                    />
                   </EditorIframe>
                   <EditorIframe id="page-2" style={{ width: 480 }}>
-                    <PageRenderer doc={doc} registry={componentRegistry} />
+                    <PageRenderer
+                      doc={doc}
+                      registry={componentRegistry}
+                      externalDataStore={externalDataStore}
+                    />
                   </EditorIframe>
                 </div>
               </EditorCanvas>
             </EditorDragWrapper>
           </EditorLayout.Main>
           <ResizableSidebar position="right" header="Inspector">
-            <ComponentPropsForm doc={doc} registry={componentRegistry} />
+            <ComponentPropsForm
+              doc={doc}
+              registry={componentRegistry}
+              externalDataStore={externalDataStore}
+            />
           </ResizableSidebar>
         </EditorLayout.Root>
       </EditorCanvasProvider>
