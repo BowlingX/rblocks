@@ -1,0 +1,15 @@
+@layer blocks-components {
+  .root {
+    position: relative;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: var(--blocks-radius-md);
+    transition: opacity 200ms ease-in;
+  }
+
+  .frame {
+    border: none;
+    transform-origin: 0 0;
+    display: block;
+  }
+}
