@@ -96,14 +96,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     [externalDataStore, selectedNodeId],
   )
 
-  const handleIsFieldStale = useCallback(
-    (fieldPath: string) => {
-      if (!externalDataStore || !selectedNodeId) return false
-      return externalDataStore.isFieldStale(selectedNodeId, fieldPath)
-    },
-    [externalDataStore, selectedNodeId],
-  )
-
   // Pending form data when there are validation errors
   const [pendingFormData, setPendingFormData] = useState<Record<
     string,
@@ -165,7 +157,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         <ExternalDataProvider
           externalData={externalData}
           onRefreshField={handleRefreshField}
-          isFieldStale={handleIsFieldStale}
         >
           <YjsFormProvider proxy={node?.props ?? null}>
             <JsonForm
