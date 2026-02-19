@@ -1,12 +1,11 @@
 'use client'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
-import { Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useCallback, useMemo } from 'react'
-import { IconButton } from '@/lib/components/ui/icon-button'
-import { Tooltip } from '@/lib/components/ui/tooltip'
-import { useExternalDataContext } from '../external-data-context'
-import styles from './external-field.module.css'
+import { useMemo } from 'react'
+import { RenderObjectFlatContext } from '../templates/object-field/object-field'
+import { ObjectPreview } from '../templates/object-field/object-preview'
+import { getDepth } from '../templates/object-field/utils'
+import { ExternalFieldSuffix } from './external-field-status'
 
 function idToFieldPath(id: string) {
   return id.replace(/^root_/, '').replace(/_/g, '.')
@@ -19,14 +18,8 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
     props
 
   const id = fieldPathId.$id
+  const depth = getDepth(id)
   const fieldPath = idToFieldPath(id)
-
-  const externalCtx = useExternalDataContext()
-  const entry = externalCtx?.getFieldEntry(fieldPath)
-
-  const handleRefresh = useCallback(() => {
-    externalCtx?.refreshField(fieldPath)
-  }, [externalCtx, fieldPath])
 
   const { SchemaField } = registry.fields
 
@@ -47,49 +40,8 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
 
   const title = schema.title ?? uiSchema?.['ui:title'] ?? name
 
-  const isLoading = entry?.status === 'loading'
-  const isError = entry?.status === 'error'
-  const isStale =
-    entry?.status === 'resolved' && JSON.stringify(formData) !== entry.inputKey
-
-  return (
-    <div className={styles.root}>
-      <div className={styles.header}>
-        <span className={styles.title}>{title}</span>
-        <div className={styles.actions}>
-          {isLoading && (
-            <Loader2 className={styles.spinner} aria-label="Loading" />
-          )}
-          {isError && (
-            <Tooltip
-              trigger={
-                <TriangleAlert
-                  className={styles.errorIcon}
-                  aria-label="Error"
-                />
-              }
-            >
-              {entry?.error instanceof Error
-                ? entry.error.message
-                : 'Failed to load'}
-            </Tooltip>
-          )}
-          {isStale && !isLoading && (
-            <span className={styles.staleBadge}>Stale</span>
-          )}
-          {externalCtx && (
-            <IconButton
-              aria-label="Refresh external data"
-              size="sm"
-              variant="ghost"
-              onClick={handleRefresh}
-              disabled={isLoading}
-            >
-              <RefreshCw />
-            </IconButton>
-          )}
-        </div>
-      </div>
+  const innerContent = (
+    <RenderObjectFlatContext value={true}>
       <SchemaField
         {...props}
         schema={fieldSchema as S}
@@ -97,6 +49,23 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
         formData={formData}
         onChange={onChange}
       />
-    </div>
+    </RenderObjectFlatContext>
+  )
+
+  // Depth 1 (root-level property): container and status handled by root-object's CollapsibleObject
+  if (depth <= 1) {
+    return innerContent
+  }
+
+  // Depth 2+: render as popover with preview, like DeepNestedObject
+  return (
+    <ObjectPreview
+      title={title}
+      formData={formData}
+      fieldId={id}
+      suffix={<ExternalFieldSuffix fieldPath={fieldPath} formData={formData} />}
+    >
+      {innerContent}
+    </ObjectPreview>
   )
 }

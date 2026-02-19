@@ -18,6 +18,7 @@ type ObjectPreviewProps<
   fieldId: string
   children: ReactNode
   title?: ReactNode
+  suffix?: ReactNode
   /** Custom preview string or function to generate preview from formData */
   preview?: string | ((data: unknown) => string)
 }
@@ -57,6 +58,7 @@ export function ObjectPreview({
   formData,
   fieldId,
   children,
+  suffix,
   preview: customPreview,
 }: ObjectPreviewProps) {
   const preview = useMemo(() => {
@@ -78,6 +80,7 @@ export function ObjectPreview({
         >
           {title}
         </span>
+        {suffix}
       </BaseField.Label>
       <div className={styles.previewControlWrapper}>
         <ConditionalFormPopover

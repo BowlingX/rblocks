@@ -10,6 +10,7 @@ interface CollapsibleObjectProps {
   propSchema: RJSFSchema
   /** The field ID prefix for this collapsible's contents */
   fieldId: string
+  suffix?: ReactNode
   children: ReactNode
 }
 
@@ -21,6 +22,7 @@ function CollapsibleObjectComponent({
   name,
   propSchema,
   fieldId,
+  suffix,
   children,
 }: CollapsibleObjectProps) {
   const navigation = useFormNavigationOptional()
@@ -46,7 +48,12 @@ function CollapsibleObjectComponent({
   }, [navigation, fieldId, expand, isExpanded])
 
   return (
-    <Collapsible title={propTitle} open={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible
+      title={propTitle}
+      suffix={suffix}
+      open={isOpen}
+      onOpenChange={setIsOpen}
+    >
       {children}
     </Collapsible>
   )
