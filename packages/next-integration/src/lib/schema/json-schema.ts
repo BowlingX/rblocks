@@ -184,6 +184,17 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
         }
       } else if (meta.widget === 'radio') {
         uiSchema['ui:widget'] = 'RadioWidget'
+      } else if (meta.widget === 'external') {
+        uiSchema['ui:field'] = 'ExternalField'
+
+        if ('resolver' in meta && meta.resolver) {
+          uiSchema['ui:options'] = {
+            ...uiSchema['ui:options'],
+            resolver: meta.resolver,
+          }
+        }
+
+        return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'
 

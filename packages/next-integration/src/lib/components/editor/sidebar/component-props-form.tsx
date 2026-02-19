@@ -1,9 +1,22 @@
 import type { IChangeEvent } from '@rjsf/core'
 import { get, set } from 'es-toolkit/compat'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import type { SchemaRegistry } from '@/lib/cms/document'
+import type {
+  ExternalDataStore,
+  NodeExternalData,
+} from '@/lib/cms/external-data'
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer'
 import {
+  ExternalDataProvider,
   JsonForm,
   YjsFormProvider,
 } from '@/lib/components/ui/form/json-form/json-form'
@@ -23,9 +36,35 @@ function rjsfIdToPath(id: string | undefined) {
   return withoutRoot.split('_')
 }
 
+function useStoreExternalData<TRegistry extends SchemaRegistry>(
+  store: ExternalDataStore<TRegistry> | undefined,
+  nodeId: string | null,
+): NodeExternalData | undefined {
+  const versionRef = useRef(0)
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!store || !nodeId) return () => {}
+      return store.subscribe(nodeId, () => {
+        versionRef.current++
+        callback()
+      })
+    },
+    [store, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (!store || !nodeId) return undefined
+    return store.getNodeExternalData(nodeId)
+  }, [store, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
 function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   doc,
   registry,
+  externalDataStore,
 }: PageRendererProps<TRegistry>) {
   const allSchemas = useMemo(() => {
     const schemasByType = new Map<string, ConvertedSchema>()
@@ -38,6 +77,15 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
 
   const node = useNode(doc, selectedNodeId)
+  const externalData = useStoreExternalData(externalDataStore, selectedNodeId)
+
+  const handleRefreshField = useCallback(
+    (fieldPath: string) => {
+      if (!externalDataStore || !selectedNodeId) return
+      externalDataStore.refreshField(selectedNodeId, fieldPath)
+    },
+    [externalDataStore, selectedNodeId],
+  )
 
   // Pending form data when there are validation errors
   const [pendingFormData, setPendingFormData] = useState<Record<
@@ -97,14 +145,19 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   return (
     <>
       {currentSelectedTypeProps && (
-        <YjsFormProvider proxy={node?.props ?? null}>
-          <JsonForm
-            formData={formData}
-            schema={currentSelectedTypeProps.jsonSchema}
-            uiSchema={currentSelectedTypeProps.uiSchema}
-            onChange={handleChange}
-          />
-        </YjsFormProvider>
+        <ExternalDataProvider
+          externalData={externalData}
+          onRefreshField={handleRefreshField}
+        >
+          <YjsFormProvider proxy={node?.props ?? null}>
+            <JsonForm
+              formData={formData}
+              schema={currentSelectedTypeProps.jsonSchema}
+              uiSchema={currentSelectedTypeProps.uiSchema}
+              onChange={handleChange}
+            />
+          </YjsFormProvider>
+        </ExternalDataProvider>
       )}
     </>
   )

@@ -4,6 +4,7 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
+import { ExternalField } from './fields/external-field'
 import { RichTextField } from './fields/richtext-field'
 
 export function generateFields<
@@ -13,6 +14,7 @@ export function generateFields<
 >(): RegistryFieldsType<T, S, F> {
   return {
     RichTextField,
+    ExternalField,
   }
 }
 

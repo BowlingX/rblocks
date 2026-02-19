@@ -29,6 +29,7 @@ export interface ExternalFieldEntry {
   data: unknown
   error: unknown
   input: Record<string, unknown>
+  inputKey: string
   stale: boolean
 }
 
@@ -141,7 +142,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         descriptor.inputSchema,
       )
 
-      const isStale = liveInput ? !shallowEqual(entry.input, liveInput) : false
+      const isStale = liveInput
+        ? inputCacheKey(liveInput) !== entry.inputKey
+        : false
 
       if (isStale !== entry.stale) {
         changed = true
@@ -198,18 +201,20 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           const existing = data.get(nodeId)?.[fieldPath]
           if (
             existing?.status === 'resolved' &&
-            shallowEqual(existing.input, input)
+            existing.inputKey === inputCacheKey(input)
           ) {
             continue
           }
         }
 
         const existing = data.get(nodeId)?.[fieldPath]
+        const key = inputCacheKey(input)
         setNodeFieldEntry(nodeId, fieldPath, {
           status: 'loading',
           data: existing?.data ?? undefined,
           error: undefined,
           input,
+          inputKey: key,
           stale: false,
         })
         notify(nodeId)
@@ -235,6 +240,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             data: undefined,
             error: new Error(`Resolver "${resolverKey}" not found`),
             input: item.input,
+            inputKey: inputCacheKey(item.input),
             stale: false,
           })
           notify(item.nodeId)
@@ -254,6 +260,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
                 data: result?.data,
                 error: undefined,
                 input: item.input,
+                inputKey: inputCacheKey(item.input),
                 stale: false,
               })
               notify(item.nodeId)
@@ -267,6 +274,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
                 data: undefined,
                 error,
                 input: item.input,
+                inputKey: inputCacheKey(item.input),
                 stale: false,
               })
               notify(item.nodeId)
@@ -343,12 +351,14 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
       const fieldPk = pk(descriptor.path)
       const existing = data.get(nodeId)?.[fieldPk]
+      const key = inputCacheKey(input)
 
       setNodeFieldEntry(nodeId, fieldPk, {
         status: 'loading',
         data: existing?.data ?? undefined,
         error: undefined,
         input,
+        inputKey: key,
         stale: false,
       })
       notify(nodeId)
@@ -360,6 +370,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           data: undefined,
           error: new Error(`Resolver "${descriptor.resolver}" not found`),
           input,
+          inputKey: key,
           stale: false,
         })
         notify(nodeId)
@@ -374,6 +385,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             data: results[0]?.data,
             error: undefined,
             input,
+            inputKey: key,
             stale: false,
           })
           notify(nodeId)
@@ -385,6 +397,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             data: undefined,
             error,
             input,
+            inputKey: key,
             stale: false,
           })
           notify(nodeId)
@@ -407,15 +420,6 @@ export type ExternalDataStore<TRegistry extends SchemaRegistry> = ReturnType<
   typeof createExternalDataStore<TRegistry>
 >
 
-function shallowEqual(
-  a: Record<string, unknown>,
-  b: Record<string, unknown>,
-): boolean {
-  const keysA = Object.keys(a)
-  const keysB = Object.keys(b)
-  if (keysA.length !== keysB.length) return false
-  for (const key of keysA) {
-    if (a[key] !== b[key]) return false
-  }
-  return true
+function inputCacheKey(input: Record<string, unknown>): string {
+  return JSON.stringify(input)
 }
