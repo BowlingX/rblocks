@@ -134,7 +134,6 @@ export interface ExternalField<
   status: ExternalFieldStatus
   data: TData | undefined
   error: unknown
-  stale: boolean
 }
 
 export interface ExternalFieldMeta extends BaseFieldMeta {

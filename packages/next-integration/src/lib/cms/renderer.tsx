@@ -378,7 +378,6 @@ function mergeExternalData(
       status: entry?.status ?? 'loading',
       data: entry?.data,
       error: entry?.error,
-      stale: entry?.stale ?? false,
     }
   }
 

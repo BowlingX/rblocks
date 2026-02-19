@@ -30,11 +30,6 @@ export function Weather({ weather }: WeatherProps) {
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 p-8 text-white shadow-lg">
-      {weather.stale && (
-        <span className="mb-2 inline-block rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-medium text-amber-200">
-          Stale
-        </span>
-      )}
       <div className="flex items-start justify-between">
         <div>
           <h3 className="text-lg font-medium text-blue-100">
