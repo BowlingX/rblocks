@@ -344,12 +344,6 @@ function useNodeExternalData(nodeId: string) {
     return externalDataStore.getNodeExternalData(nodeId)
   }, [externalDataStore, nodeId])
 
-  useEffect(() => {
-    if (!externalDataStore) return
-    externalDataStore.trackNode(nodeId)
-    return () => externalDataStore.untrackNode(nodeId)
-  }, [externalDataStore, nodeId])
-
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
@@ -386,6 +380,7 @@ function mergeExternalData(
         status: entry.status,
         data: entry.data,
         error: entry.error,
+        stale: entry.stale,
       },
     }
   }

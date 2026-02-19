@@ -29,6 +29,7 @@ export interface ExternalFieldEntry {
   data: unknown
   error: unknown
   input: Record<string, unknown>
+  stale: boolean
 }
 
 export type NodeExternalData = Record<string, ExternalFieldEntry>
@@ -55,7 +56,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
-  const nodeCleanups = new Map<string, () => void>()
   let pending: PendingFetch | null = null
   let disposed = false
 
@@ -100,7 +100,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return result
   }
 
-  function pathKey(path: string[]) {
+  function pk(path: string[]) {
     return path.join('.')
   }
 
@@ -117,7 +117,42 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     nodeData[fieldPath] = entry
   }
 
-  function scheduleFetch(nodeIds: Iterable<string>) {
+  function computeStaleFlags(nodeId: string): NodeExternalData | undefined {
+    const raw = data.get(nodeId)
+    if (!raw) return undefined
+
+    const node = doc.getNode(nodeId)
+    if (!node || node.type === '$slot' || !node.props) return raw
+
+    const externalFields = getExternalFields(node.type)
+    if (!externalFields) return raw
+
+    let changed = false
+    const result = { ...raw }
+
+    for (const descriptor of externalFields) {
+      const fieldPath = pk(descriptor.path)
+      const entry = result[fieldPath]
+      if (!entry) continue
+
+      const liveInput = getInputAtPath(
+        node.props as Record<string, unknown>,
+        descriptor.path,
+        descriptor.inputSchema,
+      )
+
+      const isStale = liveInput ? !shallowEqual(entry.input, liveInput) : false
+
+      if (isStale !== entry.stale) {
+        changed = true
+        result[fieldPath] = { ...entry, stale: isStale }
+      }
+    }
+
+    return changed ? result : raw
+  }
+
+  function scheduleFetch(nodeIds: Iterable<string>, skipEqualCheck = false) {
     if (disposed) return
 
     if (pending) {
@@ -128,13 +163,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     const nodeIdSet = new Set(nodeIds)
     const timer = setTimeout(() => {
       pending = null
-      executeFetch(nodeIdSet)
+      executeFetch(nodeIdSet, skipEqualCheck)
     }, debounceMs)
 
     pending = { timer, nodeIds: nodeIdSet }
   }
 
-  async function executeFetch(nodeIds: Set<string>) {
+  async function executeFetch(nodeIds: Set<string>, skipEqualCheck = false) {
     if (disposed) return
 
     const batches = new Map<
@@ -157,21 +192,25 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         )
         if (!input) continue
 
-        const pk = pathKey(descriptor.path)
+        const fieldPath = pk(descriptor.path)
 
-        const existing = data.get(nodeId)?.[pk]
-        if (
-          existing?.status === 'resolved' &&
-          shallowEqual(existing.input, input)
-        ) {
-          continue
+        if (!skipEqualCheck) {
+          const existing = data.get(nodeId)?.[fieldPath]
+          if (
+            existing?.status === 'resolved' &&
+            shallowEqual(existing.input, input)
+          ) {
+            continue
+          }
         }
 
-        setNodeFieldEntry(nodeId, pk, {
+        const existing = data.get(nodeId)?.[fieldPath]
+        setNodeFieldEntry(nodeId, fieldPath, {
           status: 'loading',
           data: existing?.data ?? undefined,
           error: undefined,
           input,
+          stale: false,
         })
         notify(nodeId)
 
@@ -191,11 +230,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const resolver = resolvers[resolverKey]
       if (!resolver) {
         for (const item of batch.items) {
-          setNodeFieldEntry(item.nodeId, pathKey(item.path), {
+          setNodeFieldEntry(item.nodeId, pk(item.path), {
             status: 'error',
             data: undefined,
             error: new Error(`Resolver "${resolverKey}" not found`),
             input: item.input,
+            stale: false,
           })
           notify(item.nodeId)
         }
@@ -209,11 +249,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
               const item = batch.items[i]
               const result = results[i]
               if (disposed) return
-              setNodeFieldEntry(item.nodeId, pathKey(item.path), {
+              setNodeFieldEntry(item.nodeId, pk(item.path), {
                 status: 'resolved',
                 data: result?.data,
                 error: undefined,
                 input: item.input,
+                stale: false,
               })
               notify(item.nodeId)
             }
@@ -221,11 +262,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           .catch((error) => {
             for (const item of batch.items) {
               if (disposed) return
-              setNodeFieldEntry(item.nodeId, pathKey(item.path), {
+              setNodeFieldEntry(item.nodeId, pk(item.path), {
                 status: 'error',
                 data: undefined,
                 error,
                 input: item.input,
+                stale: false,
               })
               notify(item.nodeId)
             }
@@ -236,44 +278,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     await Promise.all(promises)
   }
 
-  function subscribeToNode(nodeId: string) {
-    if (nodeCleanups.has(nodeId)) return
-
-    const node = doc.getNode(nodeId)
-    if (!node || node.type === '$slot') return
-
-    const externalFields = getExternalFields(node.type)
-    if (!externalFields) return
-
-    const onChange = () => {
-      scheduleFetch([nodeId])
-    }
-
-    doc.tree.observeNode(nodeId, onChange)
-    nodeCleanups.set(nodeId, () => {
-      doc.tree.unobserveNode(nodeId, onChange)
-    })
-  }
-
-  function unsubscribeFromNode(nodeId: string) {
-    const cleanup = nodeCleanups.get(nodeId)
-    if (cleanup) {
-      cleanup()
-      nodeCleanups.delete(nodeId)
-    }
-    data.delete(nodeId)
-  }
-
   return {
     getNodeExternalData(nodeId: string): NodeExternalData | undefined {
-      return data.get(nodeId)
+      return computeStaleFlags(nodeId)
     },
 
     getFieldData(
       nodeId: string,
       fieldPath: string,
     ): ExternalFieldEntry | undefined {
-      return data.get(nodeId)?.[fieldPath]
+      return computeStaleFlags(nodeId)?.[fieldPath]
     },
 
     subscribe(nodeId: string | null, listener: Listener): () => void {
@@ -289,15 +303,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     },
 
-    trackNode(nodeId: string) {
-      subscribeToNode(nodeId)
-      scheduleFetch([nodeId])
-    },
-
-    untrackNode(nodeId: string) {
-      unsubscribeFromNode(nodeId)
-    },
-
     fetchAll(nodeIds: string[]) {
       const nodesWithExternal: string[] = []
       for (const nodeId of nodeIds) {
@@ -305,7 +310,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         if (!node || node.type === '$slot') continue
         const externalFields = getExternalFields(node.type)
         if (externalFields) {
-          subscribeToNode(nodeId)
           nodesWithExternal.push(nodeId)
         }
       }
@@ -314,14 +318,85 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     },
 
+    refreshNode(nodeId: string) {
+      scheduleFetch([nodeId], true)
+    },
+
+    refreshField(nodeId: string, fieldPath: string) {
+      if (disposed) return
+
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === '$slot' || !node.props) return
+
+      const externalFields = getExternalFields(node.type)
+      if (!externalFields) return
+
+      const descriptor = externalFields.find((d) => pk(d.path) === fieldPath)
+      if (!descriptor) return
+
+      const input = getInputAtPath(
+        node.props as Record<string, unknown>,
+        descriptor.path,
+        descriptor.inputSchema,
+      )
+      if (!input) return
+
+      const fieldPk = pk(descriptor.path)
+      const existing = data.get(nodeId)?.[fieldPk]
+
+      setNodeFieldEntry(nodeId, fieldPk, {
+        status: 'loading',
+        data: existing?.data ?? undefined,
+        error: undefined,
+        input,
+        stale: false,
+      })
+      notify(nodeId)
+
+      const resolver = resolvers[descriptor.resolver]
+      if (!resolver) {
+        setNodeFieldEntry(nodeId, fieldPk, {
+          status: 'error',
+          data: undefined,
+          error: new Error(`Resolver "${descriptor.resolver}" not found`),
+          input,
+          stale: false,
+        })
+        notify(nodeId)
+        return
+      }
+
+      resolver([{ nodeId, path: descriptor.path, input }])
+        .then((results) => {
+          if (disposed) return
+          setNodeFieldEntry(nodeId, fieldPk, {
+            status: 'resolved',
+            data: results[0]?.data,
+            error: undefined,
+            input,
+            stale: false,
+          })
+          notify(nodeId)
+        })
+        .catch((error) => {
+          if (disposed) return
+          setNodeFieldEntry(nodeId, fieldPk, {
+            status: 'error',
+            data: undefined,
+            error,
+            input,
+            stale: false,
+          })
+          notify(nodeId)
+        })
+    },
+
     dispose() {
       disposed = true
       if (pending) {
         clearTimeout(pending.timer)
         pending = null
       }
-      for (const cleanup of nodeCleanups.values()) cleanup()
-      nodeCleanups.clear()
       data.clear()
       listeners.clear()
     },

@@ -84,6 +84,7 @@ describe('ExternalDataStore', () => {
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('resolved')
     expect(entry?.data).toEqual({ price: 42 })
+    expect(entry?.stale).toBe(false)
   })
 
   it('ignores nodes without external fields', async () => {
@@ -334,33 +335,173 @@ describe('ExternalDataStore', () => {
     expect(store.getNodeExternalData(nodeId)).toBeUndefined()
   })
 
-  it('trackNode subscribes to node changes and re-fetches', async () => {
-    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: `price-for-${i.input.sku}`,
-      })),
-    )
+  describe('refreshNode', () => {
+    it('re-fetches even when input has not changed', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ input: i.input, data: 'fresh' })),
+      )
 
-    const { doc, store } = setup({ products: resolver })
+      const { doc, store } = setup({ products: resolver })
 
-    const nodeId = doc.addNode('root', 'product', {
-      name: 'Widget',
-      details: { sku: 'V1' },
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'SAME' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+      expect(resolver).toHaveBeenCalledOnce()
+
+      store.refreshNode(nodeId)
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+      expect(resolver).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('refreshField', () => {
+    it('re-fetches a single field by path', async () => {
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({
+          input: i.input,
+          data: { url: `https://img/${i.input.id}` },
+        })),
+      )
+      const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({
+          input: i.input,
+          data: { resolved: i.input.href },
+        })),
+      )
+
+      const { doc, store } = setup({
+        images: imageResolver,
+        links: linkResolver,
+      })
+
+      const cardId = doc.addNode('root', 'card', {
+        title: 'Card',
+        image: { id: 'img-1' },
+        link: { href: '/home' },
+      })
+
+      store.fetchAll([cardId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(imageResolver).toHaveBeenCalledOnce()
+      expect(linkResolver).toHaveBeenCalledOnce()
+
+      store.refreshField(cardId, 'image')
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(imageResolver).toHaveBeenCalledTimes(2)
+      expect(linkResolver).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('stale detection', () => {
+    it('marks data as stale when input changes after fetch', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({
+          input: i.input,
+          data: `price-for-${i.input.sku}`,
+        })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(false)
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.stale).toBe(true)
+      expect(entry?.data).toBe('price-for-V1')
     })
 
-    store.trackNode(nodeId)
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    it('clears stale flag after refreshNode', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({
+          input: i.input,
+          data: `price-for-${i.input.sku}`,
+        })),
+      )
 
-    expect(resolver).toHaveBeenCalledOnce()
-    expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V1')
+      const { doc, store } = setup({ products: resolver })
 
-    doc.updateNode(nodeId, { details: { sku: 'V2' } })
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
 
-    expect(resolver).toHaveBeenCalledTimes(2)
-    expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V2')
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(true)
+
+      store.refreshNode(nodeId)
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.stale).toBe(false)
+      expect(entry?.data).toBe('price-for-V2')
+    })
+
+    it('is not stale when input has not changed', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ input: i.input, data: 'ok' })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'SAME' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(store.getFieldData(nodeId, 'details')?.stale).toBe(false)
+    })
+
+    it('does not auto-refetch when input changes', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ input: i.input, data: 'ok' })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+      expect(resolver).toHaveBeenCalledOnce()
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      vi.advanceTimersByTime(1000)
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(resolver).toHaveBeenCalledOnce()
+    })
   })
 })
