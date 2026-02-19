@@ -11,6 +11,7 @@ import { EditorCanvas, EditorCanvasProvider } from '../canvas'
 import { EditorEventLayer } from '../event-layer/editor-event-layer'
 import { EditorIframe } from '../iframe/editor-iframe'
 import { EditorVisualOverlay } from '../overlays/visual-overlay'
+import { UndoManagerProvider } from '../undo-context'
 import { RichTextEditorOverlay } from './richtext-overlay'
 import styles from './richtext-overlay.stories.module.css'
 
@@ -243,6 +244,9 @@ function createSingleBlockDocument() {
 
 const { doc: singleBlockDoc } = createSingleBlockDocument()
 
+const undoManagerDoc = new Y.Doc()
+const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
+
 function StoryWrapper({
   children,
 }: {
@@ -252,42 +256,44 @@ function StoryWrapper({
   const doc = storyDoc
 
   return (
-    <EditorCanvasProvider>
-      <EditorVisualOverlay />
-      <div style={{ width: '100vw', height: '100vh' }}>
-        <EditorCanvas>
-          {/* RichText editor overlay - scales with canvas */}
-          <RichTextEditorOverlay />
+    <UndoManagerProvider undoManager={storyUndoManager}>
+      <EditorCanvasProvider>
+        <EditorVisualOverlay />
+        <div style={{ width: '100vw', height: '100vh' }}>
+          <EditorCanvas>
+            {/* RichText editor overlay - scales with canvas */}
+            <RichTextEditorOverlay />
 
-          {/* Event layer - captures double-clicks */}
-          <EditorEventLayer doc={doc} />
+            {/* Event layer - captures double-clicks */}
+            <EditorEventLayer doc={doc} />
 
-          {/* Content */}
-          <div style={{ padding: 32 }}>
-            <EditorIframe id="story-page" style={{ width: 600 }}>
-              <div
-                style={{
-                  padding: 24,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 16,
-                }}
-              >
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                  Inline RichText Editor Test
-                </h2>
-                <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                  Double-click on any text block below to edit inline. Press
-                  Escape or click outside to exit.
-                </p>
-                <PageRenderer doc={doc} registry={storyComponentRegistry} />
-              </div>
-            </EditorIframe>
-          </div>
-        </EditorCanvas>
-        {children}
-      </div>
-    </EditorCanvasProvider>
+            {/* Content */}
+            <div style={{ padding: 32 }}>
+              <EditorIframe id="story-page" style={{ width: 600 }}>
+                <div
+                  style={{
+                    padding: 24,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 16,
+                  }}
+                >
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+                    Inline RichText Editor Test
+                  </h2>
+                  <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+                    Double-click on any text block below to edit inline. Press
+                    Escape or click outside to exit.
+                  </p>
+                  <PageRenderer doc={doc} registry={storyComponentRegistry} />
+                </div>
+              </EditorIframe>
+            </div>
+          </EditorCanvas>
+          {children}
+        </div>
+      </EditorCanvasProvider>
+    </UndoManagerProvider>
   )
 }
 
@@ -295,42 +301,44 @@ function StyledStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = styledDoc
 
   return (
-    <EditorCanvasProvider>
-      <EditorVisualOverlay />
-      <div style={{ width: '100vw', height: '100vh' }}>
-        <EditorCanvas>
-          {/* RichText editor overlay - scales with canvas */}
-          <RichTextEditorOverlay />
+    <UndoManagerProvider undoManager={storyUndoManager}>
+      <EditorCanvasProvider>
+        <EditorVisualOverlay />
+        <div style={{ width: '100vw', height: '100vh' }}>
+          <EditorCanvas>
+            {/* RichText editor overlay - scales with canvas */}
+            <RichTextEditorOverlay />
 
-          {/* Event layer - captures double-clicks */}
-          <EditorEventLayer doc={doc} />
+            {/* Event layer - captures double-clicks */}
+            <EditorEventLayer doc={doc} />
 
-          {/* Content */}
-          <div style={{ padding: 32 }}>
-            <EditorIframe id="styled-story-page" style={{ width: 600 }}>
-              <div
-                style={{
-                  padding: 24,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 16,
-                }}
-              >
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                  Styled RichText with nodeClasses
-                </h2>
-                <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                  This example uses nodeClasses to apply consistent paragraph
-                  margins in both the static renderer and the inline editor.
-                </p>
-                <PageRenderer doc={doc} registry={styledComponentRegistry} />
-              </div>
-            </EditorIframe>
-          </div>
-        </EditorCanvas>
-        {children}
-      </div>
-    </EditorCanvasProvider>
+            {/* Content */}
+            <div style={{ padding: 32 }}>
+              <EditorIframe id="styled-story-page" style={{ width: 600 }}>
+                <div
+                  style={{
+                    padding: 24,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 16,
+                  }}
+                >
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+                    Styled RichText with nodeClasses
+                  </h2>
+                  <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+                    This example uses nodeClasses to apply consistent paragraph
+                    margins in both the static renderer and the inline editor.
+                  </p>
+                  <PageRenderer doc={doc} registry={styledComponentRegistry} />
+                </div>
+              </EditorIframe>
+            </div>
+          </EditorCanvas>
+          {children}
+        </div>
+      </EditorCanvasProvider>
+    </UndoManagerProvider>
   )
 }
 
@@ -338,45 +346,47 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
   const doc = singleBlockDoc
 
   return (
-    <EditorCanvasProvider>
-      <EditorVisualOverlay />
-      <div style={{ width: '100vw', height: '100vh' }}>
-        <EditorCanvas>
-          {/* RichText editor overlay - scales with canvas */}
-          <RichTextEditorOverlay />
+    <UndoManagerProvider undoManager={storyUndoManager}>
+      <EditorCanvasProvider>
+        <EditorVisualOverlay />
+        <div style={{ width: '100vw', height: '100vh' }}>
+          <EditorCanvas>
+            {/* RichText editor overlay - scales with canvas */}
+            <RichTextEditorOverlay />
 
-          {/* Event layer - captures double-clicks */}
-          <EditorEventLayer doc={doc} />
+            {/* Event layer - captures double-clicks */}
+            <EditorEventLayer doc={doc} />
 
-          {/* Content */}
-          <div style={{ padding: 32 }}>
-            <EditorIframe id="singleblock-story-page" style={{ width: 600 }}>
-              <div
-                style={{
-                  padding: 24,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 16,
-                }}
-              >
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-                  Single Block Mode
-                </h2>
-                <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
-                  The title field uses singleBlock mode - Enter key is disabled.
-                  The description field allows multiple paragraphs.
-                </p>
-                <PageRenderer
-                  doc={doc}
-                  registry={singleBlockComponentRegistry}
-                />
-              </div>
-            </EditorIframe>
-          </div>
-        </EditorCanvas>
-        {children}
-      </div>
-    </EditorCanvasProvider>
+            {/* Content */}
+            <div style={{ padding: 32 }}>
+              <EditorIframe id="singleblock-story-page" style={{ width: 600 }}>
+                <div
+                  style={{
+                    padding: 24,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 16,
+                  }}
+                >
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+                    Single Block Mode
+                  </h2>
+                  <p style={{ margin: 0, color: '#666', fontSize: 14 }}>
+                    The title field uses singleBlock mode - Enter key is
+                    disabled. The description field allows multiple paragraphs.
+                  </p>
+                  <PageRenderer
+                    doc={doc}
+                    registry={singleBlockComponentRegistry}
+                  />
+                </div>
+              </EditorIframe>
+            </div>
+          </EditorCanvas>
+          {children}
+        </div>
+      </EditorCanvasProvider>
+    </UndoManagerProvider>
   )
 }
 
