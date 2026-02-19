@@ -125,6 +125,10 @@ function RootObjectComponent<
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
   const hasPrimitives = primitiveProperties.length > 0
+  const hasNestedContent =
+    objectProperties.length > 0 ||
+    externalObjectProperties.length > 0 ||
+    arrayProperties.length > 0
   const rootRef = useRef<HTMLDivElement>(null)
 
   return (
@@ -140,56 +144,55 @@ function RootObjectComponent<
               <PropertyFields properties={primitiveProperties} />
             </Panel.Body>
           )}
+          {hasNestedContent && (
+            <Panel.Body>
+              {objectProperties.map((prop) => {
+                const propSchema = schemaProperties[prop.name] as RJSFSchema
+                const propFieldId = `${fieldPathId.$id}_${prop.name}`
+
+                return (
+                  <CollapsibleObject
+                    key={prop.name}
+                    name={prop.name}
+                    propSchema={propSchema}
+                    fieldId={propFieldId}
+                  >
+                    {prop.content}
+                  </CollapsibleObject>
+                )
+              })}
+
+              {externalObjectProperties.map((prop) => {
+                const propSchema = schemaProperties[prop.name] as RJSFSchema
+                const propFieldId = `${fieldPathId.$id}_${prop.name}`
+                const propFormData = (
+                  formData as Record<string, unknown> | undefined
+                )?.[prop.name]
+
+                return (
+                  <CollapsibleObject
+                    key={prop.name}
+                    name={prop.name}
+                    propSchema={propSchema}
+                    fieldId={propFieldId}
+                    suffix={
+                      <ExternalFieldSuffix
+                        fieldPath={prop.name}
+                        formData={propFormData}
+                      />
+                    }
+                  >
+                    {prop.content}
+                  </CollapsibleObject>
+                )
+              })}
+
+              {arrayProperties.map((prop) => (
+                <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
+              ))}
+            </Panel.Body>
+          )}
         </Panel>
-
-        {objectProperties.length > 0 &&
-          objectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`
-
-            return (
-              <CollapsibleObject
-                key={prop.name}
-                name={prop.name}
-                propSchema={propSchema}
-                fieldId={propFieldId}
-              >
-                {prop.content}
-              </CollapsibleObject>
-            )
-          })}
-
-        {externalObjectProperties.length > 0 &&
-          externalObjectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`
-            const propFormData = (
-              formData as Record<string, unknown> | undefined
-            )?.[prop.name]
-
-            return (
-              <CollapsibleObject
-                key={prop.name}
-                name={prop.name}
-                propSchema={propSchema}
-                fieldId={propFieldId}
-                suffix={
-                  <ExternalFieldSuffix
-                    fieldPath={prop.name}
-                    formData={propFormData}
-                  />
-                }
-              >
-                {prop.content}
-              </CollapsibleObject>
-            )
-          })}
-
-        {/* Arrays are rendered directly since ArrayFieldTemplate already provides the collapsible */}
-        {arrayProperties.length > 0 &&
-          arrayProperties.map((prop) => (
-            <React.Fragment key={prop.name}>{prop.content}</React.Fragment>
-          ))}
 
         {showAddButton && (
           <div className={styles.addButtonWrapper}>
