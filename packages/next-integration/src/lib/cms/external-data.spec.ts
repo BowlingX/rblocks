@@ -1,0 +1,366 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
+import { defineComponent, field } from '@/lib/schema/cms'
+import { createPageDocument, type SchemaRegistry } from './document'
+import {
+  createExternalDataStore,
+  type ExternalResolver,
+  type ExternalResolverRegistry,
+} from './external-data'
+
+const textSchema = defineComponent({
+  type: 'text',
+  props: field.object({
+    content: field.string(),
+  }),
+})
+
+const productSchema = defineComponent({
+  type: 'product',
+  props: field.object({
+    name: field.string(),
+    details: field.external('products', {
+      sku: field.string({ label: 'SKU' }),
+    }),
+  }),
+})
+
+const cardSchema = defineComponent({
+  type: 'card',
+  props: field.object({
+    title: field.string(),
+    image: field.external('images', {
+      id: field.string({ label: 'Image ID' }),
+    }),
+    link: field.external('links', {
+      href: field.string({ label: 'URL' }),
+    }),
+  }),
+})
+
+const testRegistry = {
+  text: textSchema,
+  product: productSchema,
+  card: cardSchema,
+} satisfies SchemaRegistry
+
+function setup(resolvers: ExternalResolverRegistry, debounceMs = 0) {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: testRegistry })
+  const store = createExternalDataStore({ doc, resolvers, debounceMs })
+  return { ydoc, doc, store }
+}
+
+describe('ExternalDataStore', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('fetches external data for a node on fetchAll', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: { price: 42 } })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'ABC-123' },
+    })
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledOnce()
+    expect(resolver).toHaveBeenCalledWith([
+      { nodeId, path: ['details'], input: { sku: 'ABC-123' } },
+    ])
+
+    const entry = store.getFieldData(nodeId, 'details')
+    expect(entry?.status).toBe('resolved')
+    expect(entry?.data).toEqual({ price: 42 })
+  })
+
+  it('ignores nodes without external fields', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: null })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const textId = doc.addNode('root', 'text', { content: 'hello' })
+    const productId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'X' },
+    })
+
+    store.fetchAll([textId, productId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledOnce()
+    expect(resolver.mock.calls[0][0]).toHaveLength(1)
+    expect(resolver.mock.calls[0][0][0].nodeId).toBe(productId)
+  })
+
+  it('batches multiple nodes into a single resolver call', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: `resolved-${i.input.sku}` })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const id1 = doc.addNode('root', 'product', {
+      name: 'A',
+      details: { sku: 'SKU-1' },
+    })
+    const id2 = doc.addNode('root', 'product', {
+      name: 'B',
+      details: { sku: 'SKU-2' },
+    })
+
+    store.fetchAll([id1, id2])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledOnce()
+    expect(resolver.mock.calls[0][0]).toHaveLength(2)
+
+    expect(store.getFieldData(id1, 'details')?.data).toBe('resolved-SKU-1')
+    expect(store.getFieldData(id2, 'details')?.data).toBe('resolved-SKU-2')
+  })
+
+  it('groups by resolver when a node has multiple external fields', async () => {
+    const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { url: `https://img/${i.input.id}` },
+      })),
+    )
+    const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { resolved: `https://go/${i.input.href}` },
+      })),
+    )
+
+    const { doc, store } = setup({
+      images: imageResolver,
+      links: linkResolver,
+    })
+
+    const cardId = doc.addNode('root', 'card', {
+      title: 'My Card',
+      image: { id: 'img-1' },
+      link: { href: '/about' },
+    })
+
+    store.fetchAll([cardId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(imageResolver).toHaveBeenCalledOnce()
+    expect(linkResolver).toHaveBeenCalledOnce()
+
+    expect(store.getFieldData(cardId, 'image')?.data).toEqual({
+      url: 'https://img/img-1',
+    })
+    expect(store.getFieldData(cardId, 'link')?.data).toEqual({
+      resolved: 'https://go//about',
+    })
+  })
+
+  it('notifies subscribers when data changes', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: 'resolved' })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'ABC' },
+    })
+
+    const listener = vi.fn()
+    store.subscribe(nodeId, listener)
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(listener).toHaveBeenCalled()
+  })
+
+  it('handles resolver errors gracefully', async () => {
+    const resolver = vi.fn<ExternalResolver>(async () => {
+      throw new Error('Network error')
+    })
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'FAIL' },
+    })
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    const entry = store.getFieldData(nodeId, 'details')
+    expect(entry?.status).toBe('error')
+    expect(entry?.error).toBeInstanceOf(Error)
+    expect((entry?.error as Error).message).toBe('Network error')
+  })
+
+  it('reports error when resolver is not registered', async () => {
+    const { doc, store } = setup({})
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'X' },
+    })
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    const entry = store.getFieldData(nodeId, 'details')
+    expect(entry?.status).toBe('error')
+    expect((entry?.error as Error).message).toBe(
+      'Resolver "products" not found',
+    )
+  })
+
+  it('debounces rapid fetch requests', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: 'ok' })),
+    )
+
+    const { doc, store } = setup({ products: resolver }, 100)
+
+    const id1 = doc.addNode('root', 'product', {
+      name: 'A',
+      details: { sku: '1' },
+    })
+    const id2 = doc.addNode('root', 'product', {
+      name: 'B',
+      details: { sku: '2' },
+    })
+
+    store.fetchAll([id1])
+    store.fetchAll([id2])
+
+    expect(resolver).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(100)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledOnce()
+    expect(resolver.mock.calls[0][0]).toHaveLength(2)
+  })
+
+  it('skips re-fetching when input has not changed', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: 'result' })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'SAME' },
+    })
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(resolver).toHaveBeenCalledOnce()
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(resolver).toHaveBeenCalledOnce()
+  })
+
+  it('unsubscribe stops notifications', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: 'x' })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'W',
+      details: { sku: 'Z' },
+    })
+
+    const listener = vi.fn()
+    const unsub = store.subscribe(nodeId, listener)
+    unsub()
+
+    store.fetchAll([nodeId])
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('dispose cleans up everything', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({ input: i.input, data: 'x' })),
+    )
+
+    const { doc, store } = setup({ products: resolver }, 100)
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'W',
+      details: { sku: 'Z' },
+    })
+
+    store.fetchAll([nodeId])
+    store.dispose()
+
+    vi.advanceTimersByTime(100)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).not.toHaveBeenCalled()
+    expect(store.getNodeExternalData(nodeId)).toBeUndefined()
+  })
+
+  it('trackNode subscribes to node changes and re-fetches', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: `price-for-${i.input.sku}`,
+      })),
+    )
+
+    const { doc, store } = setup({ products: resolver })
+
+    const nodeId = doc.addNode('root', 'product', {
+      name: 'Widget',
+      details: { sku: 'V1' },
+    })
+
+    store.trackNode(nodeId)
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledOnce()
+    expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V1')
+
+    doc.updateNode(nodeId, { details: { sku: 'V2' } })
+    vi.advanceTimersByTime(0)
+    await vi.advanceTimersByTimeAsync(10)
+
+    expect(resolver).toHaveBeenCalledTimes(2)
+    expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V2')
+  })
+})

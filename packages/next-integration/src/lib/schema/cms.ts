@@ -124,6 +124,11 @@ export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
   optionLabels?: Partial<Record<TOptionKey, string>>
 }
 
+export interface ExternalFieldMeta extends BaseFieldMeta {
+  widget: 'external'
+  resolver: string
+}
+
 // Union of all field metas
 export type CMSFieldMeta =
   | TextFieldMeta
@@ -137,6 +142,7 @@ export type CMSFieldMeta =
   | ObjectFieldMeta
   | ArrayFieldMeta
   | DiscriminatedUnionFieldMeta
+  | ExternalFieldMeta
 
 export const cms = z.registry<CMSFieldMeta>()
 
@@ -305,6 +311,17 @@ export const field = {
       widget: 'datetime',
     }),
 
+  external: <T extends z.ZodRawShape>(
+    resolver: string,
+    inputShape: T,
+    meta?: Omit<ExternalFieldMeta, 'widget' | 'resolver'>,
+  ) =>
+    z.object(inputShape).register(cms, {
+      ...meta,
+      widget: 'external',
+      resolver,
+    }),
+
   discriminatedUnion: <
     K extends string,
     T extends [
@@ -355,12 +372,87 @@ export type InferSlots<TSlots extends Record<string, SlotDef>> = {
     : ReactNode
 }
 
+export interface ExternalFieldDescriptor {
+  path: string[]
+  resolver: string
+  inputSchema: z.ZodTypeAny
+}
+
+export function collectExternalFields(
+  schema: z.ZodTypeAny,
+  path: string[] = [],
+): ExternalFieldDescriptor[] {
+  const visited = new Set<z.ZodTypeAny>()
+
+  function walk(
+    current: z.ZodTypeAny,
+    currentPath: string[],
+  ): ExternalFieldDescriptor[] {
+    if (visited.has(current)) return []
+    visited.add(current)
+
+    const meta = getFieldMeta(current)
+    if (meta?.widget === 'external') {
+      return [
+        {
+          path: currentPath,
+          resolver: (meta as ExternalFieldMeta).resolver,
+          inputSchema: unwrapZodSchema(current),
+        },
+      ]
+    }
+
+    const unwrapped = unwrapZodSchema(current)
+    if (visited.has(unwrapped) && unwrapped !== current) return []
+    visited.add(unwrapped)
+
+    if ('shape' in unwrapped && unwrapped.shape) {
+      const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+      const results: ExternalFieldDescriptor[] = []
+      for (const [key, fieldSchema] of Object.entries(shape)) {
+        results.push(...walk(fieldSchema, [...currentPath, key]))
+      }
+      return results
+    }
+
+    if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+      const def = (
+        unwrapped as unknown as {
+          _zod: { def: { options: z.ZodObject<z.ZodRawShape>[] } }
+        }
+      )._zod.def
+      const seen = new Set<string>()
+      const results: ExternalFieldDescriptor[] = []
+      for (const option of def.options) {
+        const shape = option.shape as Record<string, z.ZodTypeAny>
+        for (const [key, fieldSchema] of Object.entries(shape)) {
+          const pathKey = [...currentPath, key].join('.')
+          if (!seen.has(pathKey)) {
+            seen.add(pathKey)
+            results.push(...walk(fieldSchema, [...currentPath, key]))
+          }
+        }
+      }
+      return results
+    }
+
+    if ('element' in unwrapped && unwrapped.element) {
+      return walk(unwrapped.element as z.ZodTypeAny, [...currentPath, '*'])
+    }
+
+    return []
+  }
+
+  return walk(schema, path)
+}
+
 export function defineComponent<
   TType extends string,
   TProps extends z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, never>,
 >(input: ComponentSchemaInput<TType, TProps, TSlots>) {
-  return input
+  const externalFields = collectExternalFields(input.props)
+  return { ...input, externalFields }
 }
 
 /** Transform richtext fields (ProseMirrorNode) to ReactNode for component rendering */

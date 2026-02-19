@@ -8,6 +8,7 @@ import {
   memo,
   use,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
@@ -21,6 +22,7 @@ import { createParagraphRenderer } from '@/lib/components/editor/tiptap/componen
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions'
 import {
   type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
   getFieldMeta,
   type PropsOf,
   type RichTextNodeClasses,
@@ -28,6 +30,7 @@ import {
 } from '@/lib/schema/cms'
 import { isRichText } from '@/lib/yjs/proxy'
 import type { NodeData, PageDocument, SchemaRegistry } from './document'
+import type { ExternalDataStore, NodeExternalData } from './external-data'
 import styles from './renderer.module.css'
 
 /** Entry in a component registry - schema + React component */
@@ -214,6 +217,7 @@ function processPropsForRender(
 interface RendererContextValue<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
+  externalDataStore?: ExternalDataStore<TRegistry>
 }
 
 // Use unknown registry in context - we validate at render time
@@ -320,6 +324,75 @@ function useChildren<T extends SchemaRegistry>(
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+function useNodeExternalData(nodeId: string) {
+  const { externalDataStore } = useRendererContext()
+  const versionRef = useRef(0)
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!externalDataStore) return () => {}
+      return externalDataStore.subscribe(nodeId, () => {
+        versionRef.current++
+        callback()
+      })
+    },
+    [externalDataStore, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (!externalDataStore) return undefined
+    return externalDataStore.getNodeExternalData(nodeId)
+  }, [externalDataStore, nodeId])
+
+  useEffect(() => {
+    if (!externalDataStore) return
+    externalDataStore.trackNode(nodeId)
+    return () => externalDataStore.untrackNode(nodeId)
+  }, [externalDataStore, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+function mergeExternalData(
+  props: Record<string, unknown>,
+  externalData: NodeExternalData | undefined,
+  externalFields: ExternalFieldDescriptor[] | undefined,
+): Record<string, unknown> {
+  if (!externalData || !externalFields?.length) return props
+
+  const result = { ...props }
+
+  for (const descriptor of externalFields) {
+    const key = descriptor.path.join('.')
+    const entry = externalData[key]
+    if (!entry) continue
+
+    let current: Record<string, unknown> = result
+    for (let i = 0; i < descriptor.path.length - 1; i++) {
+      const segment = descriptor.path[i]
+      if (current[segment] && typeof current[segment] === 'object') {
+        current[segment] = { ...(current[segment] as Record<string, unknown>) }
+        current = current[segment] as Record<string, unknown>
+      } else {
+        current = result
+        break
+      }
+    }
+
+    const lastSegment = descriptor.path[descriptor.path.length - 1]
+    current[lastSegment] = {
+      ...(current[lastSegment] as Record<string, unknown>),
+      _external: {
+        status: entry.status,
+        data: entry.data,
+        error: entry.error,
+      },
+    }
+  }
+
+  return result
+}
+
 const NodeRenderer = memo(function NodeRenderer({
   nodeId,
 }: {
@@ -327,16 +400,23 @@ const NodeRenderer = memo(function NodeRenderer({
 }) {
   const { doc, registry } = useRendererContext()
   const node = useNode(doc, nodeId)
+  const externalData = useNodeExternalData(nodeId)
 
   const entry = node?.type && node.type !== '$slot' ? registry[node.type] : null
 
-  const processedProps = useMemo(
-    () =>
-      node?.props
-        ? processPropsForRender(node.props, entry?.schema.props)
-        : null,
-    [node, entry],
-  )
+  const schemaWithExternal = entry?.schema as
+    | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
+    | undefined
+
+  const processedProps = useMemo(() => {
+    if (!node?.props) return null
+    const rendered = processPropsForRender(node.props, entry?.schema.props)
+    return mergeExternalData(
+      rendered,
+      externalData,
+      schemaWithExternal?.externalFields,
+    )
+  }, [node, entry, externalData, schemaWithExternal])
 
   if (!node) return null
   if (node.type === '$slot') return null
@@ -392,19 +472,30 @@ const SlotRenderer = memo(function SlotRenderer({
 export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
+  externalDataStore?: ExternalDataStore<TRegistry>
 }
 
 export function PageRenderer<TRegistry extends SchemaRegistry>({
   doc,
   registry,
+  externalDataStore,
 }: PageRendererProps<TRegistry>) {
   const rootChildren = useChildren(doc, 'root')
 
   const contextValue = useMemo(
     () =>
-      ({ doc, registry }) as unknown as RendererContextValue<SchemaRegistry>,
-    [doc, registry],
+      ({
+        doc,
+        registry,
+        externalDataStore,
+      }) as unknown as RendererContextValue<SchemaRegistry>,
+    [doc, registry, externalDataStore],
   )
+
+  useEffect(() => {
+    if (!externalDataStore) return
+    externalDataStore.fetchAll(rootChildren)
+  }, [externalDataStore, rootChildren])
 
   return (
     <RendererContext.Provider value={contextValue}>
