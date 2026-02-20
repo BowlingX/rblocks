@@ -1,8 +1,9 @@
 import type { z } from 'zod'
 
-export interface ResolverContext {
+export interface ResolverContext<TServices = unknown> {
   signal: AbortSignal
   concurrency?: number
+  services: TServices
 }
 
 export type ResolverAdapter = (
@@ -13,6 +14,7 @@ export type ResolverAdapter = (
 export interface ResolverDefinition<
   TInputShape extends z.ZodRawShape = z.ZodRawShape,
   TData = unknown,
+  TServices = unknown,
 > {
   readonly name: string
   readonly concurrency?: number
@@ -20,11 +22,11 @@ export interface ResolverDefinition<
   readonly adapter: ResolverAdapter
   readonly resolve?: (
     input: z.infer<z.ZodObject<TInputShape>>,
-    context: ResolverContext,
+    context: ResolverContext<TServices>,
   ) => Promise<TData>
   readonly load?: (
     inputs: z.infer<z.ZodObject<TInputShape>>[],
-    context: ResolverContext,
+    context: ResolverContext<TServices>,
   ) => Promise<TData[]>
 }
 
@@ -59,44 +61,61 @@ interface DefineResolverBase<TInputShape extends z.ZodRawShape> {
   concurrency?: number
 }
 
-export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+  TServices = unknown,
+>(
   config: DefineResolverBase<TInputShape> & {
     resolve: (
       input: InferInput<TInputShape>,
-      context: ResolverContext,
+      context: ResolverContext<TServices>,
     ) => Promise<TData>
   },
-): ResolverDefinition<TInputShape, TData>
-export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+): ResolverDefinition<TInputShape, TData, TServices>
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+  TServices = unknown,
+>(
   config: DefineResolverBase<TInputShape> & {
     load: (
       inputs: InferInput<TInputShape>[],
-      context: ResolverContext,
+      context: ResolverContext<TServices>,
     ) => Promise<TData[]>
   },
-): ResolverDefinition<TInputShape, TData>
-export function defineResolver<TInputShape extends z.ZodRawShape, TData>(
+): ResolverDefinition<TInputShape, TData, TServices>
+export function defineResolver<
+  TInputShape extends z.ZodRawShape,
+  TData,
+  TServices = unknown,
+>(
   config: DefineResolverBase<TInputShape> & {
     resolve?: (
       input: InferInput<TInputShape>,
-      context: ResolverContext,
+      context: ResolverContext<TServices>,
     ) => Promise<TData>
     load?: (
       inputs: InferInput<TInputShape>[],
-      context: ResolverContext,
+      context: ResolverContext<TServices>,
     ) => Promise<TData[]>
   },
-): ResolverDefinition<TInputShape, TData> {
+): ResolverDefinition<TInputShape, TData, TServices> {
   const { load, resolve, concurrency: defaultConcurrency } = config
 
   const adapter: ResolverAdapter = load
-    ? (inputs, context) => load(inputs as InferInput<TInputShape>[], context)
+    ? (inputs, context) =>
+        load(
+          inputs as InferInput<TInputShape>[],
+          context as ResolverContext<TServices>,
+        )
     : (inputs, context) => {
         const resolveFn = resolve as NonNullable<typeof resolve>
+        const typedContext = context as ResolverContext<TServices>
         const limit = context.concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
-          (input) => resolveFn(input as InferInput<TInputShape>, context),
+          (input) => resolveFn(input as InferInput<TInputShape>, typedContext),
           limit,
         )
       }

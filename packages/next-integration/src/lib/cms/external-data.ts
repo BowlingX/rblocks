@@ -54,12 +54,19 @@ export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   resolvers: ExternalResolverRegistry
   debounceMs?: number
   concurrency?: number
+  services?: Record<string, unknown>
 }
 
 export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   config: ExternalDataStoreConfig<TRegistry>,
 ) {
-  const { doc, resolvers, debounceMs = 150, concurrency } = config
+  const {
+    doc,
+    resolvers,
+    debounceMs = 150,
+    concurrency,
+    services = {},
+  } = config
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
@@ -273,7 +280,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     const promises = [...batches].map(([resolverKey, batch]) => {
       const { signal, cleanup } = withAbortController(resolverKey)
-      const context: ResolverContext = { signal, concurrency }
+      const context: ResolverContext = { signal, concurrency, services }
       return drainUpdates(
         resolveItems(resolverKey, batch.items, context),
       ).finally(cleanup)
@@ -379,7 +386,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
       const resolverKey = descriptor.resolver
       const { signal, cleanup } = withAbortController(resolverKey)
-      const context: ResolverContext = { signal, concurrency }
+      const context: ResolverContext = { signal, concurrency, services }
 
       drainUpdates(
         resolveItems(

@@ -96,7 +96,8 @@ function enumField(
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 
 function externalField<TInputShape extends z.ZodRawShape, TData>(
-  resolver: ResolverDefinition<TInputShape, TData>,
+  // biome-ignore lint/suspicious/noExplicitAny: type-erasure boundary for TServices
+  resolver: ResolverDefinition<TInputShape, TData, any>,
   meta?: ExternalFieldOptions,
 ): z.ZodObject<TInputShape> & ZodExternalField<TData> {
   const inputSchema = z.object(resolver.inputShape)

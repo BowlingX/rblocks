@@ -20,6 +20,7 @@ export default async function PreviewPage() {
         document={staticDoc}
         registry={componentRegistry}
         resolvers={exampleResolvers}
+        services={{ fetch }}
       />
     </main>
   )

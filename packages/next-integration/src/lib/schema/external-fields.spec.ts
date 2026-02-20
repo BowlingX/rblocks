@@ -214,7 +214,7 @@ describe('defineResolver', () => {
       resolve: async ({ city }) => ({ weather: `sunny in ${city}` }),
     })
 
-    const ctx = { signal: AbortSignal.timeout(5000) }
+    const ctx = { signal: AbortSignal.timeout(5000), services: {} }
     const results = await resolver.adapter(
       [{ city: 'berlin' }, { city: 'tokyo' }],
       ctx,
@@ -234,7 +234,7 @@ describe('defineResolver', () => {
         inputs.map((i) => ({ price: `$${i.sku.length}` })),
     })
 
-    const ctx = { signal: AbortSignal.timeout(5000) }
+    const ctx = { signal: AbortSignal.timeout(5000), services: {} }
     const results = await resolver.adapter([{ sku: 'ABC' }, { sku: 'XY' }], ctx)
 
     expect(results).toEqual([{ price: '$3' }, { price: '$2' }])
@@ -253,7 +253,10 @@ describe('defineResolver', () => {
       },
     })
 
-    await resolver.adapter([{ key: 'test' }], { signal: controller.signal })
+    await resolver.adapter([{ key: 'test' }], {
+      signal: controller.signal,
+      services: {},
+    })
     expect(receivedSignal).toBe(controller.signal)
   })
 
@@ -270,7 +273,10 @@ describe('defineResolver', () => {
       },
     })
 
-    await resolver.adapter([{ key: 'test' }], { signal: controller.signal })
+    await resolver.adapter([{ key: 'test' }], {
+      signal: controller.signal,
+      services: {},
+    })
     expect(receivedSignal).toBe(controller.signal)
   })
 })
@@ -420,7 +426,10 @@ describe('defineResolver concurrency', () => {
     })
 
     const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
-    await resolver.adapter(items, { signal: AbortSignal.timeout(5000) })
+    await resolver.adapter(items, {
+      signal: AbortSignal.timeout(5000),
+      services: {},
+    })
 
     expect(maxActive).toBe(2)
   })
@@ -446,6 +455,7 @@ describe('defineResolver concurrency', () => {
     await resolver.adapter(items, {
       signal: AbortSignal.timeout(5000),
       concurrency: 1,
+      services: {},
     })
 
     expect(maxActive).toBe(1)
@@ -467,6 +477,7 @@ describe('defineResolver concurrency', () => {
     const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
     const results = await resolver.adapter(items, {
       signal: AbortSignal.timeout(5000),
+      services: {},
     })
 
     expect(callCount).toBe(1)

@@ -19,18 +19,30 @@ import {
 } from '../richtext'
 import type { StaticDocument, StaticNode } from './types'
 
+let _resolvers: ExternalResolverRegistry = {}
+let _services: Record<string, unknown> = {}
+
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
   registry: ComponentRegistry<TRegistry>
   resolvers?: ExternalResolverRegistry
+  services?: Record<string, unknown>
 }
 
 export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   document,
   registry,
   resolvers,
+  services = {},
 }: StaticRendererProps<TRegistry>) {
-  const cachedResolvers = resolvers ? createCachedResolvers(resolvers) : null
+  const cachedResolvers = resolvers
+    ? createCachedResolvers(resolvers, services)
+    : null
+
+  if (resolvers) {
+    _resolvers = resolvers
+    _services = services
+  }
 
   if (cachedResolvers) {
     prefetchExternalData(document.root, registry, cachedResolvers)
@@ -77,12 +89,35 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   const schemaWithExternal = schema as ComponentSchemaInput & {
     externalFields?: ExternalFieldDescriptor[]
   }
-  if (schemaWithExternal.externalFields?.length && cachedResolvers) {
+  const externalFields = schemaWithExternal.externalFields
+  if (externalFields?.length && cachedResolvers) {
     processedProps = await resolveExternalFields(
       processedProps,
-      schemaWithExternal.externalFields,
+      externalFields,
       cachedResolvers,
     )
+  }
+
+  if (externalFields?.length) {
+    const fieldResolverMap: Record<string, string> = {}
+    for (const descriptor of externalFields) {
+      fieldResolverMap[descriptor.path.join('.')] = descriptor.resolver
+    }
+
+    async function refetch(fieldPath: string, input: Record<string, unknown>) {
+      'use server'
+      const resolverName = fieldResolverMap[fieldPath]
+      if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
+      const resolver = _resolvers[resolverName]
+      if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
+      const context: ResolverContext = {
+        signal: AbortSignal.timeout(30_000),
+        services: _services,
+      }
+      const results = await resolver([input], context)
+      return results[0]
+    }
+    processedProps = { ...processedProps, refetch }
   }
 
   let slots: Record<string, ReactNode> | undefined
@@ -154,6 +189,7 @@ type CachedResolvers = Record<
 
 function createCachedResolvers(
   resolvers: ExternalResolverRegistry,
+  services: Record<string, unknown>,
 ): CachedResolvers {
   const cached: CachedResolvers = {}
 
@@ -162,6 +198,7 @@ function createCachedResolvers(
       const input = JSON.parse(inputJson) as Record<string, unknown>
       const context: ResolverContext = {
         signal: AbortSignal.timeout(30_000),
+        services,
       }
       const results = await resolver([input], context)
       return results[0]

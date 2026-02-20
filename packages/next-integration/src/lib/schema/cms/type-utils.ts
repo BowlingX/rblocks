@@ -29,6 +29,26 @@ type InferFieldWithExternals<T> =
         ? z.infer<T>
         : unknown
 
+type UnionToIntersection<U> = (
+  U extends unknown
+    ? (x: U) => void
+    : never
+) extends (x: infer I) => void
+  ? I
+  : never
+
+type ExternalRefetchOverloads<TShape extends z.ZodRawShape> = {
+  [K in keyof TShape & string]: TShape[K] extends ZodExternalField<infer TData>
+    ? TShape[K] extends z.ZodObject<infer S extends z.ZodRawShape>
+      ? (fieldPath: K, input: z.infer<z.ZodObject<S>>) => Promise<TData>
+      : never
+    : never
+}[keyof TShape & string]
+
+type RefetchFn<TShape extends z.ZodRawShape> = UnionToIntersection<
+  ExternalRefetchOverloads<TShape>
+>
+
 export type PropsOf<T> = T extends {
   props: z.ZodObject<infer TShape extends z.ZodRawShape>
   slots?: infer S extends Record<string, SlotDef>
@@ -36,5 +56,8 @@ export type PropsOf<T> = T extends {
   ? TransformRichText<{
       [K in keyof TShape]: InferFieldWithExternals<TShape[K]>
     }> &
+      (ExternalRefetchOverloads<TShape> extends never
+        ? object
+        : { refetch?: RefetchFn<TShape> }) &
       (keyof S extends never ? object : { slots: InferSlots<S> })
   : never

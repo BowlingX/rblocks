@@ -36,6 +36,7 @@ export function Editor() {
         ? createExternalDataStore({
             doc,
             resolvers: exampleResolvers,
+            services: { fetch },
           })
         : undefined,
     [doc],
