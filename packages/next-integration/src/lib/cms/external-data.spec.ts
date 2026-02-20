@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import {
-  defineComponent,
-  defineResolver,
-  field,
-} from '@/lib/schema/cms'
+import { defineComponent, defineResolver, field } from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
   buildResolverRegistry,

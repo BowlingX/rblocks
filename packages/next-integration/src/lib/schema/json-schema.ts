@@ -13,7 +13,9 @@ export interface ConvertedSchema {
 }
 
 export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
-  const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema
+  const jsonSchema = z.toJSONSchema(schema.props, {
+    reused: 'ref',
+  }) as RJSFSchema
   delete jsonSchema.$schema
 
   transformDiscriminatedUnions(jsonSchema)
