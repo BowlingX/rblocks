@@ -14,7 +14,12 @@ export type ExternalResolver = (
   context: ResolverContext,
 ) => Promise<unknown[]>
 
-export type ExternalResolverRegistry = Record<string, ExternalResolver>
+declare const servicesPhantom: unique symbol
+
+export interface ExternalResolverRegistry<TServices = unknown> {
+  readonly [servicesPhantom]?: TServices
+  [name: string]: ExternalResolver
+}
 
 export type { ExternalFieldStatus }
 
@@ -49,23 +54,27 @@ interface FieldUpdate {
   entry: ExternalFieldEntry
 }
 
-export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
+export interface ExternalDataStoreConfig<
+  TRegistry extends SchemaRegistry,
+  TServices = unknown,
+> {
   doc: PageDocument<TRegistry>
-  resolvers: ExternalResolverRegistry
+  resolvers: ExternalResolverRegistry<TServices>
   debounceMs?: number
   concurrency?: number
-  services?: Record<string, unknown>
+  services?: TServices
 }
 
-export function createExternalDataStore<TRegistry extends SchemaRegistry>(
-  config: ExternalDataStoreConfig<TRegistry>,
-) {
+export function createExternalDataStore<
+  TRegistry extends SchemaRegistry,
+  TServices,
+>(config: ExternalDataStoreConfig<TRegistry, TServices>) {
   const {
     doc,
     resolvers,
     debounceMs = 150,
     concurrency,
-    services = {},
+    services = {} as TServices,
   } = config
 
   const data: NodeDataMap = new Map()
@@ -413,14 +422,30 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   }
 }
 
-export type ExternalDataStore<TRegistry extends SchemaRegistry> = ReturnType<
-  typeof createExternalDataStore<TRegistry>
->
+export type ExternalDataStore<
+  TRegistry extends SchemaRegistry = SchemaRegistry,
+  TServices = unknown,
+> = ReturnType<typeof createExternalDataStore<TRegistry, TServices>>
 
-export function buildResolverRegistry(
-  ...resolvers: Pick<ResolverDefinition, 'name' | 'adapter'>[]
-): ExternalResolverRegistry {
-  const registry: ExternalResolverRegistry = {}
+type UnionToIntersection<U> = (
+  U extends unknown
+    ? (x: U) => void
+    : never
+) extends (x: infer I) => void
+  ? I
+  : never
+
+type ExtractServices<T> =
+  T extends ResolverDefinition<z.ZodRawShape, unknown, infer S> ? S : unknown
+
+export function buildResolverRegistry<
+  const T extends Pick<ResolverDefinition, 'name' | 'adapter'>[],
+>(
+  ...resolvers: T
+): ExternalResolverRegistry<UnionToIntersection<ExtractServices<T[number]>>> {
+  const registry = {} as ExternalResolverRegistry<
+    UnionToIntersection<ExtractServices<T[number]>>
+  >
   for (const def of resolvers) {
     registry[def.name] = def.adapter
   }

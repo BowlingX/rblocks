@@ -19,26 +19,34 @@ import {
 } from '../richtext'
 import type { StaticDocument, StaticNode } from './types'
 
-export type RefetchAction = (
-  resolverName: string,
-  input: Record<string, unknown>,
-) => Promise<unknown>
+declare const refetchServices: unique symbol
 
-interface StaticRendererProps<TRegistry extends SchemaRegistry> {
-  document: StaticDocument
-  registry: ComponentRegistry<TRegistry>
-  resolvers?: ExternalResolverRegistry
-  services?: Record<string, unknown>
-  refetch?: RefetchAction
+export interface RefetchAction<TServices = unknown> {
+  (resolverName: string, input: Record<string, unknown>): Promise<unknown>
+  readonly [refetchServices]?: TServices
 }
 
-export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
+interface StaticRendererProps<
+  TRegistry extends SchemaRegistry,
+  TServices = unknown,
+> {
+  document: StaticDocument
+  registry: ComponentRegistry<TRegistry>
+  resolvers?: ExternalResolverRegistry<TServices>
+  services?: TServices
+  refetch?: RefetchAction<TServices>
+}
+
+export async function StaticPageRenderer<
+  TRegistry extends SchemaRegistry,
+  TServices,
+>({
   document,
   registry,
   resolvers,
-  services = {},
+  services = {} as TServices,
   refetch,
-}: StaticRendererProps<TRegistry>) {
+}: StaticRendererProps<TRegistry, TServices>) {
   const cachedResolvers = resolvers
     ? createCachedResolvers(resolvers, services)
     : null
@@ -185,7 +193,7 @@ type CachedResolvers = Record<
 
 function createCachedResolvers(
   resolvers: ExternalResolverRegistry,
-  services: Record<string, unknown>,
+  services: unknown,
 ): CachedResolvers {
   const cached: CachedResolvers = {}
 
