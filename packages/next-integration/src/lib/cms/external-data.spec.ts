@@ -84,7 +84,7 @@ describe('ExternalDataStore', () => {
 
   it('fetches external data for a node on fetchAll', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: { price: 42 } })),
+      inputs.map(() => ({ price: 42 })),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -100,7 +100,7 @@ describe('ExternalDataStore', () => {
 
     expect(resolver).toHaveBeenCalledOnce()
     expect(resolver).toHaveBeenCalledWith(
-      [{ nodeId, path: ['details'], input: { sku: 'ABC-123' } }],
+      [{ sku: 'ABC-123' }],
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     )
 
@@ -112,7 +112,7 @@ describe('ExternalDataStore', () => {
 
   it('ignores nodes without external fields', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: null })),
+      inputs.map(() => null),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -129,12 +129,12 @@ describe('ExternalDataStore', () => {
 
     expect(resolver).toHaveBeenCalledOnce()
     expect(resolver.mock.calls[0][0]).toHaveLength(1)
-    expect(resolver.mock.calls[0][0][0].nodeId).toBe(productId)
+    expect(resolver.mock.calls[0][0][0]).toEqual({ sku: 'X' })
   })
 
   it('batches multiple nodes into a single resolver call', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: `resolved-${i.input.sku}` })),
+      inputs.map((i) => `resolved-${i.sku}`),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -161,16 +161,10 @@ describe('ExternalDataStore', () => {
 
   it('groups by resolver when a node has multiple external fields', async () => {
     const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { url: `https://img/${i.input.id}` },
-      })),
+      inputs.map((i) => ({ url: `https://img/${i.id}` })),
     )
     const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { resolved: `https://go/${i.input.href}` },
-      })),
+      inputs.map((i) => ({ resolved: `https://go/${i.href}` })),
     )
 
     const { doc, store } = setup({
@@ -201,7 +195,7 @@ describe('ExternalDataStore', () => {
 
   it('notifies subscribers when data changes', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: 'resolved' })),
+      inputs.map(() => 'resolved'),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -264,7 +258,7 @@ describe('ExternalDataStore', () => {
 
   it('debounces rapid fetch requests', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: 'ok' })),
+      inputs.map(() => 'ok'),
     )
 
     const { doc, store } = setup({ products: resolver }, 100)
@@ -292,7 +286,7 @@ describe('ExternalDataStore', () => {
 
   it('skips re-fetching when input has not changed', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: 'result' })),
+      inputs.map(() => 'result'),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -315,7 +309,7 @@ describe('ExternalDataStore', () => {
 
   it('unsubscribe stops notifications', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: 'x' })),
+      inputs.map(() => 'x'),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -338,7 +332,7 @@ describe('ExternalDataStore', () => {
 
   it('dispose cleans up everything', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ input: i.input, data: 'x' })),
+      inputs.map(() => 'x'),
     )
 
     const { doc, store } = setup({ products: resolver }, 100)
@@ -361,7 +355,7 @@ describe('ExternalDataStore', () => {
   describe('refreshNode', () => {
     it('re-fetches even when input has not changed', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ input: i.input, data: 'fresh' })),
+        inputs.map(() => 'fresh'),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -386,16 +380,10 @@ describe('ExternalDataStore', () => {
   describe('refreshField', () => {
     it('re-fetches a single field by path', async () => {
       const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({
-          input: i.input,
-          data: { url: `https://img/${i.input.id}` },
-        })),
+        inputs.map((i) => ({ url: `https://img/${i.id}` })),
       )
       const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({
-          input: i.input,
-          data: { resolved: i.input.href },
-        })),
+        inputs.map((i) => ({ resolved: i.href })),
       )
 
       const { doc, store } = setup({
@@ -427,10 +415,7 @@ describe('ExternalDataStore', () => {
   describe('stale detection', () => {
     it('marks data as stale when input changes after fetch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({
-          input: i.input,
-          data: `price-for-${i.input.sku}`,
-        })),
+        inputs.map((i) => `price-for-${i.sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -454,10 +439,7 @@ describe('ExternalDataStore', () => {
 
     it('clears stale flag after refreshNode', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({
-          input: i.input,
-          data: `price-for-${i.input.sku}`,
-        })),
+        inputs.map((i) => `price-for-${i.sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -484,7 +466,7 @@ describe('ExternalDataStore', () => {
 
     it('is not stale when input has not changed', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ input: i.input, data: 'ok' })),
+        inputs.map(() => 'ok'),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -503,7 +485,7 @@ describe('ExternalDataStore', () => {
 
     it('does not auto-refetch when input changes', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ input: i.input, data: 'ok' })),
+        inputs.map(() => 'ok'),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -531,7 +513,7 @@ describe('ExternalDataStore', () => {
       let receivedSignal: AbortSignal | undefined
       const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
         receivedSignal = context.signal
-        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+        return inputs.map(() => 'ok')
       })
 
       const { doc, store } = setup({ products: resolver })
@@ -554,7 +536,7 @@ describe('ExternalDataStore', () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
         signals.push(context.signal)
         await new Promise((resolve) => setTimeout(resolve, 500))
-        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+        return inputs.map(() => 'ok')
       })
 
       const { doc, store } = setup({ products: resolver })
@@ -583,7 +565,7 @@ describe('ExternalDataStore', () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
         receivedSignal = context.signal
         await new Promise((resolve) => setTimeout(resolve, 1000))
-        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+        return inputs.map(() => 'ok')
       })
 
       const { doc, store } = setup({ products: resolver })
@@ -769,7 +751,7 @@ describe('ExternalDataStore', () => {
 
       const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
         receivedConcurrency = context.concurrency
-        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+        return inputs.map(() => 'ok')
       })
 
       const { doc, store } = setup({ products: resolver }, 0, 3)
@@ -791,7 +773,7 @@ describe('ExternalDataStore', () => {
 
       const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
         receivedConcurrency = context.concurrency
-        return inputs.map((i) => ({ input: i.input, data: 'ok' }))
+        return inputs.map(() => 'ok')
       })
 
       const { doc, store } = setup({ products: resolver })

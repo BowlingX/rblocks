@@ -205,10 +205,7 @@ describe('StaticPageRenderer', () => {
 
   it('resolves external data inline', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 42, currency: 'EUR' },
-      })),
+      inputs.map(() => ({ price: 42, currency: 'EUR' })),
     )
 
     const tree = doc([
@@ -320,10 +317,7 @@ describe('StaticPageRenderer', () => {
 
   it('resolves external data inside slotted children', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 99, currency: 'GBP' },
-      })),
+      inputs.map(() => ({ price: 99, currency: 'GBP' })),
     )
 
     const tree = doc([

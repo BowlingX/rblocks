@@ -170,8 +170,8 @@ function createCachedResolvers(
       const context: ResolverContext = {
         signal: AbortSignal.timeout(30_000),
       }
-      const results = await resolver([{ nodeId: '', path: [], input }], context)
-      return results[0]?.data
+      const results = await resolver([input], context)
+      return results[0]
     })
 
     cached[name] = (input: Record<string, unknown>) =>

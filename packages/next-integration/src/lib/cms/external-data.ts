@@ -8,21 +8,10 @@ import type {
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
 
-export interface ExternalResolverInput {
-  nodeId: string
-  path: string[]
-  input: Record<string, unknown>
-}
-
-export interface ExternalResolverResult {
-  input: Record<string, unknown>
-  data: unknown
-}
-
 export type ExternalResolver = (
-  inputs: ExternalResolverInput[],
+  inputs: Record<string, unknown>[],
   context: ResolverContext,
-) => Promise<ExternalResolverResult[]>
+) => Promise<unknown[]>
 
 export type ExternalResolverRegistry = Record<string, ExternalResolver>
 
@@ -45,6 +34,12 @@ type Listener = () => void
 interface PendingFetch {
   timer: ReturnType<typeof setTimeout>
   nodeIds: Set<string>
+}
+
+interface FetchItem {
+  nodeId: string
+  path: string[]
+  input: Record<string, unknown>
 }
 
 interface FieldUpdate {
@@ -141,7 +136,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   async function* resolveItems(
     resolverKey: string,
-    items: ExternalResolverInput[],
+    items: FetchItem[],
     context: ResolverContext,
   ): AsyncGenerator<FieldUpdate> {
     const resolver = resolvers[resolverKey]
@@ -164,7 +159,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
 
     try {
-      const results = await resolver(items, context)
+      const results = await resolver(
+        items.map((i) => i.input),
+        context,
+      )
       for (let i = 0; i < items.length; i++) {
         if (disposed) return
         yield {
@@ -172,7 +170,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           fieldPath: pk(items[i].path),
           entry: {
             status: 'resolved',
-            data: results[i]?.data,
+            data: results[i],
             error: undefined,
             input: items[i].input,
             inputKey: inputCacheKey(items[i].input),
@@ -223,7 +221,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     const batches = new Map<
       string,
-      { descriptor: ExternalFieldDescriptor; items: ExternalResolverInput[] }
+      { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
     >()
 
     for (const nodeId of nodeIds) {
@@ -420,16 +418,7 @@ export function buildResolverRegistry(
 ): ExternalResolverRegistry {
   const registry: ExternalResolverRegistry = {}
   for (const def of resolvers) {
-    registry[def.name] = async (inputs, context) => {
-      const results = await def.adapter(
-        inputs.map((i) => i.input),
-        context,
-      )
-      return inputs.map((input, i) => ({
-        input: input.input,
-        data: results[i],
-      }))
-    }
+    registry[def.name] = def.adapter
   }
   return registry
 }

@@ -129,10 +129,7 @@ describe('PageRenderer', () => {
 
   it('renders resolved external data', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 42, currency: 'EUR' },
-      })),
+      inputs.map(() => ({ price: 42, currency: 'EUR' })),
     )
     const { doc, store } = setup({ products: resolver })
 
@@ -187,10 +184,7 @@ describe('PageRenderer', () => {
 
   it('renders multiple nodes with mixed types', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 99, currency: 'USD' },
-      })),
+      inputs.map(() => ({ price: 99, currency: 'USD' })),
     )
     const { doc, store } = setup({ products: resolver })
 
@@ -220,10 +214,7 @@ describe('PageRenderer', () => {
 
   it('updates when node props change via Yjs', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 10, currency: 'GBP' },
-      })),
+      inputs.map(() => ({ price: 10, currency: 'GBP' })),
     )
     const { doc, store, ydoc } = setup({ products: resolver })
 
@@ -256,10 +247,7 @@ describe('PageRenderer', () => {
 
   it('cleans up store on unmount', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({
-        input: i.input,
-        data: { price: 1, currency: 'JPY' },
-      })),
+      inputs.map(() => ({ price: 1, currency: 'JPY' })),
     )
     const { doc, store } = setup({ products: resolver })
 
