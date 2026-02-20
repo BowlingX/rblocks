@@ -1,7 +1,12 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
+import {
+  defineComponent,
+  defineResolver,
+  field,
+  type PropsOf,
+} from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
   createExternalDataStore,
@@ -26,13 +31,17 @@ interface ProductData {
   currency: string
 }
 
+const productsResolver = defineResolver({
+  name: 'products',
+  input: { sku: field.string({ label: 'SKU' }) },
+  resolve: async () => ({ price: 0, currency: 'USD' }) as ProductData,
+})
+
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
     name: field.string(),
-    details: field.external<ProductData>()('products', {
-      sku: field.string({ label: 'SKU' }),
-    }),
+    details: field.external(productsResolver),
   }),
 })
 

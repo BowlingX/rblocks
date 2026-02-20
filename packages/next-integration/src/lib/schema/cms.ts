@@ -324,54 +324,17 @@ function enumField(
 
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 
-function createExternalSchema<T extends z.ZodRawShape>(
-  resolver: string,
-  inputShape: T,
-  meta?: ExternalFieldOptions,
-) {
-  const inputSchema = z.object(inputShape)
-  inputSchema.register(cms, {
-    ...meta,
-    widget: 'external' as const,
-    resolver,
-  })
-  return inputSchema
-}
-
 function externalField<TInputShape extends z.ZodRawShape, TData>(
   resolver: ResolverDefinition<TInputShape, TData>,
   meta?: ExternalFieldOptions,
-): z.ZodObject<TInputShape> & ZodExternalField<TData>
-function externalField<T extends z.ZodRawShape>(
-  resolver: string,
-  inputShape: T,
-  meta?: ExternalFieldOptions,
-): z.ZodObject<T> & ZodExternalField<unknown>
-function externalField<TData>(): <T extends z.ZodRawShape>(
-  resolver: string,
-  inputShape: T,
-  meta?: ExternalFieldOptions,
-) => z.ZodObject<T> & ZodExternalField<TData>
-function externalField(...args: unknown[]) {
-  if (args.length === 0) {
-    return <T extends z.ZodRawShape>(
-      resolver: string,
-      inputShape: T,
-      meta?: ExternalFieldOptions,
-    ) => createExternalSchema(resolver, inputShape, meta)
-  }
-  const first = args[0]
-  if (typeof first === 'object' && first !== null && 'inputShape' in first) {
-    const def = first as ResolverDefinition
-    const meta = args[1] as ExternalFieldOptions | undefined
-    return createExternalSchema(def.name, def.inputShape, meta)
-  }
-  const [resolver, inputShape, meta] = args as [
-    string,
-    z.ZodRawShape,
-    ExternalFieldOptions | undefined,
-  ]
-  return createExternalSchema(resolver, inputShape, meta)
+): z.ZodObject<TInputShape> & ZodExternalField<TData> {
+  const inputSchema = z.object(resolver.inputShape)
+  inputSchema.register(cms, {
+    ...meta,
+    widget: 'external' as const,
+    resolver: resolver.name,
+  })
+  return inputSchema as z.ZodObject<TInputShape> & ZodExternalField<TData>
 }
 
 export const field = {

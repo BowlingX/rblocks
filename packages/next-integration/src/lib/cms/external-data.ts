@@ -336,10 +336,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     fetchAll(nodeIds: string[]) {
       const nodesWithExternal: string[] = []
       for (const nodeId of nodeIds) {
-        const node = doc.getNode(nodeId)
-        if (!node || node.type === '$slot') continue
-        const externalFields = getExternalFields(node.type)
-        if (externalFields) {
+        const type = doc.getNodeType(nodeId)
+        if (!type || type === '$slot') continue
+        if (getExternalFields(type)) {
           nodesWithExternal.push(nodeId)
         }
       }

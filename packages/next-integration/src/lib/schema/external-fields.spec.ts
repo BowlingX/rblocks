@@ -7,6 +7,48 @@ import {
   mapWithConcurrency,
 } from './cms'
 
+const imagesResolver = defineResolver({
+  name: 'images',
+  input: { id: field.string({ label: 'Image ID' }) },
+  resolve: async () => null,
+})
+
+const linksResolver = defineResolver({
+  name: 'links',
+  input: { href: field.string() },
+  resolve: async () => null,
+})
+
+const socialLinksResolver = defineResolver({
+  name: 'social-links',
+  input: { platform: field.string() },
+  resolve: async () => null,
+})
+
+const mediaResolver = defineResolver({
+  name: 'media',
+  input: { assetId: field.string() },
+  resolve: async () => null,
+})
+
+const apiResolver = defineResolver({
+  name: 'api',
+  input: { endpoint: field.string() },
+  resolve: async () => null,
+})
+
+const productsResolver = defineResolver({
+  name: 'products',
+  input: { sku: field.string(), region: field.string() },
+  resolve: async () => null,
+})
+
+const simpleResolver = defineResolver({
+  name: 'resolver',
+  input: { key: field.string() },
+  resolve: async () => null,
+})
+
 describe('collectExternalFields', () => {
   it('returns empty array for schema with no external fields', () => {
     const schema = defineComponent({
@@ -25,9 +67,7 @@ describe('collectExternalFields', () => {
       type: 'hero',
       props: field.object({
         title: field.string(),
-        image: field.external('images', {
-          id: field.string({ label: 'Image ID' }),
-        }),
+        image: field.external(imagesResolver),
       }),
     })
 
@@ -43,9 +83,7 @@ describe('collectExternalFields', () => {
         title: field.string(),
         cta: field.object({
           label: field.string(),
-          link: field.external('links', {
-            href: field.string(),
-          }),
+          link: field.external(linksResolver),
         }),
       }),
     })
@@ -59,14 +97,10 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'page',
       props: field.object({
-        hero: field.external('images', {
-          id: field.string(),
-        }),
+        hero: field.external(imagesResolver),
         footer: field.object({
           copyright: field.string(),
-          social: field.external('social-links', {
-            platform: field.string(),
-          }),
+          social: field.external(socialLinksResolver),
         }),
       }),
     })
@@ -85,9 +119,7 @@ describe('collectExternalFields', () => {
         items: field.array(
           field.object({
             caption: field.string(),
-            media: field.external('media', {
-              assetId: field.string(),
-            }),
+            media: field.external(mediaResolver),
           }),
         ),
       }),
@@ -102,11 +134,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'banner',
       props: field.object({
-        background: field
-          .external('images', {
-            id: field.string(),
-          })
-          .optional(),
+        background: field.external(imagesResolver).optional(),
       }),
     })
 
@@ -119,9 +147,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'test',
       props: field.object({
-        data: field.external('api', {
-          endpoint: field.string(),
-        }),
+        data: field.external(apiResolver),
       }),
     })
 
@@ -132,10 +158,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'product',
       props: field.object({
-        details: field.external('products', {
-          sku: field.string(),
-          region: field.string(),
-        }),
+        details: field.external(productsResolver),
       }),
     })
 
@@ -149,9 +172,7 @@ describe('collectExternalFields', () => {
 
   it('works with collectExternalFields directly on a sub-schema', () => {
     const subSchema = field.object({
-      nested: field.external('resolver', {
-        key: field.string(),
-      }),
+      nested: field.external(simpleResolver),
     })
 
     const results = collectExternalFields(subSchema)

@@ -153,6 +153,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     registry,
     undoManager,
 
+    getNodeType(nodeId: string): (ComponentType | '$slot') | null {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
+      return nodeMap.get('type') as ComponentType | '$slot'
+    },
+
     getNode(nodeId: string): NodeData<ComponentType> | null {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null

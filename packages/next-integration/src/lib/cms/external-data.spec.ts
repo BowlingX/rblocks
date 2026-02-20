@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { defineComponent, defineResolver, field } from '@/lib/schema/cms'
+import {
+  defineComponent,
+  defineResolver,
+  field,
+} from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
   buildResolverRegistry,
@@ -16,13 +20,29 @@ const textSchema = defineComponent({
   }),
 })
 
+const productsResolver = defineResolver({
+  name: 'products',
+  input: { sku: field.string({ label: 'SKU' }) },
+  resolve: async () => null,
+})
+
+const imagesResolver = defineResolver({
+  name: 'images',
+  input: { id: field.string({ label: 'Image ID' }) },
+  resolve: async () => null,
+})
+
+const linksResolver = defineResolver({
+  name: 'links',
+  input: { href: field.string({ label: 'URL' }) },
+  resolve: async () => null,
+})
+
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
     name: field.string(),
-    details: field.external('products', {
-      sku: field.string({ label: 'SKU' }),
-    }),
+    details: field.external(productsResolver),
   }),
 })
 
@@ -30,12 +50,8 @@ const cardSchema = defineComponent({
   type: 'card',
   props: field.object({
     title: field.string(),
-    image: field.external('images', {
-      id: field.string({ label: 'Image ID' }),
-    }),
-    link: field.external('links', {
-      href: field.string({ label: 'URL' }),
-    }),
+    image: field.external(imagesResolver),
+    link: field.external(linksResolver),
   }),
 })
 
