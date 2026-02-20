@@ -26,16 +26,27 @@ export interface RefetchAction<TServices = unknown> {
   readonly [refetchServices]?: TServices
 }
 
-interface StaticRendererProps<
-  TRegistry extends SchemaRegistry,
-  TServices = unknown,
-> {
+interface StaticRendererPropsBase<TRegistry extends SchemaRegistry> {
   document: StaticDocument
   registry: ComponentRegistry<TRegistry>
-  resolvers?: ExternalResolverRegistry<TServices>
-  services?: TServices
-  refetch?: RefetchAction<TServices>
 }
+
+type StaticRendererProps<
+  TRegistry extends SchemaRegistry,
+  TServices = unknown,
+> = StaticRendererPropsBase<TRegistry> &
+  (
+    | {
+        resolvers: ExternalResolverRegistry<TServices>
+        services: TServices
+        refetch?: RefetchAction<TServices>
+      }
+    | {
+        resolvers?: undefined
+        services?: undefined
+        refetch?: undefined
+      }
+  )
 
 export async function StaticPageRenderer<
   TRegistry extends SchemaRegistry,
@@ -44,7 +55,7 @@ export async function StaticPageRenderer<
   document,
   registry,
   resolvers,
-  services = {} as TServices,
+  services,
   refetch,
 }: StaticRendererProps<TRegistry, TServices>) {
   const cachedResolvers = resolvers

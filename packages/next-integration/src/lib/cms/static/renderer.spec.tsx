@@ -292,6 +292,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
       resolvers: { products: resolver },
+      services: {},
     })
     render(jsx)
 
@@ -319,6 +320,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
       resolvers: { products: resolver },
+      services: {},
     })
     render(jsx)
 
@@ -517,6 +519,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
       resolvers: { products: resolver },
+      services: {},
     })
     render(jsx)
 

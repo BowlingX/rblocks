@@ -62,20 +62,14 @@ export interface ExternalDataStoreConfig<
   resolvers: ExternalResolverRegistry<TServices>
   debounceMs?: number
   concurrency?: number
-  services?: TServices
+  services: TServices
 }
 
 export function createExternalDataStore<
   TRegistry extends SchemaRegistry,
   TServices,
 >(config: ExternalDataStoreConfig<TRegistry, TServices>) {
-  const {
-    doc,
-    resolvers,
-    debounceMs = 150,
-    concurrency,
-    services = {} as TServices,
-  } = config
+  const { doc, resolvers, debounceMs = 150, concurrency, services } = config
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
@@ -435,8 +429,15 @@ type UnionToIntersection<U> = (
   ? I
   : never
 
-type ExtractServices<T> =
-  T extends ResolverDefinition<z.ZodRawShape, unknown, infer S> ? S : unknown
+type ExtractServices<T> = T extends {
+  resolve?: (input: never, context: ResolverContext<infer S>) => unknown
+}
+  ? S
+  : T extends {
+        load?: (inputs: never, context: ResolverContext<infer S>) => unknown
+      }
+    ? S
+    : unknown
 
 export function buildResolverRegistry<
   const T extends Pick<ResolverDefinition, 'name' | 'adapter'>[],

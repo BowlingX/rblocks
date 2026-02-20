@@ -76,7 +76,12 @@ const componentRegistry = {
 function setup(resolvers: ExternalResolverRegistry = {}, debounceMs = 0) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
-  const store = createExternalDataStore({ doc, resolvers, debounceMs })
+  const store = createExternalDataStore({
+    doc,
+    resolvers,
+    debounceMs,
+    services: {},
+  })
   return { ydoc, doc, store }
 }
 

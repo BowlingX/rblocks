@@ -65,6 +65,7 @@ function setup(
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
+    services: {},
     doc,
     resolvers,
     debounceMs,
