@@ -1,3 +1,4 @@
+import { get, set } from 'es-toolkit/compat'
 import { cache, type ReactNode } from 'react'
 import {
   type ComponentSchemaInput,
@@ -131,21 +132,11 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
         const resolve = cachedResolvers[descriptor.resolver]
         if (!resolve) continue
 
-        let inputValue: unknown = node.props
-        for (const segment of descriptor.path) {
-          if (inputValue == null || typeof inputValue !== 'object') {
-            inputValue = undefined
-            break
-          }
-          inputValue = (inputValue as Record<string, unknown>)[segment]
-        }
-
-        if (
-          inputValue != null &&
-          typeof inputValue === 'object' &&
-          !Array.isArray(inputValue)
-        ) {
-          resolve(inputValue as Record<string, unknown>).catch(() => {})
+        const inputValue = get(node.props, descriptor.path) as
+          | Record<string, unknown>
+          | undefined
+        if (inputValue) {
+          resolve(inputValue).catch(() => {})
         }
       }
     }
@@ -192,59 +183,29 @@ async function resolveExternalFields(
 
   await Promise.all(
     externalFields.map(async (descriptor) => {
-      const resolverName = descriptor.resolver
-      const resolve = cachedResolvers[resolverName]
+      const resolve = cachedResolvers[descriptor.resolver]
       if (!resolve) return
 
-      let inputValue: unknown = result
-      for (const segment of descriptor.path) {
-        if (inputValue == null || typeof inputValue !== 'object') {
-          inputValue = undefined
-          break
-        }
-        inputValue = (inputValue as Record<string, unknown>)[segment]
-      }
-
-      if (
-        inputValue == null ||
-        typeof inputValue !== 'object' ||
-        Array.isArray(inputValue)
-      ) {
-        return
-      }
-
-      const input = inputValue as Record<string, unknown>
-
-      let current: Record<string, unknown> = result
-      for (let i = 0; i < descriptor.path.length - 1; i++) {
-        const segment = descriptor.path[i]
-        if (current[segment] && typeof current[segment] === 'object') {
-          current[segment] = {
-            ...(current[segment] as Record<string, unknown>),
-          }
-          current = current[segment] as Record<string, unknown>
-        } else {
-          return
-        }
-      }
-
-      const lastSegment = descriptor.path[descriptor.path.length - 1]
+      const input = get(result, descriptor.path) as
+        | Record<string, unknown>
+        | undefined
+      if (!input) return
 
       try {
         const data = await resolve(input)
-        current[lastSegment] = {
+        set(result, descriptor.path, {
           input,
           status: 'resolved',
           data,
           error: undefined,
-        } satisfies ExternalField
+        } satisfies ExternalField)
       } catch (error) {
-        current[lastSegment] = {
+        set(result, descriptor.path, {
           input,
           status: 'error',
           data: undefined,
           error,
-        } satisfies ExternalField
+        } satisfies ExternalField)
       }
     }),
   )

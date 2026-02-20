@@ -1,3 +1,4 @@
+import { get } from 'es-toolkit/compat'
 import type { z } from 'zod'
 import type {
   ComponentSchemaInput,
@@ -91,11 +92,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     path: string[],
     inputSchema: z.ZodTypeAny,
   ): Record<string, unknown> | null {
-    let current: unknown = props
-    for (const segment of path) {
-      if (current == null || typeof current !== 'object') return null
-      current = (current as Record<string, unknown>)[segment]
-    }
+    const current = get(props, path)
     if (current == null || typeof current !== 'object') return null
     const shape = 'shape' in inputSchema ? inputSchema.shape : null
     if (!shape) return current as Record<string, unknown>
