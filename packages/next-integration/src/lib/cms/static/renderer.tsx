@@ -1,6 +1,7 @@
 import { cache, type ReactNode } from 'react'
 import {
   type ComponentSchemaInput,
+  type ExternalField,
   type ExternalFieldDescriptor,
   getFieldMeta,
   type ResolverContext,
@@ -100,7 +101,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   const props = { ...processedProps, ...(slots && { slots }) }
 
   return (
-    <div key={node.id} data-type={node.type}>
+    <div key={node.id}>
       {/* @ts-expect-error -- registry types are validated at the call site */}
       <Component {...props} />
     </div>
@@ -233,17 +234,17 @@ async function resolveExternalFields(
         const data = await resolve(input)
         current[lastSegment] = {
           input,
-          status: 'resolved' as const,
+          status: 'resolved',
           data,
           error: undefined,
-        }
+        } satisfies ExternalField
       } catch (error) {
         current[lastSegment] = {
           input,
-          status: 'error' as const,
+          status: 'error',
           data: undefined,
           error,
-        }
+        } satisfies ExternalField
       }
     }),
   )
