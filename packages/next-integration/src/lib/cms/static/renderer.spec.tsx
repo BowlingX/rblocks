@@ -102,7 +102,9 @@ const nestedRichTextSchema = defineComponent({
   }),
 })
 
-function NestedRichComponent({ section }: PropsOf<typeof nestedRichTextSchema>) {
+function NestedRichComponent({
+  section,
+}: PropsOf<typeof nestedRichTextSchema>) {
   return (
     <div data-testid="nestedrich">
       <h2 data-testid="nested-title">{section.title}</h2>
