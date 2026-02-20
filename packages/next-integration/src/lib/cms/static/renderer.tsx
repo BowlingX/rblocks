@@ -12,6 +12,7 @@ import {
   getRichTextMetaFromSchema,
   isProseMirrorJson,
   processPropsForRender,
+  type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from '../richtext'
 import type { StaticDocument, StaticNode } from './types'
@@ -40,11 +41,11 @@ export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   return <>{nodes}</>
 }
 
-function renderStaticRichText(
-  value: unknown,
-  _fieldPath: string,
-  fieldSchema: import('zod').ZodTypeAny | undefined,
-): ReactNode | undefined {
+const renderStaticRichText: RichTextRenderFn = (
+  value,
+  _fieldPath,
+  fieldSchema,
+) => {
   if (!isProseMirrorJson(value)) return undefined
   const meta = fieldSchema ? getFieldMeta(fieldSchema) : undefined
   if (!meta || meta.widget !== 'richtext') return undefined

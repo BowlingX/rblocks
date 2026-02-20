@@ -25,6 +25,7 @@ import {
   getRichTextMetaFromSchema,
   pmSchema,
   processPropsForRender,
+  type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from './richtext'
 
@@ -43,11 +44,7 @@ export type ComponentRegistry<
   [K in keyof TSchemaRegistry]: ComponentRegistryEntry<TSchemaRegistry[K]>
 }
 
-function renderYjsRichText(
-  value: unknown,
-  fieldPath: string,
-  fieldSchema: import('zod').ZodTypeAny | undefined,
-) {
+const renderYjsRichText: RichTextRenderFn = (value, fieldPath, fieldSchema) => {
   if (!isRichText(value)) return undefined
 
   if (value.fragment.length === 0) {
