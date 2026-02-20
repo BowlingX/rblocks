@@ -2,7 +2,7 @@ import { defineResolver, field } from '@/lib/schema/cms'
 import { buildResolverRegistry } from '../external-data'
 
 interface WeatherServices {
-  fetch?: typeof fetch
+  fetch: typeof fetch
 }
 
 export interface WeatherData {
@@ -138,8 +138,8 @@ export const weatherResolver = defineResolver<
     city: field.string({ label: 'City' }),
   },
   resolve: async ({ city }, { services, signal }) => {
-    const fetchFn = services.fetch ?? globalThis.fetch
-    const res = await fetchFn(
+    const { fetch } = services
+    const res = await fetch(
       `https://wttr.in/${encodeURIComponent(city)}?format=j1`,
       { signal },
     )

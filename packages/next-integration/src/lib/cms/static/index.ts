@@ -1,3 +1,5 @@
+export { createRefetchAction } from './create-refetch'
+export type { RefetchAction } from './renderer'
 export { StaticPageRenderer } from './renderer'
 export { serializeDocument } from './serialize'
 export type { StaticDocument, StaticNode } from './types'

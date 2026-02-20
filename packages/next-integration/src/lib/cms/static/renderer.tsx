@@ -19,14 +19,17 @@ import {
 } from '../richtext'
 import type { StaticDocument, StaticNode } from './types'
 
-let _resolvers: ExternalResolverRegistry = {}
-let _services: Record<string, unknown> = {}
+export type RefetchAction = (
+  resolverName: string,
+  input: Record<string, unknown>,
+) => Promise<unknown>
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
   registry: ComponentRegistry<TRegistry>
   resolvers?: ExternalResolverRegistry
   services?: Record<string, unknown>
+  refetch?: RefetchAction
 }
 
 export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
@@ -34,22 +37,20 @@ export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   registry,
   resolvers,
   services = {},
+  refetch,
 }: StaticRendererProps<TRegistry>) {
   const cachedResolvers = resolvers
     ? createCachedResolvers(resolvers, services)
     : null
-
-  if (resolvers) {
-    _resolvers = resolvers
-    _services = services
-  }
 
   if (cachedResolvers) {
     prefetchExternalData(document.root, registry, cachedResolvers)
   }
 
   const nodes = await Promise.all(
-    document.root.map((node) => renderNode(node, registry, cachedResolvers)),
+    document.root.map((node) =>
+      renderNode(node, registry, cachedResolvers, refetch),
+    ),
   )
 
   return <>{nodes}</>
@@ -71,6 +72,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   node: StaticNode,
   registry: ComponentRegistry<TRegistry>,
   cachedResolvers: CachedResolvers | null,
+  refetchAction?: RefetchAction,
 ): Promise<ReactNode> {
   if (node.type === '$slot') return null
 
@@ -98,24 +100,18 @@ async function renderNode<TRegistry extends SchemaRegistry>(
     )
   }
 
-  if (externalFields?.length) {
+  if (externalFields?.length && refetchAction) {
     const fieldResolverMap: Record<string, string> = {}
     for (const descriptor of externalFields) {
       fieldResolverMap[descriptor.path.join('.')] = descriptor.resolver
     }
+    const boundRefetch = refetchAction
 
     async function refetch(fieldPath: string, input: Record<string, unknown>) {
       'use server'
       const resolverName = fieldResolverMap[fieldPath]
       if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
-      const resolver = _resolvers[resolverName]
-      if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
-      const context: ResolverContext = {
-        signal: AbortSignal.timeout(30_000),
-        services: _services,
-      }
-      const results = await resolver([input], context)
-      return results[0]
+      return boundRefetch(resolverName, input)
     }
     processedProps = { ...processedProps, refetch }
   }
@@ -127,7 +123,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
       if (slotNode.type === '$slot' && slotNode.slotName) {
         slots[slotNode.slotName] = await Promise.all(
           slotNode.children.map((child) =>
-            renderNode(child, registry, cachedResolvers),
+            renderNode(child, registry, cachedResolvers, refetchAction),
           ),
         )
       }
