@@ -1,7 +1,5 @@
 'use client'
 
-import { getSchema } from '@tiptap/core'
-import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import type { ComponentType as ReactComponentType, ReactNode } from 'react'
 import {
   createContext,
@@ -14,24 +12,21 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-import type * as Y from 'yjs'
-import type { z } from 'zod'
-import { createHeadingRenderer } from '@/lib/components/editor/tiptap/components/HeadingRenderer'
-import { createInlineSpanRenderer } from '@/lib/components/editor/tiptap/components/InlineSpanRenderer'
-import { createParagraphRenderer } from '@/lib/components/editor/tiptap/components/ParagraphRenderer'
-import { buildExtensions } from '@/lib/components/editor/tiptap/extensions'
-import {
-  type ComponentSchemaInput,
-  type ExternalFieldDescriptor,
-  getFieldMeta,
-  type PropsOf,
-  type RichTextNodeClasses,
-  type SingleBlockConfig,
+import type {
+  ComponentSchemaInput,
+  ExternalFieldDescriptor,
+  PropsOf,
 } from '@/lib/schema/cms'
 import { isRichText } from '@/lib/yjs/proxy'
 import type { NodeData, PageDocument, SchemaRegistry } from './document'
 import type { ExternalDataStore, NodeExternalData } from './external-data'
 import styles from './renderer.module.css'
+import {
+  getRichTextMetaFromSchema,
+  pmSchema,
+  processPropsForRender,
+  renderRichTextJsonToReact,
+} from './richtext'
 
 /** Entry in a component registry - schema + React component */
 export interface ComponentRegistryEntry<
@@ -48,170 +43,30 @@ export type ComponentRegistry<
   [K in keyof TSchemaRegistry]: ComponentRegistryEntry<TSchemaRegistry[K]>
 }
 
-// Base extensions include all node types (paragraph, heading, inlineSpan, etc.)
-const baseExtensions = buildExtensions()
-const pmSchema = getSchema(baseExtensions)
+function renderYjsRichText(
+  value: unknown,
+  fieldPath: string,
+  fieldSchema: import('zod').ZodTypeAny | undefined,
+) {
+  if (!isRichText(value)) return undefined
 
-function renderRichTextToReact(
-  fragment: Y.XmlFragment,
-  fieldPath?: string,
-  nodeClasses?: RichTextNodeClasses | null,
-  singleBlock?: SingleBlockConfig | null,
-): ReactNode {
-  // For empty fragments, render a placeholder span that can still be targeted
-  if (fragment.length === 0) {
-    return fieldPath ? (
+  if (value.fragment.length === 0) {
+    return (
       <span
         data-richtext-field={fieldPath}
         data-richtext-empty="true"
         style={{ display: 'inline-block', minWidth: 1, minHeight: '1em' }}
       />
-    ) : null
-  }
-
-  const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema)
-  const json = prosemirrorNode.toJSON()
-
-  // Build extensions with nodeClasses and singleBlock for rendering
-  const extensions = buildExtensions({ nodeClasses, singleBlock })
-
-  // Create renderers with nodeClasses if provided
-  const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph)
-  const headingRenderer = createHeadingRenderer(nodeClasses?.heading)
-  const inlineSpanRenderer = createInlineSpanRenderer(nodeClasses?.inlineSpan)
-
-  const content = renderToReactElement({
-    content: json,
-    extensions,
-    options: {
-      nodeMapping: {
-        paragraph: paragraphRenderer,
-        heading: headingRenderer,
-        inlineSpan: inlineSpanRenderer,
-      },
-    },
-  })
-
-  // Wrap with marker if fieldPath provided
-  // Note: We use display:contents so the wrapper doesn't affect layout,
-  // which is important for static rendering. The editor calculates the
-  // bounding rect from children to handle this.
-  if (fieldPath) {
-    return (
-      <span data-richtext-field={fieldPath} style={{ display: 'contents' }}>
-        {content}
-      </span>
     )
   }
 
-  return content
-}
-
-/**
- * Gets richtext metadata (nodeClasses, singleBlock) from its schema metadata.
- */
-function getRichTextMetaFromSchema(schema: z.ZodTypeAny | undefined): {
-  nodeClasses?: RichTextNodeClasses
-  singleBlock?: SingleBlockConfig
-} {
-  if (!schema) return {}
-  const meta = getFieldMeta(schema)
-  if (meta?.widget === 'richtext') {
-    return {
-      nodeClasses: meta.nodeClasses,
-      singleBlock: meta.singleBlock,
-    }
-  }
-  return {}
-}
-
-/**
- * Navigates a Zod schema to find the field schema at a given path.
- */
-function getFieldSchemaAtPath(
-  schema: z.ZodTypeAny,
-  path: string[],
-): z.ZodTypeAny | undefined {
-  let current = schema
-
-  for (const part of path) {
-    if ('shape' in current && current.shape) {
-      const shape = current.shape as Record<string, z.ZodTypeAny>
-      if (part in shape) {
-        current = shape[part]
-      } else {
-        return undefined
-      }
-    } else {
-      return undefined
-    }
-  }
-
-  return current
-}
-
-/**
- * Unwraps a Zod array schema to get the element schema.
- */
-function getArrayElementSchema(
-  schema: z.ZodTypeAny | undefined,
-): z.ZodTypeAny | undefined {
-  if (!schema) return undefined
-  // Check if it's a ZodArray - it has an 'element' property
-  if ('element' in schema && schema.element) {
-    return schema.element as z.ZodTypeAny
-  }
-  return undefined
-}
-
-function processPropsForRender(
-  props: Record<string, unknown>,
-  propsSchema?: z.ZodTypeAny,
-  parentPath = '',
-): Record<string, unknown> {
-  const processed: Record<string, unknown> = {}
-
-  for (const [key, value] of Object.entries(props)) {
-    const fieldPath = parentPath ? `${parentPath}.${key}` : key
-
-    // Get the field schema for this key
-    const fieldSchema = propsSchema
-      ? getFieldSchemaAtPath(propsSchema, [key])
-      : undefined
-
-    if (isRichText(value)) {
-      const { nodeClasses, singleBlock } =
-        getRichTextMetaFromSchema(fieldSchema)
-      processed[key] = renderRichTextToReact(
-        value.fragment,
-        fieldPath,
-        nodeClasses,
-        singleBlock,
-      )
-    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
-      processed[key] = processPropsForRender(
-        value as Record<string, unknown>,
-        fieldSchema,
-        fieldPath,
-      )
-    } else if (Array.isArray(value)) {
-      // For arrays, unwrap to get the element schema
-      const elementSchema = getArrayElementSchema(fieldSchema)
-      processed[key] = value.map((item, index) =>
-        item && typeof item === 'object'
-          ? processPropsForRender(
-              item as Record<string, unknown>,
-              elementSchema,
-              `${fieldPath}.${index}`,
-            )
-          : item,
-      )
-    } else {
-      processed[key] = value
-    }
-  }
-
-  return processed
+  const prosemirrorNode = yXmlFragmentToProseMirrorRootNode(
+    value.fragment,
+    pmSchema,
+  )
+  const json = prosemirrorNode.toJSON()
+  const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
+  return renderRichTextJsonToReact(json, fieldPath, nodeClasses, singleBlock)
 }
 
 interface RendererContextValue<TRegistry extends SchemaRegistry> {
@@ -410,7 +265,12 @@ const NodeRenderer = memo(function NodeRenderer({
 
   const processedProps = useMemo(() => {
     if (!node?.props) return null
-    const rendered = processPropsForRender(node.props, entry?.schema.props)
+    const rendered = processPropsForRender(
+      node.props,
+      entry?.schema.props,
+      '',
+      renderYjsRichText,
+    )
     return mergeExternalData(
       rendered,
       externalData,

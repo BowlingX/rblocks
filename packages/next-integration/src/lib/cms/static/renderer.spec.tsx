@@ -1,0 +1,363 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  defineComponent,
+  defineResolver,
+  field,
+  type PropsOf,
+} from '@/lib/schema/cms'
+import type { SchemaRegistry } from '../document'
+import type { ExternalResolver } from '../external-data'
+import type { ComponentRegistry } from '../renderer'
+import { StaticPageRenderer } from './renderer'
+import type { StaticDocument } from './types'
+
+const textSchema = defineComponent({
+  type: 'text',
+  props: field.object({
+    content: field.string(),
+  }),
+})
+
+function TextComponent({ content }: PropsOf<typeof textSchema>) {
+  return <p data-testid="text">{content}</p>
+}
+
+const richTextSchema = defineComponent({
+  type: 'richblock',
+  props: field.object({
+    body: field.richtext(),
+  }),
+})
+
+function RichBlockComponent({ body }: PropsOf<typeof richTextSchema>) {
+  return <div data-testid="richblock">{body}</div>
+}
+
+interface ProductData {
+  price: number
+  currency: string
+}
+
+const productsResolver = defineResolver({
+  name: 'products',
+  input: { sku: field.string({ label: 'SKU' }) },
+  resolve: async () => ({ price: 0, currency: 'USD' }) as ProductData,
+})
+
+const productSchema = defineComponent({
+  type: 'product',
+  props: field.object({
+    name: field.string(),
+    details: field.external(productsResolver),
+  }),
+})
+
+function ProductComponent({ name, details }: PropsOf<typeof productSchema>) {
+  if (details.status === 'error') {
+    return <div data-testid="product-error">Error loading {name}</div>
+  }
+  return (
+    <div data-testid="product">
+      <span data-testid="product-name">{name}</span>
+      <span data-testid="product-sku">{details.input.sku}</span>
+      <span data-testid="product-price">
+        {details.data?.price} {details.data?.currency}
+      </span>
+    </div>
+  )
+}
+
+const containerSchema = defineComponent({
+  type: 'container',
+  props: field.object({
+    title: field.string(),
+  }),
+  slots: {
+    children: { label: 'Content' },
+  },
+})
+
+function ContainerComponent({ title, slots }: PropsOf<typeof containerSchema>) {
+  return (
+    <section data-testid="container">
+      <h2 data-testid="container-title">{title}</h2>
+      <div data-testid="container-children">{slots.children}</div>
+    </section>
+  )
+}
+
+const testSchemaRegistry = {
+  text: textSchema,
+  richblock: richTextSchema,
+  product: productSchema,
+  container: containerSchema,
+} satisfies SchemaRegistry
+
+const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
+  text: { schema: textSchema, component: TextComponent },
+  richblock: { schema: richTextSchema, component: RichBlockComponent },
+  product: { schema: productSchema, component: ProductComponent },
+  container: { schema: containerSchema, component: ContainerComponent },
+}
+
+function doc(root: StaticDocument['root']): StaticDocument {
+  return { root }
+}
+
+describe('StaticPageRenderer', () => {
+  afterEach(cleanup)
+
+  it('renders a simple text node', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'text',
+        props: { content: 'Hello world' },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('text')).toHaveTextContent('Hello world')
+  })
+
+  it('renders multiple nodes', async () => {
+    const tree = doc([
+      { id: 'n1', type: 'text', props: { content: 'First' }, children: [] },
+      { id: 'n2', type: 'text', props: { content: 'Second' }, children: [] },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    const texts = screen.getAllByTestId('text')
+    expect(texts).toHaveLength(2)
+    expect(texts[0]).toHaveTextContent('First')
+    expect(texts[1]).toHaveTextContent('Second')
+  })
+
+  it('renders richtext from ProseMirror JSON', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'richblock',
+        props: {
+          body: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'Hello rich' }],
+              },
+            ],
+          },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('richblock')).toHaveTextContent('Hello rich')
+  })
+
+  it('does not wrap richtext in data-richtext-field', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'richblock',
+        props: {
+          body: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'No wrapper' }],
+              },
+            ],
+          },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    const { container } = render(jsx)
+
+    expect(container.querySelector('[data-richtext-field]')).toBeNull()
+  })
+
+  it('resolves external data inline', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 42, currency: 'EUR' },
+      })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'product',
+        props: { name: 'Widget', details: { sku: 'ABC-123' } },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolvers: { products: resolver },
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('product')).toBeInTheDocument()
+    expect(screen.getByTestId('product-name')).toHaveTextContent('Widget')
+    expect(screen.getByTestId('product-sku')).toHaveTextContent('ABC-123')
+    expect(screen.getByTestId('product-price')).toHaveTextContent('42 EUR')
+  })
+
+  it('renders error state when resolver fails', async () => {
+    const resolver = vi.fn<ExternalResolver>(async () => {
+      throw new Error('Network error')
+    })
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'product',
+        props: { name: 'Widget', details: { sku: 'FAIL' } },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolvers: { products: resolver },
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('product-error')).toHaveTextContent(
+      'Error loading Widget',
+    )
+  })
+
+  it('renders slots with nested children', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'container',
+        props: { title: 'My Section' },
+        children: [
+          {
+            id: 'n1:children',
+            type: '$slot',
+            props: {},
+            slotName: 'children',
+            children: [
+              {
+                id: 'n2',
+                type: 'text',
+                props: { content: 'Inside slot' },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('container-title')).toHaveTextContent(
+      'My Section',
+    )
+    expect(screen.getByTestId('container-children')).toHaveTextContent(
+      'Inside slot',
+    )
+  })
+
+  it('skips unknown component types gracefully', async () => {
+    const tree = doc([
+      { id: 'n1', type: 'unknown-thing', props: {}, children: [] },
+      {
+        id: 'n2',
+        type: 'text',
+        props: { content: 'Still here' },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.queryByTestId('text')).toHaveTextContent('Still here')
+  })
+
+  it('resolves external data inside slotted children', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        input: i.input,
+        data: { price: 99, currency: 'GBP' },
+      })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'container',
+        props: { title: 'Wrapper' },
+        children: [
+          {
+            id: 'n1:children',
+            type: '$slot',
+            props: {},
+            slotName: 'children',
+            children: [
+              {
+                id: 'n2',
+                type: 'product',
+                props: { name: 'Nested', details: { sku: 'N-1' } },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolvers: { products: resolver },
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('product-name')).toHaveTextContent('Nested')
+    expect(screen.getByTestId('product-price')).toHaveTextContent('99 GBP')
+  })
+})
