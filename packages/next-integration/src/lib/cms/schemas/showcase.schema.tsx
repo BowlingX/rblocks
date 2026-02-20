@@ -20,9 +20,9 @@ export const showcaseSchema = defineComponent({
           z.object({
             variant: z.literal('text'),
             title: field.string({ label: 'Title' }),
-            body: field.string({
+            body: field.richtext({
               label: 'Body',
-              widget: 'textarea',
+              singleBlock: { tag: 'paragraph' },
             }),
             style: field.enum({
               label: 'Style',

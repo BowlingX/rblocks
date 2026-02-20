@@ -164,9 +164,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
     }
 
     if ('widget' in meta) {
-      if (meta.widget === 'textarea') {
-        uiSchema['ui:widget'] = 'textarea'
-      } else if (meta.widget === 'color') {
+      if (meta.widget === 'color') {
         uiSchema['ui:widget'] = 'ColorWidget'
 
         const options: UiSchema['ui:options'] = {}

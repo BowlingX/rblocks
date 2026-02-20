@@ -834,7 +834,20 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
       {
         variant: 'text',
         title: 'Did you know?',
-        body: 'Our editor supports real-time collaborative editing with conflict-free replicated data types (CRDTs).',
+        body: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: 'Our editor supports real-time collaborative editing with conflict-free replicated data types (CRDTs).',
+                },
+              ],
+            },
+          ],
+        },
         style: 'info',
       },
       {

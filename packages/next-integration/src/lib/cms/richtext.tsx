@@ -8,8 +8,10 @@ import { createParagraphRenderer } from '@/lib/components/editor/tiptap/componen
 import { buildExtensions } from '@/lib/components/editor/tiptap/extensions'
 import {
   getFieldMeta,
+  getSchemaAtPath,
   type RichTextNodeClasses,
   type SingleBlockConfig,
+  unwrapZodSchema,
 } from '@/lib/schema/cms'
 
 const baseExtensions = buildExtensions()
@@ -83,30 +85,16 @@ export function getFieldSchemaAtPath(
   schema: z.ZodTypeAny,
   path: string[],
 ): z.ZodTypeAny | undefined {
-  let current = schema
-
-  for (const part of path) {
-    if ('shape' in current && current.shape) {
-      const shape = current.shape as Record<string, z.ZodTypeAny>
-      if (part in shape) {
-        current = shape[part]
-      } else {
-        return undefined
-      }
-    } else {
-      return undefined
-    }
-  }
-
-  return current
+  return getSchemaAtPath(schema, path) ?? undefined
 }
 
 export function getArrayElementSchema(
   schema: z.ZodTypeAny | undefined,
 ): z.ZodTypeAny | undefined {
   if (!schema) return undefined
-  if ('element' in schema && schema.element) {
-    return schema.element as z.ZodTypeAny
+  const unwrapped = unwrapZodSchema(schema)
+  if ('element' in unwrapped && unwrapped.element) {
+    return unwrapped.element as z.ZodTypeAny
   }
   return undefined
 }

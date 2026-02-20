@@ -20,7 +20,7 @@ export function Showcase({ heading, items }: ShowcaseProps) {
                   className={`rounded-xl border-2 p-6 ${calloutStyles[item.style] ?? calloutStyles.info}`}
                 >
                   <h3 className="text-lg font-semibold">{item.title}</h3>
-                  <p className="mt-2 text-sm">{item.body}</p>
+                  {item.body}
                 </div>
               )}
               {item.variant === 'image' && (

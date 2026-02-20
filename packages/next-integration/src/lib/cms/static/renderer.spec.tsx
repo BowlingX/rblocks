@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import {
   defineComponent,
   defineResolver,
@@ -87,11 +88,77 @@ function ContainerComponent({ title, slots }: PropsOf<typeof containerSchema>) {
   )
 }
 
+const nestedRichTextSchema = defineComponent({
+  type: 'nestedrich',
+  props: field.object({
+    section: field.object({
+      title: field.richtext({ singleBlock: { tag: 'heading' } }),
+      items: field.array(
+        field.object({
+          description: field.richtext({ singleBlock: { tag: 'paragraph' } }),
+        }),
+      ),
+    }),
+  }),
+})
+
+function NestedRichComponent({ section }: PropsOf<typeof nestedRichTextSchema>) {
+  return (
+    <div data-testid="nestedrich">
+      <h2 data-testid="nested-title">{section.title}</h2>
+      {section.items?.map((item, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: test
+        <p key={i} data-testid={`nested-desc-${i}`}>
+          {item.description}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+const unionSchema = defineComponent({
+  type: 'unionblock',
+  props: field.object({
+    items: field.array(
+      field.discriminatedUnion('variant', [
+        z.object({
+          variant: z.literal('text'),
+          body: field.richtext({ singleBlock: { tag: 'paragraph' } }),
+        }),
+        z.object({
+          variant: z.literal('image'),
+          src: field.string(),
+        }),
+      ]),
+    ),
+  }),
+})
+
+function UnionBlockComponent({ items }: PropsOf<typeof unionSchema>) {
+  return (
+    <div data-testid="unionblock">
+      {items?.map((item, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: test
+        <div key={i} data-testid={`union-item-${i}`}>
+          {item.variant === 'text' && (
+            <div data-testid={`union-body-${i}`}>{item.body}</div>
+          )}
+          {item.variant === 'image' && (
+            <span data-testid={`union-src-${i}`}>{item.src}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const testSchemaRegistry = {
   text: textSchema,
   richblock: richTextSchema,
   product: productSchema,
   container: containerSchema,
+  nestedrich: nestedRichTextSchema,
+  unionblock: unionSchema,
 } satisfies SchemaRegistry
 
 const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
@@ -99,6 +166,8 @@ const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
   richblock: { schema: richTextSchema, component: RichBlockComponent },
   product: { schema: productSchema, component: ProductComponent },
   container: { schema: containerSchema, component: ContainerComponent },
+  nestedrich: { schema: nestedRichTextSchema, component: NestedRichComponent },
+  unionblock: { schema: unionSchema, component: UnionBlockComponent },
 }
 
 function doc(root: StaticDocument['root']): StaticDocument {
@@ -293,6 +362,104 @@ describe('StaticPageRenderer', () => {
     expect(screen.getByTestId('container-children')).toHaveTextContent(
       'Inside slot',
     )
+  })
+
+  it('renders richtext nested in objects and arrays', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'nestedrich',
+        props: {
+          section: {
+            title: {
+              type: 'doc',
+              content: [
+                {
+                  type: 'heading',
+                  attrs: { level: 1 },
+                  content: [{ type: 'text', text: 'Nested heading' }],
+                },
+              ],
+            },
+            items: [
+              {
+                description: {
+                  type: 'doc',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Item one' }],
+                    },
+                  ],
+                },
+              },
+              {
+                description: {
+                  type: 'doc',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Item two' }],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('nested-title')).toHaveTextContent(
+      'Nested heading',
+    )
+    expect(screen.getByTestId('nested-desc-0')).toHaveTextContent('Item one')
+    expect(screen.getByTestId('nested-desc-1')).toHaveTextContent('Item two')
+  })
+
+  it('renders richtext inside discriminated union variants', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'unionblock',
+        props: {
+          items: [
+            {
+              variant: 'text',
+              body: {
+                type: 'doc',
+                content: [
+                  {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: 'Union rich text' }],
+                  },
+                ],
+              },
+            },
+            { variant: 'image', src: 'test.png' },
+          ],
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('union-body-0')).toHaveTextContent(
+      'Union rich text',
+    )
+    expect(screen.getByTestId('union-src-1')).toHaveTextContent('test.png')
   })
 
   it('skips unknown component types gracefully', async () => {

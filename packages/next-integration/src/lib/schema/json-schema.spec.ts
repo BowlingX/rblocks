@@ -39,7 +39,10 @@ describe('componentSchemaToJsonSchema', () => {
                 z.object({
                   variant: z.literal('text'),
                   title: field.string({ label: 'Title' }),
-                  body: field.string({ label: 'Body', widget: 'textarea' }),
+                  body: field.richtext({
+                    label: 'Body',
+                    singleBlock: { tag: 'paragraph' },
+                  }),
                   style: field.enum({
                     label: 'Style',
                     options: [
@@ -171,7 +174,10 @@ describe('componentSchemaToJsonSchema', () => {
           block: field.discriminatedUnion('type', [
             z.object({
               type: z.literal('note'),
-              text: field.string({ label: 'Text', widget: 'textarea' }),
+              text: field.richtext({
+                label: 'Text',
+                singleBlock: { tag: 'paragraph' },
+              }),
             }),
             z.object({
               type: z.literal('color'),
@@ -188,7 +194,10 @@ describe('componentSchemaToJsonSchema', () => {
 
       expect(uiSchema.block?.text).toEqual({
         'ui:title': 'Text',
-        'ui:widget': 'textarea',
+        'ui:field': 'RichTextField',
+        'ui:options': {
+          singleBlock: { tag: 'paragraph' },
+        },
       })
       expect(uiSchema.block?.value).toMatchSnapshot()
     })

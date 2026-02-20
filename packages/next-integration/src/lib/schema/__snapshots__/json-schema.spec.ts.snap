@@ -78,6 +78,58 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
 
 exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-variant union with optionLabels 1`] = `
 {
+  "$defs": {
+    "__schema0": {
+      "additionalProperties": false,
+      "properties": {
+        "attrs": {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "content": {
+          "items": {
+            "$ref": "#/$defs/__schema0",
+          },
+          "type": "array",
+        },
+        "marks": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "attrs": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
+              },
+              "type": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "type",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "text": {
+          "type": "string",
+        },
+        "type": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "type",
+      ],
+      "type": "object",
+    },
+  },
   "additionalProperties": false,
   "properties": {
     "items": {
@@ -88,7 +140,10 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
               {
                 "properties": {
                   "body": {
-                    "type": "string",
+                    "$ref": "#/$defs/__schema0",
+                    "default": {
+                      "type": "doc",
+                    },
                   },
                   "style": {
                     "enum": [
@@ -198,8 +253,13 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
         "ui:title": "Autoplay",
       },
       "body": {
+        "ui:field": "RichTextField",
+        "ui:options": {
+          "singleBlock": {
+            "tag": "paragraph",
+          },
+        },
         "ui:title": "Body",
-        "ui:widget": "textarea",
       },
       "caption": {
         "ui:title": "Caption",

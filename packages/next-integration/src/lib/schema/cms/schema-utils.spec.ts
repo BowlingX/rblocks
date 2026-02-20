@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { cms } from './registry'
+import {
+  getFieldMeta,
+  getFieldMetaAtPath,
+  getSchemaAtPath,
+  unwrapZodSchema,
+} from './schema-utils'
+
+describe('unwrapZodSchema', () => {
+  it('returns a plain schema as-is', () => {
+    const schema = z.string()
+    expect(unwrapZodSchema(schema)).toBe(schema)
+  })
+
+  it('unwraps ZodOptional', () => {
+    const inner = z.string()
+    expect(unwrapZodSchema(inner.optional())).toBe(inner)
+  })
+
+  it('unwraps ZodDefault', () => {
+    const inner = z.string()
+    expect(unwrapZodSchema(inner.default('x'))).toBe(inner)
+  })
+
+  it('unwraps ZodNullable', () => {
+    const inner = z.string()
+    expect(unwrapZodSchema(inner.nullable())).toBe(inner)
+  })
+
+  it('unwraps nested wrappers', () => {
+    const inner = z.string()
+    expect(unwrapZodSchema(inner.optional().default('x').nullable())).toBe(
+      inner,
+    )
+  })
+
+  it('unwraps ZodLazy', () => {
+    const inner = z.string()
+    const lazy = z.lazy(() => inner)
+    expect(unwrapZodSchema(lazy)).toBe(inner)
+  })
+})
+
+describe('getFieldMeta', () => {
+  it('returns undefined for schema without metadata', () => {
+    expect(getFieldMeta(z.string())).toBeUndefined()
+  })
+
+  it('returns metadata registered on a schema', () => {
+    const schema = z.string().register(cms, { widget: 'text', label: 'Name' })
+    expect(getFieldMeta(schema)).toEqual({ widget: 'text', label: 'Name' })
+  })
+
+  it('finds metadata through wrappers', () => {
+    const inner = z.string().register(cms, { label: 'Wrapped' })
+    expect(getFieldMeta(inner.optional())).toEqual({ label: 'Wrapped' })
+    expect(getFieldMeta(inner.default('x'))).toEqual({ label: 'Wrapped' })
+  })
+
+  it('finds metadata registered on ZodLazy', () => {
+    const lazy = z
+      .lazy(() => z.string())
+      .register(cms, { widget: 'richtext' as const })
+    expect(getFieldMeta(lazy)).toEqual({ widget: 'richtext' })
+  })
+})
+
+describe('getSchemaAtPath', () => {
+  it('navigates into object shapes', () => {
+    const title = z.string()
+    const schema = z.object({ title, count: z.number() })
+
+    expect(getSchemaAtPath(schema, 'title')).toBe(title)
+    expect(getSchemaAtPath(schema, ['count'])).toBeInstanceOf(z.ZodNumber)
+  })
+
+  it('returns null for missing keys', () => {
+    const schema = z.object({ a: z.string() })
+    expect(getSchemaAtPath(schema, 'missing')).toBeNull()
+  })
+
+  it('navigates nested objects', () => {
+    const inner = z.string()
+    const schema = z.object({ nested: z.object({ value: inner }) })
+
+    expect(getSchemaAtPath(schema, 'nested.value')).toBe(inner)
+    expect(getSchemaAtPath(schema, ['nested', 'value'])).toBe(inner)
+  })
+
+  it('navigates through wrapped schemas', () => {
+    const inner = z.string()
+    const schema = z.object({ value: inner }).optional()
+
+    expect(getSchemaAtPath(schema, 'value')).toBe(inner)
+  })
+
+  it('navigates into arrays with numeric index', () => {
+    const element = z.object({ name: z.string() })
+    const schema = z.object({ items: z.array(element) })
+
+    expect(getSchemaAtPath(schema, ['items', '0'])).toBe(element)
+  })
+
+  it('returns null for non-numeric array path', () => {
+    const schema = z.object({ items: z.array(z.string()) })
+    expect(getSchemaAtPath(schema, ['items', 'foo'])).toBeNull()
+  })
+
+  it('navigates into discriminated union variants', () => {
+    const body = z.string()
+    const src = z.string()
+    const schema = z.object({
+      block: z.discriminatedUnion('type', [
+        z.object({ type: z.literal('text'), body }),
+        z.object({ type: z.literal('image'), src }),
+      ]),
+    })
+
+    expect(getSchemaAtPath(schema, ['block', 'body'])).toBe(body)
+    expect(getSchemaAtPath(schema, ['block', 'src'])).toBe(src)
+    expect(getSchemaAtPath(schema, ['block', 'type'])).toBeInstanceOf(
+      z.ZodLiteral,
+    )
+  })
+
+  it('returns null for missing key in discriminated union', () => {
+    const schema = z.object({
+      block: z.discriminatedUnion('type', [
+        z.object({ type: z.literal('a'), x: z.string() }),
+      ]),
+    })
+
+    expect(getSchemaAtPath(schema, ['block', 'nope'])).toBeNull()
+  })
+
+  it('navigates array > discriminated union > field', () => {
+    const description = z.string()
+    const schema = z.object({
+      items: z.array(
+        z.discriminatedUnion('kind', [
+          z.object({ kind: z.literal('note'), description }),
+          z.object({ kind: z.literal('divider') }),
+        ]),
+      ),
+    })
+
+    expect(getSchemaAtPath(schema, ['items', '0', 'description'])).toBe(
+      description,
+    )
+  })
+})
+
+describe('getFieldMetaAtPath', () => {
+  it('returns metadata at a nested path', () => {
+    const schema = z.object({
+      section: z.object({
+        title: z.string().register(cms, { label: 'Title' }),
+      }),
+    })
+
+    expect(getFieldMetaAtPath(schema, 'section.title')).toEqual({
+      label: 'Title',
+    })
+  })
+
+  it('returns metadata through a discriminated union', () => {
+    const schema = z.object({
+      block: z.discriminatedUnion('type', [
+        z.object({
+          type: z.literal('text'),
+          body: z
+            .lazy(() => z.object({ type: z.string() }))
+            .register(cms, { widget: 'richtext' as const }),
+        }),
+      ]),
+    })
+
+    expect(getFieldMetaAtPath(schema, ['block', 'body'])).toEqual({
+      widget: 'richtext',
+    })
+  })
+
+  it('returns undefined for non-existent path', () => {
+    const schema = z.object({ a: z.string() })
+    expect(getFieldMetaAtPath(schema, 'a.b.c')).toBeUndefined()
+  })
+})
