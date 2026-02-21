@@ -1,10 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  assertType,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import * as Y from 'yjs'
 import {
   defineComponent,
   defineResolver,
   defineResolverInput,
   field,
+  type PropsOf,
 } from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
@@ -13,6 +22,10 @@ import {
   type ExternalResolverRegistry,
   type ResolveAction,
 } from './external-data'
+import type { ClockData } from './resolvers/clock.input'
+import { clockInput } from './resolvers/clock.input'
+import type { ImageMetaData } from './resolvers/image-meta.input'
+import { imageMetaInput } from './resolvers/image-meta.input'
 
 const textSchema = defineComponent({
   type: 'text',
@@ -65,11 +78,28 @@ const catalogSchema = defineComponent({
   }),
 })
 
+const multiLevelSchema = defineComponent({
+  type: 'multiLevel',
+  props: field.object({
+    title: field.string(),
+    cover: field.external(imageMetaInput),
+    meta: field.object({
+      clock: field.external(clockInput),
+    }),
+    gallery: field.array(
+      field.object({
+        image: field.external(imageMetaInput),
+      }),
+    ),
+  }),
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
   card: cardSchema,
   catalog: catalogSchema,
+  multiLevel: multiLevelSchema,
 } satisfies SchemaRegistry
 
 function resolveActionFrom(
@@ -703,6 +733,175 @@ describe('ExternalDataStore', () => {
 
       expect(registry).toHaveProperty('products')
       expect(registry).toHaveProperty('images')
+    })
+  })
+
+  describe('multi-level external fields', () => {
+    const imageMetaResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        alt: `Alt for ${i.url}`,
+        width: 800,
+        height: 600,
+      })),
+    )
+
+    const clockResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((i) => ({
+        time: '14:30',
+        timezone: i.timezone as string,
+        offset: 2,
+      })),
+    )
+
+    function setupMultiLevel() {
+      return setup({
+        imageMeta: imageMetaResolver,
+        clock: clockResolver,
+      })
+    }
+
+    beforeEach(() => {
+      imageMetaResolver.mockClear()
+      clockResolver.mockClear()
+    })
+
+    it('fetches all three levels in a single fetchAll', async () => {
+      const { doc, store } = setupMultiLevel()
+
+      const nodeId = doc.addNode('root', 'multiLevel', {
+        title: 'Gallery Page',
+        cover: { url: 'hero.jpg' },
+        meta: { clock: { timezone: 'Europe/Berlin' } },
+        gallery: [
+          { image: { url: 'photo1.jpg' } },
+          { image: { url: 'photo2.jpg' } },
+        ],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(imageMetaResolver).toHaveBeenCalledOnce()
+      expect(imageMetaResolver.mock.calls[0][0]).toEqual([
+        { url: 'hero.jpg' },
+        { url: 'photo1.jpg' },
+        { url: 'photo2.jpg' },
+      ])
+
+      expect(clockResolver).toHaveBeenCalledOnce()
+      expect(clockResolver.mock.calls[0][0]).toEqual([
+        { timezone: 'Europe/Berlin' },
+      ])
+
+      expect(store.getFieldData(nodeId, 'cover')?.status).toBe('resolved')
+      expect(store.getFieldData(nodeId, 'cover')?.data).toEqual({
+        alt: 'Alt for hero.jpg',
+        width: 800,
+        height: 600,
+      })
+
+      expect(store.getFieldData(nodeId, 'meta.clock')?.status).toBe('resolved')
+      expect(store.getFieldData(nodeId, 'meta.clock')?.data).toEqual({
+        time: '14:30',
+        timezone: 'Europe/Berlin',
+        offset: 2,
+      })
+
+      expect(store.getFieldData(nodeId, 'gallery.0.image')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'gallery.0.image')?.data).toEqual({
+        alt: 'Alt for photo1.jpg',
+        width: 800,
+        height: 600,
+      })
+
+      expect(store.getFieldData(nodeId, 'gallery.1.image')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'gallery.1.image')?.data).toEqual({
+        alt: 'Alt for photo2.jpg',
+        width: 800,
+        height: 600,
+      })
+    })
+
+    it('detects stale on each level independently', async () => {
+      const { doc, store } = setupMultiLevel()
+
+      const nodeId = doc.addNode('root', 'multiLevel', {
+        title: 'Test',
+        cover: { url: 'old.jpg' },
+        meta: { clock: { timezone: 'UTC' } },
+        gallery: [{ image: { url: 'a.jpg' } }],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      doc.updateNode(nodeId, {
+        cover: { url: 'new.jpg' },
+        meta: { clock: { timezone: 'UTC' } },
+        gallery: [{ image: { url: 'a.jpg' } }],
+      })
+
+      expect(store.isFieldStale(nodeId, 'cover')).toBe(true)
+      expect(store.isFieldStale(nodeId, 'meta.clock')).toBe(false)
+      expect(store.isFieldStale(nodeId, 'gallery.0.image')).toBe(false)
+    })
+
+    it('refreshField targets a single level without re-fetching others', async () => {
+      const { doc, store } = setupMultiLevel()
+
+      const nodeId = doc.addNode('root', 'multiLevel', {
+        title: 'Test',
+        cover: { url: 'hero.jpg' },
+        meta: { clock: { timezone: 'UTC' } },
+        gallery: [{ image: { url: 'a.jpg' } }],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(imageMetaResolver).toHaveBeenCalledOnce()
+      expect(clockResolver).toHaveBeenCalledOnce()
+
+      store.refreshField(nodeId, 'meta.clock')
+      await flush()
+
+      expect(clockResolver).toHaveBeenCalledTimes(2)
+      expect(imageMetaResolver).toHaveBeenCalledOnce()
+    })
+
+    it('refetch types are correct for all three levels', () => {
+      type Props = PropsOf<typeof multiLevelSchema>
+
+      assertType<
+        Props['refetch'] extends (
+          fieldPath: 'cover',
+          input: { url: string },
+        ) => Promise<ImageMetaData>
+          ? true
+          : false
+      >(true)
+
+      assertType<
+        Props['refetch'] extends (
+          fieldPath: 'meta.clock',
+          input: { timezone: string },
+        ) => Promise<ClockData>
+          ? true
+          : false
+      >(true)
+
+      assertType<
+        Props['refetch'] extends (
+          fieldPath: `gallery.${number}.image`,
+          input: { url: string },
+        ) => Promise<ImageMetaData>
+          ? true
+          : false
+      >(true)
     })
   })
 })

@@ -876,6 +876,28 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
+  doc.addNode('root', 'mediaPage', {
+    title: 'Nature Photography',
+    cover: {
+      url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb',
+    },
+    info: {
+      clock: { timezone: 'Europe/Berlin' },
+    },
+    gallery: [
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba',
+        },
+      },
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05',
+        },
+      },
+    ],
+  })
+
   doc.addNode('root', 'weather', {
     weather: { city: 'Berlin' },
   })
