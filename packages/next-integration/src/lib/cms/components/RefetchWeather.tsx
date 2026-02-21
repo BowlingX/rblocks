@@ -18,7 +18,6 @@ export function RefetchWeather({ initialCity, initialData, refetch }: Props) {
   const [pending, startTransition] = useTransition()
 
   function handleClick(nextCity: string) {
-    if (!refetch) return
     startTransition(async () => {
       const result = await refetch('weather', { city: nextCity })
       setCity(nextCity)
@@ -45,21 +44,19 @@ export function RefetchWeather({ initialCity, initialData, refetch }: Props) {
           <span>Wind: {data.wind} km/h</span>
         </div>
       </div>
-      {refetch && (
-        <div className="mt-4 flex gap-2">
-          {CITIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              disabled={pending}
-              className="rounded-lg bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30 disabled:opacity-50"
-              onClick={() => handleClick(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mt-4 flex gap-2">
+        {CITIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            disabled={pending}
+            className="rounded-lg bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30 disabled:opacity-50"
+            onClick={() => handleClick(c)}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

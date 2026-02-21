@@ -360,32 +360,39 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       processUpdates(resolveItems(batches))
     },
 
-    refreshField(nodeId: string, fieldPath: string) {
-      if (disposed) return
+    async refreshField(
+      nodeId: string,
+      fieldPath: string,
+      inputOverride?: Record<string, unknown>,
+    ): Promise<unknown> {
+      if (disposed) return undefined
 
       const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) return
+      if (!node || node.type === '$slot' || !node.props) return undefined
 
       const externalFields = getExternalFields(node.type)
-      if (!externalFields) return
+      if (!externalFields) return undefined
 
       const path = fieldPath.split('.')
       const descriptor = externalFields.find((d) =>
         matchesWildcardPath(path, d.path),
       )
-      if (!descriptor) return
+      if (!descriptor) return undefined
 
-      const input = getInputAtPath(
-        node.props as Record<string, unknown>,
-        path,
-        descriptor.inputSchema,
-      )
-      if (!input) return
+      const input =
+        inputOverride ??
+        getInputAtPath(
+          node.props as Record<string, unknown>,
+          path,
+          descriptor.inputSchema,
+        )
+      if (!input) return undefined
 
       const batches = new Map([
         [descriptor.resolver, { descriptor, items: [{ nodeId, path, input }] }],
       ])
-      processUpdates(resolveItems(batches))
+      await processUpdates(resolveItems(batches))
+      return data.get(nodeId)?.[fieldPath]?.data
     },
 
     dispose() {

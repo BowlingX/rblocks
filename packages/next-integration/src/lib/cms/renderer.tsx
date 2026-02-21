@@ -254,7 +254,7 @@ const NodeRenderer = memo(function NodeRenderer({
 }: {
   nodeId: string
 }) {
-  const { doc, registry } = useRendererContext()
+  const { doc, registry, externalDataStore } = useRendererContext()
   const node = useNode(doc, nodeId)
   const externalData = useNodeExternalData(nodeId)
 
@@ -263,6 +263,17 @@ const NodeRenderer = memo(function NodeRenderer({
   const schemaWithExternal = entry?.schema as
     | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
     | undefined
+
+  // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
+  // It should be no problem technically, but it should not be called within effect, as this might cause unecessary fetches
+  // Should be made clear in the documentation
+  const refetch = useCallback(
+    (fieldPath: string, input: Record<string, unknown>) => {
+      if (!externalDataStore) return Promise.resolve(undefined)
+      return externalDataStore.refreshField(nodeId, fieldPath, input)
+    },
+    [externalDataStore, nodeId],
+  )
 
   const processedProps = useMemo(() => {
     if (!node?.props) return null
@@ -285,7 +296,6 @@ const NodeRenderer = memo(function NodeRenderer({
 
   const { component: Component, schema } = entry
 
-  // Build slots
   let slots: Record<string, ReactNode> | undefined
   if (schema.slots) {
     slots = {}
@@ -297,7 +307,12 @@ const NodeRenderer = memo(function NodeRenderer({
     }
   }
 
-  const props = { ...processedProps, ...(slots && { slots }) }
+  const hasExternalFields = !!schemaWithExternal?.externalFields?.length
+  const props = {
+    ...processedProps,
+    ...(hasExternalFields && { refetch }),
+    ...(slots && { slots }),
+  }
 
   return (
     <div
