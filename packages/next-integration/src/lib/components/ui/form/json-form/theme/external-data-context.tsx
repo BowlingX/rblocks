@@ -11,6 +11,7 @@ export interface ExternalDataContextValue {
   refreshField: (fieldPath: string) => void
   staleFields: string[]
   isLoading: boolean
+  hasExternalFields: boolean
   refreshNode: () => void
 }
 
@@ -25,6 +26,7 @@ export interface ExternalDataProviderProps {
   externalData: NodeExternalData | undefined
   onRefreshField: (fieldPath: string) => void
   staleFields: string[]
+  hasExternalFields: boolean
   onRefreshNode: () => void
 }
 
@@ -33,6 +35,7 @@ export function ExternalDataProvider({
   externalData,
   onRefreshField,
   staleFields,
+  hasExternalFields,
   onRefreshNode,
 }: ExternalDataProviderProps) {
   const isLoading = useMemo(() => {
@@ -46,9 +49,17 @@ export function ExternalDataProvider({
       refreshField: onRefreshField,
       staleFields,
       isLoading,
+      hasExternalFields,
       refreshNode: onRefreshNode,
     }),
-    [externalData, onRefreshField, staleFields, isLoading, onRefreshNode],
+    [
+      externalData,
+      onRefreshField,
+      staleFields,
+      isLoading,
+      hasExternalFields,
+      onRefreshNode,
+    ],
   )
 
   return (

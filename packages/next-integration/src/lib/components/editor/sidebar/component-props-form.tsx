@@ -116,6 +116,17 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   const externalData = useStoreExternalData(externalDataStore, selectedNodeId)
   const staleFields = useStaleFields(externalDataStore, selectedNodeId)
 
+  const hasExternalFields = useMemo(() => {
+    if (!node?.type) return false
+    const schema = registry[node.type]?.schema
+
+    return (
+      'externalFields' in schema &&
+      Array.isArray(schema.externalFields) &&
+      schema.externalFields.length > 0
+    )
+  }, [registry, node?.type])
+
   const handleRefreshNode = useCallback(() => {
     if (!externalDataStore || !selectedNodeId) return
     externalDataStore.refreshNode(selectedNodeId)
@@ -191,6 +202,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
           externalData={externalData}
           onRefreshField={handleRefreshField}
           staleFields={staleFields}
+          hasExternalFields={hasExternalFields}
           onRefreshNode={handleRefreshNode}
         >
           <YjsFormProvider proxy={node?.props ?? null}>

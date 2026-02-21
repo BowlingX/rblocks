@@ -5,7 +5,7 @@ import { useExternalDataContext } from '../external-data-context'
 
 export function NodeStaleIndicator() {
   const ctx = useExternalDataContext()
-  if (!ctx) return null
+  if (!ctx?.hasExternalFields) return null
 
   const { staleFields, isLoading, refreshNode } = ctx
 
