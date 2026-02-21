@@ -43,7 +43,8 @@ function useStoreExternalData<TRegistry extends SchemaRegistry>(
   const cacheRef = useRef<{
     data: NodeExternalData | undefined
     version: number
-  }>({ data: undefined, version: -1 })
+    nodeId: string | null
+  }>({ data: undefined, version: -1, nodeId: null })
   const versionRef = useRef(0)
 
   const subscribe = useCallback(
@@ -59,11 +60,15 @@ function useStoreExternalData<TRegistry extends SchemaRegistry>(
 
   const getSnapshot = useCallback(() => {
     if (!store || !nodeId) return undefined
+    if (cacheRef.current.nodeId !== nodeId) {
+      cacheRef.current = { data: undefined, version: -1, nodeId }
+      versionRef.current = 0
+    }
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.data
     }
     const data = store.getNodeExternalData(nodeId)
-    cacheRef.current = { data, version: versionRef.current }
+    cacheRef.current = { data, version: versionRef.current, nodeId }
     return data
   }, [store, nodeId])
 

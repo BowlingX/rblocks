@@ -16,7 +16,7 @@ import {
   type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from '../richtext'
-import { expandWildcardPaths } from '../wildcard-paths'
+import { expandWildcardPaths, pathKey } from '../wildcard-paths'
 import type { StaticDocument, StaticNode } from './types'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
@@ -92,7 +92,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   if (externalFields?.length && resolve) {
     const fieldResolverMap: Record<string, string> = {}
     for (const descriptor of externalFields) {
-      fieldResolverMap[descriptor.path.join('.')] = descriptor.resolver
+      fieldResolverMap[pathKey(descriptor.path)] = descriptor.resolver
     }
     const boundResolve = resolve
 

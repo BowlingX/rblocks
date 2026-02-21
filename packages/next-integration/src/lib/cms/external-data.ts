@@ -7,7 +7,11 @@ import type {
   ExternalFieldStatus,
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
-import { expandWildcardPaths, matchesWildcardPath } from './wildcard-paths'
+import {
+  expandWildcardPaths,
+  matchesWildcardPath,
+  pathKey,
+} from './wildcard-paths'
 
 export type ResolveAction = (
   resolverName: string,
@@ -108,10 +112,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return result
   }
 
-  function pk(path: string[]) {
-    return path.join('.')
-  }
-
   function applyUpdate({ nodeId, fieldPath, entry }: FieldUpdate) {
     const existing = data.get(nodeId)
     data.set(nodeId, { ...existing, [fieldPath]: entry })
@@ -154,7 +154,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       for (let i = 0; i < items.length; i++) {
         applyUpdate({
           nodeId: items[i].nodeId,
-          fieldPath: pk(items[i].path),
+          fieldPath: pathKey(items[i].path),
           entry: {
             status: 'resolved',
             data: results[i],
@@ -170,7 +170,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       for (const item of items) {
         applyUpdate({
           nodeId: item.nodeId,
-          fieldPath: pk(item.path),
+          fieldPath: pathKey(item.path),
           entry: {
             status: 'error',
             data: undefined,
@@ -212,7 +212,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           )
           if (!input) continue
 
-          const fieldPath = pk(path)
+          const fieldPath = pathKey(path)
 
           if (!skipEqualCheck) {
             const existing = data.get(nodeId)?.[fieldPath]
@@ -277,17 +277,15 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) return false
 
-      const descriptor = externalFields.find(
-        (d) =>
-          pk(d.path) === fieldPath ||
-          matchesWildcardPath(fieldPath, pk(d.path)),
+      const path = fieldPath.split('.')
+      const descriptor = externalFields.find((d) =>
+        matchesWildcardPath(path, d.path),
       )
       if (!descriptor) return false
 
-      const concretePath = fieldPath.split('.')
       const liveInput = getInputAtPath(
         node.props as Record<string, unknown>,
-        concretePath,
+        path,
         descriptor.inputSchema,
       )
       return liveInput ? inputCacheKey(liveInput) !== entry.inputKey : false
@@ -333,17 +331,15 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) return
 
-      const descriptor = externalFields.find(
-        (d) =>
-          pk(d.path) === fieldPath ||
-          matchesWildcardPath(fieldPath, pk(d.path)),
+      const path = fieldPath.split('.')
+      const descriptor = externalFields.find((d) =>
+        matchesWildcardPath(path, d.path),
       )
       if (!descriptor) return
 
-      const concretePath = fieldPath.split('.')
       const input = getInputAtPath(
         node.props as Record<string, unknown>,
-        concretePath,
+        path,
         descriptor.inputSchema,
       )
       if (!input) return
@@ -360,9 +356,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         },
       })
 
-      resolveAndApply(descriptor.resolver, [
-        { nodeId, path: concretePath, input },
-      ])
+      resolveAndApply(descriptor.resolver, [{ nodeId, path, input }])
     },
 
     dispose() {

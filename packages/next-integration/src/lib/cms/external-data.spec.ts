@@ -53,10 +53,23 @@ const cardSchema = defineComponent({
   }),
 })
 
+const catalogSchema = defineComponent({
+  type: 'catalog',
+  props: field.object({
+    title: field.string(),
+    items: field.array(
+      field.object({
+        product: field.external(productsInput),
+      }),
+    ),
+  }),
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
   card: cardSchema,
+  catalog: catalogSchema,
 } satisfies SchemaRegistry
 
 function resolveActionFrom(
@@ -515,6 +528,69 @@ describe('ExternalDataStore', () => {
       await vi.advanceTimersByTimeAsync(100)
 
       expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('detects stale data for array external fields', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `data-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'A' } }, { product: { sku: 'B' } }],
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
+        'data-for-A',
+      )
+      expect(store.getFieldData(nodeId, 'items.1.product')?.data).toBe(
+        'data-for-B',
+      )
+      expect(store.isFieldStale(nodeId, 'items.0.product')).toBe(false)
+      expect(store.isFieldStale(nodeId, 'items.1.product')).toBe(false)
+
+      doc.updateNode(nodeId, {
+        items: [{ product: { sku: 'A-changed' } }, { product: { sku: 'B' } }],
+      })
+
+      expect(store.isFieldStale(nodeId, 'items.0.product')).toBe(true)
+      expect(store.isFieldStale(nodeId, 'items.1.product')).toBe(false)
+    })
+
+    it('refreshField works for array external fields', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `data-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'A' } }, { product: { sku: 'B' } }],
+      })
+
+      store.fetchAll([nodeId])
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      doc.updateNode(nodeId, {
+        items: [{ product: { sku: 'A-v2' } }, { product: { sku: 'B' } }],
+      })
+
+      store.refreshField(nodeId, 'items.0.product')
+      vi.advanceTimersByTime(0)
+      await vi.advanceTimersByTimeAsync(10)
+
+      expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
+        'data-for-A-v2',
+      )
+      expect(store.isFieldStale(nodeId, 'items.0.product')).toBe(false)
     })
   })
 

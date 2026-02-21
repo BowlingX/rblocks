@@ -28,7 +28,7 @@ import {
   type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from './richtext'
-import { expandWildcardPaths } from './wildcard-paths'
+import { expandWildcardPaths, pathKey } from './wildcard-paths'
 
 /** Entry in a component registry - schema + React component */
 export interface ComponentRegistryEntry<
@@ -222,7 +222,7 @@ function mergeExternalData(
     const concretePaths = expandWildcardPaths(result, descriptor.path)
 
     for (const path of concretePaths) {
-      const key = path.join('.')
+      const key = pathKey(path)
       const entry = externalData?.[key]
 
       let current: Record<string, unknown> = result

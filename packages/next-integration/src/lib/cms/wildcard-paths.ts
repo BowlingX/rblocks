@@ -1,9 +1,11 @@
+export function pathKey(path: string[]): string {
+  return path.join('.')
+}
+
 export function matchesWildcardPath(
-  concretePath: string,
-  wildcardPath: string,
+  concrete: string[],
+  wildcard: string[],
 ): boolean {
-  const concrete = concretePath.split('.')
-  const wildcard = wildcardPath.split('.')
   if (concrete.length !== wildcard.length) return false
   for (let i = 0; i < wildcard.length; i++) {
     if (wildcard[i] !== '*' && wildcard[i] !== concrete[i]) return false
