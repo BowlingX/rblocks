@@ -130,6 +130,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     const stale: string[] = []
     for (const descriptor of externalFields) {
+      if (descriptor.refetch === 'always') continue
       const concretePaths = expandWildcardPaths(
         node.props as Record<string, unknown>,
         descriptor.path,
