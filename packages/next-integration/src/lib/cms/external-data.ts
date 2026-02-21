@@ -101,6 +101,17 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return schema?.externalFields?.length ? schema.externalFields : null
   }
 
+  function isDescriptorInScope(
+    props: Record<string, unknown>,
+    descriptor: ExternalFieldDescriptor,
+  ): boolean {
+    if (!descriptor.scope) return true
+    return (
+      get(props, descriptor.scope.discriminatorPath) ===
+      descriptor.scope.discriminatorValue
+    )
+  }
+
   function getInputAtPath(
     props: Record<string, unknown>,
     path: string[],
@@ -128,13 +139,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     const nodeData = data.get(nodeId)
     if (!nodeData) return emptyStaleFields
 
+    const props = node.props as Record<string, unknown>
     const stale: string[] = []
     for (const descriptor of externalFields) {
       if (descriptor.refetch === 'always') continue
-      const concretePaths = expandWildcardPaths(
-        node.props as Record<string, unknown>,
-        descriptor.path,
-      )
+      if (!isDescriptorInScope(props, descriptor)) continue
+      const concretePaths = expandWildcardPaths(props, descriptor.path)
       for (const path of concretePaths) {
         const fieldPath = pathKey(path)
         const entry = nodeData[fieldPath]
@@ -202,18 +212,15 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) continue
 
+      const props = node.props as Record<string, unknown>
+
       for (const descriptor of externalFields) {
-        const concretePaths = expandWildcardPaths(
-          node.props as Record<string, unknown>,
-          descriptor.path,
-        )
+        if (!isDescriptorInScope(props, descriptor)) continue
+
+        const concretePaths = expandWildcardPaths(props, descriptor.path)
 
         for (const path of concretePaths) {
-          const input = getInputAtPath(
-            node.props as Record<string, unknown>,
-            path,
-            descriptor.inputSchema,
-          )
+          const input = getInputAtPath(props, path, descriptor.inputSchema)
           if (!input) continue
 
           const fieldPath = pathKey(path)
@@ -413,20 +420,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) continue
 
+      const props = node.props as Record<string, unknown>
+
       for (const descriptor of externalFields) {
         if (descriptor.refetch !== mode) continue
+        if (!isDescriptorInScope(props, descriptor)) continue
 
-        const concretePaths = expandWildcardPaths(
-          node.props as Record<string, unknown>,
-          descriptor.path,
-        )
+        const concretePaths = expandWildcardPaths(props, descriptor.path)
 
         for (const path of concretePaths) {
-          const input = getInputAtPath(
-            node.props as Record<string, unknown>,
-            path,
-            descriptor.inputSchema,
-          )
+          const input = getInputAtPath(props, path, descriptor.inputSchema)
           if (!input) continue
 
           const fieldPath = pathKey(path)

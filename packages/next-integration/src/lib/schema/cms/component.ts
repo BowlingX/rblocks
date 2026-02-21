@@ -28,11 +28,17 @@ export type InferSlots<TSlots extends Record<string, SlotDef>> = {
     : ReactNode
 }
 
+export interface ExternalFieldScope {
+  discriminatorPath: string[]
+  discriminatorValue: string
+}
+
 export interface ExternalFieldDescriptor {
   path: string[]
   resolver: string
   inputSchema: z.ZodTypeAny
   refetch: ExternalRefetchMode
+  scope?: ExternalFieldScope
 }
 
 export function collectExternalFields(
@@ -42,10 +48,24 @@ export function collectExternalFields(
   return [...walkExternalFields(schema, path, new Set())]
 }
 
+function getDiscriminatorValue(
+  shape: Record<string, z.ZodTypeAny>,
+  discriminatorKey: string,
+): string | undefined {
+  const schema = shape[discriminatorKey]
+  if (!schema) return undefined
+  const unwrapped = unwrapZodSchema(schema)
+  if ('value' in unwrapped && typeof unwrapped.value === 'string') {
+    return unwrapped.value
+  }
+  return undefined
+}
+
 function* walkExternalFields(
   current: z.ZodTypeAny,
   currentPath: string[],
   visited: Set<z.ZodTypeAny>,
+  scope?: ExternalFieldScope,
 ): Generator<ExternalFieldDescriptor> {
   if (visited.has(current)) return
   visited.add(current)
@@ -57,6 +77,7 @@ function* walkExternalFields(
       resolver: (meta as ExternalFieldMeta).resolver,
       inputSchema: current,
       refetch: (meta as ExternalFieldMeta).refetch ?? 'initial',
+      scope,
     }
     return
   }
@@ -68,7 +89,12 @@ function* walkExternalFields(
   if ('shape' in unwrapped && unwrapped.shape) {
     const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
     for (const [key, fieldSchema] of Object.entries(shape)) {
-      yield* walkExternalFields(fieldSchema, [...currentPath, key], visited)
+      yield* walkExternalFields(
+        fieldSchema,
+        [...currentPath, key],
+        visited,
+        scope,
+      )
     }
     return
   }
@@ -76,18 +102,33 @@ function* walkExternalFields(
   if (unwrapped instanceof z.ZodDiscriminatedUnion) {
     const def = (
       unwrapped as unknown as {
-        _zod: { def: { options: z.ZodObject<z.ZodRawShape>[] } }
+        _zod: {
+          def: {
+            options: z.ZodObject<z.ZodRawShape>[]
+            discriminator: string
+          }
+        }
       }
     )._zod.def
-    const seen = new Set<string>()
+    const discriminatorKey = def.discriminator
     for (const option of def.options) {
       const shape = option.shape as Record<string, z.ZodTypeAny>
+      const discriminatorValue = getDiscriminatorValue(shape, discriminatorKey)
+      const optionScope: ExternalFieldScope | undefined = discriminatorValue
+        ? {
+            discriminatorPath: [...currentPath, discriminatorKey],
+            discriminatorValue,
+          }
+        : undefined
       for (const [key, fieldSchema] of Object.entries(shape)) {
-        const pathKey = [...currentPath, key].join('.')
-        if (!seen.has(pathKey)) {
-          seen.add(pathKey)
-          yield* walkExternalFields(fieldSchema, [...currentPath, key], visited)
-        }
+        if (key === discriminatorKey) continue
+        const fieldScope = optionScope ?? scope
+        yield* walkExternalFields(
+          fieldSchema,
+          [...currentPath, key],
+          new Set(visited),
+          fieldScope,
+        )
       }
     }
     return
@@ -98,6 +139,7 @@ function* walkExternalFields(
       unwrapped.element as z.ZodTypeAny,
       [...currentPath, '*'],
       visited,
+      scope,
     )
   }
 }

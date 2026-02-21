@@ -134,6 +134,17 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   )
 }
 
+function isDescriptorInScope(
+  props: Record<string, unknown>,
+  descriptor: ExternalFieldDescriptor,
+): boolean {
+  if (!descriptor.scope) return true
+  return (
+    get(props, descriptor.scope.discriminatorPath) ===
+    descriptor.scope.discriminatorValue
+  )
+}
+
 function prefetchExternalData<TRegistry extends SchemaRegistry>(
   nodes: StaticNode[],
   registry: ComponentRegistry<TRegistry>,
@@ -153,11 +164,10 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
     }
 
     if (schemaWithExternal.externalFields?.length) {
+      const props = node.props as Record<string, unknown>
       for (const descriptor of schemaWithExternal.externalFields) {
-        const concretePaths = expandWildcardPaths(
-          node.props as Record<string, unknown>,
-          descriptor.path,
-        )
+        if (!isDescriptorInScope(props, descriptor)) continue
+        const concretePaths = expandWildcardPaths(props, descriptor.path)
         for (const path of concretePaths) {
           const inputValue = get(node.props, path) as
             | Record<string, unknown>
@@ -204,6 +214,7 @@ async function resolveExternalFields(
 
   await Promise.all(
     externalFields.flatMap((descriptor) => {
+      if (!isDescriptorInScope(result, descriptor)) return []
       const concretePaths = expandWildcardPaths(result, descriptor.path)
       return concretePaths.map(async (path) => {
         const input = get(result, path) as Record<string, unknown> | undefined

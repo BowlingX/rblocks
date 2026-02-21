@@ -106,16 +106,72 @@ function PromoComponent({ heading, content }: PropsOf<typeof promoSchema>) {
   )
 }
 
+interface WeatherData {
+  forecast: string
+}
+
+const weatherInput = defineResolverInput<WeatherData>()({
+  name: 'weather',
+  input: { city: field.string() },
+})
+
+const dualExternalSchema = defineComponent({
+  type: 'dual',
+  props: field.object({
+    label: field.string(),
+    source: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('product'),
+        data: field.external(productsInput),
+      }),
+      z.object({
+        kind: z.literal('weather'),
+        data: field.external(weatherInput),
+      }),
+    ]),
+  }),
+})
+
+function DualExternalComponent({
+  label,
+  source,
+}: PropsOf<typeof dualExternalSchema>) {
+  if (source.data.status === 'loading') {
+    return <div data-testid="dual-loading">Loading {label}...</div>
+  }
+  if (source.kind === 'product') {
+    return (
+      <div data-testid="dual-product">
+        <span data-testid="dual-label">{label}</span>
+        <span data-testid="dual-price">
+          {(source.data.data as ProductData)?.price}{' '}
+          {(source.data.data as ProductData)?.currency}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="dual-weather">
+      <span data-testid="dual-label">{label}</span>
+      <span data-testid="dual-forecast">
+        {(source.data.data as WeatherData)?.forecast}
+      </span>
+    </div>
+  )
+}
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
   promo: promoSchema,
+  dual: dualExternalSchema,
 } satisfies SchemaRegistry
 
 const componentRegistry = {
   text: { schema: textSchema, component: TextComponent },
   product: { schema: productSchema, component: ProductComponent },
   promo: { schema: promoSchema, component: PromoComponent },
+  dual: { schema: dualExternalSchema, component: DualExternalComponent },
 } as const
 
 function resolveActionFrom(
@@ -338,6 +394,35 @@ describe('PageRenderer', () => {
     expect(resolver).not.toHaveBeenCalled()
   })
 
+  it('skips resolver when switching away from external branch with leftover props', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'promo', {
+      heading: 'Sale',
+      content: {
+        kind: 'static',
+        text: 'Everything must go!',
+        product: { sku: 'LEFTOVER-001' },
+      },
+    } as never)
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('promo-static')).toBeInTheDocument()
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
   it('resolves external fields in active discriminatedUnion branch', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
       inputs.map(() => ({ price: 55, currency: 'CHF' })),
@@ -365,6 +450,39 @@ describe('PageRenderer', () => {
     expect(screen.getByTestId('promo-heading')).toHaveTextContent('Featured')
     expect(screen.getByTestId('promo-price')).toHaveTextContent('55 CHF')
     expect(resolver).toHaveBeenCalledOnce()
+  })
+
+  it('only calls the resolver for the active branch when both branches have external fields', async () => {
+    const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 77, currency: 'USD' })),
+    )
+    const weatherResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ forecast: 'sunny' })),
+    )
+    const { doc, store } = setup({
+      products: productResolver,
+      weather: weatherResolver,
+    })
+
+    doc.addNode('root', 'dual', {
+      label: 'Berlin',
+      source: { kind: 'weather', data: { city: 'berlin' } },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('dual-weather')).toBeInTheDocument()
+    expect(screen.getByTestId('dual-forecast')).toHaveTextContent('sunny')
+    expect(weatherResolver).toHaveBeenCalledOnce()
+    expect(productResolver).not.toHaveBeenCalled()
   })
 
   it('cleans up store on unmount', async () => {

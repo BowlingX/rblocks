@@ -153,6 +153,100 @@ function UnionBlockComponent({ items }: PropsOf<typeof unionSchema>) {
   )
 }
 
+const promoSchema = defineComponent({
+  type: 'promo',
+  props: field.object({
+    heading: field.string(),
+    content: field.discriminatedUnion(
+      'kind',
+      [
+        z.object({
+          kind: z.literal('static'),
+          text: field.string(),
+        }),
+        z.object({
+          kind: z.literal('product'),
+          product: field.external(productsInput),
+        }),
+      ],
+      { discriminatorLabel: 'Content Type' },
+    ),
+  }),
+})
+
+function PromoComponent({ heading, content }: PropsOf<typeof promoSchema>) {
+  if (content.kind === 'static') {
+    return (
+      <div data-testid="promo-static">
+        <span data-testid="promo-heading">{heading}</span>
+        <span data-testid="promo-text">{content.text}</span>
+      </div>
+    )
+  }
+  if (content.product.status === 'loading') {
+    return <div data-testid="promo-loading">Loading promo...</div>
+  }
+  return (
+    <div data-testid="promo-product">
+      <span data-testid="promo-heading">{heading}</span>
+      <span data-testid="promo-price">
+        {content.product.data?.price} {content.product.data?.currency}
+      </span>
+    </div>
+  )
+}
+
+interface WeatherData {
+  forecast: string
+}
+
+const weatherInput = defineResolverInput<WeatherData>()({
+  name: 'weather',
+  input: { city: field.string() },
+})
+
+const dualExternalSchema = defineComponent({
+  type: 'dual',
+  props: field.object({
+    label: field.string(),
+    source: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('product'),
+        data: field.external(productsInput),
+      }),
+      z.object({
+        kind: z.literal('weather'),
+        data: field.external(weatherInput),
+      }),
+    ]),
+  }),
+})
+
+function DualExternalComponent({
+  label,
+  source,
+}: PropsOf<typeof dualExternalSchema>) {
+  if (source.kind === 'product') {
+    return (
+      <div data-testid="dual-product">
+        <span data-testid="dual-label">{label}</span>
+        <span data-testid="dual-price">
+          {(source.data.data as ProductData)?.price}{' '}
+          {(source.data.data as ProductData)?.currency}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="dual-weather">
+      <span data-testid="dual-label">{label}</span>
+      <span data-testid="dual-forecast">
+        {(source.data.data as WeatherData)?.forecast}
+      </span>
+    </div>
+  )
+}
+
 const testSchemaRegistry = {
   text: textSchema,
   richblock: richTextSchema,
@@ -160,6 +254,8 @@ const testSchemaRegistry = {
   container: containerSchema,
   nestedrich: nestedRichTextSchema,
   unionblock: unionSchema,
+  promo: promoSchema,
+  dual: dualExternalSchema,
 } satisfies SchemaRegistry
 
 const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
@@ -169,6 +265,8 @@ const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
   container: { schema: containerSchema, component: ContainerComponent },
   nestedrich: { schema: nestedRichTextSchema, component: NestedRichComponent },
   unionblock: { schema: unionSchema, component: UnionBlockComponent },
+  promo: { schema: promoSchema, component: PromoComponent },
+  dual: { schema: dualExternalSchema, component: DualExternalComponent },
 }
 
 function doc(root: StaticDocument['root']): StaticDocument {
@@ -497,6 +595,136 @@ describe('StaticPageRenderer', () => {
     render(jsx)
 
     expect(screen.queryByTestId('text')).toHaveTextContent('Still here')
+  })
+
+  it('skips external fields in out-of-scope discriminatedUnion branch', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'promo',
+        props: {
+          heading: 'Sale',
+          content: { kind: 'static', text: 'Everything must go!' },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveActionFrom({ products: resolver }),
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('promo-static')).toBeInTheDocument()
+    expect(screen.getByTestId('promo-heading')).toHaveTextContent('Sale')
+    expect(screen.getByTestId('promo-text')).toHaveTextContent(
+      'Everything must go!',
+    )
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  it('skips resolver when switching away from external branch with leftover props', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'promo',
+        props: {
+          heading: 'Sale',
+          content: {
+            kind: 'static',
+            text: 'Everything must go!',
+            product: { sku: 'LEFTOVER-001' },
+          },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveActionFrom({ products: resolver }),
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('promo-static')).toBeInTheDocument()
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  it('resolves external fields in active discriminatedUnion branch', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'promo',
+        props: {
+          heading: 'Featured',
+          content: { kind: 'product', product: { sku: 'P-100' } },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveActionFrom({ products: resolver }),
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('promo-product')).toBeInTheDocument()
+    expect(screen.getByTestId('promo-heading')).toHaveTextContent('Featured')
+    expect(screen.getByTestId('promo-price')).toHaveTextContent('55 CHF')
+    expect(resolver).toHaveBeenCalled()
+  })
+
+  it('only calls the resolver for the active branch when both branches have external fields', async () => {
+    const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 77, currency: 'USD' })),
+    )
+    const weatherResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ forecast: 'sunny' })),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'dual',
+        props: {
+          label: 'Berlin',
+          source: { kind: 'weather', data: { city: 'berlin' } },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveActionFrom({
+        products: productResolver,
+        weather: weatherResolver,
+      }),
+    })
+    render(jsx)
+
+    expect(screen.getByTestId('dual-weather')).toBeInTheDocument()
+    expect(screen.getByTestId('dual-forecast')).toHaveTextContent('sunny')
+    expect(weatherResolver).toHaveBeenCalled()
+    expect(productResolver).not.toHaveBeenCalled()
   })
 
   it('resolves external data inside slotted children', async () => {

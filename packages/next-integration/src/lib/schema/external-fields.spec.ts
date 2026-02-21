@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import {
   collectExternalFields,
   defineComponent,
@@ -162,6 +163,92 @@ describe('collectExternalFields', () => {
     ).shape
     expect(shape).toHaveProperty('sku')
     expect(shape).toHaveProperty('region')
+  })
+
+  it('sets scope on external fields inside discriminatedUnion branches', () => {
+    const schema = defineComponent({
+      type: 'promo',
+      props: field.object({
+        content: field.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('text'),
+            label: field.string(),
+          }),
+          z.object({
+            kind: z.literal('product'),
+            product: field.external(productsInput),
+          }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(1)
+    expect(schema.externalFields[0].path).toEqual(['content', 'product'])
+    expect(schema.externalFields[0].resolver).toBe('products')
+    expect(schema.externalFields[0].scope).toEqual({
+      discriminatorPath: ['content', 'kind'],
+      discriminatorValue: 'product',
+    })
+  })
+
+  it('does not set scope on external fields outside discriminatedUnion', () => {
+    const schema = defineComponent({
+      type: 'page',
+      props: field.object({
+        hero: field.external(imagesInput),
+        content: field.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('text'),
+            label: field.string(),
+          }),
+          z.object({
+            kind: z.literal('media'),
+            media: field.external(mediaInput),
+          }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(2)
+    expect(schema.externalFields[0].path).toEqual(['hero'])
+    expect(schema.externalFields[0].scope).toBeUndefined()
+    expect(schema.externalFields[1].path).toEqual(['content', 'media'])
+    expect(schema.externalFields[1].scope).toEqual({
+      discriminatorPath: ['content', 'kind'],
+      discriminatorValue: 'media',
+    })
+  })
+
+  it('collects external fields from multiple branches with different resolvers at the same path', () => {
+    const schema = defineComponent({
+      type: 'multi',
+      props: field.object({
+        content: field.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('image'),
+            data: field.external(imagesInput),
+          }),
+          z.object({
+            kind: z.literal('media'),
+            data: field.external(mediaInput),
+          }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(2)
+    expect(schema.externalFields[0].path).toEqual(['content', 'data'])
+    expect(schema.externalFields[0].resolver).toBe('images')
+    expect(schema.externalFields[0].scope).toEqual({
+      discriminatorPath: ['content', 'kind'],
+      discriminatorValue: 'image',
+    })
+    expect(schema.externalFields[1].path).toEqual(['content', 'data'])
+    expect(schema.externalFields[1].resolver).toBe('media')
+    expect(schema.externalFields[1].scope).toEqual({
+      discriminatorPath: ['content', 'kind'],
+      discriminatorValue: 'media',
+    })
   })
 
   it('works with collectExternalFields directly on a sub-schema', () => {

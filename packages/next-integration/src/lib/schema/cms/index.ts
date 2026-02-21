@@ -1,6 +1,7 @@
 export type {
   ComponentSchemaInput,
   ExternalFieldDescriptor,
+  ExternalFieldScope,
   InferSlots,
   SlotDef,
 } from './component'
