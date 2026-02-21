@@ -9,6 +9,8 @@ import type {
 export interface ExternalDataContextValue {
   getFieldEntry: (fieldPath: string) => ExternalFieldEntry | undefined
   refreshField: (fieldPath: string) => void
+  staleFields: string[]
+  refreshNode: () => void
 }
 
 const ExternalDataContext = createContext<ExternalDataContextValue | null>(null)
@@ -21,19 +23,25 @@ export interface ExternalDataProviderProps {
   children: ReactNode
   externalData: NodeExternalData | undefined
   onRefreshField: (fieldPath: string) => void
+  staleFields: string[]
+  onRefreshNode: () => void
 }
 
 export function ExternalDataProvider({
   children,
   externalData,
   onRefreshField,
+  staleFields,
+  onRefreshNode,
 }: ExternalDataProviderProps) {
   const contextValue: ExternalDataContextValue = useMemo(
     () => ({
       getFieldEntry: (fieldPath: string) => externalData?.[fieldPath],
       refreshField: onRefreshField,
+      staleFields,
+      refreshNode: onRefreshNode,
     }),
-    [externalData, onRefreshField],
+    [externalData, onRefreshField, staleFields, onRefreshNode],
   )
 
   return (

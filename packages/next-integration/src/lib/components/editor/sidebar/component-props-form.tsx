@@ -75,6 +75,28 @@ function useStoreExternalData<TRegistry extends SchemaRegistry>(
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+const emptyStaleFields: string[] = []
+
+function useStaleFields<TRegistry extends SchemaRegistry>(
+  store: ExternalDataStore<TRegistry> | undefined,
+  nodeId: string | null,
+): string[] {
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      if (!store || !nodeId) return () => {}
+      return store.subscribe(nodeId, cb)
+    },
+    [store, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (!store || !nodeId) return emptyStaleFields
+    return store.getStaleFields(nodeId)
+  }, [store, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
 function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   doc,
   registry,
@@ -92,6 +114,12 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
 
   const node = useNode(doc, selectedNodeId)
   const externalData = useStoreExternalData(externalDataStore, selectedNodeId)
+  const staleFields = useStaleFields(externalDataStore, selectedNodeId)
+
+  const handleRefreshNode = useCallback(() => {
+    if (!externalDataStore || !selectedNodeId) return
+    externalDataStore.refreshNode(selectedNodeId)
+  }, [externalDataStore, selectedNodeId])
 
   const handleRefreshField = useCallback(
     (fieldPath: string) => {
@@ -162,6 +190,8 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
         <ExternalDataProvider
           externalData={externalData}
           onRefreshField={handleRefreshField}
+          staleFields={staleFields}
+          onRefreshNode={handleRefreshNode}
         >
           <YjsFormProvider proxy={node?.props ?? null}>
             <JsonForm

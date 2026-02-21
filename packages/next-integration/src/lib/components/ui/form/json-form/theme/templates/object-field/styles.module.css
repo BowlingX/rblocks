@@ -46,6 +46,23 @@
     color: var(--blocks-color-red);
   }
 
+  .staleSuffix {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .staleBadge {
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-color-amber-700, #b45309);
+    background-color: var(--blocks-color-amber-50, #fffbeb);
+    border: 1px solid var(--blocks-color-amber-200, #fde68a);
+    border-radius: var(--blocks-radius-xs);
+    padding: 0 var(--blocks-spacing-xs);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
   .addButtonWrapper {
     margin-top: var(--blocks-spacing-lg);
     display: flex;

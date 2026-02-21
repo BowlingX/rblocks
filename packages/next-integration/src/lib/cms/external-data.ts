@@ -77,6 +77,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
   const resolverGenerations = new Map<string, number>()
+  const staleFieldsCache = new Map<string, string[]>()
+  const emptyStaleFields: string[] = []
   let disposed = false
 
   function notify(nodeId: string) {
@@ -116,9 +118,64 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return result
   }
 
+  function computeStaleFields(nodeId: string): string[] {
+    const node = doc.getNode(nodeId)
+    if (!node || node.type === '$slot' || !node.props) return emptyStaleFields
+
+    const externalFields = getExternalFields(node.type)
+    if (!externalFields) return emptyStaleFields
+
+    const nodeData = data.get(nodeId)
+    if (!nodeData) return emptyStaleFields
+
+    const stale: string[] = []
+    for (const descriptor of externalFields) {
+      const concretePaths = expandWildcardPaths(
+        node.props as Record<string, unknown>,
+        descriptor.path,
+      )
+      for (const path of concretePaths) {
+        const fieldPath = pathKey(path)
+        const entry = nodeData[fieldPath]
+        if (!entry || entry.status !== 'resolved') continue
+
+        const liveInput = getInputAtPath(
+          node.props as Record<string, unknown>,
+          path,
+          descriptor.inputSchema,
+        )
+        if (liveInput && inputCacheKey(liveInput) !== entry.inputKey) {
+          stale.push(fieldPath)
+        }
+      }
+    }
+
+    return stale.length > 0 ? stale : emptyStaleFields
+  }
+
+  function updateStaleFields(nodeId: string): boolean {
+    const newStale = computeStaleFields(nodeId)
+    const cached = staleFieldsCache.get(nodeId) ?? emptyStaleFields
+
+    if (cached === newStale) return false
+    if (
+      cached.length === newStale.length &&
+      cached.every((f, i) => f === newStale[i])
+    )
+      return false
+
+    if (newStale === emptyStaleFields) {
+      staleFieldsCache.delete(nodeId)
+    } else {
+      staleFieldsCache.set(nodeId, newStale)
+    }
+    return true
+  }
+
   function applyUpdate({ nodeId, fieldPath, entry }: FieldUpdate) {
     const existing = data.get(nodeId)
     data.set(nodeId, { ...existing, [fieldPath]: entry })
+    updateStaleFields(nodeId)
     notify(nodeId)
   }
 
@@ -420,9 +477,15 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         if (!type || type === '$slot') continue
 
         const externalFields = getExternalFields(type)
-        if (!externalFields?.some((d) => d.refetch === 'always')) continue
+        if (!externalFields) continue
 
-        scheduleFetch(nodeId)
+        if (updateStaleFields(nodeId)) {
+          notify(nodeId)
+        }
+
+        if (externalFields.some((d) => d.refetch === 'always')) {
+          scheduleFetch(nodeId)
+        }
       }
     }
   }
@@ -437,6 +500,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       flushTimer = null
     }
     pendingNodeIds.clear()
+    staleFieldsCache.clear()
   }
 
   return {
@@ -449,6 +513,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       fieldPath: string,
     ): ExternalFieldEntry | undefined {
       return data.get(nodeId)?.[fieldPath]
+    },
+
+    getStaleFields(nodeId: string): string[] {
+      return staleFieldsCache.get(nodeId) ?? emptyStaleFields
     },
 
     isFieldStale(nodeId: string, fieldPath: string): boolean {

@@ -6,6 +6,7 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
 } from '@rjsf/utils'
+import { RefreshCw } from 'lucide-react'
 import React, {
   type ComponentProps,
   memo,
@@ -13,8 +14,10 @@ import React, {
   useMemo,
   useRef,
 } from 'react'
+import { IconButton } from '@/lib/components/ui/icon-button'
 import { Panel } from '@/lib/components/ui/panel'
 import { FormPopover } from '@/lib/components/ui/popover/form-popover'
+import { useExternalDataContext } from '../../external-data-context'
 import { ExternalFieldSuffix } from '../../fields/external-field-status'
 import { ErrorsPopoverTrigger } from '../error-list'
 import { CollapsibleObject } from './collapsible-object'
@@ -40,6 +43,33 @@ interface RootObjectProps<
   > {
   schemaProperties: Record<string, unknown>
   title?: ReactNode
+}
+
+function NodeStaleIndicator() {
+  const externalCtx = useExternalDataContext()
+  if (!externalCtx) return null
+
+  const { staleFields, refreshNode } = externalCtx
+  const hasLoading = staleFields.some(
+    (f) => externalCtx.getFieldEntry(f)?.status === 'loading',
+  )
+  const staleCount = staleFields.length
+
+  return (
+    <span className={styles.staleSuffix}>
+      {staleCount > 0 && !hasLoading && (
+        <span className={styles.staleBadge}>{staleCount} stale</span>
+      )}
+      <IconButton
+        aria-label="Refresh all external fields"
+        size="sm"
+        variant="ghost"
+        onClick={refreshNode}
+      >
+        <RefreshCw />
+      </IconButton>
+    </span>
+  )
 }
 
 /**
@@ -133,7 +163,12 @@ function RootObjectComponent<
         <Panel>
           <Panel.Header
             title={title}
-            suffix={<ErrorsPopoverTrigger registry={registry} />}
+            suffix={
+              <>
+                <NodeStaleIndicator />
+                <ErrorsPopoverTrigger registry={registry} />
+              </>
+            }
           />
           {hasPrimitives && (
             <Panel.Body>
@@ -163,22 +198,13 @@ function RootObjectComponent<
           externalObjectProperties.map((prop) => {
             const propSchema = schemaProperties[prop.name] as RJSFSchema
             const propFieldId = `${fieldPathId.$id}_${prop.name}`
-            const propFormData = (
-              formData as Record<string, unknown> | undefined
-            )?.[prop.name]
-
             return (
               <CollapsibleObject
                 key={prop.name}
                 name={prop.name}
                 propSchema={propSchema}
                 fieldId={propFieldId}
-                suffix={
-                  <ExternalFieldSuffix
-                    fieldPath={prop.name}
-                    formData={propFormData}
-                  />
-                }
+                suffix={<ExternalFieldSuffix fieldPath={prop.name} />}
               >
                 {prop.content}
               </CollapsibleObject>

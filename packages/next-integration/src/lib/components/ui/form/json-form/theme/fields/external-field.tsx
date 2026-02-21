@@ -63,7 +63,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
       title={title}
       formData={formData}
       fieldId={id}
-      suffix={<ExternalFieldSuffix fieldPath={fieldPath} formData={formData} />}
+      suffix={<ExternalFieldSuffix fieldPath={fieldPath} />}
     >
       {innerContent}
     </ObjectPreview>

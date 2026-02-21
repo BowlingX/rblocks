@@ -9,13 +9,9 @@ import styles from './external-field.module.css'
 
 interface ExternalFieldSuffixProps {
   fieldPath: string
-  formData: unknown
 }
 
-export function ExternalFieldSuffix({
-  fieldPath,
-  formData,
-}: ExternalFieldSuffixProps) {
+export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
   const externalCtx = useExternalDataContext()
   const entry = externalCtx?.getFieldEntry(fieldPath)
 
@@ -25,8 +21,7 @@ export function ExternalFieldSuffix({
 
   const isLoading = entry?.status === 'loading'
   const isError = entry?.status === 'error'
-  const isStale =
-    entry?.status === 'resolved' && JSON.stringify(formData) !== entry.inputKey
+  const isStale = externalCtx?.staleFields.includes(fieldPath) ?? false
 
   if (!externalCtx) return null
 

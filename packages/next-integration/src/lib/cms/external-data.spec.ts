@@ -599,6 +599,119 @@ describe('ExternalDataStore', () => {
     })
   })
 
+  describe('getStaleFields', () => {
+    it('returns empty for nodes without external fields', async () => {
+      const { doc, store } = setup({})
+
+      const nodeId = doc.addNode('root', 'text', { content: 'hello' })
+      expect(store.getStaleFields(nodeId)).toEqual([])
+    })
+
+    it('returns stale field paths when input changes after fetch', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `price-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual([])
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual(['details'])
+    })
+
+    it('clears after refreshNode resolves', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `price-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual(['details'])
+
+      store.refreshNode(nodeId)
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual([])
+    })
+
+    it('works with array wildcard paths', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `data-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'A' } }, { product: { sku: 'B' } }],
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual([])
+
+      doc.updateNode(nodeId, {
+        items: [{ product: { sku: 'A-changed' } }, { product: { sku: 'B' } }],
+      })
+      await flush()
+
+      expect(store.getStaleFields(nodeId)).toEqual(['items.0.product'])
+    })
+
+    it('notifies subscribers when stale state changes', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      const listener = vi.fn()
+      store.subscribe(nodeId, listener)
+      listener.mockClear()
+
+      store.observe()
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(listener).toHaveBeenCalled()
+      expect(store.getStaleFields(nodeId)).toEqual(['details'])
+    })
+  })
+
   describe('stale generation tracking', () => {
     it('discards results from stale resolve calls', async () => {
       let callCount = 0
