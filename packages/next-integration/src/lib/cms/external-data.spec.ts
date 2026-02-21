@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { defineComponent, defineResolver, field } from '@/lib/schema/cms'
+import {
+  defineComponent,
+  defineResolver,
+  defineResolverInput,
+  field,
+} from '@/lib/schema/cms'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
-  buildResolverRegistry,
   createExternalDataStore,
   type ExternalResolver,
   type ExternalResolverRegistry,
@@ -17,29 +21,26 @@ const textSchema = defineComponent({
   }),
 })
 
-const productsResolver = defineResolver({
+const productsInput = defineResolverInput<null>()({
   name: 'products',
   input: { sku: field.string({ label: 'SKU' }) },
-  resolve: async () => null,
 })
 
-const imagesResolver = defineResolver({
+const imagesInput = defineResolverInput<null>()({
   name: 'images',
   input: { id: field.string({ label: 'Image ID' }) },
-  resolve: async () => null,
 })
 
-const linksResolver = defineResolver({
+const linksInput = defineResolverInput<null>()({
   name: 'links',
   input: { href: field.string({ label: 'URL' }) },
-  resolve: async () => null,
 })
 
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
     name: field.string(),
-    details: field.external(productsResolver),
+    details: field.external(productsInput),
   }),
 })
 
@@ -47,8 +48,8 @@ const cardSchema = defineComponent({
   type: 'card',
   props: field.object({
     title: field.string(),
-    image: field.external(imagesResolver),
-    link: field.external(linksResolver),
+    image: field.external(imagesInput),
+    link: field.external(linksInput),
   }),
 })
 
@@ -64,10 +65,7 @@ function resolveActionFrom(
   return async (resolverName, inputs) => {
     const resolver = resolvers[resolverName]
     if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
-    return resolver(inputs, {
-      signal: AbortSignal.timeout(30_000),
-      services: {},
-    })
+    return resolver(inputs, { signal: AbortSignal.timeout(30_000) })
   }
 }
 
@@ -558,15 +556,19 @@ describe('ExternalDataStore', () => {
     })
   })
 
-  describe('buildResolverRegistry', () => {
-    it('creates registry from per-item resolver definitions', async () => {
-      const resolver = defineResolver({
+  describe('inline resolver registry', () => {
+    it('works with per-item resolver adapter in inline registry', async () => {
+      const input = defineResolverInput<{ price: number }>()({
         name: 'products',
         input: { sku: field.string() },
+      })
+      const resolver = defineResolver(input, {
         resolve: async ({ sku }) => ({ price: sku.length * 10 }),
       })
 
-      const registry = buildResolverRegistry(resolver)
+      const registry: ExternalResolverRegistry = {
+        [resolver.name]: resolver.adapter,
+      }
       const { doc, store } = setup(registry)
 
       const nodeId = doc.addNode('root', 'product', {
@@ -583,15 +585,19 @@ describe('ExternalDataStore', () => {
       expect(entry?.data).toEqual({ price: 30 })
     })
 
-    it('creates registry from batch (load) resolver definitions', async () => {
-      const resolver = defineResolver({
+    it('works with batch (load) resolver adapter in inline registry', async () => {
+      const input = defineResolverInput<{ price: number }>()({
         name: 'products',
         input: { sku: field.string() },
+      })
+      const resolver = defineResolver(input, {
         load: async (inputs) =>
           inputs.map((i) => ({ price: i.sku.length * 10 })),
       })
 
-      const registry = buildResolverRegistry(resolver)
+      const registry: ExternalResolverRegistry = {
+        [resolver.name]: resolver.adapter,
+      }
       const { doc, store } = setup(registry)
 
       const nodeId = doc.addNode('root', 'product', {
@@ -613,13 +619,15 @@ describe('ExternalDataStore', () => {
         inputs.map((i) => ({ price: i.sku.length })),
       )
 
-      const resolver = defineResolver({
+      const input = defineResolverInput<{ price: number }>()({
         name: 'products',
         input: { sku: field.string() },
-        load: loadFn,
       })
+      const resolver = defineResolver(input, { load: loadFn })
 
-      const registry = buildResolverRegistry(resolver)
+      const registry: ExternalResolverRegistry = {
+        [resolver.name]: resolver.adapter,
+      }
       const { doc, store } = setup(registry)
 
       const id1 = doc.addNode('root', 'product', {
@@ -642,45 +650,27 @@ describe('ExternalDataStore', () => {
       expect(store.getFieldData(id2, 'details')?.data).toEqual({ price: 2 })
     })
 
-    it('passes abort signal through to built resolver', async () => {
-      let receivedSignal: AbortSignal | null = null
-      const resolver = defineResolver({
+    it('combines multiple resolver definitions into one registry', () => {
+      const pInput = defineResolverInput<{ price: number }>()({
         name: 'products',
         input: { sku: field.string() },
-        resolve: async (_input, { signal }) => {
-          receivedSignal = signal
-          return { price: 0 }
-        },
       })
-
-      const registry = buildResolverRegistry(resolver)
-      const { doc, store } = setup(registry)
-
-      const nodeId = doc.addNode('root', 'product', {
-        name: 'Widget',
-        details: { sku: 'X' },
-      })
-
-      store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      expect(receivedSignal).toBeInstanceOf(AbortSignal)
-    })
-
-    it('combines multiple resolver definitions into one registry', async () => {
-      const productsResolver = defineResolver({
-        name: 'products',
-        input: { sku: field.string() },
+      const pResolver = defineResolver(pInput, {
         resolve: async ({ sku }) => ({ price: sku.length }),
       })
-      const imagesResolver = defineResolver({
+
+      const iInput = defineResolverInput<{ url: string }>()({
         name: 'images',
         input: { id: field.string() },
+      })
+      const iResolver = defineResolver(iInput, {
         resolve: async ({ id }) => ({ url: `https://img/${id}` }),
       })
 
-      const registry = buildResolverRegistry(productsResolver, imagesResolver)
+      const registry: ExternalResolverRegistry = {
+        [pResolver.name]: pResolver.adapter,
+        [iResolver.name]: iResolver.adapter,
+      }
 
       expect(registry).toHaveProperty('products')
       expect(registry).toHaveProperty('images')

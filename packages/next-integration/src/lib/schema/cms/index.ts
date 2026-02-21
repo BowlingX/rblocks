@@ -23,12 +23,14 @@ export {
 } from './prosemirror'
 export { cms } from './registry'
 export type {
+  AdapterContext,
   ResolverAdapter,
-  ResolverContext,
   ResolverDefinition,
+  ResolverInput,
 } from './resolvers'
 export {
   defineResolver,
+  defineResolverInput,
   mapWithConcurrency,
 } from './resolvers'
 export {
@@ -37,7 +39,7 @@ export {
   getSchemaAtPath,
   unwrapZodSchema,
 } from './schema-utils'
-export type { PropsOf, ZodExternalField } from './type-utils'
+export type { PropsOf, ResolverType, ZodExternalField } from './type-utils'
 export type {
   ArrayFieldMeta,
   BaseFieldMeta,

@@ -1,13 +1,13 @@
 import { get } from 'es-toolkit/compat'
 import type { z } from 'zod'
 import type {
+  AdapterContext,
   ComponentSchemaInput,
   ExternalFieldDescriptor,
   ExternalFieldStatus,
-  ResolverContext,
-  ResolverDefinition,
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
+import { expandWildcardPaths, matchesWildcardPath } from './wildcard-paths'
 
 export type ResolveAction = (
   resolverName: string,
@@ -16,15 +16,10 @@ export type ResolveAction = (
 
 export type ExternalResolver = (
   inputs: Record<string, unknown>[],
-  context: ResolverContext,
+  context: AdapterContext,
 ) => Promise<unknown[]>
 
-declare const servicesPhantom: unique symbol
-
-export interface ExternalResolverRegistry<TServices = unknown> {
-  readonly [servicesPhantom]?: TServices
-  [name: string]: ExternalResolver
-}
+export type ExternalResolverRegistry = Record<string, ExternalResolver>
 
 export type { ExternalFieldStatus }
 
@@ -204,45 +199,52 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (!externalFields) continue
 
       for (const descriptor of externalFields) {
-        const input = getInputAtPath(
+        const concretePaths = expandWildcardPaths(
           node.props as Record<string, unknown>,
           descriptor.path,
-          descriptor.inputSchema,
         )
-        if (!input) continue
 
-        const fieldPath = pk(descriptor.path)
+        for (const path of concretePaths) {
+          const input = getInputAtPath(
+            node.props as Record<string, unknown>,
+            path,
+            descriptor.inputSchema,
+          )
+          if (!input) continue
 
-        if (!skipEqualCheck) {
-          const existing = data.get(nodeId)?.[fieldPath]
-          if (
-            existing?.status === 'resolved' &&
-            existing.inputKey === inputCacheKey(input)
-          ) {
-            continue
+          const fieldPath = pk(path)
+
+          if (!skipEqualCheck) {
+            const existing = data.get(nodeId)?.[fieldPath]
+            if (
+              existing?.status === 'resolved' &&
+              existing.inputKey === inputCacheKey(input)
+            ) {
+              continue
+            }
           }
-        }
 
-        const existing = data.get(nodeId)?.[fieldPath]
-        applyUpdate({
-          nodeId,
-          fieldPath,
-          entry: {
-            status: 'loading',
-            data: existing?.data ?? undefined,
-            error: undefined,
-            input,
-            inputKey: inputCacheKey(input),
-          },
-        })
+          const existing = data.get(nodeId)?.[fieldPath]
+          applyUpdate({
+            nodeId,
+            fieldPath,
+            entry: {
+              status: 'loading',
+              data: existing?.data ?? undefined,
+              error: undefined,
+              input,
+              inputKey: inputCacheKey(input),
+            },
+          })
 
-        const resolverKey = descriptor.resolver
-        let batch = batches.get(resolverKey)
-        if (!batch) {
-          batch = { descriptor, items: [] }
-          batches.set(resolverKey, batch)
+          const resolverKey = descriptor.resolver
+          let batch = batches.get(resolverKey)
+          if (!batch) {
+            batch = { descriptor, items: [] }
+            batches.set(resolverKey, batch)
+          }
+          batch.items.push({ nodeId, path, input })
         }
-        batch.items.push({ nodeId, path: descriptor.path, input })
       }
     }
 
@@ -275,12 +277,17 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) return false
 
-      const descriptor = externalFields.find((d) => pk(d.path) === fieldPath)
+      const descriptor = externalFields.find(
+        (d) =>
+          pk(d.path) === fieldPath ||
+          matchesWildcardPath(fieldPath, pk(d.path)),
+      )
       if (!descriptor) return false
 
+      const concretePath = fieldPath.split('.')
       const liveInput = getInputAtPath(
         node.props as Record<string, unknown>,
-        descriptor.path,
+        concretePath,
         descriptor.inputSchema,
       )
       return liveInput ? inputCacheKey(liveInput) !== entry.inputKey : false
@@ -326,22 +333,27 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const externalFields = getExternalFields(node.type)
       if (!externalFields) return
 
-      const descriptor = externalFields.find((d) => pk(d.path) === fieldPath)
+      const descriptor = externalFields.find(
+        (d) =>
+          pk(d.path) === fieldPath ||
+          matchesWildcardPath(fieldPath, pk(d.path)),
+      )
       if (!descriptor) return
 
+      const concretePath = fieldPath.split('.')
       const input = getInputAtPath(
         node.props as Record<string, unknown>,
-        descriptor.path,
+        concretePath,
         descriptor.inputSchema,
       )
       if (!input) return
 
       applyUpdate({
         nodeId,
-        fieldPath: pk(descriptor.path),
+        fieldPath,
         entry: {
           status: 'loading',
-          data: data.get(nodeId)?.[pk(descriptor.path)]?.data ?? undefined,
+          data: data.get(nodeId)?.[fieldPath]?.data ?? undefined,
           error: undefined,
           input,
           inputKey: inputCacheKey(input),
@@ -349,7 +361,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       })
 
       resolveAndApply(descriptor.resolver, [
-        { nodeId, path: descriptor.path, input },
+        { nodeId, path: concretePath, input },
       ])
     },
 
@@ -368,38 +380,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 export type ExternalDataStore<
   TRegistry extends SchemaRegistry = SchemaRegistry,
 > = ReturnType<typeof createExternalDataStore<TRegistry>>
-
-type UnionToIntersection<U> = (
-  U extends unknown
-    ? (x: U) => void
-    : never
-) extends (x: infer I) => void
-  ? I
-  : never
-
-type ExtractServices<T> = T extends {
-  resolve?: (input: never, context: ResolverContext<infer S>) => unknown
-}
-  ? S
-  : T extends {
-        load?: (inputs: never, context: ResolverContext<infer S>) => unknown
-      }
-    ? S
-    : unknown
-
-export function buildResolverRegistry<
-  const T extends Pick<ResolverDefinition, 'name' | 'adapter'>[],
->(
-  ...resolvers: T
-): ExternalResolverRegistry<UnionToIntersection<ExtractServices<T[number]>>> {
-  const registry = {} as ExternalResolverRegistry<
-    UnionToIntersection<ExtractServices<T[number]>>
-  >
-  for (const def of resolvers) {
-    registry[def.name] = def.adapter
-  }
-  return registry
-}
 
 function inputCacheKey(input: Record<string, unknown>): string {
   return JSON.stringify(input)

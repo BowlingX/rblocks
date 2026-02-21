@@ -16,6 +16,7 @@ import {
   type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from '../richtext'
+import { expandWildcardPaths } from '../wildcard-paths'
 import type { StaticDocument, StaticNode } from './types'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
@@ -149,11 +150,17 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
 
     if (schemaWithExternal.externalFields?.length) {
       for (const descriptor of schemaWithExternal.externalFields) {
-        const inputValue = get(node.props, descriptor.path) as
-          | Record<string, unknown>
-          | undefined
-        if (inputValue) {
-          cachedResolve(descriptor.resolver, inputValue).catch(() => {})
+        const concretePaths = expandWildcardPaths(
+          node.props as Record<string, unknown>,
+          descriptor.path,
+        )
+        for (const path of concretePaths) {
+          const inputValue = get(node.props, path) as
+            | Record<string, unknown>
+            | undefined
+          if (inputValue) {
+            cachedResolve(descriptor.resolver, inputValue).catch(() => {})
+          }
         }
       }
     }
@@ -185,31 +192,32 @@ async function resolveExternalFields(
   externalFields: ExternalFieldDescriptor[],
   cachedResolve: CachedResolve,
 ): Promise<Record<string, unknown>> {
-  const result = { ...props }
+  const result = structuredClone(props)
 
   await Promise.all(
-    externalFields.map(async (descriptor) => {
-      const input = get(result, descriptor.path) as
-        | Record<string, unknown>
-        | undefined
-      if (!input) return
+    externalFields.flatMap((descriptor) => {
+      const concretePaths = expandWildcardPaths(result, descriptor.path)
+      return concretePaths.map(async (path) => {
+        const input = get(result, path) as Record<string, unknown> | undefined
+        if (!input) return
 
-      try {
-        const data = await cachedResolve(descriptor.resolver, input)
-        set(result, descriptor.path, {
-          input,
-          status: 'resolved',
-          data,
-          error: undefined,
-        } satisfies ExternalField)
-      } catch (error) {
-        set(result, descriptor.path, {
-          input,
-          status: 'error',
-          data: undefined,
-          error,
-        } satisfies ExternalField)
-      }
+        try {
+          const data = await cachedResolve(descriptor.resolver, input)
+          set(result, path, {
+            input,
+            status: 'resolved',
+            data,
+            error: undefined,
+          } satisfies ExternalField)
+        } catch (error) {
+          set(result, path, {
+            input,
+            status: 'error',
+            data: undefined,
+            error,
+          } satisfies ExternalField)
+        }
+      })
     }),
   )
 

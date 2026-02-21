@@ -4,6 +4,7 @@ import { Cta } from './components/Cta'
 import { Features } from './components/Features'
 import { Hero } from './components/Hero'
 import { ImageSection } from './components/ImageSection'
+import { ProductList } from './components/ProductList'
 import { Section } from './components/Section'
 import { Showcase } from './components/Showcase'
 import { Stats } from './components/Stats'
@@ -16,6 +17,7 @@ import { ctaSchema } from './schemas/cta.schema'
 import { featuresSchema } from './schemas/features.schema'
 import { heroSchema } from './schemas/hero.schema'
 import { imageSectionSchema } from './schemas/image-section.schema'
+import { productListSchema } from './schemas/product-list.schema'
 import { sectionSchema } from './schemas/section.schema'
 import { showcaseSchema } from './schemas/showcase.schema'
 import { statsSchema } from './schemas/stats.schema'
@@ -37,6 +39,7 @@ export const schemaRegistry = {
   showcase: showcaseSchema,
   twoColumns: twoColumnsSchema,
   weather: weatherSchema,
+  productList: productListSchema,
 } as const
 
 /** Full registry with components for rendering */
@@ -53,4 +56,5 @@ export const componentRegistry = {
   showcase: { schema: showcaseSchema, component: Showcase },
   twoColumns: { schema: twoColumnsSchema, component: TwoColumns },
   weather: { schema: weatherSchema, component: Weather },
+  productList: { schema: productListSchema, component: ProductList },
 } as const

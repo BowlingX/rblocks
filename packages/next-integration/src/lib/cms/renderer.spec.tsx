@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
   defineComponent,
-  defineResolver,
+  defineResolverInput,
   field,
   type PropsOf,
 } from '@/lib/schema/cms'
@@ -31,17 +31,16 @@ interface ProductData {
   currency: string
 }
 
-const productsResolver = defineResolver({
+const productsInput = defineResolverInput<ProductData>()({
   name: 'products',
   input: { sku: field.string({ label: 'SKU' }) },
-  resolve: async () => ({ price: 0, currency: 'USD' }) as ProductData,
 })
 
 const productSchema = defineComponent({
   type: 'product',
   props: field.object({
     name: field.string(),
-    details: field.external(productsResolver),
+    details: field.external(productsInput),
   }),
 })
 
@@ -79,10 +78,7 @@ function resolveActionFrom(
   return async (resolverName, inputs) => {
     const resolver = resolvers[resolverName]
     if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
-    return resolver(inputs, {
-      signal: AbortSignal.timeout(30_000),
-      services: {},
-    })
+    return resolver(inputs, { signal: AbortSignal.timeout(30_000) })
   }
 }
 

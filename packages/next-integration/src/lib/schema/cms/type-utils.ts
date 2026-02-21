@@ -2,9 +2,13 @@ import type { ReactNode } from 'react'
 import type { z } from 'zod'
 import type { InferSlots, SlotDef } from './component'
 import type { ProseMirrorNode } from './prosemirror'
+import type { ResolverInput } from './resolvers'
 import type { ExternalField } from './types'
 
 declare const externalDataPhantom: unique symbol
+
+export type ResolverType<T> =
+  T extends ResolverInput<z.ZodRawShape, infer TData> ? TData : never
 
 export interface ZodExternalField<TData = unknown> {
   readonly [externalDataPhantom]: TData
@@ -23,11 +27,13 @@ type InferFieldWithExternals<T> =
     ? T extends z.ZodObject<infer S extends z.ZodRawShape>
       ? ExternalField<TData, z.infer<z.ZodObject<S>>>
       : ExternalField<TData>
-    : T extends z.ZodObject<infer S extends z.ZodRawShape>
-      ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
-      : T extends z.ZodTypeAny
-        ? z.infer<T>
-        : unknown
+    : T extends z.ZodArray<infer TItem>
+      ? InferFieldWithExternals<TItem>[]
+      : T extends z.ZodObject<infer S extends z.ZodRawShape>
+        ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
+        : T extends z.ZodTypeAny
+          ? z.infer<T>
+          : unknown
 
 type UnionToIntersection<U> = (
   U extends unknown

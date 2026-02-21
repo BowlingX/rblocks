@@ -3,50 +3,44 @@ import {
   collectExternalFields,
   defineComponent,
   defineResolver,
+  defineResolverInput,
   field,
   mapWithConcurrency,
 } from './cms'
 
-const imagesResolver = defineResolver({
+const imagesInput = defineResolverInput<null>()({
   name: 'images',
   input: { id: field.string({ label: 'Image ID' }) },
-  resolve: async () => null,
 })
 
-const linksResolver = defineResolver({
+const linksInput = defineResolverInput<null>()({
   name: 'links',
   input: { href: field.string() },
-  resolve: async () => null,
 })
 
-const socialLinksResolver = defineResolver({
+const socialLinksInput = defineResolverInput<null>()({
   name: 'social-links',
   input: { platform: field.string() },
-  resolve: async () => null,
 })
 
-const mediaResolver = defineResolver({
+const mediaInput = defineResolverInput<null>()({
   name: 'media',
   input: { assetId: field.string() },
-  resolve: async () => null,
 })
 
-const apiResolver = defineResolver({
+const apiInput = defineResolverInput<null>()({
   name: 'api',
   input: { endpoint: field.string() },
-  resolve: async () => null,
 })
 
-const productsResolver = defineResolver({
+const productsInput = defineResolverInput<null>()({
   name: 'products',
   input: { sku: field.string(), region: field.string() },
-  resolve: async () => null,
 })
 
-const simpleResolver = defineResolver({
+const simpleInput = defineResolverInput<null>()({
   name: 'resolver',
   input: { key: field.string() },
-  resolve: async () => null,
 })
 
 describe('collectExternalFields', () => {
@@ -67,7 +61,7 @@ describe('collectExternalFields', () => {
       type: 'hero',
       props: field.object({
         title: field.string(),
-        image: field.external(imagesResolver),
+        image: field.external(imagesInput),
       }),
     })
 
@@ -83,7 +77,7 @@ describe('collectExternalFields', () => {
         title: field.string(),
         cta: field.object({
           label: field.string(),
-          link: field.external(linksResolver),
+          link: field.external(linksInput),
         }),
       }),
     })
@@ -97,10 +91,10 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'page',
       props: field.object({
-        hero: field.external(imagesResolver),
+        hero: field.external(imagesInput),
         footer: field.object({
           copyright: field.string(),
-          social: field.external(socialLinksResolver),
+          social: field.external(socialLinksInput),
         }),
       }),
     })
@@ -119,7 +113,7 @@ describe('collectExternalFields', () => {
         items: field.array(
           field.object({
             caption: field.string(),
-            media: field.external(mediaResolver),
+            media: field.external(mediaInput),
           }),
         ),
       }),
@@ -134,7 +128,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'banner',
       props: field.object({
-        background: field.external(imagesResolver).optional(),
+        background: field.external(imagesInput).optional(),
       }),
     })
 
@@ -147,7 +141,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'test',
       props: field.object({
-        data: field.external(apiResolver),
+        data: field.external(apiInput),
       }),
     })
 
@@ -158,7 +152,7 @@ describe('collectExternalFields', () => {
     const schema = defineComponent({
       type: 'product',
       props: field.object({
-        details: field.external(productsResolver),
+        details: field.external(productsInput),
       }),
     })
 
@@ -172,7 +166,7 @@ describe('collectExternalFields', () => {
 
   it('works with collectExternalFields directly on a sub-schema', () => {
     const subSchema = field.object({
-      nested: field.external(simpleResolver),
+      nested: field.external(simpleInput),
     })
 
     const results = collectExternalFields(subSchema)
@@ -183,41 +177,44 @@ describe('collectExternalFields', () => {
 
 describe('defineResolver', () => {
   it('creates a resolver definition with resolve function', () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       resolve: async ({ id }) => ({ value: id }),
     })
 
     expect(resolver.name).toBe('test')
     expect(resolver.inputShape).toHaveProperty('id')
-    expect(resolver.resolve).toBeTypeOf('function')
     expect(resolver.adapter).toBeTypeOf('function')
   })
 
   it('creates a resolver definition with load (batch) function', () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'batch-test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       load: async (inputs) => inputs.map((i) => ({ value: i.id })),
     })
 
     expect(resolver.name).toBe('batch-test')
-    expect(resolver.load).toBeTypeOf('function')
     expect(resolver.adapter).toBeTypeOf('function')
   })
 
   it('adapter delegates to resolve for per-item resolvers', async () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ weather: string }>()({
       name: 'per-item',
       input: { city: field.string() },
+    })
+    const resolver = defineResolver(input, {
       resolve: async ({ city }) => ({ weather: `sunny in ${city}` }),
     })
 
-    const ctx = { signal: AbortSignal.timeout(5000), services: {} }
     const results = await resolver.adapter(
       [{ city: 'berlin' }, { city: 'tokyo' }],
-      ctx,
+      { signal: AbortSignal.timeout(5000) },
     )
 
     expect(results).toEqual([
@@ -227,65 +224,70 @@ describe('defineResolver', () => {
   })
 
   it('adapter delegates to load for batch resolvers', async () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ price: string }>()({
       name: 'batch',
       input: { sku: field.string() },
+    })
+    const resolver = defineResolver(input, {
       load: async (inputs) =>
         inputs.map((i) => ({ price: `$${i.sku.length}` })),
     })
 
-    const ctx = { signal: AbortSignal.timeout(5000), services: {} }
-    const results = await resolver.adapter([{ sku: 'ABC' }, { sku: 'XY' }], ctx)
+    const results = await resolver.adapter([{ sku: 'ABC' }, { sku: 'XY' }], {
+      signal: AbortSignal.timeout(5000),
+    })
 
     expect(results).toEqual([{ price: '$3' }, { price: '$2' }])
   })
 
-  it('passes context with signal to resolve function', async () => {
-    const controller = new AbortController()
-    let receivedSignal: AbortSignal | null = null
-
-    const resolver = defineResolver({
-      name: 'signal-test',
+  it('forwards ctx from adapter context to resolve callback', async () => {
+    const input = defineResolverInput<null>()({
+      name: 'ctx-test',
       input: { key: field.string() },
-      resolve: async (_input, { signal }) => {
-        receivedSignal = signal
+    })
+    let received: unknown = 'not-set'
+    const resolver = defineResolver(input, {
+      resolve: async (_input, ctx: { userId: string }) => {
+        received = ctx
         return null
       },
     })
 
     await resolver.adapter([{ key: 'test' }], {
-      signal: controller.signal,
-      services: {},
+      signal: AbortSignal.timeout(5000),
+      ctx: { userId: 'u1' },
     })
-    expect(receivedSignal).toBe(controller.signal)
+    expect(received).toEqual({ userId: 'u1' })
   })
 
-  it('passes context with signal to load function', async () => {
-    const controller = new AbortController()
-    let receivedSignal: AbortSignal | null = null
-
-    const resolver = defineResolver({
-      name: 'signal-test',
+  it('forwards ctx from adapter context to load callback', async () => {
+    const input = defineResolverInput<null>()({
+      name: 'ctx-test',
       input: { key: field.string() },
-      load: async (_inputs, { signal }) => {
-        receivedSignal = signal
+    })
+    let received: unknown = 'not-set'
+    const resolver = defineResolver(input, {
+      load: async (_inputs, ctx: { userId: string }) => {
+        received = ctx
         return [null]
       },
     })
 
     await resolver.adapter([{ key: 'test' }], {
-      signal: controller.signal,
-      services: {},
+      signal: AbortSignal.timeout(5000),
+      ctx: { userId: 'u2' },
     })
-    expect(receivedSignal).toBe(controller.signal)
+    expect(received).toEqual({ userId: 'u2' })
   })
 })
 
 describe('field.external with ResolverDefinition', () => {
   it('accepts a resolver definition and extracts name + inputShape', () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ price: number }>()({
       name: 'products',
       input: { sku: field.string({ label: 'SKU' }) },
+    })
+    const resolver = defineResolver(input, {
       resolve: async ({ sku }) => ({ price: sku.length }),
     })
 
@@ -301,13 +303,33 @@ describe('field.external with ResolverDefinition', () => {
     expect(schema.externalFields[0].resolver).toBe('products')
   })
 
+  it('accepts a ResolverInput directly', () => {
+    const input = defineResolverInput<{ price: number }>()({
+      name: 'products',
+      input: { sku: field.string({ label: 'SKU' }) },
+    })
+
+    const schema = defineComponent({
+      type: 'product',
+      props: field.object({
+        details: field.external(input),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(1)
+    expect(schema.externalFields[0].path).toEqual(['details'])
+    expect(schema.externalFields[0].resolver).toBe('products')
+  })
+
   it('preserves input schema from resolver definition', () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<null>()({
       name: 'api',
       input: {
         endpoint: field.string(),
         region: field.string(),
       },
+    })
+    const resolver = defineResolver(input, {
       resolve: async () => null,
     })
 
@@ -398,9 +420,11 @@ describe('mapWithConcurrency', () => {
 
 describe('defineResolver concurrency', () => {
   it('stores default concurrency on the resolver definition', () => {
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       concurrency: 3,
       resolve: async ({ id }) => ({ value: id }),
     })
@@ -412,9 +436,11 @@ describe('defineResolver concurrency', () => {
     let active = 0
     let maxActive = 0
 
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       concurrency: 2,
       resolve: async ({ id }) => {
         active++
@@ -428,7 +454,6 @@ describe('defineResolver concurrency', () => {
     const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
     await resolver.adapter(items, {
       signal: AbortSignal.timeout(5000),
-      services: {},
     })
 
     expect(maxActive).toBe(2)
@@ -438,9 +463,11 @@ describe('defineResolver concurrency', () => {
     let active = 0
     let maxActive = 0
 
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       concurrency: 2,
       resolve: async ({ id }) => {
         active++
@@ -455,7 +482,6 @@ describe('defineResolver concurrency', () => {
     await resolver.adapter(items, {
       signal: AbortSignal.timeout(5000),
       concurrency: 1,
-      services: {},
     })
 
     expect(maxActive).toBe(1)
@@ -464,9 +490,11 @@ describe('defineResolver concurrency', () => {
   it('batch (load) resolver ignores concurrency (single call)', async () => {
     let callCount = 0
 
-    const resolver = defineResolver({
+    const input = defineResolverInput<{ value: string }>()({
       name: 'test',
       input: { id: field.string() },
+    })
+    const resolver = defineResolver(input, {
       concurrency: 2,
       load: async (inputs) => {
         callCount++
@@ -477,7 +505,6 @@ describe('defineResolver concurrency', () => {
     const items = Array.from({ length: 6 }, (_, i) => ({ id: `item-${i}` }))
     const results = await resolver.adapter(items, {
       signal: AbortSignal.timeout(5000),
-      services: {},
     })
 
     expect(callCount).toBe(1)

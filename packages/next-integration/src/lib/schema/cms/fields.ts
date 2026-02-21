@@ -3,7 +3,7 @@ import type { ColorPreset } from '@/lib/components/ui/form/color-picker/preset-c
 import type { ImageField } from './prosemirror'
 import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror'
 import { cms } from './registry'
-import type { ResolverDefinition } from './resolvers'
+import type { ResolverInput } from './resolvers'
 import type { ZodExternalField } from './type-utils'
 import type {
   ArrayFieldMeta,
@@ -96,15 +96,14 @@ function enumField(
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 
 function externalField<TInputShape extends z.ZodRawShape, TData>(
-  // biome-ignore lint/suspicious/noExplicitAny: type-erasure boundary for TServices
-  resolver: ResolverDefinition<TInputShape, TData, any>,
+  input: ResolverInput<TInputShape, TData>,
   meta?: ExternalFieldOptions,
 ): z.ZodObject<TInputShape> & ZodExternalField<TData> {
-  const inputSchema = z.object(resolver.inputShape)
+  const inputSchema = z.object(input.inputShape)
   inputSchema.register(cms, {
     ...meta,
     widget: 'external' as const,
-    resolver: resolver.name,
+    resolver: input.name,
   })
   return inputSchema as z.ZodObject<TInputShape> & ZodExternalField<TData>
 }

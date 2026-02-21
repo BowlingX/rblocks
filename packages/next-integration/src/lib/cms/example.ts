@@ -866,6 +866,16 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
+  doc.addNode('root', 'productList', {
+    title: 'Featured Products',
+    products: [
+      { product: { productId: 'prod-001' } },
+      { product: { productId: 'prod-002' } },
+      { product: { productId: 'prod-003' } },
+      { product: { productId: 'prod-004' } },
+    ],
+  })
+
   doc.addNode('root', 'weather', {
     weather: { city: 'Berlin' },
   })

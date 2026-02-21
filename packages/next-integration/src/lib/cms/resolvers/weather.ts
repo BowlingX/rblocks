@@ -1,17 +1,6 @@
-import { defineResolver, field } from '@/lib/schema/cms'
-import { buildResolverRegistry } from '../external-data'
-
-interface WeatherServices {
-  fetch: typeof fetch
-}
-
-export interface WeatherData {
-  temperature: number
-  condition: string
-  humidity: number
-  wind: number
-  icon: string
-}
+import { defineResolver } from '@/lib/schema/cms'
+import type { ExternalResolverRegistry } from '../external-data'
+import { type WeatherData, weatherInput } from './weather.input'
 
 const WEATHER_CODE_ICONS: Record<string, string> = {
   '113': '\u2600\uFE0F',
@@ -64,84 +53,15 @@ const WEATHER_CODE_ICONS: Record<string, string> = {
   '395': '\u26C8\uFE0F',
 }
 
-const _MOCK_WEATHER: Record<string, WeatherData> = {
-  berlin: {
-    temperature: 12,
-    condition: 'Partly Cloudy',
-    humidity: 68,
-    wind: 15,
-    icon: '\u26C5',
-  },
-  london: {
-    temperature: 9,
-    condition: 'Rainy',
-    humidity: 85,
-    wind: 22,
-    icon: '\uD83C\uDF27\uFE0F',
-  },
-  tokyo: {
-    temperature: 22,
-    condition: 'Sunny',
-    humidity: 45,
-    wind: 8,
-    icon: '\u2600\uFE0F',
-  },
-  'new york': {
-    temperature: 18,
-    condition: 'Clear',
-    humidity: 55,
-    wind: 12,
-    icon: '\uD83C\uDF24\uFE0F',
-  },
-  paris: {
-    temperature: 14,
-    condition: 'Overcast',
-    humidity: 72,
-    wind: 18,
-    icon: '\u2601\uFE0F',
-  },
-  sydney: {
-    temperature: 26,
-    condition: 'Sunny',
-    humidity: 40,
-    wind: 10,
-    icon: '\u2600\uFE0F',
-  },
-  mumbai: {
-    temperature: 32,
-    condition: 'Humid',
-    humidity: 90,
-    wind: 6,
-    icon: '\uD83C\uDF26\uFE0F',
-  },
-  reykjavik: {
-    temperature: 2,
-    condition: 'Snowy',
-    humidity: 78,
-    wind: 30,
-    icon: '\u2744\uFE0F',
-  },
-}
-
 function mapWeatherCode(code: string | undefined) {
   if (!code) return '\uD83C\uDF21\uFE0F'
   return WEATHER_CODE_ICONS[code] ?? '\uD83C\uDF21\uFE0F'
 }
 
-export const weatherResolver = defineResolver<
-  { city: ReturnType<typeof field.string> },
-  WeatherData,
-  WeatherServices
->({
-  name: 'weather',
-  input: {
-    city: field.string({ label: 'City' }),
-  },
-  resolve: async ({ city }, { services, signal }) => {
-    const { fetch } = services
+export const weatherResolver = defineResolver(weatherInput, {
+  resolve: async ({ city }) => {
     const res = await fetch(
       `https://wttr.in/${encodeURIComponent(city)}?format=j1`,
-      { signal },
     )
     const json = await res.json()
     const current = json.current_condition?.[0]
@@ -151,8 +71,10 @@ export const weatherResolver = defineResolver<
       humidity: Number(current?.humidity ?? 0),
       wind: Number(current?.windspeedKmph ?? 0),
       icon: mapWeatherCode(current?.weatherCode),
-    }
+    } satisfies WeatherData
   },
 })
 
-export const exampleResolvers = buildResolverRegistry(weatherResolver)
+export const exampleResolvers: ExternalResolverRegistry = {
+  [weatherResolver.name]: weatherResolver.adapter,
+}

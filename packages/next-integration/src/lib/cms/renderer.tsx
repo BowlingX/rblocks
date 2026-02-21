@@ -28,6 +28,7 @@ import {
   type RichTextRenderFn,
   renderRichTextJsonToReact,
 } from './richtext'
+import { expandWildcardPaths } from './wildcard-paths'
 
 /** Entry in a component registry - schema + React component */
 export interface ComponentRegistryEntry<
@@ -215,30 +216,33 @@ function mergeExternalData(
 ): Record<string, unknown> {
   if (!externalFields?.length) return props
 
-  const result = { ...props }
+  const result = structuredClone(props)
 
   for (const descriptor of externalFields) {
-    const key = descriptor.path.join('.')
-    const entry = externalData?.[key]
+    const concretePaths = expandWildcardPaths(result, descriptor.path)
 
-    let current: Record<string, unknown> = result
-    for (let i = 0; i < descriptor.path.length - 1; i++) {
-      const segment = descriptor.path[i]
-      if (current[segment] && typeof current[segment] === 'object') {
-        current[segment] = { ...(current[segment] as Record<string, unknown>) }
-        current = current[segment] as Record<string, unknown>
-      } else {
-        current = result
-        break
+    for (const path of concretePaths) {
+      const key = path.join('.')
+      const entry = externalData?.[key]
+
+      let current: Record<string, unknown> = result
+      for (let i = 0; i < path.length - 1; i++) {
+        const segment = path[i]
+        if (current[segment] && typeof current[segment] === 'object') {
+          current = current[segment] as Record<string, unknown>
+        } else {
+          current = result
+          break
+        }
       }
-    }
 
-    const lastSegment = descriptor.path[descriptor.path.length - 1]
-    current[lastSegment] = {
-      input: entry?.input ?? current[lastSegment] ?? {},
-      status: entry?.status ?? 'loading',
-      data: entry?.data,
-      error: entry?.error,
+      const lastSegment = path[path.length - 1]
+      current[lastSegment] = {
+        input: entry?.input ?? current[lastSegment] ?? {},
+        status: entry?.status ?? 'loading',
+        data: entry?.data,
+        error: entry?.error,
+      }
     }
   }
 
