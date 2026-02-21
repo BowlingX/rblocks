@@ -42,6 +42,7 @@ function CoverImage({ cover }: { cover: MediaPageProps['cover'] }) {
 
   return (
     <div className="overflow-hidden rounded-xl">
+      {/* biome-ignore lint/performance/noImgElement: CMS example component */}
       <img
         src={cover.input.url}
         alt={cover.data?.alt ?? ''}
@@ -105,6 +106,7 @@ function GalleryItem({
 
   return (
     <div className="overflow-hidden rounded-lg">
+      {/* biome-ignore lint/performance/noImgElement: CMS example component */}
       <img
         src={image.input.url}
         alt={image.data?.alt ?? ''}
