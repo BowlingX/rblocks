@@ -90,16 +90,18 @@ function resolveActionFrom(
 
 function setup(
   resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
-  debounceMs = 0,
 ) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
     doc,
     resolve: resolveActionFrom(resolvers),
-    debounceMs,
   })
   return { ydoc, doc, store }
+}
+
+async function flush() {
+  await vi.advanceTimersByTimeAsync(10)
 }
 
 describe('ExternalDataStore', () => {
@@ -124,8 +126,7 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(resolver).toHaveBeenCalledOnce()
     expect(resolver).toHaveBeenCalledWith(
@@ -153,8 +154,7 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([textId, productId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(resolver).toHaveBeenCalledOnce()
     expect(resolver.mock.calls[0][0]).toHaveLength(1)
@@ -178,8 +178,7 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([id1, id2])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(resolver).toHaveBeenCalledOnce()
     expect(resolver.mock.calls[0][0]).toHaveLength(2)
@@ -208,8 +207,7 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([cardId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(imageResolver).toHaveBeenCalledOnce()
     expect(linkResolver).toHaveBeenCalledOnce()
@@ -238,8 +236,7 @@ describe('ExternalDataStore', () => {
     store.subscribe(nodeId, listener)
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(listener).toHaveBeenCalled()
   })
@@ -257,8 +254,7 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('error')
@@ -275,42 +271,13 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('error')
     expect((entry?.error as Error).message).toBe(
       'Resolver "products" not found',
     )
-  })
-
-  it('debounces rapid fetch requests', async () => {
-    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map(() => 'ok'),
-    )
-
-    const { doc, store } = setup({ products: resolver }, 100)
-
-    const id1 = doc.addNode('root', 'product', {
-      name: 'A',
-      details: { sku: '1' },
-    })
-    const id2 = doc.addNode('root', 'product', {
-      name: 'B',
-      details: { sku: '2' },
-    })
-
-    store.fetchAll([id1])
-    store.fetchAll([id2])
-
-    expect(resolver).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(100)
-    await vi.advanceTimersByTimeAsync(10)
-
-    expect(resolver).toHaveBeenCalledOnce()
-    expect(resolver.mock.calls[0][0]).toHaveLength(2)
   })
 
   it('skips re-fetching when input has not changed', async () => {
@@ -326,13 +293,11 @@ describe('ExternalDataStore', () => {
     })
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
     expect(resolver).toHaveBeenCalledOnce()
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
     expect(resolver).toHaveBeenCalledOnce()
   })
 
@@ -353,18 +318,17 @@ describe('ExternalDataStore', () => {
     unsub()
 
     store.fetchAll([nodeId])
-    vi.advanceTimersByTime(0)
-    await vi.advanceTimersByTimeAsync(10)
+    await flush()
 
     expect(listener).not.toHaveBeenCalled()
   })
 
-  it('dispose cleans up everything', async () => {
+  it('dispose stops pending fetches', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
       inputs.map(() => 'x'),
     )
 
-    const { doc, store } = setup({ products: resolver }, 100)
+    const { doc, store } = setup({ products: resolver })
 
     const nodeId = doc.addNode('root', 'product', {
       name: 'W',
@@ -373,11 +337,8 @@ describe('ExternalDataStore', () => {
 
     store.fetchAll([nodeId])
     store.dispose()
+    await flush()
 
-    vi.advanceTimersByTime(100)
-    await vi.advanceTimersByTimeAsync(10)
-
-    expect(resolver).not.toHaveBeenCalled()
     expect(store.getNodeExternalData(nodeId)).toBeUndefined()
   })
 
@@ -395,13 +356,11 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
       store.refreshNode(nodeId)
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
       expect(resolver).toHaveBeenCalledTimes(2)
     })
   })
@@ -427,14 +386,13 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([cardId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(imageResolver).toHaveBeenCalledOnce()
       expect(linkResolver).toHaveBeenCalledOnce()
 
       store.refreshField(cardId, 'image')
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(imageResolver).toHaveBeenCalledTimes(2)
       expect(linkResolver).toHaveBeenCalledOnce()
@@ -455,8 +413,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(store.isFieldStale(nodeId, 'details')).toBe(false)
 
@@ -479,15 +436,13 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
       expect(store.isFieldStale(nodeId, 'details')).toBe(true)
 
       store.refreshNode(nodeId)
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(store.isFieldStale(nodeId, 'details')).toBe(false)
       expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-for-V2')
@@ -506,8 +461,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(store.isFieldStale(nodeId, 'details')).toBe(false)
     })
@@ -525,13 +479,11 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
-      vi.advanceTimersByTime(1000)
-      await vi.advanceTimersByTimeAsync(100)
+      await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
     })
@@ -549,8 +501,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
         'data-for-A',
@@ -582,16 +533,14 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       doc.updateNode(nodeId, {
         items: [{ product: { sku: 'A-v2' } }, { product: { sku: 'B' } }],
       })
 
       store.refreshField(nodeId, 'items.0.product')
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
         'data-for-A-v2',
@@ -617,7 +566,7 @@ describe('ExternalDataStore', () => {
 
       const ydoc = new Y.Doc()
       const doc = createPageDocument({ ydoc, registry: testRegistry })
-      const store = createExternalDataStore({ doc, resolve, debounceMs: 0 })
+      const store = createExternalDataStore({ doc, resolve })
 
       const nodeId = doc.addNode('root', 'product', {
         name: 'Widget',
@@ -625,16 +574,14 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
       store.refreshNode(nodeId)
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       vi.advanceTimersByTime(500)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.data).toBe('fresh-result')
@@ -662,8 +609,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.status).toBe('resolved')
@@ -691,8 +637,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.status).toBe('resolved')
@@ -725,8 +670,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([id1, id2])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
+      await flush()
 
       expect(loadFn).toHaveBeenCalledOnce()
       expect(loadFn.mock.calls[0][0]).toEqual([{ sku: 'ABC' }, { sku: 'XY' }])

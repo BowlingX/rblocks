@@ -88,16 +88,12 @@ function resolveActionFrom(
     )
 }
 
-function setup(
-  resolvers: Record<string, ExternalResolver> = {},
-  debounceMs = 0,
-) {
+function setup(resolvers: Record<string, ExternalResolver> = {}) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
     doc,
     resolve: resolveActionFrom(resolvers),
-    debounceMs,
   })
   return { ydoc, doc, store }
 }

@@ -50,11 +50,6 @@ type NodeDataMap = Map<string, NodeExternalData>
 
 type Listener = () => void
 
-interface PendingFetch {
-  timer: ReturnType<typeof setTimeout>
-  nodeIds: Set<string>
-}
-
 interface FetchItem {
   nodeId: string
   path: string[]
@@ -70,18 +65,16 @@ interface FieldUpdate {
 export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   resolve: ResolveAction
-  debounceMs?: number
 }
 
 export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   config: ExternalDataStoreConfig<TRegistry>,
 ) {
-  const { doc, resolve, debounceMs = 150 } = config
+  const { doc, resolve } = config
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
   const resolverGenerations = new Map<string, number>()
-  let pending: PendingFetch | null = null
   let disposed = false
 
   function notify(nodeId: string) {
@@ -127,75 +120,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     notify(nodeId)
   }
 
-  function scheduleFetch(nodeIds: Iterable<string>, skipEqualCheck = false) {
-    if (disposed) return
-
-    if (pending) {
-      for (const id of nodeIds) pending.nodeIds.add(id)
-      return
-    }
-
-    const nodeIdSet = new Set(nodeIds)
-    const timer = setTimeout(() => {
-      pending = null
-      executeFetch(nodeIdSet, skipEqualCheck)
-    }, debounceMs)
-
-    pending = { timer, nodeIds: nodeIdSet }
-  }
-
   function nextGeneration(resolverKey: string) {
     const gen = (resolverGenerations.get(resolverKey) ?? 0) + 1
     resolverGenerations.set(resolverKey, gen)
     return gen
   }
 
-  function applyBatchResults(
-    batchEntries: [string, { items: FetchItem[] }][],
-    responses: ResolveResponse[],
-    generations: Map<string, number>,
-  ) {
-    for (let idx = 0; idx < batchEntries.length; idx++) {
-      const [resolverKey, batch] = batchEntries[idx]
-      if (resolverGenerations.get(resolverKey) !== generations.get(resolverKey))
-        continue
-
-      const response = responses[idx]
-      if (response.error !== undefined) {
-        for (const item of batch.items) {
-          applyUpdate({
-            nodeId: item.nodeId,
-            fieldPath: pathKey(item.path),
-            entry: {
-              status: 'error',
-              data: undefined,
-              error: response.error,
-              input: item.input,
-              inputKey: inputCacheKey(item.input),
-            },
-          })
-        }
-      } else if (response.data) {
-        for (let i = 0; i < batch.items.length; i++) {
-          applyUpdate({
-            nodeId: batch.items[i].nodeId,
-            fieldPath: pathKey(batch.items[i].path),
-            entry: {
-              status: 'resolved',
-              data: response.data[i],
-              error: undefined,
-              input: batch.items[i].input,
-              inputKey: inputCacheKey(batch.items[i].input),
-            },
-          })
-        }
-      }
-    }
-  }
-
-  async function executeFetch(nodeIds: Set<string>, skipEqualCheck = false) {
-    if (disposed) return
-
+  function collectItems(
+    nodeIds: Iterable<string>,
+    skipEqualCheck: boolean,
+  ): Map<string, { descriptor: ExternalFieldDescriptor; items: FetchItem[] }> {
     const batches = new Map<
       string,
       { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
@@ -234,19 +168,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             }
           }
 
-          const existing = data.get(nodeId)?.[fieldPath]
-          applyUpdate({
-            nodeId,
-            fieldPath,
-            entry: {
-              status: 'loading',
-              data: existing?.data ?? undefined,
-              error: undefined,
-              input,
-              inputKey: inputCacheKey(input),
-            },
-          })
-
           const resolverKey = descriptor.resolver
           let batch = batches.get(resolverKey)
           if (!batch) {
@@ -258,32 +179,56 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     }
 
+    return batches
+  }
+
+  async function* resolveItems(
+    batches: Map<
+      string,
+      { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
+    >,
+  ): AsyncGenerator<FieldUpdate> {
     const batchEntries = [...batches.entries()]
     if (batchEntries.length === 0) return
+
+    for (const [, batch] of batchEntries) {
+      for (const item of batch.items) {
+        const existing = data.get(item.nodeId)?.[pathKey(item.path)]
+        yield {
+          nodeId: item.nodeId,
+          fieldPath: pathKey(item.path),
+          entry: {
+            status: 'loading',
+            data: existing?.data ?? undefined,
+            error: undefined,
+            input: item.input,
+            inputKey: inputCacheKey(item.input),
+          },
+        }
+      }
+    }
 
     const generations = new Map<string, number>()
     for (const [resolverKey] of batchEntries) {
       generations.set(resolverKey, nextGeneration(resolverKey))
     }
 
+    let responses: ResolveResponse[]
     try {
-      const responses = await resolve(
+      responses = await resolve(
         batchEntries.map(([resolverKey, batch]) => ({
           resolver: resolverKey,
           inputs: batch.items.map((i) => i.input),
         })),
       )
-      if (disposed) return
-      applyBatchResults(batchEntries, responses, generations)
     } catch (error) {
-      if (disposed) return
       for (const [resolverKey, batch] of batchEntries) {
         if (
           resolverGenerations.get(resolverKey) !== generations.get(resolverKey)
         )
           continue
         for (const item of batch.items) {
-          applyUpdate({
+          yield {
             nodeId: item.nodeId,
             fieldPath: pathKey(item.path),
             entry: {
@@ -293,9 +238,54 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
               input: item.input,
               inputKey: inputCacheKey(item.input),
             },
-          })
+          }
         }
       }
+      return
+    }
+
+    for (let idx = 0; idx < batchEntries.length; idx++) {
+      const [resolverKey, batch] = batchEntries[idx]
+      if (resolverGenerations.get(resolverKey) !== generations.get(resolverKey))
+        continue
+
+      const response = responses[idx]
+      if (response.error !== undefined) {
+        for (const item of batch.items) {
+          yield {
+            nodeId: item.nodeId,
+            fieldPath: pathKey(item.path),
+            entry: {
+              status: 'error',
+              data: undefined,
+              error: response.error,
+              input: item.input,
+              inputKey: inputCacheKey(item.input),
+            },
+          }
+        }
+      } else if (response.data) {
+        for (let i = 0; i < batch.items.length; i++) {
+          yield {
+            nodeId: batch.items[i].nodeId,
+            fieldPath: pathKey(batch.items[i].path),
+            entry: {
+              status: 'resolved',
+              data: response.data[i],
+              error: undefined,
+              input: batch.items[i].input,
+              inputKey: inputCacheKey(batch.items[i].input),
+            },
+          }
+        }
+      }
+    }
+  }
+
+  async function processUpdates(updates: AsyncGenerator<FieldUpdate>) {
+    for await (const update of updates) {
+      if (disposed) return
+      applyUpdate(update)
     }
   }
 
@@ -349,6 +339,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     },
 
     fetchAll(nodeIds: string[]) {
+      if (disposed) return
       const nodesWithExternal: string[] = []
       for (const nodeId of nodeIds) {
         const type = doc.getNodeType(nodeId)
@@ -358,15 +349,18 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         }
       }
       if (nodesWithExternal.length > 0) {
-        scheduleFetch(nodesWithExternal)
+        const batches = collectItems(nodesWithExternal, false)
+        processUpdates(resolveItems(batches))
       }
     },
 
     refreshNode(nodeId: string) {
-      scheduleFetch([nodeId], true)
+      if (disposed) return
+      const batches = collectItems([nodeId], true)
+      processUpdates(resolveItems(batches))
     },
 
-    async refreshField(nodeId: string, fieldPath: string) {
+    refreshField(nodeId: string, fieldPath: string) {
       if (disposed) return
 
       const node = doc.getNode(nodeId)
@@ -388,76 +382,14 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       )
       if (!input) return
 
-      const generation = nextGeneration(descriptor.resolver)
-
-      applyUpdate({
-        nodeId,
-        fieldPath,
-        entry: {
-          status: 'loading',
-          data: data.get(nodeId)?.[fieldPath]?.data ?? undefined,
-          error: undefined,
-          input,
-          inputKey: inputCacheKey(input),
-        },
-      })
-
-      try {
-        const responses = await resolve([
-          { resolver: descriptor.resolver, inputs: [input] },
-        ])
-        if (
-          disposed ||
-          resolverGenerations.get(descriptor.resolver) !== generation
-        )
-          return
-        const response = responses[0]
-        applyUpdate({
-          nodeId,
-          fieldPath,
-          entry:
-            response.error !== undefined
-              ? {
-                  status: 'error',
-                  data: undefined,
-                  error: response.error,
-                  input,
-                  inputKey: inputCacheKey(input),
-                }
-              : {
-                  status: 'resolved',
-                  data: response.data?.[0],
-                  error: undefined,
-                  input,
-                  inputKey: inputCacheKey(input),
-                },
-        })
-      } catch (error) {
-        if (
-          disposed ||
-          resolverGenerations.get(descriptor.resolver) !== generation
-        )
-          return
-        applyUpdate({
-          nodeId,
-          fieldPath,
-          entry: {
-            status: 'error',
-            data: undefined,
-            error,
-            input,
-            inputKey: inputCacheKey(input),
-          },
-        })
-      }
+      const batches = new Map([
+        [descriptor.resolver, { descriptor, items: [{ nodeId, path, input }] }],
+      ])
+      processUpdates(resolveItems(batches))
     },
 
     dispose() {
       disposed = true
-      if (pending) {
-        clearTimeout(pending.timer)
-        pending = null
-      }
       data.clear()
       listeners.clear()
     },
