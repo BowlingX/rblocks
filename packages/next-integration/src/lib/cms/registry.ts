@@ -6,6 +6,7 @@ import { Hero } from './components/Hero'
 import { ImageSection } from './components/ImageSection'
 import { MediaPage } from './components/MediaPage'
 import { ProductList } from './components/ProductList'
+import { Promo } from './components/Promo'
 import { Section } from './components/Section'
 import { Showcase } from './components/Showcase'
 import { Stats } from './components/Stats'
@@ -20,6 +21,7 @@ import { heroSchema } from './schemas/hero.schema'
 import { imageSectionSchema } from './schemas/image-section.schema'
 import { mediaPageSchema } from './schemas/media-page.schema'
 import { productListSchema } from './schemas/product-list.schema'
+import { promoSchema } from './schemas/promo.schema'
 import { sectionSchema } from './schemas/section.schema'
 import { showcaseSchema } from './schemas/showcase.schema'
 import { statsSchema } from './schemas/stats.schema'
@@ -42,6 +44,7 @@ export const schemaRegistry = {
   twoColumns: twoColumnsSchema,
   weather: weatherSchema,
   productList: productListSchema,
+  promo: promoSchema,
   mediaPage: mediaPageSchema,
 } as const
 
@@ -60,5 +63,6 @@ export const componentRegistry = {
   twoColumns: { schema: twoColumnsSchema, component: TwoColumns },
   weather: { schema: weatherSchema, component: Weather },
   productList: { schema: productListSchema, component: ProductList },
+  promo: { schema: promoSchema, component: Promo },
   mediaPage: { schema: mediaPageSchema, component: MediaPage },
 } as const

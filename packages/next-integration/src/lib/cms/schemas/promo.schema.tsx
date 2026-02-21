@@ -1,0 +1,36 @@
+import { Megaphone } from 'lucide-react'
+import { z } from 'zod'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
+import { productsInput } from '../resolvers/products.input'
+
+export const promoSchema = defineComponent({
+  type: 'promo',
+  treeIcon: <Megaphone />,
+  props: field.object({
+    heading: field.string({ label: 'Heading' }),
+    content: field.discriminatedUnion(
+      'kind',
+      [
+        z.object({
+          kind: z.literal('text'),
+          text: field.string({ label: 'Text' }),
+          linkUrl: field.string({ label: 'Link URL' }),
+          linkLabel: field.string({ label: 'Link Label' }),
+        }),
+        z.object({
+          kind: z.literal('product'),
+          product: field.external(productsInput),
+        }),
+      ],
+      {
+        discriminatorLabel: 'Promo Type',
+        optionLabels: {
+          text: 'Text Promo',
+          product: 'Featured Product',
+        },
+      },
+    ),
+  }),
+})
+
+export type PromoProps = PropsOf<typeof promoSchema>

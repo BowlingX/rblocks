@@ -866,6 +866,24 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
+  doc.addNode('root', 'promo', {
+    heading: 'Limited Time Offer',
+    content: {
+      kind: 'text',
+      text: 'Get 30% off all plans this month. Use code SAVE30 at checkout.',
+      linkUrl: '/pricing',
+      linkLabel: 'View Pricing',
+    },
+  })
+
+  doc.addNode('root', 'promo', {
+    heading: 'Featured Product',
+    content: {
+      kind: 'product',
+      product: { productId: 'prod-001' },
+    },
+  })
+
   doc.addNode('root', 'productList', {
     title: 'Featured Products',
     products: [
