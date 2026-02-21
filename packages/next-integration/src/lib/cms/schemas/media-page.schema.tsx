@@ -8,13 +8,13 @@ export const mediaPageSchema = defineComponent({
   treeIcon: <Images />,
   props: field.object({
     title: field.string({ label: 'Title' }),
-    cover: field.external(imageMetaInput),
+    cover: field.external(imageMetaInput, { refetch: 'always' }),
     info: field.object({
       clock: field.external(clockInput),
     }),
     gallery: field.array(
       field.object({
-        image: field.external(imageMetaInput),
+        image: field.external(imageMetaInput, { refetch: 'always' }),
       }),
     ),
   }),

@@ -1,10 +1,12 @@
 import { get } from 'es-toolkit/compat'
+import type * as Y from 'yjs'
 import type { z } from 'zod'
 import type {
   AdapterContext,
   ComponentSchemaInput,
   ExternalFieldDescriptor,
   ExternalFieldStatus,
+  ExternalRefetchMode,
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
 import {
@@ -289,6 +291,154 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
   }
 
+  let pendingNodeIds = new Set<string>()
+  let flushTimer: ReturnType<typeof setTimeout> | null = null
+  let observeDebounceMs = 0
+  let observeCleanup: (() => void) | null = null
+
+  function scheduleFetch(nodeId: string) {
+    pendingNodeIds.add(nodeId)
+    if (observeDebounceMs > 0 && flushTimer) {
+      clearTimeout(flushTimer)
+      flushTimer = null
+    }
+    if (!flushTimer) {
+      flushTimer = setTimeout(flushPending, observeDebounceMs)
+    }
+  }
+
+  function flushPending() {
+    flushTimer = null
+    if (disposed || pendingNodeIds.size === 0) return
+
+    const nodeIds = pendingNodeIds
+    pendingNodeIds = new Set()
+
+    const initialNodes: string[] = []
+    const alwaysNodes: string[] = []
+
+    for (const nodeId of nodeIds) {
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === '$slot' || !node.props) continue
+
+      const externalFields = getExternalFields(node.type)
+      if (!externalFields) continue
+
+      const hasAlways = externalFields.some((d) => d.refetch === 'always')
+      const hasInitial = externalFields.some((d) => d.refetch === 'initial')
+
+      if (hasInitial) initialNodes.push(nodeId)
+      if (hasAlways) alwaysNodes.push(nodeId)
+    }
+
+    if (initialNodes.length > 0) {
+      const batches = collectItemsByMode(initialNodes, 'initial')
+      if (batches.size > 0) processUpdates(resolveItems(batches))
+    }
+
+    if (alwaysNodes.length > 0) {
+      const batches = collectItemsByMode(alwaysNodes, 'always')
+      if (batches.size > 0) processUpdates(resolveItems(batches))
+    }
+  }
+
+  function collectItemsByMode(nodeIds: string[], mode: ExternalRefetchMode) {
+    const batches = new Map<
+      string,
+      { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
+    >()
+
+    for (const nodeId of nodeIds) {
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === '$slot' || !node.props) continue
+
+      const externalFields = getExternalFields(node.type)
+      if (!externalFields) continue
+
+      for (const descriptor of externalFields) {
+        if (descriptor.refetch !== mode) continue
+
+        const concretePaths = expandWildcardPaths(
+          node.props as Record<string, unknown>,
+          descriptor.path,
+        )
+
+        for (const path of concretePaths) {
+          const input = getInputAtPath(
+            node.props as Record<string, unknown>,
+            path,
+            descriptor.inputSchema,
+          )
+          if (!input) continue
+
+          const fieldPath = pathKey(path)
+          const existing = data.get(nodeId)?.[fieldPath]
+
+          if (mode === 'initial' && existing) continue
+
+          if (
+            mode === 'always' &&
+            existing?.status === 'resolved' &&
+            existing.inputKey === inputCacheKey(input)
+          ) {
+            continue
+          }
+
+          const resolverKey = descriptor.resolver
+          let batch = batches.get(resolverKey)
+          if (!batch) {
+            batch = { descriptor, items: [] }
+            batches.set(resolverKey, batch)
+          }
+          batch.items.push({ nodeId, path, input })
+        }
+      }
+    }
+
+    return batches
+  }
+
+  // biome-ignore lint/suspicious/noExplicitAny: Y.js observeDeep callback signature
+  function onValuesChange(events: Y.YEvent<any>[]) {
+    if (disposed) return
+
+    const valuesMap = doc.tree.valuesMap
+    for (const event of events) {
+      if (event.target === valuesMap) {
+        for (const [nodeId, change] of event.changes.keys) {
+          if (change.action !== 'add') continue
+          const type = doc.getNodeType(nodeId)
+          if (!type || type === '$slot') continue
+          if (getExternalFields(type)) scheduleFetch(nodeId)
+        }
+      } else {
+        const path = event.path
+        if (path.length === 0 || typeof path[0] !== 'string') continue
+        const nodeId = path[0]
+
+        const type = doc.getNodeType(nodeId)
+        if (!type || type === '$slot') continue
+
+        const externalFields = getExternalFields(type)
+        if (!externalFields?.some((d) => d.refetch === 'always')) continue
+
+        scheduleFetch(nodeId)
+      }
+    }
+  }
+
+  function stopObserving() {
+    if (observeCleanup) {
+      observeCleanup()
+      observeCleanup = null
+    }
+    if (flushTimer) {
+      clearTimeout(flushTimer)
+      flushTimer = null
+    }
+    pendingNodeIds.clear()
+  }
+
   return {
     getNodeExternalData(nodeId: string): NodeExternalData | undefined {
       return data.get(nodeId)
@@ -395,8 +545,24 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       return data.get(nodeId)?.[fieldPath]?.data
     },
 
+    observe(options?: { debounceMs?: number }) {
+      if (disposed) return () => {}
+
+      observeDebounceMs = options?.debounceMs ?? 0
+
+      const valuesMap = doc.tree.valuesMap
+      valuesMap.observeDeep(onValuesChange)
+
+      observeCleanup = () => {
+        valuesMap.unobserveDeep(onValuesChange)
+      }
+
+      return stopObserving
+    },
+
     dispose() {
       disposed = true
+      stopObserving()
       data.clear()
       listeners.clear()
     },

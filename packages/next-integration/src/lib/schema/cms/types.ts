@@ -118,6 +118,8 @@ export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
   optionLabels?: Partial<Record<TOptionKey, string>>
 }
 
+export type ExternalRefetchMode = 'initial' | 'always'
+
 export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
 
 export interface ExternalField<
@@ -133,6 +135,7 @@ export interface ExternalField<
 export interface ExternalFieldMeta extends BaseFieldMeta {
   widget: 'external'
   resolver: string
+  refetch?: ExternalRefetchMode
 }
 
 export type CMSFieldMeta =

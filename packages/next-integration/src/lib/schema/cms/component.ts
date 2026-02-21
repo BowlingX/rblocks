@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { z } from 'zod'
 import { getFieldMeta, unwrapZodSchema } from './schema-utils'
-import type { ExternalFieldMeta } from './types'
+import type { ExternalFieldMeta, ExternalRefetchMode } from './types'
 
 export interface SlotDef {
   label?: string
@@ -32,6 +32,7 @@ export interface ExternalFieldDescriptor {
   path: string[]
   resolver: string
   inputSchema: z.ZodTypeAny
+  refetch: ExternalRefetchMode
 }
 
 export function collectExternalFields(
@@ -55,6 +56,7 @@ function* walkExternalFields(
       path: currentPath,
       resolver: (meta as ExternalFieldMeta).resolver,
       inputSchema: current,
+      refetch: (meta as ExternalFieldMeta).refetch ?? 'initial',
     }
     return
   }

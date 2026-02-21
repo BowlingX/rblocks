@@ -94,12 +94,32 @@ const multiLevelSchema = defineComponent({
   }),
 })
 
+const alwaysRefetchSchema = defineComponent({
+  type: 'alwaysRefetch',
+  props: field.object({
+    name: field.string(),
+    details: field.external(productsInput, { refetch: 'always' }),
+  }),
+})
+
+const containerSchema = defineComponent({
+  type: 'container',
+  props: field.object({
+    title: field.string(),
+  }),
+  slots: {
+    children: { label: 'Children' },
+  },
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
   card: cardSchema,
   catalog: catalogSchema,
   multiLevel: multiLevelSchema,
+  alwaysRefetch: alwaysRefetchSchema,
+  container: containerSchema,
 } satisfies SchemaRegistry
 
 function resolveActionFrom(
@@ -902,6 +922,247 @@ describe('ExternalDataStore', () => {
           ? true
           : false
       >(true)
+    })
+  })
+
+  describe('observe', () => {
+    it('auto-fetches new nodes', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => ({ price: 99 })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+
+      doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'NEW-1' },
+      })
+
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'NEW-1' }])
+    })
+
+    it('batches rapid additions', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `resolved-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+
+      doc.addNode('root', 'product', {
+        name: 'A',
+        details: { sku: 'SKU-1' },
+      })
+      doc.addNode('root', 'product', {
+        name: 'B',
+        details: { sku: 'SKU-2' },
+      })
+      doc.addNode('root', 'product', {
+        name: 'C',
+        details: { sku: 'SKU-3' },
+      })
+
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toHaveLength(3)
+    })
+
+    it('initial mode skips nodes that already have data', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'EXISTING' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      store.observe()
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('initial mode does not re-fetch on input change', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      store.observe()
+      await flush()
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('always mode re-fetches on input change', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `resolved-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'alwaysRefetch', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledTimes(2)
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('resolved-V2')
+    })
+
+    it('always mode skips when input unchanged', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'alwaysRefetch', {
+        name: 'Widget',
+        details: { sku: 'SAME' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      doc.updateNode(nodeId, { name: 'Updated Name' })
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('handles slot children', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => ({ price: 42 })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const containerId = doc.addNode('root', 'container', {
+        title: 'Container',
+      })
+
+      store.observe()
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+
+      doc.addNode(`${containerId}:children`, 'product', {
+        name: 'Nested',
+        details: { sku: 'SLOT-1' },
+      })
+
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'SLOT-1' }])
+    })
+
+    it('debounces slow additions with debounceMs', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `resolved-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe({ debounceMs: 200 })
+
+      doc.addNode('root', 'product', {
+        name: 'A',
+        details: { sku: 'SKU-1' },
+      })
+
+      vi.advanceTimersByTime(100)
+      expect(resolver).not.toHaveBeenCalled()
+
+      doc.addNode('root', 'product', {
+        name: 'B',
+        details: { sku: 'SKU-2' },
+      })
+
+      vi.advanceTimersByTime(100)
+      expect(resolver).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(200)
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toHaveLength(2)
+    })
+
+    it('cleanup stops observation', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const cleanup = store.observe()
+      cleanup()
+
+      doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'AFTER-CLEANUP' },
+      })
+
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+    })
+
+    it('dispose stops observation', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'result'),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+      store.dispose()
+
+      doc.addNode('root', 'product', {
+        name: 'Widget',
+        details: { sku: 'AFTER-DISPOSE' },
+      })
+
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
     })
   })
 })

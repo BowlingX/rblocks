@@ -55,6 +55,7 @@ export type {
   ExternalField,
   ExternalFieldMeta,
   ExternalFieldStatus,
+  ExternalRefetchMode,
   ImageFieldMeta,
   NumberFieldMeta,
   ObjectFieldMeta,
