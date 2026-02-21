@@ -6,37 +6,10 @@
     flex-shrink: 0;
   }
 
-  .spinner {
-    width: 0.875rem;
-    height: 0.875rem;
-    color: var(--blocks-color-neutral-500);
-    animation: spin 1s linear infinite;
-  }
-
   .errorIcon {
     width: 0.875rem;
     height: 0.875rem;
     color: var(--blocks-color-red);
     cursor: help;
-  }
-
-  .staleBadge {
-    font-size: var(--blocks-font-size-xs);
-    color: var(--blocks-color-amber-700, #b45309);
-    background-color: var(--blocks-color-amber-50, #fffbeb);
-    border: 1px solid var(--blocks-color-amber-200, #fde68a);
-    border-radius: var(--blocks-radius-xs);
-    padding: 0 var(--blocks-spacing-xs);
-    line-height: 1.5;
-    white-space: nowrap;
-  }
-
-  @keyframes spin {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
   }
 }

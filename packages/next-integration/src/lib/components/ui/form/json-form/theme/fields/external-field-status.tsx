@@ -1,8 +1,8 @@
 'use client'
 
-import { Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useCallback } from 'react'
-import { IconButton } from '@/lib/components/ui/icon-button'
+import { RefreshButton } from '@/lib/components/ui/refresh-button/refresh-button'
 import { Tooltip } from '@/lib/components/ui/tooltip'
 import { useExternalDataContext } from '../external-data-context'
 import styles from './external-field.module.css'
@@ -27,7 +27,6 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
 
   return (
     <div className={styles.actions}>
-      {isLoading && <Loader2 className={styles.spinner} aria-label="Loading" />}
       {isError && (
         <Tooltip
           trigger={
@@ -39,18 +38,11 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
             : 'Failed to load'}
         </Tooltip>
       )}
-      {isStale && !isLoading && (
-        <span className={styles.staleBadge}>Stale</span>
-      )}
-      <IconButton
-        aria-label="Refresh external data"
-        size="sm"
-        variant="ghost"
+      <RefreshButton
+        loading={isLoading}
+        stale={isStale}
         onClick={handleRefresh}
-        disabled={isLoading}
-      >
-        <RefreshCw />
-      </IconButton>
+      />
     </div>
   )
 }
