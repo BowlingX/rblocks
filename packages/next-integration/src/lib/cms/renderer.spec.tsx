@@ -11,7 +11,7 @@ import { createPageDocument, type SchemaRegistry } from './document'
 import {
   createExternalDataStore,
   type ExternalResolver,
-  type ExternalResolverRegistry,
+  type ResolveAction,
 } from './external-data'
 import { PageRenderer } from './renderer'
 
@@ -73,14 +73,29 @@ const componentRegistry = {
   product: { schema: productSchema, component: ProductComponent },
 } as const
 
-function setup(resolvers: ExternalResolverRegistry = {}, debounceMs = 0) {
+function resolveActionFrom(
+  resolvers: Record<string, ExternalResolver>,
+): ResolveAction {
+  return async (resolverName, inputs) => {
+    const resolver = resolvers[resolverName]
+    if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
+    return resolver(inputs, {
+      signal: AbortSignal.timeout(30_000),
+      services: {},
+    })
+  }
+}
+
+function setup(
+  resolvers: Record<string, ExternalResolver> = {},
+  debounceMs = 0,
+) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
     doc,
-    resolvers,
+    resolve: resolveActionFrom(resolvers),
     debounceMs,
-    services: {},
   })
   return { ydoc, doc, store }
 }

@@ -1,19 +1,17 @@
 import type { ResolverContext } from '@/lib/schema/cms'
-import type { ExternalResolverRegistry } from '../external-data'
-import type { RefetchAction } from './renderer'
+import type { ExternalResolverRegistry, ResolveAction } from '../external-data'
 
-export function createRefetchAction<TServices>(
+export function createResolveAction<TServices>(
   resolvers: ExternalResolverRegistry<TServices>,
   services: TServices,
-): RefetchAction<TServices> {
-  return (async (resolverName, input) => {
+): ResolveAction {
+  return async (resolverName, inputs) => {
     const resolver = resolvers[resolverName]
     if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
     const context: ResolverContext = {
       signal: AbortSignal.timeout(30_000),
       services,
     }
-    const results = await resolver([input], context)
-    return results[0]
-  }) as RefetchAction<TServices>
+    return resolver(inputs, context)
+  }
 }

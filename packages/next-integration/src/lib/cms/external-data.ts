@@ -9,6 +9,11 @@ import type {
 } from '@/lib/schema/cms'
 import type { PageDocument, SchemaRegistry } from './document'
 
+export type ResolveAction = (
+  resolverName: string,
+  inputs: Record<string, unknown>[],
+) => Promise<unknown[]>
+
 export type ExternalResolver = (
   inputs: Record<string, unknown>[],
   context: ResolverContext,
@@ -54,26 +59,20 @@ interface FieldUpdate {
   entry: ExternalFieldEntry
 }
 
-export interface ExternalDataStoreConfig<
-  TRegistry extends SchemaRegistry,
-  TServices = unknown,
-> {
+export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
-  resolvers: ExternalResolverRegistry<TServices>
+  resolve: ResolveAction
   debounceMs?: number
-  concurrency?: number
-  services: TServices
 }
 
-export function createExternalDataStore<
-  TRegistry extends SchemaRegistry,
-  TServices,
->(config: ExternalDataStoreConfig<TRegistry, TServices>) {
-  const { doc, resolvers, debounceMs = 150, concurrency, services } = config
+export function createExternalDataStore<TRegistry extends SchemaRegistry>(
+  config: ExternalDataStoreConfig<TRegistry>,
+) {
+  const { doc, resolve, debounceMs = 150 } = config
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
-  const resolverControllers = new Map<string, AbortController>()
+  const resolverGenerations = new Map<string, number>()
   let pending: PendingFetch | null = null
   let disposed = false
 
@@ -141,38 +140,24 @@ export function createExternalDataStore<
     pending = { timer, nodeIds: nodeIdSet }
   }
 
-  async function* resolveItems(
-    resolverKey: string,
-    items: FetchItem[],
-    context: ResolverContext,
-  ): AsyncGenerator<FieldUpdate> {
-    const resolver = resolvers[resolverKey]
+  function nextGeneration(resolverKey: string) {
+    const gen = (resolverGenerations.get(resolverKey) ?? 0) + 1
+    resolverGenerations.set(resolverKey, gen)
+    return gen
+  }
 
-    if (!resolver) {
-      for (const item of items) {
-        yield {
-          nodeId: item.nodeId,
-          fieldPath: pk(item.path),
-          entry: {
-            status: 'error',
-            data: undefined,
-            error: new Error(`Resolver "${resolverKey}" not found`),
-            input: item.input,
-            inputKey: inputCacheKey(item.input),
-          },
-        }
-      }
-      return
-    }
+  async function resolveAndApply(resolverKey: string, items: FetchItem[]) {
+    const generation = nextGeneration(resolverKey)
 
     try {
-      const results = await resolver(
+      const results = await resolve(
+        resolverKey,
         items.map((i) => i.input),
-        context,
       )
+      if (disposed || resolverGenerations.get(resolverKey) !== generation)
+        return
       for (let i = 0; i < items.length; i++) {
-        if (disposed) return
-        yield {
+        applyUpdate({
           nodeId: items[i].nodeId,
           fieldPath: pk(items[i].path),
           entry: {
@@ -182,13 +167,13 @@ export function createExternalDataStore<
             input: items[i].input,
             inputKey: inputCacheKey(items[i].input),
           },
-        }
+        })
       }
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
+      if (disposed || resolverGenerations.get(resolverKey) !== generation)
+        return
       for (const item of items) {
-        if (disposed) return
-        yield {
+        applyUpdate({
           nodeId: item.nodeId,
           fieldPath: pk(item.path),
           entry: {
@@ -198,28 +183,8 @@ export function createExternalDataStore<
             input: item.input,
             inputKey: inputCacheKey(item.input),
           },
-        }
+        })
       }
-    }
-  }
-
-  function withAbortController(resolverKey: string) {
-    resolverControllers.get(resolverKey)?.abort()
-    const controller = new AbortController()
-    resolverControllers.set(resolverKey, controller)
-
-    const cleanup = () => {
-      if (resolverControllers.get(resolverKey) === controller) {
-        resolverControllers.delete(resolverKey)
-      }
-    }
-
-    return { signal: controller.signal, cleanup }
-  }
-
-  async function drainUpdates(gen: AsyncGenerator<FieldUpdate>) {
-    for await (const update of gen) {
-      applyUpdate(update)
     }
   }
 
@@ -281,15 +246,11 @@ export function createExternalDataStore<
       }
     }
 
-    const promises = [...batches].map(([resolverKey, batch]) => {
-      const { signal, cleanup } = withAbortController(resolverKey)
-      const context: ResolverContext = { signal, concurrency, services }
-      return drainUpdates(
-        resolveItems(resolverKey, batch.items, context),
-      ).finally(cleanup)
-    })
-
-    await Promise.all(promises)
+    await Promise.all(
+      [...batches].map(([resolverKey, batch]) =>
+        resolveAndApply(resolverKey, batch.items),
+      ),
+    )
   }
 
   return {
@@ -387,17 +348,9 @@ export function createExternalDataStore<
         },
       })
 
-      const resolverKey = descriptor.resolver
-      const { signal, cleanup } = withAbortController(resolverKey)
-      const context: ResolverContext = { signal, concurrency, services }
-
-      drainUpdates(
-        resolveItems(
-          resolverKey,
-          [{ nodeId, path: descriptor.path, input }],
-          context,
-        ),
-      ).finally(cleanup)
+      resolveAndApply(descriptor.resolver, [
+        { nodeId, path: descriptor.path, input },
+      ])
     },
 
     dispose() {
@@ -406,10 +359,6 @@ export function createExternalDataStore<
         clearTimeout(pending.timer)
         pending = null
       }
-      for (const controller of resolverControllers.values()) {
-        controller.abort()
-      }
-      resolverControllers.clear()
       data.clear()
       listeners.clear()
     },
@@ -418,8 +367,7 @@ export function createExternalDataStore<
 
 export type ExternalDataStore<
   TRegistry extends SchemaRegistry = SchemaRegistry,
-  TServices = unknown,
-> = ReturnType<typeof createExternalDataStore<TRegistry, TServices>>
+> = ReturnType<typeof createExternalDataStore<TRegistry>>
 
 type UnionToIntersection<U> = (
   U extends unknown

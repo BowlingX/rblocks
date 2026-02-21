@@ -1,9 +1,8 @@
 import * as Y from 'yjs'
 import { createExampleDocument } from '@/lib/cms/example'
 import { componentRegistry } from '@/lib/cms/registry'
-import { exampleResolvers } from '@/lib/cms/resolvers/weather'
 import { StaticPageRenderer, serializeDocument } from '@/lib/cms/static'
-import { refetch } from './actions'
+import { resolve } from './actions'
 
 export default async function PreviewPage() {
   const ydoc = new Y.Doc()
@@ -20,9 +19,7 @@ export default async function PreviewPage() {
       <StaticPageRenderer
         document={staticDoc}
         registry={componentRegistry}
-        resolvers={exampleResolvers}
-        services={{ fetch }}
-        refetch={refetch}
+        resolve={resolve}
       />
     </main>
   )

@@ -7,6 +7,7 @@ import {
   createExternalDataStore,
   type ExternalResolver,
   type ExternalResolverRegistry,
+  type ResolveAction,
 } from './external-data'
 
 const textSchema = defineComponent({
@@ -57,19 +58,29 @@ const testRegistry = {
   card: cardSchema,
 } satisfies SchemaRegistry
 
+function resolveActionFrom(
+  resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
+): ResolveAction {
+  return async (resolverName, inputs) => {
+    const resolver = resolvers[resolverName]
+    if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
+    return resolver(inputs, {
+      signal: AbortSignal.timeout(30_000),
+      services: {},
+    })
+  }
+}
+
 function setup(
-  resolvers: ExternalResolverRegistry,
+  resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
   debounceMs = 0,
-  concurrency?: number,
 ) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
-    services: {},
     doc,
-    resolvers,
+    resolve: resolveActionFrom(resolvers),
     debounceMs,
-    concurrency,
   })
   return { ydoc, doc, store }
 }
@@ -509,111 +520,41 @@ describe('ExternalDataStore', () => {
     })
   })
 
-  describe('abort signal', () => {
-    it('passes an AbortSignal to the resolver', async () => {
-      let receivedSignal: AbortSignal | undefined
-      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
-        receivedSignal = context.signal
-        return inputs.map(() => 'ok')
-      })
+  describe('stale generation tracking', () => {
+    it('discards results from stale resolve calls', async () => {
+      let callCount = 0
+      const resolve: ResolveAction = async (_name, inputs) => {
+        callCount++
+        if (callCount === 1) {
+          await new Promise((r) => setTimeout(r, 500))
+          return inputs.map(() => 'stale-result')
+        }
+        return inputs.map(() => 'fresh-result')
+      }
 
-      const { doc, store } = setup({ products: resolver })
+      const ydoc = new Y.Doc()
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const store = createExternalDataStore({ doc, resolve, debounceMs: 0 })
 
       const nodeId = doc.addNode('root', 'product', {
         name: 'Widget',
-        details: { sku: 'X' },
+        details: { sku: 'V1' },
       })
 
       store.fetchAll([nodeId])
       vi.advanceTimersByTime(0)
       await vi.advanceTimersByTimeAsync(10)
 
-      expect(receivedSignal).toBeInstanceOf(AbortSignal)
-      expect((receivedSignal as AbortSignal).aborted).toBe(false)
-    })
-
-    it('aborts previous signal when same resolver is called again', async () => {
-      const signals: AbortSignal[] = []
-      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
-        signals.push(context.signal)
-        await new Promise((resolve) => setTimeout(resolve, 500))
-        return inputs.map(() => 'ok')
-      })
-
-      const { doc, store } = setup({ products: resolver })
-
-      const id1 = doc.addNode('root', 'product', {
-        name: 'A',
-        details: { sku: 'FIRST' },
-      })
-
-      store.fetchAll([id1])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      doc.updateNode(id1, { details: { sku: 'SECOND' } })
-      store.refreshNode(id1)
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      expect(signals).toHaveLength(2)
-      expect(signals[0].aborted).toBe(true)
-      expect(signals[1].aborted).toBe(false)
-    })
-
-    it('aborts all signals on dispose', async () => {
-      let receivedSignal: AbortSignal | undefined
-      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
-        receivedSignal = context.signal
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-        return inputs.map(() => 'ok')
-      })
-
-      const { doc, store } = setup({ products: resolver })
-
-      const nodeId = doc.addNode('root', 'product', {
-        name: 'Widget',
-        details: { sku: 'X' },
-      })
-
-      store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      expect(receivedSignal).toBeInstanceOf(AbortSignal)
-      expect((receivedSignal as AbortSignal).aborted).toBe(false)
-
-      store.dispose()
-      expect((receivedSignal as AbortSignal).aborted).toBe(true)
-    })
-
-    it('silently ignores AbortError from aborted resolver', async () => {
-      const resolver = vi.fn<ExternalResolver>(async (_inputs, context) => {
-        return new Promise((_resolve, reject) => {
-          context.signal.addEventListener('abort', () => {
-            reject(new DOMException('Aborted', 'AbortError'))
-          })
-        })
-      })
-
-      const { doc, store } = setup({ products: resolver })
-
-      const nodeId = doc.addNode('root', 'product', {
-        name: 'Widget',
-        details: { sku: 'X' },
-      })
-
-      store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      doc.updateNode(nodeId, { details: { sku: 'NEW' } })
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
       store.refreshNode(nodeId)
       vi.advanceTimersByTime(0)
       await vi.advanceTimersByTimeAsync(10)
 
+      vi.advanceTimersByTime(500)
+      await vi.advanceTimersByTimeAsync(10)
+
       const entry = store.getFieldData(nodeId, 'details')
-      expect(entry?.status).not.toBe('error')
+      expect(entry?.data).toBe('fresh-result')
     })
   })
 
@@ -743,115 +684,6 @@ describe('ExternalDataStore', () => {
 
       expect(registry).toHaveProperty('products')
       expect(registry).toHaveProperty('images')
-    })
-  })
-
-  describe('store-level concurrency', () => {
-    it('passes concurrency to resolver context', async () => {
-      let receivedConcurrency: number | undefined
-
-      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
-        receivedConcurrency = context.concurrency
-        return inputs.map(() => 'ok')
-      })
-
-      const { doc, store } = setup({ products: resolver }, 0, 3)
-
-      const nodeId = doc.addNode('root', 'product', {
-        name: 'Widget',
-        details: { sku: 'X' },
-      })
-
-      store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      expect(receivedConcurrency).toBe(3)
-    })
-
-    it('concurrency is undefined when not configured', async () => {
-      let receivedConcurrency: number | undefined = 999
-
-      const resolver = vi.fn<ExternalResolver>(async (inputs, context) => {
-        receivedConcurrency = context.concurrency
-        return inputs.map(() => 'ok')
-      })
-
-      const { doc, store } = setup({ products: resolver })
-
-      const nodeId = doc.addNode('root', 'product', {
-        name: 'Widget',
-        details: { sku: 'X' },
-      })
-
-      store.fetchAll([nodeId])
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(10)
-
-      expect(receivedConcurrency).toBeUndefined()
-    })
-
-    it('store concurrency limits parallel resolve calls via defineResolver', async () => {
-      let active = 0
-      let maxActive = 0
-
-      const resolver = defineResolver({
-        name: 'products',
-        input: { sku: field.string() },
-        resolve: async ({ sku }) => {
-          active++
-          maxActive = Math.max(maxActive, active)
-          await new Promise((r) => setTimeout(r, 10))
-          active--
-          return { price: sku.length }
-        },
-      })
-
-      const registry = buildResolverRegistry(resolver)
-      const { doc, store } = setup(registry, 0, 2)
-
-      const ids = Array.from({ length: 5 }, (_, i) =>
-        doc.addNode('root', 'product', {
-          name: `P${i}`,
-          details: { sku: `SKU-${i}` },
-        }),
-      )
-
-      store.fetchAll(ids)
-      vi.advanceTimersByTime(0)
-      await vi.advanceTimersByTimeAsync(200)
-
-      expect(maxActive).toBe(2)
-      for (const id of ids) {
-        expect(store.getFieldData(id, 'details')?.status).toBe('resolved')
-      }
-    })
-
-    it('store concurrency also applies to refreshField', async () => {
-      let receivedConcurrency: number | undefined
-
-      const resolver = defineResolver({
-        name: 'images',
-        input: { id: field.string() },
-        resolve: async ({ id }, ctx) => {
-          receivedConcurrency = ctx.concurrency
-          return { url: `https://img/${id}` }
-        },
-      })
-
-      const registry = buildResolverRegistry(resolver)
-      const { doc, store } = setup(registry, 0, 5)
-
-      const cardId = doc.addNode('root', 'card', {
-        title: 'Card',
-        image: { id: 'img-1' },
-        link: { href: '/home' },
-      })
-
-      store.refreshField(cardId, 'image')
-      await vi.advanceTimersByTimeAsync(50)
-
-      expect(receivedConcurrency).toBe(5)
     })
   })
 })

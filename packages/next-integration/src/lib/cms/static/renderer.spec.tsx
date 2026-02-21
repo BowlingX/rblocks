@@ -8,7 +8,7 @@ import {
   type PropsOf,
 } from '@/lib/schema/cms'
 import type { SchemaRegistry } from '../document'
-import type { ExternalResolver } from '../external-data'
+import type { ExternalResolver, ResolveAction } from '../external-data'
 import type { ComponentRegistry } from '../renderer'
 import { StaticPageRenderer } from './renderer'
 import type { StaticDocument } from './types'
@@ -176,6 +176,19 @@ function doc(root: StaticDocument['root']): StaticDocument {
   return { root }
 }
 
+function resolveActionFrom(
+  resolvers: Record<string, ExternalResolver>,
+): ResolveAction {
+  return async (resolverName, inputs) => {
+    const resolver = resolvers[resolverName]
+    if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
+    return resolver(inputs, {
+      signal: AbortSignal.timeout(30_000),
+      services: {},
+    })
+  }
+}
+
 describe('StaticPageRenderer', () => {
   afterEach(cleanup)
 
@@ -291,8 +304,7 @@ describe('StaticPageRenderer', () => {
     const jsx = await StaticPageRenderer({
       document: tree,
       registry: testComponentRegistry,
-      resolvers: { products: resolver },
-      services: {},
+      resolve: resolveActionFrom({ products: resolver }),
     })
     render(jsx)
 
@@ -319,8 +331,7 @@ describe('StaticPageRenderer', () => {
     const jsx = await StaticPageRenderer({
       document: tree,
       registry: testComponentRegistry,
-      resolvers: { products: resolver },
-      services: {},
+      resolve: resolveActionFrom({ products: resolver }),
     })
     render(jsx)
 
@@ -518,8 +529,7 @@ describe('StaticPageRenderer', () => {
     const jsx = await StaticPageRenderer({
       document: tree,
       registry: testComponentRegistry,
-      resolvers: { products: resolver },
-      services: {},
+      resolve: resolveActionFrom({ products: resolver }),
     })
     render(jsx)
 

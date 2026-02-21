@@ -3,10 +3,10 @@
 import { useEffect, useMemo } from 'react'
 import { useDocument } from '@/components/cms/TestHocuspocus'
 import { createExampleDocument } from '@/lib/cms/example'
+import type { ResolveAction } from '@/lib/cms/external-data'
 import { createExternalDataStore } from '@/lib/cms/external-data'
 import { componentRegistry } from '@/lib/cms/registry'
 import { PageRenderer } from '@/lib/cms/renderer'
-import { exampleResolvers } from '@/lib/cms/resolvers/weather'
 import { EditorLayout } from '@/lib/components/ui/layout/editor-layout'
 import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
@@ -21,7 +21,11 @@ import { ComponentPropsForm } from './sidebar/component-props-form'
 import { DocumentTree } from './sidebar/document-tree'
 import { UndoManagerProvider } from './undo-context'
 
-export function Editor() {
+interface EditorProps {
+  resolve: ResolveAction
+}
+
+export function Editor({ resolve }: EditorProps) {
   const { document, synced } = useDocument()
 
   // FIXME: Won't stay in here
@@ -31,15 +35,8 @@ export function Editor() {
   )
 
   const externalDataStore = useMemo(
-    () =>
-      doc
-        ? createExternalDataStore({
-            doc,
-            resolvers: exampleResolvers,
-            services: { fetch },
-          })
-        : undefined,
-    [doc],
+    () => (doc ? createExternalDataStore({ doc, resolve }) : undefined),
+    [doc, resolve],
   )
 
   useEffect(() => {
