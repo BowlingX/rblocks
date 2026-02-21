@@ -13,10 +13,19 @@ import {
   pathKey,
 } from './wildcard-paths'
 
+export interface ResolveRequest {
+  resolver: string
+  inputs: Record<string, unknown>[]
+}
+
+export interface ResolveResponse {
+  data?: unknown[]
+  error?: string
+}
+
 export type ResolveAction = (
-  resolverName: string,
-  inputs: Record<string, unknown>[],
-) => Promise<unknown[]>
+  requests: ResolveRequest[],
+) => Promise<ResolveResponse[]>
 
 export type ExternalResolver = (
   inputs: Record<string, unknown>[],
@@ -141,44 +150,45 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return gen
   }
 
-  async function resolveAndApply(resolverKey: string, items: FetchItem[]) {
-    const generation = nextGeneration(resolverKey)
+  function applyBatchResults(
+    batchEntries: [string, { items: FetchItem[] }][],
+    responses: ResolveResponse[],
+    generations: Map<string, number>,
+  ) {
+    for (let idx = 0; idx < batchEntries.length; idx++) {
+      const [resolverKey, batch] = batchEntries[idx]
+      if (resolverGenerations.get(resolverKey) !== generations.get(resolverKey))
+        continue
 
-    try {
-      const results = await resolve(
-        resolverKey,
-        items.map((i) => i.input),
-      )
-      if (disposed || resolverGenerations.get(resolverKey) !== generation)
-        return
-      for (let i = 0; i < items.length; i++) {
-        applyUpdate({
-          nodeId: items[i].nodeId,
-          fieldPath: pathKey(items[i].path),
-          entry: {
-            status: 'resolved',
-            data: results[i],
-            error: undefined,
-            input: items[i].input,
-            inputKey: inputCacheKey(items[i].input),
-          },
-        })
-      }
-    } catch (error) {
-      if (disposed || resolverGenerations.get(resolverKey) !== generation)
-        return
-      for (const item of items) {
-        applyUpdate({
-          nodeId: item.nodeId,
-          fieldPath: pathKey(item.path),
-          entry: {
-            status: 'error',
-            data: undefined,
-            error,
-            input: item.input,
-            inputKey: inputCacheKey(item.input),
-          },
-        })
+      const response = responses[idx]
+      if (response.error !== undefined) {
+        for (const item of batch.items) {
+          applyUpdate({
+            nodeId: item.nodeId,
+            fieldPath: pathKey(item.path),
+            entry: {
+              status: 'error',
+              data: undefined,
+              error: response.error,
+              input: item.input,
+              inputKey: inputCacheKey(item.input),
+            },
+          })
+        }
+      } else if (response.data) {
+        for (let i = 0; i < batch.items.length; i++) {
+          applyUpdate({
+            nodeId: batch.items[i].nodeId,
+            fieldPath: pathKey(batch.items[i].path),
+            entry: {
+              status: 'resolved',
+              data: response.data[i],
+              error: undefined,
+              input: batch.items[i].input,
+              inputKey: inputCacheKey(batch.items[i].input),
+            },
+          })
+        }
       }
     }
   }
@@ -248,11 +258,45 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     }
 
-    await Promise.all(
-      [...batches].map(([resolverKey, batch]) =>
-        resolveAndApply(resolverKey, batch.items),
-      ),
-    )
+    const batchEntries = [...batches.entries()]
+    if (batchEntries.length === 0) return
+
+    const generations = new Map<string, number>()
+    for (const [resolverKey] of batchEntries) {
+      generations.set(resolverKey, nextGeneration(resolverKey))
+    }
+
+    try {
+      const responses = await resolve(
+        batchEntries.map(([resolverKey, batch]) => ({
+          resolver: resolverKey,
+          inputs: batch.items.map((i) => i.input),
+        })),
+      )
+      if (disposed) return
+      applyBatchResults(batchEntries, responses, generations)
+    } catch (error) {
+      if (disposed) return
+      for (const [resolverKey, batch] of batchEntries) {
+        if (
+          resolverGenerations.get(resolverKey) !== generations.get(resolverKey)
+        )
+          continue
+        for (const item of batch.items) {
+          applyUpdate({
+            nodeId: item.nodeId,
+            fieldPath: pathKey(item.path),
+            entry: {
+              status: 'error',
+              data: undefined,
+              error,
+              input: item.input,
+              inputKey: inputCacheKey(item.input),
+            },
+          })
+        }
+      }
+    }
   }
 
   return {
@@ -322,7 +366,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       scheduleFetch([nodeId], true)
     },
 
-    refreshField(nodeId: string, fieldPath: string) {
+    async refreshField(nodeId: string, fieldPath: string) {
       if (disposed) return
 
       const node = doc.getNode(nodeId)
@@ -344,6 +388,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       )
       if (!input) return
 
+      const generation = nextGeneration(descriptor.resolver)
+
       applyUpdate({
         nodeId,
         fieldPath,
@@ -356,7 +402,54 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         },
       })
 
-      resolveAndApply(descriptor.resolver, [{ nodeId, path, input }])
+      try {
+        const responses = await resolve([
+          { resolver: descriptor.resolver, inputs: [input] },
+        ])
+        if (
+          disposed ||
+          resolverGenerations.get(descriptor.resolver) !== generation
+        )
+          return
+        const response = responses[0]
+        applyUpdate({
+          nodeId,
+          fieldPath,
+          entry:
+            response.error !== undefined
+              ? {
+                  status: 'error',
+                  data: undefined,
+                  error: response.error,
+                  input,
+                  inputKey: inputCacheKey(input),
+                }
+              : {
+                  status: 'resolved',
+                  data: response.data?.[0],
+                  error: undefined,
+                  input,
+                  inputKey: inputCacheKey(input),
+                },
+        })
+      } catch (error) {
+        if (
+          disposed ||
+          resolverGenerations.get(descriptor.resolver) !== generation
+        )
+          return
+        applyUpdate({
+          nodeId,
+          fieldPath,
+          entry: {
+            status: 'error',
+            data: undefined,
+            error,
+            input,
+            inputKey: inputCacheKey(input),
+          },
+        })
+      }
     },
 
     dispose() {

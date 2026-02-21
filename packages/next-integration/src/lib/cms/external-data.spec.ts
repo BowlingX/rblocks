@@ -75,11 +75,17 @@ const testRegistry = {
 function resolveActionFrom(
   resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
 ): ResolveAction {
-  return async (resolverName, inputs) => {
-    const resolver = resolvers[resolverName]
-    if (!resolver) throw new Error(`Resolver "${resolverName}" not found`)
-    return resolver(inputs, { signal: AbortSignal.timeout(30_000) })
-  }
+  return async (requests) =>
+    Promise.all(
+      requests.map(async ({ resolver: name, inputs }) => {
+        const resolver = resolvers[name]
+        if (!resolver) throw new Error(`Resolver "${name}" not found`)
+        const data = await resolver(inputs, {
+          signal: AbortSignal.timeout(30_000),
+        })
+        return { data }
+      }),
+    )
 }
 
 function setup(
@@ -597,14 +603,17 @@ describe('ExternalDataStore', () => {
   describe('stale generation tracking', () => {
     it('discards results from stale resolve calls', async () => {
       let callCount = 0
-      const resolve: ResolveAction = async (_name, inputs) => {
-        callCount++
-        if (callCount === 1) {
-          await new Promise((r) => setTimeout(r, 500))
-          return inputs.map(() => 'stale-result')
-        }
-        return inputs.map(() => 'fresh-result')
-      }
+      const resolve: ResolveAction = async (requests) =>
+        Promise.all(
+          requests.map(async ({ inputs }) => {
+            callCount++
+            if (callCount === 1) {
+              await new Promise((r) => setTimeout(r, 500))
+              return { data: inputs.map(() => 'stale-result') }
+            }
+            return { data: inputs.map(() => 'fresh-result') }
+          }),
+        )
 
       const ydoc = new Y.Doc()
       const doc = createPageDocument({ ydoc, registry: testRegistry })

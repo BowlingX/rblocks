@@ -100,8 +100,12 @@ async function renderNode<TRegistry extends SchemaRegistry>(
       'use server'
       const resolverName = fieldResolverMap[fieldPath]
       if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
-      const results = await boundResolve(resolverName, [input])
-      return results[0]
+      const responses = await boundResolve([
+        { resolver: resolverName, inputs: [input] },
+      ])
+      const response = responses[0]
+      if (response.error !== undefined) throw new Error(response.error)
+      return response.data?.[0]
     }
     processedProps = { ...processedProps, refetch }
   }
@@ -179,8 +183,12 @@ type CachedResolve = (
 function createCachedResolve(resolve: ResolveAction): CachedResolve {
   const cachedCall = cache(async (resolverName: string, inputJson: string) => {
     const input = JSON.parse(inputJson) as Record<string, unknown>
-    const results = await resolve(resolverName, [input])
-    return results[0]
+    const responses = await resolve([
+      { resolver: resolverName, inputs: [input] },
+    ])
+    const response = responses[0]
+    if (response.error !== undefined) throw new Error(response.error)
+    return response.data?.[0]
   })
 
   return (resolverName, input) =>
