@@ -22,6 +22,11 @@ type TransformRichText<T> = T extends ProseMirrorNode
       ? { [K in keyof T]: TransformRichText<T[K]> }
       : T
 
+type InferDiscriminatedUnionOptions<T extends readonly unknown[]> =
+  T extends readonly [infer Head, ...infer Tail]
+    ? InferFieldWithExternals<Head> | InferDiscriminatedUnionOptions<Tail>
+    : never
+
 type InferFieldWithExternals<T> =
   T extends ZodExternalField<infer TData>
     ? T extends z.ZodObject<infer S extends z.ZodRawShape>
@@ -29,11 +34,13 @@ type InferFieldWithExternals<T> =
       : ExternalField<TData>
     : T extends z.ZodArray<infer TItem>
       ? InferFieldWithExternals<TItem>[]
-      : T extends z.ZodObject<infer S extends z.ZodRawShape>
-        ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
-        : T extends z.ZodTypeAny
-          ? z.infer<T>
-          : unknown
+      : T extends z.ZodDiscriminatedUnion<infer Options>
+        ? InferDiscriminatedUnionOptions<Options>
+        : T extends z.ZodObject<infer S extends z.ZodRawShape>
+          ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
+          : T extends z.ZodTypeAny
+            ? z.infer<T>
+            : unknown
 
 type UnionToIntersection<U> = (
   U extends unknown
@@ -43,6 +50,15 @@ type UnionToIntersection<U> = (
   ? I
   : never
 
+type CollectDiscriminatedUnionOverloads<
+  T extends readonly unknown[],
+  Prefix extends string,
+> = T extends readonly [infer Head, ...infer Tail]
+  ?
+      | CollectExternalOverloads<Head, Prefix>
+      | CollectDiscriminatedUnionOverloads<Tail, Prefix>
+  : never
+
 type CollectExternalOverloads<T, Prefix extends string> =
   T extends ZodExternalField<infer TData>
     ? T extends z.ZodObject<infer S extends z.ZodRawShape>
@@ -50,14 +66,16 @@ type CollectExternalOverloads<T, Prefix extends string> =
       : never
     : T extends z.ZodArray<infer TItem>
       ? CollectExternalOverloads<TItem, `${Prefix}.${number}`>
-      : T extends z.ZodObject<infer S extends z.ZodRawShape>
-        ? {
-            [K in keyof S & string]: CollectExternalOverloads<
-              S[K],
-              `${Prefix}.${K}`
-            >
-          }[keyof S & string]
-        : never
+      : T extends z.ZodDiscriminatedUnion<infer Options>
+        ? CollectDiscriminatedUnionOverloads<Options, Prefix>
+        : T extends z.ZodObject<infer S extends z.ZodRawShape>
+          ? {
+              [K in keyof S & string]: CollectExternalOverloads<
+                S[K],
+                `${Prefix}.${K}`
+              >
+            }[keyof S & string]
+          : never
 
 type ShapeExternalOverloads<TShape extends z.ZodRawShape> = {
   [K in keyof TShape & string]: CollectExternalOverloads<TShape[K], K>

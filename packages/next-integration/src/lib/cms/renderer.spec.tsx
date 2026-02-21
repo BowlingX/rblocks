@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
+import { z } from 'zod'
 import {
   defineComponent,
   defineResolverInput,
@@ -62,14 +63,59 @@ function ProductComponent({ name, details }: PropsOf<typeof productSchema>) {
   )
 }
 
+const promoSchema = defineComponent({
+  type: 'promo',
+  props: field.object({
+    heading: field.string(),
+    content: field.discriminatedUnion(
+      'kind',
+      [
+        z.object({
+          kind: z.literal('static'),
+          text: field.string(),
+        }),
+        z.object({
+          kind: z.literal('product'),
+          product: field.external(productsInput),
+        }),
+      ],
+      { discriminatorLabel: 'Content Type' },
+    ),
+  }),
+})
+
+function PromoComponent({ heading, content }: PropsOf<typeof promoSchema>) {
+  if (content.kind === 'static') {
+    return (
+      <div data-testid="promo-static">
+        <span data-testid="promo-heading">{heading}</span>
+        <span data-testid="promo-text">{content.text}</span>
+      </div>
+    )
+  }
+  if (content.product.status === 'loading') {
+    return <div data-testid="promo-loading">Loading promo...</div>
+  }
+  return (
+    <div data-testid="promo-product">
+      <span data-testid="promo-heading">{heading}</span>
+      <span data-testid="promo-price">
+        {content.product.data?.price} {content.product.data?.currency}
+      </span>
+    </div>
+  )
+}
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
+  promo: promoSchema,
 } satisfies SchemaRegistry
 
 const componentRegistry = {
   text: { schema: textSchema, component: TextComponent },
   product: { schema: productSchema, component: ProductComponent },
+  promo: { schema: promoSchema, component: PromoComponent },
 } as const
 
 function resolveActionFrom(
@@ -261,6 +307,64 @@ describe('PageRenderer', () => {
     })
 
     expect(screen.getByTestId('product-name')).toHaveTextContent('Updated')
+  })
+
+  it('skips external fields in out-of-scope discriminatedUnion branch', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'promo', {
+      heading: 'Sale',
+      content: { kind: 'static', text: 'Everything must go!' },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    await flushStore()
+
+    expect(screen.getByTestId('promo-static')).toBeInTheDocument()
+    expect(screen.getByTestId('promo-heading')).toHaveTextContent('Sale')
+    expect(screen.getByTestId('promo-text')).toHaveTextContent(
+      'Everything must go!',
+    )
+    expect(resolver).not.toHaveBeenCalled()
+  })
+
+  it('resolves external fields in active discriminatedUnion branch', async () => {
+    const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 55, currency: 'CHF' })),
+    )
+    const { doc, store } = setup({ products: resolver })
+
+    doc.addNode('root', 'promo', {
+      heading: 'Featured',
+      content: { kind: 'product', product: { sku: 'P-100' } },
+    })
+
+    render(
+      <PageRenderer
+        doc={doc}
+        registry={componentRegistry}
+        externalDataStore={store}
+      />,
+    )
+
+    expect(screen.getByTestId('promo-loading')).toBeInTheDocument()
+
+    await flushStore()
+
+    expect(screen.getByTestId('promo-product')).toBeInTheDocument()
+    expect(screen.getByTestId('promo-heading')).toHaveTextContent('Featured')
+    expect(screen.getByTestId('promo-price')).toHaveTextContent('55 CHF')
+    expect(resolver).toHaveBeenCalledOnce()
   })
 
   it('cleans up store on unmount', async () => {
