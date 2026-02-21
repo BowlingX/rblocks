@@ -133,7 +133,7 @@ function RootObjectComponent<
             title={title}
             suffix={
               <>
-                <NodeStaleIndicator />
+                {externalObjectProperties.length > 0 && <NodeStaleIndicator />}
                 <ErrorsPopoverTrigger registry={registry} />
               </>
             }
