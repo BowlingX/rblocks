@@ -699,7 +699,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     primaryButtonText: inlineText('Get Started Free'),
     secondaryButtonText: 'Watch Demo',
     imageUrl:
-      'https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',
+      'https://images.unsplash.com/photo-1551434678-e076c223a692?w=800&q=80',
     imageAlt: 'Team collaborating on a project',
   })
 
@@ -761,7 +761,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
   // Add image to the left column
   doc.addNode(`${twoColId}:left`, 'imageSection', {
     imageUrl:
-      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',
+      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80',
     alt: 'Team working together',
     caption: richText('Teams around the world trust our platform'),
     fullWidth: false,
@@ -792,7 +792,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     authorName: 'Sarah Chen',
     authorRole: 'Head of Marketing at TechCorp',
     authorImage:
-      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-4.0.3&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=128&h=128&fit=facearea&facepad=2&q=80',
     companyLogo:
       'https://tailwindui.com/plus-assets/img/logos/tuple-logo-gray-900.svg',
   })
@@ -879,7 +879,7 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
   doc.addNode('root', 'mediaPage', {
     title: 'Nature Photography',
     cover: {
-      url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb',
+      url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80',
     },
     info: {
       clock: { timezone: 'Europe/Berlin' },
@@ -887,12 +887,12 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     gallery: [
       {
         image: {
-          url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba',
+          url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80',
         },
       },
       {
         image: {
-          url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05',
+          url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=80',
         },
       },
     ],
