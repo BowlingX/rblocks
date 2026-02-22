@@ -665,7 +665,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(resolver).not.toHaveBeenCalled()
@@ -700,7 +700,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(store.getStaleFields(nodeId)).toEqual([])
@@ -724,7 +724,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
@@ -751,7 +751,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(store.getStaleFields(nodeId)).toEqual([])
@@ -783,7 +783,7 @@ describe('ExternalDataStore', () => {
       store.subscribe(nodeId, listener)
       listener.mockClear()
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
       await flush()
 
@@ -1180,7 +1180,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
 
       doc.addNode('root', 'product', {
         name: 'Widget',
@@ -1200,7 +1200,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
 
       doc.addNode('root', 'product', {
         name: 'A',
@@ -1237,7 +1237,7 @@ describe('ExternalDataStore', () => {
       await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
@@ -1259,7 +1259,7 @@ describe('ExternalDataStore', () => {
       await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       doc.updateNode(nodeId, { details: { sku: 'V2' } })
@@ -1281,7 +1281,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
@@ -1305,7 +1305,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
       expect(resolver).toHaveBeenCalledOnce()
 
@@ -1326,7 +1326,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(resolver).not.toHaveBeenCalled()
@@ -1352,7 +1352,7 @@ describe('ExternalDataStore', () => {
       })
 
       store.fetchAll([nodeId])
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(resolver).not.toHaveBeenCalled()
@@ -1379,7 +1379,7 @@ describe('ExternalDataStore', () => {
         title: 'Container',
       })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
       await flush()
 
       expect(resolver).not.toHaveBeenCalled()
@@ -1402,7 +1402,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
 
       doc.addNode('root', 'containerWithDefaults')
 
@@ -1419,7 +1419,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
 
       const nodeId = doc.addNode('root', 'catalog', {
         title: 'Catalog',
@@ -1461,7 +1461,7 @@ describe('ExternalDataStore', () => {
         resolve: resolveActionFrom({ products: resolver }),
       })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
 
       doc.addNode('root', 'catalog', {
         title: 'Catalog',
@@ -1543,7 +1543,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      const cleanup = store.observe()
+      const cleanup = store.observe({ debounceMs: 0 })
       cleanup()
 
       doc.addNode('root', 'product', {
@@ -1563,7 +1563,7 @@ describe('ExternalDataStore', () => {
 
       const { doc, store } = setup({ products: resolver })
 
-      store.observe()
+      store.observe({ debounceMs: 0 })
       store.dispose()
 
       doc.addNode('root', 'product', {

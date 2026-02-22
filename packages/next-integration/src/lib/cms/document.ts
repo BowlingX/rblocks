@@ -153,11 +153,11 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
   function addNodeInternal(
     parentId: string,
-    type: string,
+    type: ComponentType,
     providedProps: Record<string, unknown>,
     defaultSlotsOverride?: Record<string, DefaultSlotChild[]>,
   ): string {
-    const schema = getSchema(type as ComponentType)
+    const schema = getSchema(type)
     const nodeId = tree.generateNodeKey()
 
     validateAllowedType(parentId, type)
@@ -206,9 +206,9 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           for (const child of defaultChildren) {
             addNodeInternal(
               slotId,
-              child.type,
-              child.props ?? {},
-              child.defaultSlots,
+              child.type as ComponentType,
+              (child.props ?? {}) as Record<string, unknown>,
+              child.defaultSlots as Record<string, DefaultSlotChild[]> | undefined,
             )
           }
         }
@@ -301,7 +301,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         return addNodeInternal(
           parentId,
           type,
-          (props ?? {}) as Record<string, unknown>,
+          (props ?? {}),
         )
       })
     },
