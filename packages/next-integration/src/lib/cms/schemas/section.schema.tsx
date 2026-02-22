@@ -1,5 +1,6 @@
 import { Box } from 'lucide-react'
 import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
+import { twoColumnsSchema } from './two-columns.schema'
 
 export const sectionSchema = defineComponent({
   type: 'section',
@@ -19,7 +20,10 @@ export const sectionSchema = defineComponent({
     }),
   }),
   slots: {
-    children: { label: 'Content' },
+    children: {
+      label: 'Content',
+      allowedTypes: [twoColumnsSchema],
+    },
   },
   defaultValues: () =>
     ({
