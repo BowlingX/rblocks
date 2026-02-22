@@ -13,6 +13,16 @@ export const productListSchema = defineComponent({
       }),
     ),
   }),
+  defaultValues: () => ({
+    title: '',
+    products: [
+      {
+        product: {
+          productId: 'abc',
+        },
+      },
+    ],
+  }),
 })
 
 export type ProductListProps = PropsOf<typeof productListSchema>

@@ -1,5 +1,6 @@
 export type {
   ComponentSchemaInput,
+  DefaultSlotChild,
   ExternalFieldDescriptor,
   ExternalFieldScope,
   InferSlots,

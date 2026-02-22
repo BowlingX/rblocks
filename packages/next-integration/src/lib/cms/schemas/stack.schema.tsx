@@ -11,8 +11,17 @@ export const stackSchema = defineComponent({
       options: ['vertical', 'horizontal'],
     }),
   }),
+  defaultValues: () => ({ gap: 16, direction: 'vertical' as const }),
   slots: {
     children: { label: 'Children' },
+  },
+  defaultSlots: {
+    children: [
+      {
+        type: 'section',
+        props: { background: 'white', padding: 'medium', maxWidth: 'wide' },
+      },
+    ],
   },
 })
 

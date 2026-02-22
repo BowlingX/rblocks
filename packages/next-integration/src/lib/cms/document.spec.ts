@@ -9,6 +9,7 @@ const textSchema = defineComponent({
   props: field.object({
     content: field.string(),
   }),
+  defaultValues: () => ({ content: '' }),
 })
 
 const stackSchema = defineComponent({
@@ -16,6 +17,7 @@ const stackSchema = defineComponent({
   props: field.object({
     gap: field.number(),
   }),
+  defaultValues: () => ({ gap: 0 }),
   slots: {
     children: { label: 'Children' },
   },
@@ -26,9 +28,74 @@ const twoColumnsSchema = defineComponent({
   props: field.object({
     gap: field.string(),
   }),
+  defaultValues: () => ({ gap: 'medium' }),
   slots: {
     left: { label: 'Left' },
     right: { label: 'Right' },
+  },
+})
+
+const containerSchema = defineComponent({
+  type: 'container',
+  props: field.object({
+    padding: field.number(),
+  }),
+  defaultValues: () => ({ padding: 0 }),
+  slots: {
+    content: { label: 'Content', allowedTypes: [textSchema, stackSchema] },
+  },
+})
+
+const stackWithDefaultsSchema = defineComponent({
+  type: 'stackWithDefaults',
+  props: field.object({
+    gap: field.number(),
+  }),
+  defaultValues: () => ({ gap: 0 }),
+  slots: {
+    children: { label: 'Children' },
+  },
+  defaultSlots: {
+    children: [
+      { type: 'text', props: { content: 'Default child 1' } },
+      { type: 'text', props: { content: 'Default child 2' } },
+    ],
+  },
+})
+
+const nestedDefaultsSchema = defineComponent({
+  type: 'nestedDefaults',
+  props: field.object({
+    title: field.string(),
+  }),
+  defaultValues: () => ({ title: '' }),
+  slots: {
+    body: { label: 'Body' },
+  },
+  defaultSlots: {
+    body: [{ type: 'stackWithDefaults', props: { gap: 8 } }],
+  },
+})
+
+const overrideDefaultsSchema = defineComponent({
+  type: 'overrideDefaults',
+  props: field.object({
+    label: field.string(),
+  }),
+  defaultValues: () => ({ label: '' }),
+  slots: {
+    main: { label: 'Main' },
+  },
+  defaultSlots: {
+    main: [
+      {
+        type: 'stackWithDefaults',
+        props: { gap: 16 },
+        defaultSlots: {
+          children: [{ type: 'text', props: { content: 'Overridden child' } }],
+        },
+      },
+    ],
   },
 })
 
@@ -36,6 +103,10 @@ const testRegistry = {
   text: textSchema,
   stack: stackSchema,
   twoColumns: twoColumnsSchema,
+  container: containerSchema,
+  stackWithDefaults: stackWithDefaultsSchema,
+  nestedDefaults: nestedDefaultsSchema,
+  overrideDefaults: overrideDefaultsSchema,
 } satisfies SchemaRegistry
 
 describe('PageDocument', () => {
@@ -219,6 +290,185 @@ describe('PageDocument', () => {
         expect(doc.getChildren(`${twoColId}:left`)).toEqual([textId1])
         expect(doc.getChildren(`${twoColId}:right`)).toEqual([textId2])
       })
+    })
+  })
+
+  describe('defaultSlots', () => {
+    it('should create default children in slots on addNode', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'stackWithDefaults', { gap: 10 })
+      const slotChildren = doc.getChildren(`${nodeId}:children`)
+
+      expect(slotChildren).toHaveLength(2)
+      expect(doc.getNode(slotChildren[0])?.type).toBe('text')
+      expect(
+        (doc.getNodeProps(slotChildren[0]) as { content: string })?.content,
+      ).toBe('Default child 1')
+      expect(doc.getNode(slotChildren[1])?.type).toBe('text')
+      expect(
+        (doc.getNodeProps(slotChildren[1]) as { content: string })?.content,
+      ).toBe('Default child 2')
+    })
+
+    it('should apply nested defaultSlots recursively', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'nestedDefaults', {
+        title: 'Test',
+      })
+      const bodyChildren = doc.getChildren(`${nodeId}:body`)
+
+      expect(bodyChildren).toHaveLength(1)
+      const stackNode = bodyChildren[0]
+      expect(doc.getNode(stackNode)?.type).toBe('stackWithDefaults')
+
+      const stackSlotChildren = doc.getChildren(`${stackNode}:children`)
+      expect(stackSlotChildren).toHaveLength(2)
+      expect(
+        (doc.getNodeProps(stackSlotChildren[0]) as { content: string })
+          ?.content,
+      ).toBe('Default child 1')
+      expect(
+        (doc.getNodeProps(stackSlotChildren[1]) as { content: string })
+          ?.content,
+      ).toBe('Default child 2')
+    })
+
+    it('should use parent defaultSlots override over child schema defaults', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'overrideDefaults', {
+        label: 'Test',
+      })
+      const mainChildren = doc.getChildren(`${nodeId}:main`)
+
+      expect(mainChildren).toHaveLength(1)
+      const stackNode = mainChildren[0]
+      expect(doc.getNode(stackNode)?.type).toBe('stackWithDefaults')
+
+      const stackSlotChildren = doc.getChildren(`${stackNode}:children`)
+      expect(stackSlotChildren).toHaveLength(1)
+      expect(
+        (doc.getNodeProps(stackSlotChildren[0]) as { content: string })
+          ?.content,
+      ).toBe('Overridden child')
+    })
+  })
+
+  describe('props validation', () => {
+    it('should allow addNode with no props', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      expect(() => {
+        doc.addNode('root', 'stack')
+      }).not.toThrow()
+    })
+
+    it('should allow addNode with partial props', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      expect(() => {
+        doc.addNode('root', 'stack', { gap: 10 })
+      }).not.toThrow()
+    })
+
+    it('should throw on invalid props in addNode', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      expect(() => {
+        doc.addNode('root', 'text', { content: 123 as unknown as string })
+      }).toThrow('Invalid props for "text"')
+    })
+
+    it('should throw on invalid props in defaultSlots', () => {
+      const badDefaultsSchema = defineComponent({
+        type: 'badDefaults',
+        props: field.object({}),
+        slots: {
+          children: { label: 'Children' },
+        },
+        defaultSlots: {
+          children: [{ type: 'text', props: { content: 999 as unknown } }],
+        },
+      })
+
+      const reg = {
+        ...testRegistry,
+        badDefaults: badDefaultsSchema,
+      } satisfies SchemaRegistry
+
+      const doc = createPageDocument({ ydoc, registry: reg })
+
+      expect(() => {
+        doc.addNode('root', 'badDefaults')
+      }).toThrow('Invalid props for "text"')
+    })
+  })
+
+  describe('allowedTypes', () => {
+    it('should allow permitted types in addNode', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const slotId = `${containerId}:content`
+
+      expect(() => {
+        doc.addNode(slotId, 'text', { content: 'Hello' })
+      }).not.toThrow()
+    })
+
+    it('should reject disallowed types in addNode', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const slotId = `${containerId}:content`
+
+      expect(() => {
+        doc.addNode(slotId, 'twoColumns', { gap: 'medium' })
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
+      )
+    })
+
+    it('should reject disallowed types in moveNodeRelativeTo to $slot', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const twoColId = doc.addNode('root', 'twoColumns', { gap: 'medium' })
+      const slotId = `${containerId}:content`
+
+      expect(() => {
+        doc.moveNodeRelativeTo(twoColId, slotId, 'inside')
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
+      )
+    })
+
+    it('should reject disallowed types in moveNodeRelativeTo with slotName', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const twoColId = doc.addNode('root', 'twoColumns', { gap: 'medium' })
+
+      expect(() => {
+        doc.moveNodeRelativeTo(twoColId, containerId, 'inside', 'content')
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
+      )
+    })
+
+    it('should allow permitted types in moveNodeRelativeTo', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+
+      expect(() => {
+        doc.moveNodeRelativeTo(textId, containerId, 'inside', 'content')
+      }).not.toThrow()
+
+      expect(doc.getChildren(`${containerId}:content`)).toContain(textId)
     })
   })
 })

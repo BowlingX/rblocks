@@ -113,6 +113,25 @@ const containerSchema = defineComponent({
   },
 })
 
+const containerWithDefaultsSchema = defineComponent({
+  type: 'containerWithDefaults',
+  props: field.object({
+    title: field.string(),
+  }),
+  defaultValues: () => ({ title: 'Default' }),
+  slots: {
+    children: { label: 'Children' },
+  },
+  defaultSlots: {
+    children: [
+      {
+        type: 'product',
+        props: { name: 'Default Product', details: { sku: 'DEFAULT-SKU' } },
+      },
+    ],
+  },
+})
+
 const unionSchema = defineComponent({
   type: 'union',
   props: field.object({
@@ -153,6 +172,7 @@ const testRegistry = {
   multiLevel: multiLevelSchema,
   alwaysRefetch: alwaysRefetchSchema,
   container: containerSchema,
+  containerWithDefaults: containerWithDefaultsSchema,
   union: unionSchema,
   unionAlways: unionAlwaysSchema,
 } satisfies SchemaRegistry
@@ -1373,6 +1393,116 @@ describe('ExternalDataStore', () => {
 
       expect(resolver).toHaveBeenCalledOnce()
       expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'SLOT-1' }])
+    })
+
+    it('auto-fetches external fields from defaultSlot children', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ price: 99, sku: i.sku })),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+
+      doc.addNode('root', 'containerWithDefaults')
+
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'DEFAULT-SKU' }])
+    })
+
+    it('does not double-fetch when observe and fetchAll overlap for new node', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `resolved-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe()
+
+      const nodeId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'A' } }, { product: { sku: 'B' } }],
+      })
+
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+
+      const allRootChildren = doc.getChildren('root')
+      store.fetchAll(allRootChildren)
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
+        'resolved-A',
+      )
+      expect(store.getFieldData(nodeId, 'items.1.product')?.data).toBe(
+        'resolved-B',
+      )
+    })
+
+    it('does not double-fetch when fetchAll races with observe loading state', async () => {
+      const resolver = vi.fn<ExternalResolver>(
+        async (inputs) =>
+          new Promise((resolve) =>
+            setTimeout(
+              () => resolve(inputs.map((i) => `resolved-${i.sku}`)),
+              100,
+            ),
+          ),
+      )
+
+      const ydoc = new Y.Doc()
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const store = createExternalDataStore({
+        doc,
+        resolve: resolveActionFrom({ products: resolver }),
+      })
+
+      store.observe()
+
+      doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'X' } }],
+      })
+
+      await flush()
+      expect(resolver).toHaveBeenCalledOnce()
+
+      store.fetchAll(doc.getChildren('root'))
+
+      await vi.advanceTimersByTimeAsync(100)
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('does not double-fetch when fetchAll is called twice synchronously', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `resolved-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [{ product: { sku: 'A' } }, { product: { sku: 'B' } }],
+      })
+
+      const allNodes = doc.getChildren('root')
+      store.fetchAll(allNodes)
+      store.fetchAll(allNodes)
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'items.0.product')?.data).toBe(
+        'resolved-A',
+      )
+      expect(store.getFieldData(nodeId, 'items.1.product')?.data).toBe(
+        'resolved-B',
+      )
     })
 
     it('debounces slow additions with debounceMs', async () => {

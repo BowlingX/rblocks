@@ -80,6 +80,8 @@ export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   resolve: ResolveAction
 }
 
+const DEFAULT_OBSERVE_DEBOUNCE_MS = 250
+
 export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   config: ExternalDataStoreConfig<TRegistry>,
 ) {
@@ -191,6 +193,30 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     notify(nodeId)
   }
 
+  function markBatchesLoading(
+    batches: Map<
+      string,
+      { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
+    >,
+  ) {
+    for (const [, batch] of batches) {
+      for (const item of batch.items) {
+        const fp = pathKey(item.path)
+        const existing = data.get(item.nodeId)
+        data.set(item.nodeId, {
+          ...existing,
+          [fp]: {
+            status: 'loading' as const,
+            data: existing?.[fp]?.data ?? undefined,
+            error: undefined,
+            input: item.input,
+            inputKey: inputCacheKey(item.input),
+          },
+        })
+      }
+    }
+  }
+
   function fieldKey(nodeId: string, fieldPath: string) {
     return `${nodeId}:${fieldPath}`
   }
@@ -233,6 +259,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
           if (!skipEqualCheck) {
             const existing = data.get(nodeId)?.[fieldPath]
+            if (existing?.status === 'loading') {
+              continue
+            }
             if (
               existing?.status === 'resolved' &&
               existing.inputKey === inputCacheKey(input)
@@ -602,7 +631,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
       if (nodesWithExternal.length > 0) {
         const batches = collectItems(nodesWithExternal, false)
-        processUpdates(resolveItems(batches))
+        if (batches.size > 0) {
+          markBatchesLoading(batches)
+          processUpdates(resolveItems(batches))
+        }
       }
     },
 
@@ -650,7 +682,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     observe(options?: { debounceMs?: number }) {
       if (disposed) return () => {}
 
-      observeDebounceMs = options?.debounceMs ?? 0
+      observeDebounceMs = options?.debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS
 
       const valuesMap = doc.tree.valuesMap
       valuesMap.observeDeep(onValuesChange)

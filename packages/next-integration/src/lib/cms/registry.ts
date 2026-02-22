@@ -9,6 +9,7 @@ import { ProductList } from './components/ProductList'
 import { Promo } from './components/Promo'
 import { Section } from './components/Section'
 import { Showcase } from './components/Showcase'
+import { Stack } from './components/Stack'
 import { Stats } from './components/Stats'
 import { Testimonial } from './components/Testimonial'
 import { TwoColumns } from './components/TwoColumns'
@@ -24,6 +25,7 @@ import { productListSchema } from './schemas/product-list.schema'
 import { promoSchema } from './schemas/promo.schema'
 import { sectionSchema } from './schemas/section.schema'
 import { showcaseSchema } from './schemas/showcase.schema'
+import { stackSchema } from './schemas/stack.schema'
 import { statsSchema } from './schemas/stats.schema'
 import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
@@ -41,6 +43,7 @@ export const schemaRegistry = {
   imageSection: imageSectionSchema,
   section: sectionSchema,
   showcase: showcaseSchema,
+  stack: stackSchema,
   twoColumns: twoColumnsSchema,
   weather: weatherSchema,
   productList: productListSchema,
@@ -60,6 +63,7 @@ export const componentRegistry = {
   imageSection: { schema: imageSectionSchema, component: ImageSection },
   section: { schema: sectionSchema, component: Section },
   showcase: { schema: showcaseSchema, component: Showcase },
+  stack: { schema: stackSchema, component: Stack },
   twoColumns: { schema: twoColumnsSchema, component: TwoColumns },
   weather: { schema: weatherSchema, component: Weather },
   productList: { schema: productListSchema, component: ProductList },

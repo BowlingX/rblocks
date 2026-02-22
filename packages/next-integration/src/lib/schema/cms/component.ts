@@ -3,10 +3,16 @@ import { z } from 'zod'
 import { getFieldMeta, unwrapZodSchema } from './schema-utils'
 import type { ExternalFieldMeta, ExternalRefetchMode } from './types'
 
+export interface DefaultSlotChild {
+  type: string
+  props?: Record<string, unknown>
+  defaultSlots?: Record<string, DefaultSlotChild[]>
+}
+
 export interface SlotDef {
   label?: string
   optional?: boolean
-  allowedTypes?: string[]
+  allowedTypes?: ComponentSchemaInput[]
 }
 
 export interface ComponentSchemaInput<
@@ -18,6 +24,7 @@ export interface ComponentSchemaInput<
   props: TProps
   slots?: TSlots
   defaultValues?: () => Partial<z.infer<TProps>>
+  defaultSlots?: { [K in keyof TSlots]?: DefaultSlotChild[] }
   /** Icon to display in the document tree */
   treeIcon?: ReactNode
 }

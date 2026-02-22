@@ -370,13 +370,9 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
 
   useEffect(() => {
     if (!externalDataStore) return
-    externalDataStore.fetchAll(rootChildren)
-  }, [externalDataStore, rootChildren])
-
-  useEffect(() => {
-    if (!externalDataStore) return
+    externalDataStore.fetchAll(doc.tree.getAllDescendants('root'))
     return externalDataStore.observe()
-  }, [externalDataStore])
+  }, [doc, externalDataStore])
 
   return (
     <RendererContext.Provider value={contextValue}>

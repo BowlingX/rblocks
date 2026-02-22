@@ -52,6 +52,24 @@ export function Editor({ resolve }: EditorProps) {
       <EditorCanvasProvider>
         <EditorLayout.Root>
           <ResizableSidebar position="left" header="Layers">
+            <div style={{ display: 'flex', gap: 4, padding: '4px 8px' }}>
+              <button
+                type="button"
+                style={{ fontSize: 12, padding: '2px 6px' }}
+                onClick={() =>
+                  doc.addNode('root', 'productList', { title: 'Products' })
+                }
+              >
+                + ProductList
+              </button>
+              <button
+                type="button"
+                style={{ fontSize: 12, padding: '2px 6px' }}
+                onClick={() => doc.addNode('root', 'stack')}
+              >
+                + Stack
+              </button>
+            </div>
             <DocumentTree doc={doc} iframeId="page-1" />
           </ResizableSidebar>
           <EditorLayout.Main>
