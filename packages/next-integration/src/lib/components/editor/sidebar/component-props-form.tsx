@@ -11,8 +11,8 @@ import {
 } from 'react'
 import type { SchemaRegistry } from '@/lib/cms/document'
 import {
-  isDescriptorInScope,
   type ExternalDataStore,
+  isDescriptorInScope,
   type NodeExternalData,
 } from '@/lib/cms/external-data'
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer'
@@ -151,6 +151,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   const hasExternalFields = useMemo(() => {
     if (!node?.type || !currentPropsJson) return false
     const schema = registry[node.type]?.schema
+
     if (!('externalFields' in schema) || !Array.isArray(schema.externalFields))
       return false
 
