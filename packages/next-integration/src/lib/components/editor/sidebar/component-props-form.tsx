@@ -154,9 +154,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
 
     if (!schema) return false
 
-    if (!('externalFields' in schema) || !Array.isArray(schema.externalFields))
-      return false
-
     return schema.externalFields.some((descriptor) =>
       isDescriptorInScope(currentPropsJson, descriptor),
     )

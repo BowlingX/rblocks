@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
   getFieldMeta,
   getFieldMetaAtPath,
 } from '@/lib/schema/cms'
@@ -18,7 +19,12 @@ import {
 import { Ytree } from '@/lib/yjs/ytree'
 
 /** A registry mapping component type names to their schemas */
-export type SchemaRegistry = Record<string, ComponentSchemaInput>
+export type SchemaRegistry = Record<
+  string,
+  ComponentSchemaInput & {
+    externalFields: ExternalFieldDescriptor[]
+  }
+>
 
 /** Extract props type from a schema */
 type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>
