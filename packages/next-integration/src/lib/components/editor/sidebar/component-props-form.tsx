@@ -37,7 +37,7 @@ function rjsfIdToPath(id: string | undefined) {
   return withoutRoot.split('_')
 }
 
-function useStoreExternalData<TRegistry extends SchemaRegistry>(
+export function useStoreExternalData<TRegistry extends SchemaRegistry>(
   store: ExternalDataStore<TRegistry> | undefined,
   nodeId: string | null,
 ): NodeExternalData | undefined {
