@@ -52,6 +52,17 @@ type NodeDataMap = Map<string, NodeExternalData>
 
 type Listener = () => void
 
+export function isDescriptorInScope(
+  props: Record<string, unknown>,
+  descriptor: ExternalFieldDescriptor,
+): boolean {
+  if (!descriptor.scope) return true
+  return (
+    get(props, descriptor.scope.discriminatorPath) ===
+    descriptor.scope.discriminatorValue
+  )
+}
+
 interface FetchItem {
   nodeId: string
   path: string[]
@@ -99,17 +110,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
       | undefined
     return schema?.externalFields?.length ? schema.externalFields : null
-  }
-
-  function isDescriptorInScope(
-    props: Record<string, unknown>,
-    descriptor: ExternalFieldDescriptor,
-  ): boolean {
-    if (!descriptor.scope) return true
-    return (
-      get(props, descriptor.scope.discriminatorPath) ===
-      descriptor.scope.discriminatorValue
-    )
   }
 
   function getInputAtPath(

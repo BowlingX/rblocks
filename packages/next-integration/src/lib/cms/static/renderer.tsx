@@ -7,7 +7,7 @@ import {
   getFieldMeta,
 } from '@/lib/schema/cms'
 import type { SchemaRegistry } from '../document'
-import type { ResolveAction } from '../external-data'
+import { isDescriptorInScope, type ResolveAction } from '../external-data'
 import type { ComponentRegistry } from '../renderer'
 import {
   getRichTextMetaFromSchema,
@@ -131,17 +131,6 @@ async function renderNode<TRegistry extends SchemaRegistry>(
       {/* @ts-expect-error -- registry types are validated at the call site */}
       <Component {...props} />
     </div>
-  )
-}
-
-function isDescriptorInScope(
-  props: Record<string, unknown>,
-  descriptor: ExternalFieldDescriptor,
-): boolean {
-  if (!descriptor.scope) return true
-  return (
-    get(props, descriptor.scope.discriminatorPath) ===
-    descriptor.scope.discriminatorValue
   )
 }
 

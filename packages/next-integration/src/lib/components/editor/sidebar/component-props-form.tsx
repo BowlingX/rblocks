@@ -10,9 +10,10 @@ import {
   useSyncExternalStore,
 } from 'react'
 import type { SchemaRegistry } from '@/lib/cms/document'
-import type {
-  ExternalDataStore,
-  NodeExternalData,
+import {
+  isDescriptorInScope,
+  type ExternalDataStore,
+  type NodeExternalData,
 } from '@/lib/cms/external-data'
 import { type PageRendererProps, useNode } from '@/lib/cms/renderer'
 import {
@@ -116,17 +117,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   const externalData = useStoreExternalData(externalDataStore, selectedNodeId)
   const staleFields = useStaleFields(externalDataStore, selectedNodeId)
 
-  const hasExternalFields = useMemo(() => {
-    if (!node?.type) return false
-    const schema = registry[node.type]?.schema
-
-    return (
-      'externalFields' in schema &&
-      Array.isArray(schema.externalFields) &&
-      schema.externalFields.length > 0
-    )
-  }, [registry, node?.type])
-
   const handleRefreshNode = useCallback(() => {
     if (!externalDataStore || !selectedNodeId) return
     externalDataStore.refreshNode(selectedNodeId)
@@ -157,6 +147,17 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     () => node?.props?.toJSON() ?? undefined,
     [node],
   )
+
+  const hasExternalFields = useMemo(() => {
+    if (!node?.type || !currentPropsJson) return false
+    const schema = registry[node.type]?.schema
+    if (!('externalFields' in schema) || !Array.isArray(schema.externalFields))
+      return false
+
+    return schema.externalFields.some((descriptor) =>
+      isDescriptorInScope(currentPropsJson, descriptor),
+    )
+  }, [registry, node?.type, currentPropsJson])
 
   const currentSelectedTypeProps = useMemo(
     () => (node?.type ? allSchemas.get(node?.type) : null),
