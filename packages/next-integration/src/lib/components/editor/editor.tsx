@@ -7,6 +7,7 @@ import type { ResolveAction } from '@/lib/cms/external-data'
 import { createExternalDataStore } from '@/lib/cms/external-data'
 import { componentRegistry } from '@/lib/cms/registry'
 import { PageRenderer } from '@/lib/cms/renderer'
+import { Button } from '@/lib/components/ui/button'
 import { EditorLayout } from '@/lib/components/ui/layout/editor-layout'
 import { ResizableSidebar } from '@/lib/components/ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
@@ -53,22 +54,22 @@ export function Editor({ resolve }: EditorProps) {
         <EditorLayout.Root>
           <ResizableSidebar position="left" header="Layers">
             <div style={{ display: 'flex', gap: 4, padding: '4px 8px' }}>
-              <button
-                type="button"
-                style={{ fontSize: 12, padding: '2px 6px' }}
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() =>
                   doc.addNode('root', 'productList', { title: 'Products' })
                 }
               >
                 + ProductList
-              </button>
-              <button
-                type="button"
-                style={{ fontSize: 12, padding: '2px 6px' }}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() => doc.addNode('root', 'stack')}
               >
                 + Stack
-              </button>
+              </Button>
             </div>
             <DocumentTree doc={doc} iframeId="page-1" />
           </ResizableSidebar>

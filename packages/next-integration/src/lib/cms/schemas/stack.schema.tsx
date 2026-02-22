@@ -19,7 +19,42 @@ export const stackSchema = defineComponent({
     children: [
       {
         type: 'section',
-        props: { background: 'white', padding: 'medium', maxWidth: 'wide' },
+        props: { background: 'gray', padding: 'large', maxWidth: 'wide' },
+        defaultSlots: {
+          children: [
+            {
+              type: 'twoColumns',
+              props: {
+                gap: 'large',
+                leftWidth: '1/2',
+                verticalAlign: 'center',
+                reverseOnMobile: false,
+              },
+              defaultSlots: {
+                left: [
+                  {
+                    type: 'imageSection',
+                    props: {
+                      imageUrl:
+                        'https://images.unsplash.com/photo-1551434678-e076c223a692?w=800&q=80',
+                      alt: 'Team collaborating on a project',
+                      fullWidth: false,
+                    },
+                  },
+                ],
+                right: [
+                  {
+                    type: 'cta',
+                    props: {
+                      primaryButtonText: 'Get Started',
+                      secondaryButtonText: 'Learn More',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
       },
     ],
   },
