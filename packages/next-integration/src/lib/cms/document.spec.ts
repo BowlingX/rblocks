@@ -470,5 +470,98 @@ describe('PageDocument', () => {
 
       expect(doc.getChildren(`${containerId}:content`)).toContain(textId)
     })
+
+    it('should validate allowedTypes for defaultSlots children', () => {
+      const restrictedSchema = defineComponent({
+        type: 'restricted',
+        props: field.object({}),
+        slots: {
+          content: { label: 'Content', allowedTypes: [textSchema] },
+        },
+        defaultSlots: {
+          // @ts-expect-error - intentionally testing runtime rejection of disallowed type
+          content: [{ type: 'twoColumns', props: { gap: 'medium' } }],
+        },
+      })
+
+      const reg = {
+        ...testRegistry,
+        restricted: restrictedSchema,
+      } satisfies SchemaRegistry
+
+      const doc = createPageDocument({ ydoc, registry: reg })
+
+      expect(() => {
+        doc.addNode('root', 'restricted')
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "restricted". Allowed types: text',
+      )
+    })
+
+    it('should reject disallowed types in moveNodeRelativeTo before/after', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const slotId = `${containerId}:content`
+      const textId = doc.addNode(slotId, 'text', { content: 'Existing' })
+      const twoColId = doc.addNode('root', 'twoColumns', { gap: 'medium' })
+
+      expect(() => {
+        doc.moveNodeRelativeTo(twoColId, textId, 'before')
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
+      )
+
+      expect(() => {
+        doc.moveNodeRelativeTo(twoColId, textId, 'after')
+      }).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
+      )
+    })
+
+    it('should allow permitted types in moveNodeRelativeTo before/after', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 10 })
+      const slotId = `${containerId}:content`
+      const existingText = doc.addNode(slotId, 'text', { content: 'Existing' })
+      const newText = doc.addNode('root', 'text', { content: 'New' })
+
+      expect(() => {
+        doc.moveNodeRelativeTo(newText, existingText, 'before')
+      }).not.toThrow()
+
+      expect(doc.getChildren(slotId)[0]).toBe(newText)
+    })
+
+    it('should allow permitted types in defaultSlots children', () => {
+      const validDefaultsSchema = defineComponent({
+        type: 'validDefaults',
+        props: field.object({}),
+        slots: {
+          content: {
+            label: 'Content',
+            allowedTypes: [textSchema, stackSchema],
+          },
+        },
+        defaultSlots: {
+          content: [
+            { type: 'text', props: { content: 'hello' } },
+            { type: 'stack', props: { gap: 8 } },
+          ],
+        },
+      })
+
+      const reg = {
+        ...testRegistry,
+        validDefaults: validDefaultsSchema,
+      } satisfies SchemaRegistry
+
+      const doc = createPageDocument({ ydoc, registry: reg })
+
+      expect(() => {
+        doc.addNode('root', 'validDefaults')
+      }).not.toThrow()
+    })
   })
 })

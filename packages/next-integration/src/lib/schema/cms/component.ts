@@ -5,19 +5,16 @@ import type { ExternalFieldMeta, ExternalRefetchMode } from './types'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,
-> = TSchema extends ComponentSchemaInput<
-  infer TType,
-  infer TProps,
-  infer TSlots
->
-  ? {
-      type: TType
-      props?: Partial<z.infer<TProps>>
-      defaultSlots?: {
-        [K in keyof TSlots]?: DefaultSlotChild<ComponentSchemaInput>[]
+> =
+  TSchema extends ComponentSchemaInput<infer TType, infer TProps, infer TSlots>
+    ? {
+        type: TType
+        props?: Partial<z.infer<TProps>>
+        defaultSlots?: {
+          [K in keyof TSlots]?: DefaultSlotChild<ComponentSchemaInput>[]
+        }
       }
-    }
-  : never
+    : never
 
 type SlotAllowedChildren<TSlot extends SlotDef> =
   TSlot['allowedTypes'] extends readonly (infer TAllowed extends

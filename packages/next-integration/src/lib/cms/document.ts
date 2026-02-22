@@ -208,7 +208,9 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
               slotId,
               child.type as ComponentType,
               (child.props ?? {}) as Record<string, unknown>,
-              child.defaultSlots as Record<string, DefaultSlotChild[]> | undefined,
+              child.defaultSlots as
+                | Record<string, DefaultSlotChild[]>
+                | undefined,
             )
           }
         }
@@ -298,11 +300,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       props?: Partial<PropsForType<TRegistry, TType>>,
     ) {
       return ydoc.transact(() => {
-        return addNodeInternal(
-          parentId,
-          type,
-          (props ?? {}),
-        )
+        return addNodeInternal(parentId, type, props ?? {})
       })
     },
 
@@ -441,6 +439,11 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
       const targetParent = tree.getNodeParentFromKey(targetId)
       if (!targetParent) return
+
+      const movedNodeType = this.getNodeType(nodeId)
+      if (movedNodeType && movedNodeType !== '$slot') {
+        validateAllowedType(targetParent, movedNodeType)
+      }
 
       ydoc.transact(() => {
         // First move to parent (removes from current position, places at end)
