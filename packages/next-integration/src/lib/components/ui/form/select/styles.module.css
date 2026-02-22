@@ -241,4 +241,10 @@
   .placeholder {
     color: var(--blocks-color-neutral-500);
   }
+
+  .value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
