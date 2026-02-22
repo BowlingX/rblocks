@@ -152,6 +152,8 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     if (!node?.type || !currentPropsJson) return false
     const schema = registry[node.type]?.schema
 
+    if (!schema) return false
+
     if (!('externalFields' in schema) || !Array.isArray(schema.externalFields))
       return false
 
