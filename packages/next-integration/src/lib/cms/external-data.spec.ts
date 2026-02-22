@@ -8,6 +8,7 @@ import {
   vi,
 } from 'vitest'
 import * as Y from 'yjs'
+import { z } from 'zod'
 import {
   defineComponent,
   defineResolver,
@@ -112,6 +113,38 @@ const containerSchema = defineComponent({
   },
 })
 
+const unionSchema = defineComponent({
+  type: 'union',
+  props: field.object({
+    content: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('static'),
+        text: field.string(),
+      }),
+      z.object({
+        kind: z.literal('product'),
+        product: field.external(productsInput),
+      }),
+    ]),
+  }),
+})
+
+const unionAlwaysSchema = defineComponent({
+  type: 'unionAlways',
+  props: field.object({
+    content: field.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('static'),
+        text: field.string(),
+      }),
+      z.object({
+        kind: z.literal('product'),
+        product: field.external(productsInput, { refetch: 'always' }),
+      }),
+    ]),
+  }),
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
@@ -120,6 +153,8 @@ const testRegistry = {
   multiLevel: multiLevelSchema,
   alwaysRefetch: alwaysRefetchSchema,
   container: containerSchema,
+  union: unionSchema,
+  unionAlways: unionAlwaysSchema,
 } satisfies SchemaRegistry
 
 function resolveActionFrom(
@@ -597,6 +632,31 @@ describe('ExternalDataStore', () => {
       )
       expect(store.isFieldStale(nodeId, 'items.0.product')).toBe(false)
     })
+
+    it('marks unfetched field as stale when switching union to external branch', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `price-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'union', {
+        content: { kind: 'static', text: 'hello' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+      expect(store.getStaleFields(nodeId)).toEqual([])
+
+      doc.updateNode(nodeId, {
+        content: { kind: 'product', product: { sku: 'X1' } },
+      })
+
+      expect(store.getStaleFields(nodeId)).toContain('content.product')
+    })
   })
 
   describe('getStaleFields', () => {
@@ -748,6 +808,60 @@ describe('ExternalDataStore', () => {
 
       const entry = store.getFieldData(nodeId, 'details')
       expect(entry?.data).toBe('fresh-result')
+    })
+
+    it('resolves first batch when a second batch for the same resolver starts while loading', async () => {
+      let callCount = 0
+      const resolve: ResolveAction = async (requests) =>
+        Promise.all(
+          requests.map(async ({ inputs }) => {
+            callCount++
+            if (callCount === 1) {
+              await new Promise((r) => setTimeout(r, 500))
+            }
+            return { data: inputs.map((i) => `result-${i.sku}`) }
+          }),
+        )
+
+      const ydoc = new Y.Doc()
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const store = createExternalDataStore({ doc, resolve })
+
+      const catalogId = doc.addNode('root', 'catalog', {
+        title: 'Catalog',
+        items: [
+          { product: { sku: 'A' } },
+          { product: { sku: 'B' } },
+          { product: { sku: 'C' } },
+        ],
+      })
+
+      store.fetchAll([catalogId])
+      await flush()
+
+      const productId = doc.addNode('root', 'product', {
+        name: 'Extra',
+        details: { sku: 'D' },
+      })
+      store.fetchAll([productId])
+
+      await vi.advanceTimersByTimeAsync(500)
+      await flush()
+
+      expect(store.getFieldData(catalogId, 'items.0.product')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(catalogId, 'items.0.product')?.data).toBe(
+        'result-A',
+      )
+      expect(store.getFieldData(catalogId, 'items.1.product')?.data).toBe(
+        'result-B',
+      )
+      expect(store.getFieldData(catalogId, 'items.2.product')?.data).toBe(
+        'result-C',
+      )
+      expect(store.getFieldData(productId, 'details')?.status).toBe('resolved')
+      expect(store.getFieldData(productId, 'details')?.data).toBe('result-D')
     })
   })
 
@@ -1178,6 +1292,60 @@ describe('ExternalDataStore', () => {
       doc.updateNode(nodeId, { name: 'Updated Name' })
       await flush()
       expect(resolver).toHaveBeenCalledOnce()
+    })
+
+    it('always mode auto-fetches when union switches to external branch', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `price-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'unionAlways', {
+        content: { kind: 'static', text: 'hello' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+
+      doc.updateNode(nodeId, {
+        content: { kind: 'product', product: { sku: 'X1' } },
+      })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'X1' }])
+    })
+
+    it('initial mode auto-fetches unfetched field when union switches to external branch', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => `price-for-${i.sku}`),
+      )
+
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'union', {
+        content: { kind: 'static', text: 'hello' },
+      })
+
+      store.fetchAll([nodeId])
+      store.observe()
+      await flush()
+
+      expect(resolver).not.toHaveBeenCalled()
+
+      doc.updateNode(nodeId, {
+        content: { kind: 'product', product: { sku: 'Y1' } },
+      })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'content.product')?.data).toBe(
+        'price-for-Y1',
+      )
     })
 
     it('handles slot children', async () => {

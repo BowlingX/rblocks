@@ -87,7 +87,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
-  const resolverGenerations = new Map<string, number>()
+  const fieldGenerations = new Map<string, number>()
   const staleFieldsCache = new Map<string, string[]>()
   const emptyStaleFields: string[] = []
   let disposed = false
@@ -137,8 +137,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     if (!externalFields) return emptyStaleFields
 
     const nodeData = data.get(nodeId)
-    if (!nodeData) return emptyStaleFields
-
     const props = node.props as Record<string, unknown>
     const stale: string[] = []
     for (const descriptor of externalFields) {
@@ -147,15 +145,18 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const concretePaths = expandWildcardPaths(props, descriptor.path)
       for (const path of concretePaths) {
         const fieldPath = pathKey(path)
-        const entry = nodeData[fieldPath]
-        if (!entry || entry.status !== 'resolved') continue
+        const entry = nodeData?.[fieldPath]
 
-        const liveInput = getInputAtPath(
-          node.props as Record<string, unknown>,
-          path,
-          descriptor.inputSchema,
-        )
-        if (liveInput && inputCacheKey(liveInput) !== entry.inputKey) {
+        if (entry?.status === 'loading') continue
+
+        const liveInput = getInputAtPath(props, path, descriptor.inputSchema)
+        if (!liveInput) continue
+
+        if (
+          !entry ||
+          (entry.status === 'resolved' &&
+            inputCacheKey(liveInput) !== entry.inputKey)
+        ) {
           stale.push(fieldPath)
         }
       }
@@ -190,9 +191,14 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     notify(nodeId)
   }
 
-  function nextGeneration(resolverKey: string) {
-    const gen = (resolverGenerations.get(resolverKey) ?? 0) + 1
-    resolverGenerations.set(resolverKey, gen)
+  function fieldKey(nodeId: string, fieldPath: string) {
+    return `${nodeId}:${fieldPath}`
+  }
+
+  function nextFieldGeneration(nodeId: string, fieldPath: string) {
+    const key = fieldKey(nodeId, fieldPath)
+    const gen = (fieldGenerations.get(key) ?? 0) + 1
+    fieldGenerations.set(key, gen)
     return gen
   }
 
@@ -275,9 +281,18 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     }
 
-    const generations = new Map<string, number>()
-    for (const [resolverKey] of batchEntries) {
-      generations.set(resolverKey, nextGeneration(resolverKey))
+    const itemGenerations = new Map<string, number>()
+    for (const [, batch] of batchEntries) {
+      for (const item of batch.items) {
+        const fp = pathKey(item.path)
+        const gen = nextFieldGeneration(item.nodeId, fp)
+        itemGenerations.set(fieldKey(item.nodeId, fp), gen)
+      }
+    }
+
+    function isStale(nodeId: string, fp: string) {
+      const key = fieldKey(nodeId, fp)
+      return fieldGenerations.get(key) !== itemGenerations.get(key)
     }
 
     let responses: ResolveResponse[]
@@ -289,15 +304,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         })),
       )
     } catch (error) {
-      for (const [resolverKey, batch] of batchEntries) {
-        if (
-          resolverGenerations.get(resolverKey) !== generations.get(resolverKey)
-        )
-          continue
+      for (const [, batch] of batchEntries) {
         for (const item of batch.items) {
+          const fp = pathKey(item.path)
+          if (isStale(item.nodeId, fp)) continue
           yield {
             nodeId: item.nodeId,
-            fieldPath: pathKey(item.path),
+            fieldPath: fp,
             entry: {
               status: 'error',
               data: undefined,
@@ -312,16 +325,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
 
     for (let idx = 0; idx < batchEntries.length; idx++) {
-      const [resolverKey, batch] = batchEntries[idx]
-      if (resolverGenerations.get(resolverKey) !== generations.get(resolverKey))
-        continue
-
+      const [, batch] = batchEntries[idx]
       const response = responses[idx]
+
       if (response.error !== undefined) {
         for (const item of batch.items) {
+          const fp = pathKey(item.path)
+          if (isStale(item.nodeId, fp)) continue
           yield {
             nodeId: item.nodeId,
-            fieldPath: pathKey(item.path),
+            fieldPath: fp,
             entry: {
               status: 'error',
               data: undefined,
@@ -333,15 +346,18 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         }
       } else if (response.data) {
         for (let i = 0; i < batch.items.length; i++) {
+          const item = batch.items[i]
+          const fp = pathKey(item.path)
+          if (isStale(item.nodeId, fp)) continue
           yield {
-            nodeId: batch.items[i].nodeId,
-            fieldPath: pathKey(batch.items[i].path),
+            nodeId: item.nodeId,
+            fieldPath: fp,
             entry: {
               status: 'resolved',
               data: response.data[i],
               error: undefined,
-              input: batch.items[i].input,
-              inputKey: inputCacheKey(batch.items[i].input),
+              input: item.input,
+              inputKey: inputCacheKey(item.input),
             },
           }
         }
@@ -487,7 +503,21 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
           notify(nodeId)
         }
 
-        if (externalFields.some((d) => d.refetch === 'always')) {
+        const node = doc.getNode(nodeId)
+        if (!node?.props) continue
+
+        const nodeData = data.get(nodeId)
+        const nodeProps = node.props as Record<string, unknown>
+        const hasAlways = externalFields.some(
+          (d) => d.refetch === 'always' && isDescriptorInScope(nodeProps, d),
+        )
+        const hasUnfetched = externalFields.some((d) => {
+          if (!isDescriptorInScope(nodeProps, d)) return false
+          const paths = expandWildcardPaths(nodeProps, d.path)
+          return paths.some((p) => !nodeData?.[pathKey(p)])
+        })
+
+        if (hasAlways || hasUnfetched) {
           scheduleFetch(nodeId)
         }
       }
