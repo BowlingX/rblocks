@@ -60,11 +60,13 @@ function useStoreExternalData<TRegistry extends SchemaRegistry>(
   )
 
   const getSnapshot = useCallback(() => {
-    if (!store || !nodeId) return undefined
     if (cacheRef.current.nodeId !== nodeId) {
       cacheRef.current = { data: undefined, version: -1, nodeId }
       versionRef.current = 0
     }
+
+    if (!store || !nodeId) return undefined
+
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.data
     }
