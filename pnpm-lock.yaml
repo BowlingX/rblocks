@@ -21,10 +21,10 @@ importers:
         version: 8.0.0-rc.2
       '@hocuspocus/extension-database':
         specifier: ^3.4.3
-        version: 3.4.3(y-protocols@1.0.7(yjs@13.6.28))(yjs@13.6.28)
+        version: 3.4.3(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29)
       '@hocuspocus/server':
         specifier: ^3.4.3
-        version: 3.4.3(y-protocols@1.0.7(yjs@13.6.28))(yjs@13.6.28)
+        version: 3.4.3(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29)
       graphile-migrate:
         specifier: ^2.0.0-rc.2
         version: 2.0.0-rc.2
@@ -41,8 +41,8 @@ importers:
         specifier: ^4.21.0
         version: 4.21.0
       yjs:
-        specifier: ^13.5.27
-        version: 13.6.28
+        specifier: ^13.6.29
+        version: 13.6.29
       zod:
         specifier: ^4.2.1
         version: 4.2.1
@@ -4743,10 +4743,6 @@ packages:
     resolution: {integrity: sha512-7dSzzRQ++CKnNI/krKnYRV7JKKPUXMEh61soaHKg9mrWEhzFWhFnxPxGl+69cD1Ou63C13NUPCnmIcrvqCuM6w==}
     engines: {node: '>=12'}
 
-  yjs@13.6.28:
-    resolution: {integrity: sha512-EgnDOXs8+hBVm6mq3/S89Kiwzh5JRbn7w2wXwbrMRyKy/8dOFsLvuIfC+x19ZdtaDc0tA9rQmdZzbqqNHG44wA==}
-    engines: {node: '>=16.0.0', npm: '>=8.0.0'}
-
   yjs@13.6.29:
     resolution: {integrity: sha512-kHqDPdltoXH+X4w1lVmMtddE3Oeqq48nM40FD5ojTd8xYhQpzIDcfE2keMSU5bAgRPJBe225WTUdyUgj1DtbiQ==}
     engines: {node: '>=16.0.0', npm: '>=8.0.0'}
@@ -5272,10 +5268,10 @@ snapshots:
     dependencies:
       lib0: 0.2.116
 
-  '@hocuspocus/extension-database@3.4.3(y-protocols@1.0.7(yjs@13.6.28))(yjs@13.6.28)':
+  '@hocuspocus/extension-database@3.4.3(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29)':
     dependencies:
-      '@hocuspocus/server': 3.4.3(y-protocols@1.0.7(yjs@13.6.28))(yjs@13.6.28)
-      yjs: 13.6.28
+      '@hocuspocus/server': 3.4.3(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29)
+      yjs: 13.6.29
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5302,7 +5298,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@hocuspocus/server@3.4.3(y-protocols@1.0.7(yjs@13.6.28))(yjs@13.6.28)':
+  '@hocuspocus/server@3.4.3(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29)':
     dependencies:
       '@hocuspocus/common': 3.4.3
       async-lock: 1.4.1
@@ -5310,8 +5306,8 @@ snapshots:
       kleur: 4.1.5
       lib0: 0.2.116
       ws: 8.18.3
-      y-protocols: 1.0.7(yjs@13.6.28)
-      yjs: 13.6.28
+      y-protocols: 1.0.7(yjs@13.6.29)
+      yjs: 13.6.29
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -9629,11 +9625,6 @@ snapshots:
       y-protocols: 1.0.7(yjs@13.6.29)
       yjs: 13.6.29
 
-  y-protocols@1.0.7(yjs@13.6.28):
-    dependencies:
-      lib0: 0.2.116
-      yjs: 13.6.28
-
   y-protocols@1.0.7(yjs@13.6.29):
     dependencies:
       lib0: 0.2.116
@@ -9658,10 +9649,6 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 21.1.1
-
-  yjs@13.6.28:
-    dependencies:
-      lib0: 0.2.116
 
   yjs@13.6.29:
     dependencies:

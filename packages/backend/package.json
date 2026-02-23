@@ -21,7 +21,7 @@
     "@hocuspocus/server": "^3.4.3",
     "pg": "^8.16.3",
     "@hocuspocus/extension-database": "^3.4.3",
-    "yjs": "^13.5.27"
+    "yjs": "^13.6.29"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
