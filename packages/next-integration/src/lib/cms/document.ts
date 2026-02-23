@@ -277,6 +277,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       }
     },
 
+    getAllNodeIds(): IterableIterator<string> {
+      return values.keys()
+    },
+
     getChildren(nodeId: string): string[] {
       return tree.getNodeChildrenFromKey(nodeId)
     },

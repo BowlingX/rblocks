@@ -105,13 +105,29 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
   }
 
-  function getExternalFields(
+  function getExternalFieldsForType(
     nodeType: string,
   ): ExternalFieldDescriptor[] | null {
     const schema = doc.registry[nodeType] as
       | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
       | undefined
     return schema?.externalFields?.length ? schema.externalFields : null
+  }
+
+  function getNodeExternalFields(nodeId: string): {
+    fields: ExternalFieldDescriptor[]
+    props: Record<string, unknown>
+  } | null {
+    const type = doc.getNodeType(nodeId)
+    if (!type || type === '$slot') return null
+
+    const fields = getExternalFieldsForType(type)
+    if (!fields) return null
+
+    const node = doc.getNode(nodeId)
+    if (!node?.props) return null
+
+    return { fields, props: node.props as Record<string, unknown> }
   }
 
   function getInputAtPath(
@@ -132,14 +148,11 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   }
 
   function computeStaleFields(nodeId: string): string[] {
-    const node = doc.getNode(nodeId)
-    if (!node || node.type === '$slot' || !node.props) return emptyStaleFields
+    const ext = getNodeExternalFields(nodeId)
+    if (!ext) return emptyStaleFields
 
-    const externalFields = getExternalFields(node.type)
-    if (!externalFields) return emptyStaleFields
-
+    const { fields: externalFields, props } = ext
     const nodeData = data.get(nodeId)
-    const props = node.props as Record<string, unknown>
     const stale: string[] = []
     for (const descriptor of externalFields) {
       if (descriptor.refetch === 'always') continue
@@ -238,13 +251,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     >()
 
     for (const nodeId of nodeIds) {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) continue
+      const ext = getNodeExternalFields(nodeId)
+      if (!ext) continue
 
-      const externalFields = getExternalFields(node.type)
-      if (!externalFields) continue
-
-      const props = node.props as Record<string, unknown>
+      const { fields: externalFields, props } = ext
 
       for (const descriptor of externalFields) {
         if (!isDescriptorInScope(props, descriptor)) continue
@@ -428,14 +438,11 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     const alwaysNodes: string[] = []
 
     for (const nodeId of nodeIds) {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) continue
+      const ext = getNodeExternalFields(nodeId)
+      if (!ext) continue
 
-      const externalFields = getExternalFields(node.type)
-      if (!externalFields) continue
-
-      const hasAlways = externalFields.some((d) => d.refetch === 'always')
-      const hasInitial = externalFields.some((d) => d.refetch === 'initial')
+      const hasAlways = ext.fields.some((d) => d.refetch === 'always')
+      const hasInitial = ext.fields.some((d) => d.refetch === 'initial')
 
       if (hasInitial) initialNodes.push(nodeId)
       if (hasAlways) alwaysNodes.push(nodeId)
@@ -459,13 +466,10 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     >()
 
     for (const nodeId of nodeIds) {
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) continue
+      const ext = getNodeExternalFields(nodeId)
+      if (!ext) continue
 
-      const externalFields = getExternalFields(node.type)
-      if (!externalFields) continue
-
-      const props = node.props as Record<string, unknown>
+      const { fields: externalFields, props } = ext
 
       for (const descriptor of externalFields) {
         if (descriptor.refetch !== mode) continue
@@ -513,36 +517,28 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (event.target === valuesMap) {
         for (const [nodeId, change] of event.changes.keys) {
           if (change.action !== 'add') continue
-          const type = doc.getNodeType(nodeId)
-          if (!type || type === '$slot') continue
-          if (getExternalFields(type)) scheduleFetch(nodeId)
+          if (getNodeExternalFields(nodeId)) scheduleFetch(nodeId)
         }
       } else {
         const path = event.path
         if (path.length === 0 || typeof path[0] !== 'string') continue
         const nodeId = path[0]
 
-        const type = doc.getNodeType(nodeId)
-        if (!type || type === '$slot') continue
-
-        const externalFields = getExternalFields(type)
-        if (!externalFields) continue
+        const ext = getNodeExternalFields(nodeId)
+        if (!ext) continue
 
         if (updateStaleFields(nodeId)) {
           notify(nodeId)
         }
 
-        const node = doc.getNode(nodeId)
-        if (!node?.props) continue
-
+        const { fields: externalFields, props } = ext
         const nodeData = data.get(nodeId)
-        const nodeProps = node.props as Record<string, unknown>
         const hasAlways = externalFields.some(
-          (d) => d.refetch === 'always' && isDescriptorInScope(nodeProps, d),
+          (d) => d.refetch === 'always' && isDescriptorInScope(props, d),
         )
         const hasUnfetched = externalFields.some((d) => {
-          if (!isDescriptorInScope(nodeProps, d)) return false
-          const paths = expandWildcardPaths(nodeProps, d.path)
+          if (!isDescriptorInScope(props, d)) return false
+          const paths = expandWildcardPaths(props, d.path)
           return paths.some((p) => !nodeData?.[pathKey(p)])
         })
 
@@ -586,23 +582,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       const entry = data.get(nodeId)?.[fieldPath]
       if (!entry || entry.status !== 'resolved') return false
 
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) return false
-
-      const externalFields = getExternalFields(node.type)
-      if (!externalFields) return false
+      const ext = getNodeExternalFields(nodeId)
+      if (!ext) return false
 
       const path = fieldPath.split('.')
-      const descriptor = externalFields.find((d) =>
+      const descriptor = ext.fields.find((d) =>
         matchesWildcardPath(path, d.path),
       )
       if (!descriptor) return false
 
-      const liveInput = getInputAtPath(
-        node.props as Record<string, unknown>,
-        path,
-        descriptor.inputSchema,
-      )
+      const liveInput = getInputAtPath(ext.props, path, descriptor.inputSchema)
       return liveInput ? inputCacheKey(liveInput) !== entry.inputKey : false
     },
 
@@ -619,22 +608,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       }
     },
 
-    fetchAll(nodeIds: string[]) {
+    fetchAll(nodeIds?: Iterable<string>) {
       if (disposed) return
-      const nodesWithExternal: string[] = []
-      for (const nodeId of nodeIds) {
-        const type = doc.getNodeType(nodeId)
-        if (!type || type === '$slot') continue
-        if (getExternalFields(type)) {
-          nodesWithExternal.push(nodeId)
-        }
-      }
-      if (nodesWithExternal.length > 0) {
-        const batches = collectItems(nodesWithExternal, false)
-        if (batches.size > 0) {
-          markBatchesLoading(batches)
-          processUpdates(resolveItems(batches))
-        }
+      const ids = nodeIds ?? doc.getAllNodeIds()
+      const batches = collectItems(ids, false)
+      if (batches.size > 0) {
+        markBatchesLoading(batches)
+        processUpdates(resolveItems(batches))
       }
     },
 
@@ -651,25 +631,17 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     ): Promise<unknown> {
       if (disposed) return undefined
 
-      const node = doc.getNode(nodeId)
-      if (!node || node.type === '$slot' || !node.props) return undefined
-
-      const externalFields = getExternalFields(node.type)
-      if (!externalFields) return undefined
+      const ext = getNodeExternalFields(nodeId)
+      if (!ext) return undefined
 
       const path = fieldPath.split('.')
-      const descriptor = externalFields.find((d) =>
+      const descriptor = ext.fields.find((d) =>
         matchesWildcardPath(path, d.path),
       )
       if (!descriptor) return undefined
 
       const input =
-        inputOverride ??
-        getInputAtPath(
-          node.props as Record<string, unknown>,
-          path,
-          descriptor.inputSchema,
-        )
+        inputOverride ?? getInputAtPath(ext.props, path, descriptor.inputSchema)
       if (!input) return undefined
 
       const batches = new Map([
