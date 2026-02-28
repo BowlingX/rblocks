@@ -1,33 +1,7 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.3.11/schema.json",
-  "formatter": {
-    "indentStyle": "space"
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "semicolons": "asNeeded"
-    }
-  },
-  "css": {
-    "linter": {
-      "enabled": true
-    },
-    "parser": {
-      "tailwindDirectives": true,
-      "cssModules": true
-    }
-  },
-  "linter": {
-    "rules": {
-      "style": {
-        "noDefaultExport": "error"
-      }
-    }
-  },
+  "extends": ["../../biome.jsonc"],
   "overrides": [
     {
-      // Next.js pages and layouts require default exports
       "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx", "next.config.ts"],
       "linter": {
         "rules": {
@@ -38,7 +12,6 @@
       }
     },
     {
-      // Storybook stories require default exports (CSF format)
       "includes": ["src/**/*.stories.tsx"],
       "linter": {
         "rules": {
@@ -49,7 +22,6 @@
       }
     },
     {
-      // Storybook config files require default exports
       "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts"],
       "linter": {
         "rules": {

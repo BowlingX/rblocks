@@ -1,0 +1,25 @@
+{
+  "extends": ["../../biome.jsonc"],
+  "overrides": [
+    {
+      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx", "next.config.mjs"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["source.config.ts", "postcss.config.mjs", "src/mdx-components.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ]
+}

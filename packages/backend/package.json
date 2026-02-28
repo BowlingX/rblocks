@@ -6,7 +6,8 @@
     "migrate:watch": "dotenvx run -f .migrate.env -- graphile-migrate watch",
     "migrate-apply": "dotenvx run -f .migrate.env -- graphile-migrate watch --once",
     "dev": "dotenvx run --convention=nextjs -f .env.local -- tsx watch --conditions=development ./src/server.ts",
-    "qa": "biome check ./src",
+    "lint-ts": "tsc --noEmit",
+    "qa": "biome check ./src && pnpm lint-ts",
     "fix": "biome check --write ./src"
   },
   "dependencies": {
@@ -24,8 +25,6 @@
     "yjs": "^13.6.29"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "@biomejs/biome": "^2.3.11",
     "@types/pg": "^8.16.0"
   },
   "private": true
