@@ -95,5 +95,5 @@ export type PropsOf<T> = T extends {
       (ShapeExternalOverloads<TShape> extends never
         ? object
         : { refetch: RefetchFn<TShape> }) &
-      (keyof S extends never ? object : { slots: InferSlots<S> })
+      ([S[keyof S]] extends [never] ? object : { slots: InferSlots<S> })
   : never
