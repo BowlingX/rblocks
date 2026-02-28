@@ -24,12 +24,14 @@ export function useOverlayRecalculation(
     iframes,
     isCanvasTransforming,
     selectedIframeId,
+    hoveredIframeId,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
       iframes: s.iframes,
       isCanvasTransforming: s.isCanvasTransforming,
       selectedIframeId: s.selectedIframeId,
+      hoveredIframeId: s.hoveredIframeId,
     })),
   )
 
@@ -107,30 +109,36 @@ export function useOverlayRecalculation(
   const recalculateOverlays = useCallback(() => {
     recalculateSelection()
 
-    const { lastPointerPosition } = useEditorStore.getState()
-    if (lastPointerPosition) {
+    const { lastPointerPosition, hoveredNodeId } = useEditorStore.getState()
+    if (lastPointerPosition && hoveredNodeId) {
       recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
     }
   }, [recalculateSelection, recalculateHoverAtPoint])
 
-  // Effect 1: Recalculate when canvas transform ends
+  // Recalculate when canvas transform ends
   useEffect(() => {
     if (isCanvasTransforming || !transformedElementRef) return
     recalculateOverlays()
   }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
 
-  // Effect 2: Subscribe to iframe layout observer for selection recalculation
+  // Subscribe to the iframe layout observer for selection / hover recalculation
   useEffect(() => {
-    if (!transformedElementRef || !selectedIframeId) return
+    const iframe = selectedIframeId || hoveredIframeId
+    if (!transformedElementRef || !iframe) return
 
-    iframeLayoutObserver.subscribe(selectedIframeId, recalculateOverlays)
+    iframeLayoutObserver.subscribe(iframe, recalculateOverlays)
 
     return () => {
-      iframeLayoutObserver.unsubscribe(selectedIframeId, recalculateOverlays)
+      iframeLayoutObserver.unsubscribe(iframe, recalculateOverlays)
     }
-  }, [transformedElementRef, selectedIframeId, recalculateOverlays])
+  }, [
+    transformedElementRef,
+    selectedIframeId,
+    recalculateOverlays,
+    hoveredIframeId,
+  ])
 
-  // Effect 3: Observe document tree structure changes
+  // Observe document tree structure changes
   useEffect(() => {
     if (!doc || !transformedElementRef) return
 
@@ -140,7 +148,12 @@ export function useOverlayRecalculation(
       cancelScheduled?.()
       cancelScheduled = scheduleAfterDomUpdate(() => {
         const state = useEditorStore.getState()
-        const { selectedNodeId: nodeId, selectedIframeId: iframeId } = state
+        const {
+          selectedNodeId: nodeId,
+          selectedIframeId: iframeId,
+          lastPointerPosition,
+          hoveredNodeId,
+        } = state
 
         if (nodeId && iframeId) {
           const selectionInfo = getSelectionInfo(
@@ -156,8 +169,7 @@ export function useOverlayRecalculation(
           }
         }
 
-        const { lastPointerPosition } = useEditorStore.getState()
-        if (lastPointerPosition) {
+        if (lastPointerPosition && hoveredNodeId) {
           recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
         }
       })

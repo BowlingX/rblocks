@@ -15,6 +15,8 @@ import React, {
 } from 'react'
 import { Panel } from '@/lib/components/ui/panel'
 import { FormPopover } from '@/lib/components/ui/popover/form-popover'
+import { ExternalFieldSuffix } from '../../fields/external-field-status'
+import { NodeStaleIndicator } from '../../fields/node-stale-indicator'
 import { ErrorsPopoverTrigger } from '../error-list'
 import { CollapsibleObject } from './collapsible-object'
 import type { ObjectFieldTemplate } from './object-field'
@@ -67,47 +69,57 @@ function RootObjectComponent<
     ButtonTemplates: { AddButton },
   } = registry.templates
 
-  // Memoize property separation to avoid recalculation on every render
-  // Separates into primitives (in Panel), objects (in Collapsibles), and arrays (rendered directly)
-  // Properties with custom fields (ui:field) are treated as primitives since they handle their own rendering
-  const { primitiveProperties, objectProperties, arrayProperties } =
-    useMemo(() => {
-      const primitives: ObjectFieldTemplatePropertyType[] = []
-      const objects: ObjectFieldTemplatePropertyType[] = []
-      const arrays: ObjectFieldTemplatePropertyType[] = []
+  const {
+    primitiveProperties,
+    objectProperties,
+    externalObjectProperties,
+    arrayProperties,
+  } = useMemo(() => {
+    const primitives: ObjectFieldTemplatePropertyType[] = []
+    const objects: ObjectFieldTemplatePropertyType[] = []
+    const externalObjects: ObjectFieldTemplatePropertyType[] = []
+    const arrays: ObjectFieldTemplatePropertyType[] = []
 
-      for (const prop of properties) {
-        const propSchema = schemaProperties[prop.name]
-        const propUiSchema = uiSchema?.[prop.name]
+    for (const prop of properties) {
+      const propSchema = schemaProperties[prop.name]
+      const propUiSchema = uiSchema?.[prop.name]
 
-        // Custom fields (ui:field) should be treated as primitives
-        const hasCustomField =
-          propUiSchema &&
-          typeof propUiSchema === 'object' &&
-          'ui:field' in propUiSchema
+      const isExternalField =
+        propUiSchema &&
+        typeof propUiSchema === 'object' &&
+        propUiSchema['ui:field'] === 'ExternalField'
 
-        if (hasCustomField) {
-          primitives.push(prop)
-        } else if (propSchema && typeof propSchema === 'object') {
-          const schemaType = (propSchema as RJSFSchema).type
-          if (schemaType === 'object') {
-            objects.push(prop)
-          } else if (schemaType === 'array') {
-            arrays.push(prop)
-          } else {
-            primitives.push(prop)
-          }
+      const hasCustomField =
+        !isExternalField &&
+        propUiSchema &&
+        typeof propUiSchema === 'object' &&
+        'ui:field' in propUiSchema
+
+      if (isExternalField) {
+        externalObjects.push(prop)
+      } else if (hasCustomField) {
+        primitives.push(prop)
+      } else if (propSchema && typeof propSchema === 'object') {
+        const schemaType = (propSchema as RJSFSchema).type
+        if (schemaType === 'object') {
+          objects.push(prop)
+        } else if (schemaType === 'array') {
+          arrays.push(prop)
         } else {
           primitives.push(prop)
         }
+      } else {
+        primitives.push(prop)
       }
+    }
 
-      return {
-        primitiveProperties: primitives,
-        objectProperties: objects,
-        arrayProperties: arrays,
-      }
-    }, [properties, schemaProperties, uiSchema])
+    return {
+      primitiveProperties: primitives,
+      objectProperties: objects,
+      externalObjectProperties: externalObjects,
+      arrayProperties: arrays,
+    }
+  }, [properties, schemaProperties, uiSchema])
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
   const hasPrimitives = primitiveProperties.length > 0
@@ -119,7 +131,12 @@ function RootObjectComponent<
         <Panel>
           <Panel.Header
             title={title}
-            suffix={<ErrorsPopoverTrigger registry={registry} />}
+            suffix={
+              <>
+                <NodeStaleIndicator />
+                <ErrorsPopoverTrigger registry={registry} />
+              </>
+            }
           />
           {hasPrimitives && (
             <Panel.Body>
@@ -131,7 +148,6 @@ function RootObjectComponent<
         {objectProperties.length > 0 &&
           objectProperties.map((prop) => {
             const propSchema = schemaProperties[prop.name] as RJSFSchema
-            // Construct field ID from parent path and property name
             const propFieldId = `${fieldPathId.$id}_${prop.name}`
 
             return (
@@ -146,7 +162,23 @@ function RootObjectComponent<
             )
           })}
 
-        {/* Arrays are rendered directly since ArrayFieldTemplate already provides the collapsible */}
+        {externalObjectProperties.length > 0 &&
+          externalObjectProperties.map((prop) => {
+            const propSchema = schemaProperties[prop.name] as RJSFSchema
+            const propFieldId = `${fieldPathId.$id}_${prop.name}`
+            return (
+              <CollapsibleObject
+                key={prop.name}
+                name={prop.name}
+                propSchema={propSchema}
+                fieldId={propFieldId}
+                suffix={<ExternalFieldSuffix fieldPath={prop.name} />}
+              >
+                {prop.content}
+              </CollapsibleObject>
+            )
+          })}
+
         {arrayProperties.length > 0 &&
           arrayProperties.map((prop) => (
             <React.Fragment key={prop.name}>{prop.content}</React.Fragment>

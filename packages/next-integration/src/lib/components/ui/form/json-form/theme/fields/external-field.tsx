@@ -1,0 +1,71 @@
+'use client'
+
+import type { FieldProps, RJSFSchema } from '@rjsf/utils'
+import { useMemo } from 'react'
+import { RenderObjectFlatContext } from '../templates/object-field/object-field'
+import { ObjectPreview } from '../templates/object-field/object-preview'
+import { getDepth } from '../templates/object-field/utils'
+import { ExternalFieldSuffix } from './external-field-status'
+
+function idToFieldPath(id: string) {
+  return id.replace(/^root_/, '').replace(/_/g, '.')
+}
+
+export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
+  props: FieldProps<T, S>,
+) {
+  const { schema, uiSchema, formData, registry, fieldPathId, onChange, name } =
+    props
+
+  const id = fieldPathId.$id
+  const depth = getDepth(id)
+  const fieldPath = idToFieldPath(id)
+
+  const { SchemaField } = registry.fields
+
+  const fieldSchema = useMemo(() => {
+    const s = { ...schema }
+    delete s.title
+    return s
+  }, [schema])
+
+  const fieldUiSchema = useMemo(
+    () => ({
+      ...uiSchema,
+      'ui:field': undefined,
+      'ui:options': undefined,
+    }),
+    [uiSchema],
+  )
+
+  const title = schema.title ?? uiSchema?.['ui:title'] ?? name
+
+  const innerContent = (
+    <RenderObjectFlatContext value={true}>
+      <SchemaField
+        {...props}
+        schema={fieldSchema as S}
+        uiSchema={fieldUiSchema}
+        formData={formData}
+        onChange={onChange}
+      />
+    </RenderObjectFlatContext>
+  )
+
+  // Depth 1 (root-level property): container and status handled by root-object's CollapsibleObject
+  if (depth <= 1) {
+    return innerContent
+  }
+
+  // Depth 2+: render as popover with preview, like DeepNestedObject
+  return (
+    <ObjectPreview
+      title={title}
+      formData={formData}
+      fieldId={id}
+      suffix={<ExternalFieldSuffix fieldPath={fieldPath} />}
+    >
+      {innerContent}
+    </ObjectPreview>
+  )
+}

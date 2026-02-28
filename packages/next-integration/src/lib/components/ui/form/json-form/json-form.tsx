@@ -6,6 +6,12 @@ import { ErrorsProvider } from './theme/errors-context'
 import { Form } from './theme/form'
 import { FormNavigationProvider } from './theme/form-navigation-context'
 
+// Re-export external data context for external field support
+export {
+  type ExternalDataContextValue,
+  ExternalDataProvider,
+  useExternalDataContext,
+} from './theme/external-data-context'
 // Re-export Y.js form context for richtext widget support
 export {
   useYjsFormContext,

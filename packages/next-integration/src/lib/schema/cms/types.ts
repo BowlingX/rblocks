@@ -1,0 +1,153 @@
+import type { ColorPreset } from '@/lib/components/ui/form/color-picker/preset-colors'
+
+export interface YjsFieldHandler<TYjsType = unknown> {
+  /** Create the Y.js structure for this field */
+  init: () => TYjsType
+  /** Check if a Y.js value matches this field type */
+  isMatch: (value: unknown) => value is TYjsType
+}
+
+export interface BaseFieldMeta {
+  label?: string
+  description?: string
+  placeholder?: string
+  /** Optional Y.js-specific initialization and handling */
+  yjs?: YjsFieldHandler
+}
+
+export interface TextFieldMeta extends BaseFieldMeta {
+  widget?: 'text'
+  maxLength?: number
+}
+
+export interface NumberFieldMeta extends BaseFieldMeta {
+  widget?: 'number' | 'slider' | 'range'
+  min?: number
+  max?: number
+  step?: number
+}
+
+export interface BooleanFieldMeta extends BaseFieldMeta {
+  widget?: 'checkbox' | 'switch'
+}
+
+export interface EnumOption<T extends string = string> {
+  readonly value: T
+  readonly label: string
+}
+
+export interface EnumFieldMeta extends BaseFieldMeta {
+  widget?: 'select' | 'radio' | 'segmented'
+  enumNames?: string[]
+}
+
+export type EnumBaseOptions = Omit<EnumFieldMeta, 'enumNames'>
+
+export interface ColorFieldMeta extends BaseFieldMeta {
+  widget: 'color'
+  presets: readonly ColorPreset[]
+  presetsOnly?: boolean
+  format?: 'hex' | 'rgb' | 'hsl'
+}
+
+export type ColorBaseOptions = Omit<
+  ColorFieldMeta,
+  'widget' | 'presets' | 'presetsOnly'
+>
+
+export interface DateFieldMeta extends BaseFieldMeta {
+  widget: 'date' | 'datetime'
+  minDate?: string
+  maxDate?: string
+}
+
+/** Class names to apply to TipTap nodes */
+export interface RichTextNodeClasses {
+  paragraph?: string
+  heading?: string
+  bulletList?: string
+  orderedList?: string
+  listItem?: string
+  blockquote?: string
+  codeBlock?: string
+  hardBreak?: string
+  /** Class for inline-mode span wrapper */
+  inlineSpan?: string
+  /** Class for images */
+  image?: string
+}
+
+/** Configuration for single block mode */
+export type SingleBlockConfig =
+  | { tag: 'paragraph' }
+  | { tag: 'heading' }
+  | { tag: 'inline' }
+
+export interface RichTextFieldMeta extends BaseFieldMeta {
+  widget: 'richtext'
+  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[]
+  /** Class names to apply to rendered nodes */
+  nodeClasses?: RichTextNodeClasses
+  /** Limit editor to a single block. Specify tag type and options. */
+  singleBlock?: SingleBlockConfig
+  /** Class name to apply to the editor wrapper element */
+  wrapperClass?: string
+}
+
+export interface ImageFieldMeta extends BaseFieldMeta {
+  widget: 'image'
+  accept?: string[]
+  maxSize?: number
+}
+
+export interface ObjectFieldMeta extends BaseFieldMeta {
+  widget?: 'object' | 'collapsed'
+}
+
+export interface ArrayFieldMeta extends BaseFieldMeta {
+  widget?: 'array' | 'tags'
+  minItems?: number
+  maxItems?: number
+}
+
+export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
+  extends BaseFieldMeta {
+  widget?: undefined
+  discriminatorKey: string
+  discriminatorLabel?: string
+  optionLabels?: Partial<Record<TOptionKey, string>>
+}
+
+export type ExternalRefetchMode = 'initial' | 'always'
+
+export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
+
+export interface ExternalField<
+  TData = unknown,
+  TInput = Record<string, unknown>,
+> {
+  input: TInput
+  status: ExternalFieldStatus
+  data: TData | undefined
+  error: unknown
+}
+
+export interface ExternalFieldMeta extends BaseFieldMeta {
+  widget: 'external'
+  resolver: string
+  refetch?: ExternalRefetchMode
+}
+
+export type CMSFieldMeta =
+  | TextFieldMeta
+  | NumberFieldMeta
+  | BooleanFieldMeta
+  | EnumFieldMeta
+  | ColorFieldMeta
+  | DateFieldMeta
+  | RichTextFieldMeta
+  | ImageFieldMeta
+  | ObjectFieldMeta
+  | ArrayFieldMeta
+  | DiscriminatedUnionFieldMeta
+  | ExternalFieldMeta

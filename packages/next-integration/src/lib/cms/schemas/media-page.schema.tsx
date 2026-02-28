@@ -1,0 +1,23 @@
+import { Images } from 'lucide-react'
+import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
+import { clockInput } from '../resolvers/clock.input'
+import { imageMetaInput } from '../resolvers/image-meta.input'
+
+export const mediaPageSchema = defineComponent({
+  type: 'mediaPage',
+  treeIcon: <Images />,
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+    cover: field.external(imageMetaInput, { refetch: 'always' }),
+    info: field.object({
+      clock: field.external(clockInput),
+    }),
+    gallery: field.array(
+      field.object({
+        image: field.external(imageMetaInput, { refetch: 'always' }),
+      }),
+    ),
+  }),
+})
+
+export type MediaPageProps = PropsOf<typeof mediaPageSchema>

@@ -156,7 +156,9 @@ export function Select<
       {...rest}
     >
       <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
-        <BaseSelect.Value>{valueRenderer}</BaseSelect.Value>
+        <BaseSelect.Value className={styles.value}>
+          {valueRenderer}
+        </BaseSelect.Value>
         <BaseSelect.Icon className={styles.triggerIcon}>
           <ChevronDown className={styles.icon} />
         </BaseSelect.Icon>

@@ -1,0 +1,15 @@
+@layer blocks-components {
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    flex-shrink: 0;
+  }
+
+  .errorIcon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--blocks-color-red);
+    cursor: help;
+  }
+}

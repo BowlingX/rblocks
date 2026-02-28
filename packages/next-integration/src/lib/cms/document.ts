@@ -1,8 +1,11 @@
+import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 import type { z } from 'zod'
 import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
+  type DefaultSlotChild,
+  type ExternalFieldDescriptor,
   getFieldMeta,
   getFieldMetaAtPath,
 } from '@/lib/schema/cms'
@@ -17,7 +20,12 @@ import {
 import { Ytree } from '@/lib/yjs/ytree'
 
 /** A registry mapping component type names to their schemas */
-export type SchemaRegistry = Record<string, ComponentSchemaInput>
+export type SchemaRegistry = Record<
+  string,
+  ComponentSchemaInput & {
+    externalFields: ExternalFieldDescriptor[]
+  }
+>
 
 /** Extract props type from a schema */
 type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>
@@ -115,6 +123,103 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     return schema
   }
 
+  function validateAllowedType(parentId: string, childType: string) {
+    const parentNode = values.get(parentId)
+    if (!parentNode) return
+    const parentType = parentNode.get('type') as string
+    if (parentType !== '$slot') return
+
+    const parentSlotName = parentNode.get('slotName') as string | undefined
+    if (!parentSlotName) return
+
+    const ownerNodeId = parentId.split(':').slice(0, -1).join(':')
+    const ownerNode = values.get(ownerNodeId)
+    if (!ownerNode) return
+
+    const ownerType = ownerNode.get('type') as string
+    const ownerSchema = registry[ownerType]
+    if (!ownerSchema?.slots) return
+
+    const slotDef = ownerSchema.slots[parentSlotName]
+    if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return
+
+    const allowed = slotDef.allowedTypes.map((s) => s.type)
+    if (!allowed.includes(childType)) {
+      throw new Error(
+        `Type "${childType}" is not allowed in slot "${parentSlotName}" of "${ownerType}". Allowed types: ${allowed.join(', ')}`,
+      )
+    }
+  }
+
+  function addNodeInternal(
+    parentId: string,
+    type: ComponentType,
+    providedProps: Record<string, unknown>,
+    defaultSlotsOverride?: Record<string, DefaultSlotChild[]>,
+  ): string {
+    const schema = getSchema(type)
+    const nodeId = tree.generateNodeKey()
+
+    validateAllowedType(parentId, type)
+
+    const mergedProps = {
+      ...(schema.defaultValues?.() ?? {}),
+      ...providedProps,
+    }
+    const result = schema.props.safeParse(mergedProps)
+    if (!result.success) {
+      const issues = result.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join(', ')
+      throw new Error(`Invalid props for "${type}": ${issues}`)
+    }
+
+    tree.createNode(parentId, nodeId, null)
+
+    const propsMap = new Y.Map<unknown>()
+    const nodeMap = new Y.Map<unknown>([
+      ['type', type],
+      ['props', propsMap],
+    ])
+
+    values.set(nodeId, nodeMap)
+
+    populatePropsFromSchema(propsMap, schema, providedProps, ydoc)
+
+    if (schema.slots) {
+      const effectiveDefaults = defaultSlotsOverride ?? schema.defaultSlots
+
+      for (const slotName of Object.keys(schema.slots)) {
+        const slotId = `${nodeId}:${slotName}`
+        tree.createNode(nodeId, slotId, null)
+
+        const slotMap = new Y.Map<unknown>([
+          ['type', '$slot'],
+          ['slotName', slotName],
+          ['props', new Y.Map()],
+        ])
+
+        values.set(slotId, slotMap)
+
+        const defaultChildren = effectiveDefaults?.[slotName]
+        if (defaultChildren) {
+          for (const child of defaultChildren) {
+            addNodeInternal(
+              slotId,
+              child.type as ComponentType,
+              (child.props ?? {}) as Record<string, unknown>,
+              child.defaultSlots as
+                | Record<string, DefaultSlotChild[]>
+                | undefined,
+            )
+          }
+        }
+      }
+    }
+
+    return nodeId
+  }
+
   function moveNode(nodeId: string, targetParentId: string, index?: number) {
     ydoc.transact(() => {
       const currentParent = tree.getNodeParentFromKey(nodeId)
@@ -141,10 +246,22 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     })
   }
 
+  const undoManager = new Y.UndoManager([structure, values], {
+    captureTimeout: 500,
+    trackedOrigins: new Set([null, ySyncPluginKey]),
+  })
+
   return {
     tree,
     ydoc,
     registry,
+    undoManager,
+
+    getNodeType(nodeId: string): (ComponentType | '$slot') | null {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
+      return nodeMap.get('type') as ComponentType | '$slot'
+    },
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
       const nodeMap = values.get(nodeId)
@@ -158,6 +275,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         props: propsMap ? createYMapProxy(propsMap, proxyConfig) : null,
         slotName: nodeMap.get('slotName') as string | undefined,
       }
+    },
+
+    getAllNodeIds(): IterableIterator<string> {
+      return values.keys()
     },
 
     getChildren(nodeId: string): string[] {
@@ -181,54 +302,13 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       parentId: string,
       type: TType,
       props?: Partial<PropsForType<TRegistry, TType>>,
-    ): string {
-      const schema = getSchema(type)
-      const nodeId = tree.generateNodeKey()
-
-      ydoc.transact(() => {
-        tree.createNode(parentId, nodeId, null)
-
-        const propsMap = new Y.Map<unknown>()
-        const nodeMap = new Y.Map<unknown>([
-          ['type', type],
-          ['props', propsMap],
-        ])
-
-        // Integrate into document first
-        values.set(nodeId, nodeMap)
-
-        // Populate props - propsMap is now integrated
-        populatePropsFromSchema(
-          propsMap,
-          schema,
-          (props ?? {}) as Record<string, unknown>,
-          ydoc,
-        )
-
-        if (schema.slots) {
-          for (const slotName of Object.keys(schema.slots)) {
-            const slotId = `${nodeId}:${slotName}`
-            tree.createNode(nodeId, slotId, null)
-
-            // Create slotMap with initial entries
-            const slotMap = new Y.Map<unknown>([
-              ['type', '$slot'],
-              ['slotName', slotName],
-              ['props', new Y.Map()],
-            ])
-
-            values.set(slotId, slotMap)
-          }
-        }
+    ) {
+      return ydoc.transact(() => {
+        return addNodeInternal(parentId, type, props ?? {})
       })
-
-      return nodeId
     },
 
-    getRichTextFragment(
-      nodeId: string,
-      fieldPath: string,
-    ): Y.XmlFragment | null {
+    getRichTextFragment(nodeId: string, fieldPath: string) {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
@@ -314,7 +394,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
               `Cannot specify slotName when target is a slot node`,
             )
           }
-          // Move directly into the slot
+          const movedNodeType = this.getNodeType(nodeId)
+          if (movedNodeType && movedNodeType !== '$slot') {
+            validateAllowedType(targetId, movedNodeType)
+          }
           moveNode(nodeId, targetId)
           return
         }
@@ -345,15 +428,26 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           )
         }
 
-        const parentId = effectiveSlotName
+        const moveTargetId = effectiveSlotName
           ? `${targetId}:${effectiveSlotName}`
           : targetId
-        moveNode(nodeId, parentId)
+        if (effectiveSlotName) {
+          const movedNodeType = this.getNodeType(nodeId)
+          if (movedNodeType && movedNodeType !== '$slot') {
+            validateAllowedType(moveTargetId, movedNodeType)
+          }
+        }
+        moveNode(nodeId, moveTargetId)
         return
       }
 
       const targetParent = tree.getNodeParentFromKey(targetId)
       if (!targetParent) return
+
+      const movedNodeType = this.getNodeType(nodeId)
+      if (movedNodeType && movedNodeType !== '$slot') {
+        validateAllowedType(targetParent, movedNodeType)
+      }
 
       ydoc.transact(() => {
         // First move to parent (removes from current position, places at end)

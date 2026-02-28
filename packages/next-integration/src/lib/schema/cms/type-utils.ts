@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react'
+import type { z } from 'zod'
+import type { InferSlots, SlotDef } from './component'
+import type { ProseMirrorNode } from './prosemirror'
+import type { ResolverInput } from './resolvers'
+import type { ExternalField } from './types'
+
+declare const externalDataPhantom: unique symbol
+
+export type ResolverType<T> =
+  T extends ResolverInput<z.ZodRawShape, infer TData> ? TData : never
+
+export interface ZodExternalField<TData = unknown> {
+  readonly [externalDataPhantom]: TData
+}
+
+type TransformRichText<T> = T extends ProseMirrorNode
+  ? ReactNode
+  : T extends (infer U)[]
+    ? TransformRichText<U>[]
+    : T extends object
+      ? { [K in keyof T]: TransformRichText<T[K]> }
+      : T
+
+type InferDiscriminatedUnionOptions<T extends readonly unknown[]> =
+  T extends readonly [infer Head, ...infer Tail]
+    ? InferFieldWithExternals<Head> | InferDiscriminatedUnionOptions<Tail>
+    : never
+
+type InferFieldWithExternals<T> =
+  T extends ZodExternalField<infer TData>
+    ? T extends z.ZodObject<infer S extends z.ZodRawShape>
+      ? ExternalField<TData, z.infer<z.ZodObject<S>>>
+      : ExternalField<TData>
+    : T extends z.ZodArray<infer TItem>
+      ? InferFieldWithExternals<TItem>[]
+      : T extends z.ZodDiscriminatedUnion<infer Options>
+        ? InferDiscriminatedUnionOptions<Options>
+        : T extends z.ZodObject<infer S extends z.ZodRawShape>
+          ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
+          : T extends z.ZodTypeAny
+            ? z.infer<T>
+            : unknown
+
+type UnionToIntersection<U> = (
+  U extends unknown
+    ? (x: U) => void
+    : never
+) extends (x: infer I) => void
+  ? I
+  : never
+
+type CollectDiscriminatedUnionOverloads<
+  T extends readonly unknown[],
+  Prefix extends string,
+> = T extends readonly [infer Head, ...infer Tail]
+  ?
+      | CollectExternalOverloads<Head, Prefix>
+      | CollectDiscriminatedUnionOverloads<Tail, Prefix>
+  : never
+
+type CollectExternalOverloads<T, Prefix extends string> =
+  T extends ZodExternalField<infer TData>
+    ? T extends z.ZodObject<infer S extends z.ZodRawShape>
+      ? (fieldPath: Prefix, input: z.infer<z.ZodObject<S>>) => Promise<TData>
+      : never
+    : T extends z.ZodArray<infer TItem>
+      ? CollectExternalOverloads<TItem, `${Prefix}.${number}`>
+      : T extends z.ZodDiscriminatedUnion<infer Options>
+        ? CollectDiscriminatedUnionOverloads<Options, Prefix>
+        : T extends z.ZodObject<infer S extends z.ZodRawShape>
+          ? {
+              [K in keyof S & string]: CollectExternalOverloads<
+                S[K],
+                `${Prefix}.${K}`
+              >
+            }[keyof S & string]
+          : never
+
+type ShapeExternalOverloads<TShape extends z.ZodRawShape> = {
+  [K in keyof TShape & string]: CollectExternalOverloads<TShape[K], K>
+}[keyof TShape & string]
+
+type RefetchFn<TShape extends z.ZodRawShape> = UnionToIntersection<
+  ShapeExternalOverloads<TShape>
+>
+
+export type PropsOf<T> = T extends {
+  props: z.ZodObject<infer TShape extends z.ZodRawShape>
+  slots?: infer S extends Record<string, SlotDef>
+}
+  ? TransformRichText<{
+      [K in keyof TShape]: InferFieldWithExternals<TShape[K]>
+    }> &
+      (ShapeExternalOverloads<TShape> extends never
+        ? object
+        : { refetch: RefetchFn<TShape> }) &
+      (keyof S extends never ? object : { slots: InferSlots<S> })
+  : never

@@ -7,10 +7,19 @@ import {
   type StrictRJSFSchema,
   titleId,
 } from '@rjsf/utils'
+import { createContext, use } from 'react'
 import { DeepNestedObject } from './deep-nested-object'
 import { NestedObject } from './nested-object'
 import { RootObject } from './root-object'
 import { getDepth } from './utils'
+
+const RenderObjectFlatContext = createContext(false)
+
+export function useRenderObjectFlat() {
+  return use(RenderObjectFlatContext)
+}
+
+export { RenderObjectFlatContext }
 
 /**
  * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
@@ -35,7 +44,23 @@ export function ObjectFieldTemplate<
   ...rest
 }: ObjectFieldTemplateProps<T, S, F>) {
   const depth = getDepth(fieldPathId.$id)
+  const renderFlat = useRenderObjectFlat()
   const schemaProperties = schema.properties || {}
+
+  // When inside an ExternalField, render as flat fields (NestedObject) and reset context
+  if (renderFlat) {
+    return (
+      <RenderObjectFlatContext value={false}>
+        <NestedObject<T, S, F>
+          registry={registry}
+          schema={schema}
+          uiSchema={uiSchema}
+          fieldPathId={fieldPathId}
+          {...rest}
+        />
+      </RenderObjectFlatContext>
+    )
+  }
 
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const TitleFieldTemplate = getTemplate<'TitleFieldTemplate', T, S, F>(

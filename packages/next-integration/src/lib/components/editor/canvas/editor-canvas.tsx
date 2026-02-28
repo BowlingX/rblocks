@@ -13,6 +13,7 @@ import { useCanvasKeyBindings } from '@/lib/components/ui/canvas/hooks/useCanvas
 import { InfiniteCanvas } from '@/lib/components/ui/canvas/infinite-canvas'
 import { FloatingBottomBar } from '@/lib/components/ui/layout/floating-bottom-bar/floating-bottom-bar'
 import { useEditorStore } from '../store'
+import { useUndoManager } from '../undo-context'
 import {
   useEditorCanvasContext,
   useEditorCanvasStore,
@@ -43,12 +44,18 @@ function CanvasToolbar() {
     })),
   )
 
+  const { undo, redo, canUndo, canRedo } = useUndoManager()
+
   const visualTool = spaceDragActive ? 'hand' : tool
 
   return (
     <FloatingBottomBar
       tool={visualTool}
       onToolChange={setTool}
+      canUndo={canUndo}
+      canRedo={canRedo}
+      onUndo={undo}
+      onRedo={redo}
       zoom={zoom}
       onZoomIn={zoomIn}
       onZoomOut={zoomOut}
@@ -148,12 +155,16 @@ export const EditorCanvas = memo(function EditorCanvas({
     })),
   )
 
+  const { undo, redo } = useUndoManager()
+
   useCanvasKeyBindings({
     controlsRef,
     tool,
     canvasRef: canvasElementRef,
     onSpaceHoldChange: setSpaceDragActive,
     onToolChange: setTool,
+    onUndo: undo,
+    onRedo: redo,
   })
 
   return (

@@ -13,7 +13,9 @@ export interface ConvertedSchema {
 }
 
 export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
-  const jsonSchema = z.toJSONSchema(schema.props) as RJSFSchema
+  const jsonSchema = z.toJSONSchema(schema.props, {
+    reused: 'ref',
+  }) as RJSFSchema
   delete jsonSchema.$schema
 
   transformDiscriminatedUnions(jsonSchema)
@@ -162,9 +164,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
     }
 
     if ('widget' in meta) {
-      if (meta.widget === 'textarea') {
-        uiSchema['ui:widget'] = 'textarea'
-      } else if (meta.widget === 'color') {
+      if (meta.widget === 'color') {
         uiSchema['ui:widget'] = 'ColorWidget'
 
         const options: UiSchema['ui:options'] = {}
@@ -184,6 +184,28 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
         }
       } else if (meta.widget === 'radio') {
         uiSchema['ui:widget'] = 'RadioWidget'
+      } else if (meta.widget === 'external') {
+        uiSchema['ui:field'] = 'ExternalField'
+
+        if ('resolver' in meta && meta.resolver) {
+          uiSchema['ui:options'] = {
+            ...uiSchema['ui:options'],
+            resolver: meta.resolver,
+          }
+        }
+
+        const unwrappedField = unwrapZodSchema(zodField)
+        if ('shape' in unwrappedField && unwrappedField.shape) {
+          const shape = unwrappedField.shape as Record<string, z.ZodTypeAny>
+          for (const [key, fieldSchema] of Object.entries(shape)) {
+            const fieldUi = buildFieldUiSchema(fieldSchema)
+            if (Object.keys(fieldUi).length > 0) {
+              uiSchema[key] = fieldUi
+            }
+          }
+        }
+
+        return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'
 

@@ -52,11 +52,12 @@ export function SelectWidget<
 
   const triggerProps = useMemo(
     () => ({
+      id,
       onFocus: _onFocus,
       onBlur: _onBlur,
       autoFocus: autofocus,
     }),
-    [_onFocus, _onBlur, autofocus],
+    [_onFocus, _onBlur, autofocus, id],
   )
   return (
     <Select
