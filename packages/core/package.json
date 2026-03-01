@@ -22,8 +22,8 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "lint-ts": "tsc --noEmit",
-    "qa": "biome check ./src && pnpm lint-ts",
-    "fix": "biome check --write --unsafe ./src",
+    "qa": "biome check vitest.config.ts vite.config.ts vitest.setup.ts ./src && pnpm lint-ts",
+    "fix": "biome check --write --unsafe vite.config.ts vitest.config.ts vitest.setup.ts ./src",
     "test": "vitest",
     "storybook": "storybook dev -p 6007",
     "storybook:build": "storybook build"

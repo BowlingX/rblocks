@@ -12,7 +12,7 @@
       }
     },
     {
-      "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts"],
+      "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts", "vite.config.ts"],
       "linter": {
         "rules": {
           "style": {

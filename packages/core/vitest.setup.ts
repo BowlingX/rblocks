@@ -1,12 +1,12 @@
-import '@testing-library/jest-dom/vitest';
+import '@testing-library/jest-dom/vitest'
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-};
+}
 
-Element.prototype.scrollIntoView = () => {};
+Element.prototype.scrollIntoView = () => {}
 
 if (typeof Range !== 'undefined') {
   Range.prototype.getClientRects = () =>
@@ -14,7 +14,7 @@ if (typeof Range !== 'undefined') {
       length: 0,
       item: () => null,
       [Symbol.iterator]: () => [][Symbol.iterator](),
-    }) as DOMRectList;
+    }) as DOMRectList
   Range.prototype.getBoundingClientRect = () =>
     ({
       x: 0,
@@ -26,14 +26,14 @@ if (typeof Range !== 'undefined') {
       bottom: 0,
       left: 0,
       toJSON: () => ({}),
-    }) as DOMRect;
+    }) as DOMRect
 }
 
 Element.prototype.getClientRects = function () {
-  const rect = this.getBoundingClientRect();
+  const rect = this.getBoundingClientRect()
   return {
     length: 1,
     item: (index: number) => (index === 0 ? rect : null),
     [Symbol.iterator]: () => [rect][Symbol.iterator](),
-  } as DOMRectList;
-};
+  } as DOMRectList
+}
