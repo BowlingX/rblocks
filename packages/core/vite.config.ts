@@ -58,10 +58,6 @@ export default defineConfig({
         chunkFileNames: '_shared/[name]-[hash].js',
         assetFileNames: 'style.css',
       },
-      onwarn(warning, warn) {
-        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return
-        warn(warning)
-      },
     },
     outDir: 'dist',
     emptyOutDir: true,
