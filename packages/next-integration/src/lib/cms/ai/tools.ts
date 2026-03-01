@@ -1,5 +1,8 @@
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
+import type {
+  ComponentRegistry,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
 import type { ClientTool, Tool } from '@tanstack/ai'
 import type { ProseMirrorDoc } from './richtext-utils'
 import { writeRichTextContent } from './richtext-utils'

@@ -8,9 +8,6 @@
  * 4. blocks-modifiers  - Modifier classes that override component styles (e.g., when composing components)
  */
 
-/* Inter font from rsms.me */
-@import url("https://rsms.me/inter/inter.css");
-
 @layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
 
 /**

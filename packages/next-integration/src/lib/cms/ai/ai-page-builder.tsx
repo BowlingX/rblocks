@@ -1,7 +1,10 @@
 'use client'
 
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
+import type {
+  ComponentRegistry,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
 import type { UIMessage } from '@tanstack/ai-react'
 import { fetchServerSentEvents, useChat } from '@tanstack/ai-react'
 import {

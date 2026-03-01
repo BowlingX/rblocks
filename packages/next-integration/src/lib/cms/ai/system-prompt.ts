@@ -1,5 +1,4 @@
-import type { SchemaRegistry } from '@rblocks/core/cms'
-import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
+import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import {
   type ComponentSchemaInput,
   getFieldMeta,

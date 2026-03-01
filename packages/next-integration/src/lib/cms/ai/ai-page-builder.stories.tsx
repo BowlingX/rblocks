@@ -1,5 +1,4 @@
-import { createPageDocument } from '@rblocks/core/cms'
-import { PageRenderer } from '@rblocks/core/cms/renderer.tsx'
+import { createPageDocument, PageRenderer } from '@rblocks/core/cms'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useMemo } from 'react'
 import * as Y from 'yjs'

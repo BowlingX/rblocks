@@ -28,8 +28,6 @@ const preamble = readFileSync(
   'utf-8',
 ).trim()
 
-// CSS minification strips the @layer order declaration from blocks.module.css,
-// so we re-inject it (along with the license header) from src/preamble.css after minification.
 function prependCssPreamble(): Plugin {
   return {
     name: 'prepend-css-preamble',
