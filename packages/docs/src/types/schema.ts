@@ -1,21 +1,18 @@
 export type {
-  ComponentSchemaInput,
-  SlotDef,
-} from '@rblocks/core/schema/cms'
-
-export type {
-  TextFieldMeta,
-  NumberFieldMeta,
+  ArrayFieldMeta,
+  BaseFieldMeta,
   BooleanFieldMeta,
-  EnumFieldMeta,
   ColorFieldMeta,
+  ComponentSchemaInput,
   DateFieldMeta,
+  DiscriminatedUnionFieldMeta,
+  EnumFieldMeta,
+  ExternalFieldMeta,
+  ImageFieldMeta,
+  NumberFieldMeta,
+  ObjectFieldMeta,
   RichTextFieldMeta,
   RichTextNodeClasses,
-  ImageFieldMeta,
-  ObjectFieldMeta,
-  ArrayFieldMeta,
-  DiscriminatedUnionFieldMeta,
-  ExternalFieldMeta,
-  BaseFieldMeta,
+  SlotDef,
+  TextFieldMeta,
 } from '@rblocks/core/schema/cms'
