@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.tsx'
+import { useFormNavigationOptional } from '#ui/form/json-form'
 import {
   FormPopover,
   useHasFormPopover,

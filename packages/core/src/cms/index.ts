@@ -24,6 +24,13 @@ export {
   type ResolveResponse,
 } from './external-data'
 export {
+  type ComponentRegistry,
+  type ComponentRegistryEntry,
+  PageRenderer,
+  type PageRendererProps,
+  useNode,
+} from './renderer'
+export {
   getArrayElementSchema,
   getFieldSchemaAtPath,
   getRichTextMetaFromSchema,

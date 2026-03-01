@@ -8,7 +8,7 @@ import * as Y from 'yjs'
 import { createPageDocument, type NodeData, type PageDocument } from '#cms'
 import { defineComponent, field } from '#schema/cms'
 import { Button } from '#ui/button'
-import { JsonForm } from '#ui/form/json-form/json-form.tsx'
+import { JsonForm } from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
 import { Tree } from '#ui/tree'
 import {

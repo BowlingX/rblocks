@@ -11,7 +11,7 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.tsx'
+import { useFormNavigationOptional } from '#ui/form/json-form'
 import { usePortalContainer } from '#ui/theme'
 import styles from './form-popover.module.css'
 import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'

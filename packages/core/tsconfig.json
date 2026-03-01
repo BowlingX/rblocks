@@ -12,11 +12,12 @@
     "jsx": "react-jsx",
     "skipLibCheck": true,
     "resolvePackageJsonImports": true,
+    "customConditions": ["development"],
     "plugins": [
       {
         "name": "typescript-plugin-css-modules"
       }
     ]
   },
-  "include": ["src", "css-modules.d.ts", "vitest.setup.ts", "vitest.config.ts"],
+  "include": ["src", "css-modules.d.ts", "vitest.setup.ts", "vitest.config.ts", "vite.config.ts"],
 }

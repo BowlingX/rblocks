@@ -5,11 +5,8 @@ import type {
   WidgetProps,
 } from '@rjsf/utils'
 import { useCallback } from 'react'
-import { ColorPickerInput } from '#ui/form/color-picker/color-picker-input.tsx'
-import type {
-  ColorLikeValue,
-  ColorPreset,
-} from '#ui/form/color-picker/preset-colors.ts'
+import type { ColorLikeValue, ColorPreset } from '#ui/form/color-picker'
+import { ColorPickerInput } from '#ui/form/color-picker'
 import { ConditionalFormPopover } from '#ui/popover'
 
 export function ColorWidget<

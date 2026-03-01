@@ -9,22 +9,20 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import type { SchemaRegistry } from '#cms'
 import {
   type ExternalDataStore,
   isDescriptorInScope,
   type NodeExternalData,
+  type PageRendererProps,
+  type SchemaRegistry,
+  useNode,
 } from '#cms'
-import { type PageRendererProps, useNode } from '#cms/renderer.tsx'
-import {
-  type ConvertedSchema,
-  componentSchemaToJsonSchema,
-} from '#schema/json-schema.ts'
+import { type ConvertedSchema, componentSchemaToJsonSchema } from '#schema'
 import {
   ExternalDataProvider,
   JsonForm,
   YjsFormProvider,
-} from '#ui/form/json-form/json-form.tsx'
+} from '#ui/form/json-form'
 import { useEditorStore } from '../store'
 
 /**

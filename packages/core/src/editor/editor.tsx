@@ -1,9 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ExternalDataStore, PageDocument, SchemaRegistry } from '#cms'
-import type { ComponentRegistry } from '#cms/renderer.tsx'
-import { PageRenderer } from '#cms/renderer.tsx'
+import {
+  type ComponentRegistry,
+  type ExternalDataStore,
+  type PageDocument,
+  PageRenderer,
+  type SchemaRegistry,
+} from '#cms'
 import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
