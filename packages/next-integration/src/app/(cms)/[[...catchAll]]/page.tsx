@@ -1,4 +1,3 @@
-import { DemoComponent } from '@rblocks/core/ui/demo-component'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { TestHocuspocus } from '@/components/cms/TestHocuspocus'
 import { resolve } from '../preview/actions'

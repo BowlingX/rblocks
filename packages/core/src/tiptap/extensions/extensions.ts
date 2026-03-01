@@ -3,7 +3,7 @@ import Image from '@tiptap/extension-image'
 import StarterKit from '@tiptap/starter-kit'
 import clsx from 'clsx'
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema/cms'
-import proseStyles from '../components/prose.module.css'
+import proseStyles from '../renderers/prose.module.css'
 import extensionStyles from './extensions.module.css'
 
 /**

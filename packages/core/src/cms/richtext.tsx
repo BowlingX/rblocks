@@ -9,12 +9,12 @@ import {
   type SingleBlockConfig,
   unwrapZodSchema,
 } from '#schema/cms'
+import { buildExtensions } from '#tiptap/extensions'
 import {
   createHeadingRenderer,
   createInlineSpanRenderer,
   createParagraphRenderer,
-} from '#tiptap/components'
-import { buildExtensions } from '#tiptap/extensions'
+} from '#tiptap/renderers'
 
 const baseExtensions = buildExtensions()
 const pmSchema = getSchema(baseExtensions)

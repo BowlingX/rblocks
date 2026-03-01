@@ -1,9 +1,7 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
-import type { Plugin } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
@@ -12,35 +10,8 @@ const dirname =
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
-const coreDir = path.resolve(dirname, '../core');
-
-function resolveHashImports(): Plugin {
-  return {
-    name: 'resolve-core-hash-imports',
-    enforce: 'pre',
-    resolveId(source, importer) {
-      if (!source.startsWith('#') || !importer?.includes(coreDir)) return null;
-
-      const bare = source.slice(1);
-
-      if (bare.endsWith('.ts') || bare.endsWith('.tsx')) {
-        const resolved = path.join(coreDir, 'src', bare);
-        if (fs.existsSync(resolved)) return resolved;
-      }
-
-      const indexPath = path.join(coreDir, 'src', bare, 'index.ts');
-      if (fs.existsSync(indexPath)) return indexPath;
-
-      return null;
-    },
-  };
-}
-
 export default defineConfig({
-  plugins: [tsconfigPaths(), resolveHashImports()],
-  resolve: {
-    conditions: ['development'],
-  },
+  plugins: [tsconfigPaths()],
   test: {
     projects: [
       {
@@ -48,8 +19,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['**/*.spec.{ts,tsx}'],
-          environment: 'jsdom',
-          setupFiles: [path.join(dirname, 'vitest.setup.ts')],
+          environment: 'jsdom'
         },
       },
       {
