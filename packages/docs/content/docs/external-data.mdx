@@ -1,0 +1,384 @@
+---
+title: External Data
+description: Fetch data from external sources with type-safe resolvers that integrate into the schema-first model.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+Components often need data from external sources — a product catalog, a weather API, a headless CMS. Blocks handles this through a **resolver system** that keeps data fetching type-safe and declarative, following the same schema-first principle as everything else.
+
+## Overview
+
+The resolver system has three parts:
+
+1. **Resolver Input** — a contract declaring what input a resolver needs and what data it returns
+2. **Resolver Implementation** — the actual data-fetching logic that fulfills the contract
+3. **External Field** — a schema field that declares a component's dependency on resolved data
+
+At runtime, the framework discovers all external fields, batches requests by resolver, caches results, and exposes loading states — without any manual wiring.
+
+## Defining a Resolver Input
+
+`defineResolverInput` creates a typed contract between a component schema and a resolver implementation. It captures what data the resolver returns (as a generic type parameter) and what input it requires (as a Zod field shape):
+
+```ts twoslash
+// @noErrors
+import { defineResolverInput, field } from '@blocks/schema'
+
+interface ProductData {
+  name: string
+  price: number
+  currency: string
+  description: string
+  inStock: boolean
+}
+
+export const productsInput = defineResolverInput<ProductData>()({
+  name: 'products',
+  input: { productId: field.string({ label: 'Product ID' }) },
+})
+```
+
+This definition is standalone — it has no implementation. You share it between:
+- The **component schema**, which uses it to declare a data dependency
+- The **resolver**, which uses it to implement the data fetching
+
+This separation means schema authors and data authors can work independently.
+
+### Why the Double Call
+
+You'll notice `defineResolverInput<ProductData>()({...})` — two sets of parentheses. This is intentional.
+
+TypeScript cannot partially infer generic type parameters. We want to *explicitly* provide the return type (`ProductData`) while letting TypeScript *infer* the input shape from the `input` object. A single function call would force you to specify both or neither.
+
+The curried form solves this:
+
+```ts
+// First call: you provide the return type explicitly
+const withReturnType = defineResolverInput<ProductData>()
+
+// Second call: TypeScript infers the input shape from the argument
+const productsInput = withReturnType({
+  name: 'products',
+  input: { productId: field.string({ label: 'Product ID' }) },
+})
+```
+
+In practice you write it on one line, but the two calls serve different roles — one fixes the output type, the other infers the input type.
+
+## Implementing a Resolver
+
+`defineResolver` pairs an input contract with the actual data-fetching logic. It supports two modes depending on whether your backing API handles single items or batches.
+
+### Single Resolution
+
+Called once per input item. Use `concurrency` to limit parallel requests:
+
+```ts twoslash
+// @noErrors
+import { defineResolver } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+export const productsResolver = defineResolver(productsInput, {
+  concurrency: 2,
+  resolve: async ({ productId }) => {
+    const response = await fetch(`/api/products/${productId}`)
+    return response.json()
+  },
+})
+```
+
+### Batch Loading
+
+Called once with all inputs at once. More efficient when the backing API supports multi-get or batch queries:
+
+```ts twoslash
+// @noErrors
+import { defineResolver } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+export const productsResolver = defineResolver(productsInput, {
+  load: async (inputs) => {
+    const ids = inputs.map((i) => i.productId)
+    const response = await fetch(`/api/products?ids=${ids.join(',')}`)
+    return response.json()
+  },
+})
+```
+
+<Callout title="Return Order Matters">
+  When using `load`, you must return results in the same order as the inputs array. Each result at index `n` corresponds to the input at index `n`.
+</Callout>
+
+## Using External Fields in Schemas
+
+In a component schema, `field.external()` declares the dependency on a resolver input:
+
+```ts twoslash
+// @noErrors
+import { defineComponent, field } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+export const productCardSchema = defineComponent({
+  type: 'productCard',
+  props: field.object({
+    product: field.external(productsInput),
+  }),
+})
+```
+
+The editor renders input fields for the resolver's input shape (here, a "Product ID" text field). When the user fills in a product ID, the resolver fetches the data and the component receives it.
+
+### field.external Options
+
+The second argument to `field.external()` accepts the following options:
+
+```ts twoslash
+// @noErrors
+import { field } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+field.external(productsInput, {
+  label: 'Product',
+  description: 'Select a product by ID',
+  refetch: 'always',
+})
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `label` | `string` | — | Display label in the editor |
+| `description` | `string` | — | Help text shown below the field |
+| `placeholder` | `string` | — | Placeholder text for the input |
+| `refetch` | `'initial' \| 'always'` | `'initial'` | When the resolved data should be re-fetched |
+
+### Refetch Modes
+
+The `refetch` option controls how the editor handles stale data when inputs change:
+
+**`'initial'`** (default) — Data is fetched when the field first appears: on initial load, when a new array item is added, or when a discriminated union variant is switched. After that initial fetch, if the input values change (e.g., the editor changes the `productId`), the field is marked **stale** in the editor UI. The editor user can then decide when to trigger a refetch.
+
+This is the right choice when you want the editor to stay in control — reviewing input changes before committing to a potentially slow fetch.
+
+```ts twoslash
+// @noErrors
+import { field } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+// Fetches on first appearance, then marks stale on input changes
+field.external(productsInput, { refetch: 'initial' })
+```
+
+**`'always'`** — Data is automatically refetched whenever inputs change. The field is never marked as stale — changes are picked up immediately without editor intervention.
+
+Use this for data that should always stay in sync with its inputs, like live previews or data where the fetch is fast enough that manual triggering would just be friction.
+
+```ts twoslash
+// @noErrors
+import { field } from '@blocks/schema'
+import { weatherInput } from './weather.input'
+
+// Automatically refetches when the city changes
+field.external(weatherInput, { refetch: 'always' })
+```
+
+### External Fields in Arrays
+
+External fields work inside arrays for list-based components:
+
+```ts twoslash
+// @noErrors
+import { defineComponent, field } from '@blocks/schema'
+import { productsInput } from './products.input'
+
+export const productListSchema = defineComponent({
+  type: 'productList',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+    products: field.array(
+      field.object({
+        product: field.external(productsInput),
+      }),
+    ),
+  }),
+})
+```
+
+Each array item gets its own resolver call with its own input values.
+
+### External Fields in Discriminated Unions
+
+When an external field appears inside a `discriminatedUnion`, the framework automatically scopes it. Only external fields belonging to the *active* variant are fetched — fields in inactive variants are ignored:
+
+```ts twoslash
+// @noErrors
+import { defineComponent, field } from '@blocks/schema'
+import { productsInput } from './products.input'
+import { weatherInput } from './weather.input'
+import { z } from 'zod'
+
+export const widgetSchema = defineComponent({
+  type: 'widget',
+  props: field.object({
+    content: field.discriminatedUnion(
+      'kind',
+      [
+        z.object({
+          kind: z.literal('product'),
+          product: field.external(productsInput),
+        }),
+        z.object({
+          kind: z.literal('weather'),
+          weather: field.external(weatherInput),
+        }),
+      ],
+      { discriminatorLabel: 'Widget Type' },
+    ),
+  }),
+})
+```
+
+If the editor selects `kind: 'product'`, only the `productsInput` resolver is called. Switching to `kind: 'weather'` fetches weather data without triggering a product fetch.
+
+### Multiple Resolvers in One Component
+
+A component can depend on multiple resolvers:
+
+```ts twoslash
+// @noErrors
+import { defineComponent, field } from '@blocks/schema'
+import { productsInput } from './products.input'
+import { reviewsInput } from './reviews.input'
+
+export const productDetailSchema = defineComponent({
+  type: 'productDetail',
+  props: field.object({
+    product: field.external(productsInput),
+    reviews: field.external(reviewsInput),
+  }),
+})
+```
+
+## Registering Resolvers
+
+Resolvers are collected into a registry and passed to the runtime via `createResolveAction`. In a Next.js context, this should be a **server action** so that resolvers run on the server — keeping API keys and database access out of the client bundle:
+
+```ts twoslash
+// @noErrors
+'use server'
+
+import { createResolveAction } from '@blocks/schema'
+import { productsResolver } from './products'
+import { reviewsResolver } from './reviews'
+import { weatherResolver } from './weather'
+
+const resolvers = {
+  [productsResolver.name]: productsResolver.adapter,
+  [reviewsResolver.name]: reviewsResolver.adapter,
+  [weatherResolver.name]: weatherResolver.adapter,
+}
+
+export const resolve = createResolveAction(resolvers)
+```
+
+Each resolver exposes an `adapter` — a normalized interface that the runtime calls regardless of whether the resolver uses `resolve` or `load` internally.
+
+## What Your Component Receives
+
+When a component declares an external field, `PropsOf` transforms it into a typed data container:
+
+```ts twoslash
+// @noErrors
+import type { PropsOf } from '@blocks/schema'
+import type { productCardSchema } from './product-card.schema'
+
+type ProductCardProps = PropsOf<typeof productCardSchema>
+
+// ProductCardProps.product is:
+// {
+//   status: 'loading' | 'resolved' | 'error'
+//   data: ProductData | undefined
+//   error: unknown
+//   input: { productId: string }
+// }
+```
+
+Your component can use these states to render loading indicators, error messages, or the resolved data:
+
+```tsx twoslash
+// @noErrors
+import type { PropsOf } from '@blocks/schema'
+import type { productCardSchema } from './product-card.schema'
+
+type ProductCardProps = PropsOf<typeof productCardSchema>
+
+function ProductCard({ product }: ProductCardProps) {
+  if (product.status === 'loading') return <Skeleton />
+  if (product.status === 'error') return <ErrorMessage error={product.error} />
+
+  return (
+    <div>
+      <h3>{product.data.name}</h3>
+      <p>{product.data.price} {product.data.currency}</p>
+    </div>
+  )
+}
+```
+
+### The refetch Method
+
+When a schema has external fields, `PropsOf` also adds a `refetch` method to the component props. This lets the component programmatically re-fetch data with different input values at runtime — without the editor having to change the stored input.
+
+The method is fully type-safe: its overloads are generated from the schema, so each external field path is a valid first argument, and the corresponding input type is enforced as the second argument.
+
+```tsx twoslash
+// @noErrors
+import type { PropsOf } from '@blocks/schema'
+import type { productDetailSchema } from './product-detail.schema'
+
+type ProductDetailProps = PropsOf<typeof productDetailSchema>
+
+function ProductDetail({ product, reviews, refetch }: ProductDetailProps) {
+  // refetch a specific field with new input values
+  const handleRefresh = async () => {
+    const data = await refetch('product', { productId: 'new-id' })
+  }
+
+  // ...
+}
+```
+
+For external fields inside arrays, the field path includes the array index:
+
+```tsx twoslash
+// @noErrors
+import type { PropsOf } from '@blocks/schema'
+import type { productListSchema } from './product-list.schema'
+
+type ProductListProps = PropsOf<typeof productListSchema>
+
+function ProductList({ products, refetch }: ProductListProps) {
+  const handleRefresh = async (index: number, newId: string) => {
+    // refetch a specific array item's external field
+    await refetch(`products.${index}.product`, { productId: newId })
+  }
+
+  // ...
+}
+```
+
+The `refetch` method:
+- Calls the resolver immediately with the provided input, bypassing stale detection
+- Returns a `Promise` that resolves to the fetched data
+- Updates the component's external field state, triggering a re-render with the new data
+- Uses the provided input for this call only — it does not change the stored input values in the document
+
+## Runtime Behavior
+
+The framework handles resolution automatically:
+
+1. **Discovery** — `collectExternalFields()` walks the component schema and finds all `field.external()` declarations, including those nested inside arrays and objects
+2. **Input extraction** — Input values are read from the current component props (e.g., the `productId` the editor entered)
+3. **Batching** — Requests are grouped by resolver name and dispatched together
+4. **Caching** — Results are cached by input values. Changing a `productId` triggers a refetch, but unchanged inputs are served from cache
+5. **Stale detection** — When an input value changes in `'initial'` mode, the field is marked stale in the editor UI for the user to manually refetch. In `'always'` mode, changed inputs are refetched automatically

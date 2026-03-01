@@ -7,8 +7,8 @@
     "dev": "next dev",
     "start": "next start",
     "lint-ts": "fumadocs-mdx && next typegen && tsc --noEmit",
-    "qa": "biome check ./src && pnpm lint-ts",
-    "fix": "biome check --write ./src",
+    "qa": "biome check ./src source.config.ts && pnpm lint-ts",
+    "fix": "biome check --write source.config.ts ./src",
     "postinstall": "fumadocs-mdx"
   },
   "dependencies": {
@@ -16,6 +16,7 @@
     "fumadocs-core": "^16.6.7",
     "fumadocs-mdx": "^14.2.8",
     "fumadocs-twoslash": "^3.1.13",
+    "fumadocs-typescript": "^5.1.4",
     "fumadocs-ui": "npm:@fumadocs/base-ui@latest",
     "lucide-react": "^0.575.0",
     "mermaid": "^11.12.3",
