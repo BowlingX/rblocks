@@ -1,22 +1,24 @@
-import { get, set } from 'es-toolkit/compat'
-import { cache, type ReactNode } from 'react'
+import {
+  expandWildcardPaths,
+  getRichTextMetaFromSchema,
+  isDescriptorInScope,
+  isCmsRichTextJson as isProseMirrorJson,
+  pathKey,
+  processPropsForRender,
+  type ResolveAction,
+  type RichTextRenderFn,
+  renderRichTextJsonToReact,
+  type SchemaRegistry,
+} from '@rblocks/core/cms'
+import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
 import {
   type ComponentSchemaInput,
   type ExternalField,
   type ExternalFieldDescriptor,
   getFieldMeta,
-} from '@/lib/schema/cms'
-import type { SchemaRegistry } from '../document'
-import { isDescriptorInScope, type ResolveAction } from '../external-data'
-import type { ComponentRegistry } from '../renderer'
-import {
-  getRichTextMetaFromSchema,
-  isProseMirrorJson,
-  processPropsForRender,
-  type RichTextRenderFn,
-  renderRichTextJsonToReact,
-} from '../richtext'
-import { expandWildcardPaths, pathKey } from '../wildcard-paths'
+} from '@rblocks/core/schema/cms'
+import { get, set } from 'es-toolkit/compat'
+import { cache, type ReactNode } from 'react'
 import type { StaticDocument, StaticNode } from './types'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {

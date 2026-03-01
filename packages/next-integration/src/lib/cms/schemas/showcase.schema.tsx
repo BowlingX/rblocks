@@ -1,6 +1,6 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 import { Layers } from 'lucide-react'
 import { z } from 'zod'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const showcaseSchema = defineComponent({
   type: 'showcase',

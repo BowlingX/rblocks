@@ -1,5 +1,5 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 import { Type } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const textSchema = defineComponent({
   type: 'text',

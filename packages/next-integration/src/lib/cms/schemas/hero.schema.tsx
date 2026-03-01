@@ -1,5 +1,5 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 import { Zap } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const heroSchema = defineComponent({
   type: 'hero',

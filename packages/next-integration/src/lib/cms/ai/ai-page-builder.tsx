@@ -1,5 +1,7 @@
 'use client'
 
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
 import type { UIMessage } from '@tanstack/ai-react'
 import { fetchServerSentEvents, useChat } from '@tanstack/ai-react'
 import {
@@ -13,8 +15,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { PageDocument, SchemaRegistry } from '../document'
-import type { ComponentRegistry } from '../renderer'
 import styles from './ai-page-builder.module.css'
 import { buildSystemPrompt } from './system-prompt'
 import { createPageBuilderTools } from './tools'

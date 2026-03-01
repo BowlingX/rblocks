@@ -1,0 +1,25 @@
+{
+  "extends": ["../../biome.jsonc"],
+  "overrides": [
+    {
+      "includes": ["src/**/*.stories.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    }
+  ]
+}

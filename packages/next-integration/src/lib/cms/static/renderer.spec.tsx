@@ -1,15 +1,18 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import type {
+  ExternalResolver,
+  ResolveAction,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
+import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
 import {
   defineComponent,
   defineResolverInput,
   field,
   type PropsOf,
-} from '@/lib/schema/cms'
-import type { SchemaRegistry } from '../document'
-import type { ExternalResolver, ResolveAction } from '../external-data'
-import type { ComponentRegistry } from '../renderer'
+} from '@rblocks/core/schema/cms'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { StaticPageRenderer } from './renderer'
 import type { StaticDocument } from './types'
 

@@ -1,5 +1,5 @@
-import type { AdapterContext } from '@/lib/schema/cms'
-import type { ExternalResolverRegistry, ResolveAction } from '../external-data'
+import type { ExternalResolverRegistry, ResolveAction } from '@rblocks/core/cms'
+import type { AdapterContext } from '@rblocks/core/schema/cms'
 
 export function createResolveAction(
   resolvers: ExternalResolverRegistry,

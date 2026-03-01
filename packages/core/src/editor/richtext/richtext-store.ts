@@ -1,0 +1,103 @@
+import type * as Y from 'yjs'
+import { create } from 'zustand'
+import type { RichTextNodeClasses, SingleBlockConfig } from '#schema/cms'
+
+export interface RichTextHoverState {
+  iframeId: string | null
+  nodeId: string | null
+  fieldPath: string | null
+  rect: { top: number; left: number; width: number; height: number } | null
+}
+
+export interface RichTextEditingState {
+  // Hover state for richtext fields
+  hoveredRichText: RichTextHoverState
+
+  // Editing state
+  isEditing: boolean
+  iframeId: string | null
+  nodeId: string | null
+  fieldPath: string | null
+  // Position in CANVAS coordinates (not screen)
+  canvasPosition: { x: number; y: number } | null
+  dimensions: { width: number; height: number } | null
+  fragment: Y.XmlFragment | null
+  // Class names for TipTap nodes
+  nodeClasses: RichTextNodeClasses | null
+  // Single block configuration (null = multi-block allowed)
+  singleBlock: SingleBlockConfig | null
+  // Class name for the editor wrapper element
+  wrapperClass: string | null
+}
+
+export interface RichTextEditingActions {
+  setRichTextHovered: (hover: RichTextHoverState | null) => void
+  startEditing: (params: {
+    iframeId: string
+    nodeId: string
+    fieldPath: string
+    fragment: Y.XmlFragment
+    nodeClasses?: RichTextNodeClasses
+    singleBlock?: SingleBlockConfig
+    wrapperClass?: string
+  }) => void
+  stopEditing: () => void
+  updatePosition: (
+    pos: { x: number; y: number },
+    dims: { width: number; height: number },
+  ) => void
+}
+
+type RichTextEditingStore = RichTextEditingState & RichTextEditingActions
+
+const initialHoverState: RichTextHoverState = {
+  iframeId: null,
+  nodeId: null,
+  fieldPath: null,
+  rect: null,
+}
+
+const initialState: RichTextEditingState = {
+  hoveredRichText: initialHoverState,
+  isEditing: false,
+  iframeId: null,
+  nodeId: null,
+  fieldPath: null,
+  canvasPosition: null,
+  dimensions: null,
+  fragment: null,
+  nodeClasses: null,
+  singleBlock: null,
+  wrapperClass: null,
+}
+
+export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
+  ...initialState,
+
+  setRichTextHovered: (hover) =>
+    set({
+      hoveredRichText: hover ?? initialHoverState,
+    }),
+
+  startEditing: (params) =>
+    set({
+      isEditing: true,
+      iframeId: params.iframeId,
+      nodeId: params.nodeId,
+      fieldPath: params.fieldPath,
+      fragment: params.fragment,
+      nodeClasses: params.nodeClasses ?? null,
+      singleBlock: params.singleBlock ?? null,
+      wrapperClass: params.wrapperClass ?? null,
+      // Clear hover when editing starts
+      hoveredRichText: initialHoverState,
+    }),
+
+  stopEditing: () => set(initialState),
+
+  updatePosition: (pos, dims) =>
+    set({
+      canvasPosition: pos,
+      dimensions: dims,
+    }),
+}))

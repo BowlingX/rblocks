@@ -1,0 +1,104 @@
+{
+  "name": "@rblocks/core",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./*": {
+      "development": "./src/*/index.ts",
+      "types": "./src/*/index.ts",
+      "import": "./dist/*/index.js"
+    },
+    "./*.ts": {
+      "development": "./src/*.ts",
+      "types": "./src/*.ts",
+      "import": "./dist/*.js"
+    },
+    "./*.tsx": {
+      "development": "./src/*.tsx",
+      "types": "./src/*.tsx",
+      "import": "./dist/*.js"
+    }
+  },
+  "imports": {
+    "#*": {
+      "development": "./src/*/index.ts",
+      "types": "./src/*/index.ts",
+      "import": "./dist/*/index.js"
+    },
+    "#*.ts": {
+      "development": "./src/*.ts",
+      "types": "./src/*.ts",
+      "import": "./dist/*.js"
+    },
+    "#*.tsx": {
+      "development": "./src/*.tsx",
+      "types": "./src/*.tsx",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "lint-ts": "tsc --noEmit",
+    "qa": "biome check ./src && pnpm lint-ts",
+    "fix": "biome check --write --unsafe ./src",
+    "test": "vitest",
+    "storybook": "storybook dev -p 6007",
+    "storybook:build": "storybook build"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "^4.1.3",
+    "@storybook/addon-a11y": "^10.2.8",
+    "@storybook/addon-docs": "^10.2.8",
+    "@storybook/addon-vitest": "10.2.8",
+    "@storybook/react-vite": "^10.2.8",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/culori": "^4.0.1",
+    "@types/react": "*",
+    "@types/react-dom": "*",
+    "@vitest/browser": "^4.0.17",
+    "@vitest/browser-playwright": "^4.0.17",
+    "playwright": "^1.54.2",
+    "storybook": "^10.2.8",
+    "typescript": "^5.9.0",
+    "vite": "^7.3.1",
+    "vitest": "^4.0.17"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.2.0",
+    "@base-ui/utils": "^0.2.5",
+    "@hocuspocus/provider": "^3.4.4",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@rjsf/core": "^6.3.1",
+    "@rjsf/utils": "^6.3.1",
+    "@rjsf/validator-ajv8": "^6.3.1",
+    "@tanstack/react-virtual": "^3.13.18",
+    "@tiptap/core": "^3.19.0",
+    "@tiptap/extension-collaboration": "^3.19.0",
+    "@tiptap/extension-collaboration-caret": "^3.19.0",
+    "@tiptap/extension-image": "^3.19.0",
+    "@tiptap/pm": "^3.19.0",
+    "@tiptap/react": "^3.19.0",
+    "@tiptap/starter-kit": "^3.19.0",
+    "@tiptap/static-renderer": "^3.19.0",
+    "@tiptap/y-tiptap": "^3.0.2",
+    "lucide-react": "^0.563.0",
+    "clsx": "^2.1.1",
+    "culori": "^4.0.2",
+    "es-toolkit": "^1.43.0",
+    "fractional-indexing": "^3.2.0",
+    "react-aria-components": "^1.15.1",
+    "y-prosemirror": "^1.3.7",
+    "yjs": "^13.6.29",
+    "zod": "^4.3.6",
+    "zustand": "^5.0.11"
+  }
+}

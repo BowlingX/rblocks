@@ -1,5 +1,5 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 import { Images } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 import { clockInput } from '../resolvers/clock.input'
 import { imageMetaInput } from '../resolvers/image-meta.input'
 

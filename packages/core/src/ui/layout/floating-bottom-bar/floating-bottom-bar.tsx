@@ -1,0 +1,147 @@
+'use client'
+
+import clsx from 'clsx'
+import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
+import type { ComponentProps, Ref } from 'react'
+import { IconButton } from '#ui/icon-button'
+import { ToggleButton } from '#ui/toggle-button'
+import { ToggleGroup } from '#ui/toggle-group'
+import { Toolbar } from '#ui/toolbar'
+import { ZoomIndicator } from '#ui/zoom-indicator'
+import styles from './styles.module.css'
+
+type Tool = 'select' | 'hand'
+
+interface FloatingBottomBarProps
+  extends Pick<
+    ComponentProps<typeof ZoomIndicator>,
+    | 'zoom'
+    | 'onZoomIn'
+    | 'onZoomOut'
+    | 'onZoomTo100'
+    | 'onZoomToFit'
+    | 'onResetView'
+  > {
+  /** Current tool */
+  tool?: Tool
+  /** Callback when tool changes */
+  onToolChange?: (tool: Tool) => void
+  /** Whether dark mode is enabled */
+  darkMode?: boolean
+  /** Callback when dark mode changes */
+  onDarkModeChange?: (darkMode: boolean) => void
+  /** Whether undo is available */
+  canUndo?: boolean
+  /** Whether redo is available */
+  canRedo?: boolean
+  /** Callback when undo is triggered */
+  onUndo?: () => void
+  /** Callback when redo is triggered */
+  onRedo?: () => void
+  /** Additional class name */
+  className?: string
+  ref?: Ref<HTMLDivElement>
+}
+
+function FloatingBottomBar({
+  zoom = 100,
+  onZoomIn,
+  onZoomOut,
+  onZoomTo100,
+  onZoomToFit,
+  onResetView,
+  tool = 'select',
+  onToolChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  darkMode = false,
+  onDarkModeChange,
+  className,
+  ref,
+}: FloatingBottomBarProps) {
+  const handleToolChange = (value: string[]) => {
+    if (value.length > 0) {
+      onToolChange?.(value[0] as Tool)
+    }
+  }
+
+  return (
+    <Toolbar.Root
+      ref={ref}
+      className={clsx(styles.root, className)}
+      aria-label="Editor toolbar"
+    >
+      <ToggleGroup value={[tool]} onValueChange={handleToolChange}>
+        <Toolbar.Button
+          render={
+            <ToggleGroup.Item
+              value="select"
+              icon={<MousePointer2 />}
+              aria-label="Select tool"
+            />
+          }
+        />
+        <Toolbar.Button
+          render={
+            <ToggleGroup.Item
+              value="hand"
+              icon={<Hand />}
+              aria-label="Hand tool"
+            />
+          }
+        />
+      </ToggleGroup>
+
+      <Toolbar.Separator />
+
+      <Toolbar.Button
+        disabled={!canUndo}
+        onClick={onUndo}
+        render={
+          <IconButton aria-label="Undo">
+            <Undo2 />
+          </IconButton>
+        }
+      />
+      <Toolbar.Button
+        disabled={!canRedo}
+        onClick={onRedo}
+        render={
+          <IconButton aria-label="Redo">
+            <Redo2 />
+          </IconButton>
+        }
+      />
+
+      <Toolbar.Separator />
+
+      <ZoomIndicator
+        render={<Toolbar.Button />}
+        zoom={zoom}
+        onZoomIn={onZoomIn}
+        onZoomOut={onZoomOut}
+        onZoomTo100={onZoomTo100}
+        onZoomToFit={onZoomToFit}
+        onResetView={onResetView}
+      />
+
+      <Toolbar.Separator />
+
+      <Toolbar.Button
+        render={
+          <ToggleButton
+            icon={<Sun />}
+            activeIcon={<Moon />}
+            pressed={darkMode}
+            onPressedChange={onDarkModeChange}
+            aria-label="Toggle dark mode"
+          />
+        }
+      />
+    </Toolbar.Root>
+  )
+}
+
+export { FloatingBottomBar, type FloatingBottomBarProps }

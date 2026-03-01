@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@/lib/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema/cms'
 
 export interface WeatherData {
   temperature: number

@@ -1,5 +1,5 @@
+import { createPageDocument } from '@rblocks/core/cms'
 import type * as Y from 'yjs'
-import { createPageDocument } from './document'
 import { schemaRegistry } from './registry'
 
 /** Helper to create a simple ProseMirror document with a single paragraph */

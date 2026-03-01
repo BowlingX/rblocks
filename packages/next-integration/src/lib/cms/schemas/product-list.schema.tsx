@@ -1,5 +1,5 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 import { ShoppingBag } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 import { productsInput } from '../resolvers/products.input'
 
 export const productListSchema = defineComponent({

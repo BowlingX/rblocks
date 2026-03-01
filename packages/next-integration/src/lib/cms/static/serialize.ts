@@ -1,5 +1,5 @@
-import { serializeWithFragments } from '@/lib/yjs/proxy'
-import type { PageDocument, SchemaRegistry } from '../document'
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+import { serializeWithFragments } from '@rblocks/core/yjs'
 import type { StaticDocument, StaticNode } from './types'
 
 export function serializeDocument<TRegistry extends SchemaRegistry>(

@@ -1,7 +1,10 @@
+import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
+import {
+  type ComponentSchemaInput,
+  getFieldMeta,
+} from '@rblocks/core/schema/cms'
 import { z } from 'zod/v4'
-import { type ComponentSchemaInput, getFieldMeta } from '@/lib/schema/cms'
-import type { SchemaRegistry } from '../document'
-import type { ComponentRegistry } from '../renderer'
 
 /**
  * Build a system prompt for the AI page builder based on the component registry.

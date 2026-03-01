@@ -1,0 +1,271 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { Field } from '#ui/form/field'
+import { ColorPicker } from './color-picker'
+import { ColorPickerInput } from './color-picker-input'
+import type { ColorLikeValue, ColorPreset } from './preset-colors'
+
+/** A color picker with visual area, hex input, and preset search. */
+const meta: Meta<typeof ColorPicker> = {
+  title: 'UI/Form/ColorPicker',
+  component: ColorPicker,
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+}
+
+export default meta
+
+type Story = StoryObj<typeof ColorPicker>
+
+export const Default: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+  },
+}
+
+export const WithCssVariable: Story = {
+  args: {
+    defaultValue: 'var(--blocks-color-accent)',
+  },
+}
+
+export const CustomPresets: Story = {
+  args: {
+    defaultValue: '#1e40af',
+    presets: [
+      { value: '#1e40af', label: 'Brand Primary' },
+      { value: '#9333ea', label: 'Brand Secondary' },
+      { value: '#059669', label: 'Brand Success' },
+      { value: '#dc2626', label: 'Brand Error' },
+      { value: '#f5f5f4', label: 'Background' },
+      { value: '#1c1917', label: 'Foreground' },
+    ],
+  },
+}
+
+/** Presets can include CSS custom properties. onChange returns the var() string. */
+export const CssVariablePresets: Story = {
+  args: {
+    defaultValue: 'var(--blocks-color-accent)',
+    presets: [
+      { value: 'var(--blocks-color-accent)', label: 'Accent' },
+      { value: 'var(--blocks-color-error)', label: 'Error' },
+      { value: 'var(--blocks-color-success)', label: 'Success' },
+      { value: '#000000', label: 'Black' },
+      { value: '#ffffff', label: 'White' },
+    ],
+  },
+}
+
+const controlledPresets: ColorPreset[] = [
+  { value: 'var(--blocks-color-accent)', label: 'Accent' },
+  { value: '#ef4444', label: 'Red' },
+  { value: '#3b82f6', label: 'Blue' },
+]
+
+const ControlledExample = () => {
+  const [color, setColor] = useState<ColorLikeValue>(
+    'var(--blocks-color-accent)',
+  )
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <ColorPicker
+        value={color}
+        onChange={setColor}
+        presets={controlledPresets}
+      />
+      <code style={{ fontSize: 12 }}>{color}</code>
+    </div>
+  )
+}
+
+export const Controlled: Story = {
+  render: () => <ControlledExample />,
+}
+
+/** Colors with transparency. The alpha slider and hexa output are wired up. */
+export const WithTransparency: Story = {
+  args: {
+    defaultValue: '#3b82f680',
+    presets: [
+      { value: '#3b82f680', label: 'Blue 50%' },
+      { value: '#ef444466', label: 'Red 40%' },
+      { value: '#00000000', label: 'Transparent' },
+      { value: 'var(--story-transparent-accent)', label: 'Accent 60%' },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div
+        style={
+          {
+            '--story-transparent-accent': 'rgba(139, 92, 246, 0.6)',
+          } as React.CSSProperties
+        }
+      >
+        <Story />
+      </div>
+    ),
+  ],
+}
+
+/** Only the preset list is shown — no color area, sliders, or hex input. */
+export const PresetsOnly: Story = {
+  args: {
+    defaultValue: '#1e40af',
+    presetsOnly: true,
+    presets: [
+      { value: '#1e40af', label: 'Brand Primary' },
+      { value: '#9333ea', label: 'Brand Secondary' },
+      { value: '#059669', label: 'Success' },
+      { value: '#dc2626', label: 'Error' },
+      { value: '#f5f5f4', label: 'Background' },
+      { value: '#1c1917', label: 'Foreground' },
+    ],
+  },
+}
+
+export const Clearable: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+    clearable: true,
+  },
+}
+
+export const Disabled: Story = {
+  args: {
+    defaultValue: '#3b82f6',
+    disabled: true,
+  },
+}
+
+/** ColorPickerInput inside a Field with required validation. */
+export const WithField: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field validationMode="onBlur" name="color" label="Brand Color">
+      <ColorPickerInput
+        required
+        clearable
+        presets={[
+          { value: '#1e40af', label: 'Brand Primary' },
+          { value: '#9333ea', label: 'Brand Secondary' },
+          { value: '#059669', label: 'Success' },
+          { value: '#dc2626', label: 'Error' },
+        ]}
+      />
+    </Field>
+  ),
+}
+
+const fieldPresets = [
+  { value: '#1e40af', label: 'Brand Primary' },
+  { value: '#9333ea', label: 'Brand Secondary' },
+] as const
+
+/** Validates on change: selecting a preset then clearing marks the field invalid. */
+export const ValidationOnChange: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field
+      data-testid="field"
+      validationMode="onChange"
+      name="color"
+      label="Color"
+    >
+      <ColorPickerInput required clearable presets={fieldPresets} />
+    </Field>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const field = canvas.getByTestId('field')
+
+    const trigger = canvas.getByRole('button', { name: 'Color' })
+    await userEvent.click(trigger)
+
+    const preset = await body.findByText('Brand Primary')
+    await userEvent.click(preset)
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-dirty', '')
+    })
+
+    await userEvent.keyboard('{Escape}')
+
+    const clearButton = await canvas.findByLabelText('Clear color')
+    await userEvent.click(clearButton)
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
+  },
+}
+
+/** Validates on blur: opening the popover while invalid must not reset validation. */
+export const ValidationOnBlur: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field
+      data-testid="field"
+      validationMode="onBlur"
+      name="color"
+      label="Color"
+    >
+      <ColorPickerInput required clearable presets={fieldPresets} />
+    </Field>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const field = canvas.getByTestId('field')
+
+    const trigger = canvas.getByRole('button', { name: 'Color' })
+    await userEvent.click(trigger)
+
+    const preset = await body.findByText('Brand Primary')
+    await userEvent.click(preset)
+
+    await userEvent.keyboard('{Escape}')
+
+    const clearButton = await canvas.findByLabelText('Clear color')
+    await userEvent.click(clearButton)
+
+    await userEvent.tab()
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
+
+    await userEvent.click(trigger)
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
+  },
+}

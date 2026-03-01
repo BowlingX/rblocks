@@ -1,5 +1,5 @@
+import { ThemeProvider } from '@rblocks/core/ui/theme'
 import type { Decorator, Preview } from '@storybook/nextjs-vite'
-import { ThemeProvider } from '@/lib/components/ui/theme'
 /* Just some generic reset's */
 
 import './styles.css'

@@ -1,3 +1,5 @@
+import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { ComponentRegistry } from '@rblocks/core/cms/renderer.tsx'
 import { Article } from './components/Article'
 import { Banner } from './components/Banner'
 import { Cta } from './components/Cta'
@@ -31,7 +33,6 @@ import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
 import { weatherSchema } from './schemas/weather.schema'
 
-/** Schema-only registry for document layer */
 export const schemaRegistry = {
   article: articleSchema,
   banner: bannerSchema,
@@ -49,10 +50,11 @@ export const schemaRegistry = {
   productList: productListSchema,
   promo: promoSchema,
   mediaPage: mediaPageSchema,
-} as const
+} satisfies SchemaRegistry
 
-/** Full registry with components for rendering */
-export const componentRegistry = {
+export type AppSchemaRegistry = typeof schemaRegistry
+
+export const componentRegistry: ComponentRegistry<AppSchemaRegistry> = {
   article: { schema: articleSchema, component: Article },
   banner: { schema: bannerSchema, component: Banner },
   hero: { schema: heroSchema, component: Hero },
@@ -69,4 +71,4 @@ export const componentRegistry = {
   productList: { schema: productListSchema, component: ProductList },
   promo: { schema: promoSchema, component: Promo },
   mediaPage: { schema: mediaPageSchema, component: MediaPage },
-} as const
+}
