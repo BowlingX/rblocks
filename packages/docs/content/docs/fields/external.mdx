@@ -3,7 +3,7 @@ title: external
 description: Declares a dependency on data from an external resolver.
 ---
 
-See [External Data](/docs/external-data) for the full guide.
+Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
 ```ts twoslash
 import { defineResolverInput, field } from '@rblocks/core/schema/cms'
@@ -20,6 +20,8 @@ const weatherInput = defineResolverInput<WeatherData>()({
 
 field.external(weatherInput)
 ```
+
+<ExternalPreview />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 

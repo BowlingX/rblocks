@@ -1,11 +1,46 @@
 'use client'
 
 import { componentSchemaToJsonSchema } from '@rblocks/core/schema'
+import type { ConvertedSchema } from '@rblocks/core/schema'
 import { defineComponent, field } from '@rblocks/core/schema/cms'
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { useTheme } from 'next-themes'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+
+type BlocksTheme = 'light' | 'dark' | 'system'
+
+function PreviewCard({ jsonSchema, uiSchema }: ConvertedSchema) {
+  const [formData, setFormData] = useState<Record<string, unknown>>({})
+  const { resolvedTheme } = useTheme()
+  const [theme, setTheme] = useState<BlocksTheme>('system')
+
+  useEffect(() => {
+    setTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
+  }, [resolvedTheme])
+
+  return (
+    <div className="not-prose rounded-xl border bg-fd-card p-4 mt-4 mb-6">
+      <p className="mb-3 text-sm font-medium text-fd-muted-foreground">
+        Preview
+      </p>
+      <ThemeProvider theme={theme}>
+        <JsonForm
+          schema={jsonSchema}
+          uiSchema={uiSchema}
+          formData={formData}
+          onChange={(data) =>
+            setFormData(data.formData as Record<string, unknown>)
+          }
+        />
+      </ThemeProvider>
+    </div>
+  )
+}
+
+export function SchemaPreview(props: ConvertedSchema) {
+  return <PreviewCard {...props} />
+}
 
 type FieldType = keyof typeof fieldBuilders
 
@@ -30,10 +65,7 @@ interface FieldPreviewProps {
 }
 
 export function FieldPreview({ type, options }: FieldPreviewProps) {
-  const [formData, setFormData] = useState<Record<string, unknown>>({})
-  const { resolvedTheme } = useTheme()
-
-  const { jsonSchema, uiSchema } = useMemo(() => {
+  const converted = useMemo(() => {
     const builder = fieldBuilders[type]
     const schema = defineComponent({
       type: 'preview',
@@ -42,21 +74,5 @@ export function FieldPreview({ type, options }: FieldPreviewProps) {
     return componentSchemaToJsonSchema(schema)
   }, [type, options])
 
-  return (
-    <div className="not-prose rounded-xl border bg-fd-card p-4 mt-4 mb-6">
-      <p className="mb-3 text-sm font-medium text-fd-muted-foreground">
-        Preview
-      </p>
-      <ThemeProvider theme={resolvedTheme === 'dark' ? 'dark' : 'light'}>
-        <JsonForm
-          schema={jsonSchema}
-          uiSchema={uiSchema}
-          formData={formData}
-          onChange={(data) =>
-            setFormData(data.formData as Record<string, unknown>)
-          }
-        />
-      </ThemeProvider>
-    </div>
-  )
+  return <PreviewCard {...converted} />
 }

@@ -6,8 +6,14 @@ import {
 import { AutoTypeTable } from 'fumadocs-typescript/ui'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import type { MDXComponents } from 'mdx/types'
-import { FieldPreview } from '@/components/mdx/field-preview'
+import { FieldPreview, SchemaPreview } from '@/components/mdx/field-preview'
 import { Mermaid } from '@/components/mdx/mermaid'
+import {
+  ArrayPreview,
+  DiscriminatedUnionPreview,
+  ExternalPreview,
+  ObjectPreview,
+} from '@/components/mdx/previews'
 
 const generator = createGenerator({
   // set a cache, necessary for serverless platform like Vercel
@@ -18,6 +24,11 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
     FieldPreview,
+    SchemaPreview,
+    ObjectPreview,
+    ArrayPreview,
+    DiscriminatedUnionPreview,
+    ExternalPreview,
     Mermaid,
     ...Twoslash,
     AutoTypeTable: (props) => (

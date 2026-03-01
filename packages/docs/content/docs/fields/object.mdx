@@ -12,15 +12,16 @@ field.object({
   street: field.string({ label: 'Street' }),
   city: field.string({ label: 'City' }),
   zip: field.string({ label: 'ZIP Code' }),
+  coordinates: field.object(
+    {
+      lat: field.number({ label: 'Latitude' }),
+      lng: field.number({ label: 'Longitude' }),
+    },
+    { label: 'Coordinates', widget: 'collapsed' },
+  ),
 })
-
-field.object(
-  {
-    lat: field.number({ label: 'Latitude' }),
-    lng: field.number({ label: 'Longitude' }),
-  },
-  { label: 'Coordinates', widget: 'collapsed' },
-)
 ```
+
+<ObjectPreview />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ObjectFieldMeta" />

@@ -7,8 +7,6 @@
     "enum",
     "color",
     "richtext",
-    "image",
-    "date",
     "object",
     "array",
     "discriminated-union",

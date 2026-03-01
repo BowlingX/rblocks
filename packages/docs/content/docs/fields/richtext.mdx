@@ -8,11 +8,18 @@ Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
 ```ts twoslash
 import { field } from '@rblocks/core/schema/cms'
 
-// Full editor
 field.richtext({
   label: 'Body',
   toolbar: ['bold', 'italic', 'link', 'heading'],
 })
+```
+
+<FieldPreview type="richtext" options={{ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }} />
+
+Single-line and inline variants:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
 
 // Single heading line
 field.richtext({
@@ -27,8 +34,6 @@ field.richtext({
   singleBlock: { tag: 'inline' },
 })
 ```
-
-<FieldPreview type="richtext" options={{ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }} />
 
 In `PropsOf`, richtext fields become `ReactNode`.
 

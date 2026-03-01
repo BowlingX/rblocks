@@ -6,10 +6,9 @@ description: A numeric input with optional range constraints.
 ```ts twoslash
 import { field } from '@rblocks/core/schema/cms'
 
-field.number({ label: 'Gap', min: 0, max: 100, step: 1 })
-field.number({ label: 'Opacity', widget: 'slider', min: 0, max: 1, step: 0.1 })
+field.number({ label: 'Opacity', min: 0, max: 1, step: 0.1 })
 ```
 
-<FieldPreview type="number" options={{ label: 'Gap', min: 0, max: 100, step: 1 }} />
+<FieldPreview type="number" options={{ label: 'Opacity', min: 0, max: 1, step: 0.1 }} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="NumberFieldMeta" />

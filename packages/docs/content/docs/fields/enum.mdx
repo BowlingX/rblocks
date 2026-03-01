@@ -11,8 +11,17 @@ import { field } from '@rblocks/core/schema/cms'
 field.enum({
   label: 'Size',
   options: ['small', 'medium', 'large'],
-  widget: 'segmented',
 })
+```
+
+<FieldPreview type="enum" options={{ label: 'Size', options: ['small', 'medium', 'large'] }} />
+
+The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
+
+Objects with `value` and `label` can be used for display names:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
 
 field.enum({
   label: 'Alignment',
@@ -23,9 +32,5 @@ field.enum({
   ],
 })
 ```
-
-The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
-
-<FieldPreview type="enum" options={{ label: 'Size', options: ['small', 'medium', 'large'] }} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />

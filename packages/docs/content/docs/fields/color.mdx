@@ -6,8 +6,15 @@ description: A color picker with optional preset swatches.
 ```ts twoslash
 import { field } from '@rblocks/core/schema/cms'
 
-// Free color input
 field.color({ label: 'Background Color' })
+```
+
+<FieldPreview type="color" options={{ label: 'Background Color' }} />
+
+Preset swatches can restrict or suggest values:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
 
 // Preset-only (restricts to these values)
 field.color({
@@ -31,7 +38,5 @@ field.color({
 ```
 
 When `presetsOnly` is `true`, the Zod type narrows to a union of the preset values. Otherwise it's `string`.
-
-<FieldPreview type="color" options={{ label: 'Background Color' }} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ColorFieldMeta" />
