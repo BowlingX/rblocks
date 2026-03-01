@@ -1,0 +1,31 @@
+---
+title: enum
+description: A selection from a fixed set of options.
+---
+
+Accepts plain strings or objects with `value` and `label` for display names:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+field.enum({
+  label: 'Size',
+  options: ['small', 'medium', 'large'],
+  widget: 'segmented',
+})
+
+field.enum({
+  label: 'Alignment',
+  options: [
+    { value: 'left', label: 'Left' },
+    { value: 'center', label: 'Center' },
+    { value: 'right', label: 'Right' },
+  ],
+})
+```
+
+The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
+
+<FieldPreview type="enum" options={{ label: 'Size', options: ['small', 'medium', 'large'] }} />
+
+<AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />

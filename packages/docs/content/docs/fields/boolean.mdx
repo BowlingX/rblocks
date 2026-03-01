@@ -1,0 +1,15 @@
+---
+title: boolean
+description: A true/false toggle.
+---
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+field.boolean({ label: 'Show CTA' })
+field.boolean({ label: 'Reverse on Mobile', widget: 'switch' })
+```
+
+<FieldPreview type="boolean" options={{ label: 'Show CTA' }} />
+
+<AutoTypeTable path="./src/types/schema.ts" name="BooleanFieldMeta" />

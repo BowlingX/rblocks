@@ -1,0 +1,16 @@
+---
+title: image
+description: An image upload field.
+---
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+field.image({
+  label: 'Hero Image',
+  accept: ['image/png', 'image/jpeg', 'image/webp'],
+  maxSize: 5_000_000,
+})
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="ImageFieldMeta" />

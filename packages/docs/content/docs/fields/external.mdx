@@ -1,0 +1,26 @@
+---
+title: external
+description: Declares a dependency on data from an external resolver.
+---
+
+See [External Data](/docs/external-data) for the full guide.
+
+```ts twoslash
+import { defineResolverInput, field } from '@rblocks/core/schema/cms'
+
+interface WeatherData {
+  temperature: number
+  condition: string
+}
+
+const weatherInput = defineResolverInput<WeatherData>()({
+  name: 'weather',
+  input: { city: field.string({ label: 'City' }) },
+})
+
+field.external(weatherInput)
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
+
+In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.

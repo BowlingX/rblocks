@@ -1,0 +1,26 @@
+---
+title: object
+description: Groups multiple fields into a nested object.
+---
+
+The first argument is the shape (an object of field definitions), the second is optional metadata:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+field.object({
+  street: field.string({ label: 'Street' }),
+  city: field.string({ label: 'City' }),
+  zip: field.string({ label: 'ZIP Code' }),
+})
+
+field.object(
+  {
+    lat: field.number({ label: 'Latitude' }),
+    lng: field.number({ label: 'Longitude' }),
+  },
+  { label: 'Coordinates', widget: 'collapsed' },
+)
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="ObjectFieldMeta" />

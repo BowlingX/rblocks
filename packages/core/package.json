@@ -5,7 +5,10 @@
   "private": true,
   "sideEffects": ["**/*.css"],
   "exports": {
-    "./style.css": "./dist/style.css",
+    "./style.css": {
+      "development": "./src/preamble.css",
+      "default": "./dist/style.css"
+    },
     "./*": {
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",

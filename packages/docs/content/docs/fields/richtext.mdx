@@ -1,0 +1,39 @@
+---
+title: richtext
+description: A collaborative rich text editor powered by ProseMirror.
+---
+
+Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+// Full editor
+field.richtext({
+  label: 'Body',
+  toolbar: ['bold', 'italic', 'link', 'heading'],
+})
+
+// Single heading line
+field.richtext({
+  label: 'Headline',
+  singleBlock: { tag: 'heading' },
+  nodeClasses: { heading: 'text-5xl font-bold' },
+})
+
+// Inline text only (no block elements)
+field.richtext({
+  label: 'Button Label',
+  singleBlock: { tag: 'inline' },
+})
+```
+
+<FieldPreview type="richtext" options={{ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }} />
+
+In `PropsOf`, richtext fields become `ReactNode`.
+
+<AutoTypeTable path="./src/types/schema.ts" name="RichTextFieldMeta" />
+
+**nodeClasses** allows styling rendered rich text nodes:
+
+<AutoTypeTable path="./src/types/schema.ts" name="RichTextNodeClasses" />

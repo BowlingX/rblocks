@@ -6,6 +6,7 @@ import {
 import { AutoTypeTable } from 'fumadocs-typescript/ui'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import type { MDXComponents } from 'mdx/types'
+import { FieldPreview } from '@/components/mdx/field-preview'
 import { Mermaid } from '@/components/mdx/mermaid'
 
 const generator = createGenerator({
@@ -16,6 +17,7 @@ const generator = createGenerator({
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
+    FieldPreview,
     Mermaid,
     ...Twoslash,
     AutoTypeTable: (props) => (

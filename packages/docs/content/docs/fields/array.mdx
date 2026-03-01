@@ -1,0 +1,25 @@
+---
+title: array
+description: A repeatable list of items.
+---
+
+The first argument is the item schema, the second is optional metadata:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema/cms'
+
+field.array(
+  field.object({
+    label: field.string({ label: 'Label' }),
+    url: field.string({ label: 'URL' }),
+  }),
+  { label: 'Links', minItems: 1, maxItems: 5 },
+)
+
+field.array(
+  field.string({ label: 'Tag' }),
+  { label: 'Tags', widget: 'tags' },
+)
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />
