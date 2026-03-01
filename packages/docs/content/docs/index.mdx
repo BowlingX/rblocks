@@ -22,8 +22,7 @@ Building a CMS typically means maintaining the same content model in multiple pl
 Blocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
 
 ```ts twoslash
-// @noErrors
-import { defineComponent, field } from '@blocks/schema'
+import { defineComponent, field } from '@rblocks/core/schema/cms'
 
 export const heroSchema = defineComponent({
   type: 'hero',

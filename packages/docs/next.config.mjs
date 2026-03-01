@@ -5,7 +5,8 @@ const withMDX = createMDX();
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
-  serverExternalPackages: ['typescript', 'twoslash'],
+  transpilePackages: ['@rblocks/core'],
+  serverExternalPackages: ['typescript', 'twoslash', '@takumi-rs'],
   async rewrites() {
     return [
       {

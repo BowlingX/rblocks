@@ -31,7 +31,15 @@ export default defineConfig({
       },
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
-        transformerTwoslash(),
+        transformerTwoslash({
+          twoslashOptions: {
+            compilerOptions: {
+              // Twoslash ignores tsconfig.json — these must be set explicitly
+              moduleResolution: 100, // ModuleResolutionKind.Bundler
+              customConditions: ['development'],
+            },
+          },
+        }),
       ],
       // important: Shiki doesn't support lazy loading languages for codeblocks in Twoslash popups
       // make sure to define them first (e.g. the common ones)

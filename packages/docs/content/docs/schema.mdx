@@ -12,8 +12,7 @@ Every component in Blocks starts with a call to `defineComponent`. Its `props` a
 `defineComponent` creates a complete component definition:
 
 ```ts twoslash
-// @noErrors
-import { defineComponent, field } from '@blocks/schema'
+import { defineComponent, field } from '@rblocks/core/schema/cms'
 
 export const cardSchema = defineComponent({
   type: 'card',
@@ -36,30 +35,28 @@ export const cardSchema = defineComponent({
 })
 ```
 
-| Property | Description |
-|----------|-------------|
-| `type` | Unique component type name used in registries and the document tree |
-| `props` | A `field.object()` defining the component's editable properties |
-| `slots` | Named content areas that accept child components |
-| `defaultValues` | Factory function returning initial prop values |
-| `defaultSlots` | Pre-populated slot content for new instances |
-| `treeIcon` | React element displayed in the document tree |
+<AutoTypeTable path="./src/types/schema.ts" name="ComponentSchemaInput" />
 
 ### PropsOf
 
 `PropsOf<typeof schema>` derives the complete prop type from a component schema. Rich text fields become `ReactNode`, enums narrow to literal unions, and slots are included as typed `ReactNode` entries:
 
 ```ts twoslash
-// @noErrors
-import type { PropsOf } from '@blocks/schema'
-import type { cardSchema } from './card.schema'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+
+const cardSchema = defineComponent({
+  type: 'card',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+    body: field.richtext({ label: 'Body' }),
+  }),
+  slots: {
+    footer: { label: 'Footer', optional: true },
+  },
+})
 
 type CardProps = PropsOf<typeof cardSchema>
-// {
-//   title: string
-//   body: ReactNode
-//   slots: { footer?: ReactNode }
-// }
+//   ^?
 ```
 
 ### Slots
@@ -67,10 +64,17 @@ type CardProps = PropsOf<typeof cardSchema>
 Slots define where child components can be placed. Each slot can restrict which component types are allowed:
 
 ```ts twoslash
-// @noErrors
-import { defineComponent, field } from '@blocks/schema'
-import { imageSchema } from './image.schema'
-import { textSchema } from './text.schema'
+import { defineComponent, field } from '@rblocks/core/schema/cms'
+
+const imageSchema = defineComponent({
+  type: 'image',
+  props: field.object({ src: field.string() }),
+})
+
+const textSchema = defineComponent({
+  type: 'text',
+  props: field.object({ content: field.string() }),
+})
 
 export const layoutSchema = defineComponent({
   type: 'layout',
@@ -89,11 +93,7 @@ export const layoutSchema = defineComponent({
 })
 ```
 
-| Slot Property | Description |
-|---------------|-------------|
-| `label` | Display name in the editor |
-| `allowedTypes` | Component schemas permitted in this slot |
-| `optional` | Whether the slot can be empty |
+<AutoTypeTable path="./src/types/schema.ts" name="SlotDef" />
 
 ---
 
@@ -101,69 +101,52 @@ export const layoutSchema = defineComponent({
 
 All field helpers share a common set of options:
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `label` | `string` | Display label in the editor |
-| `description` | `string` | Help text shown below the field |
-| `placeholder` | `string` | Placeholder text for empty inputs |
+<AutoTypeTable path="./src/types/schema.ts" name="BaseFieldMeta" />
 
 ### string
 
 A text input field.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.string({ label: 'Title', maxLength: 100 })
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `maxLength` | `number` | Maximum character length |
+<AutoTypeTable path="./src/types/schema.ts" name="TextFieldMeta" />
 
 ### number
 
 A numeric input with optional range constraints.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.number({ label: 'Gap', min: 0, max: 100, step: 1 })
 field.number({ label: 'Opacity', widget: 'slider', min: 0, max: 1, step: 0.1 })
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `min` | `number` | Minimum value |
-| `max` | `number` | Maximum value |
-| `step` | `number` | Step increment |
-| `widget` | `'number' \| 'slider' \| 'range'` | Input widget variant |
+<AutoTypeTable path="./src/types/schema.ts" name="NumberFieldMeta" />
 
 ### boolean
 
 A true/false toggle.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.boolean({ label: 'Show CTA' })
 field.boolean({ label: 'Reverse on Mobile', widget: 'switch' })
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `widget` | `'checkbox' \| 'switch'` | Input widget variant |
+<AutoTypeTable path="./src/types/schema.ts" name="BooleanFieldMeta" />
 
 ### enum
 
 A selection from a fixed set of options. Accepts plain strings or objects with `value` and `label` for display names:
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.enum({
   label: 'Size',
@@ -183,18 +166,14 @@ field.enum({
 
 The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `options` | `string[] \| { value: string; label: string }[]` | Available choices |
-| `widget` | `'select' \| 'radio' \| 'segmented'` | Input widget variant |
+<AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />
 
 ### color
 
 A color picker with optional preset swatches.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 // Free color input
 field.color({ label: 'Background Color' })
@@ -222,19 +201,14 @@ field.color({
 
 When `presetsOnly` is `true`, the Zod type narrows to a union of the preset values. Otherwise it's `string`.
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `presets` | `{ value: string; label: string }[]` | Color presets |
-| `presetsOnly` | `boolean` | Restrict input to preset values only |
-| `format` | `'hex' \| 'rgb' \| 'hsl'` | Output color format |
+<AutoTypeTable path="./src/types/schema.ts" name="ColorFieldMeta" />
 
 ### richtext
 
 A collaborative rich text editor powered by ProseMirror and synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 // Full editor
 field.richtext({
@@ -258,33 +232,18 @@ field.richtext({
 
 In `PropsOf`, richtext fields become `ReactNode`.
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `toolbar` | `('bold' \| 'italic' \| 'link' \| 'heading')[]` | Enabled toolbar buttons |
-| `singleBlock` | `{ tag: 'paragraph' \| 'heading' \| 'inline' }` | Restrict to a single block type |
-| `nodeClasses` | `object` | CSS classes applied to rendered nodes |
-| `wrapperClass` | `string` | CSS class for the editor wrapper |
+<AutoTypeTable path="./src/types/schema.ts" name="RichTextFieldMeta" />
 
 **nodeClasses** allows styling rendered rich text nodes:
 
-| Key | Description |
-|-----|-------------|
-| `paragraph` | `<p>` elements |
-| `heading` | `<h*>` elements |
-| `bulletList` | `<ul>` elements |
-| `orderedList` | `<ol>` elements |
-| `listItem` | `<li>` elements |
-| `blockquote` | `<blockquote>` elements |
-| `codeBlock` | `<pre>` elements |
-| `inlineSpan` | Wrapper `<span>` in inline mode |
+<AutoTypeTable path="./src/types/schema.ts" name="RichTextNodeClasses" />
 
 ### image
 
 An image upload field.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.image({
   label: 'Hero Image',
@@ -293,35 +252,27 @@ field.image({
 })
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `accept` | `string[]` | Accepted MIME types |
-| `maxSize` | `number` | Maximum file size in bytes |
+<AutoTypeTable path="./src/types/schema.ts" name="ImageFieldMeta" />
 
 ### date
 
 A date picker.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.date({ label: 'Publish Date' })
 field.date({ label: 'Start', minDate: '2025-01-01' })
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `minDate` | `string` | Minimum date (ISO format) |
-| `maxDate` | `string` | Maximum date (ISO format) |
+<AutoTypeTable path="./src/types/schema.ts" name="DateFieldMeta" />
 
 ### datetime
 
 A date and time picker. Same options as `date`.
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.datetime({ label: 'Event Start' })
 ```
@@ -331,8 +282,7 @@ field.datetime({ label: 'Event Start' })
 Groups multiple fields into a nested object. The first argument is the shape (an object of field definitions), the second is optional metadata:
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.object({
   street: field.string({ label: 'Street' }),
@@ -349,17 +299,14 @@ field.object(
 )
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `widget` | `'object' \| 'collapsed'` | Display mode in the editor |
+<AutoTypeTable path="./src/types/schema.ts" name="ObjectFieldMeta" />
 
 ### array
 
 A repeatable list of items. The first argument is the item schema, the second is optional metadata:
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+import { field } from '@rblocks/core/schema/cms'
 
 field.array(
   field.object({
@@ -375,30 +322,25 @@ field.array(
 )
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `minItems` | `number` | Minimum number of items |
-| `maxItems` | `number` | Maximum number of items |
-| `widget` | `'array' \| 'tags'` | Input widget variant |
+<AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />
 
 ### discriminatedUnion
 
 A union type that switches between variants based on a discriminator field. The editor shows different fields depending on the selected variant:
 
-```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
+```ts
+import { field } from '@rblocks/core/schema/cms'
 import { z } from 'zod'
 
 field.discriminatedUnion(
   'type',
   [
-    z.object({
+    field.object({
       type: z.literal('image'),
       src: field.string({ label: 'Image URL' }),
       alt: field.string({ label: 'Alt Text' }),
     }),
-    z.object({
+    field.object({
       type: z.literal('video'),
       src: field.string({ label: 'Video URL' }),
       autoplay: field.boolean({ label: 'Autoplay' }),
@@ -414,18 +356,14 @@ field.discriminatedUnion(
 
 The first argument is the discriminator key. The editor renders a selector for the discriminator value and shows only the fields matching the active variant.
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `discriminatorLabel` | `string` | Label for the variant selector |
-| `optionLabels` | `Record<string, string>` | Display names for each variant |
+<AutoTypeTable path="./src/types/schema.ts" name="DiscriminatedUnionFieldMeta" />
 
 ### external
 
 Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
 ```ts twoslash
-// @noErrors
-import { defineResolverInput, field } from '@blocks/schema'
+import { defineResolverInput, field } from '@rblocks/core/schema/cms'
 
 interface WeatherData {
   temperature: number
@@ -440,8 +378,6 @@ const weatherInput = defineResolverInput<WeatherData>()({
 field.external(weatherInput)
 ```
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `refetch` | `'initial' \| 'always'` | When to refetch data |
+<AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 
 In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.
