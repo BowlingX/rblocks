@@ -46,6 +46,51 @@ const mediaUnionSchema = defineComponent({
 const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(mediaUnionSchema)
 
 /**
+ * When switching to a variant that has a boolean field, the boolean should be
+ * initialized with a default value so the form is immediately valid without
+ * requiring the user to toggle it first.
+ *
+ * 1. Select "Video" — the Autoplay boolean field appears
+ * 2. Fill in the required Video URL field
+ * 3. Assert: no validation errors should remain (the boolean was auto-initialized)
+ */
+export const BooleanFieldInitializedOnBranchSwitch: Story = {
+  args: {
+    schema: jsonSchema,
+    uiSchema,
+    formData: {},
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Media Type')).toBeInTheDocument()
+    })
+
+    const typeSelect = canvas.getByRole('combobox')
+    await userEvent.click(typeSelect)
+    const videoOption = await body.findByRole('option', { name: 'Video' })
+    await userEvent.click(videoOption)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Autoplay')).toBeInTheDocument()
+    })
+
+    const srcInput = await canvas.findByRole('textbox', { name: 'Video URL' })
+    await userEvent.click(srcInput)
+    await userEvent.type(srcInput, 'https://example.com/video.mp4')
+    await userEvent.tab()
+
+    await waitFor(() => {
+      expect(
+        canvasElement.querySelector('[aria-label="Error message"]'),
+      ).not.toBeInTheDocument()
+    })
+  },
+}
+
+/**
  * When variants share a field name (e.g. both have `src`), switching variants
  * must update the label. "Image URL" should become "Video URL" and vice versa.
  */

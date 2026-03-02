@@ -112,7 +112,9 @@ export const field = {
     meta ? z.number().register(cms, meta) : z.number(),
 
   boolean: (meta?: BooleanFieldMeta) =>
-    meta ? z.boolean().register(cms, meta) : z.boolean(),
+    meta
+      ? z.boolean().default(false).register(cms, meta)
+      : z.boolean().default(false),
 
   enum: enumField,
 

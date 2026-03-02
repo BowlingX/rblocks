@@ -185,6 +185,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
               {
                 "properties": {
                   "autoplay": {
+                    "default": false,
                     "type": "boolean",
                   },
                   "poster": {

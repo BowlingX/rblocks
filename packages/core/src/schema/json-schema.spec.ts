@@ -124,7 +124,11 @@ describe('componentSchemaToJsonSchema', () => {
                 {
                   properties: {
                     type: { enum: ['paragraph'] },
-                    indent: { title: 'Indent', type: 'boolean' },
+                    indent: {
+                      default: false,
+                      title: 'Indent',
+                      type: 'boolean',
+                    },
                   },
                   required: ['indent'],
                 },
