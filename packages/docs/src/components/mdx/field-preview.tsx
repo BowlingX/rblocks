@@ -1,7 +1,7 @@
 'use client'
 
-import { componentSchemaToJsonSchema } from '@rblocks/core/schema'
 import type { ConvertedSchema } from '@rblocks/core/schema'
+import { componentSchemaToJsonSchema } from '@rblocks/core/schema'
 import { defineComponent, field } from '@rblocks/core/schema/cms'
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'

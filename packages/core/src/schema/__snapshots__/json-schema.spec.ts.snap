@@ -11,6 +11,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
             {
               "properties": {
                 "body": {
+                  "title": "Body",
                   "type": "string",
                 },
                 "kind": {
@@ -31,6 +32,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
                   ],
                 },
                 "src": {
+                  "title": "Image URL",
                   "type": "string",
                 },
               },
@@ -63,18 +65,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
 }
 `;
 
-exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple discriminated union to RJSF dependencies format 2`] = `
-{
-  "content": {
-    "body": {
-      "ui:title": "Body",
-    },
-    "src": {
-      "ui:title": "Image URL",
-    },
-  },
-}
-`;
+exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple discriminated union to RJSF dependencies format 2`] = `{}`;
 
 exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-variant union with optionLabels 1`] = `
 {
@@ -246,12 +237,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
 {
   "items": {
     "items": {
-      "alt": {
-        "ui:title": "Alt Text",
-      },
-      "autoplay": {
-        "ui:title": "Autoplay",
-      },
       "body": {
         "ui:field": "RichTextField",
         "ui:options": {
@@ -259,16 +244,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
             "tag": "paragraph",
           },
         },
-        "ui:title": "Body",
-      },
-      "caption": {
-        "ui:title": "Caption",
-      },
-      "poster": {
-        "ui:title": "Poster Image",
-      },
-      "src": {
-        "ui:title": "Image URL",
       },
       "style": {
         "ui:enumNames": [
@@ -276,15 +251,8 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
           "Warning",
           "Success",
         ],
-        "ui:title": "Style",
-      },
-      "title": {
-        "ui:title": "Title",
       },
       "ui:title": "Content Items",
-      "url": {
-        "ui:title": "Video URL",
-      },
       "variant": {
         "ui:enumNames": [
           "Text Callout",
@@ -305,7 +273,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > propagates widget 
     "presets": [],
     "presetsOnly": false,
   },
-  "ui:title": "Color",
   "ui:widget": "ColorWidget",
 }
 `;

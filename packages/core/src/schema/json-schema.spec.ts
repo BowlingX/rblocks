@@ -117,14 +117,14 @@ describe('componentSchemaToJsonSchema', () => {
                 {
                   properties: {
                     type: { enum: ['heading'] },
-                    level: { type: 'number' },
+                    level: { title: 'Level', type: 'number' },
                   },
                   required: ['level'],
                 },
                 {
                   properties: {
                     type: { enum: ['paragraph'] },
-                    indent: { type: 'boolean' },
+                    indent: { title: 'Indent', type: 'boolean' },
                   },
                   required: ['indent'],
                 },
@@ -193,7 +193,6 @@ describe('componentSchemaToJsonSchema', () => {
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
       expect(uiSchema.block?.text).toEqual({
-        'ui:title': 'Text',
         'ui:field': 'RichTextField',
         'ui:options': {
           singleBlock: { tag: 'paragraph' },

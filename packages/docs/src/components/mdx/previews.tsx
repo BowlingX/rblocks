@@ -2,8 +2,8 @@
 
 import { field } from '@rblocks/core/schema/cms'
 import { z } from 'zod'
-import { SchemaPreview } from './field-preview'
 import { createPreview } from './create-preview'
+import { SchemaPreview } from './field-preview'
 
 export function ObjectPreview() {
   return (

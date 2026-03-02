@@ -20,7 +20,7 @@ export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
 
   transformDiscriminatedUnions(jsonSchema)
 
-  const uiSchema = buildUiSchema(schema.props)
+  const uiSchema = buildUiSchema(schema.props, jsonSchema)
 
   return { jsonSchema, uiSchema }
 }
@@ -123,7 +123,7 @@ function transformDiscriminatedUnions(schema: RJSFSchema) {
   }
 }
 
-function buildUiSchema(zodSchema: z.ZodTypeAny) {
+function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
 
   const unwrapped = unwrapZodSchema(zodSchema)
@@ -132,7 +132,10 @@ function buildUiSchema(zodSchema: z.ZodTypeAny) {
     const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
-      const fieldUi = buildFieldUiSchema(fieldSchema)
+      const fieldJsonSchema = jsonSchema?.properties?.[key] as
+        | RJSFSchema
+        | undefined
+      const fieldUi = buildFieldUiSchema(fieldSchema, fieldJsonSchema)
       if (Object.keys(fieldUi).length > 0) {
         uiSchema[key] = fieldUi
       }
@@ -142,7 +145,7 @@ function buildUiSchema(zodSchema: z.ZodTypeAny) {
   return uiSchema
 }
 
-function buildFieldUiSchema(zodField: z.ZodTypeAny) {
+function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
   const meta = getFieldMeta(zodField)
 
@@ -237,6 +240,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny) {
       unwrapped as unknown as ZodDiscriminatedUnionLike,
       meta,
       uiSchema,
+      jsonSchema,
     )
     return uiSchema
   }
@@ -267,6 +271,7 @@ function buildDiscriminatedUnionUiSchema(
   union: ZodDiscriminatedUnionLike,
   meta: ReturnType<typeof getFieldMeta>,
   uiSchema: UiSchema,
+  jsonSchema?: RJSFSchema,
 ) {
   const def = union._zod.def
   const discriminatorKey = def.discriminator
@@ -300,11 +305,29 @@ function buildDiscriminatedUnionUiSchema(
     uiSchema[discriminatorKey] = discUi
   }
 
-  for (const option of def.options) {
+  const dep = jsonSchema?.dependencies?.[discriminatorKey]
+  const dependencyBranches = (
+    dep && typeof dep === 'object' && 'oneOf' in dep ? dep.oneOf : undefined
+  ) as RJSFSchema[] | undefined
+
+  for (let i = 0; i < def.options.length; i++) {
+    const option = def.options[i]
+    const branch = dependencyBranches?.[i]
     const shape = option.shape as Record<string, z.ZodTypeAny>
+
     for (const [key, fieldSchema] of Object.entries(shape)) {
       if (key === discriminatorKey) continue
+
+      const fieldMeta = getFieldMeta(fieldSchema)
+      if (fieldMeta?.label && branch?.properties?.[key]) {
+        const prop = branch.properties[key]
+        if (typeof prop === 'object') {
+          ;(prop as RJSFSchema).title = fieldMeta.label
+        }
+      }
+
       const fieldUi = buildFieldUiSchema(fieldSchema)
+      delete fieldUi['ui:title']
       if (Object.keys(fieldUi).length > 0) {
         uiSchema[key] = fieldUi
       }
