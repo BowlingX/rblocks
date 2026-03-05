@@ -33,6 +33,8 @@ export default defineConfig({
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
           twoslashOptions: {
+            // without this cache, there were some OOM errors
+            fsCache: true,
             compilerOptions: {
               // Twoslash ignores tsconfig.json — these must be set explicitly
               moduleResolution: 100, // ModuleResolutionKind.Bundler
