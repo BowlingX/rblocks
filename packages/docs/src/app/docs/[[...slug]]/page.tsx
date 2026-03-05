@@ -2,6 +2,7 @@ import {
   DocsBody,
   DocsDescription,
   DocsPage,
+  type DocsPageProps,
   DocsTitle,
 } from 'fumadocs-ui/layouts/docs/page'
 import { createRelativeLink } from 'fumadocs-ui/mdx'
@@ -12,6 +13,8 @@ import { gitConfig } from '@/lib/layout.shared'
 import { getPageImage, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
 
+const tocStyle: Partial<DocsPageProps['tableOfContent']> = { style: 'clerk' }
+
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params
   const page = source.getPage(params.slug)
@@ -20,7 +23,11 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const MDX = page.data.body
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      tableOfContent={tocStyle}
+      toc={page.data.toc}
+      full={page.data.full}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">
         {page.data.description}
