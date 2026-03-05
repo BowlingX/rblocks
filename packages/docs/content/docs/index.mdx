@@ -1,28 +1,28 @@
 ---
 title: Introduction
-description: A schema-first CMS framework for building collaborative, real-time document editors with React and Yjs.
+description: A schema-first collaborative Canvas for your content
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout'
 
-# Blocks
+# 𝕣blocks
 
-Blocks is a schema-first CMS framework that turns Zod schemas into fully functional, real-time collaborative document editors. Define your content model once — types, validation, editor UI, and CRDT synchronization are all derived automatically.
-
-<Callout title="Schema-First">
-  Every component starts as a schema. The schema is the single source of truth for TypeScript types, form generation, validation rules, and real-time sync behavior.
-</Callout>
+𝕣blocks (aka **reactive**-blocks) is a schema-first React CMS framework that turns [Zod](https://zod.dev/) schemas into a fully functional,
+real-time collaborative document editor. Define your content model once — types, validation, editor UI are all derived automatically.
 
 ## The Problem
 
-Building a CMS typically means maintaining the same content model in multiple places: TypeScript interfaces for your components, validation logic for your forms, editor configuration for your UI, and serialization logic for your database. These layers drift apart over time, leading to subtle bugs and a maintenance burden that grows with every new component.
+Building a CMS typically means maintaining the same content model in multiple places:
+TypeScript interfaces for your components, validation logic for your forms, editor configuration for your UI,
+and serialization logic for your database. These layers drift apart over time, leading to subtle bugs and a
+maintenance burden that grows with every new component.
 
 ## The Approach
 
-Blocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
+𝕣blocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
 
-```ts twoslash
-import { defineComponent, field } from '@rblocks/core/schema/cms'
+```ts twoslash title="hero.schema.ts"
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
 
 export const heroSchema = defineComponent({
   type: 'hero',
@@ -39,26 +39,39 @@ export const heroSchema = defineComponent({
     }),
   }),
 })
+
+export type HeroProps = PropsOf<typeof heroSchema>
 ```
 
-From this definition, Blocks gives you:
+From this definition, we gives you:
 
-- **TypeScript types** — `PropsOf<typeof heroSchema>` produces the exact prop type your React component needs, with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
-- **Editor UI** — The `label`, `widget`, and constraint metadata drive automatic form generation. No separate form code to write.
+- **TypeScript types** — `PropsOf<typeof heroSchema>` produces the exact prop type your React component needs,
+with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
+- **Editor UI** — The `label`, `widget`, and constraint metadata drive automatic form generation.
 - **Validation** — Zod handles runtime validation at every boundary, using the same schema that defines your types.
-- **Real-time sync** — Rich text fields automatically initialize as `Y.XmlFragment` for conflict-free collaborative editing via Yjs. Structured data syncs through `Y.Map` and `Y.Array`.
 
 See [Schema & Fields](/docs/schema) for the full field reference.
 
 ## Composition Through Slots
 
-Components compose through a typed slot system. A layout component declares which child types it accepts, and the framework enforces this at both the type level and runtime:
+Components compose through a typed slot system. A layout component declares which child types it accepts,
+and the framework enforces this at both the type level and runtime:
 
-```ts twoslash
-// @noErrors
-import { defineComponent, field } from '@blocks/schema'
-import { heroSchema } from './hero.schema'
-import { textBlockSchema } from './text-block.schema'
+```ts twoslash title="section.schema.ts"
+// @filename: some.schema.ts
+import { defineComponent, field } from '@rblocks/core/schema/cms'
+
+export const someSchema = defineComponent({
+    type: 'some',
+    props: field.object({
+        title: field.string({ label: 'Title' })
+    })
+})
+
+// @filename: section.schema.ts
+// ---cut---
+import { defineComponent, field, PropsOf } from '@rblocks/core/schema/cms'
+import { someSchema } from './some.schema'
 
 export const sectionSchema = defineComponent({
   type: 'section',
@@ -73,10 +86,13 @@ export const sectionSchema = defineComponent({
   slots: {
     children: {
       label: 'Content',
-      allowedTypes: [heroSchema, textBlockSchema],
+      allowedTypes: [someSchema],
     },
   },
 })
+
+export type SectionProps = PropsOf<typeof sectionSchema>
+
 ```
 
 Slots appear as typed `ReactNode` props on the component. The `allowedTypes` constraint is enforced in the editor, preventing invalid nesting.
@@ -89,45 +105,34 @@ See [External Data](/docs/external-data) for the full resolver guide.
 
 ## Real-Time Collaboration
 
-Blocks uses [Yjs](https://yjs.dev) as its CRDT layer. The schema metadata tells the document layer how to initialize each field:
+𝕣blocks uses [Yjs](https://yjs.dev) as its CRDT storage layer.
 
-- **Rich text** → `Y.XmlFragment` (collaborative ProseMirror editing)
-- **Objects** → `Y.Map` (key-value sync)
-- **Arrays** → `Y.Array` (ordered list sync)
-- **Primitives** → Direct values in `Y.Map`
+A proxy layer converts between `Yjs` types and plain JavaScript objects, so your React components receive normal props
+while the underlying data stays synchronized across clients.
 
-A proxy layer converts between Yjs types and plain JavaScript objects, so your React components receive normal props while the underlying data stays synchronized across clients.
+The document tree itself is managed by a custom CRDT tree implementation using [fractional indexing](https://observablehq.com/@dgreensp/implementing-fractional-indexing) for conflict-free node ordering.
 
-The document tree itself is managed by `Ytree`, a custom CRDT tree implementation using fractional indexing for conflict-free node ordering.
+<Callout>
+    `Yjs` is only used when editing documents, published content is rendered from plain `JSON` document snapshots.
+</Callout>
+
 
 ## Architecture Overview
 
 ```mermaid
 graph TD
-    A["Zod Schema<br/><code>defineComponent()</code>"] --> B["Type Inference<br/><code>PropsOf&lt;T&gt;</code>"]
+    A["Zod Schema<br/><code>defineComponent({ ... })</code>"] --> B["Type Inference<br/><code>PropsOf&lt;T&gt;</code>"]
     A --> C["Schema Registry"]
-    A --> D["CMS Metadata<br/><code>field.*() + .register()</code>"]
+    A --> D["CMS Metadata<br/><code>field.*()</code>"]
 
     C --> E["Component Registry"]
     D --> F["Editor UI Generation"]
     D --> G["Validation"]
-    D --> H["Yjs Initialization"]
+    D --> H["Yjs Document"]
 
-    H --> I["Document Layer<br/><code>Ytree + Y.Map</code>"]
-    I --> J["Proxy Layer<br/><code>Y.* ↔ JS objects</code>"]
+    H --> J["Proxy Layer<br/><code>Y.* ↔ JS objects</code>"]
 
     B --> K["React Components"]
     J --> K
     E --> K
 ```
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | Next.js (App Router), React 19, TypeScript |
-| Schema & Validation | Zod with CMS metadata registry |
-| Real-time Sync | Yjs (CRDT), Hocuspocus (WebSocket) |
-| Backend | PostGraphile 5 (GraphQL), PostgreSQL |
-| Styling | CSS Modules with design tokens, Tailwind CSS |
-| State | Zustand |

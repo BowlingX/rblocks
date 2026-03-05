@@ -33,10 +33,16 @@ export interface YjsFieldHandler<TYjsType = unknown> {
 }
 
 export interface BaseFieldMeta {
+  // FIXME: Consider making a ReactNode
+  /** A label that is shown in the UI for this field */
   label?: string
+  // FIXME: Consider making a ReactNode
+  /** A description that is shown in a tooltip */
   description?: string
+  // FIXME: Should be moved to fields that support placeholders
+  /** Placeholder text that is shown when the field is empty */
   placeholder?: string
-  /** Optional Y.js-specific initialization and handling */
+  /** Optional Y.js-specific initialization and handling; Usually this does not need to be touched for buildin fields. */
   yjs?: YjsFieldHandler
 }
 

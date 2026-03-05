@@ -10,7 +10,7 @@ export const gitConfig = {
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: 'rBlocks',
+      title: '𝕣blocks',
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   }

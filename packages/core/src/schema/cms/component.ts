@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Simplify } from 'type-fest'
 import { z } from 'zod'
 import { getFieldMeta, unwrapZodSchema } from './schema-utils'
 import type { ExternalFieldMeta, ExternalRefetchMode } from './types'
@@ -24,7 +25,6 @@ type SlotAllowedChildren<TSlot extends SlotDef> =
 
 export interface SlotDef {
   label?: string
-  optional?: boolean
   allowedTypes?: ComponentSchemaInput[]
 }
 
@@ -33,10 +33,15 @@ export interface ComponentSchemaInput<
   TProps extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, SlotDef>,
 > {
+  /** The type name of the component, used for identification and should be unique across your schema */
   type: TType
+  /** Props of the component, this is the schema that will be used to generate the UI and provide Props to the component */
   props: TProps
+  /** Optional slots that a component defines, these are places where child components can be placed */
   slots?: TSlots
+  /** Default values provider, you can also use `default()` on each prop, but fields defined here will take precedence. */
   defaultValues?: () => Partial<z.infer<TProps>>
+  /** Optional default slot content you can define when a component is added */
   defaultSlots?: {
     [K in keyof TSlots]?: SlotAllowedChildren<TSlots[K]>[]
   }
@@ -44,11 +49,9 @@ export interface ComponentSchemaInput<
   treeIcon?: ReactNode
 }
 
-export type InferSlots<TSlots extends Record<string, SlotDef>> = {
-  [K in keyof TSlots]: TSlots[K]['optional'] extends true
-    ? ReactNode | undefined
-    : ReactNode
-}
+export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{
+  [K in keyof TSlots]: ReactNode
+}>
 
 export interface ExternalFieldScope {
   discriminatorPath: string[]

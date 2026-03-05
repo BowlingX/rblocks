@@ -21,17 +21,6 @@ const withSlotsSchema = defineComponent({
   },
 })
 
-const withOptionalSlotSchema = defineComponent({
-  type: 'card',
-  props: field.object({
-    title: field.string(),
-  }),
-  slots: {
-    header: { label: 'Header', optional: true },
-    body: { label: 'Body' },
-  },
-})
-
 describe('PropsOf', () => {
   it('does not include slots when none are defined', () => {
     type Props = PropsOf<typeof noSlotsSchema>
@@ -50,22 +39,5 @@ describe('PropsOf', () => {
 
     type HasSlots = 'slots' extends keyof Props ? true : false
     assertType<HasSlots>(true as const)
-  })
-
-  it('infers required and optional slots correctly', () => {
-    type Props = PropsOf<typeof withOptionalSlotSchema>
-
-    assertType<Props>({
-      title: 'Card',
-      slots: {
-        header: undefined,
-        body: null as unknown as ReactNode,
-      },
-    })
-
-    assertType<Props['slots']>({
-      header: undefined,
-      body: null as unknown as ReactNode,
-    })
   })
 })
