@@ -12,7 +12,7 @@ import {
   defineResolverInput,
   field,
   type PropsOf,
-} from '#schema/cms'
+} from '#schema'
 import { StaticPageRenderer } from './renderer'
 import type { StaticDocument } from './types'
 

@@ -6,7 +6,7 @@ import { Tooltip } from './tooltip'
  * A tooltip component that displays contextual information on hover or focus
  */
 const meta: Meta<typeof Tooltip> = {
-  title: 'UI/Form/Tooltip',
+  title: 'UI/Tooltip',
   component: Tooltip,
   parameters: {
     layout: 'centered',

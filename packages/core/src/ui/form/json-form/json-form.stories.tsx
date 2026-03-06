@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { componentSchemaToJsonSchema } from '#schema'
-import { defineComponent, field } from '#schema/cms'
+import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
 
 /**
  * A JSON form renderer that generates forms from JSON Schema using RJSF and custom field components
  */
 const meta: Meta<typeof JsonForm> = {
-  title: 'Forms/JSONForm/General',
+  title: 'UI/Form/JSONForm/General',
   component: JsonForm,
   parameters: {
     layout: 'padded',

@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
-import { componentSchemaToJsonSchema } from '#schema'
-import { defineComponent, field } from '#schema/cms'
+import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
 
 const meta: Meta<typeof JsonForm> = {
-  title: 'Forms/JSONForm/Validation',
+  title: 'UI/Form/JSONForm/Validation',
   component: JsonForm,
   parameters: {
     layout: 'padded',

@@ -9,7 +9,7 @@ import {
   useCallback,
   useRef,
 } from 'react'
-import { mergeRefs } from '#utils/merge-refs'
+import { mergeRefs } from '#utils'
 import { setNativeInputValue } from '../set-native-input-value'
 import styles from './styles.module.css'
 

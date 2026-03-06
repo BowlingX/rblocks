@@ -5,7 +5,7 @@ import { Accordion } from './accordion'
  * An accordion component for collapsible content sections
  */
 const meta: Meta<typeof Accordion> = {
-  title: 'UI/Form/Accordion',
+  title: 'UI/Accordion',
   component: Accordion,
 }
 

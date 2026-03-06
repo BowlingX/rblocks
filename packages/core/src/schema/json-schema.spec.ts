@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { defineComponent, field } from './cms'
+import { defineComponent, field } from './index'
 import { componentSchemaToJsonSchema } from './json-schema'
 
 describe('componentSchemaToJsonSchema', () => {

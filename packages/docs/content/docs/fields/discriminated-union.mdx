@@ -4,13 +4,13 @@ description: A union type that switches between variants based on a discriminato
 ---
 
 import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 import { z } from 'zod'
 
 The editor shows different fields depending on the selected variant:
 
 ```ts twoslash
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 import { z } from 'zod'
 
 field.discriminatedUnion(

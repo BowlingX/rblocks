@@ -1,5 +1,5 @@
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
-import type { ComponentSchemaInput } from '@rblocks/core/schema/cms'
+import type { ComponentSchemaInput } from '@rblocks/core/schema'
 import { z } from 'zod/v4'
 
 /**

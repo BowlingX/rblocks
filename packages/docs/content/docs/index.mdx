@@ -22,7 +22,7 @@ maintenance burden that grows with every new component.
 𝕣blocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
 
 ```ts twoslash title="hero.schema.ts"
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 
 export const heroSchema = defineComponent({
   type: 'hero',
@@ -59,7 +59,7 @@ and the framework enforces this at both the type level and runtime:
 
 ```ts twoslash title="section.schema.ts"
 // @filename: some.schema.ts
-import { defineComponent, field } from '@rblocks/core/schema/cms'
+import { defineComponent, field } from '@rblocks/core/schema'
 
 export const someSchema = defineComponent({
     type: 'some',
@@ -70,7 +70,7 @@ export const someSchema = defineComponent({
 
 // @filename: section.schema.ts
 // ---cut---
-import { defineComponent, field, PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, PropsOf } from '@rblocks/core/schema'
 import { someSchema } from './some.schema'
 
 export const sectionSchema = defineComponent({

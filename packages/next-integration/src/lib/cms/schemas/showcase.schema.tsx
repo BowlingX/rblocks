@@ -1,4 +1,4 @@
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Layers } from 'lucide-react'
 import { z } from 'zod'
 

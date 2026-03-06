@@ -8,7 +8,7 @@ import {
   type RichTextNodeClasses,
   type SingleBlockConfig,
   unwrapZodSchema,
-} from '#schema/cms'
+} from '#schema'
 import { buildExtensions } from '#tiptap/extensions'
 import {
   createHeadingRenderer,

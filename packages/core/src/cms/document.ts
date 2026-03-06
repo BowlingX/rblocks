@@ -8,7 +8,7 @@ import {
   type ExternalFieldDescriptor,
   getFieldMeta,
   getFieldMetaAtPath,
-} from '#schema/cms'
+} from '#schema'
 import {
   type ConversionContext,
   createYMapProxy,

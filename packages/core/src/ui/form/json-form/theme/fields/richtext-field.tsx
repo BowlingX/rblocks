@@ -8,7 +8,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as Y from 'yjs'
 import { useDocumentProvider } from '#cms'
-import type { SingleBlockConfig } from '#schema/cms'
+import type { SingleBlockConfig } from '#schema'
 import {
   buildExtensions,
   renderCollabCaret,

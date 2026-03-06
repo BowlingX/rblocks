@@ -7,7 +7,7 @@ import type {
   ExternalFieldDescriptor,
   ExternalFieldStatus,
   ExternalRefetchMode,
-} from '#schema/cms'
+} from '#schema'
 import type { PageDocument, SchemaRegistry } from './document'
 import {
   expandWildcardPaths,

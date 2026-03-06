@@ -1,11 +1,8 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
-import {
-  type ComponentSchemaInput,
-  type DiscriminatedUnionFieldMeta,
-  getFieldMeta,
-  unwrapZodSchema,
-} from './cms'
+import type { ComponentSchemaInput } from './component'
+import { getFieldMeta, unwrapZodSchema } from './schema-utils'
+import type { DiscriminatedUnionFieldMeta } from './types'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema

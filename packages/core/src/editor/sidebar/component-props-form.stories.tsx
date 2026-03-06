@@ -2,8 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 import { createPageDocument } from '#cms'
-import { componentSchemaToJsonSchema } from '#schema'
-import { defineComponent, field } from '#schema/cms'
+import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { ThemeProvider } from '#ui/theme'
 import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form'
 
@@ -126,7 +125,7 @@ function createTestDocument() {
 }
 
 const meta: Meta = {
-  title: 'Editor/ComponentPropsForm',
+  title: 'Editor/PropsForm',
   decorators: [
     (Story) => (
       <ThemeProvider>

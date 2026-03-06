@@ -1,11 +1,11 @@
-import type { ColorPreset } from '#schema/cms'
+import type { ColorPreset } from '#schema'
 
 export type {
   ColorLikeValue,
   ColorPreset,
   ExtractPresetValue,
   SwatchColor,
-} from '#schema/cms'
+} from '#schema'
 
 export const TRANSPARENT_HEX = '#00000000'
 

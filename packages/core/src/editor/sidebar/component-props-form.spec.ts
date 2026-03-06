@@ -8,7 +8,7 @@ import {
   type ResolveAction,
   type SchemaRegistry,
 } from '#cms'
-import { defineComponent, defineResolverInput, field } from '#schema/cms'
+import { defineComponent, defineResolverInput, field } from '#schema'
 import { useStoreExternalData } from './component-props-form'
 
 const weatherInput = defineResolverInput<{ temperature: number }>()({

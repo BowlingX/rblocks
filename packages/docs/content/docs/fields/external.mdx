@@ -4,12 +4,12 @@ description: Declares a dependency on data from an external resolver.
 ---
 
 import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
 ```ts twoslash
-import { defineResolverInput, field } from '@rblocks/core/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 interface WeatherData {
   temperature: number

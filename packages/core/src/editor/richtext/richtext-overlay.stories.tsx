@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
 import * as Y from 'yjs'
 import { createPageDocument, PageRenderer } from '#cms'
-import { defineComponent, field, type ProseMirrorJSON } from '#schema/cms'
+import { defineComponent, field, type ProseMirrorJSON } from '#schema'
 import { EditorCanvas, EditorCanvasProvider } from '../canvas'
 import { EditorEventLayer } from '../event-layer/editor-event-layer'
 import { EditorIframe } from '../iframe/editor-iframe'
@@ -383,7 +383,7 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
 }
 
 const meta: Meta = {
-  title: 'Editor/InlineRichTextEditor',
+  title: 'Editor/RichText',
   parameters: {
     layout: 'fullscreen',
   },

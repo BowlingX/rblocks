@@ -1,4 +1,4 @@
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { CloudSun } from 'lucide-react'
 import { weatherInput } from '../resolvers/weather.input'
 

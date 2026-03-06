@@ -4,12 +4,12 @@ description: A repeatable list of items.
 ---
 
 import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 The first argument is the item schema, the second is optional metadata:
 
 ```ts twoslash
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 field.array(
   field.object({

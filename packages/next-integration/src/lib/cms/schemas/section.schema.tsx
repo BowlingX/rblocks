@@ -1,4 +1,4 @@
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Box } from 'lucide-react'
 import { twoColumnsSchema } from './two-columns.schema'
 

@@ -9,7 +9,7 @@ const ydoc = new Y.Doc()
 const undoManager = new Y.UndoManager(ydoc.getMap('story'))
 
 const meta: Meta<typeof EditorCanvas> = {
-  title: 'Editor/EditorCanvas',
+  title: 'Editor/Canvas',
   component: EditorCanvas,
   parameters: {
     layout: 'fullscreen',

@@ -80,7 +80,7 @@ function createNestedTestSetup() {
 }
 
 const meta: Meta = {
-  title: 'Forms/JSONForm/RichTextField',
+  title: 'UI/Form/JSONForm/RichTextField',
   decorators: [
     (Story) => (
       <ThemeProvider>

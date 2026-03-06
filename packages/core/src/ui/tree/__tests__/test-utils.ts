@@ -1,8 +1,8 @@
 import * as Y from 'yjs'
 import { z } from 'zod'
 import { createPageDocument, type SchemaRegistry } from '#cms'
-import { defineComponent } from '#schema/cms'
-import { createPageDocumentDataSource } from '../adapters/page-document-adapter'
+import { defineComponent } from '#schema'
+import { createPageDocumentDataSource } from '#ui/tree/adapters'
 import type { TreeDataSource, TreeNode } from '../tree-data-source'
 
 /**

@@ -1,5 +1,7 @@
-import { componentSchemaToJsonSchema } from '@rblocks/core/schema'
-import { defineComponent } from '@rblocks/core/schema/cms'
+import {
+  componentSchemaToJsonSchema,
+  defineComponent,
+} from '@rblocks/core/schema'
 import type { z } from 'zod'
 
 export function createPreview(props: z.ZodObject<z.ZodRawShape>) {

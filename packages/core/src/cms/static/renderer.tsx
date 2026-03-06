@@ -18,7 +18,7 @@ import {
   type ExternalField,
   type ExternalFieldDescriptor,
   getFieldMeta,
-} from '#schema/cms'
+} from '#schema'
 import type { StaticDocument, StaticNode } from './types'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {

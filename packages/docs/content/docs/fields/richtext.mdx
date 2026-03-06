@@ -4,12 +4,12 @@ description: A collaborative rich text editor powered by ProseMirror.
 ---
 
 import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
 
 ```ts twoslash
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 field.richtext({
   label: 'Body',
@@ -22,7 +22,7 @@ field.richtext({
 Single-line and inline variants:
 
 ```ts twoslash
-import { field } from '@rblocks/core/schema/cms'
+import { field } from '@rblocks/core/schema'
 
 // Single heading line
 field.richtext({

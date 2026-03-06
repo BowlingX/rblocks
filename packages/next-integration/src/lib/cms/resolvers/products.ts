@@ -1,5 +1,5 @@
 import type { ExternalResolverRegistry } from '@rblocks/core/cms'
-import { defineResolver } from '@rblocks/core/schema/cms'
+import { defineResolver } from '@rblocks/core/schema'
 import { type ProductData, productsInput } from './products.input'
 
 const MOCK_PRODUCTS: Record<string, ProductData> = {

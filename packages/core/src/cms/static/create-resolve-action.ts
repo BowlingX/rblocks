@@ -1,5 +1,5 @@
 import type { ExternalResolverRegistry, ResolveAction } from '#cms'
-import type { AdapterContext } from '#schema/cms'
+import type { AdapterContext } from '#schema'
 
 export function createResolveAction(
   resolvers: ExternalResolverRegistry,

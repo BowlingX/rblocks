@@ -3,7 +3,7 @@ import { Button } from '../button'
 import { InfiniteCanvas } from './infinite-canvas'
 
 const meta: Meta<typeof InfiniteCanvas> = {
-  title: 'UI/InfiniteCanvas',
+  title: 'UI/Canvas',
   component: InfiniteCanvas,
   parameters: {
     layout: 'fullscreen',

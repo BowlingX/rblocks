@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@rblocks/core/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 export interface ClockData {
   time: string

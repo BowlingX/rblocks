@@ -16,7 +16,7 @@ import type {
   ComponentSchemaInput,
   ExternalFieldDescriptor,
   PropsOf,
-} from '#schema/cms'
+} from '#schema'
 import { isRichText } from '#yjs'
 import type { NodeData, PageDocument, SchemaRegistry } from './document'
 import type { ExternalDataStore, NodeExternalData } from './external-data'

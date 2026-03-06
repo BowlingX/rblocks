@@ -15,4 +15,4 @@ export type {
   RichTextNodeClasses,
   SlotDef,
   TextFieldMeta,
-} from '@rblocks/core/schema/cms'
+} from '@rblocks/core/schema'

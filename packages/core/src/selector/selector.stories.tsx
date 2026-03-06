@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Selector } from './selector'
 
 const meta: Meta<typeof Selector> = {
-  title: 'Components/Selector',
+  title: 'Selector',
   component: Selector,
 }
 

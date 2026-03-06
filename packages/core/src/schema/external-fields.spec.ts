@@ -7,7 +7,7 @@ import {
   defineResolverInput,
   field,
   mapWithConcurrency,
-} from './cms'
+} from './index'
 
 const imagesInput = defineResolverInput<null>()({
   name: 'images',

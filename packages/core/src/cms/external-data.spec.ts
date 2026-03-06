@@ -15,7 +15,7 @@ import {
   defineResolverInput,
   field,
   type PropsOf,
-} from '#schema/cms'
+} from '#schema'
 import { createPageDocument, type SchemaRegistry } from './document'
 import {
   createExternalDataStore,

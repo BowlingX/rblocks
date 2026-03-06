@@ -17,7 +17,7 @@ the inspector form view with [react-jsonschema-form](https://github.com/rjsf-tea
 `defineComponent` creates a complete component definition:
 
 ```ts twoslash
-import { defineComponent, field } from '@rblocks/core/schema/cms'
+import { defineComponent, field } from '@rblocks/core/schema'
 
 export const cardSchema = defineComponent({
   type: 'card',
@@ -46,7 +46,7 @@ export const cardSchema = defineComponent({
 `PropsOf<typeof schema>` derives the complete prop type from a component schema.
 
 ```ts twoslash
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 
 const cardSchema = defineComponent({
   type: 'card',
@@ -69,7 +69,7 @@ Since these are erased at build time, no schema code is included in the (static 
 
 ```tsx twoslash
 // @filename: cardSchema.ts
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema/cms'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 
 const cardSchema = defineComponent({
   type: 'card',
@@ -108,7 +108,7 @@ Just naturally use the fields within your component.
 Slots define where child components can be placed. Each slot can restrict which component types are allowed:
 
 ```ts twoslash
-import { defineComponent, field } from '@rblocks/core/schema/cms'
+import { defineComponent, field } from '@rblocks/core/schema'
 
 const imageSchema = defineComponent({
   type: 'image',

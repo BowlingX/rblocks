@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { defineComponent, field } from '#schema/cms'
+import { defineComponent, field } from '#schema'
 import { createPageDocument, type SchemaRegistry } from './document'
 
 // Test schemas
