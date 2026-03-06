@@ -38,7 +38,12 @@ field.enum({
 
 <AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />
 
-### Other widget options
+### Options
+
+#### Optional
+
+<PreviewCard {...createPreview(field.object({ value: field.enum({ label: 'Size', options: ['small', 'medium', 'large'] }).optional() }))} />
+
 
 #### Radio
 
