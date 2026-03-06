@@ -3,6 +3,9 @@ title: array
 description: A repeatable list of items.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 The first argument is the item schema, the second is optional metadata:
 
 ```ts twoslash
@@ -17,6 +20,16 @@ field.array(
 )
 ```
 
-<ArrayPreview />
+<PreviewCard {...createPreview(
+  field.object({
+    links: field.array(
+      field.object({
+        label: field.string({ label: 'Label' }),
+        url: field.string({ label: 'URL' }),
+      }),
+      { label: 'Links', minItems: 1, maxItems: 5 },
+    ),
+  })
+)} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

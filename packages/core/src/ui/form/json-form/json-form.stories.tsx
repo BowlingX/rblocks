@@ -275,31 +275,34 @@ const numberForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'number',
     props: field.object({
-      quantity: field.number({
-        label: 'Quantity',
-        description: 'Number of items',
-        min: 1,
-        max: 100,
-      }),
-      price: field.number({
-        label: 'Price',
-        description: 'Price per unit',
-        min: 0,
-        step: 0.01,
-      }),
-      discount: field.number({
-        label: 'Discount (%)',
-        description: 'Discount percentage',
-        min: 0,
-        max: 100,
-      }),
-      rating: field.number({
-        label: 'Rating',
-        description: 'Product rating (0-5)',
-        min: 0,
-        max: 5,
-        step: 0.5,
-      }),
+      quantity: field
+        .number({
+          label: 'Quantity',
+          description: 'Number of items',
+        })
+        .min(1)
+        .max(100),
+      price: field
+        .number({
+          label: 'Price',
+          description: 'Price per unit',
+        })
+        .multipleOf(0.01)
+        .min(0),
+      discount: field
+        .number({
+          label: 'Discount (%)',
+          description: 'Discount percentage',
+        })
+        .max(100),
+      rating: field
+        .number({
+          label: 'Rating',
+          description: 'Product rating (0-5)',
+        })
+        .multipleOf(0.5)
+        .min(0)
+        .max(5),
     }),
   }),
 )
@@ -330,16 +333,18 @@ const combinedForm = componentSchemaToJsonSchema(
           { value: 'home', label: 'Home & Garden' },
         ],
       }),
-      quantity: field.number({
-        label: 'Quantity',
-        min: 1,
-        max: 99,
-      }),
-      price: field.number({
-        label: 'Unit Price',
-        min: 0,
-        step: 0.01,
-      }),
+      quantity: field
+        .number({
+          label: 'Quantity',
+        })
+        .min(1)
+        .max(99),
+      price: field
+        .number({
+          label: 'Unit Price',
+        })
+        .multipleOf(0.01)
+        .min(0),
       priority: field.enum({
         label: 'Shipping Priority',
         options: [
@@ -633,10 +638,14 @@ const complexNestedForm = componentSchemaToJsonSchema(
               .object(
                 {
                   horizontal: field
-                    .number({ label: 'Horizontal (px)', min: 0, max: 100 })
+                    .number({ label: 'Horizontal (px)' })
+                    .min(0)
+                    .max(100)
                     .optional(),
                   vertical: field
-                    .number({ label: 'Vertical (px)', min: 0, max: 100 })
+                    .number({ label: 'Vertical (px)' })
+                    .min(0)
+                    .max(100)
                     .optional(),
                 },
                 { label: 'Spacing' },
@@ -758,7 +767,9 @@ const nestedArraysForm = componentSchemaToJsonSchema(
                   text: field.string({ label: 'Answer Text' }),
                   isCorrect: field.boolean({ label: 'Correct' }).optional(),
                   points: field
-                    .number({ label: 'Points', min: 0, max: 100 })
+                    .number({ label: 'Points' })
+                    .min(0)
+                    .max(100)
                     .optional(),
                 }),
                 { label: 'Answers' },

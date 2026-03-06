@@ -3,13 +3,16 @@ title: color
 description: A color picker with optional preset swatches.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 ```ts twoslash
 import { field } from '@rblocks/core/schema/cms'
 
 field.color({ label: 'Background Color' })
 ```
 
-<FieldPreview type="color" options={{ label: 'Background Color' }} />
+<PreviewCard {...createPreview(field.object({ value: field.color({ label: 'Background Color' }) }))} />
 
 Preset swatches can restrict or suggest values:
 

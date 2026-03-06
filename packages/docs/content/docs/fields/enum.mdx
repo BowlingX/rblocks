@@ -3,6 +3,9 @@ title: enum
 description: A selection from a fixed set of options.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 Accepts plain strings or objects with `value` and `label` for display names:
 
 ```ts twoslash
@@ -14,7 +17,7 @@ field.enum({
 })
 ```
 
-<FieldPreview type="enum" options={{ label: 'Size', options: ['small', 'medium', 'large'] }} />
+<PreviewCard {...createPreview(field.object({ value: field.enum({ label: 'Size', options: ['small', 'medium', 'large'] }) }))} />
 
 The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
 
@@ -34,3 +37,16 @@ field.enum({
 ```
 
 <AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />
+
+### Other widget options
+
+#### Radio
+
+Use when you have a small set of options.
+
+<PreviewCard {...createPreview(field.object({ value: field.enum({
+    label: 'Size',
+    description: 'A description',
+    widget: 'radio', options: ['small', 'medium', 'large'] }
+    ).default('small') })
+)} />

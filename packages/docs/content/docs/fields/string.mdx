@@ -3,12 +3,15 @@ title: string
 description: A text input field.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 ```ts twoslash
 import { field } from '@rblocks/core/schema/cms'
 
 field.string({ label: 'Title', placeholder: 'Enter a title...' })
 ```
 
-<FieldPreview type="string" options={{ label: 'Title', placeholder: 'Enter a title...' }} />
+<PreviewCard {...createPreview(field.object({ value: field.string({ label: 'Title', placeholder: 'Enter a title...' }) }))} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="TextFieldMeta" />

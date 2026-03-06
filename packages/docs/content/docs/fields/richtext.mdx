@@ -3,6 +3,9 @@ title: richtext
 description: A collaborative rich text editor powered by ProseMirror.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
 
 ```ts twoslash
@@ -14,7 +17,7 @@ field.richtext({
 })
 ```
 
-<FieldPreview type="richtext" options={{ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }} />
+<PreviewCard {...createPreview(field.object({ value: field.richtext({ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }) }))} />
 
 Single-line and inline variants:
 

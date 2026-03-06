@@ -9,6 +9,7 @@ import type {
   BooleanFieldMeta,
   ColorBaseOptions,
   ColorFieldMeta,
+  ColorLikeValue,
   ColorPreset,
   DateFieldMeta,
   DiscriminatedUnionFieldMeta,
@@ -28,16 +29,14 @@ function colorField<const T extends ColorPreset>(
     presets: readonly T[]
     presetsOnly: false
   },
-): z.ZodType<import('./types').ColorLikeValue>
+): z.ZodType<ColorLikeValue>
 function colorField<const T extends ColorPreset>(
   options: ColorBaseOptions & {
     presets: readonly T[]
     presetsOnly?: true
   },
 ): z.ZodEnum<{ [K in T['value']]: K }>
-function colorField(
-  options?: ColorBaseOptions,
-): z.ZodType<import('./types').ColorLikeValue>
+function colorField(options?: ColorBaseOptions): z.ZodType<ColorLikeValue>
 function colorField(
   options?: ColorBaseOptions & {
     presets?: readonly ColorPreset[]

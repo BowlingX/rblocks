@@ -3,6 +3,9 @@ title: external
 description: Declares a dependency on data from an external resolver.
 ---
 
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema/cms'
+
 Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
 ```ts twoslash
@@ -21,7 +24,11 @@ const weatherInput = defineResolverInput<WeatherData>()({
 field.external(weatherInput)
 ```
 
-<ExternalPreview />
+<PreviewCard {...createPreview(
+  field.object({
+    city: field.string({ label: 'City' }),
+  })
+)} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 

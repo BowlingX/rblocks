@@ -48,14 +48,10 @@ export interface BaseFieldMeta {
 
 export interface TextFieldMeta extends BaseFieldMeta {
   widget?: 'text'
-  maxLength?: number
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {
   widget?: 'number' | 'slider' | 'range'
-  min?: number
-  max?: number
-  step?: number
 }
 
 export interface BooleanFieldMeta extends BaseFieldMeta {
