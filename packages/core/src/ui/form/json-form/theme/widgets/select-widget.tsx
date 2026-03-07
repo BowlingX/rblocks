@@ -48,12 +48,28 @@ export function SelectWidget<
     onBlur(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
   }, [emptyValue, enumOptions, id, onBlur, value])
 
-  const items =
-    enumOptions?.map(({ value, label }, index: number) => ({
-      value: multiple ? value : value === null ? null : index.toString(),
-      label: label,
-      disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
-    })) || []
+  const items = useMemo(
+    () =>
+      enumOptions?.map(({ value, label }, index: number) => ({
+        value: multiple ? value : value === null ? null : index.toString(),
+        label: label,
+        disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
+      })) || [],
+    [enumOptions, enumDisabled, multiple],
+  )
+
+  const handleValueChange = useCallback(
+    (selectedValue: string | string[] | null) => {
+      if (selectedValue == null) {
+        onChange(emptyValue)
+      } else {
+        onChange(
+          enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
+        )
+      }
+    },
+    [onChange, emptyValue, enumOptions],
+  )
 
   const triggerProps = useMemo(
     () => ({
@@ -75,15 +91,7 @@ export function SelectWidget<
           multiple,
         ) ?? null
       }
-      onValueChange={(selectedValue) => {
-        if (selectedValue == null) {
-          onChange(emptyValue)
-        } else {
-          onChange(
-            enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
-          )
-        }
-      }}
+      onValueChange={handleValueChange}
       disabled={disabled || readonly}
       clearable={clearable}
       onClear={handleClear}

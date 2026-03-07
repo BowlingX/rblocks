@@ -44,13 +44,19 @@ export function BaseInputTemplate<
     ...getInputProps<T, S, F>(schema, type, options),
   }
 
-  const _onChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
-    // FIXME: Possibly adjust this case
-    onChange(value === '' ? options.emptyValue : value)
-  const _onBlur = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onBlur(id, target?.value)
-  const _onFocus = ({ target }: FocusEvent<HTMLInputElement>) =>
-    onFocus(id, target?.value)
+  const _onChange = useCallback(
+    ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
+      onChange(value === '' ? options.emptyValue : value),
+    [onChange, options.emptyValue],
+  )
+  const _onBlur = useCallback(
+    ({ target }: FocusEvent<HTMLInputElement>) => onBlur(id, target?.value),
+    [id, onBlur],
+  )
+  const _onFocus = useCallback(
+    ({ target }: FocusEvent<HTMLInputElement>) => onFocus(id, target?.value),
+    [id, onFocus],
+  )
   const _onClear = useCallback(() => {
     onChange(options.emptyValue)
   }, [onChange, options.emptyValue])

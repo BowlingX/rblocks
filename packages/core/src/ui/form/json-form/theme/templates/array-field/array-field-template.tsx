@@ -39,6 +39,17 @@ import { ObjectPreview } from '../object-field/object-preview'
 import { getDepth } from '../object-field/utils'
 import styles from './styles.module.css'
 
+function arrayPreview(data: unknown) {
+  const arr = Array.isArray(data) ? data : []
+  const count = arr.length
+  if (count === 0) return '(empty)'
+  return `${count} item${count === 1 ? '' : 's'}`
+}
+
+const POINTER_SENSOR_OPTIONS = {
+  activationConstraint: { distance: 8 },
+}
+
 interface InternalArrayFieldProps {
   handleReorderItems: (
     event: MouseEvent<HTMLButtonElement> | null,
@@ -78,11 +89,7 @@ export function ArrayFieldTemplate<
   const [isOpen, setIsOpen] = useState(true)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
+    useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -287,12 +294,7 @@ export function ArrayFieldTemplate<
         }
         formData={formData}
         fieldId={fieldId}
-        preview={(data) => {
-          const arr = Array.isArray(data) ? data : []
-          const count = arr.length
-          if (count === 0) return '(empty)'
-          return `${count} item${count === 1 ? '' : 's'}`
-        }}
+        preview={arrayPreview}
       >
         <div className={styles.popoverContent}>{arrayContentWithAddButton}</div>
       </ObjectPreview>
