@@ -6,6 +6,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils'
 import { Field } from '#ui/form/field'
+import { useFieldRawErrors } from '../field-raw-errors-context'
 import styles from './multi-schema-field-template.module.css'
 
 export function MultiSchemaFieldTemplate<
@@ -20,10 +21,15 @@ export function MultiSchemaFieldTemplate<
 }: MultiSchemaFieldTemplateProps<T, S, F>) {
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const label = (uiOptions.title as string) ?? schema.title
+  const description = uiOptions.description as string | undefined
+  const rawErrors = useFieldRawErrors()
+  const error = rawErrors.length > 0 ? rawErrors[0] : null
 
   return (
     <div className={styles.root}>
-      <Field label={label}>{selector}</Field>
+      <Field label={label} helperText={description} error={error}>
+        {selector}
+      </Field>
       {optionSchemaField}
     </div>
   )

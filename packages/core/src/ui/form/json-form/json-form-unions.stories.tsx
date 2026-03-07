@@ -254,6 +254,8 @@ const objectUnionForm = componentSchemaToJsonSchema(
         ],
         {
           label: 'Block',
+          placeholder: 'Pick',
+          description: 'My description',
           optionLabels: ['Heading', 'Paragraph', 'Image'],
         },
       ),
@@ -405,6 +407,111 @@ export const UnionArrayWithExternalFields: Story = {
         name: /refresh external data/i,
       })
       expect(refreshButtons.length).toBeGreaterThanOrEqual(2)
+    })
+  },
+}
+
+const optionalObjectUnionForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'optionalObjectUnion',
+    props: field.object({
+      block: field
+        .union(
+          [
+            field.object({
+              heading: field.string({ label: 'Heading' }),
+            }),
+            field.object({
+              paragraph: field.string({ label: 'Paragraph' }),
+            }),
+          ],
+          {
+            label: 'Block',
+            placeholder: 'Pick a block type',
+            optionLabels: ['Heading', 'Paragraph'],
+          },
+        )
+        .optional(),
+    }),
+  }),
+)
+
+/**
+ * Optional union — the selector should be clearable and show the placeholder when cleared.
+ */
+export const OptionalUnionClearable: Story = {
+  args: {
+    schema: optionalObjectUnionForm.jsonSchema,
+    uiSchema: optionalObjectUnionForm.uiSchema,
+    formData: { block: { heading: 'Hello' } },
+    onChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Block')).toBeInTheDocument()
+    })
+
+    const clearButton = canvas.getByRole('button', { name: 'Clear' })
+    expect(clearButton).toBeInTheDocument()
+
+    await userEvent.click(clearButton)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Pick a block type')).toBeInTheDocument()
+    })
+  },
+}
+
+/**
+ * Required union — the selector should NOT be clearable.
+ */
+export const RequiredUnionNotClearable: Story = {
+  args: {
+    schema: objectUnionForm.jsonSchema,
+    uiSchema: objectUnionForm.uiSchema,
+    formData: { block: { heading: 'Hello', level: 1 } },
+    onChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Block')).toBeInTheDocument()
+    })
+
+    const clearButtons = canvas.queryAllByRole('button', { name: 'Clear' })
+    expect(clearButtons).toHaveLength(0)
+  },
+}
+
+/**
+ * Union with validation errors — errors should render on the selector.
+ * Uses `extraErrors` to inject an error on the union field.
+ */
+export const UnionWithErrors: Story = {
+  args: {
+    schema: objectUnionForm.jsonSchema,
+    uiSchema: objectUnionForm.uiSchema,
+    formData: { block: { heading: 'Hello', level: 1 } },
+    extraErrors: {
+      block: { __errors: ['Must select a valid block type'] },
+    } as Record<string, { __errors: string[] }>,
+    onChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Block')).toBeInTheDocument()
+    })
+
+    await waitFor(() => {
+      const errorIcon = canvas.getByRole('button', {
+        name: 'Error message',
+      })
+      expect(errorIcon).toBeInTheDocument()
     })
   },
 }

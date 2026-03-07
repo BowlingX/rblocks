@@ -8,6 +8,7 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useState } from 'react'
 import { Field } from '#ui/form/field'
+import { FieldRawErrorsProvider } from '../field-raw-errors-context'
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
@@ -71,7 +72,9 @@ export function FieldTemplate<
       registry={registry}
     >
       {schema.type === 'object' || schema.type === 'array' || schema.anyOf ? (
-        children
+        <FieldRawErrorsProvider value={rawErrors}>
+          {children}
+        </FieldRawErrorsProvider>
       ) : (
         <Field
           error={touched && rawErrors.length > 0 ? rawErrors[0] : null}

@@ -21,7 +21,6 @@ export function SelectWidget<
 >({
   id,
   options,
-  required,
   disabled,
   readonly,
   value,
@@ -34,6 +33,8 @@ export function SelectWidget<
   placeholder,
 }: WidgetProps<T, S, F>) {
   const { enumOptions, enumDisabled, emptyValue } = options
+
+  const clearable = 'emptyValue' in options
 
   const handleClear = useCallback(() => {
     onChange(emptyValue)
@@ -72,16 +73,19 @@ export function SelectWidget<
           value ?? defaultValue,
           enumOptions,
           multiple,
-        ) || emptyValue
+        ) ?? null
       }
       onValueChange={(selectedValue) => {
-        onChange(
-          enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
-        )
+        if (selectedValue == null) {
+          onChange(emptyValue)
+        } else {
+          onChange(
+            enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
+          )
+        }
       }}
       disabled={disabled || readonly}
-      required={required}
-      clearable={!required}
+      clearable={clearable}
       onClear={handleClear}
       placeholder={placeholder}
       triggerProps={triggerProps}
