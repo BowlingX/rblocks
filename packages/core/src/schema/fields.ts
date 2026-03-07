@@ -22,6 +22,7 @@ import type {
   ObjectFieldMeta,
   RichTextFieldMeta,
   TextFieldMeta,
+  UnionFieldMeta,
 } from './types'
 
 function colorField<const T extends ColorPreset>(
@@ -159,6 +160,19 @@ export const field = {
     }),
 
   external: externalField,
+
+  union: <T extends readonly [z.ZodTypeAny, z.ZodTypeAny, ...z.ZodTypeAny[]]>(
+    options: T,
+    meta?: Omit<UnionFieldMeta, 'widget' | 'optionLabels'> & {
+      optionLabels?: { [K in keyof T]: string }
+    },
+  ) => {
+    const union = z.union(options)
+    if (meta) {
+      ;(union as z.ZodTypeAny).register(cms, meta)
+    }
+    return union
+  },
 
   discriminatedUnion: <
     K extends string,

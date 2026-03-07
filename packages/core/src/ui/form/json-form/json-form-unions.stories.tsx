@@ -195,13 +195,21 @@ const unionForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'union',
     props: field.object({
-      value: z.union([z.string(), z.number()]),
-      label: z.union([z.string(), z.null()]),
-      setting: z.union([
-        z.literal('auto'),
-        z.literal('manual'),
-        z.number().min(0).max(100),
-      ]),
+      value: field.union([z.string(), z.number()], {
+        label: 'Value',
+        optionLabels: ['Text', 'Number'],
+      }),
+      label: field.union([z.string(), z.null()], {
+        label: 'Label',
+        optionLabels: ['Text', 'Null'],
+      }),
+      setting: field.union(
+        [z.literal('auto'), z.literal('manual'), z.number().min(0).max(100)],
+        {
+          label: 'Setting',
+          optionLabels: ['Auto', 'Manual', 'Custom Value'],
+        },
+      ),
     }),
   }),
 )
@@ -222,21 +230,27 @@ const objectUnionForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'objectUnion',
     props: field.object({
-      block: z.union([
-        field.object({
-          heading: field.string({ label: 'Heading' }),
-          level: field.number({ label: 'Level' }).min(1).max(6),
-        }),
-        field.object({
-          paragraph: field.string({ label: 'Paragraph' }),
-          indent: field.boolean({ label: 'Indent' }),
-        }),
-        field.object({
-          src: field.string({ label: 'Image URL' }),
-          alt: field.string({ label: 'Alt Text' }).optional(),
-          width: field.number({ label: 'Width' }).optional(),
-        }),
-      ]),
+      block: field.union(
+        [
+          field.object({
+            heading: field.string({ label: 'Heading' }),
+            level: field.number({ label: 'Level' }).min(1).max(6),
+          }),
+          field.object({
+            paragraph: field.string({ label: 'Paragraph' }),
+            indent: field.boolean({ label: 'Indent' }),
+          }),
+          field.object({
+            src: field.string({ label: 'Image URL' }),
+            alt: field.string({ label: 'Alt Text' }).optional(),
+            width: field.number({ label: 'Width' }).optional(),
+          }),
+        ],
+        {
+          label: 'Block',
+          optionLabels: ['Heading', 'Paragraph', 'Image'],
+        },
+      ),
     }),
   }),
 )

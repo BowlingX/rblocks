@@ -2,7 +2,7 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
 import type { ComponentSchemaInput } from './component'
 import { getFieldMeta, unwrapZodSchema } from './schema-utils'
-import type { DiscriminatedUnionFieldMeta } from './types'
+import type { DiscriminatedUnionFieldMeta, UnionFieldMeta } from './types'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema
@@ -266,6 +266,17 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       uiSchema,
       jsonSchema,
     )
+    return uiSchema
+  }
+
+  if (unwrapped instanceof z.ZodUnion) {
+    const unionMeta = meta as UnionFieldMeta | undefined
+    if (unionMeta?.optionLabels) {
+      const anyOfKey = jsonSchema?.anyOf ? 'anyOf' : 'oneOf'
+      uiSchema[anyOfKey] = unionMeta.optionLabels.map((label) => ({
+        'ui:title': label,
+      }))
+    }
     return uiSchema
   }
 

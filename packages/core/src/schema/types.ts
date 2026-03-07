@@ -145,6 +145,11 @@ export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
   optionLabels?: Partial<Record<TOptionKey, string>>
 }
 
+export interface UnionFieldMeta extends BaseFieldMeta {
+  widget?: undefined
+  optionLabels?: string[]
+}
+
 export type ExternalRefetchMode = 'initial' | 'always'
 
 export type ExternalFieldStatus = 'loading' | 'resolved' | 'error'
@@ -177,4 +182,5 @@ export type CMSFieldMeta =
   | ObjectFieldMeta
   | ArrayFieldMeta
   | DiscriminatedUnionFieldMeta
+  | UnionFieldMeta
   | ExternalFieldMeta
