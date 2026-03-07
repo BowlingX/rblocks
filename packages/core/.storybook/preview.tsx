@@ -1,5 +1,5 @@
 import type { Decorator, Preview } from '@storybook/react-vite'
-import { ThemeProvider } from '../src/ui/theme'
+import { ThemeProvider } from '#ui/theme'
 import './styles.css'
 
 const withThemeProvider: Decorator = (Story, context) => {
