@@ -37,10 +37,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: var(--blocks-spacing-sm);
-    min-height: 3.125rem;
-    border: 1px dashed var(--blocks-color-gray-300);
-    border-radius: var(--blocks-radius-sm);
+    padding: var(--blocks-spacing-sm) 0;
+    margin-right: var(--blocks-spacing-xs);
+    min-height: 3rem;
     color: var(--blocks-color-gray-500);
     font-size: var(--blocks-font-size-sm);
   }
@@ -53,9 +52,18 @@
     padding: var(--blocks-spacing-sm) 0;
   }
 
+  .item + .item {
+    border-top: 1px solid var(--blocks-color-gray-200);
+  }
+
   .item[data-dragging] {
     background-color: var(--blocks-color-gray-50);
+    border-top-color: transparent;
     z-index: 1;
+  }
+
+  .item[data-dragging] + .item {
+    border-top-color: transparent;
   }
 
   .dragHandle {
