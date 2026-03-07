@@ -205,7 +205,8 @@
    * ========================================================================= */
 
   .body {
-    padding: var(--blocks-spacing-lg) var(--blocks-spacing-lg) var(--blocks-spacing-lg) var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-lg)
+      var(--blocks-spacing-lg) var(--blocks-spacing-sm);
     background-color: var(--blocks-color-gray-50);
     display: flex;
     flex-direction: column;

@@ -15,3 +15,43 @@ field.string({ label: 'Title', placeholder: 'Enter a title...' })
 <PreviewCard {...createPreview(field.object({ value: field.string({ label: 'Title', placeholder: 'Enter a title...' }) }))} />
 
 <AutoTypeTable path="./src/types/schema.ts" name="TextFieldMeta" />
+
+## Examples
+
+### Optional
+
+A string field can be made `optional` or `nullish`, in this case the field will also be `clearable` and an additional
+`clear` button is rendered when it's filled.
+
+<Tabs items={['Code', 'Preview']}>
+  <Tab value="Code">
+    ```ts twoslash
+    import { field } from '@rblocks/core/schema'
+
+    field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).optional()
+    ```
+  </Tab>
+  <Tab value="Preview">
+    <PreviewCard {...createPreview(field.object({ subtitle: field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).default('This field can be cleared').optional() }))} />
+  </Tab>
+</Tabs>
+
+### Format Variants
+
+String fields with built-in format validation. See [Validation](/docs/validation) for details.
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field.email({ label: 'Email' })
+field.url({ label: 'Website' })
+field.uuid({ label: 'ID' })
+field.ipv4({ label: 'IP Address' })
+field.ipv6({ label: 'IPv6 Address' })
+field.duration({ label: 'Duration' })
+field.cuid({ label: 'CUID' })
+field.cuid2({ label: 'CUID2' })
+field.ulid({ label: 'ULID' })
+field.base64({ label: 'Base64' })
+field.nanoid({ label: 'Nano ID' })
+```

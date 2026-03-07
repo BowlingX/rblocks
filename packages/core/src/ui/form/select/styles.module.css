@@ -39,7 +39,11 @@
     gap: var(--blocks-spacing-sm);
     height: 2rem;
     padding-left: 0.625rem;
-    padding-right: calc(1rem + var(--blocks-spacing-sm) + var(--blocks-spacing-sm));
+    padding-right: calc(
+      1rem +
+      var(--blocks-spacing-sm) +
+      var(--blocks-spacing-sm)
+    );
     margin: 0;
     outline: 0;
     border: 1px solid var(--blocks-color-gray-200);

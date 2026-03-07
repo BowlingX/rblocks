@@ -104,9 +104,30 @@ function externalField<TInputShape extends z.ZodRawShape, TData>(
   return inputSchema as z.ZodObject<TInputShape> & ZodExternalField<TData>
 }
 
+function formatField<T extends z.ZodType<string>>(create: () => T) {
+  return (meta?: TextFieldMeta) => {
+    const schema = create()
+    return meta
+      ? ((schema as z.ZodTypeAny).register(cms, meta) as unknown as T)
+      : schema
+  }
+}
+
 export const field = {
   string: (meta?: TextFieldMeta) =>
     meta ? z.string().register(cms, meta) : z.string(),
+
+  email: formatField(() => z.email()),
+  url: formatField(() => z.url()),
+  uuid: formatField(() => z.uuid()),
+  ipv4: formatField(() => z.ipv4()),
+  ipv6: formatField(() => z.ipv6()),
+  duration: formatField(() => z.iso.duration()),
+  cuid: formatField(() => z.cuid()),
+  cuid2: formatField(() => z.cuid2()),
+  ulid: formatField(() => z.ulid()),
+  base64: formatField(() => z.base64()),
+  nanoid: formatField(() => z.nanoid()),
 
   number: (meta?: NumberFieldMeta) =>
     meta ? z.number().register(cms, meta) : z.number(),
