@@ -52,6 +52,8 @@ export function JsonForm({
           validator={validator}
           liveValidate="onChange"
           showErrorList="top"
+          omitExtraData
+          liveOmit
           {...rest}
         />
       </FormNavigationProvider>

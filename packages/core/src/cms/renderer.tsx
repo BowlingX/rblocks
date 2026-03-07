@@ -237,6 +237,7 @@ function mergeExternalData(
       }
 
       const lastSegment = path[path.length - 1]
+      if (!entry && current[lastSegment] == null) continue
       current[lastSegment] = {
         input: entry?.input ?? current[lastSegment] ?? {},
         status: entry?.status ?? 'loading',

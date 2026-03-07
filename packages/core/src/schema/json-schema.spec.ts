@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { defineComponent, field } from './index'
+import { defineComponent, defineResolverInput, field } from './index'
 import { componentSchemaToJsonSchema } from './json-schema'
 
 describe('componentSchemaToJsonSchema', () => {
@@ -233,6 +233,167 @@ describe('componentSchemaToJsonSchema', () => {
           dependencies: expect.objectContaining({
             type: expect.any(Object),
           }),
+        }),
+      )
+    })
+  })
+
+  describe('unions', () => {
+    it('strips additionalProperties from anyOf branches', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          block: field.union([
+            field.object({
+              heading: field.string({ label: 'Heading' }),
+            }),
+            field.object({
+              paragraph: field.string({ label: 'Paragraph' }),
+            }),
+          ]),
+        }),
+      })
+
+      const { jsonSchema } = componentSchemaToJsonSchema(schema)
+      const block = jsonSchema.properties?.block as { anyOf: unknown[] }
+
+      for (const option of block.anyOf) {
+        expect(option).not.toHaveProperty('additionalProperties')
+      }
+    })
+
+    it('generates per-option uiSchema with field labels', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          block: field.union(
+            [
+              field.object({
+                heading: field.string({ label: 'Heading' }),
+                level: field.number({ label: 'Level' }),
+              }),
+              field.object({
+                paragraph: field.string({ label: 'Paragraph' }),
+                indent: field.boolean({ label: 'Indent' }),
+              }),
+            ],
+            {
+              label: 'Block',
+              optionLabels: ['Heading Block', 'Paragraph Block'],
+            },
+          ),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToJsonSchema(schema)
+
+      expect(uiSchema.block).toEqual({
+        'ui:title': 'Block',
+        anyOf: [
+          {
+            'ui:title': 'Heading Block',
+            heading: { 'ui:title': 'Heading' },
+            level: { 'ui:title': 'Level' },
+          },
+          {
+            'ui:title': 'Paragraph Block',
+            paragraph: { 'ui:title': 'Paragraph' },
+            indent: { 'ui:title': 'Indent' },
+          },
+        ],
+      })
+    })
+
+    it('generates option labels without field.union metadata', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          value: field.union([
+            field.object({
+              title: field.string({ label: 'Title' }),
+            }),
+            field.object({
+              count: field.number({ label: 'Count' }),
+            }),
+          ]),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToJsonSchema(schema)
+
+      expect(uiSchema.value).toEqual({
+        anyOf: [
+          { title: { 'ui:title': 'Title' } },
+          { count: { 'ui:title': 'Count' } },
+        ],
+      })
+    })
+
+    it('sets emptyValue to null for nullable fields', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          name: field.string({ label: 'Name' }).nullable(),
+          count: field.number({ label: 'Count' }).nullish(),
+          title: field.string({ label: 'Title' }),
+          subtitle: field.string({ label: 'Subtitle' }).optional(),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToJsonSchema(schema)
+
+      expect(uiSchema.name?.['ui:options']).toEqual({ emptyValue: null })
+      expect(uiSchema.count?.['ui:options']).toEqual({ emptyValue: null })
+      expect(uiSchema.title).not.toHaveProperty('ui:options')
+      expect(uiSchema.title).toEqual({ 'ui:title': 'Title' })
+      expect(uiSchema.subtitle?.['ui:options']).toEqual({
+        emptyValue: undefined,
+      })
+    })
+
+    it('generates ExternalField uiSchema inside union options', () => {
+      const testInput = defineResolverInput<{ name: string }>()({
+        name: 'testResolver',
+        input: { id: field.string({ label: 'ID' }) },
+      })
+
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          blocks: field.array(
+            field.union(
+              [
+                field.object({
+                  text: field.string({ label: 'Text' }),
+                }),
+                field.object({
+                  ext: field.external(testInput),
+                }),
+              ],
+              { label: 'Block', optionLabels: ['Text', 'External'] },
+            ),
+          ),
+        }),
+      })
+
+      const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(schema)
+      const itemsUi = uiSchema.blocks?.items
+      const itemsJsonSchema = (
+        jsonSchema.properties?.blocks as Record<string, unknown> | undefined
+      )?.items as Record<string, unknown> | undefined
+
+      const jsonSchemaKey = itemsJsonSchema?.anyOf ? 'anyOf' : 'oneOf'
+      expect(itemsUi).toHaveProperty(jsonSchemaKey)
+
+      const anyOfUi = itemsUi?.[jsonSchemaKey]
+
+      expect(anyOfUi).toBeDefined()
+      expect(anyOfUi).toHaveLength(2)
+
+      const externalOptionUi = anyOfUi?.[1]
+      expect(externalOptionUi.ext).toEqual(
+        expect.objectContaining({
+          'ui:field': 'ExternalField',
         }),
       )
     })

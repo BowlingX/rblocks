@@ -251,6 +251,74 @@ describe('collectExternalFields', () => {
     })
   })
 
+  it('finds external fields inside union branches', () => {
+    const schema = defineComponent({
+      type: 'block',
+      props: field.object({
+        content: field.union([
+          field.object({
+            label: field.string(),
+          }),
+          field.object({
+            product: field.external(productsInput),
+          }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(1)
+    expect(schema.externalFields[0].path).toEqual(['content', 'product'])
+    expect(schema.externalFields[0].resolver).toBe('products')
+    expect(schema.externalFields[0].scope).toBeUndefined()
+  })
+
+  it('collects external fields from multiple union branches', () => {
+    const schema = defineComponent({
+      type: 'multi',
+      props: field.object({
+        content: field.union([
+          field.object({
+            image: field.external(imagesInput),
+          }),
+          field.object({
+            media: field.external(mediaInput),
+          }),
+          field.object({
+            label: field.string(),
+          }),
+        ]),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(2)
+    expect(schema.externalFields[0].path).toEqual(['content', 'image'])
+    expect(schema.externalFields[0].resolver).toBe('images')
+    expect(schema.externalFields[1].path).toEqual(['content', 'media'])
+    expect(schema.externalFields[1].resolver).toBe('media')
+  })
+
+  it('finds external fields in nested union inside array', () => {
+    const schema = defineComponent({
+      type: 'list',
+      props: field.object({
+        items: field.array(
+          field.union([
+            field.object({
+              text: field.string(),
+            }),
+            field.object({
+              link: field.external(linksInput),
+            }),
+          ]),
+        ),
+      }),
+    })
+
+    expect(schema.externalFields).toHaveLength(1)
+    expect(schema.externalFields[0].path).toEqual(['items', '*', 'link'])
+    expect(schema.externalFields[0].resolver).toBe('links')
+  })
+
   it('works with collectExternalFields directly on a sub-schema', () => {
     const subSchema = field.object({
       nested: field.external(simpleInput),

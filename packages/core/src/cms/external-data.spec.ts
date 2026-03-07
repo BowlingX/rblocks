@@ -182,6 +182,26 @@ const unionAlwaysSchema = defineComponent({
   }),
 })
 
+const unionArraySchema = defineComponent({
+  type: 'unionArray',
+  props: field.object({
+    heading: field.string(),
+    blocks: field.array(
+      field.union([
+        field.object({
+          text: field.string(),
+        }),
+        field.object({
+          image: field.external(imagesInput),
+        }),
+        field.object({
+          product: field.external(productsInput),
+        }),
+      ]),
+    ),
+  }),
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
@@ -193,6 +213,7 @@ const testRegistry = {
   containerWithDefaults: containerWithDefaultsSchema,
   union: unionSchema,
   unionAlways: unionAlwaysSchema,
+  unionArray: unionArraySchema,
 } satisfies SchemaRegistry
 
 function resolveActionFrom(
@@ -1592,6 +1613,173 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('union arrays', () => {
+    it('resolves external fields in different union branches within an array', async () => {
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ alt: `alt-${i.id}`, width: 800, height: 600 })),
+      )
+      const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ name: `Product ${i.sku}`, price: 42 })),
+      )
+
+      const { doc, store } = setup({
+        images: imageResolver,
+        products: productResolver,
+      })
+
+      const nodeId = doc.addNode('root', 'unionArray', {
+        heading: 'Mixed Content',
+        blocks: [
+          { text: 'Hello world' },
+          { image: { id: 'img-1' } },
+          { product: { sku: 'SKU-A' } },
+          { text: 'Another text' },
+          { image: { id: 'img-2' } },
+          { product: { sku: 'SKU-B' } },
+        ],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(imageResolver).toHaveBeenCalledOnce()
+      expect(imageResolver.mock.calls[0][0]).toEqual([
+        { id: 'img-1' },
+        { id: 'img-2' },
+      ])
+
+      expect(productResolver).toHaveBeenCalledOnce()
+      expect(productResolver.mock.calls[0][0]).toEqual([
+        { sku: 'SKU-A' },
+        { sku: 'SKU-B' },
+      ])
+
+      expect(store.getFieldData(nodeId, 'blocks.1.image')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.1.image')?.data).toEqual({
+        alt: 'alt-img-1',
+        width: 800,
+        height: 600,
+      })
+
+      expect(store.getFieldData(nodeId, 'blocks.4.image')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.4.image')?.data).toEqual({
+        alt: 'alt-img-2',
+        width: 800,
+        height: 600,
+      })
+
+      expect(store.getFieldData(nodeId, 'blocks.2.product')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.2.product')?.data).toEqual({
+        name: 'Product SKU-A',
+        price: 42,
+      })
+
+      expect(store.getFieldData(nodeId, 'blocks.5.product')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.5.product')?.data).toEqual({
+        name: 'Product SKU-B',
+        price: 42,
+      })
+
+      expect(store.getFieldData(nodeId, 'blocks.0.image')).toBeUndefined()
+      expect(store.getFieldData(nodeId, 'blocks.0.product')).toBeUndefined()
+      expect(store.getFieldData(nodeId, 'blocks.3.image')).toBeUndefined()
+      expect(store.getFieldData(nodeId, 'blocks.3.product')).toBeUndefined()
+    })
+
+    it('does not create phantom entries for union branches without the field', async () => {
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ alt: `alt-${i.id}` })),
+      )
+      const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ name: `Product ${i.sku}` })),
+      )
+
+      const { doc, store } = setup({
+        images: imageResolver,
+        products: productResolver,
+      })
+
+      const nodeId = doc.addNode('root', 'unionArray', {
+        heading: 'Only Text',
+        blocks: [{ text: 'A' }, { text: 'B' }],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(imageResolver).not.toHaveBeenCalled()
+      expect(productResolver).not.toHaveBeenCalled()
+      expect(store.getNodeExternalData(nodeId)).toBeUndefined()
+    })
+
+    it('maps responses correctly after removing array items', async () => {
+      const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ name: `Product ${i.sku}` })),
+      )
+      const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) => ({ alt: `alt-${i.id}` })),
+      )
+
+      const { doc, store } = setup({
+        products: productResolver,
+        images: imageResolver,
+      })
+
+      const nodeId = doc.addNode('root', 'unionArray', {
+        heading: 'Mixed',
+        blocks: [
+          { image: { id: 'img-1' } },
+          { product: { sku: 'SKU-A' } },
+          { product: { sku: 'SKU-B' } },
+        ],
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(store.getFieldData(nodeId, 'blocks.1.product')?.data).toEqual({
+        name: 'Product SKU-A',
+      })
+      expect(store.getFieldData(nodeId, 'blocks.2.product')?.data).toEqual({
+        name: 'Product SKU-B',
+      })
+
+      doc.updateNode(nodeId, {
+        heading: 'Mixed',
+        blocks: [{ product: { sku: 'SKU-A' } }, { product: { sku: 'SKU-B' } }],
+      })
+
+      productResolver.mockClear()
+      imageResolver.mockClear()
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      expect(store.getFieldData(nodeId, 'blocks.0.product')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.0.product')?.data).toEqual({
+        name: 'Product SKU-A',
+      })
+      expect(store.getFieldData(nodeId, 'blocks.1.product')?.status).toBe(
+        'resolved',
+      )
+      expect(store.getFieldData(nodeId, 'blocks.1.product')?.data).toEqual({
+        name: 'Product SKU-B',
+      })
+
+      expect(imageResolver).not.toHaveBeenCalled()
     })
   })
 })

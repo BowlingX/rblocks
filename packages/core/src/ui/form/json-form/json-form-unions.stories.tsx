@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
+import {
+  componentSchemaToJsonSchema,
+  defineComponent,
+  defineResolverInput,
+  field,
+} from '#schema'
 import { JsonForm } from './json-form'
+import { ExternalDataProvider } from './theme/external-data-context'
 
 /**
  * Stories for oneOf schemas, typically produced by `.nullish()` on fields.
@@ -257,8 +263,7 @@ const objectUnionForm = componentSchemaToJsonSchema(
 
 /**
  * Union of objects — produces anyOf with multiple object branches (without a discriminator).
- * Known issue: switching between options causes "additional properties" validation errors
- * because RJSF doesn't fully clean up formData from the previous branch.
+ * Switching between options should not produce "additional properties" validation errors.
  */
 export const ObjectUnion: Story = {
   args: {
@@ -287,11 +292,119 @@ export const ObjectUnion: Story = {
       const lastCall = (args.onChange as ReturnType<typeof fn>).mock.lastCall
       expect(lastCall).toBeDefined()
       const errors = lastCall?.[0]?.errors ?? []
-      const hasAdditionalProps = errors.some(
-        (e: { message: string }) =>
-          e.message?.includes('additional properties'),
+      const hasAdditionalProps = errors.some((e: { message: string }) =>
+        e.message?.includes('additional properties'),
       )
-      expect(hasAdditionalProps).toBe(true)
+      expect(hasAdditionalProps).toBe(false)
+    })
+  },
+}
+
+const testProductInput = defineResolverInput<{
+  name: string
+  price: number
+}>()({
+  name: 'products',
+  input: { productId: field.string({ label: 'Product ID' }) },
+})
+
+const testImageInput = defineResolverInput<{
+  alt: string
+  width: number
+  height: number
+}>()({
+  name: 'imageMeta',
+  input: { url: field.string({ label: 'Image URL' }) },
+})
+
+const unionArrayExternalForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'unionArrayExternal',
+    props: field.object({
+      heading: field.string({ label: 'Heading' }),
+      blocks: field.array(
+        field.union(
+          [
+            field.object({
+              text: field.string({ label: 'Text' }),
+            }),
+            field.object({
+              image: field.external(testImageInput),
+              caption: field.string({ label: 'Caption' }).nullish(),
+            }),
+            field.object({
+              product: field.external(testProductInput),
+            }),
+          ],
+          {
+            label: 'Block Type',
+            optionLabels: ['Text', 'Image', 'Product'],
+          },
+        ),
+        { label: 'Content Blocks' },
+      ),
+    }),
+  }),
+)
+
+export const UnionArrayWithExternalFields: Story = {
+  args: {
+    schema: unionArrayExternalForm.jsonSchema,
+    uiSchema: unionArrayExternalForm.uiSchema,
+    formData: {
+      heading: 'Mixed Content',
+      blocks: [
+        { text: 'Hello world' },
+        { image: { url: 'https://example.com/photo.jpg' }, caption: 'A photo' },
+        { product: { productId: 'prod-001' } },
+      ],
+    },
+    onChange: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <ExternalDataProvider
+        externalData={{
+          'blocks.1.image': {
+            status: 'resolved',
+            data: { alt: 'Photo', width: 800, height: 600 },
+            error: undefined,
+            input: { url: 'https://example.com/photo.jpg' },
+            inputKey: '{"url":"https://example.com/photo.jpg"}',
+          },
+          'blocks.2.product': {
+            status: 'resolved',
+            data: { name: 'Wireless Headphones', price: 89.99 },
+            error: undefined,
+            input: { productId: 'prod-001' },
+            inputKey: '{"productId":"prod-001"}',
+          },
+        }}
+        onRefreshField={fn()}
+        staleFields={[]}
+        hasExternalFields={true}
+        onRefreshNode={fn()}
+      >
+        <Story />
+      </ExternalDataProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Content Blocks')).toBeInTheDocument()
+    })
+
+    const imagePreview = canvas.getByDisplayValue(/image: \{/)
+    await userEvent.click(imagePreview)
+
+    await waitFor(() => {
+      const refreshButtons = body.getAllByRole('button', {
+        name: /refresh external data/i,
+      })
+      expect(refreshButtons.length).toBeGreaterThanOrEqual(2)
     })
   },
 }

@@ -866,6 +866,38 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
+  doc.addNode('root', 'contentBlock', {
+    heading: 'Mixed Content Blocks',
+    blocks: [
+      {
+        text: 'Welcome to our curated collection of products and media.',
+        style: 'highlight',
+      },
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
+        },
+        caption: 'Our development process in action',
+      },
+      {
+        product: { productId: 'prod-002' },
+      },
+      {
+        text: 'Each block above demonstrates a different union branch — text, image (external), and product (external).',
+        style: 'muted',
+      },
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80',
+        },
+        caption: null,
+      },
+      {
+        product: { productId: 'prod-003' },
+      },
+    ],
+  })
+
   doc.addNode('root', 'promo', {
     heading: 'Limited Time Offer',
     content: {

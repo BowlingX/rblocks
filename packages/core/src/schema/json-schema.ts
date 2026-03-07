@@ -15,7 +15,7 @@ export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
   }) as RJSFSchema
   delete jsonSchema.$schema
 
-  transformDiscriminatedUnions(jsonSchema)
+  transformUnions(jsonSchema)
 
   const uiSchema = buildUiSchema(schema.props, jsonSchema)
 
@@ -43,19 +43,30 @@ function detectDiscriminator(oneOf: RJSFSchema[]) {
   return null
 }
 
-function transformDiscriminatedUnions(schema: RJSFSchema) {
+function transformUnions(schema: RJSFSchema) {
   if (!schema || typeof schema !== 'object') return
 
   if (schema.properties) {
     for (const value of Object.values(schema.properties)) {
       if (typeof value === 'object') {
-        transformDiscriminatedUnions(value as RJSFSchema)
+        transformUnions(value as RJSFSchema)
       }
     }
   }
 
   if (schema.items && typeof schema.items === 'object') {
-    transformDiscriminatedUnions(schema.items as RJSFSchema)
+    transformUnions(schema.items as RJSFSchema)
+  }
+
+  for (const key of ['anyOf', 'oneOf'] as const) {
+    if (schema[key] && Array.isArray(schema[key])) {
+      for (const option of schema[key] as RJSFSchema[]) {
+        if (option.additionalProperties === false) {
+          delete option.additionalProperties
+        }
+        transformUnions(option)
+      }
+    }
   }
 
   if (schema.oneOf && Array.isArray(schema.oneOf)) {
@@ -111,7 +122,7 @@ function transformDiscriminatedUnions(schema: RJSFSchema) {
         if (opt.properties) {
           for (const value of Object.values(opt.properties)) {
             if (typeof value === 'object') {
-              transformDiscriminatedUnions(value as RJSFSchema)
+              transformUnions(value as RJSFSchema)
             }
           }
         }
@@ -142,16 +153,22 @@ function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   return uiSchema
 }
 
-function isNullableZodSchema(schema: z.ZodTypeAny): boolean {
+function getEmptyValue(schema: z.ZodTypeAny): null | undefined | false {
   let current: z.ZodTypeAny = schema
   const visited = new Set<z.ZodTypeAny>()
+  let isNullable = false
+  let isOptional = false
 
   while (current && !visited.has(current)) {
     visited.add(current)
-    if (current instanceof z.ZodNullable) return true
-    if (
+    if (current instanceof z.ZodNullable) {
+      isNullable = true
+      current = current.unwrap() as z.ZodTypeAny
+    } else if (current instanceof z.ZodOptional) {
+      isOptional = true
+      current = current.unwrap() as z.ZodTypeAny
+    } else if (
       current instanceof z.ZodDefault ||
-      current instanceof z.ZodOptional ||
       current instanceof z.ZodLazy ||
       current instanceof z.ZodCatch ||
       current instanceof z.ZodReadonly
@@ -161,14 +178,18 @@ function isNullableZodSchema(schema: z.ZodTypeAny): boolean {
       break
     }
   }
+
+  if (isNullable) return null
+  if (isOptional) return undefined
   return false
 }
 
 function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
 
-  if (isNullableZodSchema(zodField)) {
-    uiSchema['ui:options'] = { emptyValue: null }
+  const emptyValue = getEmptyValue(zodField)
+  if (emptyValue !== false) {
+    uiSchema['ui:options'] = { emptyValue }
   }
 
   const meta = getFieldMeta(zodField)
@@ -292,7 +313,11 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   }
 
   if ('element' in unwrapped && unwrapped.element) {
-    const itemsUi = buildFieldUiSchema(unwrapped.element as z.ZodTypeAny)
+    const itemsJsonSchema = jsonSchema?.items as RJSFSchema | undefined
+    const itemsUi = buildFieldUiSchema(
+      unwrapped.element as z.ZodTypeAny,
+      itemsJsonSchema,
+    )
 
     if (Object.keys(itemsUi).length > 0) {
       uiSchema.items = itemsUi

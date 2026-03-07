@@ -159,6 +159,16 @@ function* walkExternalFields(
     return
   }
 
+  if (unwrapped instanceof z.ZodUnion) {
+    const def = (
+      unwrapped as unknown as { _zod: { def: { options: z.ZodTypeAny[] } } }
+    )._zod.def
+    for (const option of def.options) {
+      yield* walkExternalFields(option, currentPath, new Set(visited), scope)
+    }
+    return
+  }
+
   if ('element' in unwrapped && unwrapped.element) {
     yield* walkExternalFields(
       unwrapped.element as z.ZodTypeAny,

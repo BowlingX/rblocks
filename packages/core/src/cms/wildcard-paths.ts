@@ -23,7 +23,9 @@ export function expandWildcardPaths(
 
   function walk(current: unknown, segments: string[], index: number) {
     if (index === segments.length) {
-      results.push(segments.slice())
+      if (current != null) {
+        results.push(segments.slice())
+      }
       return
     }
     if (segments[index] === '*') {

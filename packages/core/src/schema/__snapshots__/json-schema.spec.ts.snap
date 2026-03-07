@@ -135,6 +135,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
                     "default": {
                       "type": "doc",
                     },
+                    "title": "Body",
                   },
                   "style": {
                     "enum": [
@@ -142,9 +143,11 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
                       "warning",
                       "success",
                     ],
+                    "title": "Style",
                     "type": "string",
                   },
                   "title": {
+                    "title": "Title",
                     "type": "string",
                   },
                   "variant": {
@@ -162,12 +165,15 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
               {
                 "properties": {
                   "alt": {
+                    "title": "Alt Text",
                     "type": "string",
                   },
                   "caption": {
+                    "title": "Caption",
                     "type": "string",
                   },
                   "src": {
+                    "title": "Image URL",
                     "type": "string",
                   },
                   "variant": {
@@ -186,12 +192,15 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
                 "properties": {
                   "autoplay": {
                     "default": false,
+                    "title": "Autoplay",
                     "type": "boolean",
                   },
                   "poster": {
+                    "title": "Poster Image",
                     "type": "string",
                   },
                   "url": {
+                    "title": "Video URL",
                     "type": "string",
                   },
                   "variant": {
