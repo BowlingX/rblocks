@@ -142,8 +142,35 @@ function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   return uiSchema
 }
 
+function isNullableZodSchema(schema: z.ZodTypeAny): boolean {
+  let current: z.ZodTypeAny = schema
+  const visited = new Set<z.ZodTypeAny>()
+
+  while (current && !visited.has(current)) {
+    visited.add(current)
+    if (current instanceof z.ZodNullable) return true
+    if (
+      current instanceof z.ZodDefault ||
+      current instanceof z.ZodOptional ||
+      current instanceof z.ZodLazy ||
+      current instanceof z.ZodCatch ||
+      current instanceof z.ZodReadonly
+    ) {
+      current = current.unwrap() as z.ZodTypeAny
+    } else {
+      break
+    }
+  }
+  return false
+}
+
 function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
+
+  if (isNullableZodSchema(zodField)) {
+    uiSchema['ui:options'] = { emptyValue: null }
+  }
+
   const meta = getFieldMeta(zodField)
 
   if (meta) {

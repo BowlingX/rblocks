@@ -45,11 +45,15 @@ export function BaseInputTemplate<
   }
 
   const _onChange = ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
+    // FIXME: Possibly adjust this case
     onChange(value === '' ? options.emptyValue : value)
   const _onBlur = ({ target }: FocusEvent<HTMLInputElement>) =>
     onBlur(id, target?.value)
   const _onFocus = ({ target }: FocusEvent<HTMLInputElement>) =>
     onFocus(id, target?.value)
+  const _onClear = useCallback(() => {
+    onChange(options.emptyValue)
+  }, [onChange, options.emptyValue])
 
   // Handlers for NumberField
   const handleNumberChange = useCallback(
@@ -100,6 +104,8 @@ export function BaseInputTemplate<
         required={required}
         disabled={disabled}
         readOnly={readonly}
+        clearable={!required || options.emptyValue === null}
+        onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
         {...inputProps}
         value={value || value === 0 ? value : ''}

@@ -1,0 +1,6 @@
+@layer blocks-components {
+  .root {
+    display: grid;
+    gap: var(--blocks-spacing-lg);
+  }
+}

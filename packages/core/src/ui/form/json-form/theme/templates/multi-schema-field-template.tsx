@@ -1,0 +1,30 @@
+import {
+  type FormContextType,
+  getUiOptions,
+  type MultiSchemaFieldTemplateProps,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+} from '@rjsf/utils'
+import { Field } from '#ui/form/field'
+import styles from './multi-schema-field-template.module.css'
+
+export function MultiSchemaFieldTemplate<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>({
+  selector,
+  optionSchemaField,
+  schema,
+  uiSchema,
+}: MultiSchemaFieldTemplateProps<T, S, F>) {
+  const uiOptions = getUiOptions<T, S, F>(uiSchema)
+  const label = (uiOptions.title as string) ?? schema.title
+
+  return (
+    <div className={styles.root}>
+      <Field label={label}>{selector}</Field>
+      {optionSchemaField}
+    </div>
+  )
+}

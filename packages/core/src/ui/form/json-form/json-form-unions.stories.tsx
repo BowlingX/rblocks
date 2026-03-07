@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
@@ -48,14 +49,33 @@ const nullishEnumForm = componentSchemaToJsonSchema(
 )
 
 /**
- * Nullish enum fields — `.nullish()` on an enum produces a oneOf with null type
+ * Nullish enum fields — `.nullish()` on an enum produces a nullable field.
+ * Selecting a value when the current value is null should work on the first click.
  */
 export const NullishEnum: Story = {
   args: {
     schema: nullishEnumForm.jsonSchema,
     uiSchema: nullishEnumForm.uiSchema,
     formData: { color: 'red', size: null },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Size')).toBeInTheDocument()
+    })
+
+    const sizeSelect = canvas.getAllByRole('combobox')[1]
+    await userEvent.click(sizeSelect)
+
+    const smallOption = await body.findByRole('option', { name: 'Small' })
+    await userEvent.click(smallOption)
+
+    await waitFor(() => {
+      expect(sizeSelect).toHaveTextContent('Small')
+    })
   },
 }
 
@@ -64,7 +84,7 @@ const nullishStringForm = componentSchemaToJsonSchema(
     type: 'nullishString',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      subtitle: field.string({ label: 'Subtitle' }).nullish(),
+      subtitle: field.string({ label: 'Subtitle' }).nullable(),
       caption: field.string({ label: 'Caption' }).nullish(),
     }),
   }),
@@ -78,7 +98,7 @@ export const NullishString: Story = {
     schema: nullishStringForm.jsonSchema,
     uiSchema: nullishStringForm.uiSchema,
     formData: { title: 'Hello', subtitle: 'World', caption: null },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -106,7 +126,7 @@ export const NullishNumber: Story = {
     schema: nullishNumberForm.jsonSchema,
     uiSchema: nullishNumberForm.uiSchema,
     formData: { width: 100, height: null, opacity: 0.5 },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -167,7 +187,7 @@ export const MixedNullish: Story = {
         fontSize: null,
       },
     },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -194,7 +214,7 @@ export const ZodUnion: Story = {
     schema: unionForm.jsonSchema,
     uiSchema: unionForm.uiSchema,
     formData: { value: 'hello', label: null, setting: 'auto' },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -229,6 +249,6 @@ export const ObjectUnion: Story = {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
     formData: { block: { heading: 'Hello', level: 1 } },
-    onChange: (data) => console.log('Changed:', data),
+    onChange: fn(),
   },
 }

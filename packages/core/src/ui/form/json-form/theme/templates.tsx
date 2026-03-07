@@ -16,6 +16,7 @@ import {
 import { DescriptionFieldTemplate } from './templates/description-field/description-field'
 import { ErrorListTemplate } from './templates/error-list'
 import { FieldTemplate } from './templates/field-template'
+import { MultiSchemaFieldTemplate } from './templates/multi-schema-field-template'
 import { ObjectFieldTemplate } from './templates/object-field/object-field'
 
 export function generateTemplates<
@@ -31,6 +32,7 @@ export function generateTemplates<
     ArrayFieldItemTemplate,
     DescriptionFieldTemplate,
     ErrorListTemplate,
+    MultiSchemaFieldTemplate,
     ButtonTemplates: {
       AddButton,
       RemoveButton,

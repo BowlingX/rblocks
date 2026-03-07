@@ -5,6 +5,7 @@ import type {
   StrictRJSFSchema,
 } from '@rjsf/utils'
 import { ExternalField } from './fields/external-field'
+import { NullableAnyOfField } from './fields/nullable-any-of-field'
 import { RichTextField } from './fields/richtext-field'
 
 export function generateFields<
@@ -15,6 +16,8 @@ export function generateFields<
   return {
     RichTextField,
     ExternalField,
+    AnyOfField: NullableAnyOfField,
+    OneOfField: NullableAnyOfField,
   }
 }
 
