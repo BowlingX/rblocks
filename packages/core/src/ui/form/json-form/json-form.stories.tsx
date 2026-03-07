@@ -1,4 +1,6 @@
+import type { IChangeEvent } from '@rjsf/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useCallback, useState } from 'react'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
 
@@ -863,4 +865,35 @@ export const MixedNested: Story = {
     },
     onChange: (data) => console.log('Mixed nested changed:', data),
   },
+}
+
+const controlledForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'controlled',
+    props: field.object({
+      title: field.string({ label: 'Title' }),
+      count: field.number({ label: 'Count' }),
+    }),
+  }),
+)
+
+function ControlledJsonForm() {
+  const [formData, setFormData] = useState({ title: 'Hello', count: 0 })
+
+  const handleChange = useCallback((data: IChangeEvent) => {
+    setFormData(data.formData)
+  }, [])
+
+  return (
+    <JsonForm
+      schema={controlledForm.jsonSchema}
+      uiSchema={controlledForm.uiSchema}
+      formData={formData}
+      onChange={handleChange}
+    />
+  )
+}
+
+export const Controlled: Story = {
+  render: () => <ControlledJsonForm />,
 }

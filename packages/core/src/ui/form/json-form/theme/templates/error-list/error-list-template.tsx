@@ -298,24 +298,19 @@ export function ErrorListTemplate<
 >({ errors, schema, registry }: ErrorListProps<T, S, F>) {
   const errorsContext = useErrorsOptional()
   const idPrefix = registry.globalFormOptions.idPrefix
+  const { setErrors, setIdPrefix, setSchema } = errorsContext ?? {}
 
-  // Sync errors to context
   useEffect(() => {
-    if (errorsContext) {
-      errorsContext.setErrors(errors)
-      errorsContext.setIdPrefix(idPrefix)
-      errorsContext.setSchema(schema)
-    }
-  }, [errors, idPrefix, schema, errorsContext])
+    setErrors?.(errors)
+    setIdPrefix?.(idPrefix)
+    setSchema?.(schema)
+  }, [errors, idPrefix, schema, setErrors, setIdPrefix, setSchema])
 
-  // Clear errors when the template unmounts (when all errors are resolved)
   useEffect(() => {
     return () => {
-      if (errorsContext) {
-        errorsContext.setErrors([])
-      }
+      setErrors?.([])
     }
-  }, [errorsContext])
+  }, [setErrors])
 
   // This template doesn't render anything - the UI is in ErrorsPopoverTrigger
   return null

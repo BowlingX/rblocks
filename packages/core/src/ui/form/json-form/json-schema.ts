@@ -1,15 +1,22 @@
-import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import type { CustomValidator, RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
-import type { ComponentSchemaInput } from './component'
-import { getFieldMeta, unwrapZodSchema } from './schema-utils'
-import type { DiscriminatedUnionFieldMeta, UnionFieldMeta } from './types'
+import type { ComponentSchemaInput } from '../../../schema/component'
+import { getFieldMeta, unwrapZodSchema } from '../../../schema/schema-utils'
+import type {
+  DiscriminatedUnionFieldMeta,
+  UnionFieldMeta,
+} from '../../../schema/types'
+import { createZodValidator } from './validator/zod-validator'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema
   uiSchema: UiSchema
+  validate: CustomValidator
 }
 
-export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
+export function componentSchemaToJsonSchema(
+  schema: ComponentSchemaInput,
+): ConvertedSchema {
   const jsonSchema = z.toJSONSchema(schema.props, {
     reused: 'ref',
   }) as RJSFSchema
@@ -18,8 +25,9 @@ export function componentSchemaToJsonSchema(schema: ComponentSchemaInput) {
   transformUnions(jsonSchema)
 
   const uiSchema = buildUiSchema(schema.props, jsonSchema)
+  const validate = createZodValidator(schema.props)
 
-  return { jsonSchema, uiSchema }
+  return { jsonSchema, uiSchema, validate }
 }
 
 function detectDiscriminator(oneOf: RJSFSchema[]) {

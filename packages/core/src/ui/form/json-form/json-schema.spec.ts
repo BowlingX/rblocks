@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { defineComponent, defineResolverInput, field } from './index'
+import { defineComponent, defineResolverInput, field } from '#schema'
 import { componentSchemaToJsonSchema } from './json-schema'
 
 describe('componentSchemaToJsonSchema', () => {

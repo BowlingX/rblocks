@@ -211,6 +211,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
               formData={formData}
               schema={currentSelectedTypeProps.jsonSchema}
               uiSchema={currentSelectedTypeProps.uiSchema}
+              customValidate={currentSelectedTypeProps.validate}
               onChange={handleChange}
             />
           </YjsFormProvider>

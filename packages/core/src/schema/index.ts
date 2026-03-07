@@ -1,3 +1,7 @@
+export {
+  type ConvertedSchema,
+  componentSchemaToJsonSchema,
+} from '../ui/form/json-form/json-schema'
 export type {
   ComponentSchemaInput,
   DefaultSlotChild,
@@ -11,10 +15,6 @@ export {
   defineComponent,
 } from './component'
 export { field } from './fields'
-export {
-  type ConvertedSchema,
-  componentSchemaToJsonSchema,
-} from './json-schema'
 export type {
   ImageField,
   ProseMirrorJSON,

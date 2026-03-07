@@ -29,15 +29,23 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
   const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
 
   const setErrors = useCallback((newErrors: RJSFValidationError[]) => {
-    setErrorsState(newErrors)
+    setErrorsState((prev) => {
+      if (prev.length === 0 && newErrors.length === 0) return prev
+      if (
+        prev.length === newErrors.length &&
+        prev.every((e, i) => e.stack === newErrors[i].stack)
+      )
+        return prev
+      return newErrors
+    })
   }, [])
 
   const setIdPrefix = useCallback((prefix: string) => {
-    setIdPrefixState(prefix)
+    setIdPrefixState((prev) => (prev === prefix ? prev : prefix))
   }, [])
 
   const setSchema = useCallback((newSchema: RJSFSchema) => {
-    setSchemaState(newSchema)
+    setSchemaState((prev) => (prev === newSchema ? prev : newSchema))
   }, [])
 
   const value = useMemo(
