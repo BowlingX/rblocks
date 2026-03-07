@@ -1,7 +1,13 @@
 import { Select as BaseSelect } from '@base-ui/react/select'
-import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import type * as React from 'react'
-import { type ComponentProps, type ReactNode, useCallback } from 'react'
+import {
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+} from 'react'
+import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
 import styles from './styles.module.css'
@@ -34,6 +40,10 @@ interface Props<
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
   value?: Multiple extends true ? Value[] : Value | null
   defaultValue?: Multiple extends true ? Value[] : Value
+  /** Show a clear button when the select has a value */
+  clearable?: boolean
+  /** Callback when clear button is clicked */
+  onClear?: () => void
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
@@ -111,9 +121,26 @@ export function Select<
   defaultValue,
   triggerProps,
   multiple,
+  clearable,
+  onClear,
   ...rest
 }: Props<TOption, Multiple, Value>) {
   const portalContainer = usePortalContainer()
+
+  const hasValue = multiple
+    ? Array.isArray(value) && (value as Value[]).length > 0
+    : value !== null && value !== undefined && value !== EMPTY_STR_VALUE
+  const showClear = clearable && hasValue
+
+  const handleClear = useCallback(
+    (e: MouseEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      onClear?.()
+    },
+    [onClear],
+  )
+
   const valueRenderer = useCallback(
     (val: Value) => {
       if (multiple) {
@@ -155,14 +182,29 @@ export function Select<
       multiple={multiple}
       {...rest}
     >
-      <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
-        <BaseSelect.Value className={styles.value}>
-          {valueRenderer}
-        </BaseSelect.Value>
+      <div className={styles.triggerWrapper}>
+        <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
+          <BaseSelect.Value className={styles.value}>
+            {valueRenderer}
+          </BaseSelect.Value>
+        </BaseSelect.Trigger>
+        {showClear && (
+          <IconButton
+            className={styles.clearButton}
+            aria-label="Clear"
+            tabIndex={-1}
+            variant="ghost"
+            size="sm"
+            onClick={handleClear}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <X />
+          </IconButton>
+        )}
         <BaseSelect.Icon className={styles.triggerIcon}>
           <ChevronDown className={styles.icon} />
         </BaseSelect.Icon>
-      </BaseSelect.Trigger>
+      </div>
       <BaseSelect.Portal container={portalContainer}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}

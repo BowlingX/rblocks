@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { Select } from './select'
 
 /**
@@ -7,6 +8,9 @@ import { Select } from './select'
 const meta: Meta<typeof Select> = {
   title: 'UI/Form/Select',
   component: Select,
+  parameters: {
+    a11y: { test: 'error' },
+  },
 }
 
 export default meta
@@ -23,6 +27,8 @@ const defaultOptions = [
   { label: 'Pink', value: 'pink' },
 ]
 
+const defaultTriggerProps = { 'aria-label': 'Color' } as const
+
 /**
  * Most basic Example
  */
@@ -30,6 +36,7 @@ export const Simple: Story = {
   args: {
     placeholder: 'Pick a color...',
     options: defaultOptions,
+    triggerProps: defaultTriggerProps,
   },
 }
 
@@ -39,6 +46,7 @@ export const Simple: Story = {
 export const WithNullValue: Story = {
   args: {
     options: [{ label: 'Please select...', value: null }, ...defaultOptions],
+    triggerProps: defaultTriggerProps,
   },
 }
 
@@ -49,6 +57,27 @@ export const WithDefaultValue: Story = {
   args: {
     defaultValue: 'blue',
     options: defaultOptions,
+    triggerProps: defaultTriggerProps,
+  },
+}
+
+/**
+ * A clearable select allows the user to reset the value
+ */
+export const Clearable: Story = {
+  render: () => {
+    const [value, setValue] = useState<string | null>('blue')
+    return (
+      <Select
+        placeholder="Pick a color..."
+        options={defaultOptions}
+        value={value}
+        onValueChange={setValue}
+        onClear={() => setValue(null)}
+        clearable
+        triggerProps={defaultTriggerProps}
+      />
+    )
   },
 }
 
@@ -57,5 +86,6 @@ export const Multiple: Story = {
     multiple: true,
     placeholder: 'Please choose...',
     options: defaultOptions,
+    triggerProps: defaultTriggerProps,
   },
 }

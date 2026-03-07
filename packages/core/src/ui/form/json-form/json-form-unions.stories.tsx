@@ -1,0 +1,234 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { z } from 'zod'
+import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
+import { JsonForm } from './json-form'
+
+/**
+ * Stories for oneOf schemas, typically produced by `.nullish()` on fields.
+ * These create `oneOf: [{type: 'null'}, {type: '...'}]` in JSON Schema.
+ */
+const meta: Meta<typeof JsonForm> = {
+  title: 'UI/Form/JSONForm/Unions',
+  component: JsonForm,
+  parameters: {
+    layout: 'padded',
+  },
+}
+
+export default meta
+
+type Story = StoryObj<typeof JsonForm>
+
+const nullishEnumForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'nullishEnum',
+    props: field.object({
+      color: field
+        .enum({
+          label: 'Color',
+          options: [
+            { value: 'red', label: 'Red' },
+            { value: 'blue', label: 'Blue' },
+            { value: 'green', label: 'Green' },
+          ],
+        })
+        .nullish(),
+      size: field
+        .enum({
+          label: 'Size',
+          options: [
+            { value: 'sm', label: 'Small' },
+            { value: 'md', label: 'Medium' },
+            { value: 'lg', label: 'Large' },
+          ],
+        })
+        .nullish(),
+    }),
+  }),
+)
+
+/**
+ * Nullish enum fields — `.nullish()` on an enum produces a oneOf with null type
+ */
+export const NullishEnum: Story = {
+  args: {
+    schema: nullishEnumForm.jsonSchema,
+    uiSchema: nullishEnumForm.uiSchema,
+    formData: { color: 'red', size: null },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}
+
+const nullishStringForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'nullishString',
+    props: field.object({
+      title: field.string({ label: 'Title' }),
+      subtitle: field.string({ label: 'Subtitle' }).nullish(),
+      caption: field.string({ label: 'Caption' }).nullish(),
+    }),
+  }),
+)
+
+/**
+ * Nullish string fields
+ */
+export const NullishString: Story = {
+  args: {
+    schema: nullishStringForm.jsonSchema,
+    uiSchema: nullishStringForm.uiSchema,
+    formData: { title: 'Hello', subtitle: 'World', caption: null },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}
+
+const nullishNumberForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'nullishNumber',
+    props: field.object({
+      width: field.number({ label: 'Width' }).min(0).nullish(),
+      height: field.number({ label: 'Height' }).min(0).nullish(),
+      opacity: field
+        .number({ label: 'Opacity' })
+        .min(0)
+        .max(1)
+        .multipleOf(0.1)
+        .nullish(),
+    }),
+  }),
+)
+
+/**
+ * Nullish number fields
+ */
+export const NullishNumber: Story = {
+  args: {
+    schema: nullishNumberForm.jsonSchema,
+    uiSchema: nullishNumberForm.uiSchema,
+    formData: { width: 100, height: null, opacity: 0.5 },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}
+
+const mixedNullishForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'mixedNullish',
+    props: field.object({
+      name: field.string({ label: 'Name' }),
+      role: field
+        .enum({
+          label: 'Role',
+          options: [
+            { value: 'admin', label: 'Admin' },
+            { value: 'editor', label: 'Editor' },
+            { value: 'viewer', label: 'Viewer' },
+          ],
+        })
+        .nullish(),
+      age: field.number({ label: 'Age' }).min(0).nullish(),
+      bio: field.string({ label: 'Bio' }).nullish(),
+      active: field.boolean({ label: 'Active' }).nullish(),
+      settings: field
+        .object(
+          {
+            theme: field
+              .enum({
+                label: 'Theme',
+                options: [
+                  { value: 'light', label: 'Light' },
+                  { value: 'dark', label: 'Dark' },
+                ],
+              })
+              .nullish(),
+            fontSize: field.number({ label: 'Font Size' }).nullish(),
+          },
+          { label: 'Settings' },
+        )
+        .nullish(),
+    }),
+  }),
+)
+
+/**
+ * Mixed form combining required fields with various nullish field types
+ */
+export const MixedNullish: Story = {
+  args: {
+    schema: mixedNullishForm.jsonSchema,
+    uiSchema: mixedNullishForm.uiSchema,
+    formData: {
+      name: 'Jane',
+      role: 'editor',
+      age: 30,
+      bio: null,
+      active: true,
+      settings: {
+        theme: 'dark',
+        fontSize: null,
+      },
+    },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}
+
+const unionForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'union',
+    props: field.object({
+      value: z.union([z.string(), z.number()]),
+      label: z.union([z.string(), z.null()]),
+      setting: z.union([
+        z.literal('auto'),
+        z.literal('manual'),
+        z.number().min(0).max(100),
+      ]),
+    }),
+  }),
+)
+
+/**
+ * Explicit `z.union()` fields — produces oneOf with multiple type branches
+ */
+export const ZodUnion: Story = {
+  args: {
+    schema: unionForm.jsonSchema,
+    uiSchema: unionForm.uiSchema,
+    formData: { value: 'hello', label: null, setting: 'auto' },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}
+
+const objectUnionForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'objectUnion',
+    props: field.object({
+      block: z.union([
+        field.object({
+          heading: field.string({ label: 'Heading' }),
+          level: field.number({ label: 'Level' }).min(1).max(6),
+        }),
+        field.object({
+          paragraph: field.string({ label: 'Paragraph' }),
+          indent: field.boolean({ label: 'Indent' }),
+        }),
+        field.object({
+          src: field.string({ label: 'Image URL' }),
+          alt: field.string({ label: 'Alt Text' }).optional(),
+          width: field.number({ label: 'Width' }).optional(),
+        }),
+      ]),
+    }),
+  }),
+)
+
+/**
+ * Union of objects — produces oneOf with multiple object branches (without a discriminator)
+ */
+export const ObjectUnion: Story = {
+  args: {
+    schema: objectUnionForm.jsonSchema,
+    uiSchema: objectUnionForm.uiSchema,
+    formData: { block: { heading: 'Hello', level: 1 } },
+    onChange: (data) => console.log('Changed:', data),
+  },
+}

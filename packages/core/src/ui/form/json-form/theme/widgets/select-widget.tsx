@@ -35,6 +35,10 @@ export function SelectWidget<
 }: WidgetProps<T, S, F>) {
   const { enumOptions, enumDisabled, emptyValue = null } = options
 
+  const handleClear = useCallback(() => {
+    onChange(undefined)
+  }, [onChange])
+
   const _onFocus = useCallback(() => {
     onFocus(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
   }, [emptyValue, enumOptions, id, onFocus, value])
@@ -77,6 +81,8 @@ export function SelectWidget<
       }}
       disabled={disabled || readonly}
       required={required}
+      clearable={!required}
+      onClear={handleClear}
       placeholder={placeholder}
       triggerProps={triggerProps}
     />

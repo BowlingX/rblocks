@@ -24,11 +24,18 @@
  */
 
 @layer blocks-components {
-  /* Trigger */
+  .triggerWrapper {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    width: 100%;
+  }
+
   .trigger {
+    grid-column: 1 / -1;
+    grid-row: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--blocks-spacing-sm);
     height: 2rem;
     padding-left: 0.625rem;
@@ -69,8 +76,23 @@
     }
   }
 
+  .triggerWrapper:has(.clearButton) .trigger {
+    padding-right: 3.5rem;
+  }
+
+  .clearButton {
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 1;
+  }
+
   .triggerIcon {
+    grid-column: 3;
+    grid-row: 1;
     display: flex;
+    pointer-events: none;
+    margin-right: var(--blocks-spacing-sm);
+    color: var(--blocks-color-gray-900);
   }
 
   .icon {
