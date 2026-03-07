@@ -271,11 +271,22 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
 
   if (unwrapped instanceof z.ZodUnion) {
     const unionMeta = meta as UnionFieldMeta | undefined
-    if (unionMeta?.optionLabels) {
-      const anyOfKey = jsonSchema?.anyOf ? 'anyOf' : 'oneOf'
-      uiSchema[anyOfKey] = unionMeta.optionLabels.map((label) => ({
-        'ui:title': label,
-      }))
+    const def = (
+      unwrapped as unknown as { _zod: { def: { options: z.ZodTypeAny[] } } }
+    )._zod.def
+    const anyOfKey = jsonSchema?.anyOf ? 'anyOf' : 'oneOf'
+    const optionSchemas = (jsonSchema?.[anyOfKey] ?? []) as RJSFSchema[]
+
+    const optionUiSchemas = def.options.map((opt, i) => {
+      const optUi = buildFieldUiSchema(opt, optionSchemas[i])
+      if (unionMeta?.optionLabels?.[i]) {
+        optUi['ui:title'] = unionMeta.optionLabels[i]
+      }
+      return optUi
+    })
+
+    if (optionUiSchemas.some((ui) => Object.keys(ui).length > 0)) {
+      uiSchema[anyOfKey] = optionUiSchemas
     }
     return uiSchema
   }

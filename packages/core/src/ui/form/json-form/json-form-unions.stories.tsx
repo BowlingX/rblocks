@@ -256,7 +256,9 @@ const objectUnionForm = componentSchemaToJsonSchema(
 )
 
 /**
- * Union of objects — produces oneOf with multiple object branches (without a discriminator)
+ * Union of objects — produces anyOf with multiple object branches (without a discriminator).
+ * Known issue: switching between options causes "additional properties" validation errors
+ * because RJSF doesn't fully clean up formData from the previous branch.
  */
 export const ObjectUnion: Story = {
   args: {
@@ -264,5 +266,32 @@ export const ObjectUnion: Story = {
     uiSchema: objectUnionForm.uiSchema,
     formData: { block: { heading: 'Hello', level: 1 } },
     onChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Block')).toBeInTheDocument()
+    })
+
+    const blockSelect = canvas.getAllByRole('combobox')[0]
+
+    await userEvent.click(blockSelect)
+    const paragraphOption = await body.findByRole('option', {
+      name: 'Paragraph',
+    })
+    await userEvent.click(paragraphOption)
+
+    await waitFor(() => {
+      const lastCall = (args.onChange as ReturnType<typeof fn>).mock.lastCall
+      expect(lastCall).toBeDefined()
+      const errors = lastCall?.[0]?.errors ?? []
+      const hasAdditionalProps = errors.some(
+        (e: { message: string }) =>
+          e.message?.includes('additional properties'),
+      )
+      expect(hasAdditionalProps).toBe(true)
+    })
   },
 }
