@@ -1,3 +1,5 @@
+/** biome-ignore-all lint/suspicious/noArrayIndexKey: just examples */
+/** biome-ignore-all lint/performance/noImgElement: just examples */
 import type { ContentBlockProps } from '../schemas/content-block.schema'
 
 export function ContentBlock({ heading, blocks }: ContentBlockProps) {
@@ -6,15 +8,12 @@ export function ContentBlock({ heading, blocks }: ContentBlockProps) {
       <h2 className="mb-8 text-2xl font-bold text-gray-900">{heading}</h2>
       <div className="space-y-6">
         {blocks.map((block, i) => {
-          const key =
-            'text' in block
-              ? `text-${i}`
-              : 'image' in block
-                ? `image-${i}`
-                : `product-${i}`
-          if ('text' in block) return <TextBlock key={key} {...block} />
-          if ('image' in block) return <ImageBlock key={key} {...block} />
-          if ('product' in block) return <ProductBlock key={key} {...block} />
+          if ('text' in block && block.text)
+            return <TextBlock key={`text-${i}`} {...block} />
+          if ('image' in block && block.image)
+            return <ImageBlock key={`image-${i}`} {...block} />
+          if ('product' in block && block.product)
+            return <ProductBlock key={`product-${i}`} {...block} />
           return null
         })}
       </div>
