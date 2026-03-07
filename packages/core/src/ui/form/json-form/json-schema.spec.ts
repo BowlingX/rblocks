@@ -130,7 +130,6 @@ describe('componentSchemaToJsonSchema', () => {
                       type: 'boolean',
                     },
                   },
-                  required: ['indent'],
                 },
               ],
             },

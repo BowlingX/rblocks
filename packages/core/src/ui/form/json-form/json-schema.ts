@@ -19,6 +19,7 @@ export function componentSchemaToJsonSchema(
 ): ConvertedSchema {
   const jsonSchema = z.toJSONSchema(schema.props, {
     reused: 'ref',
+    io: 'input',
   }) as RJSFSchema
   delete jsonSchema.$schema
 
@@ -69,9 +70,6 @@ function transformUnions(schema: RJSFSchema) {
   for (const key of ['anyOf', 'oneOf'] as const) {
     if (schema[key] && Array.isArray(schema[key])) {
       for (const option of schema[key] as RJSFSchema[]) {
-        if (option.additionalProperties === false) {
-          delete option.additionalProperties
-        }
         transformUnions(option)
       }
     }
