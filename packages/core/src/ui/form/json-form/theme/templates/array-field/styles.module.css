@@ -1,9 +1,10 @@
 @layer blocks-components {
   /* Suffix container for error icon and add button */
   .collapsibleContent {
-    gap: var(--blocks-spacing-lg);
     display: flex;
     flex-direction: column;
+    padding-block: calc(var(--blocks-spacing-lg) - var(--blocks-spacing-sm));
+    padding-right: var(--blocks-spacing-xs);
   }
 
   .suffix {
@@ -30,7 +31,6 @@
   .items {
     display: flex;
     flex-direction: column;
-    gap: var(--blocks-spacing-sm);
   }
 
   .emptyState {
@@ -50,27 +50,12 @@
     display: flex;
     align-items: center;
     gap: var(--blocks-spacing-xs);
-    padding: var(--blocks-spacing-sm) var(--blocks-spacing-xs)
-      var(--blocks-spacing-sm) var(--blocks-spacing-sm);
-    background-color: canvas;
-    border: 1px solid var(--blocks-color-gray-200);
-    border-radius: var(--blocks-radius-sm);
-    transition:
-      box-shadow var(--blocks-transition-fast),
-      border-color var(--blocks-transition-fast),
-      background-color var(--blocks-transition-fast);
+    padding: var(--blocks-spacing-sm) 0;
   }
 
   .item[data-dragging] {
-    box-shadow: var(--blocks-shadow-popup);
-    border-color: var(--blocks-color-accent);
-    background-color: canvas;
+    background-color: var(--blocks-color-gray-50);
     z-index: 1;
-  }
-
-  .item[data-over] {
-    border-color: var(--blocks-color-accent);
-    border-style: dashed;
   }
 
   .dragHandle {
@@ -94,7 +79,6 @@
   .itemActions {
     display: flex;
     align-items: center;
-    gap: var(--blocks-spacing-xs);
     flex-shrink: 0;
   }
 
