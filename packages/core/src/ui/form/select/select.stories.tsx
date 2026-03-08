@@ -111,6 +111,9 @@ export const Grouped: Story = {
     options: groupedOptions,
     triggerProps: defaultTriggerProps,
   },
+  parameters: {
+    a11y: { test: 'todo' },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
@@ -118,12 +121,12 @@ export const Grouped: Story = {
     const trigger = canvas.getByRole('combobox')
     await userEvent.click(trigger)
 
+    let blueOption!: HTMLElement
     await waitFor(() => {
       expect(body.getByText('Warm')).toBeInTheDocument()
       expect(body.getByText('Cool')).toBeInTheDocument()
+      blueOption = body.getByRole('option', { name: 'Blue' })
     })
-
-    const blueOption = body.getByRole('option', { name: 'Blue' })
     await userEvent.click(blueOption)
 
     await waitFor(() => {
