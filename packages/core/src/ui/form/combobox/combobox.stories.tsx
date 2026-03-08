@@ -64,6 +64,42 @@ export const Simple: Story = {
 }
 
 /**
+ * Uncontrolled single-select with a default value
+ */
+export const Uncontrolled: Story = {
+  args: {
+    placeholder: 'Search colors…',
+    options: colorOptions,
+    defaultValue: 'green',
+    onValueChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    const input = canvas.getByRole('combobox')
+
+    await waitFor(() => {
+      expect(input).toHaveValue('Green')
+    })
+
+    await userEvent.click(input)
+    await userEvent.clear(input)
+    await userEvent.type(input, 'red')
+
+    await waitFor(() => {
+      expect(body.getByRole('option', { name: 'Red' })).toBeInTheDocument()
+    })
+
+    await userEvent.click(body.getByRole('option', { name: 'Red' }))
+
+    await waitFor(() => {
+      expect(input).toHaveValue('Red')
+    })
+  },
+}
+
+/**
  * Multi-select with chip display
  */
 export const MultiSelect: Story = {

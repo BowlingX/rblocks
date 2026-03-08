@@ -51,8 +51,10 @@ interface ComboboxProps<
   clearable?: boolean
   /** Callback when clear button is clicked */
   onClear?: () => void
-  /** Additional content to render inside the popup (e.g. loading, empty state) */
-  listFooter?: ReactNode
+  /** Status message (e.g. loading indicator, search hint). Rendered via Combobox.Status. */
+  statusMessage?: ReactNode
+  /** Message shown when no options match. Set to `null` to hide. */
+  emptyMessage?: ReactNode
   /** Props forwarded to the input element */
   inputProps?: React.ComponentProps<typeof BaseCombobox.Input>
   className?: string
@@ -124,7 +126,8 @@ export function Combobox<
   readOnly,
   clearable,
   onClear,
-  listFooter,
+  statusMessage,
+  emptyMessage = 'No results',
   inputProps,
   className,
 }: ComboboxProps<TOption, Multiple, Value>) {
@@ -151,7 +154,8 @@ export function Combobox<
   )
 
   const rootValue = useMemo(() => {
-    if (value === null || value === undefined) return null
+    if (value === undefined) return undefined
+    if (value === null) return null
     if (multiple) {
       return valuesToItems(value as Value[], flatItems)
     }
@@ -169,7 +173,11 @@ export function Combobox<
   return (
     <BaseCombobox.Root<ComboboxOption<Value>, Multiple>
       items={groupedItems ?? flatItems}
-      value={rootValue as ComboboxOption<Value> & ComboboxOption<Value>[]}
+      value={
+        rootValue as
+          | (ComboboxOption<Value> & ComboboxOption<Value>[])
+          | undefined
+      }
       defaultValue={
         rootDefaultValue as
           | (ComboboxOption<Value> & ComboboxOption<Value>[])
@@ -261,6 +269,14 @@ export function Combobox<
           anchor={chipsRef}
         >
           <BaseCombobox.Popup className={styles.popup}>
+            <BaseCombobox.Status className={styles.status}>
+              {statusMessage}
+            </BaseCombobox.Status>
+            {emptyMessage !== null && !statusMessage && (
+              <BaseCombobox.Empty className={styles.empty}>
+                {emptyMessage}
+              </BaseCombobox.Empty>
+            )}
             <BaseCombobox.List className={styles.list} aria-label="Options">
               {hasGroups
                 ? (group: BaseUIGroup<Value>) => (
@@ -281,10 +297,6 @@ export function Combobox<
                     <OptionItem item={item} key={String(item.value)} />
                   )}
             </BaseCombobox.List>
-            <BaseCombobox.Empty className={styles.empty}>
-              No results
-            </BaseCombobox.Empty>
-            {listFooter}
           </BaseCombobox.Popup>
         </BaseCombobox.Positioner>
       </BaseCombobox.Portal>

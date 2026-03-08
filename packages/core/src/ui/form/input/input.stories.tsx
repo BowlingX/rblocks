@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
 import { useState } from 'react'
-import { ThemeProvider } from '#ui/theme'
 import { Input } from './input'
 
 /**
@@ -16,11 +15,9 @@ const meta: Meta<typeof Input> = {
   },
   decorators: [
     (Story) => (
-      <ThemeProvider>
-        <div style={{ maxWidth: 300 }}>
-          <Story />
-        </div>
-      </ThemeProvider>
+      <div style={{ maxWidth: 300 }}>
+        <Story />
+      </div>
     ),
   ],
 }
@@ -218,11 +215,9 @@ export const AllFeatures: Story = {
   },
   decorators: [
     (Story) => (
-      <ThemeProvider>
-        <div style={{ maxWidth: 300 }}>
-          <Story />
-        </div>
-      </ThemeProvider>
+      <div style={{ maxWidth: 300 }}>
+        <Story />
+      </div>
     ),
   ],
 }

@@ -11,7 +11,6 @@ import {
 } from 'react'
 import { Spinner } from '#ui/spinner'
 import { Combobox, type ComboboxOption, type ComboboxOptions } from './combobox'
-import styles from './styles.module.css'
 
 export type AsyncSearchFn<Value> = (
   query: string,
@@ -77,6 +76,7 @@ export function AsyncCombobox<
   >([])
   const [isPending, startTransition] = useTransition()
   const [isSearching, setIsSearching] = useState(false)
+  const [hasSearched, setHasSearched] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const resolveAbortRef = useRef<AbortController | null>(null)
@@ -114,6 +114,7 @@ export function AsyncCombobox<
       if (query.length < minChars) {
         setOptions([])
         setIsSearching(false)
+        setHasSearched(false)
         abortRef.current?.abort()
         return
       }
@@ -130,6 +131,7 @@ export function AsyncCombobox<
             const results = await search(query, controller.signal)
             if (!controller.signal.aborted) {
               setOptions(results)
+              setHasSearched(true)
             }
           } catch {
             // ignore aborted requests
@@ -155,12 +157,18 @@ export function AsyncCombobox<
   const mergedOptions = mergeOptions(options, resolvedOptions)
   const loading = isPending || isSearching
 
-  const listFooter: ReactNode = loading ? (
-    <div className={styles.footer}>
+  const hasItems = mergedOptions.length > 0
+
+  const statusMessage: ReactNode = loading ? (
+    <>
       <Spinner size="sm" />
       <span>Searching…</span>
-    </div>
+    </>
+  ) : !hasSearched && !hasItems ? (
+    'Start typing to search'
   ) : null
+
+  const emptyMessage = loading ? null : 'No results'
 
   return (
     <Combobox<ComboboxOptions<Value>, Multiple, Value>
@@ -174,7 +182,8 @@ export function AsyncCombobox<
       readOnly={readOnly}
       clearable={clearable}
       onClear={onClear}
-      listFooter={listFooter}
+      statusMessage={statusMessage}
+      emptyMessage={emptyMessage}
       inputProps={{
         ...inputProps,
         onChange: (e) => handleInputChange(e.currentTarget.value),

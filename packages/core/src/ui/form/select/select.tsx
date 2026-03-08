@@ -12,25 +12,31 @@ import { usePortalContainer } from '#ui/theme'
 
 import styles from './styles.module.css'
 
-type Option<Value> = {
+export type SelectOption<Value> = {
   readonly value: Value
   readonly label: ReactNode
 }
 
-type OptionGroup<Value> = {
+export type SelectOptionGroup<Value> = {
   readonly groupLabel: string
-  readonly options: readonly Option<Value>[]
+  readonly options: readonly SelectOption<Value>[]
 }
 
-type Options<Value> = Option<Value> | OptionGroup<Value>
+export type SelectOptions<Value> =
+  | SelectOption<Value>
+  | SelectOptionGroup<Value>
 
-type ExtractValue<T> =
-  T extends Option<infer V> ? V : T extends OptionGroup<infer V> ? V : never
+export type ExtractSelectValue<T> =
+  T extends SelectOption<infer V>
+    ? V
+    : T extends SelectOptionGroup<infer V>
+      ? V
+      : never
 
 interface Props<
-  TOption extends Options<unknown>,
+  TOption extends SelectOptions<unknown>,
   Multiple extends boolean | undefined = false,
-  Value = ExtractValue<TOption>,
+  Value = ExtractSelectValue<TOption>,
 > extends Omit<
     React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>>,
     'value' | 'defaultValue'
@@ -47,7 +53,7 @@ interface Props<
 }
 
 type OptionItemProps<Value> = ComponentProps<typeof BaseSelect.Item> & {
-  option: Option<Value>
+  option: SelectOption<Value>
 }
 
 const EMPTY_STR_VALUE = ''
@@ -72,48 +78,48 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   </BaseSelect.Item>
 )
 
+function flattenSelectOptions<T>(
+  options: readonly SelectOptions<T>[],
+): SelectOption<T>[] {
+  const result: SelectOption<T>[] = []
+  for (const opt of options) {
+    if ('groupLabel' in opt) {
+      result.push(...opt.options)
+    } else {
+      result.push(opt)
+    }
+  }
+  return result
+}
+
 const getSelectedOption = <T,>(
   value: T | undefined | null,
-  options: readonly Options<T>[],
-): Option<T> | undefined => {
+  options: readonly SelectOptions<T>[],
+): SelectOption<T> | undefined => {
   if (typeof value === 'undefined') {
     return undefined
   }
-  return options.find((option) => {
-    if ('groupLabel' in option) {
-      return getSelectedOption(value, option.options)
-    }
-    if (value === option.value) {
-      return option
-    }
-    return false
-  }) as Option<T> | undefined
+  return flattenSelectOptions(options).find((opt) => opt.value === value)
 }
 
 const getSelectedOptions = <T,>(
   value: T[] | undefined | null,
-  options: readonly Options<T>[],
-): Option<T>[] | undefined => {
+  options: readonly SelectOptions<T>[],
+): SelectOption<T>[] | undefined => {
   if (typeof value === 'undefined') {
     return undefined
   }
-  return options.filter((option) => {
-    if ('groupLabel' in option) {
-      return getSelectedOptions(value, option.options)
-    }
-    if (value?.includes(option.value)) {
-      return option
-    }
-    return false
-  }) as Option<T>[] | undefined
+  return flattenSelectOptions(options).filter((opt) =>
+    value?.includes(opt.value),
+  )
 }
 
 const emptyMultipleValue = [] as const
 
 export function Select<
-  TOption extends Options<unknown>,
+  TOption extends SelectOptions<unknown>,
   Multiple extends boolean | undefined = false,
-  Value extends ExtractValue<TOption> = ExtractValue<TOption>,
+  Value extends ExtractSelectValue<TOption> = ExtractSelectValue<TOption>,
 >({
   options,
   placeholder,
@@ -149,14 +155,14 @@ export function Select<
         }
         const selectedOptions = getSelectedOptions(
           (val || defaultValue) as Value[],
-          options as readonly Options<Value>[],
+          options as readonly SelectOptions<Value>[],
         )
         return selectedOptions?.map((option) => option.label).join(', ')
       }
 
       const label = getSelectedOption(
         (val || defaultValue || null) as Value,
-        options as readonly Options<Value>[],
+        options as readonly SelectOptions<Value>[],
       )?.label
       return val === EMPTY_STR_VALUE ? (
         <span className={styles.placeholder}>{label || placeholder}</span>
@@ -218,7 +224,7 @@ export function Select<
               <ChevronUp className={styles.iconSmall} />
             </BaseSelect.ScrollUpArrow>
             <BaseSelect.List className={styles.list}>
-              {(options as readonly Options<Value>[]).map((option) => {
+              {(options as readonly SelectOptions<Value>[]).map((option) => {
                 if ('groupLabel' in option) {
                   return (
                     <BaseSelect.Group key={option.groupLabel}>

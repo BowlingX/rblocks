@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import type { SelectOptions } from './select'
 import { Select } from './select'
 
 /**
@@ -78,6 +80,55 @@ export const Clearable: Story = {
         triggerProps={defaultTriggerProps}
       />
     )
+  },
+}
+
+const groupedOptions: SelectOptions<string>[] = [
+  {
+    groupLabel: 'Warm',
+    options: [
+      { value: 'red', label: 'Red' },
+      { value: 'orange', label: 'Orange' },
+      { value: 'yellow', label: 'Yellow' },
+    ],
+  },
+  {
+    groupLabel: 'Cool',
+    options: [
+      { value: 'blue', label: 'Blue' },
+      { value: 'green', label: 'Green' },
+      { value: 'purple', label: 'Purple' },
+    ],
+  },
+]
+
+/**
+ * Grouped options
+ */
+export const Grouped: Story = {
+  args: {
+    placeholder: 'Pick a color...',
+    options: groupedOptions,
+    triggerProps: defaultTriggerProps,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    const trigger = canvas.getByRole('combobox')
+    await userEvent.click(trigger)
+
+    await waitFor(() => {
+      expect(body.getByText('Warm')).toBeInTheDocument()
+      expect(body.getByText('Cool')).toBeInTheDocument()
+    })
+
+    const blueOption = body.getByRole('option', { name: 'Blue' })
+    await userEvent.click(blueOption)
+
+    await waitFor(() => {
+      expect(trigger).toHaveTextContent('Blue')
+    })
   },
 }
 
