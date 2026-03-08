@@ -62,13 +62,15 @@ export function SelectWidget<
     (selectedValue: string | string[] | null) => {
       if (selectedValue == null) {
         onChange(emptyValue)
+      } else if (multiple) {
+        onChange(selectedValue)
       } else {
         onChange(
           enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
         )
       }
     },
-    [onChange, emptyValue, enumOptions],
+    [onChange, emptyValue, enumOptions, multiple],
   )
 
   const triggerProps = useMemo(
@@ -85,11 +87,13 @@ export function SelectWidget<
       multiple={multiple}
       options={items}
       value={
-        enumOptionsIndexForValue<S>(
-          value ?? defaultValue,
-          enumOptions,
-          multiple,
-        ) ?? null
+        multiple
+          ? (value ?? defaultValue ?? [])
+          : (enumOptionsIndexForValue<S>(
+              value ?? defaultValue,
+              enumOptions,
+              multiple,
+            ) ?? null)
       }
       onValueChange={handleValueChange}
       disabled={disabled || readonly}

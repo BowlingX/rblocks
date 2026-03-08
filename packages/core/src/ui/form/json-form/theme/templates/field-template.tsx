@@ -71,7 +71,9 @@ export function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {schema.type === 'object' || schema.type === 'array' || schema.anyOf ? (
+      {schema.type === 'object' ||
+      (schema.type === 'array' && !schema.uniqueItems) ||
+      schema.anyOf ? (
         <FieldRawErrorsProvider value={rawErrors}>
           {children}
         </FieldRawErrorsProvider>

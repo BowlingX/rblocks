@@ -100,10 +100,10 @@ function RootObjectComponent<
       } else if (hasCustomField) {
         primitives.push(prop)
       } else if (propSchema && typeof propSchema === 'object') {
-        const schemaType = (propSchema as RJSFSchema).type
-        if (schemaType === 'object') {
+        const ps = propSchema as RJSFSchema
+        if (ps.type === 'object') {
           objects.push(prop)
-        } else if (schemaType === 'array') {
+        } else if (ps.type === 'array' && !ps.uniqueItems) {
           arrays.push(prop)
         } else {
           primitives.push(prop)

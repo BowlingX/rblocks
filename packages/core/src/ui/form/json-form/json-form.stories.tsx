@@ -867,6 +867,67 @@ export const MixedNested: Story = {
   },
 }
 
+const multiSelectForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'multiSelect',
+    props: field.object({
+      frameworks: field.array(
+        field.enum({
+          options: [
+            { value: 'react', label: 'React' },
+            { value: 'vue', label: 'Vue' },
+            { value: 'svelte', label: 'Svelte' },
+            { value: 'angular', label: 'Angular' },
+            { value: 'solid', label: 'Solid' },
+          ],
+        }),
+        { label: 'Frameworks', uniqueItems: true },
+      ),
+    }),
+  }),
+)
+
+/**
+ * Form with multi-select dropdown for choosing multiple enum values
+ */
+export const WithMultiSelect: Story = {
+  args: {
+    schema: multiSelectForm.jsonSchema,
+    uiSchema: multiSelectForm.uiSchema,
+    formData: { frameworks: ['react', 'svelte'] },
+    onChange: (data) => console.log('Selected frameworks:', data),
+  },
+}
+
+function ControlledMultiSelect() {
+  const [formData, setFormData] = useState({ frameworks: ['react', 'svelte'] })
+
+  const handleChange = useCallback((data: IChangeEvent) => {
+    setFormData(data.formData)
+  }, [])
+
+  return (
+    <div>
+      <JsonForm
+        schema={multiSelectForm.jsonSchema}
+        uiSchema={multiSelectForm.uiSchema}
+        formData={formData}
+        onChange={handleChange}
+      />
+      <pre style={{ marginTop: 16, fontSize: 12 }}>
+        {JSON.stringify(formData, null, 2)}
+      </pre>
+    </div>
+  )
+}
+
+/**
+ * Controlled multi-select to verify selection state updates correctly
+ */
+export const WithMultiSelectControlled: Story = {
+  render: () => <ControlledMultiSelect />,
+}
+
 const controlledForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'controlled',

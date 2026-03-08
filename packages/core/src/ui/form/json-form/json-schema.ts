@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { ComponentSchemaInput } from '../../../schema/component'
 import { getFieldMeta, unwrapZodSchema } from '../../../schema/schema-utils'
 import type {
+  ArrayFieldMeta,
   DiscriminatedUnionFieldMeta,
   UnionFieldMeta,
 } from '../../../schema/types'
@@ -327,6 +328,15 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
 
     if (Object.keys(itemsUi).length > 0) {
       uiSchema.items = itemsUi
+    }
+
+    if (jsonSchema && (meta as ArrayFieldMeta | undefined)?.uniqueItems) {
+      jsonSchema.uniqueItems = true
+
+      const itemEnumNames = itemsUi['ui:enumNames'] as string[] | undefined
+      if (itemEnumNames && itemsJsonSchema) {
+        itemsJsonSchema.enumNames = itemEnumNames
+      }
     }
   }
 

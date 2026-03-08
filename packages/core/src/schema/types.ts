@@ -135,6 +135,7 @@ export interface ArrayFieldMeta extends BaseFieldMeta {
   widget?: 'array' | 'tags'
   minItems?: number
   maxItems?: number
+  uniqueItems?: boolean
 }
 
 export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
