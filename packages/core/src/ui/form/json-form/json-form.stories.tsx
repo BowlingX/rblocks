@@ -944,6 +944,130 @@ export const WithMultiSelect: Story = {
   },
 }
 
+const comboboxEnumForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'comboboxEnum',
+    props: field.object({
+      country: field.enum({
+        label: 'Country',
+        description: 'Select your country',
+        widget: 'combobox',
+        placeholder: 'Search countries…',
+        options: [
+          { value: 'us', label: 'United States' },
+          { value: 'gb', label: 'United Kingdom' },
+          { value: 'de', label: 'Germany' },
+          { value: 'fr', label: 'France' },
+          { value: 'es', label: 'Spain' },
+          { value: 'it', label: 'Italy' },
+          { value: 'jp', label: 'Japan' },
+          { value: 'kr', label: 'South Korea' },
+          { value: 'br', label: 'Brazil' },
+          { value: 'au', label: 'Australia' },
+        ],
+      }),
+      language: field
+        .enum({
+          label: 'Language',
+          widget: 'combobox',
+          placeholder: 'Search languages…',
+          options: [
+            { value: 'en', label: 'English' },
+            { value: 'de', label: 'German' },
+            { value: 'fr', label: 'French' },
+            { value: 'es', label: 'Spanish' },
+            { value: 'it', label: 'Italian' },
+            { value: 'ja', label: 'Japanese' },
+          ],
+        })
+        .optional(),
+    }),
+  }),
+)
+
+/**
+ * Form with combobox widgets for searchable enum dropdowns
+ */
+export const WithCombobox: Story = {
+  args: {
+    schema: comboboxEnumForm.jsonSchema,
+    uiSchema: comboboxEnumForm.uiSchema,
+    formData: { country: 'de' },
+    onChange: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Country')).toBeInTheDocument()
+    })
+
+    const inputs = canvas.getAllByRole('combobox')
+    const countryInput = inputs[0]
+
+    await waitFor(() => {
+      expect(countryInput).toHaveValue('Germany')
+    })
+
+    await userEvent.clear(countryInput)
+    await userEvent.type(countryInput, 'jap')
+
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(() => {
+      expect(body.getByRole('option', { name: 'Japan' })).toBeInTheDocument()
+    })
+
+    await userEvent.click(body.getByRole('option', { name: 'Japan' }))
+
+    await waitFor(() => {
+      expect(countryInput).toHaveValue('Japan')
+    })
+  },
+}
+
+const comboboxMultiSelectForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'comboboxMultiSelect',
+    props: field.object({
+      skills: field
+        .array(
+          field.enum({
+            widget: 'combobox',
+            options: [
+              { value: 'react', label: 'React' },
+              { value: 'vue', label: 'Vue' },
+              { value: 'svelte', label: 'Svelte' },
+              { value: 'angular', label: 'Angular' },
+              { value: 'solid', label: 'Solid' },
+              { value: 'typescript', label: 'TypeScript' },
+              { value: 'graphql', label: 'GraphQL' },
+              { value: 'rust', label: 'Rust' },
+            ],
+          }),
+          {
+            label: 'Skills',
+            uniqueItems: true,
+            placeholder: 'Search skills…',
+          },
+        )
+        .min(1)
+        .max(5),
+    }),
+  }),
+)
+
+/**
+ * Combobox multi-select with searchable chip selection
+ */
+export const WithComboboxMultiSelect: Story = {
+  args: {
+    schema: comboboxMultiSelectForm.jsonSchema,
+    uiSchema: comboboxMultiSelectForm.uiSchema,
+    formData: { skills: ['react', 'typescript'] },
+    onChange: fn(),
+  },
+}
+
 const controlledForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'controlled',

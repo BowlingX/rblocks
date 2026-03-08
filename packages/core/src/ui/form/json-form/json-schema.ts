@@ -237,6 +237,8 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
         if (Object.keys(options).length > 0) {
           uiSchema['ui:options'] = options
         }
+      } else if (meta.widget === 'combobox') {
+        uiSchema['ui:widget'] = 'ComboboxWidget'
       } else if (meta.widget === 'radio') {
         uiSchema['ui:widget'] = 'RadioWidget'
       } else if (meta.widget === 'external') {
@@ -339,6 +341,11 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
           ...uiSchema['ui:options'],
           enumNames: itemEnumNames,
         }
+      }
+
+      const itemWidget = itemsUi['ui:widget'] as string | undefined
+      if (itemWidget) {
+        uiSchema['ui:widget'] = itemWidget
       }
     }
   }

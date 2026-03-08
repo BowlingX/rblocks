@@ -64,7 +64,7 @@ export interface EnumOption<T extends string = string> {
 }
 
 export interface EnumFieldMeta extends BaseFieldMeta {
-  widget?: 'select' | 'radio' | 'segmented'
+  widget?: 'select' | 'combobox' | 'radio' | 'segmented'
   enumNames?: string[]
 }
 

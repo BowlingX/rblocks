@@ -37,6 +37,7 @@ interface ComboboxProps<
   Multiple extends boolean | undefined = false,
   Value = ExtractComboboxValue<TOption>,
 > {
+  id?: string
   options: readonly TOption[]
   placeholder?: string
   value?: Multiple extends true ? Value[] : Value | null
@@ -116,6 +117,7 @@ export function Combobox<
   Multiple extends boolean | undefined = false,
   Value extends ExtractComboboxValue<TOption> = ExtractComboboxValue<TOption>,
 >({
+  id,
   options,
   placeholder,
   value,
@@ -172,6 +174,7 @@ export function Combobox<
 
   return (
     <BaseCombobox.Root<ComboboxOption<Value>, Multiple>
+      id={id}
       items={groupedItems ?? flatItems}
       value={
         rootValue as
@@ -202,9 +205,6 @@ export function Combobox<
       multiple={multiple as Multiple}
       disabled={disabled}
       readOnly={readOnly}
-      filter={(item: ComboboxOption<Value>, query: string) =>
-        item.label.toLowerCase().includes(query.toLowerCase())
-      }
       isItemEqualToValue={(a, b) => a.value === b.value}
       itemToStringLabel={(item) => item.label}
     >
