@@ -1,4 +1,5 @@
 import { Select as BaseSelect } from '@base-ui/react/select'
+import clsx from 'clsx'
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import type * as React from 'react'
 import {
@@ -219,7 +220,7 @@ export function Select<
         >
           <BaseSelect.Popup className={styles.popup}>
             <BaseSelect.ScrollUpArrow
-              className={`${styles.scrollArrow} ${styles.scrollUpArrow}`}
+              className={clsx(styles.scrollArrow, styles.scrollUpArrow)}
             >
               <ChevronUp className={styles.iconSmall} />
             </BaseSelect.ScrollUpArrow>
@@ -241,7 +242,7 @@ export function Select<
               })}
             </BaseSelect.List>
             <BaseSelect.ScrollDownArrow
-              className={`${styles.scrollArrow} ${styles.scrollDownArrow}`}
+              className={clsx(styles.scrollArrow, styles.scrollDownArrow)}
             >
               <ChevronDown className={styles.iconSmall} />
             </BaseSelect.ScrollDownArrow>

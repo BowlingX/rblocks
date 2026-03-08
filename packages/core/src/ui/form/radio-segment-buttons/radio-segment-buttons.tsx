@@ -1,6 +1,7 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import clsx from 'clsx'
 import type * as React from 'react'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
@@ -137,7 +138,7 @@ interface Props<
     'value' | 'defaultValue' | 'onValueChange' | 'children'
   > {
   options: readonly TOption[]
-  value?: Value
+  value?: Value | null
   defaultValue?: Value
   onValueChange?: (value: Value) => void
 }
@@ -183,8 +184,14 @@ export function RadioSegmentButtons<
   return (
     <RadioGroup
       ref={containerRef}
-      className={`${styles.root} ${className ?? ''}`}
-      value={isControlled ? String(controlledValue) : undefined}
+      className={clsx(styles.root, className)}
+      value={
+        isControlled
+          ? controlledValue != null
+            ? String(controlledValue)
+            : ''
+          : undefined
+      }
       defaultValue={
         !isControlled && defaultValue !== undefined
           ? String(defaultValue)

@@ -178,6 +178,57 @@ export const WithRadioEnums: Story = {
   },
 }
 
+const nullableRadioEnumForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'nullableRadioEnum',
+    props: field.object({
+      viewMode: field
+        .enum({
+          label: 'View Mode (nullable, starts null)',
+          widget: 'radio',
+          options: [
+            { value: 'list', label: 'List View' },
+            { value: 'grid', label: 'Grid View' },
+            { value: 'board', label: 'Board View' },
+          ],
+        })
+        .nullable(),
+      sortOrder: field
+        .enum({
+          label: 'Sort Order (nullable, starts with value)',
+          widget: 'radio',
+          options: [
+            { value: 'asc', label: 'Ascending' },
+            { value: 'desc', label: 'Descending' },
+          ],
+        })
+        .nullable(),
+      timeRange: field.enum({
+        label: 'Time Range (required)',
+        widget: 'radio',
+        options: [
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week' },
+          { value: 'month', label: 'Month' },
+          { value: 'year', label: 'Year' },
+        ],
+      }),
+    }),
+  }),
+)
+
+/**
+ * Form with nullable radio enum fields that start with null/undefined values
+ */
+export const WithNullableRadioEnums: Story = {
+  args: {
+    schema: nullableRadioEnumForm.jsonSchema,
+    uiSchema: nullableRadioEnumForm.uiSchema,
+    formData: { viewMode: null, sortOrder: 'asc', timeRange: 'week' },
+    onChange: fn(),
+  },
+}
+
 const uiSchemaRadioForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'uiSchemaRadio',

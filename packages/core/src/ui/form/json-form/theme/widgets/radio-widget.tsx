@@ -57,12 +57,13 @@ export function RadioWidget<
 
   // Find the current value's index
   const currentValue = useMemo(() => {
-    if (value === undefined || value === null) return undefined
+    if (value === undefined || value === null || value === emptyValue)
+      return null
     const index = enumOptions?.findIndex((opt) => opt.value === value)
     return index !== undefined && index >= 0
       ? String(enumOptions?.[index].value)
-      : undefined
-  }, [value, enumOptions])
+      : null
+  }, [value, enumOptions, emptyValue])
 
   return (
     <RadioSegmentButtons
