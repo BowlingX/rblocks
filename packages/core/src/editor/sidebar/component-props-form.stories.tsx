@@ -316,11 +316,11 @@ export const AddArrayItems: Story = {
     )
 
     // Verify existing content is preserved - find first section's preview input
-    // Section previews show "heading: Section 1" in the input value
+    // Section previews show "Section 1" / "Section 2" in the input value
     await waitFor(
       () => {
         const sectionPreviews = canvasElement.querySelectorAll(
-          'input[readonly][value*="heading"]',
+          'input[readonly][value*="Section"]',
         )
         expect(sectionPreviews.length).toBeGreaterThanOrEqual(2)
       },

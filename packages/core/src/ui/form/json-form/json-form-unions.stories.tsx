@@ -399,7 +399,9 @@ export const UnionArrayWithExternalFields: Story = {
       expect(canvas.getByText('Content Blocks')).toBeInTheDocument()
     })
 
-    const imagePreview = canvas.getByDisplayValue(/image: \{/)
+    const imagePreview = canvasElement.querySelector(
+      '#root_blocks_1',
+    ) as HTMLElement
     await userEvent.click(imagePreview)
 
     await waitFor(() => {

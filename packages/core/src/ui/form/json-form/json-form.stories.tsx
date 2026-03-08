@@ -1,6 +1,7 @@
 import type { IChangeEvent } from '@rjsf/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useCallback, useState } from 'react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
 
@@ -888,7 +889,8 @@ const multiSelectForm = componentSchemaToJsonSchema(
 )
 
 /**
- * Form with multi-select dropdown for choosing multiple enum values
+ * Form with multi-select dropdown for choosing multiple enum values.
+ * Validates that the label renders and selections are reflected in the trigger.
  */
 export const WithMultiSelect: Story = {
   args: {
@@ -896,6 +898,28 @@ export const WithMultiSelect: Story = {
     uiSchema: multiSelectForm.uiSchema,
     formData: { frameworks: ['react', 'svelte'] },
     onChange: (data) => console.log('Selected frameworks:', data),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Frameworks')).toBeInTheDocument()
+    })
+
+    const trigger = canvas.getByRole('combobox')
+    expect(trigger).toBeInTheDocument()
+    expect(trigger).toHaveTextContent('React')
+    expect(trigger).toHaveTextContent('Svelte')
+
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(trigger)
+
+    const angularOption = await body.findByRole('option', { name: 'Angular' })
+    await userEvent.click(angularOption)
+
+    await waitFor(() => {
+      expect(trigger).toHaveTextContent('Angular')
+    })
   },
 }
 

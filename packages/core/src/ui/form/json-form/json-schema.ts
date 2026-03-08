@@ -334,8 +334,11 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       jsonSchema.uniqueItems = true
 
       const itemEnumNames = itemsUi['ui:enumNames'] as string[] | undefined
-      if (itemEnumNames && itemsJsonSchema) {
-        itemsJsonSchema.enumNames = itemEnumNames
+      if (itemEnumNames) {
+        uiSchema['ui:options'] = {
+          ...uiSchema['ui:options'],
+          enumNames: itemEnumNames,
+        }
       }
     }
   }
