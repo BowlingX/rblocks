@@ -14,7 +14,11 @@ export {
   collectExternalFields,
   defineComponent,
 } from './component'
-export type { ControlRegistry, CustomField } from './custom-field'
+export type {
+  ControlRegistry,
+  CustomFieldBuilder,
+  InferRegistryType,
+} from './custom-field'
 export { createCustomField } from './custom-field'
 export { field } from './fields'
 export type {

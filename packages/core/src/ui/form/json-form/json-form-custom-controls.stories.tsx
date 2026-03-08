@@ -68,7 +68,7 @@ function CountryPicker({
   disabled,
   readOnly,
   placeholder,
-}: CustomControlProps<string>) {
+}: CustomControlProps<string | null>) {
   return (
     <AsyncCombobox
       id={id}
@@ -80,7 +80,7 @@ function CountryPicker({
       disabled={disabled}
       readOnly={readOnly}
       clearable
-      onClear={() => onChange(null as unknown as string)}
+      onClear={() => onChange(null)}
       minChars={1}
       inputProps={{ onFocus, onBlur }}
     />
@@ -119,13 +119,13 @@ const customControls = defineCustomControls({
   countryMultiPicker: CountryMultiPicker,
 })
 
-const customField = createCustomField(customControls)
+const customField = createCustomField<typeof customControls>()
 
 const singleSelectForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'customSingle',
     props: field.object({
-      country: customField.string({
+      country: customField(field.string().nullable(), {
         label: 'Country',
         description: 'Pick a country using async search',
         control: { name: 'countryPicker' },
@@ -159,7 +159,7 @@ const multiSelectForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'customMulti',
     props: field.object({
-      visitedCountries: customField.array(field.string(), {
+      visitedCountries: customField(field.array(field.string()), {
         label: 'Visited Countries',
         description: 'Select countries you have visited',
         control: { name: 'countryMultiPicker' },
@@ -194,12 +194,12 @@ const combinedForm = componentSchemaToJsonSchema(
     type: 'customCombined',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      country: customField.string({
+      country: customField(field.string().nullable(), {
         label: 'Country',
         description: 'Pick a country using async search',
         control: { name: 'countryPicker' },
       }),
-      visitedCountries: customField.array(field.string(), {
+      visitedCountries: customField(field.array(field.string()), {
         label: 'Visited Countries',
         description: 'Select countries you have visited',
         control: { name: 'countryMultiPicker' },
