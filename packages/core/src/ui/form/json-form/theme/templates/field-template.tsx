@@ -71,10 +71,10 @@ export function FieldTemplate<
       uiSchema={uiSchema}
       registry={registry}
     >
-      {(schema.type === 'object' ||
-        (schema.type === 'array' && !schema.uniqueItems) ||
-        schema.anyOf) &&
-      uiOptions.widget !== 'CustomControlWidget' ? (
+      {schema.anyOf ||
+      ((schema.type === 'object' ||
+        (schema.type === 'array' && !schema.uniqueItems)) &&
+        uiOptions.widget !== 'CustomControlWidget') ? (
         <FieldRawErrorsProvider value={rawErrors}>
           {children}
         </FieldRawErrorsProvider>
