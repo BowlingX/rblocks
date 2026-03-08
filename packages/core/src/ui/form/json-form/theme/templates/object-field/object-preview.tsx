@@ -23,33 +23,24 @@ type ObjectPreviewProps<
   preview?: string | ((data: unknown) => string)
 }
 
-/**
- * TODO: Render better previews
- * Stringifies object values for preview display
- */
 function stringifyPreview(data: unknown): string {
   if (!data || typeof data !== 'object') {
     return ''
   }
 
-  const entries = Object.entries(data)
-  if (entries.length === 0) {
+  const values = Object.values(data)
+  if (values.length === 0) {
     return ''
   }
 
-  return entries
-    .map(([key, value]) => {
-      if (value === null || value === undefined || value === '') {
-        return null
-      }
-      if (typeof value === 'object') {
-        return `${key}: {...}`
-      }
-      const strValue = String(value)
-      return `${key}: ${strValue.length > 15 ? `${strValue.slice(0, 15)}…` : strValue}`
-    })
-    .filter(Boolean)
-    .join(', ')
+  const first = values[0]
+  if (first === null || first === undefined || first === '') {
+    return ''
+  }
+  if (typeof first === 'string') {
+    return first
+  }
+  return '{…}'
 }
 
 export function ObjectPreview({
