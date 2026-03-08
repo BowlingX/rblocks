@@ -26,6 +26,7 @@ interface AsyncComboboxProps<
   Value,
   Multiple extends boolean | undefined = false,
 > {
+  id?: string
   /** Async function to search for options. Receives the query string and an abort signal. */
   search: AsyncSearchFn<Value>
   /** Async function to resolve initial values into display options. */
@@ -54,6 +55,7 @@ export function AsyncCombobox<
   Value,
   Multiple extends boolean | undefined = false,
 >({
+  id,
   search,
   resolve,
   placeholder,
@@ -172,6 +174,7 @@ export function AsyncCombobox<
 
   return (
     <Combobox<ComboboxOptions<Value>, Multiple, Value>
+      id={id}
       options={mergedOptions}
       placeholder={placeholder}
       value={value}

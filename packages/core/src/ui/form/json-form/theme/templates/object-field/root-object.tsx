@@ -89,6 +89,11 @@ function RootObjectComponent<
         typeof propUiSchema === 'object' &&
         propUiSchema['ui:field'] === 'ExternalField'
 
+      const hasCustomWidget =
+        propUiSchema &&
+        typeof propUiSchema === 'object' &&
+        propUiSchema['ui:widget'] === 'CustomControlWidget'
+
       const hasCustomField =
         !isExternalField &&
         propUiSchema &&
@@ -97,7 +102,7 @@ function RootObjectComponent<
 
       if (isExternalField) {
         externalObjects.push(prop)
-      } else if (hasCustomField) {
+      } else if (hasCustomField || hasCustomWidget) {
         primitives.push(prop)
       } else if (propSchema && typeof propSchema === 'object') {
         const ps = propSchema as RJSFSchema

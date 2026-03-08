@@ -183,3 +183,12 @@ export type CMSFieldMeta =
   | DiscriminatedUnionFieldMeta
   | UnionFieldMeta
   | ExternalFieldMeta
+
+export interface CustomControlMeta {
+  readonly name: string
+  readonly options?: unknown
+}
+
+export type CMSFieldMetaWithControl = CMSFieldMeta & {
+  control?: CustomControlMeta
+}

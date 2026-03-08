@@ -4,6 +4,7 @@ import type { ComponentSchemaInput } from '../../../schema/component'
 import { getFieldMeta, unwrapZodSchema } from '../../../schema/schema-utils'
 import type {
   ArrayFieldMeta,
+  CMSFieldMetaWithControl,
   DiscriminatedUnionFieldMeta,
   UnionFieldMeta,
 } from '../../../schema/types'
@@ -216,6 +217,19 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
 
     if ('enumNames' in meta && meta.enumNames) {
       uiSchema['ui:enumNames'] = meta.enumNames
+    }
+
+    const metaWithControl = meta as CMSFieldMetaWithControl
+    if (metaWithControl.control) {
+      uiSchema['ui:widget'] = 'CustomControlWidget'
+      uiSchema['ui:options'] = {
+        ...uiSchema['ui:options'],
+        controlName: metaWithControl.control.name,
+        controlOptions:
+          (metaWithControl.control.options as Record<string, unknown>) ??
+          undefined,
+      }
+      return uiSchema
     }
 
     if ('widget' in meta) {

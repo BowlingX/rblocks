@@ -14,6 +14,8 @@ export {
   collectExternalFields,
   defineComponent,
 } from './component'
+export type { ControlRegistry, CustomField } from './custom-field'
+export { createCustomField } from './custom-field'
 export { field } from './fields'
 export type {
   ImageField,
@@ -51,10 +53,12 @@ export type {
   BaseFieldMeta,
   BooleanFieldMeta,
   CMSFieldMeta,
+  CMSFieldMetaWithControl,
   ColorBaseOptions,
   ColorFieldMeta,
   ColorLikeValue,
   ColorPreset,
+  CustomControlMeta,
   DateFieldMeta,
   DiscriminatedUnionFieldMeta,
   EnumBaseOptions,
