@@ -72,7 +72,7 @@ const validationForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'validation',
     props: field.object({
-      email: field.string({
+      email: field.email({
         label: 'Email Address',
         description: 'Your email address for notifications',
       }),
