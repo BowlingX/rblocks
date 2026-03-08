@@ -133,8 +133,6 @@ export interface ObjectFieldMeta extends BaseFieldMeta {
 
 export interface ArrayFieldMeta extends BaseFieldMeta {
   widget?: 'array' | 'tags'
-  minItems?: number
-  maxItems?: number
   uniqueItems?: boolean
 }
 

@@ -1,7 +1,7 @@
 import type { IChangeEvent } from '@rjsf/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useCallback, useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from './json-form'
 
@@ -63,8 +63,8 @@ export const Simple: Story = {
     schema: simpleForm.jsonSchema,
     uiSchema: simpleForm.uiSchema,
     formData: { firstName: '', lastName: '' },
-    onChange: (data) => console.log('Form data changed:', data),
-    onError: (errors) => console.log('Form errors:', errors),
+    onChange: fn(),
+    onError: fn(),
   },
 }
 
@@ -100,8 +100,8 @@ export const WithValidation: Story = {
     schema: validationForm.jsonSchema,
     uiSchema: validationForm.uiSchema,
     formData: { email: '', username: '' },
-    onChange: (data) => console.log('User profile data:', data),
-    onError: (errors) => console.log('Validation errors:', errors),
+    onChange: fn(),
+    onError: fn(),
   },
 }
 
@@ -113,7 +113,7 @@ export const WithInitialData: Story = {
     schema: simpleForm.jsonSchema,
     uiSchema: simpleForm.uiSchema,
     formData: { firstName: 'John', lastName: 'Doe' },
-    onChange: (data) => console.log('Updated data:', data),
+    onChange: fn(),
   },
 }
 
@@ -125,11 +125,8 @@ export const WithSubmit: Story = {
     schema: simpleForm.jsonSchema,
     uiSchema: simpleForm.uiSchema,
     formData: { firstName: '', lastName: '' },
-    onChange: (data) => console.log('Form data changed:', data),
-    onSubmit: (data) => {
-      console.log('Form submitted:', data)
-      alert(`Form submitted with: ${JSON.stringify(data, null, 2)}`)
-    },
+    onChange: fn(),
+    onSubmit: fn(),
   },
 }
 
@@ -177,7 +174,7 @@ export const WithRadioEnums: Story = {
     schema: radioEnumForm.jsonSchema,
     uiSchema: radioEnumForm.uiSchema,
     formData: { viewMode: 'list', sortOrder: 'asc', timeRange: 'week' },
-    onChange: (data) => console.log('Settings changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -228,7 +225,7 @@ export const WithUiSchemaRadio: Story = {
     schema: uiSchemaRadioForm.jsonSchema,
     uiSchema: uiSchemaRadioForm.uiSchema,
     formData: { theme: 'system', density: 'comfortable', language: 'en' },
-    onChange: (data) => console.log('Display settings:', data),
+    onChange: fn(),
   },
 }
 
@@ -269,7 +266,7 @@ export const WithBooleans: Story = {
       smsNotifications: false,
       marketingEmails: false,
     },
-    onChange: (data) => console.log('Notification settings:', data),
+    onChange: fn(),
   },
 }
 
@@ -317,7 +314,7 @@ export const WithNumbers: Story = {
     schema: numberForm.jsonSchema,
     uiSchema: numberForm.uiSchema,
     formData: { quantity: 1, price: 29.99, discount: 0, rating: 4.5 },
-    onChange: (data) => console.log('Product config:', data),
+    onChange: fn(),
   },
 }
 
@@ -383,7 +380,7 @@ export const CombinedWidgets: Story = {
       giftWrap: false,
       includeReceipt: true,
     },
-    onChange: (data) => console.log('Order data:', data),
+    onChange: fn(),
   },
 }
 
@@ -426,7 +423,7 @@ export const WithArray: Story = {
         { title: 'Third task', priority: 'low', completed: false },
       ],
     },
-    onChange: (data) => console.log('Tasks changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -450,7 +447,7 @@ export const WithSimpleArray: Story = {
     schema: simpleArrayForm.jsonSchema,
     uiSchema: simpleArrayForm.uiSchema,
     formData: { tags: ['react', 'typescript', 'design-system'] },
-    onChange: (data) => console.log('Tags changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -480,7 +477,7 @@ export const WithEmptyArray: Story = {
     schema: emptyArrayForm.jsonSchema,
     uiSchema: emptyArrayForm.uiSchema,
     formData: { bookmarks: [] },
-    onChange: (data) => console.log('Bookmarks changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -741,7 +738,7 @@ export const ComplexNested: Story = {
       },
       tags: ['welcome', 'getting-started', 'landing-page'],
     },
-    onChange: (data) => console.log('Complex data changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -819,7 +816,7 @@ export const NestedArrays: Story = {
         },
       ],
     },
-    onChange: (data) => console.log('Quiz data changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -864,7 +861,7 @@ export const MixedNested: Story = {
         xyz: [{ qux: ['qux1', 'qux2'] }],
       },
     },
-    onChange: (data) => console.log('Mixed nested changed:', data),
+    onChange: fn(),
   },
 }
 
@@ -872,17 +869,39 @@ const multiSelectForm = componentSchemaToJsonSchema(
   defineComponent({
     type: 'multiSelect',
     props: field.object({
-      frameworks: field.array(
+      frameworks: field
+        .array(
+          field.enum({
+            options: [
+              { value: 'react', label: 'React' },
+              { value: 'vue', label: 'Vue' },
+              { value: 'svelte', label: 'Svelte' },
+              { value: 'angular', label: 'Angular' },
+              { value: 'solid', label: 'Solid' },
+            ],
+          }),
+          {
+            label: 'Frameworks',
+            uniqueItems: true,
+            placeholder: 'Select frameworks…',
+          },
+        )
+        .min(1)
+        .max(3),
+      colors: field.array(
         field.enum({
           options: [
-            { value: 'react', label: 'React' },
-            { value: 'vue', label: 'Vue' },
-            { value: 'svelte', label: 'Svelte' },
-            { value: 'angular', label: 'Angular' },
-            { value: 'solid', label: 'Solid' },
+            { value: 'red', label: 'Red' },
+            { value: 'green', label: 'Green' },
+            { value: 'blue', label: 'Blue' },
+            { value: 'yellow', label: 'Yellow' },
           ],
         }),
-        { label: 'Frameworks', uniqueItems: true },
+        {
+          label: 'Favorite Colors',
+          uniqueItems: true,
+          placeholder: 'Pick colors…',
+        },
       ),
     }),
   }),
@@ -896,8 +915,8 @@ export const WithMultiSelect: Story = {
   args: {
     schema: multiSelectForm.jsonSchema,
     uiSchema: multiSelectForm.uiSchema,
-    formData: { frameworks: ['react', 'svelte'] },
-    onChange: (data) => console.log('Selected frameworks:', data),
+    formData: { frameworks: ['react', 'svelte'], colors: [] },
+    onChange: fn(),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -906,8 +925,10 @@ export const WithMultiSelect: Story = {
       expect(canvas.getByText('Frameworks')).toBeInTheDocument()
     })
 
-    const trigger = canvas.getByRole('combobox')
-    expect(trigger).toBeInTheDocument()
+    const frameworksLabel = canvas.getByText('Frameworks')
+    const frameworksField = frameworksLabel.closest('div')
+    expect(frameworksField).toBeInTheDocument()
+    const trigger = within(frameworksField as HTMLElement).getByRole('combobox')
     expect(trigger).toHaveTextContent('React')
     expect(trigger).toHaveTextContent('Svelte')
 
@@ -921,35 +942,6 @@ export const WithMultiSelect: Story = {
       expect(trigger).toHaveTextContent('Angular')
     })
   },
-}
-
-function ControlledMultiSelect() {
-  const [formData, setFormData] = useState({ frameworks: ['react', 'svelte'] })
-
-  const handleChange = useCallback((data: IChangeEvent) => {
-    setFormData(data.formData)
-  }, [])
-
-  return (
-    <div>
-      <JsonForm
-        schema={multiSelectForm.jsonSchema}
-        uiSchema={multiSelectForm.uiSchema}
-        formData={formData}
-        onChange={handleChange}
-      />
-      <pre style={{ marginTop: 16, fontSize: 12 }}>
-        {JSON.stringify(formData, null, 2)}
-      </pre>
-    </div>
-  )
-}
-
-/**
- * Controlled multi-select to verify selection state updates correctly
- */
-export const WithMultiSelectControlled: Story = {
-  render: () => <ControlledMultiSelect />,
 }
 
 const controlledForm = componentSchemaToJsonSchema(

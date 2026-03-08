@@ -32,7 +32,12 @@ export function SelectWidget<
   defaultValue,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, enumDisabled, emptyValue } = options
+  const {
+    enumOptions,
+    enumDisabled,
+    emptyValue,
+    placeholder: optionsPlaceholder,
+  } = options
 
   const clearable = 'emptyValue' in options
 
@@ -99,7 +104,7 @@ export function SelectWidget<
       disabled={disabled || readonly}
       clearable={clearable}
       onClear={handleClear}
-      placeholder={placeholder}
+      placeholder={placeholder ?? (optionsPlaceholder as string)}
       triggerProps={triggerProps}
     />
   )
