@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import styles from './styles.module.css'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'muted'
 type ButtonSize = 'sm' | 'md'
 
 interface ButtonProps extends ComponentProps<typeof BaseButton> {

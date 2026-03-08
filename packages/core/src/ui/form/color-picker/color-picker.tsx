@@ -213,7 +213,7 @@ export function ColorPicker<
           onClick={handleClear}
           aria-label="Clear color"
           tabIndex={-1}
-          variant="ghost"
+          variant="muted"
           size="sm"
         >
           <X />

@@ -2,8 +2,14 @@ import type { Decorator, Preview } from '@storybook/react-vite'
 import { ThemeProvider } from '#ui/theme'
 import './styles.css'
 
+function getSystemTheme(): 'light' | 'dark' {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+}
+
 const withThemeProvider: Decorator = (Story, context) => {
-  const theme = context.globals.theme || 'dark'
+  const theme = context.globals.theme || getSystemTheme()
   return (
     <ThemeProvider theme={theme as 'light' | 'dark'}>
       <Story />

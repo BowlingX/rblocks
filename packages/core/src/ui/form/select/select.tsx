@@ -193,7 +193,7 @@ export function Select<
             className={styles.clearButton}
             aria-label="Clear"
             tabIndex={-1}
-            variant="ghost"
+            variant="muted"
             size="sm"
             onClick={handleClear}
             onPointerDown={(e) => e.stopPropagation()}

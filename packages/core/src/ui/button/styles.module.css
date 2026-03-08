@@ -99,6 +99,24 @@
     }
   }
 
+  /* Muted variant */
+  .muted {
+    background-color: transparent;
+    color: var(--blocks-color-neutral-500);
+
+    @media (hover: hover) {
+      &:not([data-disabled]):hover {
+        background-color: var(--blocks-color-gray-100);
+        color: var(--blocks-color-gray-900);
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: var(--blocks-color-gray-200);
+      color: var(--blocks-color-gray-900);
+    }
+  }
+
   /* Icon container - centers and sizes the icon */
   .icon {
     display: flex;

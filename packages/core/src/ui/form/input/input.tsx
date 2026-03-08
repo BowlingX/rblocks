@@ -85,7 +85,7 @@ export function Input({
           onClick={handleClear}
           aria-label="Clear"
           tabIndex={-1}
-          variant="ghost"
+          variant="muted"
           size="sm"
         >
           <X />
