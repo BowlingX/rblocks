@@ -307,7 +307,7 @@ const testProductInput = defineResolverInput<{
   price: number
 }>()({
   name: 'products',
-  input: { productId: field.string({ label: 'Product ID' }) },
+  input: field.object({ productId: field.string({ label: 'Product ID' }) }),
 })
 
 const testImageInput = defineResolverInput<{
@@ -316,7 +316,7 @@ const testImageInput = defineResolverInput<{
   height: number
 }>()({
   name: 'imageMeta',
-  input: { url: field.string({ label: 'Image URL' }) },
+  input: field.object({ url: field.string({ label: 'Image URL' }) }),
 })
 
 const unionArrayExternalForm = componentSchemaToJsonSchema(

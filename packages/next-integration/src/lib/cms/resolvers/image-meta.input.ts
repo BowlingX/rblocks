@@ -8,5 +8,5 @@ export interface ImageMetaData {
 
 export const imageMetaInput = defineResolverInput<ImageMetaData>()({
   name: 'imageMeta',
-  input: { url: field.string({ label: 'Image URL' }) },
+  input: field.object({ url: field.string({ label: 'Image URL' }) }),
 })

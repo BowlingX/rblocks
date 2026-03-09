@@ -256,17 +256,18 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       } else if (meta.widget === 'radio') {
         uiSchema['ui:widget'] = 'RadioWidget'
       } else if (meta.widget === 'external') {
-        uiSchema['ui:field'] = 'ExternalField'
-
-        if ('resolver' in meta && meta.resolver) {
-          uiSchema['ui:options'] = {
-            ...uiSchema['ui:options'],
-            resolver: meta.resolver,
-          }
+        uiSchema['ui:options'] = {
+          ...uiSchema['ui:options'],
+          external: true,
         }
 
-        const unwrappedField = unwrapZodSchema(zodField)
+        const innerField =
+          zodField instanceof z.ZodLazy
+            ? (zodField.unwrap() as z.ZodTypeAny)
+            : zodField
+        const unwrappedField = unwrapZodSchema(innerField)
         if ('shape' in unwrappedField && unwrappedField.shape) {
+          uiSchema['ui:field'] = 'ExternalField'
           const shape = unwrappedField.shape as Record<string, z.ZodTypeAny>
           for (const [key, fieldSchema] of Object.entries(shape)) {
             const fieldUi = buildFieldUiSchema(fieldSchema)
@@ -274,8 +275,16 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
               uiSchema[key] = fieldUi
             }
           }
+          return uiSchema
         }
 
+        const innerUi = buildFieldUiSchema(innerField, jsonSchema)
+        Object.assign(uiSchema, innerUi, {
+          'ui:options': {
+            ...innerUi['ui:options'],
+            ...uiSchema['ui:options'],
+          },
+        })
         return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'

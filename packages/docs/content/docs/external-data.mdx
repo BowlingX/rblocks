@@ -19,7 +19,7 @@ At runtime, the framework discovers all external fields, batches requests by res
 
 ## Defining a Resolver Input
 
-`defineResolverInput` creates a typed contract between a component schema and a resolver implementation. It captures what data the resolver returns (as a generic type parameter) and what input it requires (as a Zod field shape):
+`defineResolverInput` creates a typed contract between a component schema and a resolver implementation. It captures what data the resolver returns (as a generic type parameter) and what input it requires (as a Zod schema):
 
 ```ts twoslash
 // @noErrors
@@ -35,7 +35,7 @@ interface ProductData {
 
 export const productsInput = defineResolverInput<ProductData>()({
   name: 'products',
-  input: { productId: field.string({ label: 'Product ID' }) },
+  input: field.object({ productId: field.string({ label: 'Product ID' }) }),
 })
 ```
 
@@ -49,7 +49,7 @@ This separation means schema authors and data authors can work independently.
 
 You'll notice `defineResolverInput<ProductData>()({...})` — two sets of parentheses. This is intentional.
 
-TypeScript cannot partially infer generic type parameters. We want to *explicitly* provide the return type (`ProductData`) while letting TypeScript *infer* the input shape from the `input` object. A single function call would force you to specify both or neither.
+TypeScript cannot partially infer generic type parameters. We want to *explicitly* provide the return type (`ProductData`) while letting TypeScript *infer* the input schema from the `input` argument. A single function call would force you to specify both or neither.
 
 The curried form solves this:
 
@@ -57,10 +57,10 @@ The curried form solves this:
 // First call: you provide the return type explicitly
 const withReturnType = defineResolverInput<ProductData>()
 
-// Second call: TypeScript infers the input shape from the argument
+// Second call: TypeScript infers the input schema from the argument
 const productsInput = withReturnType({
   name: 'products',
-  input: { productId: field.string({ label: 'Product ID' }) },
+  input: field.object({ productId: field.string({ label: 'Product ID' }) }),
 })
 ```
 

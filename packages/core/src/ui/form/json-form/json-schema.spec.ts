@@ -353,7 +353,7 @@ describe('componentSchemaToJsonSchema', () => {
     it('generates ExternalField uiSchema inside union options', () => {
       const testInput = defineResolverInput<{ name: string }>()({
         name: 'testResolver',
-        input: { id: field.string({ label: 'ID' }) },
+        input: field.object({ id: field.string({ label: 'ID' }) }),
       })
 
       const schema = defineComponent({

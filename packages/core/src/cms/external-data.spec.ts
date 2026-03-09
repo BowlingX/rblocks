@@ -32,7 +32,7 @@ interface ClockData {
 
 const clockInput = defineResolverInput<ClockData>()({
   name: 'clock',
-  input: { timezone: field.string({ label: 'Timezone' }) },
+  input: field.object({ timezone: field.string({ label: 'Timezone' }) }),
 })
 
 interface ImageMetaData {
@@ -43,7 +43,7 @@ interface ImageMetaData {
 
 const imageMetaInput = defineResolverInput<ImageMetaData>()({
   name: 'imageMeta',
-  input: { url: field.string({ label: 'Image URL' }) },
+  input: field.object({ url: field.string({ label: 'Image URL' }) }),
 })
 
 const textSchema = defineComponent({
@@ -55,17 +55,17 @@ const textSchema = defineComponent({
 
 const productsInput = defineResolverInput<null>()({
   name: 'products',
-  input: { sku: field.string({ label: 'SKU' }) },
+  input: field.object({ sku: field.string({ label: 'SKU' }) }),
 })
 
 const imagesInput = defineResolverInput<null>()({
   name: 'images',
-  input: { id: field.string({ label: 'Image ID' }) },
+  input: field.object({ id: field.string({ label: 'Image ID' }) }),
 })
 
 const linksInput = defineResolverInput<null>()({
   name: 'links',
-  input: { href: field.string({ label: 'URL' }) },
+  input: field.object({ href: field.string({ label: 'URL' }) }),
 })
 
 const productSchema = defineComponent({
@@ -307,7 +307,7 @@ describe('ExternalDataStore', () => {
 
   it('batches multiple nodes into a single resolver call', async () => {
     const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => `resolved-${i.sku}`),
+      inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
     )
 
     const { doc, store } = setup({ products: resolver })
@@ -333,10 +333,12 @@ describe('ExternalDataStore', () => {
 
   it('groups by resolver when a node has multiple external fields', async () => {
     const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ url: `https://img/${i.id}` })),
+      inputs.map((i) => ({ url: `https://img/${(i as { id: string }).id}` })),
     )
     const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
-      inputs.map((i) => ({ resolved: `https://go/${i.href}` })),
+      inputs.map((i) => ({
+        resolved: `https://go/${(i as { href: string }).href}`,
+      })),
     )
 
     const { doc, store } = setup({
@@ -512,10 +514,10 @@ describe('ExternalDataStore', () => {
   describe('refreshField', () => {
     it('re-fetches a single field by path', async () => {
       const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ url: `https://img/${i.id}` })),
+        inputs.map((i) => ({ url: `https://img/${(i as { id: string }).id}` })),
       )
       const linkResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ resolved: i.href })),
+        inputs.map((i) => ({ resolved: (i as { href: string }).href })),
       )
 
       const { doc, store } = setup({
@@ -546,7 +548,7 @@ describe('ExternalDataStore', () => {
   describe('stale detection', () => {
     it('marks data as stale when input changes after fetch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -569,7 +571,7 @@ describe('ExternalDataStore', () => {
 
     it('clears stale flag after refreshNode', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -634,7 +636,7 @@ describe('ExternalDataStore', () => {
 
     it('detects stale data for array external fields', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `data-for-${i.sku}`),
+        inputs.map((i) => `data-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -666,7 +668,7 @@ describe('ExternalDataStore', () => {
 
     it('refreshField works for array external fields', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `data-for-${i.sku}`),
+        inputs.map((i) => `data-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -694,7 +696,7 @@ describe('ExternalDataStore', () => {
 
     it('marks unfetched field as stale when switching union to external branch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -728,7 +730,7 @@ describe('ExternalDataStore', () => {
 
     it('returns stale field paths when input changes after fetch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -752,7 +754,7 @@ describe('ExternalDataStore', () => {
 
     it('clears after refreshNode resolves', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -779,7 +781,7 @@ describe('ExternalDataStore', () => {
 
     it('works with array wildcard paths', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `data-for-${i.sku}`),
+        inputs.map((i) => `data-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -878,7 +880,9 @@ describe('ExternalDataStore', () => {
             if (callCount === 1) {
               await new Promise((r) => setTimeout(r, 500))
             }
-            return { data: inputs.map((i) => `result-${i.sku}`) }
+            return {
+              data: inputs.map((i) => `result-${(i as { sku: string }).sku}`),
+            }
           }),
         )
 
@@ -928,7 +932,7 @@ describe('ExternalDataStore', () => {
     it('works with per-item resolver adapter in inline registry', async () => {
       const input = defineResolverInput<{ price: number }>()({
         name: 'products',
-        input: { sku: field.string() },
+        input: field.object({ sku: field.string() }),
       })
       const resolver = defineResolver(input, {
         resolve: async ({ sku }) => ({ price: sku.length * 10 }),
@@ -955,7 +959,7 @@ describe('ExternalDataStore', () => {
     it('works with batch (load) resolver adapter in inline registry', async () => {
       const input = defineResolverInput<{ price: number }>()({
         name: 'products',
-        input: { sku: field.string() },
+        input: field.object({ sku: field.string() }),
       })
       const resolver = defineResolver(input, {
         load: async (inputs) =>
@@ -987,7 +991,7 @@ describe('ExternalDataStore', () => {
 
       const input = defineResolverInput<{ price: number }>()({
         name: 'products',
-        input: { sku: field.string() },
+        input: field.object({ sku: field.string() }),
       })
       const resolver = defineResolver(input, { load: loadFn })
 
@@ -1018,7 +1022,7 @@ describe('ExternalDataStore', () => {
     it('combines multiple resolver definitions into one registry', () => {
       const pInput = defineResolverInput<{ price: number }>()({
         name: 'products',
-        input: { sku: field.string() },
+        input: field.object({ sku: field.string() }),
       })
       const pResolver = defineResolver(pInput, {
         resolve: async ({ sku }) => ({ price: sku.length }),
@@ -1026,7 +1030,7 @@ describe('ExternalDataStore', () => {
 
       const iInput = defineResolverInput<{ url: string }>()({
         name: 'images',
-        input: { id: field.string() },
+        input: field.object({ id: field.string() }),
       })
       const iResolver = defineResolver(iInput, {
         resolve: async ({ id }) => ({ url: `https://img/${id}` }),
@@ -1045,7 +1049,7 @@ describe('ExternalDataStore', () => {
   describe('multi-level external fields', () => {
     const imageMetaResolver = vi.fn<ExternalResolver>(async (inputs) =>
       inputs.map((i) => ({
-        alt: `Alt for ${i.url}`,
+        alt: `Alt for ${(i as { url: string }).url}`,
         width: 800,
         height: 600,
       })),
@@ -1054,7 +1058,7 @@ describe('ExternalDataStore', () => {
     const clockResolver = vi.fn<ExternalResolver>(async (inputs) =>
       inputs.map((i) => ({
         time: '14:30',
-        timezone: i.timezone as string,
+        timezone: (i as { timezone: string }).timezone,
         offset: 2,
       })),
     )
@@ -1234,7 +1238,7 @@ describe('ExternalDataStore', () => {
 
     it('batches rapid additions', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `resolved-${i.sku}`),
+        inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1309,7 +1313,7 @@ describe('ExternalDataStore', () => {
 
     it('always mode re-fetches on input change', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `resolved-${i.sku}`),
+        inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1355,7 +1359,7 @@ describe('ExternalDataStore', () => {
 
     it('always mode auto-fetches when union switches to external branch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1381,7 +1385,7 @@ describe('ExternalDataStore', () => {
 
     it('initial mode auto-fetches unfetched field when union switches to external branch', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `price-for-${i.sku}`),
+        inputs.map((i) => `price-for-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1436,7 +1440,7 @@ describe('ExternalDataStore', () => {
 
     it('auto-fetches external fields from defaultSlot children', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ price: 99, sku: i.sku })),
+        inputs.map((i) => ({ price: 99, sku: (i as { sku: string }).sku })),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1453,7 +1457,7 @@ describe('ExternalDataStore', () => {
 
     it('does not double-fetch when observe and fetchAll overlap for new node', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `resolved-${i.sku}`),
+        inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1487,7 +1491,10 @@ describe('ExternalDataStore', () => {
         async (inputs) =>
           new Promise((resolve) =>
             setTimeout(
-              () => resolve(inputs.map((i) => `resolved-${i.sku}`)),
+              () =>
+                resolve(
+                  inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
+                ),
               100,
             ),
           ),
@@ -1520,7 +1527,7 @@ describe('ExternalDataStore', () => {
 
     it('does not double-fetch when fetchAll is called twice synchronously', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `resolved-${i.sku}`),
+        inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1546,7 +1553,7 @@ describe('ExternalDataStore', () => {
 
     it('debounces slow additions with debounceMs', async () => {
       const resolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => `resolved-${i.sku}`),
+        inputs.map((i) => `resolved-${(i as { sku: string }).sku}`),
       )
 
       const { doc, store } = setup({ products: resolver })
@@ -1619,10 +1626,17 @@ describe('ExternalDataStore', () => {
   describe('union arrays', () => {
     it('resolves external fields in different union branches within an array', async () => {
       const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ alt: `alt-${i.id}`, width: 800, height: 600 })),
+        inputs.map((i) => ({
+          alt: `alt-${(i as { id: string }).id}`,
+          width: 800,
+          height: 600,
+        })),
       )
       const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ name: `Product ${i.sku}`, price: 42 })),
+        inputs.map((i) => ({
+          name: `Product ${(i as { sku: string }).sku}`,
+          price: 42,
+        })),
       )
 
       const { doc, store } = setup({
@@ -1699,10 +1713,10 @@ describe('ExternalDataStore', () => {
 
     it('does not create phantom entries for union branches without the field', async () => {
       const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ alt: `alt-${i.id}` })),
+        inputs.map((i) => ({ alt: `alt-${(i as { id: string }).id}` })),
       )
       const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ name: `Product ${i.sku}` })),
+        inputs.map((i) => ({ name: `Product ${(i as { sku: string }).sku}` })),
       )
 
       const { doc, store } = setup({
@@ -1725,10 +1739,10 @@ describe('ExternalDataStore', () => {
 
     it('maps responses correctly after removing array items', async () => {
       const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ name: `Product ${i.sku}` })),
+        inputs.map((i) => ({ name: `Product ${(i as { sku: string }).sku}` })),
       )
       const imageResolver = vi.fn<ExternalResolver>(async (inputs) =>
-        inputs.map((i) => ({ alt: `alt-${i.id}` })),
+        inputs.map((i) => ({ alt: `alt-${(i as { id: string }).id}` })),
       )
 
       const { doc, store } = setup({

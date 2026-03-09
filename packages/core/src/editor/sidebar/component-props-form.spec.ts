@@ -13,7 +13,7 @@ import { useStoreExternalData } from './component-props-form'
 
 const weatherInput = defineResolverInput<{ temperature: number }>()({
   name: 'weather',
-  input: { city: field.string() },
+  input: field.object({ city: field.string() }),
 })
 
 const weatherSchema = defineComponent({

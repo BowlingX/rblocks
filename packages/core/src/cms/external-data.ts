@@ -1,12 +1,13 @@
 import { get } from 'es-toolkit/compat'
 import type * as Y from 'yjs'
 import type { z } from 'zod'
-import type {
-  AdapterContext,
-  ComponentSchemaInput,
-  ExternalFieldDescriptor,
-  ExternalFieldStatus,
-  ExternalRefetchMode,
+import {
+  type AdapterContext,
+  type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
+  type ExternalFieldStatus,
+  type ExternalRefetchMode,
+  unwrapZodSchema,
 } from '#schema'
 import type { PageDocument, SchemaRegistry } from './document'
 import {
@@ -17,7 +18,7 @@ import {
 
 export interface ResolveRequest {
   resolver: string
-  inputs: Record<string, unknown>[]
+  inputs: unknown[]
 }
 
 export interface ResolveResponse {
@@ -30,7 +31,7 @@ export type ResolveAction = (
 ) => Promise<ResolveResponse[]>
 
 export type ExternalResolver = (
-  inputs: Record<string, unknown>[],
+  inputs: unknown[],
   context: AdapterContext,
 ) => Promise<unknown[]>
 
@@ -42,7 +43,7 @@ export interface ExternalFieldEntry {
   status: ExternalFieldStatus
   data: unknown
   error: unknown
-  input: Record<string, unknown>
+  input: unknown
   inputKey: string
 }
 
@@ -66,7 +67,7 @@ export function isDescriptorInScope(
 interface FetchItem {
   nodeId: string
   path: string[]
-  input: Record<string, unknown>
+  input: unknown
 }
 
 interface FieldUpdate {
@@ -134,11 +135,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     props: Record<string, unknown>,
     path: string[],
     inputSchema: z.ZodTypeAny,
-  ): Record<string, unknown> | null {
+  ): unknown {
     const current = get(props, path)
-    if (current == null || typeof current !== 'object') return null
-    const shape = 'shape' in inputSchema ? inputSchema.shape : null
-    if (!shape) return current as Record<string, unknown>
+    if (current == null) return null
+    const unwrapped = unwrapZodSchema(inputSchema)
+    const shape = 'shape' in unwrapped ? unwrapped.shape : null
+    if (!shape || typeof current !== 'object') return current
     const inputKeys = Object.keys(shape as Record<string, unknown>)
     const result: Record<string, unknown> = {}
     for (const key of inputKeys) {
@@ -627,7 +629,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     async refreshField(
       nodeId: string,
       fieldPath: string,
-      inputOverride?: Record<string, unknown>,
+      inputOverride?: unknown,
     ): Promise<unknown> {
       if (disposed) return undefined
 
@@ -679,6 +681,6 @@ export type ExternalDataStore<
   TRegistry extends SchemaRegistry = SchemaRegistry,
 > = ReturnType<typeof createExternalDataStore<TRegistry>>
 
-function inputCacheKey(input: Record<string, unknown>): string {
+function inputCacheKey(input: unknown): string {
   return JSON.stringify(input)
 }

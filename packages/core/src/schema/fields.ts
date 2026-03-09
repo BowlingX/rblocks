@@ -91,17 +91,17 @@ function enumField(
 
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 
-function externalField<TInputShape extends z.ZodRawShape, TData>(
-  input: ResolverInput<TInputShape, TData>,
+function externalField<TInput extends z.ZodTypeAny, TData>(
+  input: ResolverInput<TInput, TData>,
   meta?: ExternalFieldOptions,
-): z.ZodObject<TInputShape> & ZodExternalField<TData> {
-  const inputSchema = z.object(input.inputShape)
-  inputSchema.register(cms, {
+): TInput & ZodExternalField<TData> {
+  const schema = z.lazy(() => input.inputSchema) as unknown as TInput
+  ;(schema as z.ZodTypeAny).register(cms, {
     ...meta,
     widget: 'external' as const,
     resolver: input.name,
   })
-  return inputSchema as z.ZodObject<TInputShape> & ZodExternalField<TData>
+  return schema as TInput & ZodExternalField<TData>
 }
 
 function formatField<T extends z.ZodType<string>>(create: () => T) {

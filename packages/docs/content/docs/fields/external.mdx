@@ -18,7 +18,7 @@ interface WeatherData {
 
 const weatherInput = defineResolverInput<WeatherData>()({
   name: 'weather',
-  input: { city: field.string({ label: 'City' }) },
+  input: field.object({ city: field.string({ label: 'City' }) }),
 })
 
 field.external(weatherInput)

@@ -4,6 +4,7 @@ import {
   componentSchemaToJsonSchema,
   createCustomField,
   defineComponent,
+  defineResolverInput,
   field,
 } from '#schema'
 import { AsyncCombobox } from '#ui/form/combobox'
@@ -13,6 +14,7 @@ import {
   defineCustomControls,
   JsonForm,
 } from './json-form'
+import { ExternalDataProvider } from './theme/external-data-context'
 
 /**
  * Demonstrates custom controls for JSON forms.
@@ -230,6 +232,125 @@ export const MixedWithStandardFields: Story = {
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
       </CustomControlProvider>
+    )
+  },
+}
+
+const testPlainAuthorInput = defineResolverInput<{
+  name: string
+  bio: string
+}>()({
+  name: 'authors',
+  input: field.object({ authorId: field.string({ label: 'Author ID' }) }),
+})
+
+const externalPlainForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'externalPlain',
+    props: field.object({
+      title: field.string({ label: 'Title' }),
+      author: field.external(testPlainAuthorInput, { label: 'Author' }),
+      notes: field.string({ label: 'Notes' }).nullable(),
+    }),
+  }),
+)
+
+/**
+ * External field with a plain text input for comparison.
+ */
+export const ExternalPlainInput: Story = {
+  render: () => {
+    const [formData, setFormData] = useState({
+      title: 'My Article',
+      author: { authorId: 'author-1' },
+      notes: null,
+    })
+    return (
+      <ExternalDataProvider
+        externalData={{
+          author: {
+            status: 'resolved',
+            data: { name: 'Jane Doe', bio: 'Writer and traveler' },
+            error: undefined,
+            input: { authorId: 'author-1' },
+            inputKey: '{"authorId":"author-1"}',
+          },
+        }}
+        onRefreshField={() => {}}
+        staleFields={[]}
+        hasExternalFields={true}
+        onRefreshNode={() => {}}
+      >
+        <JsonForm
+          schema={externalPlainForm.jsonSchema}
+          uiSchema={externalPlainForm.uiSchema}
+          formData={formData}
+          onChange={(data) => setFormData(data.formData as typeof formData)}
+        />
+      </ExternalDataProvider>
+    )
+  },
+}
+
+const testAuthorInput = defineResolverInput<{
+  name: string
+  bio: string
+}>()({
+  name: 'authors',
+  input: customField(field.string().nullable(), {
+    label: 'Author',
+    description: 'Search for an author by country',
+    control: { name: 'countryPicker' },
+  }),
+})
+
+const externalWithCustomControlForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'externalWithCustom',
+    props: field.object({
+      title: field.string({ label: 'Title' }),
+      author: field.external(testAuthorInput, { label: 'Author' }),
+      notes: field.string({ label: 'Notes' }).nullable(),
+    }),
+  }),
+)
+
+/**
+ * External field whose input uses a custom control.
+ * The authorId input renders as a CountryPicker instead of a plain text field.
+ */
+export const ExternalWithCustomControls: Story = {
+  render: () => {
+    const [formData, setFormData] = useState({
+      title: 'My Article',
+      author: { authorId: 'de' },
+      notes: null,
+    })
+    return (
+      <ExternalDataProvider
+        externalData={{
+          author: {
+            status: 'resolved',
+            data: { name: 'Jane Doe', bio: 'Writer and traveler' },
+            error: undefined,
+            input: { authorId: 'de' },
+            inputKey: '{"authorId":"de"}',
+          },
+        }}
+        onRefreshField={() => {}}
+        staleFields={[]}
+        hasExternalFields={true}
+        onRefreshNode={() => {}}
+      >
+        <CustomControlProvider controls={customControls}>
+          <JsonForm
+            schema={externalWithCustomControlForm.jsonSchema}
+            uiSchema={externalWithCustomControlForm.uiSchema}
+            formData={formData}
+            onChange={(data) => setFormData(data.formData as typeof formData)}
+          />
+        </CustomControlProvider>
+      </ExternalDataProvider>
     )
   },
 }

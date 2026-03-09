@@ -3,21 +3,21 @@ import type { z } from 'zod'
 declare const resolverDataPhantom: unique symbol
 
 export interface ResolverInput<
-  TInputShape extends z.ZodRawShape = z.ZodRawShape,
+  TInput extends z.ZodTypeAny = z.ZodTypeAny,
   TData = unknown,
 > {
   readonly name: string
-  readonly inputShape: TInputShape
+  readonly inputSchema: TInput
   readonly [resolverDataPhantom]?: TData
 }
 
 export function defineResolverInput<TData>() {
-  return <TInputShape extends z.ZodRawShape>(config: {
+  return <TInput extends z.ZodTypeAny>(config: {
     name: string
-    input: TInputShape
-  }): ResolverInput<TInputShape, TData> => ({
+    input: TInput
+  }): ResolverInput<TInput, TData> => ({
     name: config.name,
-    inputShape: config.input,
+    inputSchema: config.input,
   })
 }
 
@@ -28,14 +28,14 @@ export interface AdapterContext {
 }
 
 export type ResolverAdapter = (
-  inputs: Record<string, unknown>[],
+  inputs: unknown[],
   context: AdapterContext,
 ) => Promise<unknown[]>
 
 export interface ResolverDefinition<
-  TInputShape extends z.ZodRawShape = z.ZodRawShape,
+  TInput extends z.ZodTypeAny = z.ZodTypeAny,
   TData = unknown,
-> extends ResolverInput<TInputShape, TData> {
+> extends ResolverInput<TInput, TData> {
   readonly concurrency?: number
   readonly adapter: ResolverAdapter
 }
@@ -63,60 +63,52 @@ export async function mapWithConcurrency<T, R>(
   return results
 }
 
-type InferInput<T extends z.ZodRawShape> = z.infer<z.ZodObject<T>>
-
 export function defineResolver<
-  TInputShape extends z.ZodRawShape,
+  TInput extends z.ZodTypeAny,
   TData,
   TContext = void,
 >(
-  input: ResolverInput<TInputShape, TData>,
+  input: ResolverInput<TInput, TData>,
   config: {
-    resolve: (input: InferInput<TInputShape>, ctx: TContext) => Promise<TData>
+    resolve: (input: z.infer<TInput>, ctx: TContext) => Promise<TData>
     concurrency?: number
   },
-): ResolverDefinition<TInputShape, TData>
+): ResolverDefinition<TInput, TData>
 export function defineResolver<
-  TInputShape extends z.ZodRawShape,
+  TInput extends z.ZodTypeAny,
   TData,
   TContext = void,
 >(
-  input: ResolverInput<TInputShape, TData>,
+  input: ResolverInput<TInput, TData>,
   config: {
-    load: (inputs: InferInput<TInputShape>[], ctx: TContext) => Promise<TData[]>
+    load: (inputs: z.infer<TInput>[], ctx: TContext) => Promise<TData[]>
     concurrency?: number
   },
-): ResolverDefinition<TInputShape, TData>
+): ResolverDefinition<TInput, TData>
 export function defineResolver<
-  TInputShape extends z.ZodRawShape,
+  TInput extends z.ZodTypeAny,
   TData,
   TContext = void,
 >(
-  input: ResolverInput<TInputShape, TData>,
+  input: ResolverInput<TInput, TData>,
   config: {
-    resolve?: (input: InferInput<TInputShape>, ctx: TContext) => Promise<TData>
-    load?: (
-      inputs: InferInput<TInputShape>[],
-      ctx: TContext,
-    ) => Promise<TData[]>
+    resolve?: (input: z.infer<TInput>, ctx: TContext) => Promise<TData>
+    load?: (inputs: z.infer<TInput>[], ctx: TContext) => Promise<TData[]>
     concurrency?: number
   },
-): ResolverDefinition<TInputShape, TData> {
+): ResolverDefinition<TInput, TData> {
   const { load, resolve, concurrency: defaultConcurrency } = config
 
   const adapter: ResolverAdapter = load
     ? (inputs, context) =>
-        load(inputs as InferInput<TInputShape>[], context.ctx as TContext)
+        load(inputs as z.infer<TInput>[], context.ctx as TContext)
     : (inputs, context) => {
         const resolveFn = resolve as NonNullable<typeof resolve>
         const limit = context.concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
           (input) =>
-            resolveFn(
-              input as InferInput<TInputShape>,
-              context.ctx as TContext,
-            ),
+            resolveFn(input as z.infer<TInput>, context.ctx as TContext),
           limit,
         )
       }
@@ -124,7 +116,7 @@ export function defineResolver<
   return {
     name: input.name,
     concurrency: defaultConcurrency,
-    inputShape: input.inputShape,
+    inputSchema: input.inputSchema,
     adapter,
   }
 }

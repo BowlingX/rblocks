@@ -7,41 +7,42 @@ import {
   defineResolverInput,
   field,
   mapWithConcurrency,
+  unwrapZodSchema,
 } from './index'
 
 const imagesInput = defineResolverInput<null>()({
   name: 'images',
-  input: { id: field.string({ label: 'Image ID' }) },
+  input: field.object({ id: field.string({ label: 'Image ID' }) }),
 })
 
 const linksInput = defineResolverInput<null>()({
   name: 'links',
-  input: { href: field.string() },
+  input: field.object({ href: field.string() }),
 })
 
 const socialLinksInput = defineResolverInput<null>()({
   name: 'social-links',
-  input: { platform: field.string() },
+  input: field.object({ platform: field.string() }),
 })
 
 const mediaInput = defineResolverInput<null>()({
   name: 'media',
-  input: { assetId: field.string() },
+  input: field.object({ assetId: field.string() }),
 })
 
 const apiInput = defineResolverInput<null>()({
   name: 'api',
-  input: { endpoint: field.string() },
+  input: field.object({ endpoint: field.string() }),
 })
 
 const productsInput = defineResolverInput<null>()({
   name: 'products',
-  input: { sku: field.string(), region: field.string() },
+  input: field.object({ sku: field.string(), region: field.string() }),
 })
 
 const simpleInput = defineResolverInput<null>()({
   name: 'resolver',
-  input: { key: field.string() },
+  input: field.object({ key: field.string() }),
 })
 
 describe('collectExternalFields', () => {
@@ -158,9 +159,9 @@ describe('collectExternalFields', () => {
     })
 
     const descriptor = schema.externalFields[0]
-    const shape = (
-      descriptor.inputSchema as unknown as { shape: Record<string, unknown> }
-    ).shape
+    const unwrapped = unwrapZodSchema(descriptor.inputSchema)
+    const shape = (unwrapped as unknown as { shape: Record<string, unknown> })
+      .shape
     expect(shape).toHaveProperty('sku')
     expect(shape).toHaveProperty('region')
   })
@@ -334,21 +335,21 @@ describe('defineResolver', () => {
   it('creates a resolver definition with resolve function', () => {
     const input = defineResolverInput<{ value: string }>()({
       name: 'test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
-      resolve: async ({ id }) => ({ value: id }),
+      resolve: async (input) => ({ value: input.id }),
     })
 
     expect(resolver.name).toBe('test')
-    expect(resolver.inputShape).toHaveProperty('id')
+    expect(resolver.inputSchema).toHaveProperty('shape')
     expect(resolver.adapter).toBeTypeOf('function')
   })
 
   it('creates a resolver definition with load (batch) function', () => {
     const input = defineResolverInput<{ value: string }>()({
       name: 'batch-test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
       load: async (inputs) => inputs.map((i) => ({ value: i.id })),
@@ -361,10 +362,10 @@ describe('defineResolver', () => {
   it('adapter delegates to resolve for per-item resolvers', async () => {
     const input = defineResolverInput<{ weather: string }>()({
       name: 'per-item',
-      input: { city: field.string() },
+      input: field.object({ city: field.string() }),
     })
     const resolver = defineResolver(input, {
-      resolve: async ({ city }) => ({ weather: `sunny in ${city}` }),
+      resolve: async (input) => ({ weather: `sunny in ${input.city}` }),
     })
 
     const results = await resolver.adapter(
@@ -381,7 +382,7 @@ describe('defineResolver', () => {
   it('adapter delegates to load for batch resolvers', async () => {
     const input = defineResolverInput<{ price: string }>()({
       name: 'batch',
-      input: { sku: field.string() },
+      input: field.object({ sku: field.string() }),
     })
     const resolver = defineResolver(input, {
       load: async (inputs) =>
@@ -398,7 +399,7 @@ describe('defineResolver', () => {
   it('forwards ctx from adapter context to resolve callback', async () => {
     const input = defineResolverInput<null>()({
       name: 'ctx-test',
-      input: { key: field.string() },
+      input: field.object({ key: field.string() }),
     })
     let received: unknown = 'not-set'
     const resolver = defineResolver(input, {
@@ -418,7 +419,7 @@ describe('defineResolver', () => {
   it('forwards ctx from adapter context to load callback', async () => {
     const input = defineResolverInput<null>()({
       name: 'ctx-test',
-      input: { key: field.string() },
+      input: field.object({ key: field.string() }),
     })
     let received: unknown = 'not-set'
     const resolver = defineResolver(input, {
@@ -437,13 +438,13 @@ describe('defineResolver', () => {
 })
 
 describe('field.external with ResolverDefinition', () => {
-  it('accepts a resolver definition and extracts name + inputShape', () => {
+  it('accepts a resolver definition and extracts name + inputSchema', () => {
     const input = defineResolverInput<{ price: number }>()({
       name: 'products',
-      input: { sku: field.string({ label: 'SKU' }) },
+      input: field.object({ sku: field.string({ label: 'SKU' }) }),
     })
     const resolver = defineResolver(input, {
-      resolve: async ({ sku }) => ({ price: sku.length }),
+      resolve: async (input) => ({ price: input.sku.length }),
     })
 
     const schema = defineComponent({
@@ -461,7 +462,7 @@ describe('field.external with ResolverDefinition', () => {
   it('accepts a ResolverInput directly', () => {
     const input = defineResolverInput<{ price: number }>()({
       name: 'products',
-      input: { sku: field.string({ label: 'SKU' }) },
+      input: field.object({ sku: field.string({ label: 'SKU' }) }),
     })
 
     const schema = defineComponent({
@@ -479,10 +480,10 @@ describe('field.external with ResolverDefinition', () => {
   it('preserves input schema from resolver definition', () => {
     const input = defineResolverInput<null>()({
       name: 'api',
-      input: {
+      input: field.object({
         endpoint: field.string(),
         region: field.string(),
-      },
+      }),
     })
     const resolver = defineResolver(input, {
       resolve: async () => null,
@@ -495,8 +496,9 @@ describe('field.external with ResolverDefinition', () => {
       }),
     })
 
+    const unwrapped = unwrapZodSchema(schema.externalFields[0].inputSchema)
     const shape = (
-      schema.externalFields[0].inputSchema as unknown as {
+      unwrapped as unknown as {
         shape: Record<string, unknown>
       }
     ).shape
@@ -577,11 +579,11 @@ describe('defineResolver concurrency', () => {
   it('stores default concurrency on the resolver definition', () => {
     const input = defineResolverInput<{ value: string }>()({
       name: 'test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
       concurrency: 3,
-      resolve: async ({ id }) => ({ value: id }),
+      resolve: async (input) => ({ value: input.id }),
     })
 
     expect(resolver.concurrency).toBe(3)
@@ -593,16 +595,16 @@ describe('defineResolver concurrency', () => {
 
     const input = defineResolverInput<{ value: string }>()({
       name: 'test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
       concurrency: 2,
-      resolve: async ({ id }) => {
+      resolve: async (input) => {
         active++
         maxActive = Math.max(maxActive, active)
         await new Promise((r) => setTimeout(r, 10))
         active--
-        return { value: id }
+        return { value: input.id }
       },
     })
 
@@ -620,16 +622,16 @@ describe('defineResolver concurrency', () => {
 
     const input = defineResolverInput<{ value: string }>()({
       name: 'test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
       concurrency: 2,
-      resolve: async ({ id }) => {
+      resolve: async (input) => {
         active++
         maxActive = Math.max(maxActive, active)
         await new Promise((r) => setTimeout(r, 10))
         active--
-        return { value: id }
+        return { value: input.id }
       },
     })
 
@@ -647,7 +649,7 @@ describe('defineResolver concurrency', () => {
 
     const input = defineResolverInput<{ value: string }>()({
       name: 'test',
-      input: { id: field.string() },
+      input: field.object({ id: field.string() }),
     })
     const resolver = defineResolver(input, {
       concurrency: 2,

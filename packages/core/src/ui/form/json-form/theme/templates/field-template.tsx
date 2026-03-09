@@ -9,9 +9,14 @@ import {
 import { useCallback, useState } from 'react'
 import { Field } from '#ui/form/field'
 import { FieldRawErrorsProvider } from '../field-raw-errors-context'
+import { ExternalFieldSuffix } from '../fields/external-field-status'
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
+
+function idToFieldPath(id: string) {
+  return id.replace(/^root_/, '').replace(/_/g, '.')
+}
 
 export function FieldTemplate<
   T,
@@ -53,6 +58,8 @@ export function FieldTemplate<
     return <div className={styles.hidden}>{children}</div>
   }
 
+  const isExternalField = !!(uiOptions as Record<string, unknown>).external
+
   return (
     <WrapIfAdditionalTemplate
       classNames={classNames}
@@ -84,6 +91,11 @@ export function FieldTemplate<
           label={label}
           helperText={rawDescription ? description : null}
           onBlur={handleBlur}
+          suffix={
+            isExternalField ? (
+              <ExternalFieldSuffix fieldPath={idToFieldPath(id)} />
+            ) : undefined
+          }
         >
           {children}
         </Field>

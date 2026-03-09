@@ -45,7 +45,7 @@ interface ProductData {
 
 const productsInput = defineResolverInput<ProductData>()({
   name: 'products',
-  input: { sku: field.string({ label: 'SKU' }) },
+  input: field.object({ sku: field.string({ label: 'SKU' }) }),
 })
 
 const productSchema = defineComponent({
@@ -205,7 +205,7 @@ interface WeatherData {
 
 const weatherInput = defineResolverInput<WeatherData>()({
   name: 'weather',
-  input: { city: field.string() },
+  input: field.object({ city: field.string() }),
 })
 
 const dualExternalSchema = defineComponent({

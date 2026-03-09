@@ -21,6 +21,7 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   /** Externally controlled error message. When provided (including null),
    * bypasses base-ui's validation lifecycle and displays the error directly. */
   error?: string | null
+  suffix?: ReactNode
   /** The control you want to render */
   children?: ReactNode
 }
@@ -77,9 +78,10 @@ type RootRenderFunction = Renderer<
 export function FieldLabel({
   children,
   helperText,
+  suffix,
   className,
   ...props
-}: ComponentProps<'label'> & { helperText?: ReactNode }) {
+}: ComponentProps<'label'> & { helperText?: ReactNode; suffix?: ReactNode }) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is provided at runtime via BaseField.Label's render prop, or onClick is used for non-input controls
     <label {...props} className={clsx(styles.label, className)}>
@@ -98,6 +100,7 @@ export function FieldLabel({
           {helperText}
         </Tooltip>
       )}
+      {suffix}
     </label>
   )
 }
@@ -109,6 +112,7 @@ export function Field({
   render = Input,
   children,
   error,
+  suffix,
   ...rest
 }: Props) {
   const rootRenderer: RootRenderFunction = useCallback(
@@ -135,7 +139,9 @@ export function Field({
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >
-      <BaseField.Label render={<FieldLabel helperText={helperText} />}>
+      <BaseField.Label
+        render={<FieldLabel helperText={helperText} suffix={suffix} />}
+      >
         {label}
       </BaseField.Label>
       <div className={styles.controlWrapper}>
