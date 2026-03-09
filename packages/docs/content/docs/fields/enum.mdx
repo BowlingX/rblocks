@@ -3,6 +3,8 @@ title: enum
 description: A selection from a fixed set of options.
 ---
 
+import { PreviewCard } from "@/components/mdx/preview-card";
+
 import { createPreview } from '@/components/mdx/create-preview'
 import { field } from '@rblocks/core/schema'
 
@@ -38,12 +40,26 @@ field.enum({
 
 <AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />
 
-### Options
+## Options
 
-#### Optional
+### Optional
+
+If a schema type is e.g. `optional()`, the value can be cleared.
 
 <PreviewCard {...createPreview(field.object({ optionalValue: field.enum({ label: 'Size', options: ['small', 'medium', 'large'] }).optional() }))} />
 
+### Widgets
+
+#### Combobox
+
+For larger sets of options, will let you search and select from a list.
+
+<PreviewCard {...createPreview(field.object({ countries: field.enum({
+        label: 'Country',
+        widget: 'combobox',
+        options: [{ value: 'us', label: 'United States' },{ value: 'ca', label: 'Canada'}, { value: 'de', label: 'Germany'}]}
+    ).default('us').nullable() })
+)} />
 
 #### Radio
 
