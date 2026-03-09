@@ -6,6 +6,7 @@ import type {
 } from '@rjsf/utils'
 import { useCallback, useMemo } from 'react'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
+import { resolveEmptyValue } from '../widget-utils'
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
@@ -25,7 +26,8 @@ export function RadioWidget<
   onBlur,
   onFocus,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue } = options
+  const { enumOptions, emptyValue: emptyValueDescriptor } = options
+  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
 
   const items = useMemo(
     () =>

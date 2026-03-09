@@ -84,7 +84,7 @@ const containerSchema = defineComponent({
 function ContainerComponent({ title, slots }: PropsOf<typeof containerSchema>) {
   return (
     <section data-testid="container">
-      <h2 data-testid="container-title">{title}</h2>
+      <div data-testid="container-title">{title}</div>
       <div data-testid="container-children">{slots.children}</div>
     </section>
   )
@@ -109,12 +109,12 @@ function NestedRichComponent({
 }: PropsOf<typeof nestedRichTextSchema>) {
   return (
     <div data-testid="nestedrich">
-      <h2 data-testid="nested-title">{section.title}</h2>
+      <div data-testid="nested-title">{section.title}</div>
       {section.items?.map((item, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: test
-        <p key={i} data-testid={`nested-desc-${i}`}>
+        <div key={i} data-testid={`nested-desc-${i}`}>
           {item.description}
-        </p>
+        </div>
       ))}
     </div>
   )

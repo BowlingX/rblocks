@@ -8,6 +8,7 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useMemo } from 'react'
 import { Select } from '#ui/form/select'
+import { buildEnumItems, resolveEmptyValue } from '../widget-utils'
 
 /** The `SelectWidget` is a widget for rendering dropdowns.
  *  It is typically used with string properties constrained with enum options.
@@ -35,10 +36,11 @@ export function SelectWidget<
   const {
     enumOptions,
     enumDisabled,
-    emptyValue,
+    emptyValue: emptyValueDescriptor,
     placeholder: optionsPlaceholder,
   } = options
 
+  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
   const clearable = 'emptyValue' in options
 
   const handleClear = useCallback(() => {
@@ -54,12 +56,7 @@ export function SelectWidget<
   }, [emptyValue, enumOptions, id, onBlur, value])
 
   const items = useMemo(
-    () =>
-      enumOptions?.map(({ value, label }, index: number) => ({
-        value: multiple ? value : value === null ? null : index.toString(),
-        label: label,
-        disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
-      })) || [],
+    () => buildEnumItems<S>(enumOptions, enumDisabled, multiple),
     [enumOptions, enumDisabled, multiple],
   )
 

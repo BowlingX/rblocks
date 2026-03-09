@@ -10,5 +10,6 @@ export {
 export {
   type ConvertedSchema,
   componentSchemaToJsonSchema,
+  type EmptyValue,
 } from './json-schema'
 export { useFormNavigationOptional } from './theme/form-navigation-context'

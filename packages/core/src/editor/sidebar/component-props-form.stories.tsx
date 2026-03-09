@@ -160,7 +160,7 @@ export const Default: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )
@@ -271,7 +271,7 @@ export const AddArrayItems: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )
@@ -349,7 +349,7 @@ export const ReorderArrayItems: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )
@@ -407,7 +407,7 @@ export const NestedArrayItems: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )
@@ -466,7 +466,7 @@ export const RichtextArray: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )
@@ -559,7 +559,7 @@ export const PendingStatePreservation: Story = {
             schema={jsonSchema}
             uiSchema={uiSchema}
             formData={proxy.toJSON()}
-            onChange={(data) => console.log('Form changed:', data.formData)}
+            onChange={fn()}
           />
         </YjsFormProvider>
       </div>
@@ -633,7 +633,7 @@ export const AddItemWhileInvalid: Story = {
           schema={jsonSchema}
           uiSchema={uiSchema}
           formData={proxy.toJSON()}
-          onChange={(data) => console.log('Form changed:', data.formData)}
+          onChange={fn()}
         />
       </YjsFormProvider>
     )

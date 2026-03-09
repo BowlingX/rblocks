@@ -8,6 +8,7 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useMemo } from 'react'
 import { Combobox } from '#ui/form/combobox'
+import { buildEnumItems, resolveEmptyValue } from '../widget-utils'
 
 /** The `ComboboxWidget` is a searchable dropdown widget for enum fields.
  *  It provides the same functionality as SelectWidget but with type-ahead search.
@@ -33,10 +34,11 @@ export function ComboboxWidget<
   const {
     enumOptions,
     enumDisabled,
-    emptyValue,
+    emptyValue: emptyValueDescriptor,
     placeholder: optionsPlaceholder,
   } = options
 
+  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
   const clearable = 'emptyValue' in options
 
   const handleClear = useCallback(() => {
@@ -44,12 +46,7 @@ export function ComboboxWidget<
   }, [onChange, emptyValue])
 
   const items = useMemo(
-    () =>
-      enumOptions?.map(({ value, label }, index: number) => ({
-        value: multiple ? value : value === null ? null : index.toString(),
-        label: label,
-        disabled: Array.isArray(enumDisabled) && enumDisabled.includes(value),
-      })) || [],
+    () => buildEnumItems<S>(enumOptions, enumDisabled, multiple),
     [enumOptions, enumDisabled, multiple],
   )
 

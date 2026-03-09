@@ -1,7 +1,11 @@
 import type { CustomValidator, RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
 import type { ComponentSchemaInput } from '../../../schema/component'
-import { getFieldMeta, unwrapZodSchema } from '../../../schema/schema-utils'
+import {
+  getFieldMeta,
+  unwrapZodSchema,
+  walkZodWrappers,
+} from '../../../schema/schema-utils'
 import type {
   ArrayFieldMeta,
   CMSFieldMetaWithControl,
@@ -161,34 +165,20 @@ function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   return uiSchema
 }
 
-function getEmptyValue(schema: z.ZodTypeAny): null | undefined | false {
-  let current: z.ZodTypeAny = schema
-  const visited = new Set<z.ZodTypeAny>()
+export type EmptyValue = { type: 'null' } | { type: 'undefined' }
+
+function getEmptyValue(schema: z.ZodTypeAny): EmptyValue | false {
   let isNullable = false
   let isOptional = false
 
-  while (current && !visited.has(current)) {
-    visited.add(current)
-    if (current instanceof z.ZodNullable) {
-      isNullable = true
-      current = current.unwrap() as z.ZodTypeAny
-    } else if (current instanceof z.ZodOptional) {
-      isOptional = true
-      current = current.unwrap() as z.ZodTypeAny
-    } else if (
-      current instanceof z.ZodDefault ||
-      current instanceof z.ZodLazy ||
-      current instanceof z.ZodCatch ||
-      current instanceof z.ZodReadonly
-    ) {
-      current = current.unwrap() as z.ZodTypeAny
-    } else {
-      break
-    }
-  }
+  walkZodWrappers(schema, (current) => {
+    if (current instanceof z.ZodNullable) isNullable = true
+    else if (current instanceof z.ZodOptional) isOptional = true
+    return undefined
+  })
 
-  if (isNullable) return null
-  if (isOptional) return undefined
+  if (isNullable) return { type: 'null' }
+  if (isOptional) return { type: 'undefined' }
   return false
 }
 

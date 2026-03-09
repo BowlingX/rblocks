@@ -7,9 +7,10 @@ import {
   type RJSFSchema,
   type StrictRJSFSchema,
 } from '@rjsf/utils'
-import { type ChangeEvent, type FocusEvent, useCallback } from 'react'
+import { type ChangeEvent, type FocusEvent, useCallback, useMemo } from 'react'
 import { Input } from '#ui/form/input'
 import { NumberField } from '#ui/form/number-field'
+import { resolveEmptyValue } from '../widget-utils'
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -44,10 +45,15 @@ export function BaseInputTemplate<
     ...getInputProps<T, S, F>(schema, type, options),
   }
 
+  const emptyValue = useMemo(
+    () => resolveEmptyValue(options.emptyValue),
+    [options.emptyValue],
+  )
+
   const _onChange = useCallback(
     ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
-      onChange(value === '' ? options.emptyValue : value),
-    [onChange, options.emptyValue],
+      onChange(value === '' ? emptyValue : value),
+    [onChange, emptyValue],
   )
   const _onBlur = useCallback(
     ({ target }: FocusEvent<HTMLInputElement>) => onBlur(id, target?.value),
@@ -58,15 +64,15 @@ export function BaseInputTemplate<
     [id, onFocus],
   )
   const _onClear = useCallback(() => {
-    onChange(options.emptyValue)
-  }, [onChange, options.emptyValue])
+    onChange(emptyValue)
+  }, [onChange, emptyValue])
 
   // Handlers for NumberField
   const handleNumberChange = useCallback(
     (newValue: number | null) => {
-      onChange(newValue === null ? options.emptyValue : newValue)
+      onChange(newValue === null ? emptyValue : newValue)
     },
-    [onChange, options.emptyValue],
+    [onChange, emptyValue],
   )
 
   const handleNumberBlur = useCallback(() => {
@@ -110,7 +116,7 @@ export function BaseInputTemplate<
         required={required}
         disabled={disabled}
         readOnly={readonly}
-        clearable={!required || options.emptyValue === null}
+        clearable={!required || emptyValue === null}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
         {...inputProps}

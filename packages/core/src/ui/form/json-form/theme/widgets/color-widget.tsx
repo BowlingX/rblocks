@@ -8,6 +8,7 @@ import { useCallback } from 'react'
 import type { ColorLikeValue, ColorPreset } from '#ui/form/color-picker'
 import { ColorPickerInput } from '#ui/form/color-picker'
 import { ConditionalFormPopover } from '#ui/popover'
+import { resolveEmptyValue } from '../widget-utils'
 
 export function ColorWidget<
   T,
@@ -25,7 +26,12 @@ export function ColorWidget<
   onFocus,
   placeholder,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue = '', presetsOnly = true } = options
+  const {
+    enumOptions,
+    emptyValue: emptyValueDescriptor,
+    presetsOnly = true,
+  } = options
+  const emptyValue = resolveEmptyValue(emptyValueDescriptor) ?? ''
 
   const presets: ColorPreset[] =
     (options.presets as ColorPreset[] | undefined) ??

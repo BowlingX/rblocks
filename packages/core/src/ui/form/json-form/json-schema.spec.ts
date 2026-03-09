@@ -341,12 +341,16 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.name?.['ui:options']).toEqual({ emptyValue: null })
-      expect(uiSchema.count?.['ui:options']).toEqual({ emptyValue: null })
+      expect(uiSchema.name?.['ui:options']).toEqual({
+        emptyValue: { type: 'null' },
+      })
+      expect(uiSchema.count?.['ui:options']).toEqual({
+        emptyValue: { type: 'null' },
+      })
       expect(uiSchema.title).not.toHaveProperty('ui:options')
       expect(uiSchema.title).toEqual({ 'ui:title': 'Title' })
       expect(uiSchema.subtitle?.['ui:options']).toEqual({
-        emptyValue: undefined,
+        emptyValue: { type: 'undefined' },
       })
     })
 

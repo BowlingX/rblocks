@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { cms } from './registry'
 import type { CMSFieldMeta } from './types'
 
-function walkZodWrappers<T>(
+export function walkZodWrappers<T>(
   schema: z.ZodTypeAny,
   visitor: (current: z.ZodTypeAny) => T | undefined,
 ): { result: T | undefined; innermost: z.ZodTypeAny } {

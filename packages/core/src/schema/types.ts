@@ -47,15 +47,18 @@ export interface BaseFieldMeta {
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
+  // FIXME: Currently only one widget available, could be removed?
   widget?: 'text'
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {
-  widget?: 'number' | 'slider' | 'range'
+  // FIXME: Slider needs to be implemented
+  widget?: 'number' | 'slider'
 }
 
 export interface BooleanFieldMeta extends BaseFieldMeta {
-  widget?: 'checkbox' | 'switch'
+  // FIXME: Currently only one widget available, could be removed?
+  widget?: 'switch'
 }
 
 export interface EnumOption<T extends string = string> {
