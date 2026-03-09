@@ -69,62 +69,59 @@ function RootObjectComponent<
     ButtonTemplates: { AddButton },
   } = registry.templates
 
-  const {
-    primitiveProperties,
-    objectProperties,
-    externalObjectProperties,
-    arrayProperties,
-  } = useMemo(() => {
-    const primitives: ObjectFieldTemplatePropertyType[] = []
-    const objects: ObjectFieldTemplatePropertyType[] = []
-    const externalObjects: ObjectFieldTemplatePropertyType[] = []
-    const arrays: ObjectFieldTemplatePropertyType[] = []
+  const { primitiveProperties, collapsibleProperties, arrayProperties } =
+    useMemo(() => {
+      const primitives: ObjectFieldTemplatePropertyType[] = []
+      const collapsibles: {
+        prop: ObjectFieldTemplatePropertyType
+        external: boolean
+      }[] = []
+      const arrays: ObjectFieldTemplatePropertyType[] = []
 
-    for (const prop of properties) {
-      const propSchema = schemaProperties[prop.name]
-      const propUiSchema = uiSchema?.[prop.name]
+      for (const prop of properties) {
+        const propSchema = schemaProperties[prop.name]
+        const propUiSchema = uiSchema?.[prop.name]
 
-      const isExternalField =
-        propUiSchema &&
-        typeof propUiSchema === 'object' &&
-        propUiSchema['ui:field'] === 'ExternalField'
+        const isExternalField =
+          propUiSchema &&
+          typeof propUiSchema === 'object' &&
+          propUiSchema['ui:field'] === 'ExternalField'
 
-      const hasCustomWidget =
-        propUiSchema &&
-        typeof propUiSchema === 'object' &&
-        propUiSchema['ui:widget'] === 'CustomControlWidget'
+        const hasCustomWidget =
+          propUiSchema &&
+          typeof propUiSchema === 'object' &&
+          propUiSchema['ui:widget'] === 'CustomControlWidget'
 
-      const hasCustomField =
-        !isExternalField &&
-        propUiSchema &&
-        typeof propUiSchema === 'object' &&
-        'ui:field' in propUiSchema
+        const hasCustomField =
+          !isExternalField &&
+          propUiSchema &&
+          typeof propUiSchema === 'object' &&
+          'ui:field' in propUiSchema
 
-      if (isExternalField) {
-        externalObjects.push(prop)
-      } else if (hasCustomField || hasCustomWidget) {
-        primitives.push(prop)
-      } else if (propSchema && typeof propSchema === 'object') {
-        const ps = propSchema as RJSFSchema
-        if (ps.type === 'object') {
-          objects.push(prop)
-        } else if (ps.type === 'array' && !ps.uniqueItems) {
-          arrays.push(prop)
+        if (isExternalField) {
+          collapsibles.push({ prop, external: true })
+        } else if (hasCustomField || hasCustomWidget) {
+          primitives.push(prop)
+        } else if (propSchema && typeof propSchema === 'object') {
+          const ps = propSchema as RJSFSchema
+          if (ps.type === 'object') {
+            collapsibles.push({ prop, external: false })
+          } else if (ps.type === 'array' && !ps.uniqueItems) {
+            arrays.push(prop)
+          } else {
+            primitives.push(prop)
+          }
         } else {
           primitives.push(prop)
         }
-      } else {
-        primitives.push(prop)
       }
-    }
 
-    return {
-      primitiveProperties: primitives,
-      objectProperties: objects,
-      externalObjectProperties: externalObjects,
-      arrayProperties: arrays,
-    }
-  }, [properties, schemaProperties, uiSchema])
+      return {
+        primitiveProperties: primitives,
+        collapsibleProperties: collapsibles,
+        arrayProperties: arrays,
+      }
+    }, [properties, schemaProperties, uiSchema])
 
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
   const hasPrimitives = primitiveProperties.length > 0
@@ -150,39 +147,31 @@ function RootObjectComponent<
           )}
         </Panel>
 
-        {objectProperties.length > 0 &&
-          objectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`
-
-            return (
-              <CollapsibleObject
-                key={prop.name}
-                name={prop.name}
-                propSchema={propSchema}
-                fieldId={propFieldId}
-              >
-                {prop.content}
-              </CollapsibleObject>
-            )
-          })}
-
-        {externalObjectProperties.length > 0 &&
-          externalObjectProperties.map((prop) => {
-            const propSchema = schemaProperties[prop.name] as RJSFSchema
-            const propFieldId = `${fieldPathId.$id}_${prop.name}`
-            return (
-              <CollapsibleObject
-                key={prop.name}
-                name={prop.name}
-                propSchema={propSchema}
-                fieldId={propFieldId}
-                suffix={<ExternalFieldSuffix fieldPath={prop.name} />}
-              >
-                {prop.content}
-              </CollapsibleObject>
-            )
-          })}
+        {collapsibleProperties.map(({ prop, external }) => {
+          const propSchema = schemaProperties[prop.name] as RJSFSchema
+          const propUi = uiSchema?.[prop.name]
+          const propFieldId = `${fieldPathId.$id}_${prop.name}`
+          return (
+            <CollapsibleObject
+              key={prop.name}
+              name={prop.name}
+              propSchema={propSchema}
+              fieldId={propFieldId}
+              uiTitle={
+                propUi && typeof propUi === 'object'
+                  ? (propUi['ui:title'] as string)
+                  : undefined
+              }
+              suffix={
+                external ? (
+                  <ExternalFieldSuffix fieldPath={prop.name} />
+                ) : undefined
+              }
+            >
+              {prop.content}
+            </CollapsibleObject>
+          )
+        })}
 
         {arrayProperties.length > 0 &&
           arrayProperties.map((prop) => (

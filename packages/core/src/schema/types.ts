@@ -163,7 +163,7 @@ export interface ExternalField<
   error: unknown
 }
 
-export interface ExternalFieldMeta extends BaseFieldMeta {
+export interface ExternalFieldMeta extends Pick<BaseFieldMeta, 'yjs'> {
   widget: 'external'
   resolver: string
   refetch?: ExternalRefetchMode

@@ -10,6 +10,7 @@ interface CollapsibleObjectProps {
   propSchema: RJSFSchema
   /** The field ID prefix for this collapsible's contents */
   fieldId: string
+  uiTitle?: string
   suffix?: ReactNode
   children: ReactNode
 }
@@ -22,6 +23,7 @@ function CollapsibleObjectComponent({
   name,
   propSchema,
   fieldId,
+  uiTitle,
   suffix,
   children,
 }: CollapsibleObjectProps) {
@@ -29,7 +31,10 @@ function CollapsibleObjectComponent({
   const [isOpen, setIsOpen] = useState(true)
 
   const propTitle =
-    typeof propSchema === 'object' && propSchema.title ? propSchema.title : name
+    uiTitle ??
+    (typeof propSchema === 'object' && propSchema.title
+      ? propSchema.title
+      : name)
 
   const expand = useCallback(() => {
     setIsOpen(true)

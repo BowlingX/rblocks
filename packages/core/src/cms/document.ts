@@ -86,7 +86,6 @@ function populatePropsFromSchema(
       const converted = toYjs(value, doc, ctx)
       propsMap.set(key, converted)
     } else if (meta?.yjs) {
-      // Custom Yjs initializer (e.g., for richtext fields without default values)
       processedKeys.add(key)
       propsMap.set(key, meta.yjs.init())
     }

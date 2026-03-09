@@ -139,18 +139,15 @@ import { field } from '@blocks/schema'
 import { productsInput } from './products.input'
 
 field.external(productsInput, {
-  label: 'Product',
-  description: 'Select a product by ID',
   refetch: 'always',
 })
 ```
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `label` | `string` | — | Display label in the editor |
-| `description` | `string` | — | Help text shown below the field |
-| `placeholder` | `string` | — | Placeholder text for the input |
 | `refetch` | `'initial' \| 'always'` | `'initial'` | When the resolved data should be re-fetched |
+
+Labels, descriptions, and placeholders are defined on the input schema itself, not on `field.external()`.
 
 ### Refetch Modes
 

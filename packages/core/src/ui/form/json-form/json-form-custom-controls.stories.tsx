@@ -241,7 +241,10 @@ const testPlainAuthorInput = defineResolverInput<{
   bio: string
 }>()({
   name: 'authors',
-  input: field.object({ authorId: field.string({ label: 'Author ID' }) }),
+  input: field.object(
+    { authorId: field.string({ label: 'Author ID' }) },
+    { label: 'Abc', description: 'Author ID' },
+  ),
 })
 
 const externalPlainForm = componentSchemaToJsonSchema(
@@ -249,8 +252,15 @@ const externalPlainForm = componentSchemaToJsonSchema(
     type: 'externalPlain',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      author: field.external(testPlainAuthorInput, { label: 'Author' }),
+      author: field.external(testPlainAuthorInput),
       notes: field.string({ label: 'Notes' }).nullable(),
+      other: field.object(
+        {
+          name: field.string({ label: 'Name' }),
+          bio: field.string({ label: 'Bio' }),
+        },
+        { label: 'Other', description: 'Additional details' },
+      ),
     }),
   }),
 )
@@ -309,7 +319,7 @@ const externalWithCustomControlForm = componentSchemaToJsonSchema(
     type: 'externalWithCustom',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      author: field.external(testAuthorInput, { label: 'Author' }),
+      author: field.external(testAuthorInput),
       notes: field.string({ label: 'Notes' }).nullable(),
     }),
   }),

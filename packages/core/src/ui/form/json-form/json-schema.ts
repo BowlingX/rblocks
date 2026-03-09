@@ -203,15 +203,15 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const meta = getFieldMeta(zodField)
 
   if (meta) {
-    if (meta.label) {
+    if ('label' in meta && meta.label) {
       uiSchema['ui:title'] = meta.label
     }
 
-    if (meta.description) {
+    if ('description' in meta && meta.description) {
       uiSchema['ui:description'] = meta.description
     }
 
-    if (meta.placeholder) {
+    if ('placeholder' in meta && meta.placeholder) {
       uiSchema['ui:placeholder'] = meta.placeholder
     }
 
@@ -265,18 +265,6 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
           zodField instanceof z.ZodLazy
             ? (zodField.unwrap() as z.ZodTypeAny)
             : zodField
-        const unwrappedField = unwrapZodSchema(innerField)
-        if ('shape' in unwrappedField && unwrappedField.shape) {
-          uiSchema['ui:field'] = 'ExternalField'
-          const shape = unwrappedField.shape as Record<string, z.ZodTypeAny>
-          for (const [key, fieldSchema] of Object.entries(shape)) {
-            const fieldUi = buildFieldUiSchema(fieldSchema)
-            if (Object.keys(fieldUi).length > 0) {
-              uiSchema[key] = fieldUi
-            }
-          }
-          return uiSchema
-        }
 
         const innerUi = buildFieldUiSchema(innerField, jsonSchema)
         Object.assign(uiSchema, innerUi, {
@@ -285,6 +273,12 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
             ...uiSchema['ui:options'],
           },
         })
+
+        const unwrappedField = unwrapZodSchema(innerField)
+        if ('shape' in unwrappedField && unwrappedField.shape) {
+          uiSchema['ui:field'] = 'ExternalField'
+        }
+
         return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'
@@ -439,7 +433,12 @@ function buildDiscriminatedUnionUiSchema(
       if (key === discriminatorKey) continue
 
       const fieldMeta = getFieldMeta(fieldSchema)
-      if (fieldMeta?.label && branch?.properties?.[key]) {
+      if (
+        fieldMeta &&
+        'label' in fieldMeta &&
+        fieldMeta.label &&
+        branch?.properties?.[key]
+      ) {
         const prop = branch.properties[key]
         if (typeof prop === 'object') {
           ;(prop as RJSFSchema).title = fieldMeta.label

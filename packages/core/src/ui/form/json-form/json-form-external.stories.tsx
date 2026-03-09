@@ -31,7 +31,7 @@ const stringExternalForm = componentSchemaToJsonSchema(
     type: 'stringExternal',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      author: field.external(stringInput, { label: 'Author' }),
+      author: field.external(stringInput),
     }),
   }),
 )
@@ -82,7 +82,7 @@ const objectExternalForm = componentSchemaToJsonSchema(
     type: 'objectExternal',
     props: field.object({
       title: field.string({ label: 'Title' }),
-      author: field.external(objectInput, { label: 'Author' }),
+      author: field.external(objectInput),
     }),
   }),
 )
