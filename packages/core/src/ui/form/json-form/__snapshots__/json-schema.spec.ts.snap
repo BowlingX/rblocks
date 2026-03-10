@@ -50,7 +50,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
             "text",
             "image",
           ],
-          "type": "string",
         },
       },
       "required": [
@@ -94,7 +93,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
             "image",
             "video",
           ],
-          "type": "string",
         },
       },
       "required": [

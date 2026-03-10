@@ -109,7 +109,7 @@ function transformDiscriminatedUnionJsonSchema(
   target.type = 'object'
   target.properties = {
     ...target.properties,
-    [discriminatorKey]: { type: 'string', enum: enumValues },
+    [discriminatorKey]: { enum: enumValues },
   }
   target.required = [discriminatorKey]
   target.dependencies = {
