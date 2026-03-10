@@ -271,16 +271,12 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToJsonSchema(schema)
       const itemsUi = uiSchema.blocks?.items
-      const itemsJsonSchema = (
-        jsonSchema.properties?.blocks as Record<string, unknown> | undefined
-      )?.items as Record<string, unknown> | undefined
 
-      const jsonSchemaKey = itemsJsonSchema?.anyOf ? 'anyOf' : 'oneOf'
-      expect(itemsUi).toHaveProperty(jsonSchemaKey)
+      expect(itemsUi).toHaveProperty('anyOf')
 
-      const anyOfUi = itemsUi?.[jsonSchemaKey]
+      const anyOfUi = itemsUi?.anyOf
 
       expect(anyOfUi).toBeDefined()
       expect(anyOfUi).toHaveLength(2)

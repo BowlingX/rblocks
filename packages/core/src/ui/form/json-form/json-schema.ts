@@ -289,8 +289,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
     const def = (
       unwrapped as unknown as { _zod: { def: { options: z.ZodTypeAny[] } } }
     )._zod.def
-    const anyOfKey = jsonSchema?.anyOf ? 'anyOf' : 'oneOf'
-    const optionSchemas = (jsonSchema?.[anyOfKey] ?? []) as RJSFSchema[]
+    const optionSchemas = (jsonSchema?.anyOf ?? []) as RJSFSchema[]
 
     const optionUiSchemas = def.options.map((opt, i) => {
       const optUi = buildFieldUiSchema(opt, optionSchemas[i])
@@ -301,7 +300,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
     })
 
     if (optionUiSchemas.some((ui) => Object.keys(ui).length > 0)) {
-      uiSchema[anyOfKey] = optionUiSchemas
+      uiSchema.anyOf = optionUiSchemas
     }
     return uiSchema
   }
