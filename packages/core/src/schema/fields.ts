@@ -214,8 +214,12 @@ export const field = {
   discriminatedUnion: <
     K extends string,
     T extends [
-      z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>,
-      ...z.ZodObject<Record<K, z.ZodLiteral<string>> & z.ZodRawShape>[],
+      z.ZodObject<
+        Record<K, z.ZodLiteral<string | number | boolean>> & z.ZodRawShape
+      >,
+      ...z.ZodObject<
+        Record<K, z.ZodLiteral<string | number | boolean>> & z.ZodRawShape
+      >[],
     ],
   >(
     key: K,

@@ -95,12 +95,24 @@ function transformDiscriminatedUnionJsonSchema(
 
   if (!target.oneOf || !Array.isArray(target.oneOf)) return
 
+  type DiscriminatorShape = Record<
+    string,
+    z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+  >
+
+  const firstDiscField = (options[0].shape as DiscriminatorShape)[
+    discriminatorKey
+  ]
+  const isBooleanDiscriminator =
+    firstDiscField instanceof z.ZodLiteral &&
+    typeof firstDiscField._zod?.def?.values?.[0] === 'boolean'
+
   const enumValues = options.map((opt) => {
-    const shape = opt.shape as Record<
-      string,
-      z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
-    >
-    return String(shape[discriminatorKey]?._zod?.def?.values?.[0] ?? '')
+    const shape = opt.shape as DiscriminatorShape
+    return (shape[discriminatorKey]?._zod?.def?.values?.[0] ?? '') as
+      | string
+      | number
+      | boolean
   })
 
   const branches = target.oneOf
@@ -109,7 +121,10 @@ function transformDiscriminatedUnionJsonSchema(
   target.type = 'object'
   target.properties = {
     ...target.properties,
-    [discriminatorKey]: { enum: enumValues },
+    // TODO: What other fields could we support?
+    [discriminatorKey]: isBooleanDiscriminator
+      ? { type: 'boolean' }
+      : { enum: enumValues },
   }
   target.required = [discriminatorKey]
   target.dependencies = {
