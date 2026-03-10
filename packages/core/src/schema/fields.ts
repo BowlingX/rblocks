@@ -18,12 +18,27 @@ import type {
   EnumOption,
   ExternalFieldMeta,
   ImageFieldMeta,
+  JsonSchemaAnnotations,
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextFieldMeta,
   TextFieldMeta,
   UnionFieldMeta,
 } from './types'
+
+function registerField<T extends z.ZodTypeAny, M extends JsonSchemaAnnotations>(
+  schema: T,
+  meta: M,
+): T {
+  const { label, description, ...registryMeta } = meta
+  ;(schema as z.ZodTypeAny).register(cms, registryMeta)
+
+  if (!label && !description) return schema
+  const jsonMeta: Record<string, string> = {}
+  if (label) jsonMeta.title = label
+  if (description) jsonMeta.description = description
+  return schema.meta(jsonMeta) as T
+}
 
 function colorField<const T extends ColorPreset>(
   options: ColorBaseOptions & {
@@ -55,11 +70,11 @@ function colorField(
   }
 
   if (!presetsOnly) {
-    return z.string().register(cms, colorMeta)
+    return registerField(z.string(), colorMeta)
   }
 
   const [first, ...rest] = presets.map((p) => p.value)
-  return z.enum([first, ...rest]).register(cms, colorMeta)
+  return registerField(z.enum([first, ...rest]), colorMeta)
 }
 
 function enumField<const T extends EnumOption>(
@@ -86,7 +101,7 @@ function enumField(
     enumNames,
   }
 
-  return z.enum(entries.map((e) => e.value)).register(cms, meta)
+  return registerField(z.enum(entries.map((e) => e.value)), meta)
 }
 
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
@@ -108,14 +123,14 @@ function formatField<T extends z.ZodType<string>>(create: () => T) {
   return (meta?: TextFieldMeta) => {
     const schema = create()
     return meta
-      ? ((schema as z.ZodTypeAny).register(cms, meta) as unknown as T)
+      ? (registerField(schema as z.ZodTypeAny, meta) as unknown as T)
       : schema
   }
 }
 
 export const field = {
   string: (meta?: TextFieldMeta) =>
-    meta ? z.string().register(cms, meta) : z.string(),
+    meta ? registerField(z.string(), meta) : z.string(),
 
   email: formatField(() => z.email()),
   url: formatField(() => z.url()),
@@ -130,54 +145,55 @@ export const field = {
   nanoid: formatField(() => z.nanoid()),
 
   number: (meta?: NumberFieldMeta) =>
-    meta ? z.number().register(cms, meta) : z.number(),
+    meta ? registerField(z.number(), meta) : z.number(),
 
   boolean: (meta?: BooleanFieldMeta) =>
     meta
-      ? z.boolean().default(false).register(cms, meta)
+      ? registerField(z.boolean().default(false), meta)
       : z.boolean().default(false),
 
   enum: enumField,
 
   object: <T extends z.ZodRawShape>(shape: T, meta?: ObjectFieldMeta) =>
-    meta ? z.object(shape).register(cms, meta) : z.object(shape),
+    meta ? registerField(z.object(shape), meta) : z.object(shape),
 
   array: <T extends z.ZodTypeAny>(item: T, meta?: ArrayFieldMeta) =>
-    meta ? z.array(item).register(cms, meta) : z.array(item),
+    meta ? registerField(z.array(item), meta) : z.array(item),
 
   richtext: (meta?: Omit<RichTextFieldMeta, 'widget' | 'yjs'>) =>
-    z
-      .lazy(() => proseMirrorNodeSchema)
-      .register(cms, {
+    registerField(
+      z.lazy(() => proseMirrorNodeSchema).default({ type: 'doc' }),
+      {
         ...meta,
-        widget: 'richtext',
+        widget: 'richtext' as const,
         yjs: yjsRichTextHandler,
-      })
-      .default({ type: 'doc' }),
+      },
+    ),
 
   color: colorField,
 
   // TODO: Not yet used, needs widgets and implementation examples
   image: (meta?: Omit<ImageFieldMeta, 'widget'>) =>
-    z
-      .custom<ImageField>(() => true)
-      .register(cms, {
+    registerField(
+      z.custom<ImageField>(() => true),
+      {
         ...meta,
-        widget: 'image',
-      }),
+        widget: 'image' as const,
+      },
+    ),
 
   // TODO: Not yet used, needs widgets and implementation examples
   date: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    z.string().register(cms, {
+    registerField(z.string(), {
       ...meta,
-      widget: 'date',
+      widget: 'date' as const,
     }),
 
   // TODO: Not yet used, needs widgets and implementation examples
   datetime: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    z.string().register(cms, {
+    registerField(z.string(), {
       ...meta,
-      widget: 'datetime',
+      widget: 'datetime' as const,
     }),
 
   external: externalField,
@@ -190,7 +206,7 @@ export const field = {
   ) => {
     const union = z.union(options)
     if (meta) {
-      ;(union as z.ZodTypeAny).register(cms, meta)
+      return registerField(union, meta)
     }
     return union
   },
@@ -212,10 +228,9 @@ export const field = {
     >,
   ) => {
     const union = z.discriminatedUnion(key, options)
-    ;(union as z.ZodTypeAny).register(cms, {
+    return registerField(union, {
       ...meta,
       discriminatorKey: key,
     })
-    return union
   },
 }

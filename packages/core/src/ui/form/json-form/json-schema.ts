@@ -29,7 +29,8 @@ export function componentSchemaToJsonSchema(
   }) as RJSFSchema
   delete jsonSchema.$schema
 
-  transformUnions(jsonSchema)
+  const defs = jsonSchema.$defs as Record<string, RJSFSchema> | undefined
+  transformJsonSchema(schema.props, jsonSchema, defs)
 
   const uiSchema = buildUiSchema(schema.props, jsonSchema)
   const validate = createZodValidator(schema.props)
@@ -37,107 +38,93 @@ export function componentSchemaToJsonSchema(
   return { jsonSchema, uiSchema, validate }
 }
 
-function detectDiscriminator(oneOf: RJSFSchema[]) {
-  if (oneOf.length < 2) return null
-
-  const firstProps = oneOf[0]?.properties
-  if (!firstProps) return null
-
-  for (const key of Object.keys(firstProps)) {
-    const prop = firstProps[key]
-    if (typeof prop !== 'object' || !('const' in prop)) continue
-
-    const allHaveConst = oneOf.every((option) => {
-      const p = option.properties?.[key]
-      return p && typeof p === 'object' && 'const' in p
-    })
-
-    if (allHaveConst) return key
-  }
-
-  return null
+function getRefTarget(
+  node: RJSFSchema,
+  defs: Record<string, RJSFSchema> | undefined,
+): RJSFSchema {
+  if (!node.$ref || !defs) return node
+  const refKey = node.$ref.replace('#/$defs/', '')
+  return defs[refKey] ?? node
 }
 
-function transformUnions(schema: RJSFSchema) {
-  if (!schema || typeof schema !== 'object') return
+function transformJsonSchema(
+  zodSchema: z.ZodTypeAny,
+  jsonNode: RJSFSchema,
+  defs: Record<string, RJSFSchema> | undefined,
+) {
+  const unwrapped = unwrapZodSchema(zodSchema)
+  const target = getRefTarget(jsonNode, defs)
 
-  if (schema.properties) {
-    for (const value of Object.values(schema.properties)) {
-      if (typeof value === 'object') {
-        transformUnions(value as RJSFSchema)
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    transformDiscriminatedUnionJsonSchema(
+      unwrapped as unknown as ZodDiscriminatedUnionLike,
+      target,
+      defs,
+    )
+    return
+  }
+
+  if ('shape' in unwrapped && unwrapped.shape) {
+    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const propJson = target.properties?.[key]
+      if (propJson && typeof propJson === 'object') {
+        transformJsonSchema(fieldSchema, propJson as RJSFSchema, defs)
       }
     }
   }
 
-  if (schema.items && typeof schema.items === 'object') {
-    transformUnions(schema.items as RJSFSchema)
-  }
-
-  for (const key of ['anyOf', 'oneOf'] as const) {
-    if (schema[key] && Array.isArray(schema[key])) {
-      for (const option of schema[key] as RJSFSchema[]) {
-        transformUnions(option)
-      }
+  if ('element' in unwrapped && unwrapped.element) {
+    const itemsJson = target.items
+    if (itemsJson && typeof itemsJson === 'object') {
+      transformJsonSchema(
+        unwrapped.element as z.ZodTypeAny,
+        itemsJson as RJSFSchema,
+        defs,
+      )
     }
   }
+}
 
-  if (schema.oneOf && Array.isArray(schema.oneOf)) {
-    const oneOf = schema.oneOf as RJSFSchema[]
-    const discriminatorKey = detectDiscriminator(oneOf)
+function transformDiscriminatedUnionJsonSchema(
+  union: ZodDiscriminatedUnionLike,
+  target: RJSFSchema,
+  defs: Record<string, RJSFSchema> | undefined,
+) {
+  const { discriminator: discriminatorKey, options } = union._zod.def
 
-    if (discriminatorKey) {
-      const enumValues = oneOf.map((opt) => {
-        const prop = opt.properties?.[discriminatorKey]
-        return prop && typeof prop === 'object' && 'const' in prop
-          ? (prop.const as string)
-          : ''
-      })
+  if (!target.oneOf || !Array.isArray(target.oneOf)) return
 
-      const dependencyOptions = oneOf.map((opt) => {
-        const { [discriminatorKey]: _disc, ...restProps } = opt.properties ?? {}
-        const requiredFields = (opt.required ?? []).filter(
-          (r: string) => r !== discriminatorKey,
-        )
+  const enumValues = options.map((opt) => {
+    const shape = opt.shape as Record<
+      string,
+      z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+    >
+    return String(shape[discriminatorKey]?._zod?.def?.values?.[0] ?? '')
+  })
 
-        const discValue =
-          _disc && typeof _disc === 'object' && 'const' in _disc
-            ? (_disc.const as string)
-            : ''
+  const branches = target.oneOf
+  delete target.oneOf
+  delete target.additionalProperties
+  target.type = 'object'
+  target.properties = {
+    ...target.properties,
+    [discriminatorKey]: { type: 'string', enum: enumValues },
+  }
+  target.required = [discriminatorKey]
+  target.dependencies = {
+    [discriminatorKey]: { oneOf: branches },
+  }
 
-        const branch: RJSFSchema = {
-          properties: {
-            [discriminatorKey]: { enum: [discValue] as string[] },
-            ...restProps,
-          },
-        }
+  for (let i = 0; i < options.length; i++) {
+    const optionShape = options[i].shape as Record<string, z.ZodTypeAny>
+    const resolved = getRefTarget(branches[i] as RJSFSchema, defs)
 
-        if (requiredFields.length > 0) {
-          branch.required = requiredFields
-        }
-
-        return branch
-      })
-
-      delete schema.oneOf
-      delete schema.additionalProperties
-      schema.type = 'object'
-      schema.properties = {
-        ...schema.properties,
-        [discriminatorKey]: { type: 'string', enum: enumValues },
-      }
-      schema.required = [discriminatorKey]
-      schema.dependencies = {
-        [discriminatorKey]: { oneOf: dependencyOptions },
-      }
-
-      for (const opt of dependencyOptions) {
-        if (opt.properties) {
-          for (const value of Object.values(opt.properties)) {
-            if (typeof value === 'object') {
-              transformUnions(value as RJSFSchema)
-            }
-          }
-        }
+    for (const [key, fieldSchema] of Object.entries(optionShape)) {
+      if (key === discriminatorKey) continue
+      const propJson = resolved.properties?.[key]
+      if (propJson && typeof propJson === 'object') {
+        transformJsonSchema(fieldSchema, propJson as RJSFSchema, defs)
       }
     }
   }
@@ -193,14 +180,6 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   const meta = getFieldMeta(zodField)
 
   if (meta) {
-    if ('label' in meta && meta.label) {
-      uiSchema['ui:title'] = meta.label
-    }
-
-    if ('description' in meta && meta.description) {
-      uiSchema['ui:description'] = meta.description
-    }
-
     if ('placeholder' in meta && meta.placeholder) {
       uiSchema['ui:placeholder'] = meta.placeholder
     }
@@ -301,7 +280,6 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       unwrapped as unknown as ZodDiscriminatedUnionLike,
       meta,
       uiSchema,
-      jsonSchema,
     )
     return uiSchema
   }
@@ -375,7 +353,6 @@ function buildDiscriminatedUnionUiSchema(
   union: ZodDiscriminatedUnionLike,
   meta: ReturnType<typeof getFieldMeta>,
   uiSchema: UiSchema,
-  jsonSchema?: RJSFSchema,
 ) {
   const def = union._zod.def
   const discriminatorKey = def.discriminator
@@ -409,34 +386,14 @@ function buildDiscriminatedUnionUiSchema(
     uiSchema[discriminatorKey] = discUi
   }
 
-  const dep = jsonSchema?.dependencies?.[discriminatorKey]
-  const dependencyBranches = (
-    dep && typeof dep === 'object' && 'oneOf' in dep ? dep.oneOf : undefined
-  ) as RJSFSchema[] | undefined
-
   for (let i = 0; i < def.options.length; i++) {
     const option = def.options[i]
-    const branch = dependencyBranches?.[i]
     const shape = option.shape as Record<string, z.ZodTypeAny>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       if (key === discriminatorKey) continue
 
-      const fieldMeta = getFieldMeta(fieldSchema)
-      if (
-        fieldMeta &&
-        'label' in fieldMeta &&
-        fieldMeta.label &&
-        branch?.properties?.[key]
-      ) {
-        const prop = branch.properties[key]
-        if (typeof prop === 'object') {
-          ;(prop as RJSFSchema).title = fieldMeta.label
-        }
-      }
-
       const fieldUi = buildFieldUiSchema(fieldSchema)
-      delete fieldUi['ui:title']
       if (Object.keys(fieldUi).length > 0) {
         uiSchema[key] = fieldUi
       }

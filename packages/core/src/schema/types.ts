@@ -32,13 +32,14 @@ export interface YjsFieldHandler<TYjsType = unknown> {
   isMatch: (value: unknown) => value is TYjsType
 }
 
-export interface BaseFieldMeta {
-  // FIXME: Consider making a ReactNode
-  /** A label that is shown in the UI for this field */
+export interface JsonSchemaAnnotations {
+  /** Title shown in the UI for this field (maps to JSON Schema `title`) */
   label?: string
-  // FIXME: Consider making a ReactNode
-  /** A description that is shown in a tooltip */
+  /** Description shown in a tooltip (maps to JSON Schema `description`) */
   description?: string
+}
+
+export interface BaseFieldMeta extends JsonSchemaAnnotations {
   // FIXME: Should be moved to fields that support placeholders
   /** Placeholder text that is shown when the field is empty */
   placeholder?: string

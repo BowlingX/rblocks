@@ -14,21 +14,21 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
                   "type": "string",
                 },
                 "kind": {
-                  "enum": [
-                    "text",
-                  ],
+                  "const": "text",
+                  "type": "string",
                 },
               },
               "required": [
+                "kind",
                 "body",
               ],
+              "type": "object",
             },
             {
               "properties": {
                 "kind": {
-                  "enum": [
-                    "image",
-                  ],
+                  "const": "image",
+                  "type": "string",
                 },
                 "src": {
                   "title": "Image URL",
@@ -36,8 +36,10 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
                 },
               },
               "required": [
+                "kind",
                 "src",
               ],
+              "type": "object",
             },
           ],
         },
@@ -70,6 +72,75 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
 {
   "$defs": {
     "__schema0": {
+      "dependencies": {
+        "variant": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/__schema1",
+            },
+            {
+              "$ref": "#/$defs/__schema4",
+            },
+            {
+              "$ref": "#/$defs/__schema5",
+            },
+          ],
+        },
+      },
+      "properties": {
+        "variant": {
+          "enum": [
+            "text",
+            "image",
+            "video",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "variant",
+      ],
+      "title": "Content Items",
+      "type": "object",
+    },
+    "__schema1": {
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/__schema2",
+          "default": {
+            "type": "doc",
+          },
+          "title": "Body",
+        },
+        "style": {
+          "enum": [
+            "info",
+            "warning",
+            "success",
+          ],
+          "title": "Style",
+          "type": "string",
+        },
+        "title": {
+          "title": "Title",
+          "type": "string",
+        },
+        "variant": {
+          "const": "text",
+          "type": "string",
+        },
+      },
+      "required": [
+        "variant",
+        "title",
+        "style",
+      ],
+      "type": "object",
+    },
+    "__schema2": {
+      "$ref": "#/$defs/__schema3",
+    },
+    "__schema3": {
       "properties": {
         "attrs": {
           "additionalProperties": {},
@@ -80,7 +151,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
         },
         "content": {
           "items": {
-            "$ref": "#/$defs/__schema0",
+            "$ref": "#/$defs/__schema3",
           },
           "type": "array",
         },
@@ -117,116 +188,70 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
       ],
       "type": "object",
     },
+    "__schema4": {
+      "properties": {
+        "alt": {
+          "title": "Alt Text",
+          "type": "string",
+        },
+        "caption": {
+          "title": "Caption",
+          "type": "string",
+        },
+        "src": {
+          "title": "Image URL",
+          "type": "string",
+        },
+        "variant": {
+          "const": "image",
+          "type": "string",
+        },
+      },
+      "required": [
+        "variant",
+        "src",
+        "alt",
+        "caption",
+      ],
+      "type": "object",
+    },
+    "__schema5": {
+      "properties": {
+        "autoplay": {
+          "$ref": "#/$defs/__schema6",
+          "default": false,
+          "title": "Autoplay",
+        },
+        "poster": {
+          "title": "Poster Image",
+          "type": "string",
+        },
+        "url": {
+          "title": "Video URL",
+          "type": "string",
+        },
+        "variant": {
+          "const": "video",
+          "type": "string",
+        },
+      },
+      "required": [
+        "variant",
+        "url",
+        "poster",
+      ],
+      "type": "object",
+    },
+    "__schema6": {
+      "type": "boolean",
+    },
   },
   "properties": {
     "items": {
       "items": {
-        "dependencies": {
-          "variant": {
-            "oneOf": [
-              {
-                "properties": {
-                  "body": {
-                    "$ref": "#/$defs/__schema0",
-                    "default": {
-                      "type": "doc",
-                    },
-                    "title": "Body",
-                  },
-                  "style": {
-                    "enum": [
-                      "info",
-                      "warning",
-                      "success",
-                    ],
-                    "title": "Style",
-                    "type": "string",
-                  },
-                  "title": {
-                    "title": "Title",
-                    "type": "string",
-                  },
-                  "variant": {
-                    "enum": [
-                      "text",
-                    ],
-                  },
-                },
-                "required": [
-                  "title",
-                  "style",
-                ],
-              },
-              {
-                "properties": {
-                  "alt": {
-                    "title": "Alt Text",
-                    "type": "string",
-                  },
-                  "caption": {
-                    "title": "Caption",
-                    "type": "string",
-                  },
-                  "src": {
-                    "title": "Image URL",
-                    "type": "string",
-                  },
-                  "variant": {
-                    "enum": [
-                      "image",
-                    ],
-                  },
-                },
-                "required": [
-                  "src",
-                  "alt",
-                  "caption",
-                ],
-              },
-              {
-                "properties": {
-                  "autoplay": {
-                    "default": false,
-                    "title": "Autoplay",
-                    "type": "boolean",
-                  },
-                  "poster": {
-                    "title": "Poster Image",
-                    "type": "string",
-                  },
-                  "url": {
-                    "title": "Video URL",
-                    "type": "string",
-                  },
-                  "variant": {
-                    "enum": [
-                      "video",
-                    ],
-                  },
-                },
-                "required": [
-                  "url",
-                  "poster",
-                ],
-              },
-            ],
-          },
-        },
-        "properties": {
-          "variant": {
-            "enum": [
-              "text",
-              "image",
-              "video",
-            ],
-            "type": "string",
-          },
-        },
-        "required": [
-          "variant",
-        ],
-        "type": "object",
+        "$ref": "#/$defs/__schema0",
       },
+      "title": "Items",
       "type": "array",
     },
   },
@@ -256,7 +281,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
           "Success",
         ],
       },
-      "ui:title": "Content Items",
       "variant": {
         "ui:enumNames": [
           "Text Callout",
@@ -265,7 +289,6 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
         ],
       },
     },
-    "ui:title": "Items",
   },
 }
 `;

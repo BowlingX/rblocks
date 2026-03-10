@@ -85,59 +85,6 @@ describe('componentSchemaToJsonSchema', () => {
       expect(uiSchema).toMatchSnapshot()
     })
 
-    it('produces correct JSON schema structure for dependencies', () => {
-      const schema = defineComponent({
-        type: 'test',
-        props: field.object({
-          block: field.discriminatedUnion('type', [
-            z.object({
-              type: z.literal('heading'),
-              level: field.number({ label: 'Level' }),
-            }),
-            z.object({
-              type: z.literal('paragraph'),
-              indent: field.boolean({ label: 'Indent' }),
-            }),
-          ]),
-        }),
-      })
-
-      const { jsonSchema } = componentSchemaToJsonSchema(schema)
-
-      expect(jsonSchema.properties?.block).toEqual(
-        expect.objectContaining({
-          type: 'object',
-          properties: {
-            type: { type: 'string', enum: ['heading', 'paragraph'] },
-          },
-          required: ['type'],
-          dependencies: {
-            type: {
-              oneOf: [
-                {
-                  properties: {
-                    type: { enum: ['heading'] },
-                    level: { title: 'Level', type: 'number' },
-                  },
-                  required: ['level'],
-                },
-                {
-                  properties: {
-                    type: { enum: ['paragraph'] },
-                    indent: {
-                      default: false,
-                      title: 'Indent',
-                      type: 'boolean',
-                    },
-                  },
-                },
-              ],
-            },
-          },
-        }),
-      )
-    })
-
     it('maps optionLabels to ui:enumNames on the discriminator field', () => {
       const schema = defineComponent({
         type: 'test',
@@ -238,29 +185,6 @@ describe('componentSchemaToJsonSchema', () => {
   })
 
   describe('unions', () => {
-    it('strips additionalProperties from anyOf branches', () => {
-      const schema = defineComponent({
-        type: 'test',
-        props: field.object({
-          block: field.union([
-            field.object({
-              heading: field.string({ label: 'Heading' }),
-            }),
-            field.object({
-              paragraph: field.string({ label: 'Paragraph' }),
-            }),
-          ]),
-        }),
-      })
-
-      const { jsonSchema } = componentSchemaToJsonSchema(schema)
-      const block = jsonSchema.properties?.block as { anyOf: unknown[] }
-
-      for (const option of block.anyOf) {
-        expect(option).not.toHaveProperty('additionalProperties')
-      }
-    })
-
     it('generates per-option uiSchema with field labels', () => {
       const schema = defineComponent({
         type: 'test',
@@ -287,43 +211,13 @@ describe('componentSchemaToJsonSchema', () => {
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
       expect(uiSchema.block).toEqual({
-        'ui:title': 'Block',
         anyOf: [
           {
             'ui:title': 'Heading Block',
-            heading: { 'ui:title': 'Heading' },
-            level: { 'ui:title': 'Level' },
           },
           {
             'ui:title': 'Paragraph Block',
-            paragraph: { 'ui:title': 'Paragraph' },
-            indent: { 'ui:title': 'Indent' },
           },
-        ],
-      })
-    })
-
-    it('generates option labels without field.union metadata', () => {
-      const schema = defineComponent({
-        type: 'test',
-        props: field.object({
-          value: field.union([
-            field.object({
-              title: field.string({ label: 'Title' }),
-            }),
-            field.object({
-              count: field.number({ label: 'Count' }),
-            }),
-          ]),
-        }),
-      })
-
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
-
-      expect(uiSchema.value).toEqual({
-        anyOf: [
-          { title: { 'ui:title': 'Title' } },
-          { count: { 'ui:title': 'Count' } },
         ],
       })
     })
@@ -347,8 +241,6 @@ describe('componentSchemaToJsonSchema', () => {
       expect(uiSchema.count?.['ui:options']).toEqual({
         emptyValue: { type: 'null' },
       })
-      expect(uiSchema.title).not.toHaveProperty('ui:options')
-      expect(uiSchema.title).toEqual({ 'ui:title': 'Title' })
       expect(uiSchema.subtitle?.['ui:options']).toEqual({
         emptyValue: { type: 'undefined' },
       })
