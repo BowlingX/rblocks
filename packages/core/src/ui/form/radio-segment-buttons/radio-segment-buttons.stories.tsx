@@ -3,6 +3,7 @@ import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react'
 import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Field } from '#ui/form/field'
+import { Field as BaseUiField } from '@base-ui/react/field'
 import { RadioSegmentButtons } from './radio-segment-buttons'
 
 /**
@@ -52,7 +53,12 @@ export const WithField: Story = {
       label="Calendar View"
       helperText="Choose how to display your calendar"
     >
-      <RadioSegmentButtons defaultValue="week" options={viewOptions} />
+      <RadioSegmentButtons
+        // oxlint-disable-next-line jsx_a11y/label-has-associated-control
+        renderLabelElement={<BaseUiField.Item render={<label />} />}
+        defaultValue="week"
+        options={viewOptions}
+      />
     </Field>
   ),
 }
@@ -64,6 +70,8 @@ export const WithFieldUnselected: Story = {
   render: () => (
     <Field label="Display Mode" helperText="Select your preferred view">
       <RadioSegmentButtons
+        // oxlint-disable-next-line jsx_a11y/label-has-associated-control
+        renderLabelElement={<BaseUiField.Item render={<label />} />}
         options={[
           { label: 'Compact', value: 'compact' },
           { label: 'Default', value: 'default' },

@@ -65,13 +65,13 @@
     border-radius: calc(var(--blocks-radius-sm) - 1px);
     transition: color var(--blocks-transition-fast);
 
-    &[data-disabled] {
+    &.disabled {
       cursor: not-allowed;
       opacity: 0.6;
     }
 
     @media (hover: hover) {
-      &:not([data-disabled]):hover {
+      &:not(.disabled):hover {
         color: var(--blocks-color-gray-900);
       }
     }
@@ -119,7 +119,7 @@
     }
 
     /* Disabled state */
-    .label[data-disabled] & {
+    .label.disabled & {
       color: var(--blocks-color-neutral-400);
     }
   }

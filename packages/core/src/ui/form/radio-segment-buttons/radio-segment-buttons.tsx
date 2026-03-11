@@ -3,7 +3,15 @@ import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import clsx from 'clsx'
 import type * as React from 'react'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+
+import {
+  cloneElement,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import styles from './styles.module.css'
 
@@ -140,6 +148,7 @@ interface Props<
   options: readonly TOption[]
   value?: Value | null
   defaultValue?: Value
+  renderLabelElement?: React.ReactElement<React.HTMLAttributes<HTMLElement>>
   onValueChange?: (value: Value) => void
 }
 
@@ -153,6 +162,8 @@ export function RadioSegmentButtons<
   onValueChange,
   disabled,
   className,
+  // oxlint-disable-next-line jsx_a11y/label-has-associated-control
+  renderLabelElement = <label />,
   ...rest
 }: Props<TOption, Value>) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -181,6 +192,32 @@ export function RadioSegmentButtons<
     [isControlled, onValueChange],
   )
 
+  const renderOptions = useCallback(
+    (options: readonly TOption[]) => {
+      return options.map((option) => {
+        return cloneElement(renderLabelElement, {
+          key: String(option.value),
+          className: clsx(styles.label, {
+            [styles.disabled]: option.disabled || disabled || undefined,
+          }),
+          children: (
+            <>
+              <Radio.Root
+                value={String(option.value)}
+                disabled={option.disabled}
+                className={styles.radio}
+              >
+                <Radio.Indicator className={styles.radioIndicator} />
+              </Radio.Root>
+              <span className={styles.labelText}>{option.label}</span>
+            </>
+          ),
+        })
+      })
+    },
+    [options, renderLabelElement, disabled],
+  )
+
   return (
     <RadioGroup
       ref={containerRef}
@@ -207,22 +244,7 @@ export function RadioSegmentButtons<
         labelClassName={styles.label}
         activeValue={currentValue}
       />
-      {options.map((option) => (
-        <label
-          key={String(option.value)}
-          className={styles.label}
-          data-disabled={option.disabled || disabled || undefined}
-        >
-          <Radio.Root
-            value={String(option.value)}
-            disabled={option.disabled}
-            className={styles.radio}
-          >
-            <Radio.Indicator className={styles.radioIndicator} />
-          </Radio.Root>
-          <span className={styles.labelText}>{option.label}</span>
-        </label>
-      ))}
+      {renderOptions(options)}
     </RadioGroup>
   )
 }

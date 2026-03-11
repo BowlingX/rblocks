@@ -26,7 +26,6 @@ export function FieldTemplate<
   id,
   children,
   rawErrors = EMPTY_ERRORS,
-  description,
   rawDescription,
   classNames,
   style,
@@ -79,6 +78,8 @@ export function FieldTemplate<
       registry={registry}
     >
       {schema.anyOf ||
+      // Note: Radios are kind of special, as they provide there own label wrappers
+      uiOptions.widget === 'RadioWidget' ||
       ((schema.type === 'object' ||
         (schema.type === 'array' && !schema.uniqueItems)) &&
         uiOptions.widget !== 'CustomControlWidget') ? (
@@ -89,7 +90,7 @@ export function FieldTemplate<
         <Field
           error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
           label={label}
-          helperText={rawDescription ? description : null}
+          helperText={rawDescription}
           onBlur={handleBlur}
           suffix={
             isExternalField ? (

@@ -123,10 +123,11 @@ const radiuEnumsWithIcons = componentSchemaToJsonSchema(
         .enum({
           label: 'Alignment',
           widget: 'radio',
+          description: 'Select the alignment of the text',
           options: [
-            { value: 'left', label: <TextAlignStart /> },
-            { value: 'center', label: <TextAlignCenter /> },
-            { value: 'right', label: <TextAlignEnd /> },
+            { value: 'left', label: <TextAlignStart aria-label="start" /> },
+            { value: 'center', label: <TextAlignCenter aria-label="center" /> },
+            { value: 'right', label: <TextAlignEnd aria-label="right" /> },
           ],
         })
         .default('left'),

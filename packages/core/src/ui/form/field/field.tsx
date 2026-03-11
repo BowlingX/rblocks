@@ -18,6 +18,7 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   helperText?: ReactNode
   render?: BaseField.Control.Props['render']
   controlProps?: Omit<BaseField.Control.Props, 'render'>
+  labelProps?: Omit<BaseField.Label.Props, 'render'>
   /** Externally controlled error message. When provided (including null),
    * bypasses base-ui's validation lifecycle and displays the error directly. */
   error?: string | null
@@ -107,6 +108,7 @@ export function Field({
   label,
   helperText,
   controlProps,
+  labelProps,
   render = Input,
   children,
   error,
@@ -139,6 +141,7 @@ export function Field({
     >
       <BaseField.Label
         render={<FieldLabel helperText={helperText} suffix={suffix} />}
+        {...labelProps}
       >
         {label}
       </BaseField.Label>

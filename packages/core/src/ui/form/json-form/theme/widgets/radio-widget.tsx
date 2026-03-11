@@ -1,12 +1,14 @@
-import type {
+import {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
 import { resolveEmptyValue } from '../widget-utils'
+import { Field as BaseUidField } from '@base-ui/react/field'
+import { Field } from '#ui/form/field'
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
@@ -23,8 +25,12 @@ export function RadioWidget<
   readonly,
   value,
   onChange,
+  label,
+  rawErrors,
+  schema,
   onBlur,
   onFocus,
+  name,
 }: WidgetProps<T, S, F>) {
   const { enumOptions, emptyValue: emptyValueDescriptor } = options
   const emptyValue = resolveEmptyValue(emptyValueDescriptor)
@@ -67,14 +73,29 @@ export function RadioWidget<
       : null
   }, [value, enumOptions, emptyValue])
 
+  const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
+
   return (
-    <RadioSegmentButtons
-      options={items}
-      value={currentValue}
-      onValueChange={handleChange}
-      disabled={disabled || readonly}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
-    />
+    <Field
+      helperText={schema.description}
+      labelProps={labelProps}
+      error={(rawErrors?.length || 0) > 0 ? rawErrors?.[0] : null}
+      label={label}
+      name={name}
+    >
+      <RadioSegmentButtons
+        renderLabelElement={
+          <BaseUidField.Item
+            render={<BaseUidField.Label htmlFor={undefined} />}
+          />
+        }
+        options={items}
+        value={currentValue}
+        onValueChange={handleChange}
+        disabled={disabled || readonly}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+      />
+    </Field>
   )
 }
