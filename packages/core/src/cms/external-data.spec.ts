@@ -405,7 +405,7 @@ describe('ExternalDataStore', () => {
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('error')
     expect(entry?.error).toBeInstanceOf(Error)
-    expect((entry?.error as Error).message).toBe('Network error')
+    expect((entry?.error as Error)?.message).toBe('Network error')
   })
 
   it('reports error when resolver is not registered', async () => {
@@ -421,7 +421,7 @@ describe('ExternalDataStore', () => {
 
     const entry = store.getFieldData(nodeId, 'details')
     expect(entry?.status).toBe('error')
-    expect((entry?.error as Error).message).toBe(
+    expect((entry?.error as Error)?.message).toBe(
       'Resolver "products" not found',
     )
   })

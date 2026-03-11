@@ -144,7 +144,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
           // Not a placeholder → replace fragment (allows deletion)
           config.doc.transact(() => {
             const ctx: ConversionContext = { pendingFragments: [] }
-            ymap.set(prop, toYjs(value, config.doc, ctx))
+            ymap.set(prop, toYjs(value, ctx))
             processPendingFragments(ctx)
           })
         }
@@ -186,7 +186,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       config.doc.transact(() => {
         // Create context to collect pending XmlFragments
         const ctx: ConversionContext = { pendingFragments: [] }
-        const converted = toYjs(value, config.doc, ctx)
+        const converted = toYjs(value, ctx)
 
         // Set the value (this integrates all Y.js types including empty fragments)
         ymap.set(prop, converted)
@@ -265,7 +265,7 @@ function createYArrayProxy<T>(
         return (...items: unknown[]) => {
           config.doc.transact(() => {
             const ctx: ConversionContext = { pendingFragments: [] }
-            yarray.push(items.map((i) => toYjs(i, config.doc, ctx)))
+            yarray.push(items.map((i) => toYjs(i, ctx)))
             processPendingFragments(ctx)
           })
           return yarray.length
@@ -301,7 +301,7 @@ function createYArrayProxy<T>(
             const ctx: ConversionContext = { pendingFragments: [] }
             yarray.insert(
               0,
-              items.map((i) => toYjs(i, config.doc, ctx)),
+              items.map((i) => toYjs(i, ctx)),
             )
             processPendingFragments(ctx)
           })
@@ -326,7 +326,7 @@ function createYArrayProxy<T>(
               const ctx: ConversionContext = { pendingFragments: [] }
               yarray.insert(
                 start,
-                items.map((i) => toYjs(i, config.doc, ctx)),
+                items.map((i) => toYjs(i, ctx)),
               )
               processPendingFragments(ctx)
             }
@@ -463,17 +463,17 @@ function createYArrayProxy<T>(
               )
             } else {
               yarray.delete(index, 1)
-              yarray.insert(index, [toYjs(value, config.doc, ctx)])
+              yarray.insert(index, [toYjs(value, ctx)])
             }
           } else {
             // When setting beyond the current length, we need to handle the gap
             // Fill with nulls if there's a gap, then add the new value
             const gap = index - yarray.length
             if (gap > 0) {
-              const fillers = new Array(gap).fill(null)
+              const fillers = Array.from({ length: gap }).fill(null)
               yarray.push(fillers)
             }
-            yarray.push([toYjs(value, config.doc, ctx)])
+            yarray.push([toYjs(value, ctx)])
           }
           processPendingFragments(ctx)
         })
@@ -666,7 +666,7 @@ function mergeIntoYMap(
       continue
     }
 
-    existingMap.set(key, toYjs(val, doc, ctx))
+    existingMap.set(key, toYjs(val, ctx))
   }
 }
 
@@ -702,7 +702,7 @@ function mergeIntoYArray(
     } else if (!(existingItem instanceof Y.XmlFragment)) {
       // Replace primitive values (but preserve XmlFragments)
       existingArray.delete(i, 1)
-      existingArray.insert(i, [toYjs(newItem, doc, ctx)])
+      existingArray.insert(i, [toYjs(newItem, ctx)])
     }
   }
 
@@ -715,7 +715,7 @@ function mergeIntoYArray(
   if (newLength > existingLength) {
     const newItems = newValue
       .slice(existingLength)
-      .map((item) => toYjs(item, doc, ctx))
+      .map((item) => toYjs(item, ctx))
     existingArray.push(newItems as Y.ContentType[])
   }
 }
@@ -777,11 +777,7 @@ export function processPendingFragments(ctx: ConversionContext) {
  * @param doc - The Y.Doc (used for transaction context in proxy operations)
  * @param ctx - Optional context for collecting pending XmlFragments
  */
-export function toYjs(
-  value: unknown,
-  doc: Y.Doc,
-  ctx?: ConversionContext,
-): unknown {
+export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
   if (value === null || value === undefined) {
     return null
   }
@@ -813,7 +809,7 @@ export function toYjs(
 
   if (Array.isArray(value)) {
     // Recursively convert children first
-    const converted = value.map((v) => toYjs(v, doc, ctx))
+    const converted = value.map((v) => toYjs(v, ctx))
     // Use Y.Array constructor with initial content to avoid "not integrated" warning
     // Cast needed because Y.Array.from expects specific types but we know our values are valid
     return Y.Array.from(converted as Y.ContentType[])
@@ -822,7 +818,7 @@ export function toYjs(
   // For maps, we need to build entries and use constructor
   const entries: [string, unknown][] = []
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    entries.push([k, toYjs(v, doc, ctx)])
+    entries.push([k, toYjs(v, ctx)])
   }
   // Create Y.Map with initial entries
   return new Y.Map(entries)

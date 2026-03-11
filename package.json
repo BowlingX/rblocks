@@ -6,12 +6,13 @@
 		"build": "turbo run build",
 		"fix": "turbo run fix"
 	},
-	"dependencies": {},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.4",
 		"@types/node": "^25.3.1",
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
+		"oxfmt": "^0.38.0",
+		"oxlint": "^1.53.0",
 		"turbo": "^2.8.12",
 		"typescript": "^5.9.3"
 	},

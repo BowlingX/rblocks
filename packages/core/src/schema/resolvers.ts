@@ -47,7 +47,7 @@ export async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
   if (concurrency >= items.length) return Promise.all(items.map(fn))
 
-  const results = new Array<R>(items.length)
+  const results = Array.from<R>({ length: items.length })
   let nextIndex = 0
 
   async function worker() {

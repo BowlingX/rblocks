@@ -60,7 +60,6 @@ function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
   schema: ComponentSchemaInput,
   providedProps: Record<string, unknown>,
-  doc: Y.Doc,
 ): void {
   const shape = schema.props.shape
   const explicitDefaults = schema.defaultValues?.() ?? {}
@@ -77,13 +76,13 @@ function populatePropsFromSchema(
       const value = providedProps[key]
       processedKeys.add(key)
       // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, doc, ctx)
+      const converted = toYjs(value, ctx)
       propsMap.set(key, converted)
     } else if (key in explicitDefaults) {
       const value = explicitDefaults[key]
       processedKeys.add(key)
       // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, doc, ctx)
+      const converted = toYjs(value, ctx)
       propsMap.set(key, converted)
     } else if (meta?.yjs) {
       processedKeys.add(key)
@@ -94,7 +93,7 @@ function populatePropsFromSchema(
   // Add any extra provided props not in schema
   for (const [key, value] of Object.entries(providedProps)) {
     if (!processedKeys.has(key)) {
-      const converted = toYjs(value, doc, ctx)
+      const converted = toYjs(value, ctx)
       propsMap.set(key, converted)
     }
   }
@@ -162,7 +161,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     validateAllowedType(parentId, type)
 
     const mergedProps = {
-      ...(schema.defaultValues?.() ?? {}),
+      ...schema.defaultValues?.(),
       ...providedProps,
     }
     const result = schema.props.safeParse(mergedProps)
@@ -183,7 +182,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     values.set(nodeId, nodeMap)
 
-    populatePropsFromSchema(propsMap, schema, providedProps, ydoc)
+    populatePropsFromSchema(propsMap, schema, providedProps)
 
     if (schema.slots) {
       const effectiveDefaults = defaultSlotsOverride ?? schema.defaultSlots
