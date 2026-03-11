@@ -200,7 +200,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
     }
 
     if ('enumNames' in meta && meta.enumNames) {
-      uiSchema['ui:enumNames'] = meta.enumNames
+      uiSchema['ui:enumNames'] = meta.enumNames as string[]
     }
 
     const metaWithControl = meta as CMSFieldMetaWithControl

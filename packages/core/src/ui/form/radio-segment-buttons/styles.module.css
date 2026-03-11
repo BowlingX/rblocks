@@ -97,12 +97,21 @@
 
   /* Label text */
   .labelText {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blocks-spacing-xs);
     font-size: var(--blocks-font-size-sm);
     font-weight: 500;
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-color-neutral-500);
     white-space: nowrap;
     transition: color var(--blocks-transition-fast);
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
 
     /* Active/checked state */
     .label:has(.radio[data-checked]) & {

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { TextAlignCenter, TextAlignEnd, TextAlignStart } from 'lucide-react'
 import { fn } from 'storybook/test'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { JsonForm } from '../json-form'
@@ -120,16 +121,15 @@ const radiuEnumsWithIcons = componentSchemaToJsonSchema(
     props: field.object({
       position: field
         .enum({
-          label: 'Time Range (required)',
+          label: 'Alignment',
           widget: 'radio',
           options: [
-            { value: 'day', label: <strong>Test</strong> },
-            { value: 'week', label: 'Week' },
-            { value: 'month', label: 'Month' },
-            { value: 'year', label: 'Year' },
+            { value: 'left', label: <TextAlignStart /> },
+            { value: 'center', label: <TextAlignCenter /> },
+            { value: 'right', label: <TextAlignEnd /> },
           ],
         })
-        .default('day'),
+        .default('left'),
     }),
   }),
 )

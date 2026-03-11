@@ -66,12 +66,12 @@ export interface BooleanFieldMeta extends BaseFieldMeta {
 
 export interface EnumOption<T extends string = string> {
   readonly value: T
-  readonly label: string
+  readonly label: ReactNode
 }
 
 export interface EnumFieldMeta extends BaseFieldMeta {
-  widget?: 'select' | 'combobox' | 'radio' | 'segmented'
-  enumNames?: string[]
+  widget?: 'select' | 'combobox' | 'radio'
+  enumNames?: ReactNode[]
 }
 
 export type EnumBaseOptions = Omit<EnumFieldMeta, 'enumNames'>

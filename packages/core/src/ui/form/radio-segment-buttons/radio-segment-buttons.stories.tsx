@@ -172,8 +172,6 @@ export const ManyOptions: Story = {
   },
 }
 
-const iconStyle = { width: '1rem', height: '1rem' }
-
 /**
  * With icons only (no text labels)
  */
@@ -181,9 +179,9 @@ export const IconsOnly: Story = {
   args: {
     defaultValue: 'grid',
     options: [
-      { label: <List style={iconStyle} />, value: 'list' },
-      { label: <LayoutGrid style={iconStyle} />, value: 'grid' },
-      { label: <Table style={iconStyle} />, value: 'table' },
+      { label: <List />, value: 'list' },
+      { label: <LayoutGrid />, value: 'grid' },
+      { label: <Table />, value: 'table' },
     ],
   },
 }
@@ -197,34 +195,28 @@ export const IconsWithLabels: Story = {
     options: [
       {
         label: (
-          <span
-            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
-          >
-            <List style={iconStyle} />
+          <>
+            <List />
             List
-          </span>
+          </>
         ),
         value: 'list',
       },
       {
         label: (
-          <span
-            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
-          >
-            <LayoutGrid style={iconStyle} />
+          <>
+            <LayoutGrid />
             Grid
-          </span>
+          </>
         ),
         value: 'grid',
       },
       {
         label: (
-          <span
-            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
-          >
-            <Table style={iconStyle} />
+          <>
+            <Table />
             Table
-          </span>
+          </>
         ),
         value: 'table',
       },
@@ -239,9 +231,9 @@ export const ThemeSwitcher: Story = {
   args: {
     defaultValue: 'system',
     options: [
-      { label: <Sun style={iconStyle} />, value: 'light' },
-      { label: <Monitor style={iconStyle} />, value: 'system' },
-      { label: <Moon style={iconStyle} />, value: 'dark' },
+      { label: <Sun />, value: 'light' },
+      { label: <Monitor />, value: 'system' },
+      { label: <Moon />, value: 'dark' },
     ],
   },
 }
