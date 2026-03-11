@@ -4,9 +4,10 @@ description: A selection from a fixed set of options.
 ---
 
 import { PreviewCard } from '@/components/mdx/preview-card'
-
+import { Fragment } from 'react'
 import { createPreview } from '@/components/mdx/create-preview'
 import { field } from '@rblocks/core/schema'
+import { MessageSquare } from 'lucide-react'
 
 Accepts plain strings or objects with `value` and `label` for display names:
 
@@ -102,7 +103,11 @@ Use when you have a small set of options.
           label: 'Size',
           description: 'A description',
           widget: 'radio',
-          options: ['small', 'medium', 'large'],
+          options: [
+            { value: 'small', label: <MessageSquare key="small" /> },
+            { value: 'x', label: <MessageSquare key="x" /> },
+            { value: 'y', label: <MessageSquare key="y" /> },
+          ],
         })
         .default('small'),
     }),

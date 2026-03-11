@@ -111,7 +111,6 @@ function NestedRichComponent({
     <div data-testid="nestedrich">
       <div data-testid="nested-title">{section.title}</div>
       {section.items?.map((item, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: test
         <div key={i} data-testid={`nested-desc-${i}`}>
           {item.description}
         </div>
@@ -142,7 +141,6 @@ function UnionBlockComponent({ items }: PropsOf<typeof unionSchema>) {
   return (
     <div data-testid="unionblock">
       {items?.map((item, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: test
         <div key={i} data-testid={`union-item-${i}`}>
           {item.variant === 'text' && (
             <div data-testid={`union-body-${i}`}>{item.body}</div>

@@ -32,85 +32,102 @@ const customField = createCustomField<typeof controls>()
 describe('createCustomField', () => {
   describe('string fields', () => {
     it('accepts a control with matching value type', () => {
-      customField(field.string(), {
+      const result = customField(field.string(), {
         label: 'Test',
         control: { name: 'stringControl' },
       })
+      assertType<ReturnType<typeof field.string>>(result)
     })
 
     it('rejects a control with incompatible value type', () => {
-      customField(field.string(), {
+      const result = customField(field.string(), {
         label: 'Test',
         // @ts-expect-error - number control is not compatible with string field
         control: { name: 'numberControl' },
       })
+      assertType<ReturnType<typeof field.string>>(result)
     })
 
     it('accepts a nullable control when field is nullable', () => {
-      customField(field.string().nullable(), {
+      const schema = field.string().nullable()
+      const result = customField(schema, {
         label: 'Test',
         control: { name: 'nullableStringControl' },
       })
+      assertType<typeof schema>(result)
     })
 
     it('rejects a nullable control when field is not nullable', () => {
-      customField(field.string(), {
+      const result = customField(field.string(), {
         label: 'Test',
         // @ts-expect-error - string | null control is not compatible with string field
         control: { name: 'nullableStringControl' },
       })
+      assertType<ReturnType<typeof field.string>>(result)
     })
   })
 
   describe('number fields', () => {
     it('accepts a control with matching value type', () => {
-      customField(field.number(), {
+      const result = customField(field.number(), {
         label: 'Test',
         control: { name: 'numberControl' },
       })
+      assertType<ReturnType<typeof field.number>>(result)
     })
 
     it('rejects a control with incompatible value type', () => {
-      customField(field.number(), {
+      const result = customField(field.number(), {
         label: 'Test',
         // @ts-expect-error - string control is not compatible with number field
         control: { name: 'stringControl' },
       })
+      assertType<ReturnType<typeof field.number>>(result)
     })
   })
 
   describe('array fields', () => {
     it('accepts a control with matching value type', () => {
-      customField(field.array(field.string()), {
+      const result = customField(field.array(field.string()), {
         label: 'Test',
         control: { name: 'stringArrayControl' },
       })
+      assertType<
+        ReturnType<typeof field.array<ReturnType<typeof field.string>>>
+      >(result)
     })
 
     it('rejects a control with incompatible element type', () => {
-      customField(field.array(field.string()), {
+      const result = customField(field.array(field.string()), {
         label: 'Test',
         // @ts-expect-error - string control is not compatible with string[] field
         control: { name: 'stringControl' },
       })
+      assertType<
+        ReturnType<typeof field.array<ReturnType<typeof field.string>>>
+      >(result)
     })
 
     it('rejects a control with incompatible value type', () => {
-      customField(field.array(field.number()), {
+      const result = customField(field.array(field.number()), {
         label: 'Test',
         // @ts-expect-error - string[] control is not compatible with number[] field
         control: { name: 'stringArrayControl' },
       })
+      assertType<
+        ReturnType<typeof field.array<ReturnType<typeof field.number>>>
+      >(result)
     })
   })
 
   describe('control name autocomplete', () => {
     it('rejects unknown control names', () => {
-      customField(field.string(), {
+      const result = customField(field.string(), {
         label: 'Test',
         // @ts-expect-error - 'unknownControl' does not exist in registry
         control: { name: 'unknownControl' },
       })
+      assertType<ReturnType<typeof field.string>>(result)
     })
   })
 })

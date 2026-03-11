@@ -3,7 +3,6 @@
  * prevents trailing spaces from being trailing, causing unwanted line wraps.
  * Since we replace the native caret entirely, they can be safely hidden. */
 .root :global(.ProseMirror-separator) {
-  /* biome-ignore lint/complexity/noImportantStyles: too specific */
   display: none !important;
 }
 

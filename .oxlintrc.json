@@ -1,5 +1,18 @@
 {
-  "plugins": ["import"],
+  "plugins": [
+    "import",
+    "jsx-a11y",
+    "react",
+    "react-perf",
+    "typescript",
+    "vitest",
+    "promise",
+    "jsdoc",
+    "unicorn",
+    "oxc",
+    "nextjs",
+    "node"
+  ],
   "rules": {
     "import/no-default-export": "error"
   }

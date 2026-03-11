@@ -17,7 +17,6 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
 
   if (label) {
     return (
-      // biome-ignore lint/a11y/noLabelWithoutControl: Input is within `BaseSwitch.Root`
       <label className={clsx(styles.wrapper, className)}>
         <BaseSwitch.Root
           aria-labelledby={labelId}

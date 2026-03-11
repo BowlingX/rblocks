@@ -112,6 +112,7 @@ export function BaseInputTemplate<
         id={id}
         name={id}
         placeholder={placeholder}
+        // oxlint-disable-next-line jsx_a11y/no-autofocus
         autoFocus={autofocus}
         required={required}
         disabled={disabled}

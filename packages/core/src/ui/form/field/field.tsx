@@ -68,7 +68,6 @@ const ControlledFieldError = ({ error }: { error: string }) => {
   )
 }
 
-// biome-ignore lint/complexity/noBannedTypes: required for assertion
 type Renderer<T> = T extends Function ? T : never
 
 type RootRenderFunction = Renderer<
@@ -83,7 +82,6 @@ export function FieldLabel({
   ...props
 }: ComponentProps<'label'> & { helperText?: ReactNode; suffix?: ReactNode }) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: htmlFor is provided at runtime via BaseField.Label's render prop, or onClick is used for non-input controls
     <label {...props} className={clsx(styles.label, className)}>
       <span
         className={styles.labelText}

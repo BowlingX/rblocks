@@ -208,7 +208,6 @@ export function RadioSegmentButtons<
         activeValue={currentValue}
       />
       {options.map((option) => (
-        // biome-ignore lint/a11y/noLabelWithoutControl: `Radio.Root` is an `input` element`
         <label
           key={String(option.value)}
           className={styles.label}

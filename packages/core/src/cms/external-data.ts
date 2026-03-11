@@ -510,7 +510,6 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return batches
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: Y.js observeDeep callback signature
   function onValuesChange(events: Y.YEvent<any>[]) {
     if (disposed) return
 

@@ -137,7 +137,6 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   > | null>(null)
 
   // Reset pending state only when selection changes (not when props update from collaborators)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally reset on selectedNodeId change
   useEffect(() => {
     setPendingFormData(null)
   }, [selectedNodeId])

@@ -166,28 +166,6 @@ describe('JsonForm Array Field', () => {
         expect(lastCall.formData.tasks).toHaveLength(1)
       })
     })
-
-    it.skip('should copy item when clicking copy button', async () => {
-      // TODO: Copy button is not enabled by default in RJSF
-      const onChange = vi.fn()
-      renderJsonForm({
-        schema: objectArraySchema,
-        formData: {
-          tasks: [{ title: 'Original', description: 'Test', completed: true }],
-        },
-        onChange,
-      })
-
-      const copyButton = screen.getByRole('button', { name: /copy/i })
-      await userEvent.click(copyButton)
-
-      await waitFor(() => {
-        expect(onChange).toHaveBeenCalled()
-        const lastCall = onChange.mock.lastCall?.[0]
-        expect(lastCall.formData.tasks).toHaveLength(2)
-        expect(lastCall.formData.tasks[1].title).toBe('Original')
-      })
-    })
   })
 
   describe('Array Collapsible Behavior', () => {
@@ -390,25 +368,6 @@ describe('JsonForm Array Field', () => {
       // Should show validation error or prevent removal
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
-      })
-    })
-
-    it.skip('should validate item content', async () => {
-      // TODO: Validation error display requires specific timing/conditions
-      renderJsonForm({
-        schema: validatedArraySchema,
-        formData: { items: [''] },
-      })
-
-      const input = screen.getByRole('textbox')
-      await userEvent.click(input)
-      await userEvent.tab()
-
-      await waitFor(() => {
-        const errorTrigger = screen.queryByRole('button', {
-          name: /validation error/i,
-        })
-        expect(errorTrigger).toBeInTheDocument()
       })
     })
   })

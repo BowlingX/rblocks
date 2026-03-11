@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/suspicious/noArrayIndexKey: just examples */
-/** biome-ignore-all lint/performance/noImgElement: just examples */
 import type { ContentBlockProps } from '../schemas/content-block.schema'
 
 export function ContentBlock({ heading, blocks }: ContentBlockProps) {
@@ -56,6 +54,7 @@ function ImageBlock({
 
   return (
     <figure>
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={image.input.url}
         alt={image.data.alt}

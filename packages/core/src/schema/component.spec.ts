@@ -94,7 +94,7 @@ describe('DefaultSlotChild', () => {
 
 describe('defineComponent allowedTypes', () => {
   it('accepts defaultSlots matching allowedTypes', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'container',
       props: field.object({}),
       slots: {
@@ -110,10 +110,11 @@ describe('defineComponent allowedTypes', () => {
         ],
       },
     })
+    assertType<{ type: 'container' }>(result)
   })
 
   it('rejects defaultSlots with types not in allowedTypes', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'restricted',
       props: field.object({}),
       slots: {
@@ -124,10 +125,11 @@ describe('defineComponent allowedTypes', () => {
         content: [{ type: 'image', props: { src: '/a.png', alt: 'A' } }],
       },
     })
+    assertType<{ type: 'restricted' }>(result)
   })
 
   it('rejects wrong props for allowed type in defaultSlots', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'container',
       props: field.object({}),
       slots: {
@@ -141,10 +143,11 @@ describe('defineComponent allowedTypes', () => {
         content: [{ type: 'text', props: { content: 123 } }],
       },
     })
+    assertType<{ type: 'container' }>(result)
   })
 
   it('allows any type when no allowedTypes specified', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'open',
       props: field.object({}),
       slots: {
@@ -157,10 +160,11 @@ describe('defineComponent allowedTypes', () => {
         ],
       },
     })
+    assertType<{ type: 'open' }>(result)
   })
 
   it('rejects invalid slot keys in defaultSlots', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'container',
       props: field.object({}),
       slots: {
@@ -171,10 +175,11 @@ describe('defineComponent allowedTypes', () => {
         nonexistent: [{ type: 'text' }],
       },
     })
+    assertType<{ type: 'container' }>(result)
   })
 
   it('validates nested defaultSlots', () => {
-    defineComponent({
+    const result = defineComponent({
       type: 'page',
       props: field.object({}),
       slots: {
@@ -192,5 +197,6 @@ describe('defineComponent allowedTypes', () => {
         ],
       },
     })
+    assertType<{ type: 'page' }>(result)
   })
 })

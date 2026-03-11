@@ -13,7 +13,6 @@ export function MediaPage({ title, cover, info, gallery }: MediaPageProps) {
           <h3 className="mb-4 text-lg font-semibold text-gray-700">Gallery</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {gallery.map((item, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: example component
               <GalleryItem key={i} image={item.image} />
             ))}
           </div>
@@ -42,7 +41,7 @@ function CoverImage({ cover }: { cover: MediaPageProps['cover'] }) {
 
   return (
     <div className="overflow-hidden rounded-xl">
-      {/* biome-ignore lint/performance/noImgElement: CMS example component */}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={cover.input.url}
         alt={cover.data?.alt ?? ''}
@@ -106,7 +105,7 @@ function GalleryItem({
 
   return (
     <div className="overflow-hidden rounded-lg">
-      {/* biome-ignore lint/performance/noImgElement: CMS example component */}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={image.input.url}
         alt={image.data?.alt ?? ''}

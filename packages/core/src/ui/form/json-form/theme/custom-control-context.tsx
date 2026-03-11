@@ -22,7 +22,6 @@ export interface CustomControlProps<T = unknown> {
 
 type CustomControlsInput = Record<
   string,
-  // biome-ignore lint/suspicious/noExplicitAny: required for contravariant ComponentType matching
   ComponentType<CustomControlProps<any>>
 >
 

@@ -274,8 +274,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       {/* Inject synced styles from source richtext element */}
       {syncedStyles && <style>{syncedStyles}</style>}
 
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: Editor container needs to stop event propagation */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard events are handled by TipTap editor */}
+      {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions, jsx_a11y/click-events-have-key-events  */}
       <div
         ref={editorRef}
         id={editorId}

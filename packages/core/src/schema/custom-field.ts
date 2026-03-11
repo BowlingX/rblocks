@@ -8,7 +8,6 @@ export type ControlRegistry = Record<
 >
 
 type InferControlRegistry<M> = {
-  // biome-ignore lint/suspicious/noExplicitAny: structural inference from component props
   [K in keyof M & string]: M[K] extends (props: infer P, ...args: any[]) => any
     ? P extends { value: infer V }
       ? { value: V }
@@ -51,7 +50,6 @@ interface CustomFieldMeta<R extends ControlRegistry, V> extends BaseFieldMeta {
   control: ControlConfig<R, V>
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: structural inference from component props
 type ControlComponentMap = Record<string, (props: any, ...args: any[]) => any>
 
 export type InferRegistryType<M extends ControlComponentMap> =

@@ -25,7 +25,7 @@
 			"outputs": ["junit.xml", "coverage/**"]
 		},
 		"fix": {
-			"inputs": ["src/**", ".storybook/**", "biome.jsonc"],
+			"inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json"],
 			"outputs": [],
 			"cache": false
 		},

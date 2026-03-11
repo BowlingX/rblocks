@@ -467,9 +467,7 @@ describe('Yjs Proxy', () => {
       it('should support findIndex()', () => {
         const proxy = createArrayProxy([10, 20, 30])
 
-        // biome-ignore lint/complexity/useIndexOf: part of proxy
         expect(proxy.findIndex((x) => x === 20)).toBe(1)
-        // biome-ignore lint/complexity/useIndexOf: part of proxy
         expect(proxy.findIndex((x) => x === 100)).toBe(-1)
       })
 

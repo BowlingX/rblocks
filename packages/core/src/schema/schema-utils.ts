@@ -47,7 +47,6 @@ const unwrapCache = new WeakMap<z.ZodTypeAny, z.ZodTypeAny>()
 
 export function unwrapZodSchema(schema: z.ZodTypeAny): z.ZodTypeAny {
   if (unwrapCache.has(schema)) {
-    // biome-ignore lint/style/noNonNullAssertion: checked
     return unwrapCache.get(schema)!
   }
 

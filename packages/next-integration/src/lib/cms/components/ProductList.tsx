@@ -6,7 +6,6 @@ export function ProductList({ title, products }: ProductListProps) {
       <h2 className="mb-8 text-2xl font-bold">{title}</h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {products.map((item, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: example component
           <ProductCard key={i} product={item.product} />
         ))}
       </div>
