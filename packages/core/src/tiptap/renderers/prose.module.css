@@ -10,7 +10,7 @@
   /* Disable ligatures for consistent character widths during editing */
   -webkit-font-variant-ligatures: none;
   font-variant-ligatures: none;
-  font-feature-settings: "liga" 0;
+  font-feature-settings: 'liga' 0;
 
   /* Consistent font smoothing between contenteditable and static elements.
    * Safari uses subpixel antialiasing for non-editable text (bolder) but

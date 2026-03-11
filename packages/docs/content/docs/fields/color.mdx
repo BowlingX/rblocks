@@ -12,7 +12,11 @@ import { field } from '@rblocks/core/schema'
 field.color({ label: 'Background Color' })
 ```
 
-<PreviewCard {...createPreview(field.object({ value: field.color({ label: 'Background Color' }) }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({ value: field.color({ label: 'Background Color' }) }),
+  )}
+/>
 
 Preset swatches can restrict or suggest values:
 

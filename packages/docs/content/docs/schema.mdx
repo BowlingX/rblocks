@@ -3,7 +3,7 @@ title: Schema & Fields
 description: Schema definition reference
 ---
 
-import {Callout} from 'fumadocs-ui/components/callout'
+import { Callout } from 'fumadocs-ui/components/callout'
 
 Every component in 𝕣blocks starts with a call to `defineComponent`.
 Its `props` are built from `field.*()` helpers — thin wrappers around Zod schemas that attach `CMS metadata`
@@ -29,7 +29,7 @@ export const cardSchema = defineComponent({
 
   slots: {
     footer: {
-      label: 'Footer'
+      label: 'Footer',
     },
   },
 
@@ -39,7 +39,7 @@ export const cardSchema = defineComponent({
 })
 ```
 
-<AutoTypeTable path="./src/types/schema.ts" name="ComponentSchemaInput"/>
+<AutoTypeTable path="./src/types/schema.ts" name="ComponentSchemaInput" />
 
 ### PropsOf
 
@@ -89,14 +89,14 @@ export type CardProps = PropsOf<typeof cardSchema>
 import React from 'react'
 import type { CardProps } from './cardSchema'
 
-export function Card({ title, body, slots: { footer }}: CardProps) {
+export function Card({ title, body, slots: { footer } }: CardProps) {
   return (
-     <div>
-        <h2>{title}</h2>
-        {body}
-        <footer>{footer}</footer>
-     </div>
-    )
+    <div>
+      <h2>{title}</h2>
+      {body}
+      <footer>{footer}</footer>
+    </div>
+  )
 }
 ```
 
@@ -130,18 +130,19 @@ export const layoutSchema = defineComponent({
       allowedTypes: [imageSchema, textSchema],
     },
     main: {
-      label: 'Main Content'
+      label: 'Main Content',
     },
   },
 })
 ```
 
 <Callout>
-    Slots always render in editor mode, showing a placeholder with a minimum height to allow drag-and-drop.
-    `display: contents` is used for the slots, so the wrapper does not interfere with the layout.
+  Slots always render in editor mode, showing a placeholder with a minimum
+  height to allow drag-and-drop. `display: contents` is used for the slots, so
+  the wrapper does not interfere with the layout.
 </Callout>
 
-<AutoTypeTable path="./src/types/schema.ts" name="SlotDef"/>
+<AutoTypeTable path="./src/types/schema.ts" name="SlotDef" />
 
 ---
 
@@ -149,6 +150,6 @@ export const layoutSchema = defineComponent({
 
 All field helpers share a common set of options:
 
-<AutoTypeTable path="./src/types/schema.ts" name="BaseFieldMeta"/>
+<AutoTypeTable path="./src/types/schema.ts" name="BaseFieldMeta" />
 
 See the individual field pages in the sidebar for detailed usage, options, and interactive previews.

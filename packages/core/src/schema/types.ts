@@ -140,8 +140,9 @@ export interface ArrayFieldMeta extends BaseFieldMeta {
   uniqueItems?: boolean
 }
 
-export interface DiscriminatedUnionFieldMeta<TOptionKey extends string = string>
-  extends BaseFieldMeta {
+export interface DiscriminatedUnionFieldMeta<
+  TOptionKey extends string = string,
+> extends BaseFieldMeta {
   widget?: undefined
   discriminatorKey: string
   discriminatorLabel?: string

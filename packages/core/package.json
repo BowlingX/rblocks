@@ -1,9 +1,18 @@
 {
   "name": "@rblocks/core",
   "version": "0.0.1",
-  "type": "module",
   "private": true,
-  "sideEffects": ["**/*.css"],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "imports": {
+    "#*": {
+      "development": "./src/*/index.ts",
+      "types": "./dist/*/index.d.ts",
+      "import": "./dist/*/index.js"
+    }
+  },
   "exports": {
     "./style.css": {
       "development": "./src/preamble.css",
@@ -15,28 +24,49 @@
       "import": "./dist/*/index.js"
     }
   },
-  "imports": {
-    "#*": {
-      "development": "./src/*/index.ts",
-      "types": "./dist/*/index.d.ts",
-      "import": "./dist/*/index.js"
-    }
-  },
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "lint-ts": "tsc --noEmit",
-    "qa": "biome check vitest.config.ts vite.config.ts vitest.setup.ts ./src && pnpm lint-ts",
-    "fix": "biome check --write --unsafe vite.config.ts vitest.config.ts vitest.setup.ts ./src",
+    "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm lint-ts",
+    "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
     "test": "vitest",
     "storybook": "storybook dev -p 6007",
     "storybook:build": "storybook build"
   },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+  "dependencies": {
+    "@base-ui/react": "^1.2.0",
+    "@base-ui/utils": "^0.2.5",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@hocuspocus/provider": "^3.4.4",
+    "@rjsf/core": "^6.3.1",
+    "@rjsf/utils": "^6.3.1",
+    "@rjsf/validator-ajv8": "^6.3.1",
+    "@tanstack/react-virtual": "^3.13.18",
+    "@tiptap/core": "^3.19.0",
+    "@tiptap/extension-collaboration": "^3.19.0",
+    "@tiptap/extension-collaboration-caret": "^3.19.0",
+    "@tiptap/extension-image": "^3.19.0",
+    "@tiptap/pm": "^3.19.0",
+    "@tiptap/react": "^3.19.0",
+    "@tiptap/starter-kit": "^3.19.0",
+    "@tiptap/static-renderer": "^3.19.0",
+    "@tiptap/y-tiptap": "^3.0.2",
+    "clsx": "^2.1.1",
+    "culori": "^4.0.2",
+    "es-toolkit": "^1.43.0",
+    "fractional-indexing": "^3.2.0",
+    "lucide-react": "^0.563.0",
+    "react-aria-components": "^1.15.1",
+    "y-prosemirror": "^1.3.7",
+    "yjs": "^13.6.29",
+    "zod": "^4.3.6",
+    "zustand": "^5.0.11"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.3",
+    "@github-ui/storybook-addon-performance-panel": "^1.1.4",
     "@storybook/addon-a11y": "^10.2.8",
     "@storybook/addon-docs": "^10.2.8",
     "@storybook/addon-vitest": "10.2.8",
@@ -51,43 +81,15 @@
     "@vitest/browser": "^4.0.17",
     "@vitest/browser-playwright": "^4.0.17",
     "playwright": "^1.54.2",
-    "storybook": "^10.2.8",
     "rollup-preserve-directives": "^1.1.3",
+    "storybook": "^10.2.8",
+    "type-fest": "^5.4.4",
     "typescript": "^5.9.0",
     "vite": "^7.3.1",
-    "vitest": "^4.0.17",
-    "type-fest": "^5.4.4",
-    "@github-ui/storybook-addon-performance-panel": "^1.1.4"
+    "vitest": "^4.0.17"
   },
-  "dependencies": {
-    "@base-ui/react": "^1.2.0",
-    "@base-ui/utils": "^0.2.5",
-    "@hocuspocus/provider": "^3.4.4",
-    "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
-    "@rjsf/core": "^6.3.1",
-    "@rjsf/utils": "^6.3.1",
-    "@rjsf/validator-ajv8": "^6.3.1",
-    "@tanstack/react-virtual": "^3.13.18",
-    "@tiptap/core": "^3.19.0",
-    "@tiptap/extension-collaboration": "^3.19.0",
-    "@tiptap/extension-collaboration-caret": "^3.19.0",
-    "@tiptap/extension-image": "^3.19.0",
-    "@tiptap/pm": "^3.19.0",
-    "@tiptap/react": "^3.19.0",
-    "@tiptap/starter-kit": "^3.19.0",
-    "@tiptap/static-renderer": "^3.19.0",
-    "@tiptap/y-tiptap": "^3.0.2",
-    "lucide-react": "^0.563.0",
-    "clsx": "^2.1.1",
-    "culori": "^4.0.2",
-    "es-toolkit": "^1.43.0",
-    "fractional-indexing": "^3.2.0",
-    "react-aria-components": "^1.15.1",
-    "y-prosemirror": "^1.3.7",
-    "yjs": "^13.6.29",
-    "zod": "^4.3.6",
-    "zustand": "^5.0.11"
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }

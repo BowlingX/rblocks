@@ -25,19 +25,21 @@ field.object({
 })
 ```
 
-<PreviewCard {...createPreview(
-  field.object({
-    street: field.string({ label: 'Street' }),
-    city: field.string({ label: 'City' }),
-    zip: field.string({ label: 'ZIP Code' }),
-    coordinates: field.object(
-      {
-        lat: field.number({ label: 'Latitude' }),
-        lng: field.number({ label: 'Longitude' }),
-      },
-      { label: 'Coordinates', description: 'This is a description' },
-    ),
-  })
-)} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      street: field.string({ label: 'Street' }),
+      city: field.string({ label: 'City' }),
+      zip: field.string({ label: 'ZIP Code' }),
+      coordinates: field.object(
+        {
+          lat: field.number({ label: 'Latitude' }),
+          lng: field.number({ label: 'Longitude' }),
+        },
+        { label: 'Coordinates', description: 'This is a description' },
+      ),
+    }),
+  )}
+/>
 
 <AutoTypeTable path="./src/types/schema.ts" name="ObjectFieldMeta" />

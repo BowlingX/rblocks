@@ -12,6 +12,10 @@ import { field } from '@rblocks/core/schema'
 field.boolean({ label: 'Show CTA' })
 ```
 
-<PreviewCard {...createPreview(field.object({ value: field.boolean({ label: 'Show CTA' }) }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({ value: field.boolean({ label: 'Show CTA' }) }),
+  )}
+/>
 
 <AutoTypeTable path="./src/types/schema.ts" name="BooleanFieldMeta" />

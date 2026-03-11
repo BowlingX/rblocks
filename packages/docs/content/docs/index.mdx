@@ -46,7 +46,7 @@ export type HeroProps = PropsOf<typeof heroSchema>
 From this definition, we gives you:
 
 - **TypeScript types** — `PropsOf<typeof heroSchema>` produces the exact prop type your React component needs,
-with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
+  with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
 - **Editor UI** — The `label`, `widget`, and constraint metadata drive automatic form generation.
 - **Validation** — Zod handles runtime validation at every boundary, using the same schema that defines your types.
 
@@ -62,10 +62,10 @@ and the framework enforces this at both the type level and runtime:
 import { defineComponent, field } from '@rblocks/core/schema'
 
 export const someSchema = defineComponent({
-    type: 'some',
-    props: field.object({
-        title: field.string({ label: 'Title' })
-    })
+  type: 'some',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+  }),
 })
 
 // @filename: section.schema.ts
@@ -92,7 +92,6 @@ export const sectionSchema = defineComponent({
 })
 
 export type SectionProps = PropsOf<typeof sectionSchema>
-
 ```
 
 Slots appear as typed `ReactNode` props on the component. The `allowedTypes` constraint is enforced in the editor, preventing invalid nesting.
@@ -113,9 +112,9 @@ while the underlying data stays synchronized across clients.
 The document tree itself is managed by a custom CRDT tree implementation using [fractional indexing](https://observablehq.com/@dgreensp/implementing-fractional-indexing) for conflict-free node ordering.
 
 <Callout>
-    `Yjs` is only used when editing documents, published content is rendered from plain `JSON` document snapshots.
+  `Yjs` is only used when editing documents, published content is rendered from
+  plain `JSON` document snapshots.
 </Callout>
-
 
 ## Architecture Overview
 

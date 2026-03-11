@@ -33,9 +33,9 @@ export interface ColorPickerProps<
   TPreset extends ColorPreset = ColorPreset,
   Value extends ExtractPresetValue<TPreset> = ExtractPresetValue<TPreset>,
 > extends Pick<
-    ComponentProps<'button'>,
-    'id' | 'onBlur' | 'onFocus' | 'aria-labelledby' | 'aria-describedby'
-  > {
+  ComponentProps<'button'>,
+  'id' | 'onBlur' | 'onFocus' | 'aria-labelledby' | 'aria-describedby'
+> {
   ref?: Ref<HTMLButtonElement>
   value?: Value
   defaultValue?: Value

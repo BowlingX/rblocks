@@ -40,6 +40,7 @@ export const productsInput = defineResolverInput<ProductData>()({
 ```
 
 This definition is standalone — it has no implementation. You share it between:
+
 - The **component schema**, which uses it to declare a data dependency
 - The **resolver**, which uses it to implement the data fetching
 
@@ -49,7 +50,7 @@ This separation means schema authors and data authors can work independently.
 
 You'll notice `defineResolverInput<ProductData>()({...})` — two sets of parentheses. This is intentional.
 
-TypeScript cannot partially infer generic type parameters. We want to *explicitly* provide the return type (`ProductData`) while letting TypeScript *infer* the input schema from the `input` argument. A single function call would force you to specify both or neither.
+TypeScript cannot partially infer generic type parameters. We want to _explicitly_ provide the return type (`ProductData`) while letting TypeScript _infer_ the input schema from the `input` argument. A single function call would force you to specify both or neither.
 
 The curried form solves this:
 
@@ -107,7 +108,8 @@ export const productsResolver = defineResolver(productsInput, {
 ```
 
 <Callout title="Return Order Matters">
-  When using `load`, you must return results in the same order as the inputs array. Each result at index `n` corresponds to the input at index `n`.
+  When using `load`, you must return results in the same order as the inputs
+  array. Each result at index `n` corresponds to the input at index `n`.
 </Callout>
 
 ## Using External Fields in Schemas
@@ -143,8 +145,8 @@ field.external(productsInput, {
 })
 ```
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
+| Option    | Type                    | Default     | Description                                 |
+| --------- | ----------------------- | ----------- | ------------------------------------------- |
 | `refetch` | `'initial' \| 'always'` | `'initial'` | When the resolved data should be re-fetched |
 
 Labels, descriptions, and placeholders are defined on the input schema itself, not on `field.external()`.
@@ -205,7 +207,7 @@ Each array item gets its own resolver call with its own input values.
 
 ### External Fields in Discriminated Unions
 
-When an external field appears inside a `discriminatedUnion`, the framework automatically scopes it. Only external fields belonging to the *active* variant are fetched — fields in inactive variants are ignored:
+When an external field appears inside a `discriminatedUnion`, the framework automatically scopes it. Only external fields belonging to the _active_ variant are fetched — fields in inactive variants are ignored:
 
 ```ts twoslash
 // @noErrors
@@ -316,7 +318,9 @@ function ProductCard({ product }: ProductCardProps) {
   return (
     <div>
       <h3>{product.data.name}</h3>
-      <p>{product.data.price} {product.data.currency}</p>
+      <p>
+        {product.data.price} {product.data.currency}
+      </p>
     </div>
   )
 }
@@ -365,6 +369,7 @@ function ProductList({ products, refetch }: ProductListProps) {
 ```
 
 The `refetch` method:
+
 - Calls the resolver immediately with the provided input, bypassing stale detection
 - Returns a `Promise` that resolves to the fetched data
 - Updates the component's external field state, triggering a re-render with the new data

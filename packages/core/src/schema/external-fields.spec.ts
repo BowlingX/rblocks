@@ -370,7 +370,9 @@ describe('defineResolver', () => {
 
     const results = await resolver.adapter(
       [{ city: 'berlin' }, { city: 'tokyo' }],
-      { signal: AbortSignal.timeout(5000) },
+      {
+        signal: AbortSignal.timeout(5000),
+      },
     )
 
     expect(results).toEqual([

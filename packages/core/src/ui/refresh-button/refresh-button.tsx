@@ -6,8 +6,10 @@ import { IconButton } from '#ui/icon-button'
 import { Tooltip } from '#ui/tooltip'
 import styles from './refresh-button.module.css'
 
-interface RefreshButtonProps
-  extends Pick<ComponentProps<typeof IconButton>, 'onClick' | 'size' | 'ref'> {
+interface RefreshButtonProps extends Pick<
+  ComponentProps<typeof IconButton>,
+  'onClick' | 'size' | 'ref'
+> {
   /** Whether an external data request is in progress. */
   loading?: boolean
   /** Whether the associated data is stale. Shows an accent dot indicator. */

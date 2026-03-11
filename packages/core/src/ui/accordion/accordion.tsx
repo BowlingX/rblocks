@@ -12,8 +12,10 @@ export interface AccordionItemData {
   suffix?: ReactNode
 }
 
-interface AccordionProps
-  extends Omit<ComponentProps<typeof BaseAccordion.Root>, 'children'> {
+interface AccordionProps extends Omit<
+  ComponentProps<typeof BaseAccordion.Root>,
+  'children'
+> {
   items: AccordionItemData[]
 }
 

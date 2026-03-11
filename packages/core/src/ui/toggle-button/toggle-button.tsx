@@ -5,8 +5,10 @@ import clsx from 'clsx'
 import type { ComponentProps, ReactNode } from 'react'
 import styles from './styles.module.css'
 
-interface ToggleButtonProps
-  extends Omit<ComponentProps<typeof Toggle>, 'children' | 'render'> {
+interface ToggleButtonProps extends Omit<
+  ComponentProps<typeof Toggle>,
+  'children' | 'render'
+> {
   /** Icon to display when not pressed */
   icon: ReactNode
   /** Icon to display when pressed (defaults to icon if not provided) */

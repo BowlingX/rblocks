@@ -12,7 +12,13 @@ import { field } from '@rblocks/core/schema'
 field.string({ label: 'Title', placeholder: 'Enter a title...' })
 ```
 
-<PreviewCard {...createPreview(field.object({ value: field.string({ label: 'Title', placeholder: 'Enter a title...' }) }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      value: field.string({ label: 'Title', placeholder: 'Enter a title...' }),
+    }),
+  )}
+/>
 
 <AutoTypeTable path="./src/types/schema.ts" name="TextFieldMeta" />
 
@@ -30,6 +36,7 @@ A string field can be made `optional` or `nullish`, in this case the field will 
 
     field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).optional()
     ```
+
   </Tab>
   <Tab value="Preview">
     <PreviewCard {...createPreview(field.object({ subtitle: field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).default('This field can be cleared').optional() }))} />

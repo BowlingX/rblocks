@@ -24,11 +24,13 @@ const weatherInput = defineResolverInput<WeatherData>()({
 field.external(weatherInput)
 ```
 
-<PreviewCard {...createPreview(
-  field.object({
-    city: field.string({ label: 'City' }),
-  })
-)} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      city: field.string({ label: 'City' }),
+    }),
+  )}
+/>
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 

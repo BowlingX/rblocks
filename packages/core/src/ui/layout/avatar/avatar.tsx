@@ -7,8 +7,10 @@ import styles from './styles.module.css'
 
 type AvatarSize = 'sm' | 'md' | 'lg'
 
-interface AvatarProps
-  extends Omit<ComponentProps<typeof BaseAvatar.Root>, 'children'> {
+interface AvatarProps extends Omit<
+  ComponentProps<typeof BaseAvatar.Root>,
+  'children'
+> {
   /** Image source URL */
   src?: string
   /** Alt text for the image */

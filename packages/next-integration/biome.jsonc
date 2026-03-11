@@ -2,34 +2,43 @@
   "extends": ["../../biome.jsonc"],
   "overrides": [
     {
-      "includes": ["src/app/**/page.tsx", "src/app/**/layout.tsx", "next.config.ts"],
+      "includes": [
+        "src/app/**/page.tsx",
+        "src/app/**/layout.tsx",
+        "next.config.ts",
+      ],
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off"
-          }
-        }
-      }
+            "noDefaultExport": "off",
+          },
+        },
+      },
     },
     {
       "includes": ["src/**/*.stories.tsx"],
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off"
-          }
-        }
-      }
+            "noDefaultExport": "off",
+          },
+        },
+      },
     },
     {
-      "includes": [".storybook/*.ts", ".storybook/*.tsx", "vitest.config.ts", "vitest.setup.ts"],
+      "includes": [
+        ".storybook/*.ts",
+        ".storybook/*.tsx",
+        "vitest.config.ts",
+        "vitest.setup.ts",
+      ],
       "linter": {
         "rules": {
           "style": {
-            "noDefaultExport": "off"
-          }
-        }
-      }
-    }
-  ]
+            "noDefaultExport": "off",
+          },
+        },
+      },
+    },
+  ],
 }

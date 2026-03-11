@@ -28,7 +28,8 @@ export type HoveredElement = Pick<
 >
 
 export interface SelectedElement
-  extends Pick<SelectionInfo, 'iframeId' | 'nodeId'>,
+  extends
+    Pick<SelectionInfo, 'iframeId' | 'nodeId'>,
     Partial<Pick<SelectionInfo, 'parent'>> {
   rect: OverlayRect | null
 }

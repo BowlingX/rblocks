@@ -9,17 +9,16 @@ import {
 } from './form-popover'
 import { Popover, type PopoverProps } from './popover'
 
-export interface ConditionalFormPopoverProps
-  extends Pick<
-    PopoverProps,
-    | 'children'
-    | 'arrow'
-    | 'popupClassName'
-    | 'aria-label'
-    | 'title'
-    | 'description'
-    | 'renderTrigger'
-  > {
+export interface ConditionalFormPopoverProps extends Pick<
+  PopoverProps,
+  | 'children'
+  | 'arrow'
+  | 'popupClassName'
+  | 'aria-label'
+  | 'title'
+  | 'description'
+  | 'renderTrigger'
+> {
   fieldId: string
   nativeButton?: boolean
 }

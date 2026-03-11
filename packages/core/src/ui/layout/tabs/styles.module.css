@@ -61,7 +61,7 @@
       position: relative;
 
       &::before {
-        content: "";
+        content: '';
         position: absolute;
         inset: var(--blocks-spacing-xs) 0;
         border-radius: var(--blocks-radius-xs);

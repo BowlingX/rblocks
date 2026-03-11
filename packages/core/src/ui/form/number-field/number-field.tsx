@@ -4,8 +4,10 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
 import styles from './styles.module.css'
 
-export interface NumberFieldProps
-  extends Omit<ComponentProps<typeof BaseNumberField.Root>, 'children'> {
+export interface NumberFieldProps extends Omit<
+  ComponentProps<typeof BaseNumberField.Root>,
+  'children'
+> {
   /** Placeholder text for the input */
   placeholder?: string
   /** Whether to show increment/decrement buttons */

@@ -28,17 +28,17 @@ interface RootObjectProps<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 > extends Pick<
-    ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
-    | 'uiSchema'
-    | 'schema'
-    | 'formData'
-    | 'fieldPathId'
-    | 'disabled'
-    | 'readonly'
-    | 'registry'
-    | 'onAddProperty'
-    | 'properties'
-  > {
+  ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+  | 'uiSchema'
+  | 'schema'
+  | 'formData'
+  | 'fieldPathId'
+  | 'disabled'
+  | 'readonly'
+  | 'registry'
+  | 'onAddProperty'
+  | 'properties'
+> {
   schemaProperties: Record<string, unknown>
   title?: ReactNode
 }

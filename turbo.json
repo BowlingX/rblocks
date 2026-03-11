@@ -4,7 +4,7 @@
 		"build": {
 			"dependsOn": ["^build"],
 			"inputs": ["src/**", "next.config.*", "tsconfig.json", "package.json"],
-			"outputs": [".next/**", "!.next/cache/**"]
+			"outputs": [".next/**", "dist/**", "!.next/cache/**"]
 		},
 		"lint-ts": {
 			"inputs": ["src/**", "tsconfig.json", ".storybook/**/*.ts"],
@@ -12,7 +12,7 @@
 		},
 		"qa": {
 			"dependsOn": ["lint-ts"],
-			"inputs": ["src/**", ".storybook/**", "biome.jsonc", "tsconfig.json"],
+			"inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json", "tsconfig.json"],
 			"outputs": []
 		},
 		"test": {

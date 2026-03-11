@@ -134,9 +134,9 @@ interface Props<
   TOption extends Option<string | number>,
   Value = ExtractValue<TOption>,
 > extends Omit<
-    React.ComponentProps<typeof RadioGroup>,
-    'value' | 'defaultValue' | 'onValueChange' | 'children'
-  > {
+  React.ComponentProps<typeof RadioGroup>,
+  'value' | 'defaultValue' | 'onValueChange' | 'children'
+> {
   options: readonly TOption[]
   value?: Value | null
   defaultValue?: Value

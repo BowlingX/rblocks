@@ -77,7 +77,7 @@
       opacity: 0.5;
     }
 
-    &[data-match="false"] {
+    &[data-match='false'] {
       opacity: 0.5;
     }
   }
@@ -195,7 +195,7 @@
   }
 
   /* Draggable item styling */
-  .item[draggable="true"] {
+  .item[draggable='true'] {
     cursor: grab;
 
     &:active {
@@ -225,7 +225,7 @@
     z-index: 1;
 
     &::before {
-      content: "";
+      content: '';
       position: absolute;
       left: 0;
       top: -3px;

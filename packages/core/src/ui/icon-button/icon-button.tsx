@@ -3,8 +3,10 @@ import type { ComponentProps, Ref } from 'react'
 import { Button } from '../button/button'
 import styles from './styles.module.css'
 
-export interface IconButtonProps
-  extends Omit<ComponentProps<typeof Button>, 'startIcon' | 'endIcon'> {
+export interface IconButtonProps extends Omit<
+  ComponentProps<typeof Button>,
+  'startIcon' | 'endIcon'
+> {
   'aria-label': string
   ref?: Ref<HTMLButtonElement>
 }

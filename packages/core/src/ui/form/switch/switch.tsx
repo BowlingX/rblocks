@@ -3,11 +3,10 @@ import clsx from 'clsx'
 import { type ComponentProps, useId } from 'react'
 import styles from './styles.module.css'
 
-interface SwitchProps
-  extends Omit<
-    ComponentProps<typeof BaseSwitch.Root>,
-    'children' | 'className'
-  > {
+interface SwitchProps extends Omit<
+  ComponentProps<typeof BaseSwitch.Root>,
+  'children' | 'className'
+> {
   /** Label to display next to the switch, use if not within `Field` */
   className?: string
   label?: string

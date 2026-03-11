@@ -13,8 +13,9 @@ import { mergeRefs } from '#utils'
 import { setNativeInputValue } from '../set-native-input-value'
 import styles from './styles.module.css'
 
-export interface SyntheticInputControlRenderProps<V extends string = string>
-  extends Pick<ComponentProps<'input'>, 'id' | 'disabled'> {
+export interface SyntheticInputControlRenderProps<
+  V extends string = string,
+> extends Pick<ComponentProps<'input'>, 'id' | 'disabled'> {
   value: V | undefined
   defaultValue: V
   onChange: (value: V) => void
@@ -22,8 +23,9 @@ export interface SyntheticInputControlRenderProps<V extends string = string>
   onBlur: () => void
 }
 
-export interface SyntheticInputControlProps<V extends string = string>
-  extends Omit<BaseField.Control.Props, 'render' | 'onChange' | 'children'> {
+export interface SyntheticInputControlProps<
+  V extends string = string,
+> extends Omit<BaseField.Control.Props, 'render' | 'onChange' | 'children'> {
   render:
     | ReactElement
     | ((props: SyntheticInputControlRenderProps<V>) => ReactElement)

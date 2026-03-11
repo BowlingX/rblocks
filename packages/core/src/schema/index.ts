@@ -10,10 +10,7 @@ export type {
   InferSlots,
   SlotDef,
 } from './component'
-export {
-  collectExternalFields,
-  defineComponent,
-} from './component'
+export { collectExternalFields, defineComponent } from './component'
 export type {
   ControlRegistry,
   CustomFieldBuilder,

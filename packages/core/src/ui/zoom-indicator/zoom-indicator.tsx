@@ -6,8 +6,10 @@ import type { ComponentProps } from 'react'
 import { Menu } from '#ui/menu'
 import styles from './styles.module.css'
 
-interface ZoomIndicatorProps
-  extends Pick<ComponentProps<typeof Menu.Positioner>, 'sideOffset'> {
+interface ZoomIndicatorProps extends Pick<
+  ComponentProps<typeof Menu.Positioner>,
+  'sideOffset'
+> {
   /** Current zoom level as a percentage (e.g., 100 for 100%) */
   zoom: number
   /** Callback when zoom in is selected */

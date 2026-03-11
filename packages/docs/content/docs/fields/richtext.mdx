@@ -17,7 +17,16 @@ field.richtext({
 })
 ```
 
-<PreviewCard {...createPreview(field.object({ value: field.richtext({ label: 'Body', toolbar: ['bold', 'italic', 'link', 'heading'] }) }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      value: field.richtext({
+        label: 'Body',
+        toolbar: ['bold', 'italic', 'link', 'heading'],
+      }),
+    }),
+  )}
+/>
 
 Single-line and inline variants:
 

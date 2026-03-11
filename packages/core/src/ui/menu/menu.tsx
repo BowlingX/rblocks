@@ -12,8 +12,10 @@ const SubmenuRoot = BaseMenu.SubmenuRoot
 const SubmenuTrigger = BaseMenu.SubmenuTrigger
 
 // Portal with automatic container resolution
-interface PortalProps
-  extends Omit<ComponentProps<typeof BaseMenu.Portal>, 'container'> {
+interface PortalProps extends Omit<
+  ComponentProps<typeof BaseMenu.Portal>,
+  'container'
+> {
   children: ReactNode
 }
 

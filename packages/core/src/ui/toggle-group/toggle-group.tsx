@@ -10,8 +10,10 @@ import {
 import styles from './styles.module.css'
 
 // ToggleGroup Root
-interface ToggleGroupProps
-  extends Omit<ComponentProps<typeof BaseToggleGroup>, 'className'> {
+interface ToggleGroupProps extends Omit<
+  ComponentProps<typeof BaseToggleGroup>,
+  'className'
+> {
   /** Additional class name */
   className?: string
 }

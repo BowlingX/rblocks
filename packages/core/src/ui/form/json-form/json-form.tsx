@@ -26,17 +26,16 @@ export {
   YjsFormProvider,
 } from './theme/yjs-form-context'
 
-interface JsonFormProps
-  extends Omit<
-    ComponentProps<typeof Form>,
-    | 'schema'
-    | 'uiSchema'
-    | 'noHtml5Validate'
-    | 'tagName'
-    | 'validator'
-    | 'liveValidate'
-    | 'showErrorList'
-  > {
+interface JsonFormProps extends Omit<
+  ComponentProps<typeof Form>,
+  | 'schema'
+  | 'uiSchema'
+  | 'noHtml5Validate'
+  | 'tagName'
+  | 'validator'
+  | 'liveValidate'
+  | 'showErrorList'
+> {
   schema: RJSFSchema
   uiSchema?: UiSchema
 }

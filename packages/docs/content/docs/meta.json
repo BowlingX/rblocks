@@ -1,3 +1,11 @@
 {
-  "pages": ["index", "schema", "---Fields---", "...fields", "---", "validation", "external-data"]
+  "pages": [
+    "index",
+    "schema",
+    "---Fields---",
+    "...fields",
+    "---",
+    "validation",
+    "external-data"
+  ]
 }

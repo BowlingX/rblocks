@@ -263,7 +263,7 @@
     }
 
     &[data-highlighted]::before {
-      content: "";
+      content: '';
       z-index: -1;
       position: absolute;
       inset-block: 0;
@@ -302,8 +302,7 @@
   .empty,
   .status {
     padding-block: calc(
-      (var(--blocks-spacing-sm) + var(--blocks-spacing-xs) / 2) -
-      1px
+      (var(--blocks-spacing-sm) + var(--blocks-spacing-xs) / 2) - 1px
     );
     font-size: var(--blocks-font-size-sm);
     color: var(--blocks-color-neutral-500);

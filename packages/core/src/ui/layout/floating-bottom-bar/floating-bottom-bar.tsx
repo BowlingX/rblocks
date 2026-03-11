@@ -12,16 +12,15 @@ import styles from './styles.module.css'
 
 type Tool = 'select' | 'hand'
 
-interface FloatingBottomBarProps
-  extends Pick<
-    ComponentProps<typeof ZoomIndicator>,
-    | 'zoom'
-    | 'onZoomIn'
-    | 'onZoomOut'
-    | 'onZoomTo100'
-    | 'onZoomToFit'
-    | 'onResetView'
-  > {
+interface FloatingBottomBarProps extends Pick<
+  ComponentProps<typeof ZoomIndicator>,
+  | 'zoom'
+  | 'onZoomIn'
+  | 'onZoomOut'
+  | 'onZoomTo100'
+  | 'onZoomToFit'
+  | 'onResetView'
+> {
   /** Current tool */
   tool?: Tool
   /** Callback when tool changes */

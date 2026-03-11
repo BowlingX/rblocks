@@ -21,14 +21,14 @@
   }
 
   /* Separator above richtext fields, but not when it's the first field */
-  .field + .field [data-field-type="richtext"] {
+  .field + .field [data-field-type='richtext'] {
     border-top: 1px solid var(--blocks-color-gray-200);
     padding-top: var(--blocks-spacing-lg);
   }
 
   /* Separator above a non-richtext field that follows a richtext field */
-  .field:has([data-field-type="richtext"])
-  + .field:not(:has([data-field-type="richtext"])) {
+  .field:has([data-field-type='richtext'])
+    + .field:not(:has([data-field-type='richtext'])) {
     border-top: 1px solid var(--blocks-color-gray-200);
     padding-top: var(--blocks-spacing-lg);
   }

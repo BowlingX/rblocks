@@ -3,9 +3,9 @@ import { ThemeProvider } from '#ui/theme'
 import './styles.css'
 
 function getSystemTheme(): 'light' | 'dark' {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
 }
 
 const withThemeProvider: Decorator = (Story, context) => {

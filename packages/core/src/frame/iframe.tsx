@@ -7,8 +7,9 @@ import { mergeRefs } from '#utils'
 import styles from './iframe.module.css'
 import { useSyncWindowHeadNodes } from './sync'
 
-interface IFrameProps
-  extends React.PropsWithChildren<React.HTMLAttributes<HTMLIFrameElement>> {
+interface IFrameProps extends React.PropsWithChildren<
+  React.HTMLAttributes<HTMLIFrameElement>
+> {
   /** Called when the iframe document body is ready for content */
   onLoad?: () => void
   ref?: React.Ref<HTMLIFrameElement>

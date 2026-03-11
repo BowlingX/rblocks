@@ -20,16 +20,18 @@ field.array(
 )
 ```
 
-<PreviewCard {...createPreview(
-  field.object({
-    links: field.array(
-      field.object({
-        label: field.string({ label: 'Label' }),
-        url: field.string({ label: 'URL' }),
-      }),
-      { label: 'Links' },
-    ),
-  })
-)} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      links: field.array(
+        field.object({
+          label: field.string({ label: 'Label' }),
+          url: field.string({ label: 'URL' }),
+        }),
+        { label: 'Links' },
+      ),
+    }),
+  )}
+/>
 
 <AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

@@ -39,9 +39,9 @@ interface Props<
   Multiple extends boolean | undefined = false,
   Value = ExtractSelectValue<TOption>,
 > extends Omit<
-    React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>>,
-    'value' | 'defaultValue'
-  > {
+  React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>>,
+  'value' | 'defaultValue'
+> {
   placeholder?: string
   options: readonly TOption[]
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>

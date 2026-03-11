@@ -67,7 +67,7 @@
     }
 
     &[data-popup-open]::before {
-      content: "";
+      content: '';
       z-index: -1;
       position: absolute;
       inset-block: 0;
@@ -83,7 +83,7 @@
     }
 
     &[data-highlighted]::before {
-      content: "";
+      content: '';
       z-index: -1;
       position: absolute;
       inset-block: 0;

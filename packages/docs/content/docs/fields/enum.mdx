@@ -3,7 +3,7 @@ title: enum
 description: A selection from a fixed set of options.
 ---
 
-import { PreviewCard } from "@/components/mdx/preview-card";
+import { PreviewCard } from '@/components/mdx/preview-card'
 
 import { createPreview } from '@/components/mdx/create-preview'
 import { field } from '@rblocks/core/schema'
@@ -19,7 +19,16 @@ field.enum({
 })
 ```
 
-<PreviewCard {...createPreview(field.object({ value: field.enum({ label: 'Size', options: ['small', 'medium', 'large'] }) }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      value: field.enum({
+        label: 'Size',
+        options: ['small', 'medium', 'large'],
+      }),
+    }),
+  )}
+/>
 
 The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
 
@@ -46,7 +55,15 @@ field.enum({
 
 If a schema type is e.g. `optional()`, the value can be cleared.
 
-<PreviewCard {...createPreview(field.object({ optionalValue: field.enum({ label: 'Size', options: ['small', 'medium', 'large'] }).optional() }))} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      optionalValue: field
+        .enum({ label: 'Size', options: ['small', 'medium', 'large'] })
+        .optional(),
+    }),
+  )}
+/>
 
 ### Widgets
 
@@ -54,20 +71,40 @@ If a schema type is e.g. `optional()`, the value can be cleared.
 
 For larger sets of options, will let you search and select from a list.
 
-<PreviewCard {...createPreview(field.object({ countries: field.enum({
-        label: 'Country',
-        widget: 'combobox',
-        options: [{ value: 'us', label: 'United States' },{ value: 'ca', label: 'Canada'}, { value: 'de', label: 'Germany'}]}
-    ).default('us').nullable() })
-)} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      countries: field
+        .enum({
+          label: 'Country',
+          widget: 'combobox',
+          options: [
+            { value: 'us', label: 'United States' },
+            { value: 'ca', label: 'Canada' },
+            { value: 'de', label: 'Germany' },
+          ],
+        })
+        .default('us')
+        .nullable(),
+    }),
+  )}
+/>
 
 #### Radio
 
 Use when you have a small set of options.
 
-<PreviewCard {...createPreview(field.object({ value: field.enum({
-    label: 'Size',
-    description: 'A description',
-    widget: 'radio', options: ['small', 'medium', 'large'] }
-    ).default('small') })
-)} />
+<PreviewCard
+  {...createPreview(
+    field.object({
+      value: field
+        .enum({
+          label: 'Size',
+          description: 'A description',
+          widget: 'radio',
+          options: ['small', 'medium', 'large'],
+        })
+        .default('small'),
+    }),
+  )}
+/>

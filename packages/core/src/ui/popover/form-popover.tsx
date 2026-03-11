@@ -127,11 +127,10 @@ function Root({ formRef, children }: RootProps) {
   )
 }
 
-interface TriggerProps
-  extends Pick<
-    ComponentProps<typeof BasePopover.Trigger>,
-    'render' | 'nativeButton'
-  > {
+interface TriggerProps extends Pick<
+  ComponentProps<typeof BasePopover.Trigger>,
+  'render' | 'nativeButton'
+> {
   fieldId: string
   payload: FormPopoverPayload
 }
