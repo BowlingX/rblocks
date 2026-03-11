@@ -8,7 +8,7 @@ import {
   field,
 } from '#schema'
 import { JsonForm } from '../json-form'
-import { ExternalDataProvider } from '../theme/external-data-context'
+import { ExternalDataProvider } from '#ui/form/json-form'
 
 /**
  * Stories for oneOf schemas, typically produced by `.nullish()` on fields.

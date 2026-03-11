@@ -7,7 +7,7 @@ import { PreviewCard } from '@/components/mdx/preview-card'
 import { Fragment } from 'react'
 import { createPreview } from '@/components/mdx/create-preview'
 import { field } from '@rblocks/core/schema'
-import { MessageSquare } from 'lucide-react'
+import { TextAlignCenter, TextAlignEnd, TextAlignStart } from 'lucide-react'
 
 Accepts plain strings or objects with `value` and `label` for display names:
 
@@ -104,12 +104,41 @@ Use when you have a small set of options.
           description: 'A description',
           widget: 'radio',
           options: [
-            { value: 'small', label: <MessageSquare key="small" /> },
-            { value: 'x', label: <MessageSquare key="x" /> },
-            { value: 'y', label: <MessageSquare key="y" /> },
+            { value: 'tiny', label: 'Tiny' },
+            { value: 'small', label: 'Small' },
+            { value: 'large', label: 'Large' },
           ],
         })
         .default('small'),
+    }),
+  )}
+/>
+
+You can also use icons within labels. Make sure you add `aria-label` for accessibility.
+
+<PreviewCard
+  {...createPreview(
+    field.object({
+      position: field
+        .enum({
+          label: 'Position',
+          widget: 'radio',
+          options: [
+            {
+              value: 'start',
+              label: <TextAlignStart key="start" aria-label="small" />,
+            },
+            {
+              value: 'center',
+              label: <TextAlignCenter key="center" aria-label="center" />,
+            },
+            {
+              value: 'end',
+              label: <TextAlignEnd key="end" aria-label="end" />,
+            },
+          ],
+        })
+        .default('start'),
     }),
   )}
 />
