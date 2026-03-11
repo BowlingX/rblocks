@@ -1,0 +1,147 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fn } from 'storybook/test'
+import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
+import { JsonForm } from '../json-form'
+
+const meta: Meta<typeof JsonForm> = {
+  title: 'UI/Form/JSONForm/Radios',
+  component: JsonForm,
+  parameters: {
+    layout: 'padded',
+  },
+}
+
+export default meta
+
+type Story = StoryObj<typeof JsonForm>
+
+const radioEnumForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'radioEnum',
+    props: field.object({
+      viewMode: field.enum({
+        label: 'View Mode',
+        description: 'Choose how to display items',
+        widget: 'radio',
+        options: [
+          { value: 'list', label: 'List View' },
+          { value: 'grid', label: 'Grid View' },
+          { value: 'board', label: 'Board View' },
+        ],
+      }),
+      sortOrder: field.enum({
+        label: 'Sort Order',
+        widget: 'radio',
+        options: [
+          { value: 'asc', label: 'Ascending' },
+          { value: 'desc', label: 'Descending' },
+        ],
+      }),
+      timeRange: field.enum({
+        label: 'Time Range',
+        widget: 'radio',
+        options: [
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week' },
+          { value: 'month', label: 'Month' },
+          { value: 'year', label: 'Year' },
+        ],
+      }),
+    }),
+  }),
+)
+
+/**
+ * Form with radio segment buttons for enum fields
+ */
+export const WithRadioEnums: Story = {
+  args: {
+    schema: radioEnumForm.jsonSchema,
+    uiSchema: radioEnumForm.uiSchema,
+    formData: { viewMode: 'list', sortOrder: 'asc', timeRange: 'week' },
+    onChange: fn(),
+  },
+}
+
+const nullableRadioEnumForm = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'nullableRadioEnum',
+    props: field.object({
+      viewMode: field
+        .enum({
+          label: 'View Mode (nullable, starts null)',
+          widget: 'radio',
+          options: [
+            { value: 'list', label: 'List View' },
+            { value: 'grid', label: 'Grid View' },
+            { value: 'board', label: 'Board View' },
+          ],
+        })
+        .nullable(),
+      sortOrder: field
+        .enum({
+          label: 'Sort Order (nullable, starts with value)',
+          widget: 'radio',
+          options: [
+            { value: 'asc', label: 'Ascending' },
+            { value: 'desc', label: 'Descending' },
+          ],
+        })
+        .nullable(),
+      timeRange: field.enum({
+        label: 'Time Range (required)',
+        widget: 'radio',
+        options: [
+          { value: 'day', label: 'Day' },
+          { value: 'week', label: 'Week' },
+          { value: 'month', label: 'Month' },
+          { value: 'year', label: 'Year' },
+        ],
+      }),
+    }),
+  }),
+)
+
+/**
+ * Form with nullable radio enum fields that start with null/undefined values
+ */
+export const WithNullableRadioEnums: Story = {
+  args: {
+    schema: nullableRadioEnumForm.jsonSchema,
+    uiSchema: nullableRadioEnumForm.uiSchema,
+    formData: { viewMode: null, sortOrder: 'asc', timeRange: 'week' },
+    onChange: fn(),
+  },
+}
+
+const radiuEnumsWithIcons = componentSchemaToJsonSchema(
+  defineComponent({
+    type: 'iconEnums',
+    props: field.object({
+      position: field
+        .enum({
+          label: 'Time Range (required)',
+          widget: 'radio',
+          options: [
+            { value: 'day', label: <strong>Test</strong> },
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+            { value: 'year', label: 'Year' },
+          ],
+        })
+        .default('day'),
+    }),
+  }),
+)
+
+/**
+ * Form with nullable radio enum fields that start with null/undefined values
+ */
+export const WithIconLabels: Story = {
+  args: {
+    schema: radiuEnumsWithIcons.jsonSchema,
+    uiSchema: radiuEnumsWithIcons.uiSchema,
+    formData: {},
+    onChange: fn(),
+  },
+}

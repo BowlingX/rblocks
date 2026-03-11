@@ -1,3 +1,5 @@
+import { ReactNode } from 'react'
+
 export type ColorLikeValue =
   | `#${string}`
   | `rgb(${string})`

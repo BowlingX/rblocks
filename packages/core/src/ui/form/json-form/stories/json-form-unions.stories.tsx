@@ -7,8 +7,8 @@ import {
   defineResolverInput,
   field,
 } from '#schema'
-import { JsonForm } from './json-form'
-import { ExternalDataProvider } from './theme/external-data-context'
+import { JsonForm } from '../json-form'
+import { ExternalDataProvider } from '../theme/external-data-context'
 
 /**
  * Stories for oneOf schemas, typically produced by `.nullish()` on fields.

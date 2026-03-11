@@ -8,13 +8,13 @@ import {
   field,
 } from '#schema'
 import { AsyncCombobox } from '#ui/form/combobox'
-import type { CustomControlProps } from './json-form'
+import type { CustomControlProps } from '../json-form'
 import {
   CustomControlProvider,
   defineCustomControls,
   JsonForm,
-} from './json-form'
-import { ExternalDataProvider } from './theme/external-data-context'
+} from '../json-form'
+import { ExternalDataProvider } from '../theme/external-data-context'
 
 /**
  * Demonstrates custom controls for JSON forms.

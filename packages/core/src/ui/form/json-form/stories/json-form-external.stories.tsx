@@ -6,8 +6,8 @@ import {
   defineResolverInput,
   field,
 } from '#schema'
-import { JsonForm } from './json-form'
-import { ExternalDataProvider } from './theme/external-data-context'
+import { JsonForm } from '../json-form'
+import { ExternalDataProvider } from '../theme/external-data-context'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/External Fields',
