@@ -64,7 +64,11 @@ If a schema type is e.g. `optional()`, the value can be cleared.
   {...createPreview(
     field.object({
       optionalValue: field
-        .enum({ label: 'Size', options: ['small', 'medium', 'large'] })
+        .enum({
+          label: 'Size',
+          placeholder: 'Pick a size',
+          options: ['small', 'medium', 'large'],
+        })
         .optional(),
     }),
   )}
@@ -83,6 +87,7 @@ For larger sets of options, will let you search and select from a list.
         .enum({
           label: 'Country',
           widget: 'combobox',
+          placeholder: 'Pick a country',
           options: [
             { value: 'us', label: 'United States' },
             { value: 'ca', label: 'Canada' },
