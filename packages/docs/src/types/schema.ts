@@ -1,3 +1,8 @@
+import type { EnumBaseOptions } from '@rblocks/core/schema'
+
+import type { EnumOption } from '@rblocks/core/schema'
+export type { EnumOption }
+
 export type {
   ArrayFieldMeta,
   BaseFieldMeta,
@@ -6,7 +11,6 @@ export type {
   ComponentSchemaInput,
   DateFieldMeta,
   DiscriminatedUnionFieldMeta,
-  EnumFieldMeta,
   ExternalFieldMeta,
   ImageFieldMeta,
   NumberFieldMeta,
@@ -16,3 +20,7 @@ export type {
   SlotDef,
   TextFieldMeta,
 } from '@rblocks/core/schema'
+
+export type EnumFieldOptions<T extends string> = EnumBaseOptions & {
+  options: readonly (string | EnumOption<T>)[]
+}

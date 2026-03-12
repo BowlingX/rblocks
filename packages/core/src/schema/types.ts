@@ -45,7 +45,7 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
   // FIXME: Should be moved to fields that support placeholders
   /** Placeholder text that is shown when the field is empty */
   placeholder?: string
-  /** Optional Y.js-specific initialization and handling; Usually this does not need to be touched for buildin fields. */
+  /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
   yjs?: YjsFieldHandler
 }
 

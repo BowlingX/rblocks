@@ -48,7 +48,11 @@ field.enum({
 })
 ```
 
-<AutoTypeTable path="./src/types/schema.ts" name="EnumFieldMeta" />
+<AutoTypeTable path="./src/types/schema.ts" name="EnumFieldOptions" />
+
+### EnumOption
+
+<AutoTypeTable path="./src/types/schema.ts" name="EnumOption" />
 
 ## Options
 
@@ -98,7 +102,7 @@ Use when you have a small set of options.
 <PreviewCard
   {...createPreview(
     field.object({
-      value: field
+      size: field
         .enum({
           label: 'Size',
           description: 'A description',
