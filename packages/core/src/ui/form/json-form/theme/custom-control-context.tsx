@@ -2,7 +2,10 @@
 
 import { type ComponentType, createContext, type ReactNode, use } from 'react'
 
-export interface CustomControlProps<T = unknown> {
+export interface CustomControlProps<
+  T = unknown,
+  Options extends Record<string, unknown> = Record<string, unknown>,
+> {
   /** The current field value */
   value: T
   /** Update the field value */
@@ -17,12 +20,12 @@ export interface CustomControlProps<T = unknown> {
   readOnly?: boolean
   placeholder?: string
   /** Custom options from the control config */
-  options?: Record<string, unknown>
+  options?: Options
 }
 
 type CustomControlsInput = Record<
   string,
-  ComponentType<CustomControlProps<any>>
+  ComponentType<CustomControlProps<any, any>>
 >
 
 const CustomControlContext = createContext<CustomControlsInput | null>(null)

@@ -7,11 +7,16 @@ export type ControlRegistry = Record<
   { value: unknown; options?: unknown }
 >
 
+type InferOptions<V, O> =
+  Record<string, unknown> extends O ? { value: V } : { value: V; options: O }
+
 type InferControlRegistry<M> = {
   [K in keyof M & string]: M[K] extends (props: infer P, ...args: any[]) => any
-    ? P extends { value: infer V }
-      ? { value: V }
-      : { value: unknown }
+    ? P extends { value: infer V; options?: infer O }
+      ? InferOptions<V, Exclude<O, undefined>>
+      : P extends { value: infer V }
+        ? { value: V }
+        : { value: unknown }
     : { value: unknown }
 }
 
@@ -43,7 +48,7 @@ type ControlConfig<R extends ControlRegistry, V> = [
         ? undefined extends O
           ? { options?: O }
           : { options: O }
-        : { options?: never })
+        : {})
     }[CompatibleControlNames<R, V>]
 
 interface CustomFieldMeta<R extends ControlRegistry, V> extends BaseFieldMeta {

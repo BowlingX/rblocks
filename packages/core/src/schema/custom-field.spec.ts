@@ -20,11 +20,25 @@ function NullableStringControl(_props: CustomControlProps<string | null>) {
   return null
 }
 
+function StringControlWithOptions(
+  _props: CustomControlProps<string, { min: number; max: number }>,
+) {
+  return null
+}
+
+function OptionalOptionsControl(
+  _props: CustomControlProps<string, { theme?: string }>,
+) {
+  return null
+}
+
 const controls = defineCustomControls({
   stringControl: StringControl,
   numberControl: NumberControl,
   stringArrayControl: StringArrayControl,
   nullableStringControl: NullableStringControl,
+  stringControlWithOptions: StringControlWithOptions,
+  optionalOptionsControl: OptionalOptionsControl,
 })
 
 const customField = createCustomField<typeof controls>()
@@ -120,12 +134,75 @@ describe('createCustomField', () => {
     })
   })
 
+  describe('control options', () => {
+    it('requires options when control declares specific options type', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        control: {
+          name: 'stringControlWithOptions',
+          options: { min: 0, max: 100 },
+        },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('rejects missing options when control requires them', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        // @ts-expect-error - options are required for stringControlWithOptions
+        control: { name: 'stringControlWithOptions' },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('rejects options with wrong shape', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        control: {
+          name: 'stringControlWithOptions',
+          // @ts-expect-error - wrong option types
+          options: { min: 'not a number', max: 100 },
+        },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('accepts optional options when control declares them optional', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        control: { name: 'optionalOptionsControl' },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('does not require options for controls without specific options type', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        control: { name: 'stringControl' },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+  })
+
   describe('control name autocomplete', () => {
     it('rejects unknown control names', () => {
       const result = customField(field.string(), {
         label: 'Test',
         // @ts-expect-error - 'unknownControl' does not exist in registry
         control: { name: 'unknownControl' },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('errors when no control in registry matches the field type', () => {
+      const narrowField = createCustomField<{
+        boolOnly: { value: boolean }
+      }>()
+
+      const result = narrowField(field.string(), {
+        label: 'Test',
+        // @ts-expect-error - no control compatible with string
+        control: { name: 'boolOnly' },
       })
       assertType<ReturnType<typeof field.string>>(result)
     })
