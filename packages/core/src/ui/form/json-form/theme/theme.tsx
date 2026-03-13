@@ -1,9 +1,10 @@
 import type { ThemeProps } from '@rjsf/core'
-import type { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import { generateFields } from './fields'
 import { generateTemplates } from './templates'
 import { generateWidgets } from './widgets'
+import { FormContextType } from './templates/form-context'
 
 export function generateTheme<
   T,

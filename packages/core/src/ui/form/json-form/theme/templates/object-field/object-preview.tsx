@@ -1,10 +1,11 @@
 import { Field as BaseField } from '@base-ui/react/field'
-import type { FormContextType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
 import { Input } from '#ui/form/input'
 import { ConditionalFormPopover } from '#ui/popover'
 import type { ObjectFieldTemplate } from './object-field'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 type ObjectPreviewProps<
   T = unknown,

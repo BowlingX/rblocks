@@ -1,9 +1,4 @@
-import type {
-  FormContextType,
-  RJSFSchema,
-  StrictRJSFSchema,
-  TemplatesType,
-} from '@rjsf/utils'
+import type { RJSFSchema, StrictRJSFSchema, TemplatesType } from '@rjsf/utils'
 import { ArrayFieldTemplate } from './templates/array-field'
 import { ArrayFieldItemTemplate } from './templates/array-field/array-field-item'
 import { BaseInputTemplate } from './templates/base-input-template'
@@ -18,6 +13,7 @@ import { ErrorListTemplate } from './templates/error-list'
 import { FieldTemplate } from './templates/field-template'
 import { MultiSchemaFieldTemplate } from './templates/multi-schema-field-template'
 import { ObjectFieldTemplate } from './templates/object-field/object-field'
+import { FormContextType } from './templates/form-context'
 
 export function generateTemplates<
   T,

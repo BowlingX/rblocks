@@ -31,7 +31,7 @@ export function ColorWidget<
     emptyValue: emptyValueDescriptor,
     presetsOnly = true,
   } = options
-  const emptyValue = resolveEmptyValue(emptyValueDescriptor) ?? ''
+  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
 
   const presets: ColorPreset[] =
     (options.presets as ColorPreset[] | undefined) ??
@@ -59,7 +59,7 @@ export function ColorWidget<
   return (
     <ColorPickerInput
       id={id}
-      value={value ?? emptyValue}
+      value={value ?? ''}
       presets={presets}
       presetsOnly={presetsOnly}
       clearable={!required}

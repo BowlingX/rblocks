@@ -20,8 +20,8 @@ All common string formats are available as dedicated fields.
 Zod [translates these into JSON Schema `format` and `pattern`](https://zod.dev/json-schema#string-formats) values,
 so they are validated by ajv8 in the first phase via the emitted regex pattern.
 
-<Tabs items={['Code', 'Preview']}>
-  <Tab value="Code">
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
     ```ts twoslash
     import { field } from '@rblocks/core/schema'
 
@@ -38,8 +38,8 @@ so they are validated by ajv8 in the first phase via the emitted regex pattern.
 
 Use `.refine()` on an object to validate relationships between fields.
 
-<Tabs items={['Code', 'Preview']}>
-  <Tab value="Code">
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
     ```ts twoslash
     import { field } from '@rblocks/core/schema'
 

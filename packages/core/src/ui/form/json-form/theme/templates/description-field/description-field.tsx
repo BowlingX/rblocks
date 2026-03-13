@@ -1,10 +1,10 @@
 import type {
   DescriptionFieldProps,
-  FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 export function DescriptionFieldTemplate<
   T = unknown,

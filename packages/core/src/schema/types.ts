@@ -34,10 +34,13 @@ export interface YjsFieldHandler<TYjsType = unknown> {
   isMatch: (value: unknown) => value is TYjsType
 }
 
+/**
+ * Note: `label` map's to `title` within a JSONSchema
+ */
 export interface JsonSchemaAnnotations {
-  /** Title shown in the UI for this field (maps to JSON Schema `title`) */
+  /** Label shown in the UI for this field. */
   label?: string
-  /** Description shown in a tooltip (maps to JSON Schema `description`) */
+  /** Description shown in a tooltip (for fields) or inline (e.g. for objects) */
   description?: string
 }
 

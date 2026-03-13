@@ -44,6 +44,21 @@ field.color({
 })
 ```
 
+<PreviewCard
+  {...createPreview(
+    field.object({
+      color: field.color({
+        label: 'Theme Color',
+        presets: [
+          { value: '#000000', label: 'Black' },
+          { value: '#ffffff', label: 'White' },
+        ],
+        presetsOnly: true,
+      }),
+    }),
+  )}
+/>
+
 When `presetsOnly` is `true`, the Zod type narrows to a union of the preset values. Otherwise it's `string`.
 
 <AutoTypeTable path="./src/types/schema.ts" name="ColorFieldMeta" />

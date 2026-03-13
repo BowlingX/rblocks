@@ -1,5 +1,4 @@
 import {
-  type FormContextType,
   getTemplate,
   getUiOptions,
   type ObjectFieldTemplateProps,
@@ -12,6 +11,7 @@ import { DeepNestedObject } from './deep-nested-object'
 import { NestedObject } from './nested-object'
 import { RootObject } from './root-object'
 import { getDepth } from './utils'
+import { FormContextType } from '../form-context'
 
 const RenderObjectFlatContext = createContext(false)
 

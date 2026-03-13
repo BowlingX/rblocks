@@ -1,10 +1,6 @@
 import { getDefaultRegistry } from '@rjsf/core'
-import type {
-  FieldProps,
-  FormContextType,
-  RJSFSchema,
-  StrictRJSFSchema,
-} from '@rjsf/utils'
+import type { FieldProps, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import { FormContextType } from '../templates/form-context'
 
 function isNullableSchema(schema: RJSFSchema) {
   const anyOf = (schema.anyOf ?? schema.oneOf) as RJSFSchema[] | undefined

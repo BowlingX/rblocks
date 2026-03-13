@@ -50,12 +50,13 @@ export function useHasFormPopover() {
 
 interface RootProps {
   formRef: RefObject<HTMLElement | null>
+  position?: 'left' | 'bottom'
   children: ReactNode
 }
 
 const colisionAvoidance = { side: 'flip', align: 'shift' } as const
 
-function Root({ formRef, children }: RootProps) {
+function Root({ formRef, children, position }: RootProps) {
   const handle = useMemo(
     () => BasePopover.createHandle<FormPopoverPayload>(),
     [],
@@ -103,7 +104,7 @@ function Root({ formRef, children }: RootProps) {
         {({ payload }) => (
           <BasePopover.Portal container={portalContainer}>
             <BasePopover.Positioner
-              side="left"
+              side={position || 'left'}
               sideOffset={16}
               anchor={anchor}
               collisionAvoidance={colisionAvoidance}

@@ -1,7 +1,6 @@
 import {
   buttonId,
   canExpand,
-  type FormContextType,
   type ObjectFieldTemplatePropertyType,
   type RJSFSchema,
   type StrictRJSFSchema,
@@ -22,6 +21,7 @@ import { CollapsibleObject } from './collapsible-object'
 import type { ObjectFieldTemplate } from './object-field'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 interface RootObjectProps<
   T = unknown,
@@ -69,6 +69,7 @@ function RootObjectComponent<
     ButtonTemplates: { AddButton },
   } = registry.templates
 
+  const { formContext: { popoverPosition } = {} } = registry
   const { primitiveProperties, collapsibleProperties, arrayProperties } =
     useMemo(() => {
       const primitives: ObjectFieldTemplatePropertyType[] = []
@@ -129,7 +130,7 @@ function RootObjectComponent<
 
   return (
     <div ref={rootRef} className={styles.root}>
-      <FormPopover.Root formRef={rootRef}>
+      <FormPopover.Root position={popoverPosition} formRef={rootRef}>
         <Panel>
           <Panel.Header
             title={title}

@@ -18,7 +18,6 @@ import {
   descriptionId,
   type ErrorSchema,
   type FieldPathList,
-  type FormContextType,
   getTemplate,
   getUiOptions,
   type RJSFSchema,
@@ -38,6 +37,7 @@ import { useYjsFormContext } from '../../yjs-form-context'
 import { ObjectPreview } from '../object-field/object-preview'
 import { getDepth } from '../object-field/utils'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 function arrayPreview(data: unknown) {
   const arr = Array.isArray(data) ? data : []

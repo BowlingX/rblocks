@@ -2,7 +2,6 @@ import {
   buttonId,
   canExpand,
   descriptionId,
-  type FormContextType,
   getTemplate,
   getUiOptions,
   type RJSFSchema,
@@ -13,6 +12,7 @@ import type { ObjectFieldTemplate } from './object-field'
 import { ObjectPreview } from './object-preview'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 type DeepNestedObjectProps<
   T = unknown,

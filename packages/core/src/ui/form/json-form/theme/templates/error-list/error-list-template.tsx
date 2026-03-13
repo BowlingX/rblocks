@@ -1,6 +1,5 @@
 import {
   type ErrorListProps,
-  type FormContextType,
   type Registry,
   type RJSFSchema,
   type RJSFValidationError,
@@ -13,6 +12,7 @@ import { Popover } from '#ui/popover'
 import { useErrorsOptional } from '../../errors-context'
 import { useFormNavigationOptional } from '../../form-navigation-context'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 /**
  * Converts an RJSF property path (e.g., ".foo.bar" or ".foo['bar-baz']")

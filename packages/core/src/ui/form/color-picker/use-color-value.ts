@@ -41,7 +41,12 @@ function normalizeToRgb(value: string): string {
   return formatRgb(parsed)
 }
 
-function resolveCssVariable(el: HTMLElement, value: string): string | null {
+function resolveCssVariable(
+  el: HTMLElement,
+  value: string | null,
+): string | null {
+  if (!value) return null
+
   const prev = el.style.color
   el.style.color = value
   const computed = getComputedStyle(el).color
@@ -51,7 +56,7 @@ function resolveCssVariable(el: HTMLElement, value: string): string | null {
 }
 
 interface UseColorValueOptions {
-  value?: string
+  value?: string | null
   defaultValue?: string
   onChange?: (value: string) => void
   format?: Format
@@ -67,7 +72,8 @@ export function useColorValue({
   const [internalValue, setInternalValue] = useState(defaultValue)
   const rawValue = isControlled ? controlledValue : internalValue
 
-  const isCssVariable = CSS_VAR_RE.test(rawValue)
+  const isCssVariable =
+    typeof rawValue === 'string' && CSS_VAR_RE.test(rawValue)
 
   const containerElRef = useRef<HTMLElement | null>(null)
   const containerRef: RefCallback<HTMLElement> = useCallback((el) => {
@@ -116,6 +122,7 @@ export function useColorValue({
     if (
       isControlled &&
       controlledValue !== lastOutputRef.current &&
+      typeof controlledValue === 'string' &&
       !CSS_VAR_RE.test(controlledValue)
     ) {
       const parsed = tryParseColor(controlledValue)

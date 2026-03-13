@@ -1,5 +1,4 @@
 import {
-  type FormContextType,
   type IconButtonProps,
   type RJSFSchema,
   type StrictRJSFSchema,
@@ -7,6 +6,7 @@ import {
 } from '@rjsf/utils'
 import { Copy, Plus, Trash2, X } from 'lucide-react'
 import { IconButton } from '#ui/icon-button'
+import { FormContextType } from '../form-context'
 
 export function AddButton<
   T = unknown,

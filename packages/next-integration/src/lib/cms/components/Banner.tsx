@@ -3,8 +3,8 @@ import styles from './banner.module.css'
 
 export function Banner({
   text,
-  backgroundColor = 'var(--banner-bg-brand)',
-  textColor = 'var(--banner-text-light, #ffffff)',
+  backgroundColor,
+  textColor,
   borderColor,
 }: BannerProps) {
   return (

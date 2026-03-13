@@ -2,7 +2,6 @@ import {
   buttonId,
   canExpand,
   descriptionId,
-  type FormContextType,
   getTemplate,
   getUiOptions,
   type RJSFSchema,
@@ -12,6 +11,7 @@ import { type ComponentProps, memo } from 'react'
 import type { ObjectFieldTemplate } from './object-field'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
+import { FormContextType } from '../form-context'
 
 type NestedObjectProps<
   T = unknown,

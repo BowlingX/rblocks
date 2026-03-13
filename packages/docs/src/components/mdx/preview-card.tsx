@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react'
 
 type BlocksTheme = 'light' | 'dark' | 'system'
 
+const formContext = { popoverPosition: 'bottom' } as const
+
 export function PreviewCard({
   jsonSchema,
   uiSchema,
@@ -24,6 +26,7 @@ export function PreviewCard({
   return (
     <ThemeProvider theme={theme}>
       <JsonForm
+        formContext={formContext}
         schema={jsonSchema}
         uiSchema={uiSchema}
         customValidate={validate}
