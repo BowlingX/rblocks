@@ -1882,14 +1882,14 @@ describe('Yjs Proxy', () => {
       expect(proxy.nullable).toBeNull()
     })
 
-    it('should convert undefined to null', () => {
+    it('should handle undefined value setting', () => {
       const ymap = doc.getMap('test')
       const proxy = createYMapProxy<{ optional?: string }>(ymap, config)
 
       proxy.optional = undefined
 
-      expect(ymap.get('optional')).toBeNull()
-      expect(proxy.optional).toBeNull()
+      expect(ymap.get('optional')).toBeUndefined()
+      expect(proxy.optional).toBeUndefined()
     })
 
     it('should convert undefined elements in arrays to null', () => {

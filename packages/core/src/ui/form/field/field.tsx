@@ -6,7 +6,6 @@ import {
   createContext,
   type ReactNode,
   use,
-  useCallback,
   useState,
 } from 'react'
 import { Input } from '#ui/form/input'
@@ -104,6 +103,18 @@ export function FieldLabel({
   )
 }
 
+const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
+  return (
+    <FieldContext
+      value={{
+        focused: Object.hasOwn(rest, 'data-focused'),
+      }}
+    >
+      <div {...rest}>{children}</div>
+    </FieldContext>
+  )
+}
+
 export function Field({
   label,
   helperText,
@@ -115,21 +126,6 @@ export function Field({
   suffix,
   ...rest
 }: Props) {
-  const rootRenderer: RootRenderFunction = useCallback(
-    ({ children, ...rest }) => {
-      return (
-        <FieldContext
-          value={{
-            focused: Object.hasOwn(rest, 'data-focused'),
-          }}
-        >
-          <div {...rest}>{children}</div>
-        </FieldContext>
-      )
-    },
-    [],
-  )
-
   const hasControlledError = error !== undefined
 
   return (

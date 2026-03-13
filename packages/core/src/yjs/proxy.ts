@@ -186,6 +186,15 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       config.doc.transact(() => {
         // Create context to collect pending XmlFragments
         const ctx: ConversionContext = { pendingFragments: [] }
+
+        // we explicitly handle `undefined` here, setting `undefined` to properties is okish,
+        // as they will just be removed when serialized.
+        if (typeof value === 'undefined') {
+          ymap.set(prop, undefined)
+          processPendingFragments(ctx)
+          return
+        }
+
         const converted = toYjs(value, ctx)
 
         // Set the value (this integrates all Y.js types including empty fragments)

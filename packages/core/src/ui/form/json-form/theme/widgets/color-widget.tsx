@@ -17,7 +17,6 @@ export function ColorWidget<
 >({
   id,
   options,
-  required,
   disabled,
   readonly,
   value,
@@ -33,6 +32,7 @@ export function ColorWidget<
   } = options
   const emptyValue = resolveEmptyValue(emptyValueDescriptor)
 
+  const clearable = 'emptyValue' in options
   const presets: ColorPreset[] =
     (options.presets as ColorPreset[] | undefined) ??
     enumOptions?.map(({ value, label }) => ({
@@ -62,7 +62,7 @@ export function ColorWidget<
       value={value ?? ''}
       presets={presets}
       presetsOnly={presetsOnly}
-      clearable={!required}
+      clearable={clearable}
       disabled={disabled || readonly}
       placeholder={placeholder}
       onValueChange={handleValueChange}

@@ -220,7 +220,9 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       if (meta.widget === 'color') {
         uiSchema['ui:widget'] = 'ColorWidget'
 
-        const options: UiSchema['ui:options'] = {}
+        const options: UiSchema['ui:options'] = {
+          ...uiSchema['ui:options'],
+        }
 
         if ('presets' in meta && meta.presets) {
           options.presets = meta.presets
@@ -267,7 +269,9 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'
 
-        const options: UiSchema['ui:options'] = {}
+        const options: UiSchema['ui:options'] = {
+          ...uiSchema['ui:options'],
+        }
 
         if ('nodeClasses' in meta && meta.nodeClasses) {
           options.nodeClasses = meta.nodeClasses

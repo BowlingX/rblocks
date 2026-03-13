@@ -18,14 +18,14 @@ export function CmsEditor({ resolve }: CmsEditorProps) {
   const { document: ydoc, synced } = useDocument()
 
   const { doc, externalDataStore } = useMemo(() => {
-    if (!ydoc) return {}
+    if (!ydoc || !synced) return {}
 
     const { doc } = createExampleDocument(ydoc)
     if (!doc) return {}
 
     const externalDataStore = createExternalDataStore({ doc, resolve })
     return { doc, externalDataStore }
-  }, [ydoc, resolve])
+  }, [ydoc, resolve, synced])
 
   if (!synced || !doc) {
     return null
