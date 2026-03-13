@@ -26,7 +26,7 @@ field.string({ label: 'Title', placeholder: 'Enter a title...' })
 
 ### Optional
 
-A string field can be made `nullish`, in this case the field will also be `clearable` and an additional
+A string field can be made `optional`, `nullable` or `nullish` in this case the field will also be `clearable` and an additional
 `clear` button is rendered when it's filled.
 
 <Tabs items={['Preview', 'Typescript']}>
@@ -34,7 +34,7 @@ A string field can be made `nullish`, in this case the field will also be `clear
     ```ts twoslash
     import { field } from '@rblocks/core/schema'
 
-    field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).nullish()
+    field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).optional()
     ```
 
   </Tab>
