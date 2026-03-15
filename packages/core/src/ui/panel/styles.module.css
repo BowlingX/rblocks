@@ -51,7 +51,7 @@
     background-color: canvas;
 
     > .header {
-      /** FIXME: Breaks in nextjs turbopack currently */
+      /** FIXME: This breaks in nextjs turbopack currently */
       /*@container scroll-state(stuck: top) {
         box-shadow: inset 0 -1px 0 var(--blocks-color-gray-200);
       }*/
