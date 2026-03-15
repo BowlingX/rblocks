@@ -123,11 +123,13 @@ function PanelHeaderStatic({
 }: PanelHeaderProps) {
   return (
     <div
-      className={clsx(styles.header, styles.headerStatic, className)}
+      className={clsx(styles.headerWrapper, styles.headerStatic, className)}
       {...rest}
     >
-      <span className={styles.headerTitle}>{title}</span>
-      {suffix}
+      <div className={styles.header}>
+        <span className={styles.headerTitle}>{title}</span>
+        {suffix}
+      </div>
     </div>
   )
 }
@@ -172,9 +174,9 @@ function PanelBody(props: PanelBodyProps) {
   const { collapsible } = usePanelContext()
 
   if (collapsible) {
-    return <PanelBodyCollapsible {...props} />
+    return <PanelBodyCollapsible data-panel="" {...props} />
   }
-  return <PanelBodyStatic {...props} />
+  return <PanelBodyStatic data-panel="" {...props} />
 }
 
 export interface PanelFooterProps extends ComponentProps<'div'> {

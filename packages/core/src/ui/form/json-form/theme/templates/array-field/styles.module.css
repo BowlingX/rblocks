@@ -88,6 +88,7 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
+    padding-inline: var(--blocks-spacing-xs);
   }
 
   /* Popover content for array items */
