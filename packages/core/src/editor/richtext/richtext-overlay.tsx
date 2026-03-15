@@ -180,6 +180,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     // Recalculate both canvas position and dimensions
     const recalculate = () => {
       const el = iframeDoc.querySelector(selector)
+
       if (!el) {
         // Node was removed (e.g. by a collaborator) — exit editing
         stopEditing()
@@ -187,7 +188,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       }
 
       const localRect = getElementRect(el)
-      if (localRect.width <= 0) return
 
       // Calculate margin offset from first child (same logic as handleDoubleClick)
       let marginOffset = { top: 0, left: 0 }
