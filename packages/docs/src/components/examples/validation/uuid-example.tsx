@@ -19,7 +19,6 @@ const schema = defineComponent({
 
 const form = componentSchemaToJsonSchema(schema)
 
-console.log(form)
 export function UuidExample() {
   return <PreviewCard {...form} />
 }

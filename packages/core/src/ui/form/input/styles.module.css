@@ -23,7 +23,7 @@
     outline: 0;
     border: 1px solid var(--blocks-color-gray-200);
     border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-color-surface);
+    background-color: canvas;
     font-family: inherit;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);

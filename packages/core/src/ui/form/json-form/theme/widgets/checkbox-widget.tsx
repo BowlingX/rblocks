@@ -22,6 +22,7 @@ export function CheckboxWidget<
   value,
   onChange,
   onBlur,
+  options,
   onFocus,
 }: WidgetProps<T, S, F>) {
   const handleChange = useCallback(
@@ -42,6 +43,7 @@ export function CheckboxWidget<
   return (
     <Switch
       checked={value ?? false}
+      label={options.placeholder}
       onCheckedChange={handleChange}
       disabled={disabled || readonly}
       onFocus={handleFocus}

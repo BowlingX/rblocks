@@ -175,7 +175,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     [extensions, disabled, readonly, fragment, id],
   )
 
-  // Keep editor ref updated for focus tracking
   useEffect(() => {
     editorRef.current = editor
   }, [editor])
@@ -188,7 +187,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     focusStateRef.current = null
 
     if (hadFocus) {
-      // Use requestAnimationFrame to ensure editor is fully initialized
       requestAnimationFrame(() => {
         if (!editor.isDestroyed) {
           editor.commands.focus()
@@ -210,7 +208,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     }
   }, [editor])
 
-  // Get label from schema
   const title = schema.title ?? uiSchema?.['ui:title']
   const description = schema.description ?? uiSchema?.['ui:description']
 

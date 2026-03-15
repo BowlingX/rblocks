@@ -45,25 +45,21 @@ export interface JsonSchemaAnnotations {
 }
 
 export interface BaseFieldMeta extends JsonSchemaAnnotations {
-  // FIXME: Should be moved to fields that support placeholders
-  /** Placeholder text that is shown when the field is empty */
+  /** Placeholder text that is shown when the field is empty, for `booleans`, this will add another label next to the switch */
   placeholder?: string
   /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
   yjs?: YjsFieldHandler
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
-  // FIXME: Currently only one widget available, could be removed?
   widget?: 'text'
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {
-  // FIXME: Slider needs to be implemented
-  widget?: 'number' | 'slider'
+  widget?: 'number'
 }
 
 export interface BooleanFieldMeta extends BaseFieldMeta {
-  // FIXME: Currently only one widget available, could be removed?
   widget?: 'switch'
 }
 
@@ -141,7 +137,7 @@ export interface ObjectFieldMeta extends BaseFieldMeta {
 }
 
 export interface ArrayFieldMeta extends BaseFieldMeta {
-  widget?: 'array' | 'tags'
+  widget?: 'array'
   uniqueItems?: boolean
 }
 
