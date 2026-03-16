@@ -3,21 +3,17 @@ import { cache, type ReactNode } from 'react'
 import type { ComponentRegistry } from '#cms'
 import {
   expandWildcardPaths,
-  getRichTextMetaFromSchema,
   isDescriptorInScope,
-  isCmsRichTextJson as isProseMirrorJson,
   pathKey,
   processPropsForRender,
+  renderStaticRichText,
   type ResolveAction,
-  type RichTextRenderFn,
-  renderRichTextJsonToReact,
   type SchemaRegistry,
 } from '#cms'
 import {
   type ComponentSchemaInput,
   type ExternalField,
   type ExternalFieldDescriptor,
-  getFieldMeta,
 } from '#schema'
 import type { StaticDocument, StaticNode } from './types'
 
@@ -45,18 +41,6 @@ export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   )
 
   return <>{nodes}</>
-}
-
-const renderStaticRichText: RichTextRenderFn = (
-  value,
-  _fieldPath,
-  fieldSchema,
-) => {
-  if (!isProseMirrorJson(value)) return undefined
-  const meta = fieldSchema ? getFieldMeta(fieldSchema) : undefined
-  if (!meta || meta.widget !== 'richtext') return undefined
-  const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
-  return renderRichTextJsonToReact(value, undefined, nodeClasses, singleBlock)
 }
 
 async function renderNode<TRegistry extends SchemaRegistry>(

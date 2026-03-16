@@ -34,11 +34,12 @@ export {
   getArrayElementSchema,
   getFieldSchemaAtPath,
   getRichTextMetaFromSchema,
-  isProseMirrorJson as isCmsRichTextJson,
+  isProseMirrorJson,
   pmSchema,
   processPropsForRender,
   type RichTextRenderFn,
   renderRichTextJsonToReact,
+  renderStaticRichText,
 } from './richtext'
 export {
   expandWildcardPaths,

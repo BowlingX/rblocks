@@ -1,0 +1,105 @@
+@layer blocks-components {
+  .searchContainer {
+    flex-shrink: 0;
+    padding: var(--blocks-spacing-sm);
+    border-bottom: 1px solid var(--blocks-color-gray-200);
+  }
+
+  .listContainer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .virtualList {
+    position: relative;
+    width: 100%;
+  }
+
+  .itemOuter {
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-sm) 0;
+  }
+
+  .item {
+    position: relative;
+    height: 100%;
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color var(--blocks-transition-fast);
+    background-color: var(--blocks-color-gray-50);
+
+    &:hover {
+      border-color: var(--blocks-color-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  .tag {
+    position: absolute;
+    bottom: var(--blocks-spacing-xs);
+    right: var(--blocks-spacing-xs);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: var(--blocks-font-size-xs);
+    font-weight: 500;
+    color: var(--blocks-color-gray-700);
+    background-color: color-mix(in srgb, canvas 80%, transparent);
+    backdrop-filter: blur(4px);
+    border-radius: var(--blocks-radius-xs);
+    pointer-events: none;
+    max-width: calc(100% - var(--blocks-spacing-sm));
+  }
+
+  .tagIcon {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    color: var(--blocks-color-neutral-500);
+
+    & > svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .tagText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blocks-spacing-lg);
+    color: var(--blocks-color-neutral-500);
+    font-size: var(--blocks-font-size-sm);
+  }
+}
+
+@layer blocks-modifiers {
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+}

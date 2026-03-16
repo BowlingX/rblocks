@@ -47,6 +47,8 @@ export interface ComponentSchemaInput<
   }
   /** Icon to display in the document tree */
   treeIcon?: ReactNode
+  /** optional descriptive label */
+  displayLabel?: string
 }
 
 export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{

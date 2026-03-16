@@ -101,6 +101,16 @@ export function getArrayElementSchema(
   return undefined
 }
 
+export const renderStaticRichText: RichTextRenderFn = (
+  value,
+  _fieldPath,
+  fieldSchema,
+) => {
+  if (!isProseMirrorJson(value)) return undefined
+  const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
+  return renderRichTextJsonToReact(value, undefined, nodeClasses, singleBlock)
+}
+
 export type RichTextRenderFn = (
   value: unknown,
   fieldPath: string,
