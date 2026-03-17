@@ -3,7 +3,7 @@ import type { z } from 'zod'
 declare const resolverDataPhantom: unique symbol
 
 export interface ResolverInput<
-  TInput extends z.ZodTypeAny = z.ZodTypeAny,
+  TInput extends z.ZodType = z.ZodType,
   TData = unknown,
 > {
   readonly name: string
@@ -12,7 +12,7 @@ export interface ResolverInput<
 }
 
 export function defineResolverInput<TData>() {
-  return <TInput extends z.ZodTypeAny>(config: {
+  return <TInput extends z.ZodType>(config: {
     name: string
     input: TInput
   }): ResolverInput<TInput, TData> => ({
@@ -33,7 +33,7 @@ export type ResolverAdapter = (
 ) => Promise<unknown[]>
 
 export interface ResolverDefinition<
-  TInput extends z.ZodTypeAny = z.ZodTypeAny,
+  TInput extends z.ZodType = z.ZodType,
   TData = unknown,
 > extends ResolverInput<TInput, TData> {
   readonly concurrency?: number
@@ -64,7 +64,7 @@ export async function mapWithConcurrency<T, R>(
 }
 
 export function defineResolver<
-  TInput extends z.ZodTypeAny,
+  TInput extends z.ZodType,
   TData,
   TContext = void,
 >(
@@ -75,7 +75,7 @@ export function defineResolver<
   },
 ): ResolverDefinition<TInput, TData>
 export function defineResolver<
-  TInput extends z.ZodTypeAny,
+  TInput extends z.ZodType,
   TData,
   TContext = void,
 >(
@@ -86,7 +86,7 @@ export function defineResolver<
   },
 ): ResolverDefinition<TInput, TData>
 export function defineResolver<
-  TInput extends z.ZodTypeAny,
+  TInput extends z.ZodType,
   TData,
   TContext = void,
 >(

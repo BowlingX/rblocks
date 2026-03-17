@@ -6,6 +6,7 @@ import { Search } from 'lucide-react'
 import {
   type ChangeEvent,
   type ComponentProps,
+  type DragEvent,
   type KeyboardEvent,
   memo,
   useCallback,
@@ -16,6 +17,7 @@ import {
 import type { ComponentRegistry } from '#cms'
 import type { SchemaRegistry } from '#cms'
 import { ComponentPreview } from '#ui/component-preview'
+import { createDragPreview, DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
 import {
@@ -34,6 +36,8 @@ export interface ComponentListProps extends Omit<
   registry: ComponentRegistry<SchemaRegistry>
   /** Callback when a component type is selected */
   onSelect?: (type: string) => void
+  /** Callback when a drag starts from the list */
+  onDragStart?: () => void
   /** Simulated viewport width for previews */
   viewportWidth?: number
   /** Search placeholder text */
@@ -43,6 +47,7 @@ export interface ComponentListProps extends Omit<
 export const ComponentList = memo(function ComponentList({
   registry,
   onSelect,
+  onDragStart,
   viewportWidth = 1024,
   placeholder = 'Search components...',
   className,
@@ -59,7 +64,7 @@ export const ComponentList = memo(function ComponentList({
     const lower = filterText.toLowerCase()
     return entries.filter(
       (e) =>
-        e.label.toLowerCase().includes(lower) ||
+        (e.displayLabel || e.type).toLowerCase().includes(lower) ||
         e.type.toLowerCase().includes(lower),
     )
   }, [entries, filterText])
@@ -125,6 +130,7 @@ export const ComponentList = memo(function ComponentList({
                     entry={entry}
                     viewportWidth={viewportWidth}
                     onSelect={onSelect}
+                    onDragStart={onDragStart}
                     style={{
                       position: 'absolute',
                       top: 0,
@@ -148,13 +154,17 @@ const ComponentListItem = memo(function ComponentListItem({
   entry,
   viewportWidth,
   onSelect,
+  onDragStart,
   style,
 }: {
   entry: ComponentListEntry
   viewportWidth: number
   onSelect?: (type: string) => void
+  onDragStart?: () => void
   style?: React.CSSProperties
 }) {
+  const label = entry.displayLabel || entry.type
+
   const handleClick = useCallback(() => {
     onSelect?.(entry.type)
   }, [onSelect, entry.type])
@@ -169,17 +179,32 @@ const ComponentListItem = memo(function ComponentListItem({
     [onSelect, entry.type],
   )
 
+  const handleDragStart = useCallback(
+    (e: DragEvent) => {
+      e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
+      e.dataTransfer.setData('text/plain', entry.type)
+      e.dataTransfer.effectAllowed = 'copyMove'
+
+      const preview = createDragPreview(label)
+      e.dataTransfer.setDragImage(preview, 0, 0)
+      requestAnimationFrame(() => preview.remove())
+
+      onDragStart?.()
+    },
+    [entry.type, label, onDragStart],
+  )
+
   return (
     <div className={styles.itemOuter} style={style}>
       <div
         className={styles.item}
+        draggable
         onClick={handleClick}
         onKeyDown={handleKeyDown}
+        onDragStart={handleDragStart}
         tabIndex={0}
-        // FIXME: This needs to be fixed later, will be draggable anyway I guess
-        // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role
         role="button"
-        aria-label={`Add ${entry.label}`}
+        aria-label={`Add ${label}`}
       >
         <ComponentPreview
           component={entry.component}
@@ -188,8 +213,10 @@ const ComponentListItem = memo(function ComponentListItem({
           style={{ width: '100%', height: '100%' }}
         />
         <div className={styles.tag}>
-          {entry.icon && <span className={styles.tagIcon}>{entry.icon}</span>}
-          <span className={styles.tagText}>{entry.label}</span>
+          {entry.treeIcon && (
+            <span className={styles.tagIcon}>{entry.treeIcon}</span>
+          )}
+          <span className={styles.tagText}>{label}</span>
         </div>
       </div>
     </div>

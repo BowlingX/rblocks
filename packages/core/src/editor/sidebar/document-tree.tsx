@@ -166,28 +166,36 @@ export const DocumentTree = memo(function DocumentTree({
     [doc],
   )
 
-  const handleDrop = useCallback(
-    (event: TreeDropEvent) => {
-      const { draggedId, targetId, position } = event
-
-      let finalTargetId = targetId
-
-      if (position === 'inside') {
-        const targetNode = doc.getNode(targetId)
-        if (targetNode && targetNode.type !== '$slot') {
-          const schema = doc.registry[targetNode.type]
-          if (schema?.slots) {
-            const firstSlot = Object.keys(schema.slots)[0]
-            if (firstSlot) {
-              finalTargetId = `${targetId}:${firstSlot}`
-            }
+  const resolveInsideTarget = useCallback(
+    (targetId: string) => {
+      const targetNode = doc.getNode(targetId)
+      if (targetNode && targetNode.type !== '$slot') {
+        const schema = doc.registry[targetNode.type]
+        if (schema?.slots) {
+          const firstSlot = Object.keys(schema.slots)[0]
+          if (firstSlot) {
+            return `${targetId}:${firstSlot}`
           }
         }
       }
-
-      doc.moveNodeRelativeTo(draggedId, finalTargetId, position)
+      return targetId
     },
     [doc],
+  )
+
+  const handleDrop = useCallback(
+    (event: TreeDropEvent) => {
+      const { targetId, position } = event
+      const finalTargetId =
+        position === 'inside' ? resolveInsideTarget(targetId) : targetId
+
+      if (event.kind === 'move') {
+        doc.moveNodeRelativeTo(event.draggedId, finalTargetId, position)
+      } else {
+        doc.addNodeRelativeTo(finalTargetId, position, event.componentType)
+      }
+    },
+    [doc, resolveInsideTarget],
   )
 
   return (

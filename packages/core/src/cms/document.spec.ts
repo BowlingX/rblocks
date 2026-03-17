@@ -99,6 +99,16 @@ const overrideDefaultsSchema = defineComponent({
   },
 })
 
+const coloredSchema = defineComponent({
+  type: 'colored',
+  props: field.object({
+    label: field.string(),
+    color: field.string().default('red'),
+    opacity: field.number().default(1),
+  }),
+  defaultValues: () => ({ label: '' }),
+})
+
 const testRegistry = {
   text: textSchema,
   stack: stackSchema,
@@ -107,6 +117,7 @@ const testRegistry = {
   stackWithDefaults: stackWithDefaultsSchema,
   nestedDefaults: nestedDefaultsSchema,
   overrideDefaults: overrideDefaultsSchema,
+  colored: coloredSchema,
 } satisfies SchemaRegistry
 
 describe('PageDocument', () => {
@@ -403,6 +414,119 @@ describe('PageDocument', () => {
       expect(() => {
         doc.addNode('root', 'badDefaults')
       }).toThrow('Invalid props for "text"')
+    })
+  })
+
+  describe('zod schema defaults', () => {
+    it('should apply .default() values from zod schema when adding a node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'colored', { label: 'Test' })
+      const props = doc.getNodeProps(nodeId) as {
+        label: string
+        color: string
+        opacity: number
+      }
+
+      expect(props.label).toBe('Test')
+      expect(props.color).toBe('red')
+      expect(props.opacity).toBe(1)
+    })
+
+    it('should allow overriding .default() values', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'colored', {
+        label: 'Test',
+        color: 'blue',
+      })
+      const props = doc.getNodeProps(nodeId) as {
+        label: string
+        color: string
+        opacity: number
+      }
+
+      expect(props.color).toBe('blue')
+      expect(props.opacity).toBe(1)
+    })
+
+    it('should apply .default() values when adding via addNodeRelativeTo', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const textId = doc.addNode('root', 'text', { content: 'anchor' })
+      const nodeId = doc.addNodeRelativeTo(textId, 'after', 'colored', {
+        label: 'Relative',
+      })
+      const props = doc.getNodeProps(nodeId) as {
+        label: string
+        color: string
+        opacity: number
+      }
+
+      expect(props.label).toBe('Relative')
+      expect(props.color).toBe('red')
+      expect(props.opacity).toBe(1)
+    })
+  })
+
+  describe('addNodeRelativeTo', () => {
+    it('should add a node before the target', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const textId1 = doc.addNode('root', 'text', { content: 'First' })
+      doc.addNode('root', 'text', { content: 'Second' })
+
+      const newId = doc.addNodeRelativeTo(textId1, 'before', 'text', {
+        content: 'Inserted',
+      })
+
+      const children = doc.getChildren('root')
+      expect(children[0]).toBe(newId)
+      expect(children[1]).toBe(textId1)
+    })
+
+    it('should add a node after the target', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const textId1 = doc.addNode('root', 'text', { content: 'First' })
+      const textId2 = doc.addNode('root', 'text', { content: 'Second' })
+
+      const newId = doc.addNodeRelativeTo(textId1, 'after', 'text', {
+        content: 'Inserted',
+      })
+
+      const children = doc.getChildren('root')
+      expect(children).toEqual([textId1, newId, textId2])
+    })
+
+    it('should add a node inside the target', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const stackId = doc.addNode('root', 'stack', { gap: 10 })
+      const newId = doc.addNodeRelativeTo(stackId, 'inside', 'text', {
+        content: 'Child',
+      })
+
+      const slotChildren = doc.getChildren(`${stackId}:children`)
+      expect(slotChildren).toContain(newId)
+    })
+
+    it('should be a single undo step', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      doc.addNode('root', 'text', { content: 'Existing' })
+      const textId1 = doc.addNode('root', 'text', { content: 'Anchor' })
+      doc.undoManager.stopCapturing()
+
+      doc.addNodeRelativeTo(textId1, 'after', 'text', {
+        content: 'New',
+      })
+
+      expect(doc.getChildren('root')).toHaveLength(3)
+
+      doc.undoManager.undo()
+
+      expect(doc.getChildren('root')).toHaveLength(2)
     })
   })
 

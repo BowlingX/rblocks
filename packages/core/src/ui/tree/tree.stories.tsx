@@ -118,8 +118,8 @@ export const DragAndDrop: Story = {
 
     const handleDrop = useCallback(
       (event: TreeDropEvent) => {
-        const { draggedId, targetId, position } = event
-        doc.moveNodeRelativeTo(draggedId, targetId, position)
+        if (event.kind !== 'move') return
+        doc.moveNodeRelativeTo(event.draggedId, event.targetId, event.position)
       },
       [doc],
     )

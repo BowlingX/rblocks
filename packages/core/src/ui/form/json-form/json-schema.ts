@@ -48,7 +48,7 @@ function getRefTarget(
 }
 
 function transformJsonSchema(
-  zodSchema: z.ZodTypeAny,
+  zodSchema: z.ZodType,
   jsonNode: RJSFSchema,
   defs: Record<string, RJSFSchema> | undefined,
 ) {
@@ -65,7 +65,7 @@ function transformJsonSchema(
   }
 
   if ('shape' in unwrapped && unwrapped.shape) {
-    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+    const shape = unwrapped.shape as Record<string, z.ZodType>
     for (const [key, fieldSchema] of Object.entries(shape)) {
       const propJson = target.properties?.[key]
       if (propJson && typeof propJson === 'object') {
@@ -78,7 +78,7 @@ function transformJsonSchema(
     const itemsJson = target.items
     if (itemsJson && typeof itemsJson === 'object') {
       transformJsonSchema(
-        unwrapped.element as z.ZodTypeAny,
+        unwrapped.element as z.ZodType,
         itemsJson as RJSFSchema,
         defs,
       )
@@ -97,7 +97,7 @@ function transformDiscriminatedUnionJsonSchema(
 
   type DiscriminatorShape = Record<
     string,
-    z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+    z.ZodType & { _zod?: { def?: { values?: unknown[] } } }
   >
 
   const firstDiscField = (options[0].shape as DiscriminatorShape)[
@@ -132,7 +132,7 @@ function transformDiscriminatedUnionJsonSchema(
   }
 
   for (let i = 0; i < options.length; i++) {
-    const optionShape = options[i].shape as Record<string, z.ZodTypeAny>
+    const optionShape = options[i].shape as Record<string, z.ZodType>
     const resolved = getRefTarget(branches[i] as RJSFSchema, defs)
 
     for (const [key, fieldSchema] of Object.entries(optionShape)) {
@@ -145,13 +145,13 @@ function transformDiscriminatedUnionJsonSchema(
   }
 }
 
-function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
+function buildUiSchema(zodSchema: z.ZodType, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
 
   const unwrapped = unwrapZodSchema(zodSchema)
 
   if ('shape' in unwrapped && unwrapped.shape) {
-    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+    const shape = unwrapped.shape as Record<string, z.ZodType>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       const fieldJsonSchema = jsonSchema?.properties?.[key] as
@@ -169,7 +169,7 @@ function buildUiSchema(zodSchema: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
 
 export type EmptyValue = { type: 'null' } | { type: 'undefined' }
 
-function getEmptyValue(schema: z.ZodTypeAny): EmptyValue | false {
+function getEmptyValue(schema: z.ZodType): EmptyValue | false {
   let isNullable = false
   let isOptional = false
 
@@ -184,7 +184,7 @@ function getEmptyValue(schema: z.ZodTypeAny): EmptyValue | false {
   return false
 }
 
-function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
+function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   const uiSchema: UiSchema = {}
 
   const emptyValue = getEmptyValue(zodField)
@@ -249,7 +249,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
 
         const innerField =
           zodField instanceof z.ZodLazy
-            ? (zodField.unwrap() as z.ZodTypeAny)
+            ? (zodField.unwrap() as z.ZodType)
             : zodField
 
         const innerUi = buildFieldUiSchema(innerField, jsonSchema)
@@ -306,7 +306,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   if (unwrapped instanceof z.ZodUnion) {
     const unionMeta = meta as UnionFieldMeta | undefined
     const def = (
-      unwrapped as unknown as { _zod: { def: { options: z.ZodTypeAny[] } } }
+      unwrapped as unknown as { _zod: { def: { options: z.ZodType[] } } }
     )._zod.def
     const optionSchemas = (jsonSchema?.anyOf ?? []) as RJSFSchema[]
 
@@ -327,7 +327,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   if ('element' in unwrapped && unwrapped.element) {
     const itemsJsonSchema = jsonSchema?.items as RJSFSchema | undefined
     const itemsUi = buildFieldUiSchema(
-      unwrapped.element as z.ZodTypeAny,
+      unwrapped.element as z.ZodType,
       itemsJsonSchema,
     )
 
@@ -354,7 +354,7 @@ function buildFieldUiSchema(zodField: z.ZodTypeAny, jsonSchema?: RJSFSchema) {
   }
 
   if ('shape' in unwrapped && unwrapped.shape) {
-    const shape = unwrapped.shape as Record<string, z.ZodTypeAny>
+    const shape = unwrapped.shape as Record<string, z.ZodType>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       const fieldUi = buildFieldUiSchema(fieldSchema)
@@ -388,7 +388,7 @@ function buildDiscriminatedUnionUiSchema(
       const labels = def.options.map((opt) => {
         const shape = opt.shape as Record<
           string,
-          z.ZodTypeAny & { _zod?: { def?: { values?: unknown[] } } }
+          z.ZodType & { _zod?: { def?: { values?: unknown[] } } }
         >
         const discField = shape[discriminatorKey]
         return (
@@ -406,7 +406,7 @@ function buildDiscriminatedUnionUiSchema(
 
   for (let i = 0; i < def.options.length; i++) {
     const option = def.options[i]
-    const shape = option.shape as Record<string, z.ZodTypeAny>
+    const shape = option.shape as Record<string, z.ZodType>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {
       if (key === discriminatorKey) continue

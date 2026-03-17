@@ -46,6 +46,9 @@ export {
   getFieldMeta,
   getFieldMetaAtPath,
   getSchemaAtPath,
+  isOptionalOrNullable,
+  resolveStructuralDefault,
+  resolveStructuralDefaults,
   unwrapZodSchema,
 } from './schema-utils'
 export type { PropsOf, ResolverType, ZodExternalField } from './type-utils'

@@ -1,0 +1,22 @@
+@layer blocks-components {
+  .positioner {
+    z-index: var(--blocks-z-popover, 100);
+  }
+
+  .popup {
+    width: 320px;
+    height: 420px;
+    border-radius: var(--blocks-radius-md);
+    background-color: var(--blocks-color-surface);
+    border: 1px solid var(--blocks-color-gray-200);
+    box-shadow: var(--blocks-shadow-lg);
+    overflow: hidden;
+    outline: none;
+  }
+
+  .list {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
-import type { z } from 'zod'
+import { z } from 'zod'
 import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
@@ -8,6 +8,7 @@ import {
   type ExternalFieldDescriptor,
   getFieldMeta,
   getFieldMetaAtPath,
+  resolveStructuralDefaults,
 } from '#schema'
 import {
   type ConversionContext,
@@ -58,47 +59,32 @@ export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
  */
 function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
-  schema: ComponentSchemaInput,
-  providedProps: Record<string, unknown>,
+  intentionalProps: Record<string, unknown>,
+  parsedProps: Record<string, unknown>,
+  shape: Record<string, z.ZodType>,
 ): void {
-  const shape = schema.props.shape
-  const explicitDefaults = schema.defaultValues?.() ?? {}
   const processedKeys = new Set<string>()
-
-  // Collect pending XmlFragments that need population after integration
   const ctx: ConversionContext = { pendingFragments: [] }
 
   for (const [key, fieldSchema] of Object.entries(shape)) {
-    const zodField = fieldSchema as z.ZodTypeAny
-    const meta = getFieldMeta(zodField)
+    const meta = getFieldMeta(fieldSchema)
+    processedKeys.add(key)
 
-    if (key in providedProps) {
-      const value = providedProps[key]
-      processedKeys.add(key)
-      // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, ctx)
-      propsMap.set(key, converted)
-    } else if (key in explicitDefaults) {
-      const value = explicitDefaults[key]
-      processedKeys.add(key)
-      // Use proxy's toYjs which handles ProseMirror JSON conversion
-      const converted = toYjs(value, ctx)
-      propsMap.set(key, converted)
+    if (meta?.yjs && key in intentionalProps) {
+      propsMap.set(key, toYjs(intentionalProps[key], ctx))
     } else if (meta?.yjs) {
-      processedKeys.add(key)
       propsMap.set(key, meta.yjs.init())
+    } else if (key in parsedProps) {
+      propsMap.set(key, toYjs(parsedProps[key], ctx))
     }
   }
 
-  // Add any extra provided props not in schema
-  for (const [key, value] of Object.entries(providedProps)) {
+  for (const [key, value] of Object.entries(intentionalProps)) {
     if (!processedKeys.has(key)) {
-      const converted = toYjs(value, ctx)
-      propsMap.set(key, converted)
+      propsMap.set(key, toYjs(value, ctx))
     }
   }
 
-  // Populate all pending XmlFragments - they are integrated at this point
   processPendingFragments(ctx)
 }
 
@@ -164,13 +150,15 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       ...schema.defaultValues?.(),
       ...providedProps,
     }
+    const shape = schema.props.shape as Record<string, z.ZodType>
+    resolveStructuralDefaults(shape, mergedProps)
     const result = schema.props.safeParse(mergedProps)
     if (!result.success) {
-      const issues = result.error.issues
-        .map((i) => `${i.path.join('.')}: ${i.message}`)
-        .join(', ')
-      throw new Error(`Invalid props for "${type}": ${issues}`)
+      throw new Error(
+        `Invalid props for "${type}":\n\n${z.prettifyError(result.error)}`,
+      )
     }
+    const parsedProps = result.data as Record<string, unknown>
 
     tree.createNode(parentId, nodeId, null)
 
@@ -182,7 +170,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     values.set(nodeId, nodeMap)
 
-    populatePropsFromSchema(propsMap, schema, providedProps)
+    populatePropsFromSchema(propsMap, mergedProps, parsedProps, shape)
 
     if (schema.slots) {
       const effectiveDefaults = defaultSlotsOverride ?? schema.defaultSlots
@@ -460,6 +448,26 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         // Calculate new index based on position
         const newIndex = position === 'before' ? targetIndex : targetIndex + 1
         moveNode(nodeId, targetParent, newIndex)
+      })
+    },
+
+    addNodeRelativeTo<TType extends ComponentType>(
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      type: TType,
+      props?: Partial<PropsForType<TRegistry, TType>>,
+      slotName?: string,
+    ) {
+      return ydoc.transact(() => {
+        const targetParent = tree.getNodeParentFromKey(targetId)
+        if (!targetParent) {
+          throw new Error(`Target node "${targetId}" has no parent`)
+        }
+
+        const tempParent = position === 'inside' ? targetId : targetParent
+        const nodeId = addNodeInternal(tempParent, type, props ?? {})
+        this.moveNodeRelativeTo(nodeId, targetId, position, slotName)
+        return nodeId
       })
     },
 

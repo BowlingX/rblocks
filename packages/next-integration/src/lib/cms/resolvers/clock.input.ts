@@ -8,5 +8,7 @@ export interface ClockData {
 
 export const clockInput = defineResolverInput<ClockData>()({
   name: 'clock',
-  input: field.object({ timezone: field.string({ label: 'Timezone' }) }),
+  input: field.object({
+    timezone: field.string({ label: 'Timezone' }).default(''),
+  }),
 })

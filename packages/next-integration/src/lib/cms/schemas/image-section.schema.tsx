@@ -4,6 +4,10 @@ import { Image } from 'lucide-react'
 export const imageSectionSchema = defineComponent({
   type: 'imageSection',
   treeIcon: <Image />,
+  defaultValues: () => ({
+    imageUrl: '',
+    alt: '',
+  }),
   props: field.object({
     imageUrl: field.string({ label: 'Image URL' }),
     alt: field.string({ label: 'Alt Text' }),

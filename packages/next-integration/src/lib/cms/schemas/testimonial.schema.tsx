@@ -4,6 +4,12 @@ import { MessageSquare } from 'lucide-react'
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
   treeIcon: <MessageSquare />,
+  defaultValues: () => ({
+    authorName: 'Jane Doe',
+    authorRole: 'Product Manager',
+    authorImage: '',
+    companyLogo: '',
+  }),
   props: field.object({
     quote: field.richtext({
       label: 'Quote',

@@ -2,14 +2,16 @@
 
 import React, { memo, type ReactNode, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import './editor-drag-preview.css'
+import { createDragPreview, DRAG_TYPE_CREATE } from '#ui/dnd-constants'
+import type { PageDocument, SchemaRegistry } from '#cms'
 import { useRichTextEditingStore } from '../richtext/richtext-store'
 import { type OverlayRect, useEditorStore } from '../store'
-import { createDragPreview, getDropInfo, getElementAtPoint } from '../utils'
+import { getDropInfo, getElementAtPoint } from '../utils'
 import cssStyles from './editor-drag-wrapper.module.css'
 
 interface EditorDragWrapperProps {
   children: ReactNode
+  doc: PageDocument<SchemaRegistry>
 }
 
 /**
@@ -18,6 +20,7 @@ interface EditorDragWrapperProps {
  */
 export const EditorDragWrapper = memo(function EditorDragWrapper({
   children,
+  doc,
 }: EditorDragWrapperProps) {
   const {
     transformedElementRef,
@@ -144,12 +147,21 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
-      if (!isDragging) return
+      const isExternalCreate =
+        !isDragging && e.dataTransfer.types.includes(DRAG_TYPE_CREATE)
+
+      if (!isDragging && !isExternalCreate) return
 
       e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
+      e.dataTransfer.dropEffect = isExternalCreate ? 'copy' : 'move'
 
-      if (!transformedElementRef || !draggedIframeId) {
+      if (!transformedElementRef) {
+        setDropTarget(null)
+        return
+      }
+
+      // For internal drags, we need the iframe ID of the dragged node
+      if (!isExternalCreate && !draggedIframeId) {
         setDropTarget(null)
         return
       }
@@ -162,20 +174,23 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       )
 
       // skip results in case we try to drop on ourself
-      if (!result || result.nodeId === draggedNodeId) {
+      if (!result || (!isExternalCreate && result.nodeId === draggedNodeId)) {
         setDropTarget(null)
         return
       }
 
-      const draggedIframe = iframes.get(draggedIframeId)
-      if (draggedIframe?.iframeRef.current?.contentWindow) {
-        const draggedEl =
-          draggedIframe.iframeRef.current.contentWindow.document.querySelector(
-            `[data-node-id="${draggedNodeId}"]`,
-          )
-        if (draggedEl?.contains(result.element)) {
-          setDropTarget(null)
-          return
+      // Check if dropping onto a descendant of the dragged node
+      if (!isExternalCreate && draggedIframeId) {
+        const draggedIframe = iframes.get(draggedIframeId)
+        if (draggedIframe?.iframeRef.current?.contentWindow) {
+          const draggedEl =
+            draggedIframe.iframeRef.current.contentWindow.document.querySelector(
+              `[data-node-id="${draggedNodeId}"]`,
+            )
+          if (draggedEl?.contains(result.element)) {
+            setDropTarget(null)
+            return
+          }
         }
       }
 
@@ -199,7 +214,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         result.slotElement &&
         result.slotOwnerNodeId
       ) {
-        // When dropping inside a slot, use the slot owner as the target
         targetNodeId = result.slotOwnerNodeId
         slotName = result.slotElement.getAttribute('data-slot')
       }
@@ -223,7 +237,18 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     ],
   )
 
-  const handleDragEnd = useCallback(
+  const handleDragLeave = useCallback(
+    (e: React.DragEvent) => {
+      const relatedTarget = e.relatedTarget as Node | null
+      const wrapper = e.currentTarget as HTMLElement
+      if (!wrapper.contains(relatedTarget)) {
+        setDropTarget(null)
+      }
+    },
+    [setDropTarget],
+  )
+
+  const cleanupDrag = useCallback(
     (e: React.DragEvent) => {
       if (!isDragging) return
 
@@ -248,14 +273,47 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     ],
   )
 
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      const componentType = e.dataTransfer.getData(DRAG_TYPE_CREATE)
+      if (componentType) {
+        e.preventDefault()
+
+        const target = useEditorStore.getState().dropTarget
+        if (target) {
+          try {
+            doc.addNodeRelativeTo(
+              target.nodeId,
+              target.position,
+              componentType,
+              undefined,
+              target.slotName ?? undefined,
+            )
+          } catch {
+            // Type not allowed at target position
+          }
+        }
+
+        setDragState(false, null, null)
+        setDropTarget(null)
+        setSelected(null)
+        return
+      }
+
+      cleanupDrag(e)
+    },
+    [cleanupDrag, doc, setDragState, setDropTarget, setSelected],
+  )
+
   return (
     <div
       role="application"
       className={cssStyles.root}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDragEnd}
+      onDragLeave={handleDragLeave}
+      onDragEnd={cleanupDrag}
+      onDrop={handleDrop}
     >
       {children}
     </div>

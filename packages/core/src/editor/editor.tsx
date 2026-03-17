@@ -18,6 +18,7 @@ import { EditorEventLayer } from './event-layer/editor-event-layer'
 import { EditorIframe } from './iframe/editor-iframe'
 import { EditorVisualOverlay } from './overlays/visual-overlay'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay'
+import { AddComponentPopover } from './sidebar/add-component-popover'
 import { ComponentPropsForm } from './sidebar/component-props-form'
 import { DocumentTree } from './sidebar/document-tree'
 import { UndoManagerProvider } from './undo-context'
@@ -39,12 +40,16 @@ export function Editor({
     <UndoManagerProvider undoManager={doc.undoManager}>
       <EditorCanvasProvider>
         <EditorLayout.Root>
-          <ResizableSidebar position="left" header="Layers">
+          <ResizableSidebar
+            position="left"
+            header="Layers"
+            headerSuffix={<AddComponentPopover registry={registry} />}
+          >
             {layerActions}
             <DocumentTree doc={doc} iframeId="page-1" />
           </ResizableSidebar>
           <EditorLayout.Main>
-            <EditorDragWrapper>
+            <EditorDragWrapper doc={doc}>
               <EditorVisualOverlay />
               <NodeMoveHandler doc={doc} />
               <EditorCanvas center="horizontal">

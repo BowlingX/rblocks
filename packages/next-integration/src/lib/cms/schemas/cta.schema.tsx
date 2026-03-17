@@ -4,6 +4,10 @@ import { MousePointerClick } from 'lucide-react'
 export const ctaSchema = defineComponent({
   type: 'cta',
   treeIcon: <MousePointerClick />,
+  defaultValues: () => ({
+    primaryButtonText: 'Get Started',
+    secondaryButtonText: 'Learn More',
+  }),
   props: field.object({
     title: field.richtext({
       label: 'Title',

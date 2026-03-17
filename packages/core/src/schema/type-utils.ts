@@ -8,7 +8,7 @@ import type { ExternalField } from './types'
 declare const externalDataPhantom: unique symbol
 
 export type ResolverType<T> =
-  T extends ResolverInput<z.ZodTypeAny, infer TData> ? TData : never
+  T extends ResolverInput<z.ZodType, infer TData> ? TData : never
 
 export interface ZodExternalField<TData = unknown> {
   readonly [externalDataPhantom]: TData
@@ -36,7 +36,7 @@ type InferUnionOptions<T extends readonly unknown[]> = T extends readonly [
 
 type InferFieldWithExternals<T> =
   T extends ZodExternalField<infer TData>
-    ? T extends z.ZodTypeAny
+    ? T extends z.ZodType
       ? ExternalField<TData, z.infer<T>>
       : ExternalField<TData>
     : T extends z.ZodArray<infer TItem>
@@ -47,7 +47,7 @@ type InferFieldWithExternals<T> =
           ? InferUnionOptions<Options>
           : T extends z.ZodObject<infer S extends z.ZodRawShape>
             ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
-            : T extends z.ZodTypeAny
+            : T extends z.ZodType
               ? z.infer<T>
               : unknown
 
@@ -75,7 +75,7 @@ type CollectUnionOverloads<
 
 type CollectExternalOverloads<T, Prefix extends string> =
   T extends ZodExternalField<infer TData>
-    ? (fieldPath: Prefix, input: z.infer<T & z.ZodTypeAny>) => Promise<TData>
+    ? (fieldPath: Prefix, input: z.infer<T & z.ZodType>) => Promise<TData>
     : T extends z.ZodArray<infer TItem>
       ? CollectExternalOverloads<TItem, `${Prefix}.${number}`>
       : T extends z.ZodDiscriminatedUnion<infer Options>

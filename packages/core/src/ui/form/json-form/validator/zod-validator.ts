@@ -1,7 +1,7 @@
 import type { CustomValidator, FormValidation } from '@rjsf/utils'
 import type { z } from 'zod'
 
-export function createZodValidator(zodSchema: z.ZodTypeAny): CustomValidator {
+export function createZodValidator(zodSchema: z.ZodType): CustomValidator {
   return (formData, errors, _uiSchema, errorSchema) => {
     if (errorSchema && hasErrors(errorSchema)) return errors
 

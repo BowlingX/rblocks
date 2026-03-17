@@ -10,5 +10,7 @@ export interface ProductData {
 
 export const productsInput = defineResolverInput<ProductData>()({
   name: 'products',
-  input: field.object({ productId: field.string({ label: 'Product ID' }) }),
+  input: field.object({
+    productId: field.string({ label: 'Product ID' }).default(''),
+  }),
 })

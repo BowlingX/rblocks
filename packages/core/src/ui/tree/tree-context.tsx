@@ -17,14 +17,19 @@ import type { FlatTreeNode } from './use-flat-tree'
 
 export type DropPosition = 'before' | 'after' | 'inside'
 
-export interface TreeDropEvent {
-  /** ID of the node being dragged */
-  draggedId: string
-  /** ID of the target node */
-  targetId: string
-  /** Position relative to target */
-  position: DropPosition
-}
+export type TreeDropEvent =
+  | {
+      kind: 'move'
+      draggedId: string
+      targetId: string
+      position: DropPosition
+    }
+  | {
+      kind: 'create'
+      componentType: string
+      targetId: string
+      position: DropPosition
+    }
 
 export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   /** The data source providing tree data */

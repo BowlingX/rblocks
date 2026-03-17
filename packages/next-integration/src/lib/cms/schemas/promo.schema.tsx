@@ -6,6 +6,15 @@ import { productsInput } from '../resolvers/products.input'
 export const promoSchema = defineComponent({
   type: 'promo',
   treeIcon: <Megaphone />,
+  defaultValues: () => ({
+    heading: 'Promo',
+    content: {
+      kind: 'text' as const,
+      text: 'Your promotion text here.',
+      linkUrl: '',
+      linkLabel: '',
+    },
+  }),
   props: field.object({
     heading: field.string({ label: 'Heading' }),
     content: field.discriminatedUnion(

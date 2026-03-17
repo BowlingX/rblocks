@@ -4,6 +4,17 @@ import { Flag } from 'lucide-react'
 export const bannerSchema = defineComponent({
   type: 'banner',
   treeIcon: <Flag />,
+  defaultValues: () => ({
+    text: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Your announcement here' }],
+        },
+      ],
+    },
+  }),
   props: field.object({
     text: field.richtext({
       label: 'Text',

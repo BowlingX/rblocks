@@ -307,22 +307,3 @@ export function scheduleAfterDomUpdate(callback: () => void) {
   const id = requestAnimationFrame(callback)
   return () => cancelAnimationFrame(id)
 }
-
-/**
- * Creates a simple drag preview showing the component type name.
- * Uses a compact pill-style element instead of cloning the (potentially large) node.
- * Styles are defined in editor-drag-preview.css using the blocks-components layer.
- */
-export function createDragPreview(nodeType: string) {
-  const container = document.createElement('div')
-  container.className = 'editor-drag-preview-container'
-
-  const preview = document.createElement('div')
-  preview.className = 'editor-drag-preview'
-  preview.textContent = nodeType
-
-  container.appendChild(preview)
-  document.body.appendChild(container)
-
-  return container
-}

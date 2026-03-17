@@ -68,7 +68,7 @@ export function isProseMirrorJson(
   )
 }
 
-export function getRichTextMetaFromSchema(schema: z.ZodTypeAny | undefined): {
+export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
   nodeClasses?: RichTextNodeClasses
   singleBlock?: SingleBlockConfig
 } {
@@ -84,19 +84,19 @@ export function getRichTextMetaFromSchema(schema: z.ZodTypeAny | undefined): {
 }
 
 export function getFieldSchemaAtPath(
-  schema: z.ZodTypeAny,
+  schema: z.ZodType,
   path: string[],
-): z.ZodTypeAny | undefined {
+): z.ZodType | undefined {
   return getSchemaAtPath(schema, path) ?? undefined
 }
 
 export function getArrayElementSchema(
-  schema: z.ZodTypeAny | undefined,
-): z.ZodTypeAny | undefined {
+  schema: z.ZodType | undefined,
+): z.ZodType | undefined {
   if (!schema) return undefined
   const unwrapped = unwrapZodSchema(schema)
   if ('element' in unwrapped && unwrapped.element) {
-    return unwrapped.element as z.ZodTypeAny
+    return unwrapped.element as z.ZodType
   }
   return undefined
 }
@@ -114,12 +114,12 @@ export const renderStaticRichText: RichTextRenderFn = (
 export type RichTextRenderFn = (
   value: unknown,
   fieldPath: string,
-  fieldSchema: z.ZodTypeAny | undefined,
+  fieldSchema: z.ZodType | undefined,
 ) => ReactNode | undefined
 
 export function processPropsForRender(
   props: Record<string, unknown>,
-  propsSchema: z.ZodTypeAny | undefined,
+  propsSchema: z.ZodType | undefined,
   parentPath: string,
   renderRichText: RichTextRenderFn,
 ): Record<string, unknown> {

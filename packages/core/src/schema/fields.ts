@@ -26,12 +26,12 @@ import type {
   UnionFieldMeta,
 } from './types'
 
-function registerField<T extends z.ZodTypeAny, M extends JsonSchemaAnnotations>(
+function registerField<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   schema: T,
   meta: M,
 ): T {
   const { label, description, ...registryMeta } = meta
-  ;(schema as z.ZodTypeAny).register(cms, registryMeta)
+  ;(schema as z.ZodType).register(cms, registryMeta)
 
   if (!label && !description) return schema
   const jsonMeta: Record<string, string> = {}
@@ -106,12 +106,12 @@ function enumField(
 
 type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 
-function externalField<TInput extends z.ZodTypeAny, TData>(
+function externalField<TInput extends z.ZodType, TData>(
   input: ResolverInput<TInput, TData>,
   meta?: ExternalFieldOptions,
 ): TInput & ZodExternalField<TData> {
   const schema = z.lazy(() => input.inputSchema) as unknown as TInput
-  ;(schema as z.ZodTypeAny).register(cms, {
+  ;(schema as z.ZodType).register(cms, {
     ...meta,
     widget: 'external' as const,
     resolver: input.name,
@@ -123,7 +123,7 @@ function formatField<T extends z.ZodType<string>>(create: () => T) {
   return (meta?: TextFieldMeta) => {
     const schema = create()
     return meta
-      ? (registerField(schema as z.ZodTypeAny, meta) as unknown as T)
+      ? (registerField(schema as z.ZodType, meta) as unknown as T)
       : schema
   }
 }
@@ -157,7 +157,7 @@ export const field = {
   object: <T extends z.ZodRawShape>(shape: T, meta?: ObjectFieldMeta) =>
     meta ? registerField(z.object(shape), meta) : z.object(shape),
 
-  array: <T extends z.ZodTypeAny>(item: T, meta?: ArrayFieldMeta) =>
+  array: <T extends z.ZodType>(item: T, meta?: ArrayFieldMeta) =>
     meta ? registerField(z.array(item), meta) : z.array(item),
 
   richtext: (meta?: Omit<RichTextFieldMeta, 'widget' | 'yjs'>) =>
@@ -198,7 +198,7 @@ export const field = {
 
   external: externalField,
 
-  union: <T extends readonly [z.ZodTypeAny, z.ZodTypeAny, ...z.ZodTypeAny[]]>(
+  union: <T extends readonly [z.ZodType, z.ZodType, ...z.ZodType[]]>(
     options: T,
     meta?: Omit<UnionFieldMeta, 'widget' | 'optionLabels'> & {
       optionLabels?: { [K in keyof T]: string }

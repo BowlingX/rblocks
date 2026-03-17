@@ -61,7 +61,7 @@ export type InferRegistryType<M extends ControlComponentMap> =
   InferControlRegistry<M>
 
 export type CustomFieldBuilder<R extends ControlRegistry> = <
-  T extends z.ZodTypeAny,
+  T extends z.ZodType,
 >(
   schema: T,
   meta: CustomFieldMeta<R, z.infer<T>>,
@@ -73,7 +73,7 @@ export function createCustomField<
   M extends ControlRegistry ? M : InferControlRegistry<M>
 > {
   return ((
-    schema: z.ZodTypeAny,
+    schema: z.ZodType,
     meta: BaseFieldMeta & { control: CustomControlMeta },
   ) => {
     return schema.register(cms, meta)

@@ -134,7 +134,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
   function getInputAtPath(
     props: Record<string, unknown>,
     path: string[],
-    inputSchema: z.ZodTypeAny,
+    inputSchema: z.ZodType,
   ): unknown {
     const current = get(props, path)
     if (current == null) return null

@@ -1,14 +1,26 @@
+import { get, set } from 'es-toolkit/compat'
 import type { ComponentType, ReactNode } from 'react'
 import { createElement, Fragment } from 'react'
-import { getFieldMeta } from '#schema'
-import { processPropsForRender, renderStaticRichText } from '#cms'
+import { z } from 'zod'
+import type {
+  ComponentSchemaInput,
+  ExternalField,
+  ExternalFieldDescriptor,
+} from '#schema'
+import { resolveStructuralDefaults } from '#schema'
+import {
+  expandWildcardPaths,
+  isDescriptorInScope,
+  processPropsForRender,
+  renderStaticRichText,
+} from '#cms'
 import type { ComponentRegistry, ComponentRegistryEntry } from '#cms'
 import type { SchemaRegistry } from '#cms'
 
-export interface ComponentListEntry {
-  type: string
-  label: string
-  icon?: ReactNode
+export interface ComponentListEntry extends Pick<
+  ComponentSchemaInput,
+  'type' | 'treeIcon' | 'displayLabel'
+> {
   component: ComponentType<Record<string, unknown>>
   data: Record<string, unknown>
 }
@@ -50,32 +62,49 @@ function resolveDefaults(
   propsOverride?: Record<string, unknown>,
 ): Record<string, unknown> {
   const { schema } = entry
+  const shape = schema.props.shape as Record<string, z.ZodType>
 
-  const explicitDefaults = schema.defaultValues?.() ?? {}
-  const merged = { ...explicitDefaults, ...propsOverride }
+  const props = {
+    ...schema.defaultValues?.(),
+    ...propsOverride,
+  }
 
-  const shape = schema.props.shape as Record<string, import('zod').ZodTypeAny>
+  resolveStructuralDefaults(shape, props)
 
-  for (const [key, fieldSchema] of Object.entries(shape)) {
-    if (key in merged) continue
+  const result = schema.props.safeParse(props)
+  if (!result.success) {
+    throw new Error(
+      `Invalid defaults for "${schema.type}". Add defaultValues() or .default() to fix.\n\n${z.prettifyError(result.error)}`,
+    )
+  }
 
-    const meta = getFieldMeta(fieldSchema)
-    if (meta?.widget === 'external') {
-      merged[key] = {
-        input: {},
+  return result.data as Record<string, unknown>
+}
+
+function applyExternalFieldStubs(
+  props: Record<string, unknown>,
+  schema: ComponentSchemaInput,
+) {
+  const schemaWithExternal = schema as ComponentSchemaInput & {
+    externalFields?: ExternalFieldDescriptor[]
+  }
+  const externalFields = schemaWithExternal.externalFields
+  if (!externalFields?.length) return
+
+  for (const descriptor of externalFields) {
+    if (!isDescriptorInScope(props, descriptor)) continue
+
+    const concretePaths = expandWildcardPaths(props, descriptor.path)
+    for (const path of concretePaths) {
+      const input = get(props, path) as Record<string, unknown> | undefined
+      set(props, path, {
+        input: input ?? {},
         status: 'loading',
         data: undefined,
         error: undefined,
-      }
+      } satisfies ExternalField)
     }
   }
-
-  const result = schema.props.safeParse(merged)
-  if (result.success) {
-    return result.data as Record<string, unknown>
-  }
-
-  return merged
 }
 
 function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
@@ -86,6 +115,8 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   const { schema } = entry
 
   const defaults = resolveDefaults(entry, propsOverride)
+
+  applyExternalFieldStubs(defaults, schema)
 
   const processed = processPropsForRender(
     defaults,
@@ -129,8 +160,8 @@ export function buildComponentListEntries<TRegistry extends SchemaRegistry>(
 
     entries.push({
       type,
-      label: entry.schema.displayLabel || type,
-      icon: entry.schema.treeIcon,
+      displayLabel: entry.schema.displayLabel,
+      treeIcon: entry.schema.treeIcon,
       component: entry.component as ComponentType<Record<string, unknown>>,
       data: props,
     })

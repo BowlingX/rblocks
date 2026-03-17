@@ -6,6 +6,9 @@ import { imageMetaInput } from '../resolvers/image-meta.input'
 export const mediaPageSchema = defineComponent({
   type: 'mediaPage',
   treeIcon: <Images />,
+  defaultValues: () => ({
+    title: 'Media Page',
+  }),
   props: field.object({
     title: field.string({ label: 'Title' }),
     cover: field.external(imageMetaInput, { refetch: 'always' }),
