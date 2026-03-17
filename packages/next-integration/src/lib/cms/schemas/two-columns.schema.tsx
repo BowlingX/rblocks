@@ -3,6 +3,7 @@ import { Columns2 } from 'lucide-react'
 
 export const twoColumnsSchema = defineComponent({
   type: 'twoColumns',
+  displayLabel: 'Two Columns',
   treeIcon: <Columns2 />,
   props: field.object({
     gap: field.enum({

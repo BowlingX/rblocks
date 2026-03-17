@@ -119,7 +119,9 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         rect = result.rect
       }
 
-      const preview = createDragPreview(nodeType)
+      const preview = createDragPreview(
+        doc.registry[nodeType]?.displayLabel || nodeType,
+      )
 
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
@@ -137,6 +139,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     [
       transformedElementRef,
       iframes,
+      doc.registry,
       setDragPreviewElement,
       setDragState,
       setSelected,
@@ -248,40 +251,39 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     [setDropTarget],
   )
 
-  const cleanupDrag = useCallback(
+  const endDrag = useCallback(() => {
+    const dragPreview = useEditorStore.getState().dragPreviewElement
+    if (dragPreview) {
+      dragPreview.remove()
+      setDragPreviewElement(null)
+    }
+
+    setDragState(false, null, null)
+    setDropTarget(null)
+    setSelected(null)
+  }, [setDragPreviewElement, setDragState, setDropTarget, setSelected])
+
+  const handleDragEnd = useCallback(
     (e: React.DragEvent) => {
       if (!isDragging) return
-
       e.preventDefault()
-
-      const dragPreview = useEditorStore.getState().dragPreviewElement
-      if (dragPreview) {
-        dragPreview.remove()
-        setDragPreviewElement(null)
-      }
-
-      setDragState(false, null, null)
-      setDropTarget(null)
-      setSelected(null)
+      endDrag()
     },
-    [
-      isDragging,
-      setDragPreviewElement,
-      setDragState,
-      setDropTarget,
-      setSelected,
-    ],
+    [isDragging, endDrag],
   )
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
-      const componentType = e.dataTransfer.getData(DRAG_TYPE_CREATE)
-      if (componentType) {
-        e.preventDefault()
+      e.preventDefault()
 
-        const target = useEditorStore.getState().dropTarget
-        if (target) {
-          try {
+      const state = useEditorStore.getState()
+      const { dropTarget: target } = state
+
+      const componentType = e.dataTransfer.getData(DRAG_TYPE_CREATE)
+
+      if (target) {
+        try {
+          if (componentType) {
             doc.addNodeRelativeTo(
               target.nodeId,
               target.position,
@@ -289,20 +291,23 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
               undefined,
               target.slotName ?? undefined,
             )
-          } catch {
-            // Type not allowed at target position
+          } else if (state.draggedNodeId) {
+            doc.moveNodeRelativeTo(
+              state.draggedNodeId,
+              target.nodeId,
+              target.position,
+              target.slotName ?? undefined,
+            )
           }
+        } catch {
+          // FIXME: check how we want to handle error messages here
+          // Invalid drop position
         }
-
-        setDragState(false, null, null)
-        setDropTarget(null)
-        setSelected(null)
-        return
       }
 
-      cleanupDrag(e)
+      endDrag()
     },
-    [cleanupDrag, doc, setDragState, setDropTarget, setSelected],
+    [doc, endDrag],
   )
 
   return (
@@ -312,7 +317,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
-      onDragEnd={cleanupDrag}
+      onDragEnd={handleDragEnd}
       onDrop={handleDrop}
     >
       {children}

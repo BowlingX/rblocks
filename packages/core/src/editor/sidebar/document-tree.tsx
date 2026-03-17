@@ -25,7 +25,7 @@ interface DocumentTreeProps {
   iframeId: string
 }
 
-function getNodeLabel(node: NodeData) {
+function getNodeLabel(node: NodeData, registry: SchemaRegistry) {
   if (node.type === '$slot') {
     return `Slot: "${node.slotName || 'slot'}"`
   }
@@ -33,11 +33,7 @@ function getNodeLabel(node: NodeData) {
     const direction = node.props?.direction as string
     return direction === 'horizontal' ? 'Row' : 'Stack'
   }
-  return node.type
-}
-
-function getNodeLabelFromTreeNode(node: PageDocumentTreeNode) {
-  return getNodeLabel(node.data)
+  return registry[node.type]?.displayLabel || node.type
 }
 
 /**
@@ -70,6 +66,11 @@ export const DocumentTree = memo(function DocumentTree({
   const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
 
   const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
+
+  const getNodeLabelFromTreeNode = useCallback(
+    (node: PageDocumentTreeNode) => getNodeLabel(node.data, doc.registry),
+    [doc.registry],
+  )
 
   const getNodeIconFromTreeNode = useCallback(
     (node: PageDocumentTreeNode) => getNodeIcon(node.data, doc.registry),

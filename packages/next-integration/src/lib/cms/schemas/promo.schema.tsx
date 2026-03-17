@@ -5,6 +5,7 @@ import { productsInput } from '../resolvers/products.input'
 
 export const promoSchema = defineComponent({
   type: 'promo',
+  displayLabel: 'Promo',
   treeIcon: <Megaphone />,
   defaultValues: () => ({
     heading: 'Promo',

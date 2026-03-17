@@ -3,6 +3,7 @@ import { Zap } from 'lucide-react'
 
 export const heroSchema = defineComponent({
   type: 'hero',
+  displayLabel: 'Hero',
   treeIcon: <Zap />,
   defaultValues: () => ({
     headline: {

@@ -12,7 +12,6 @@ import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper'
-import { NodeMoveHandler } from './drag/move-handler'
 import styles from './editor.module.css'
 import { EditorEventLayer } from './event-layer/editor-event-layer'
 import { EditorIframe } from './iframe/editor-iframe'
@@ -51,7 +50,6 @@ export function Editor({
           <EditorLayout.Main>
             <EditorDragWrapper doc={doc}>
               <EditorVisualOverlay />
-              <NodeMoveHandler doc={doc} />
               <EditorCanvas center="horizontal">
                 <RichTextEditorOverlay doc={doc} />
                 <EditorEventLayer doc={doc} />

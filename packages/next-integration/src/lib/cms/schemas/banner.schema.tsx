@@ -3,6 +3,7 @@ import { Flag } from 'lucide-react'
 
 export const bannerSchema = defineComponent({
   type: 'banner',
+  displayLabel: 'Banner',
   treeIcon: <Flag />,
   defaultValues: () => ({
     text: {

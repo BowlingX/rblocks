@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 export const showcaseSchema = defineComponent({
   type: 'showcase',
+  displayLabel: 'Showcase',
   treeIcon: <Layers />,
   props: field.object({
     heading: field.richtext({

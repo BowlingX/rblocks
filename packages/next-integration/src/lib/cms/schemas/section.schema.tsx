@@ -4,6 +4,7 @@ import { twoColumnsSchema } from './two-columns.schema'
 
 export const sectionSchema = defineComponent({
   type: 'section',
+  displayLabel: 'Section',
   treeIcon: <Box />,
   props: field.object({
     background: field.enum({

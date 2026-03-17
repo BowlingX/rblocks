@@ -3,6 +3,7 @@ import { MessageSquare } from 'lucide-react'
 
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
+  displayLabel: 'Testimonial',
   treeIcon: <MessageSquare />,
   defaultValues: () => ({
     authorName: 'Jane Doe',

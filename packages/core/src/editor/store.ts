@@ -78,7 +78,6 @@ interface EditorState {
   isDragging: boolean
   draggedNodeId: string | null
   draggedIframeId: string | null
-  dragCreateType: string | null
   dragPreviewElement: HTMLElement | null
 
   // Drop state
@@ -110,7 +109,6 @@ interface EditorActions {
     dragging: boolean,
     iframeId: string | null,
     nodeId: string | null,
-    createType?: string | null,
   ) => void
   setDragPreviewElement: (element: HTMLElement | null) => void
 
@@ -141,7 +139,6 @@ const initialState: EditorState = {
   isDragging: false,
   draggedNodeId: null,
   draggedIframeId: null,
-  dragCreateType: null,
   dragPreviewElement: null,
   dropTarget: null,
 }
@@ -213,12 +210,11 @@ export const useEditorStore = create<EditorStore>((set) => ({
   },
 
   // Drag actions
-  setDragState: (dragging, iframeId, nodeId, createType) =>
+  setDragState: (dragging, iframeId, nodeId) =>
     set({
       isDragging: dragging,
       draggedIframeId: iframeId,
       draggedNodeId: nodeId,
-      dragCreateType: createType ?? null,
     }),
 
   setDragPreviewElement: (element) => set({ dragPreviewElement: element }),

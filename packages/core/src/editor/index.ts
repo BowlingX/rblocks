@@ -4,7 +4,6 @@ export {
   useEditorCanvasStore,
 } from './canvas'
 export { EditorDragWrapper } from './drag/editor-drag-wrapper'
-export { NodeMoveHandler } from './drag/move-handler'
 export type { EditorProps } from './editor'
 export { Editor } from './editor'
 export { EditorEventLayer } from './event-layer/editor-event-layer'

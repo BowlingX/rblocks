@@ -4,6 +4,7 @@ import { productsInput } from '../resolvers/products.input'
 
 export const productListSchema = defineComponent({
   type: 'productList',
+  displayLabel: 'Product List',
   treeIcon: <ShoppingBag />,
   props: field.object({
     title: field.string({ label: 'Title' }),

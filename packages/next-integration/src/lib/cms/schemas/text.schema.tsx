@@ -3,6 +3,7 @@ import { Type } from 'lucide-react'
 
 export const textSchema = defineComponent({
   type: 'text',
+  displayLabel: 'Text',
   treeIcon: <Type />,
   defaultValues: () => ({
     tag: 'p' as const,

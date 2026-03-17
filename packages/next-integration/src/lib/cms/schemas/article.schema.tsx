@@ -3,6 +3,7 @@ import { File } from 'lucide-react'
 
 export const articleSchema = defineComponent({
   type: 'article',
+  displayLabel: 'Article',
   treeIcon: <File />,
   defaultValues: () => ({
     content: {

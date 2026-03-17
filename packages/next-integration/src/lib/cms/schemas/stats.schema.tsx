@@ -3,6 +3,7 @@ import { BarChart3 } from 'lucide-react'
 
 export const statsSchema = defineComponent({
   type: 'stats',
+  displayLabel: 'Stats',
   treeIcon: <BarChart3 />,
   defaultValues: () => ({
     eyebrow: 'By the numbers',

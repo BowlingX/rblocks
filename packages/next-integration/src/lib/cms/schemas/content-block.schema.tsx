@@ -5,6 +5,7 @@ import { productsInput } from '../resolvers/products.input'
 
 export const contentBlockSchema = defineComponent({
   type: 'contentBlock',
+  displayLabel: 'Content Block',
   treeIcon: <Blocks />,
   defaultValues: () => ({
     heading: 'Content Block',

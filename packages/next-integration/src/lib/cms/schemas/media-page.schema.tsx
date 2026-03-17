@@ -5,6 +5,7 @@ import { imageMetaInput } from '../resolvers/image-meta.input'
 
 export const mediaPageSchema = defineComponent({
   type: 'mediaPage',
+  displayLabel: 'Media Page',
   treeIcon: <Images />,
   defaultValues: () => ({
     title: 'Media Page',

@@ -3,6 +3,7 @@ import { Rows3 } from 'lucide-react'
 
 export const stackSchema = defineComponent({
   type: 'stack',
+  displayLabel: 'Stack',
   treeIcon: <Rows3 />,
   props: field.object({
     gap: field.number({ label: 'Gap' }),

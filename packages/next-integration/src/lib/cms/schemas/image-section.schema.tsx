@@ -3,6 +3,7 @@ import { Image } from 'lucide-react'
 
 export const imageSectionSchema = defineComponent({
   type: 'imageSection',
+  displayLabel: 'Image Section',
   treeIcon: <Image />,
   defaultValues: () => ({
     imageUrl: '',

@@ -3,6 +3,7 @@ import { LayoutGrid } from 'lucide-react'
 
 export const featuresSchema = defineComponent({
   type: 'features',
+  displayLabel: 'Features',
   treeIcon: <LayoutGrid />,
   defaultValues: () => ({
     eyebrow: 'Everything you need',

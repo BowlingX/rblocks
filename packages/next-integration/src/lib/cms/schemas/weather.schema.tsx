@@ -4,6 +4,7 @@ import { weatherInput } from '../resolvers/weather.input'
 
 export const weatherSchema = defineComponent({
   type: 'weather',
+  displayLabel: 'Weather',
   treeIcon: <CloudSun />,
   props: field.object({
     weather: field.external(weatherInput),

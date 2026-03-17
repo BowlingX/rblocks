@@ -3,6 +3,7 @@ import { MousePointerClick } from 'lucide-react'
 
 export const ctaSchema = defineComponent({
   type: 'cta',
+  displayLabel: 'Call to Action',
   treeIcon: <MousePointerClick />,
   defaultValues: () => ({
     primaryButtonText: 'Get Started',
