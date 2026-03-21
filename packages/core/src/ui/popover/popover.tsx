@@ -17,6 +17,10 @@ type BaseProps = PropsWithChildren<{
     React.ComponentProps<typeof BasePopover.Trigger>,
     'render'
   >
+  positionerProps?: Omit<
+    React.ComponentProps<typeof BasePopover.Positioner>,
+    'className'
+  >
   portalProps?: React.ComponentProps<typeof BasePopover.Portal>
 }> &
   BasePopover.Root.Props &
@@ -46,6 +50,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     arrow = true,
     popupClassName,
     triggerProps,
+    positionerProps,
     portalProps,
     'aria-label': ariaLabel,
     ...rest
@@ -64,7 +69,11 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
         </BasePopover.Trigger>
       )}
       <BasePopover.Portal container={portalContainer} {...portalProps}>
-        <BasePopover.Positioner sideOffset={10} className={styles.positioner}>
+        <BasePopover.Positioner
+          sideOffset={10}
+          {...positionerProps}
+          className={styles.positioner}
+        >
           <BasePopover.Popup
             aria-label={ariaLabel}
             className={clsx(styles.popup, popupClassName)}
