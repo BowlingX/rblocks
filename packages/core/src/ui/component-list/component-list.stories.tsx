@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { fn } from 'storybook/test'
+
 import { ThemeProvider } from '#ui/theme'
 import { ComponentList } from './component-list'
 import { mockComponentRegistry } from './component-list.fixtures'
@@ -12,7 +12,6 @@ const meta = {
   title: 'CMS/ComponentList',
   component: ComponentList,
   parameters: {
-    a11y: { test: 'warn' },
     layout: 'centered',
   },
   decorators: [
@@ -34,7 +33,7 @@ type Story = StoryObj<typeof ComponentList>
 export const Default: Story = {
   args: {
     registry: mockComponentRegistry,
-    onSelect: fn(),
+
     style: { width: 480, height: 600 },
   },
 }
@@ -45,7 +44,7 @@ export const Default: Story = {
 export const Narrow: Story = {
   args: {
     registry: mockComponentRegistry,
-    onSelect: fn(),
+
     style: { width: 320, height: 500 },
   },
 }

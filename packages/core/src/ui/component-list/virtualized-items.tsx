@@ -3,7 +3,10 @@
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import React, { useCallback, useImperativeHandle, useRef } from 'react'
-import { ComponentListItem } from './component-list-item'
+import {
+  ComponentListItem,
+  type ComponentListItemProps,
+} from './component-list-item'
 import type { ComponentListEntry } from './preview-props'
 import styles from './styles.module.css'
 
@@ -13,17 +16,19 @@ export type Virtualizer = ReturnType<
   typeof useVirtualizer<HTMLDivElement, Element>
 >
 
+export interface VirtualizedItemsProps extends Pick<
+  ComponentListItemProps,
+  'viewportWidth' | 'colorScheme' | 'onDragStart'
+> {
+  virtualizerRef: React.RefObject<Virtualizer | null>
+}
+
 export function VirtualizedItems({
   virtualizerRef,
   viewportWidth,
-  onSelect,
+  colorScheme,
   onDragStart,
-}: {
-  virtualizerRef: React.RefObject<Virtualizer | null>
-  viewportWidth: number
-  onSelect?: (type: string) => void
-  onDragStart?: () => void
-}) {
+}: VirtualizedItemsProps) {
   const filteredItems = Autocomplete.useFilteredItems<ComponentListEntry>()
   const scrollRef = useRef<HTMLDivElement | null>(null)
 
@@ -74,7 +79,7 @@ export function VirtualizedItems({
               index={virtualItem.index}
               totalCount={filteredItems.length}
               viewportWidth={viewportWidth}
-              onSelect={onSelect}
+              colorScheme={colorScheme}
               onDragStart={onDragStart}
               ref={virtualizer.measureElement}
               virtualStart={virtualItem.start}

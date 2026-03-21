@@ -1,4 +1,16 @@
 @layer blocks-components {
+  .headerControls {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .separator {
+    width: 1px;
+    height: 16px;
+    background-color: var(--blocks-color-gray-200);
+  }
+
   .searchContainer {
     flex-shrink: 0;
     padding: var(--blocks-spacing-sm);
