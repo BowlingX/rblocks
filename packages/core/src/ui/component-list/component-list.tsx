@@ -1,15 +1,16 @@
 'use client'
 
+import { Autocomplete } from '@base-ui/react/autocomplete'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import clsx from 'clsx'
 import { Search } from 'lucide-react'
-import {
-  type ChangeEvent,
+import React, {
   type ComponentProps,
   type DragEvent,
-  type KeyboardEvent,
+  type PointerEvent,
   memo,
   useCallback,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -27,6 +28,11 @@ import {
 import styles from './styles.module.css'
 
 const ITEM_HEIGHT = 152
+
+function getEntryLabel(entry: ComponentListEntry | null) {
+  if (!entry) return ''
+  return entry.displayLabel || entry.type
+}
 
 export interface ComponentListProps extends Omit<
   ComponentProps<'div'>,
@@ -54,171 +60,237 @@ export const ComponentList = memo(function ComponentList({
   style,
   ...rest
 }: ComponentListProps) {
-  const [filterText, setFilterText] = useState('')
-  const scrollRef = useRef<HTMLDivElement>(null)
-
   const entries = useMemo(() => buildComponentListEntries(registry), [registry])
-
-  const filtered = useMemo(() => {
-    if (!filterText) return entries
-    const lower = filterText.toLowerCase()
-    return entries.filter(
-      (e) =>
-        (e.displayLabel || e.type).toLowerCase().includes(lower) ||
-        e.type.toLowerCase().includes(lower),
-    )
-  }, [entries, filterText])
-
-  const virtualizer = useVirtualizer({
-    count: filtered.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => ITEM_HEIGHT,
-    overscan: 3,
-  })
-
-  const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setFilterText(e.target.value)
-  }, [])
+  const virtualizerRef = useRef<Virtualizer | null>(null)
+  const [filterText, setFilterText] = useState('')
 
   const handleClear = useCallback(() => {
     setFilterText('')
   }, [])
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Escape') {
-        handleClear()
-      }
-    },
-    [handleClear],
-  )
+  const handleItemHighlighted: NonNullable<
+    Autocomplete.Root.Props<ComponentListEntry>['onItemHighlighted']
+  > = useCallback((item, { reason, index }) => {
+    const virtualizer = virtualizerRef.current
+    if (!item || !virtualizer) return
 
-  const virtualItems = virtualizer.getVirtualItems()
+    const isStart = index === 0
+    const isEnd = index === virtualizer.options.count - 1
+    const shouldScroll =
+      reason === 'none' || (reason === 'keyboard' && (isStart || isEnd))
+
+    if (shouldScroll) {
+      queueMicrotask(() => {
+        virtualizer.scrollToIndex(index, {
+          align: isEnd ? 'start' : 'end',
+        })
+      })
+    }
+  }, [])
 
   return (
     <Panel className={clsx(styles.panel, className)} style={style} {...rest}>
       <Panel.Header title="Components" />
       <Panel.Body className={styles.body}>
-        <div className={styles.searchContainer}>
-          <Input
-            type="text"
-            placeholder={placeholder}
-            value={filterText}
-            onChange={handleChange}
-            onKeyDown={handleKeyDown}
-            aria-label="Search components"
-            startAdornment={<Search />}
-            clearable
-            onClear={handleClear}
-          />
-        </div>
-        <div ref={scrollRef} className={styles.listContainer}>
-          {filtered.length === 0 ? (
-            <div className={styles.empty}>
-              {filterText ? 'No matching components' : 'No components'}
-            </div>
-          ) : (
-            <div
-              className={styles.virtualList}
-              style={{ height: virtualizer.getTotalSize() }}
-            >
-              {virtualItems.map((virtualItem) => {
-                const entry = filtered[virtualItem.index]
-                return (
-                  <ComponentListItem
-                    key={entry.type}
-                    entry={entry}
-                    viewportWidth={viewportWidth}
-                    onSelect={onSelect}
-                    onDragStart={onDragStart}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: virtualItem.size,
-                      transform: `translateY(${virtualItem.start}px)`,
-                    }}
-                  />
-                )
-              })}
-            </div>
-          )}
-        </div>
+        <Autocomplete.Root
+          open
+          virtualized
+          items={entries}
+          autoHighlight="always"
+          keepHighlight
+          value={filterText}
+          onValueChange={setFilterText}
+          itemToStringValue={getEntryLabel}
+          onItemHighlighted={handleItemHighlighted}
+        >
+          <div className={styles.searchContainer}>
+            <Input
+              render={<Autocomplete.Input />}
+              value={filterText}
+              placeholder={placeholder}
+              aria-label="Search components"
+              startAdornment={<Search />}
+              clearable
+              onClear={handleClear}
+            />
+          </div>
+          <Autocomplete.Empty className={styles.empty}>
+            No matching components
+          </Autocomplete.Empty>
+          <Autocomplete.List className={styles.listOuter}>
+            <VirtualizedItems
+              virtualizerRef={virtualizerRef}
+              viewportWidth={viewportWidth}
+              onSelect={onSelect}
+              onDragStart={onDragStart}
+            />
+          </Autocomplete.List>
+        </Autocomplete.Root>
       </Panel.Body>
     </Panel>
   )
 })
 
-const ComponentListItem = memo(function ComponentListItem({
-  entry,
+type Virtualizer = ReturnType<typeof useVirtualizer<HTMLDivElement, Element>>
+
+function VirtualizedItems({
+  virtualizerRef,
   viewportWidth,
   onSelect,
   onDragStart,
-  style,
 }: {
-  entry: ComponentListEntry
+  virtualizerRef: React.RefObject<Virtualizer | null>
   viewportWidth: number
   onSelect?: (type: string) => void
   onDragStart?: () => void
-  style?: React.CSSProperties
 }) {
-  const label = entry.displayLabel || entry.type
+  const filteredItems = Autocomplete.useFilteredItems<ComponentListEntry>()
+  const scrollRef = useRef<HTMLDivElement | null>(null)
 
-  const handleClick = useCallback(() => {
-    onSelect?.(entry.type)
-  }, [onSelect, entry.type])
+  const virtualizer = useVirtualizer({
+    count: filteredItems.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ITEM_HEIGHT,
+    overscan: 3,
+  })
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        onSelect?.(entry.type)
+  useImperativeHandle(virtualizerRef, () => virtualizer)
+
+  const handleScrollRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      scrollRef.current = element
+      if (element) {
+        virtualizer.measure()
       }
     },
-    [onSelect, entry.type],
+    [virtualizer],
   )
 
-  const handleDragStart = useCallback(
-    (e: DragEvent) => {
-      e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
-      e.dataTransfer.setData('text/plain', entry.type)
-      e.dataTransfer.effectAllowed = 'copyMove'
+  if (!filteredItems.length) return null
 
-      const preview = createDragPreview(label)
-      e.dataTransfer.setDragImage(preview, 0, 0)
-      requestAnimationFrame(() => preview.remove())
+  const totalSize = virtualizer.getTotalSize()
 
-      onDragStart?.()
-    },
-    [entry.type, label, onDragStart],
-  )
-
+  // FIXME: We have some a11y issue here: Element should have focusable content.
+  // Not 100% how we can solve it, the spec seems
   return (
-    <div className={styles.itemOuter} style={style}>
+    <div
+      ref={handleScrollRef}
+      className={styles.listContainer}
+      role="presentation"
+    >
       <div
-        className={styles.item}
-        draggable
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        onDragStart={handleDragStart}
-        tabIndex={0}
-        role="button"
-        aria-label={`Add ${label}`}
+        className={styles.virtualList}
+        style={{ height: totalSize }}
+        role="presentation"
       >
-        <ComponentPreview
-          component={entry.component}
-          data={entry.data}
-          viewportWidth={viewportWidth}
-          style={{ width: '100%', height: '100%' }}
-        />
-        <div className={styles.tag}>
-          {entry.treeIcon && (
-            <span className={styles.tagIcon}>{entry.treeIcon}</span>
-          )}
-          <span className={styles.tagText}>{label}</span>
-        </div>
+        {virtualizer.getVirtualItems().map((virtualItem) => {
+          const entry = filteredItems[virtualItem.index]
+          if (!entry) return null
+
+          return (
+            <ComponentListItem
+              key={entry.type}
+              entry={entry}
+              index={virtualItem.index}
+              totalCount={filteredItems.length}
+              viewportWidth={viewportWidth}
+              onSelect={onSelect}
+              onDragStart={onDragStart}
+              ref={virtualizer.measureElement}
+              virtualStart={virtualItem.start}
+            />
+          )
+        })}
       </div>
     </div>
   )
-})
+}
+
+interface BaseUIPointerEvent extends PointerEvent {
+  preventBaseUIHandler?: () => void
+}
+
+const ComponentListItem = memo(
+  React.forwardRef<
+    HTMLDivElement,
+    {
+      entry: ComponentListEntry
+      index: number
+      totalCount: number
+      viewportWidth: number
+      onSelect?: (type: string) => void
+      onDragStart?: () => void
+      virtualStart: number
+    }
+  >(function ComponentListItem(
+    {
+      entry,
+      index,
+      totalCount,
+      viewportWidth,
+      onSelect,
+      onDragStart,
+      virtualStart,
+    },
+    ref,
+  ) {
+    const label = entry.displayLabel || entry.type
+
+    const handleClick = useCallback(() => {
+      onSelect?.(entry.type)
+    }, [onSelect, entry.type])
+
+    const handlePointerDownCapture = useCallback((e: BaseUIPointerEvent) => {
+      e.preventBaseUIHandler?.()
+    }, [])
+
+    const handleDragStart = useCallback(
+      (e: DragEvent) => {
+        e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
+        e.dataTransfer.setData('text/plain', entry.type)
+        e.dataTransfer.effectAllowed = 'copyMove'
+
+        const preview = createDragPreview(label)
+        e.dataTransfer.setDragImage(preview, 0, 0)
+        requestAnimationFrame(() => preview.remove())
+
+        onDragStart?.()
+      },
+      [entry.type, label, onDragStart],
+    )
+
+    return (
+      <Autocomplete.Item
+        ref={ref}
+        value={entry}
+        index={index}
+        data-index={index}
+        className={styles.itemOuter}
+        style={
+          { '--virtual-start': `${virtualStart}px` } as React.CSSProperties
+        }
+        onClick={handleClick}
+        onPointerDownCapture={handlePointerDownCapture}
+        draggable
+        onDragStart={handleDragStart}
+        aria-setsize={totalCount}
+        aria-posinset={index + 1}
+      >
+        <div className={styles.item}>
+          <ComponentPreview
+            component={entry.component}
+            data={entry.data}
+            viewportWidth={viewportWidth}
+            className={styles.preview}
+          />
+          <div className={styles.tag}>
+            {entry.treeIcon && (
+              <span className={styles.tagIcon}>{entry.treeIcon}</span>
+            )}
+            <span className={styles.tagText}>{label}</span>
+          </div>
+        </div>
+      </Autocomplete.Item>
+    )
+  }),
+)

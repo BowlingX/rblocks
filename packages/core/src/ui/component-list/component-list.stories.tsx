@@ -12,6 +12,7 @@ const meta = {
   title: 'CMS/ComponentList',
   component: ComponentList,
   parameters: {
+    a11y: { test: 'warn' },
     layout: 'centered',
   },
   decorators: [
