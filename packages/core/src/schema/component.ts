@@ -13,7 +13,7 @@ export type DefaultSlotChild<
         // TODO: Verify if we merge those with the defaults
         props?: Partial<z.infer<TProps>>
         defaultSlots?: {
-          [K in keyof TSlots]?: DefaultSlotChild<ComponentSchemaInput>[]
+          [K in keyof TSlots]?: SlotAllowedChildren<TSlots[K]>[]
         }
       }
     : never

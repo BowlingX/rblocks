@@ -199,4 +199,26 @@ describe('defineComponent allowedTypes', () => {
     })
     assertType<{ type: 'page' }>(result)
   })
+
+  it('rejects invalid types in nested defaultSlots', () => {
+    const result = defineComponent({
+      type: 'page',
+      props: field.object({}),
+      slots: {
+        body: { label: 'Body', allowedTypes: [stackSchema] },
+      },
+      defaultSlots: {
+        body: [
+          {
+            type: 'stack',
+            defaultSlots: {
+              // @ts-expect-error - image is not in stackSchema's children allowedTypes
+              children: [{ type: 'image', props: { src: '/a.png', alt: 'A' } }],
+            },
+          },
+        ],
+      },
+    })
+    assertType<{ type: 'page' }>(result)
+  })
 })
