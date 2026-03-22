@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
+import type { ComponentRegistry } from '#cms'
 import { createPageDocument } from '#cms'
 import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
 import { ThemeProvider } from '#ui/theme'
-import { JsonForm, YjsFormProvider } from '../../ui/form/json-form/json-form'
+import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
+import { ComponentPropsForm, useEditorStore } from '#editor'
 
 /**
  * Complex test schema with:
@@ -124,40 +126,41 @@ function createTestDocument() {
   return { ydoc, doc, nodeId, proxy }
 }
 
-const unionArraySchema = defineComponent({
-  type: 'unionArray',
+const unionSchema = defineComponent({
+  type: 'unionComponent',
   props: field.object({
-    blocks: field.array(
-      field.union(
-        [
-          field.object({
-            text: field.string({ label: 'Text' }),
-          }),
-          field.object({
-            src: field.string({ label: 'Image URL' }),
-            alt: field.string({ label: 'Alt Text' }).optional(),
-          }),
-        ],
-        {
-          label: 'Block Type',
-          optionLabels: ['Text', 'Image'],
-        },
-      ),
-      { label: 'Blocks' },
+    block: field.union(
+      [
+        field.object({
+          text: field.string({ label: 'Text' }).default('Default text'),
+        }),
+        field.object({
+          src: field.string({ label: 'Image URL' }),
+          alt: field.string({ label: 'Alt Text' }),
+        }),
+        field.object({
+          code: field.string({ label: 'Code' }).default('console.log()'),
+          language: field.string({ label: 'Language' }).default('javascript'),
+        }),
+      ],
+      {
+        label: 'Block Type',
+        optionLabels: ['Text', 'Image', 'Code'],
+      },
     ),
   }),
 })
 
-const unionArrayRegistry = {
-  unionArray: unionArraySchema,
+const unionRegistry = {
+  unionComponent: unionSchema,
 } as const
 
-function createUnionArrayDocument() {
+function createUnionDocument() {
   const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: unionArrayRegistry })
+  const doc = createPageDocument({ ydoc, registry: unionRegistry })
 
-  const nodeId = doc.addNode('root', 'unionArray', {
-    blocks: [{ text: 'Hello world' }],
+  const nodeId = doc.addNode('root', 'unionComponent', {
+    block: { text: 'Hello world' },
   })
 
   const node = doc.getNode(nodeId)
@@ -739,81 +742,96 @@ export const AddItemWhileInvalid: Story = {
   },
 }
 
-const unionArrayOnChange = fn()
+const DummyComponent = () => null
+
+const unionComponentRegistry: ComponentRegistry<typeof unionRegistry> = {
+  unionComponent: { schema: unionSchema, component: DummyComponent },
+}
 
 /**
- * Switching the union type of an array item should update the Yjs proxy correctly.
- * RJSF fires onChange with IDs like `root_blocks_0__anyof_select` for union changes,
- * which must be resolved to `['blocks', '0']` via `resolvePath`.
+ * Switching the union type should update the Yjs proxy correctly.
+ * Uses ComponentPropsForm to exercise the full handleChange → rjsfIdToPath → Yjs proxy path.
  */
-export const UnionArraySwitch: Story = {
+let unionState: ReturnType<typeof createUnionDocument>
+
+export const UnionSwitch: Story = {
   render: () => {
-    const { proxy } = createUnionArrayDocument()
-    const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(unionArraySchema)
+    unionState = createUnionDocument()
+    const { doc, nodeId, proxy } = unionState
+
+    useEditorStore.setState({ selectedNodeId: nodeId })
 
     if (!proxy) return <div>No proxy</div>
 
-    return (
-      <YjsFormProvider proxy={proxy}>
-        <JsonForm
-          schema={jsonSchema}
-          uiSchema={uiSchema}
-          formData={proxy.toJSON()}
-          onChange={unionArrayOnChange}
-        />
-      </YjsFormProvider>
-    )
+    return <ComponentPropsForm doc={doc} registry={unionComponentRegistry} />
   },
   play: async ({ canvasElement }) => {
-    unionArrayOnChange.mockClear()
     const canvas = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
 
     await waitFor(() => {
-      expect(canvas.getByText('Blocks')).toBeInTheDocument()
+      expect(canvas.getByText('Block Type')).toBeInTheDocument()
     })
 
-    // Open the first array item popover
-    await userEvent.click(canvas.getByLabelText('Text'))
-
-    // Find the union type selector inside the popover and switch to Image
-    const blockTypeSelect = await body.findByRole('combobox', {
+    const blockTypeSelect = canvas.getByRole('combobox', {
       name: 'Block Type',
     })
     expect(blockTypeSelect).toHaveTextContent('Text')
+
+    // Switch Text → Code (Code has defaults, should be valid immediately)
+    await userEvent.click(blockTypeSelect)
+    await userEvent.click(await body.findByRole('option', { name: 'Code' }))
+
+    await waitFor(() => {
+      expect(blockTypeSelect).toHaveTextContent('Code')
+    })
+
+    // Verify defaults were applied on first switch to Code
+    await waitFor(
+      () => {
+        const props = unionState.doc
+          .getNode(unionState.nodeId)
+          ?.props?.toJSON() as Record<string, unknown>
+        const block = props?.block as Record<string, unknown>
+        expect(block?.code).toBe('console.log()')
+        expect(block?.language).toBe('javascript')
+      },
+      { timeout: 3000 },
+    )
+
+    // Switch Code → Image
     await userEvent.click(blockTypeSelect)
     await userEvent.click(await body.findByRole('option', { name: 'Image' }))
 
-    // Reopen the item popover (now labeled "Image")
-    await userEvent.click(await canvas.findByLabelText('Image'))
+    await waitFor(() => {
+      expect(blockTypeSelect).toHaveTextContent('Image')
+    })
 
-    // Fill in Image URL (required field)
+    // Fill in required Image fields
     await userEvent.type(
-      await body.findByRole('textbox', { name: 'Image URL' }),
+      canvas.getByRole('textbox', { name: 'Image URL' }),
       'https://example.com/photo.jpg',
     )
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Alt Text' }),
+      'A photo',
+    )
 
-    await waitFor(() => {
-      const block = unionArrayOnChange.mock.lastCall?.[0]?.formData?.blocks?.[0]
-      expect(block).toHaveProperty('src', 'https://example.com/photo.jpg')
-    })
-
-    // Switch back from Image to Text
-    const blockTypeSelect2 = body.getByRole('combobox', { name: 'Block Type' })
-    await userEvent.click(blockTypeSelect2)
-    await userEvent.click(await body.findByRole('option', { name: 'Text' }))
-
-    // Reopen the item popover (now labeled "Text")
-    await userEvent.click(await canvas.findByLabelText('Text'))
-
-    // Fill in Text (required field) — use textbox role to avoid matching preview input
-    const textInput = await body.findByRole('textbox', { name: 'Text' })
-    await userEvent.type(textInput, 'Switched back')
-
-    await waitFor(() => {
-      const block = unionArrayOnChange.mock.lastCall?.[0]?.formData?.blocks?.[0]
-      expect(block).toHaveProperty('text', 'Switched back')
-    })
+    await waitFor(
+      () => {
+        const props = unionState.doc
+          .getNode(unionState.nodeId)
+          ?.props?.toJSON() as Record<string, unknown>
+        const block = props?.block as Record<string, unknown>
+        expect(block).toMatchObject({
+          src: 'https://example.com/photo.jpg',
+          alt: 'A photo',
+          code: null,
+          text: null,
+          language: null,
+        })
+      },
+      { timeout: 3000 },
+    )
   },
 }

@@ -26,13 +26,18 @@ import {
 import { useEditorStore } from '../store'
 
 /**
- * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField"
+ * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField".
+ * For union/anyOf changes, IDs contain a double underscore before the discriminator
+ * (e.g. "root_blocks_0__anyof_select"), which we truncate at the empty segment.
  */
 function rjsfIdToPath(id: string | undefined) {
   if (!id) return []
   const withoutRoot = id.replace(/^root_?/, '')
   if (!withoutRoot) return []
-  return withoutRoot.split('_')
+  const segments = withoutRoot.split('_')
+
+  const emptyIndex = segments.indexOf('')
+  return emptyIndex === -1 ? segments : segments.slice(0, emptyIndex)
 }
 
 export function useStoreExternalData<TRegistry extends SchemaRegistry>(
@@ -96,13 +101,6 @@ function useStaleFields<TRegistry extends SchemaRegistry>(
   }, [store, nodeId])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
-}
-
-// Note: RJSF returns paths like ['blocks', '0', '', 'anyof', 'select'] for union changes,
-// in this case we have to resolve them to ['blocks', '0']
-const resolvePath = (path: string[]) => {
-  const endIndex = path.indexOf('')
-  return endIndex === -1 ? path : path.slice(0, endIndex)
 }
 
 function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
@@ -191,11 +189,9 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
           const path = rjsfIdToPath(id)
           if (path.length === 0) return
 
-          const nextPath = resolvePath(path)
+          const newValue = get(data.formData, path)
 
-          const newValue = get(data.formData, nextPath)
-
-          set(node.props, nextPath, newValue)
+          set(node.props, path, newValue)
         }
       }
     },
