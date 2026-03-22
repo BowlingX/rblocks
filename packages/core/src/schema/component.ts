@@ -10,8 +10,7 @@ export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput<infer TType, infer TProps, infer TSlots>
     ? {
         type: TType
-        // TODO: Verify if we merge those with the defaults
-        props?: Partial<z.infer<TProps>>
+        props?: Partial<z.input<TProps>>
         defaultSlots?: {
           [K in keyof TSlots]?: SlotAllowedChildren<TSlots[K]>[]
         }
