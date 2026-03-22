@@ -9,6 +9,11 @@ export const mediaPageSchema = defineComponent({
   treeIcon: <Images />,
   defaultValues: () => ({
     title: 'Media Page',
+    cover: {},
+    info: {
+      clock: {},
+    },
+    gallery: [],
   }),
   props: field.object({
     title: field.string({ label: 'Title' }),

@@ -10,6 +10,7 @@ export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput<infer TType, infer TProps, infer TSlots>
     ? {
         type: TType
+        // TODO: Verify if we merge those with the defaults
         props?: Partial<z.infer<TProps>>
         defaultSlots?: {
           [K in keyof TSlots]?: DefaultSlotChild<ComponentSchemaInput>[]
@@ -40,7 +41,7 @@ export interface ComponentSchemaInput<
   /** Optional slots that a component defines, these are places where child components can be placed */
   slots?: TSlots
   /** Default values provider, you can also use `default()` on each prop, but fields defined here will take precedence. */
-  defaultValues?: () => Partial<z.infer<TProps>>
+  defaultValues?: () => z.input<TProps>
   /** Optional default slot content you can define when a component is added */
   defaultSlots?: {
     [K in keyof TSlots]?: SlotAllowedChildren<TSlots[K]>[]

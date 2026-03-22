@@ -27,7 +27,7 @@ const stackSchema = defineComponent({
   }),
   defaultValues: () => ({ gap: 0 }),
   slots: {
-    children: { label: 'Children' },
+    children: { label: 'Children', allowedTypes: [textSchema] },
   },
 })
 

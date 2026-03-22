@@ -51,8 +51,9 @@ A string field can be made `optional`, `nullable` or `nullish` in this case the 
 
 ### Defaults
 
-If you define a default value for a string field, it will be used as the initial value and as the value when the field is cleared.
-You might for example want to allow empty strings (instead of `undefined`).
+A default value serves as both the initial value and the reset value — when a user clears the field,
+it resets to the default instead of becoming `undefined`. This is useful when you want to guarantee
+a value is always present, for example allowing empty strings instead of `undefined`.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">

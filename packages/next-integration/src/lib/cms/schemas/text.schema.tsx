@@ -7,6 +7,7 @@ export const textSchema = defineComponent({
   treeIcon: <Type />,
   defaultValues: () => ({
     tag: 'p' as const,
+    foo: [],
     blub: { bar: '', baz: 0, xyz: [] },
   }),
   props: field.object({

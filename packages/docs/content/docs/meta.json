@@ -2,6 +2,7 @@
   "pages": [
     "index",
     "schema",
+    "default-values",
     "---Fields---",
     "...fields",
     "---",
