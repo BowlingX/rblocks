@@ -14,7 +14,8 @@ export function PreviewCard({
   jsonSchema,
   uiSchema,
   validate,
-}: ConvertedSchema) {
+}: Pick<ConvertedSchema, 'uiSchema' | 'jsonSchema'> &
+  Partial<Pick<ConvertedSchema, 'validate'>>) {
   const [formData, setFormData] = useState<Record<string, unknown>>({})
   const { resolvedTheme } = useTheme()
   const [theme, setTheme] = useState<BlocksTheme>('system')

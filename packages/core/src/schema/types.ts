@@ -171,7 +171,13 @@ export interface ExternalField<
 
 export interface ExternalFieldMeta extends Pick<BaseFieldMeta, 'yjs'> {
   widget: 'external'
+  /**
+   * The name of the resolver function to use.
+   */
   resolver: string
+  /**
+   * Define the refetch mode for this field when using within the editor. `always` will refetch the field on every change, `initial` will only refetch the field on initial load.
+   */
   refetch?: ExternalRefetchMode
 }
 

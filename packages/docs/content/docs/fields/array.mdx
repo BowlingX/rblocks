@@ -23,13 +23,15 @@ field.array(
 <PreviewCard
   {...createPreview(
     field.object({
-      links: field.array(
-        field.object({
-          label: field.string({ label: 'Label' }),
-          url: field.string({ label: 'URL' }),
-        }),
-        { label: 'Links' },
-      ),
+      links: field
+        .array(
+          field.object({
+            label: field.string({ label: 'Label' }),
+            url: field.string({ label: 'URL' }),
+          }),
+          { label: 'Links' },
+        )
+        .default([{ label: 'Example', url: 'https://example.com' }]),
     }),
   )}
 />

@@ -49,6 +49,31 @@ A string field can be made `optional`, `nullable` or `nullish` in this case the 
   </Tab>
 </Tabs>
 
+### Defaults
+
+If you define a default value for a string field, it will be used as the initial value and as the value when the field is cleared.
+You might for example want to allow empty strings (instead of `undefined`).
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
+
+        field.string({ label: 'A field' }).default('')
+        ```
+
+    </Tab>
+    <Tab value="Preview">
+        <PreviewCard {
+          ...createPreview(
+              field.object({
+                  someField: field.string({ label: 'A field' })
+                      .default('')
+              }))} />
+    </Tab>
+
+</Tabs>
+
 ### Format Variants
 
 String fields with built-in format validation. See [Validation](/docs/validation) for details.
