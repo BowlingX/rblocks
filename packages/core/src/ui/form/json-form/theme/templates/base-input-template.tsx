@@ -45,6 +45,8 @@ export function BaseInputTemplate<
     ...getInputProps<T, S, F>(schema, type, options),
   }
 
+  const clearable = 'emptyValue' in options
+
   const emptyValue = useMemo(
     () => resolveEmptyValue(options.emptyValue),
     [options.emptyValue],
@@ -117,7 +119,7 @@ export function BaseInputTemplate<
         required={required}
         disabled={disabled}
         readOnly={readonly}
-        clearable={!required || emptyValue === null}
+        clearable={clearable}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
         {...inputProps}
