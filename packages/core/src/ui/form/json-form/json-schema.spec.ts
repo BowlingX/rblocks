@@ -145,6 +145,7 @@ describe('componentSchemaToJsonSchema', () => {
       expect(uiSchema.block?.text).toEqual({
         'ui:field': 'RichTextField',
         'ui:options': {
+          emptyValue: { type: 'value', value: { type: 'doc' } },
           singleBlock: { tag: 'paragraph' },
         },
       })
@@ -216,6 +217,11 @@ describe('componentSchemaToJsonSchema', () => {
             'ui:title': 'Heading Block',
           },
           {
+            indent: {
+              'ui:options': {
+                emptyValue: { type: 'value', value: false },
+              },
+            },
             'ui:title': 'Paragraph Block',
           },
         ],
@@ -243,6 +249,25 @@ describe('componentSchemaToJsonSchema', () => {
       })
       expect(uiSchema.subtitle?.['ui:options']).toEqual({
         emptyValue: { type: 'undefined' },
+      })
+    })
+
+    it('sets emptyValue to literal default for fields with default()', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          title: field.string({ label: 'Title' }).default('Hello'),
+          count: field.number({ label: 'Count' }).default(42),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToJsonSchema(schema)
+
+      expect(uiSchema.title?.['ui:options']).toEqual({
+        emptyValue: { type: 'value', value: 'Hello' },
+      })
+      expect(uiSchema.count?.['ui:options']).toEqual({
+        emptyValue: { type: 'value', value: 42 },
       })
     })
 

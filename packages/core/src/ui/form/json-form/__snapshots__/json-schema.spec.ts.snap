@@ -264,9 +264,23 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
 {
   "items": {
     "items": {
+      "autoplay": {
+        "ui:options": {
+          "emptyValue": {
+            "type": "value",
+            "value": false,
+          },
+        },
+      },
       "body": {
         "ui:field": "RichTextField",
         "ui:options": {
+          "emptyValue": {
+            "type": "value",
+            "value": {
+              "type": "doc",
+            },
+          },
           "singleBlock": {
             "tag": "paragraph",
           },
