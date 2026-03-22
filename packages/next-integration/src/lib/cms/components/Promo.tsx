@@ -33,9 +33,9 @@ function TextPromo({
 function ProductPromo({
   product,
 }: {
-  product: Extract<PromoProps['content'], { kind: 'product' }>['product']
+  product?: Extract<PromoProps['content'], { kind: 'product' }>['product']
 }) {
-  if (product.status === 'loading') {
+  if (product?.status === 'loading') {
     return (
       <div className="animate-pulse rounded-xl border border-gray-200 p-8">
         <div className="mb-3 h-6 w-48 rounded bg-gray-200" />
@@ -45,7 +45,7 @@ function ProductPromo({
     )
   }
 
-  if (product.status === 'error') {
+  if (product?.status === 'error') {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-8">
         <p className="font-medium text-red-800">Failed to load product</p>
@@ -53,7 +53,7 @@ function ProductPromo({
     )
   }
 
-  if (!product.data) return null
+  if (!product?.data) return null
 
   const { name, price, currency, description, inStock } = product.data
 

@@ -98,6 +98,13 @@ function useStaleFields<TRegistry extends SchemaRegistry>(
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+// Note: RJSF returns paths like ['blocks', '0', '', 'anyof', 'select'] for union changes,
+// in this case we have to resolve them to ['blocks', '0']
+const resolvePath = (path: string[]) => {
+  const endIndex = path.indexOf('')
+  return endIndex === -1 ? path : path.slice(0, endIndex)
+}
+
 function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   doc,
   registry,
@@ -184,8 +191,11 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
           const path = rjsfIdToPath(id)
           if (path.length === 0) return
 
-          const newValue = get(data.formData, path)
-          set(node.props, path, newValue)
+          const nextPath = resolvePath(path)
+
+          const newValue = get(data.formData, nextPath)
+
+          set(node.props, nextPath, newValue)
         }
       }
     },

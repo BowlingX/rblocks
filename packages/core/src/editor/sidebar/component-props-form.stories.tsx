@@ -124,6 +124,48 @@ function createTestDocument() {
   return { ydoc, doc, nodeId, proxy }
 }
 
+const unionArraySchema = defineComponent({
+  type: 'unionArray',
+  props: field.object({
+    blocks: field.array(
+      field.union(
+        [
+          field.object({
+            text: field.string({ label: 'Text' }),
+          }),
+          field.object({
+            src: field.string({ label: 'Image URL' }),
+            alt: field.string({ label: 'Alt Text' }).optional(),
+          }),
+        ],
+        {
+          label: 'Block Type',
+          optionLabels: ['Text', 'Image'],
+        },
+      ),
+      { label: 'Blocks' },
+    ),
+  }),
+})
+
+const unionArrayRegistry = {
+  unionArray: unionArraySchema,
+} as const
+
+function createUnionArrayDocument() {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: unionArrayRegistry })
+
+  const nodeId = doc.addNode('root', 'unionArray', {
+    blocks: [{ text: 'Hello world' }],
+  })
+
+  const node = doc.getNode(nodeId)
+  const proxy = node?.props ?? null
+
+  return { ydoc, doc, nodeId, proxy }
+}
+
 const meta: Meta = {
   title: 'Editor/PropsForm',
   decorators: [
@@ -694,5 +736,84 @@ export const AddItemWhileInvalid: Story = {
       '[aria-label="Error message"]',
     )
     expect(errorIcon).toBeInTheDocument()
+  },
+}
+
+const unionArrayOnChange = fn()
+
+/**
+ * Switching the union type of an array item should update the Yjs proxy correctly.
+ * RJSF fires onChange with IDs like `root_blocks_0__anyof_select` for union changes,
+ * which must be resolved to `['blocks', '0']` via `resolvePath`.
+ */
+export const UnionArraySwitch: Story = {
+  render: () => {
+    const { proxy } = createUnionArrayDocument()
+    const { jsonSchema, uiSchema } =
+      componentSchemaToJsonSchema(unionArraySchema)
+
+    if (!proxy) return <div>No proxy</div>
+
+    return (
+      <YjsFormProvider proxy={proxy}>
+        <JsonForm
+          schema={jsonSchema}
+          uiSchema={uiSchema}
+          formData={proxy.toJSON()}
+          onChange={unionArrayOnChange}
+        />
+      </YjsFormProvider>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    unionArrayOnChange.mockClear()
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Blocks')).toBeInTheDocument()
+    })
+
+    // Open the first array item popover
+    await userEvent.click(canvas.getByLabelText('Text'))
+
+    // Find the union type selector inside the popover and switch to Image
+    const blockTypeSelect = await body.findByRole('combobox', {
+      name: 'Block Type',
+    })
+    expect(blockTypeSelect).toHaveTextContent('Text')
+    await userEvent.click(blockTypeSelect)
+    await userEvent.click(await body.findByRole('option', { name: 'Image' }))
+
+    // Reopen the item popover (now labeled "Image")
+    await userEvent.click(await canvas.findByLabelText('Image'))
+
+    // Fill in Image URL (required field)
+    await userEvent.type(
+      await body.findByRole('textbox', { name: 'Image URL' }),
+      'https://example.com/photo.jpg',
+    )
+
+    await waitFor(() => {
+      const block = unionArrayOnChange.mock.lastCall?.[0]?.formData?.blocks?.[0]
+      expect(block).toHaveProperty('src', 'https://example.com/photo.jpg')
+    })
+
+    // Switch back from Image to Text
+    const blockTypeSelect2 = body.getByRole('combobox', { name: 'Block Type' })
+    await userEvent.click(blockTypeSelect2)
+    await userEvent.click(await body.findByRole('option', { name: 'Text' }))
+
+    // Reopen the item popover (now labeled "Text")
+    await userEvent.click(await canvas.findByLabelText('Text'))
+
+    // Fill in Text (required field) — use textbox role to avoid matching preview input
+    const textInput = await body.findByRole('textbox', { name: 'Text' })
+    await userEvent.type(textInput, 'Switched back')
+
+    await waitFor(() => {
+      const block = unionArrayOnChange.mock.lastCall?.[0]?.formData?.blocks?.[0]
+      expect(block).toHaveProperty('text', 'Switched back')
+    })
   },
 }
