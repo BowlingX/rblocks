@@ -28,14 +28,23 @@ export type SchemaRegistry = Record<
   }
 >
 
-/** Extract props type from a schema */
+/** Extract output props type from a schema */
 type SchemaProps<T extends ComponentSchemaInput> = z.infer<T['props']>
+
+/** Extract input props type from a schema */
+type SchemaInputProps<T extends ComponentSchemaInput> = z.input<T['props']>
 
 type AnyPropsOf<TRegistry extends SchemaRegistry> = {
   [K in keyof TRegistry]: SchemaProps<TRegistry[K]>
 }[keyof TRegistry]
 
-/** Extract props type for a component type from the registry */
+/** Extract input props type for a component type from the registry */
+type InputPropsForType<
+  TRegistry extends SchemaRegistry,
+  TType extends keyof TRegistry,
+> = SchemaInputProps<TRegistry[TType]>
+
+/** Extract output props type for a component type from the registry */
 type PropsForType<
   TRegistry extends SchemaRegistry,
   TType extends keyof TRegistry,
@@ -287,7 +296,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     addNode<TType extends ComponentType>(
       parentId: string,
       type: TType,
-      props?: Partial<PropsForType<TRegistry, TType>>,
+      props?: Partial<InputPropsForType<TRegistry, TType>>,
     ) {
       return ydoc.transact(() => {
         return addNodeInternal(parentId, type, props ?? {})
@@ -455,7 +464,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       targetId: string,
       position: 'before' | 'after' | 'inside',
       type: TType,
-      props?: Partial<PropsForType<TRegistry, TType>>,
+      props?: Partial<InputPropsForType<TRegistry, TType>>,
       slotName?: string,
     ) {
       return ydoc.transact(() => {
