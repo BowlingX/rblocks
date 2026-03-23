@@ -28,7 +28,10 @@ export const proseMirrorMarkSchema = z.object({
 })
 
 /** Zod schema for ProseMirror nodes (recursive) */
-export const proseMirrorNodeSchema: z.ZodType<ProseMirrorNode> = z.lazy(() =>
+export const proseMirrorNodeSchema: z.ZodType<
+  ProseMirrorNode,
+  ProseMirrorNode
+> = z.lazy(() =>
   z.object({
     type: z.string(),
     content: z.array(proseMirrorNodeSchema).optional(),
