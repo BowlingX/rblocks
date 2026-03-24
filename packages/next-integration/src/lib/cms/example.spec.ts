@@ -131,15 +131,15 @@ describe('Example Document', () => {
     // Modify nested property via proxy: stats[0].value
     const node = doc?.getNode(statsNodeId as string)
     expect(node?.props).toBeDefined()
-    const stats = node?.props?.stats as { value: string; label: string }[]
+    const stats = node?.props?.['stats'] as { value: string; label: string }[]
 
-    stats[0].value = '50K+'
+    stats[0]!.value = '50K+'
 
     // Verify observer was called
     expect(observer).toHaveBeenCalled()
 
     // Verify the change persisted
-    expect(stats[0].value).toBe('50K+')
+    expect(stats[0]!.value).toBe('50K+')
   })
 
   it('should trigger observer when modifying nested features array item', () => {
@@ -162,18 +162,18 @@ describe('Example Document', () => {
     // because richtext fields are only editable via TipTap, not direct assignment
     const node = doc?.getNode(featuresNodeId as string)
     expect(node?.props).toBeDefined()
-    const features = node?.props?.features as {
+    const features = node?.props?.['features'] as {
       icon: string
       description: string
     }[]
 
-    features[0].description = 'Updated description'
+    features[0]!.description = 'Updated description'
 
     // Verify observer was called
     expect(observer).toHaveBeenCalled()
 
     // Verify the change persisted
-    expect(features[0].description).toBe('Updated description')
+    expect(features[0]!.description).toBe('Updated description')
   })
 
   it('should get richtext fragment at nested path like features.0.title', () => {

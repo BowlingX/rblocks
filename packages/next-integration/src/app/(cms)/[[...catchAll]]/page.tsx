@@ -6,7 +6,7 @@ import { CmsEditor } from './cms-editor'
 
 export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
   const t = await params
-  const [id] = t.catchAll || []
+  const id = t.catchAll?.[0] ?? ''
 
   return (
     <ThemeProvider>

@@ -27,9 +27,9 @@ export function TwoColumns({
   slots,
 }: TwoColumnsProps) {
   const colsClass = leftWidthStyles[leftWidth] ?? leftWidthStyles['1/2']
-  const gapClass = gapStyles[gap] ?? gapStyles.medium
+  const gapClass = gapStyles[gap] ?? gapStyles['medium']
   const alignClass =
-    verticalAlignStyles[verticalAlign] ?? verticalAlignStyles.top
+    verticalAlignStyles[verticalAlign] ?? verticalAlignStyles['top']
 
   return (
     <div className={`grid grid-cols-1 ${colsClass} ${gapClass} ${alignClass}`}>
