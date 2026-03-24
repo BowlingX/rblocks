@@ -60,11 +60,11 @@ export function VirtualizedItems({
   return (
     <div
       ref={handleScrollRef}
-      className={styles.listContainer}
+      className={styles['listContainer']}
       role="presentation"
     >
       <div
-        className={styles.virtualList}
+        className={styles['virtualList']}
         style={{ height: totalSize }}
         role="presentation"
       >

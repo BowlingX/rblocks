@@ -12,7 +12,7 @@ interface ColorSwatchProps {
 export function ColorSwatch({ color, className }: ColorSwatchProps) {
   return (
     <span
-      className={clsx(styles.swatch, className)}
+      className={clsx(styles['swatch'], className)}
       style={color ? ({ '--swatch-color': color } as CSSProperties) : undefined}
     />
   )

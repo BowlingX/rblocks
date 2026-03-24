@@ -194,7 +194,8 @@ export function collectOverrides(
   const tagCounts = new Map<string, number>()
 
   for (let i = 0; i < children.length; i++) {
-    const child = children[i]
+    const child = children[i] as Element | undefined
+    if (!child) continue
     const tag = child.tagName.toLowerCase()
     const count = (tagCounts.get(tag) ?? 0) + 1
     tagCounts.set(tag, count)
@@ -203,12 +204,10 @@ export function collectOverrides(
     const styleString = getElementStyleString(child, win, cache)
     const baseStyle = baseStyles.get(tag)
 
-    // Only add if this element's styles differ from its tag's base
     if (styleString && styleString !== baseStyle) {
       result.set(path, styleString)
     }
 
-    // Check pseudo elements for differences from base (or add if no base exists)
     for (const pseudo of PSEUDO_ELEMENTS) {
       const pseudoStyle = getPseudoStyleString(child, pseudo, win)
       if (!pseudoStyle) continue
@@ -216,7 +215,6 @@ export function collectOverrides(
       const basePseudoKey = `${tag}${pseudo}`
       const basePseudoStyle = baseStyles.get(basePseudoKey)
 
-      // Add override if style differs from base, or if no base exists for this pseudo
       if (pseudoStyle !== basePseudoStyle) {
         result.set(`${path}${pseudo}`, pseudoStyle)
       }

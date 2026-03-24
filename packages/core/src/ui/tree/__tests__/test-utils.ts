@@ -154,10 +154,10 @@ export function getNodeLabel(doc: TestDocument, nodeId: string): string {
   const node = doc.getNode(nodeId)
   if (!node) return nodeId
   if (node.type === 'Container') {
-    return (node.props?.label as string) ?? nodeId
+    return (node.props?.['label'] as string) ?? nodeId
   }
   if (node.type === 'Text') {
-    return (node.props?.content as string) ?? nodeId
+    return (node.props?.['content'] as string) ?? nodeId
   }
   return nodeId
 }

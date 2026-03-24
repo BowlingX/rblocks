@@ -96,27 +96,27 @@ function Root({
         defaultValue={initialValue}
         value={value}
         onValueChange={onValueChange}
-        className={clsx(styles.root, className)}
+        className={clsx(styles['root'], className)}
       >
-        <BaseTabs.List className={styles.list}>
+        <BaseTabs.List className={styles['list']}>
           {items.map((tab) => (
             <BaseTabs.Tab
               key={tab.value}
               value={tab.value}
               disabled={tab.disabled}
-              className={styles.tab}
+              className={styles['tab']}
             >
-              {tab.icon && <span className={styles.icon}>{tab.icon}</span>}
+              {tab.icon && <span className={styles['icon']}>{tab.icon}</span>}
               {tab.label}
             </BaseTabs.Tab>
           ))}
-          <BaseTabs.Indicator className={styles.indicator} />
+          <BaseTabs.Indicator className={styles['indicator']} />
         </BaseTabs.List>
         {items.map((tab) => (
           <BaseTabs.Panel
             key={tab.value}
             value={tab.value}
-            className={styles.panel}
+            className={styles['panel']}
           >
             {tab.content}
           </BaseTabs.Panel>

@@ -33,7 +33,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
       if (prev.length === 0 && newErrors.length === 0) return prev
       if (
         prev.length === newErrors.length &&
-        prev.every((e, i) => e.stack === newErrors[i].stack)
+        prev.every((e, i) => e.stack === newErrors[i]!.stack)
       )
         return prev
       return newErrors

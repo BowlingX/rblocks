@@ -166,7 +166,7 @@ describe('JsonForm Widgets', () => {
 
       // Find decrement button and click it twice (to try going below 0)
       const buttons = screen.getAllByRole('button')
-      const decrementButton = buttons[1] // Second button is decrement
+      const decrementButton = buttons[1]! // Second button is decrement
       await userEvent.click(decrementButton)
       await userEvent.click(decrementButton)
 
@@ -391,7 +391,7 @@ describe('JsonForm Widgets', () => {
       expect(radios[1]).toHaveAttribute('aria-checked', 'true')
 
       // Click a different option and verify onChange receives correct data
-      await userEvent.click(radios[2]) // Click "large"
+      await userEvent.click(radios[2]!) // Click "large"
 
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
@@ -410,7 +410,7 @@ describe('JsonForm Widgets', () => {
       })
 
       const radios = screen.getAllByRole('radio')
-      await userEvent.click(radios[2]) // Click "large"
+      await userEvent.click(radios[2]!) // Click "large"
 
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()
@@ -484,7 +484,7 @@ describe('JsonForm Widgets', () => {
       })
 
       const textInputs = screen.getAllByRole('textbox')
-      await userEvent.type(textInputs[0], 'Jane')
+      await userEvent.type(textInputs[0]!, 'Jane')
 
       await waitFor(() => {
         expect(onChange).toHaveBeenCalled()

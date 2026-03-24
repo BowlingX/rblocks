@@ -66,9 +66,9 @@ export const MultipleOpen: Story = {
 export const WithDisabledItem: Story = {
   args: {
     items: [
-      defaultItems[0],
-      { ...defaultItems[1], disabled: true },
-      defaultItems[2],
+      defaultItems[0]!,
+      { ...defaultItems[1]!, disabled: true },
+      defaultItems[2]!,
     ],
   },
 }

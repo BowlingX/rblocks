@@ -41,9 +41,9 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   if (item.items && item.items.length > 0) {
     return (
       <Menu.SubmenuRoot>
-        <BaseMenu.SubmenuTrigger className={styles.submenuTrigger}>
+        <BaseMenu.SubmenuTrigger className={styles['submenuTrigger']}>
           <span>{item.label}</span>
-          <span className={styles.submenuArrow}>›</span>
+          <span className={styles['submenuArrow']}>›</span>
         </BaseMenu.SubmenuTrigger>
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} alignOffset={-4} side="right">
@@ -75,10 +75,12 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
 
 function Menubar({ menus, className }: MenubarProps) {
   return (
-    <BaseMenubar className={clsx(styles.root, className)}>
+    <BaseMenubar className={clsx(styles['root'], className)}>
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
-          <Menu.Trigger className={styles.trigger}>{menu.label}</Menu.Trigger>
+          <Menu.Trigger className={styles['trigger']}>
+            {menu.label}
+          </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner sideOffset={4}>
               <Menu.Popup>

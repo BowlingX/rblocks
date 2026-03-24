@@ -79,7 +79,7 @@ export function getSchemaAtPath(schema: z.ZodType, path: string | string[]) {
     if ('shape' in unwrapped && unwrapped.shape) {
       const shape = unwrapped.shape as Record<string, z.ZodType>
       if (part in shape) {
-        current = shape[part]
+        current = shape[part]!
       } else {
         return null
       }
@@ -97,7 +97,7 @@ export function getSchemaAtPath(schema: z.ZodType, path: string | string[]) {
       for (const option of def.options) {
         const shape = option.shape as Record<string, z.ZodType>
         if (part in shape) {
-          found = shape[part]
+          found = shape[part]!
           break
         }
       }
@@ -131,7 +131,7 @@ export function resolveStructuralDefault(
   if (unwrapped instanceof z.ZodDiscriminatedUnion) {
     const options = unwrapped.options as z.ZodObject<z.ZodRawShape>[]
     if (options.length > 0) {
-      return resolveStructuralDefault(options[0])
+      return resolveStructuralDefault(options[0]!)
     }
   }
 
@@ -139,7 +139,7 @@ export function resolveStructuralDefault(
     const options = (unwrapped as z.ZodUnion<[z.ZodType, ...z.ZodType[]]>)
       .options as z.ZodType[]
     if (options.length > 0) {
-      return resolveStructuralDefault(options[0])
+      return resolveStructuralDefault(options[0]!)
     }
   }
 

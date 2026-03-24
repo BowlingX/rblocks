@@ -70,11 +70,11 @@ function ResizableSidebar({
   return (
     <div
       className={clsx(
-        styles.wrapper,
+        styles['wrapper'],
         styles[position],
-        !open && styles.closed,
-        isResizing && styles.resizing,
-        isCollapsed && styles.collapsed,
+        !open && styles['closed'],
+        isResizing && styles['resizing'],
+        isCollapsed && styles['collapsed'],
         className,
       )}
       style={{ '--sidebar-width': `${width}px` } as CSSProperties}
@@ -85,13 +85,13 @@ function ResizableSidebar({
       <Panel
         render={<aside />}
         ref={ref as Ref<HTMLDivElement>}
-        className={styles.panel}
+        className={styles['panel']}
       >
         {header && <Panel.Header title={header} suffix={headerSuffix} />}
-        <Panel.Body className={styles.content}>{children}</Panel.Body>
+        <Panel.Body className={styles['content']}>{children}</Panel.Body>
       </Panel>
       <div
-        className={clsx(styles.handle, styles[`handle-${position}`])}
+        className={clsx(styles['handle'], styles[`handle-${position}`])}
         {...handleProps}
         tabIndex={0}
         role="slider"

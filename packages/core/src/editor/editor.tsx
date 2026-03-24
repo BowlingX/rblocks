@@ -53,7 +53,7 @@ export function Editor({
               <EditorCanvas center="horizontal">
                 <RichTextEditorOverlay doc={doc} />
                 <EditorEventLayer doc={doc} />
-                <div className={styles.canvasContent}>
+                <div className={styles['canvasContent']}>
                   <EditorIframe id="page-1" style={{ width: 1024 }}>
                     <PageRenderer
                       doc={doc}

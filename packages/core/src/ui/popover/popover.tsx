@@ -64,7 +64,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           {props.triggerContent}
         </BasePopover.Trigger>
       ) : (
-        <BasePopover.Trigger className={styles.trigger} {...triggerProps}>
+        <BasePopover.Trigger className={styles['trigger']} {...triggerProps}>
           {'trigger' in props && props.trigger}
         </BasePopover.Trigger>
       )}
@@ -72,16 +72,16 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
         <BasePopover.Positioner
           sideOffset={10}
           {...positionerProps}
-          className={styles.positioner}
+          className={styles['positioner']}
         >
           <BasePopover.Popup
             aria-label={ariaLabel}
-            className={clsx(styles.popup, popupClassName)}
+            className={clsx(styles['popup'], popupClassName)}
           >
             {arrow && <PopoverArrow />}
             <PopoverTitle>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
-            <div className={styles.content}>{children}</div>
+            <div className={styles['content']}>{children}</div>
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>

@@ -122,7 +122,7 @@ export function createLargeTreeDoc(nodeCount: number): LargeTreeResult {
     for (let i = 0; i < nodeCount - 203; i++) {
       const isFolder = i % 5 === 0
       const parentIndex = i % folderIds.length
-      const parentId = folderIds[parentIndex]
+      const parentId = folderIds[parentIndex] ?? 'root'
 
       if (isFolder) {
         const folderId = doc.addNode(parentId, 'folder', {
@@ -130,9 +130,10 @@ export function createLargeTreeDoc(nodeCount: number): LargeTreeResult {
         })
         folderIds.push(folderId)
       } else {
+        const extensions = ['ts', 'tsx', 'js', 'jsx', 'json', 'md'] as const
         doc.addNode(parentId, 'file', {
           name: `File ${i}`,
-          extension: ['ts', 'tsx', 'js', 'jsx', 'json', 'md'][i % 6],
+          extension: extensions[i % 6] ?? 'ts',
         })
       }
     }
@@ -153,11 +154,11 @@ export function findHiddenNodeId(
   const srcChildren = doc.getChildren('root')
   for (const srcId of srcChildren) {
     const srcNode = doc.getNode(srcId)
-    if (srcNode?.props?.name === 'src') {
+    if (srcNode?.props?.['name'] === 'src') {
       const srcSubChildren = doc.getChildren(srcId)
       for (const compId of srcSubChildren) {
         const compNode = doc.getNode(compId)
-        if (compNode?.props?.name === 'components') {
+        if (compNode?.props?.['name'] === 'components') {
           const files = doc.getChildren(compId)
           return files[0] ?? null
         }
@@ -172,9 +173,9 @@ export function findHiddenNodeId(
  */
 export function getNodeLabel(node: NodeData): string {
   if (node.type === '$slot') return ''
-  const name = node.props?.name as string
+  const name = node.props?.['name'] as string
   if (node.type === 'file') {
-    const ext = node.props?.extension as string
+    const ext = node.props?.['extension'] as string
     return ext ? `${name}.${ext}` : name
   }
   return name || node.type

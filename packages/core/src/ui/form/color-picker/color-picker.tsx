@@ -134,7 +134,7 @@ export function ColorPicker<
       ref={ref}
       id={id}
       type="button"
-      className={clsx(styles.trigger, className)}
+      className={clsx(styles['trigger'], className)}
       disabled={disabled}
       onBlur={onBlur}
       onFocus={onFocus}
@@ -143,19 +143,22 @@ export function ColorPicker<
     >
       <ColorSwatch color={effectiveDisplayColor} />
       <span
-        className={clsx(styles.triggerLabel, !rawValue && styles.placeholder)}
+        className={clsx(
+          styles['triggerLabel'],
+          !rawValue && styles['placeholder'],
+        )}
       >
         {displayLabel || placeholder}
       </span>
-      <span className={styles.triggerIcon}>
-        <ChevronDown className={styles.icon} />
+      <span className={styles['triggerIcon']}>
+        <ChevronDown className={styles['icon']} />
       </span>
     </button>
   )
 
   const popoverContent = (
     <>
-      <div className={styles.section}>
+      <div className={styles['section']}>
         <ColorPickerEditor
           color={effectivePickerColor}
           onChange={handleColorChange}
@@ -163,7 +166,7 @@ export function ColorPicker<
         />
       </div>
 
-      <div className={styles.section}>
+      <div className={styles['section']}>
         <ColorPickerHexInput
           displayHex={displayHex}
           displayColor={effectiveDisplayColor}
@@ -176,7 +179,7 @@ export function ColorPicker<
 
       {presets.length > 0 && (
         <>
-          <div className={styles.separator} />
+          <div className={styles['separator']} />
 
           <ColorPickerPresetList
             presets={presets}
@@ -192,7 +195,7 @@ export function ColorPicker<
     onOpenChange: onOpenChange,
     renderTrigger: triggerControl,
     arrow: false,
-    popupClassName: styles.popup,
+    popupClassName: styles['popup'],
     'aria-label': 'Color picker',
     children: popoverContent,
   }
@@ -204,12 +207,12 @@ export function ColorPicker<
   })
 
   return (
-    <div className={styles.root} data-clearable={showClear || undefined}>
+    <div className={styles['root']} data-clearable={showClear || undefined}>
       <span ref={containerRef} style={{ display: 'none' }} />
       {customPopover ?? <Popover {...popoverProps} />}
       {showClear && (
         <IconButton
-          className={styles.clearButton}
+          className={styles['clearButton']}
           onClick={handleClear}
           aria-label="Clear color"
           tabIndex={-1}

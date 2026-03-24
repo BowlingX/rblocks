@@ -86,14 +86,14 @@ describe('useStoreExternalData', () => {
 
     await act(() => flush())
 
-    expect(result.current?.weather.status).toBe('resolved')
-    expect(result.current?.weather.data).toEqual({ temperature: 20 })
+    expect(result.current?.['weather']!.status).toBe('resolved')
+    expect(result.current?.['weather']!.data).toEqual({ temperature: 20 })
 
     rerender({ id: null })
     expect(result.current).toBeUndefined()
 
     rerender({ id: nodeId })
-    expect(result.current?.weather.status).toBe('resolved')
-    expect(result.current?.weather.data).toEqual({ temperature: 20 })
+    expect(result.current?.['weather']!.status).toBe('resolved')
+    expect(result.current?.['weather']!.data).toEqual({ temperature: 20 })
   })
 })

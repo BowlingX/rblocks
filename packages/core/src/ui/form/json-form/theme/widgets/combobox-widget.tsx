@@ -8,7 +8,10 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useMemo } from 'react'
 import { Combobox } from '#ui/form/combobox'
-import { buildEnumItems, resolveEmptyValue } from '../widget-utils'
+import {
+  buildEnumItems,
+  resolveEmptyValue,
+} from '#ui/form/json-form/theme/widget-utils.js'
 
 /** The `ComboboxWidget` is a searchable dropdown widget for enum fields.
  *  It provides the same functionality as SelectWidget but with type-ahead search.

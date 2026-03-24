@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 import { Button } from '#ui/button'
-import { Avatar } from '../avatar'
-import { Menubar } from '../menubar'
+import { Avatar } from '#ui/layout/avatar'
+import { Menubar } from '#ui/layout/menubar'
 import { Topbar } from './topbar'
 
 /**

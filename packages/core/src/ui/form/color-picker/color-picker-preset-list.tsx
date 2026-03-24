@@ -47,13 +47,13 @@ function ColorPickerPresetListFn<TPreset extends ColorPreset = ColorPreset>({
       keepHighlight
     >
       <Autocomplete.Input
-        className={styles.searchInput}
+        className={styles['searchInput']}
         placeholder="Search colors"
       />
-      <Autocomplete.Empty className={styles.emptyMessage}>
+      <Autocomplete.Empty className={styles['emptyMessage']}>
         No colors found
       </Autocomplete.Empty>
-      <Autocomplete.List ref={listRef} className={styles.presetList}>
+      <Autocomplete.List ref={listRef} className={styles['presetList']}>
         {(preset: ColorPreset) => {
           const isVar = preset.value.startsWith('var(')
           const varName = isVar
@@ -63,7 +63,7 @@ function ColorPickerPresetListFn<TPreset extends ColorPreset = ColorPreset>({
             <Autocomplete.Item
               key={preset.value}
               value={preset}
-              className={styles.presetItem}
+              className={styles['presetItem']}
               onClick={() => handleItemClick(preset)}
               data-selected={
                 selectedValue !== null &&
@@ -74,17 +74,21 @@ function ColorPickerPresetListFn<TPreset extends ColorPreset = ColorPreset>({
             >
               <ColorSwatch
                 color={preset.swatch ?? preset.value}
-                className={styles.swatch}
+                className={styles['swatch']}
               />
-              <span className={styles.presetItemLabel}>{preset.label}</span>
+              <span className={styles['presetItemLabel']}>{preset.label}</span>
               {isVar ? (
                 <Tooltip
-                  trigger={<Variable className={styles.presetItemVariable} />}
+                  trigger={
+                    <Variable className={styles['presetItemVariable']} />
+                  }
                 >
                   {varName}
                 </Tooltip>
               ) : (
-                <span className={styles.presetItemValue}>{preset.value}</span>
+                <span className={styles['presetItemValue']}>
+                  {preset.value}
+                </span>
               )}
             </Autocomplete.Item>
           )

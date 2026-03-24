@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { ComponentProps, Ref } from 'react'
-import { Button } from '../button/button'
+import { Button } from '#ui/button/button.jsx'
 import styles from './styles.module.css'
 
 export interface IconButtonProps extends Omit<
@@ -29,7 +29,7 @@ function IconButton({
       ref={ref}
       variant={variant}
       size={size}
-      className={clsx(styles.root, styles[size], className)}
+      className={clsx(styles['root'], styles[size], className)}
       startIcon={children}
       {...rest}
     />

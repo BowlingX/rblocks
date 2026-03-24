@@ -8,8 +8,8 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useState } from 'react'
 import { Field } from '#ui/form/field'
-import { FieldRawErrorsProvider } from '../field-raw-errors-context'
-import { ExternalFieldSuffix } from '../fields/external-field-status'
+import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
+import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
@@ -54,10 +54,10 @@ export function FieldTemplate<
   const handleBlur = useCallback(() => setTouched(true), [])
 
   if (hidden) {
-    return <div className={styles.hidden}>{children}</div>
+    return <div className={styles['hidden']}>{children}</div>
   }
 
-  const isExternalField = !!(uiOptions as Record<string, unknown>).external
+  const isExternalField = !!(uiOptions as Record<string, unknown>)['external']
 
   return (
     <WrapIfAdditionalTemplate

@@ -6,13 +6,3 @@
 @plugin "tailwindcss-motion";
 
 @plugin "@tailwindcss/typography";
-
-/**
- * Establish CSS cascade layer order for Blocks design system.
- * This MUST be declared before any component CSS loads to ensure
- * the correct cascade priority (lowest to highest):
- * 1. blocks-reset   - Scoped CSS reset
- * 2. blocks-tokens  - Design tokens
- * 3. blocks-components - Component styles
- */
-@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;

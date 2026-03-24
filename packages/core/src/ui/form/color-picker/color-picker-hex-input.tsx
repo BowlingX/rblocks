@@ -8,7 +8,7 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { Input } from '../input/input'
+import { Input } from '#ui/form/input'
 import styles from './color-picker-hex-input.module.css'
 import { ColorSwatch } from './color-swatch'
 
@@ -69,8 +69,8 @@ export const ColorPickerHexInput = memo(function ColorPickerHexInput({
   return (
     <Input
       disabled={disabled}
-      wrapperClassName={styles.hexInputWrapper}
-      className={styles.hexInput}
+      wrapperClassName={styles['hexInputWrapper']}
+      className={styles['hexInput']}
       value={isInputFocused ? inputText : (matchedSwatch ?? displayHex)}
       onChange={handleChange}
       onFocus={handleFocus}

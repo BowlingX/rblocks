@@ -73,7 +73,7 @@ export const NullishEnum: Story = {
       expect(canvas.getByText('Size')).toBeInTheDocument()
     })
 
-    const sizeSelect = canvas.getAllByRole('combobox')[1]
+    const sizeSelect = canvas.getAllByRole('combobox')[1]!
     await userEvent.click(sizeSelect)
 
     const smallOption = await body.findByRole('option', { name: 'Small' })
@@ -282,7 +282,7 @@ export const ObjectUnion: Story = {
       expect(canvas.getByText('Block')).toBeInTheDocument()
     })
 
-    const blockSelect = canvas.getAllByRole('combobox')[0]
+    const blockSelect = canvas.getAllByRole('combobox')[0]!
 
     await userEvent.click(blockSelect)
     const paragraphOption = await body.findByRole('option', {

@@ -401,7 +401,7 @@ const sectionBgs: Record<string, CSSProperties> = {
 }
 
 function MockSection({ title, background = 'light', slots }: MockSectionProps) {
-  const bg = sectionBgs[background] ?? sectionBgs.light
+  const bg = sectionBgs[background] ?? sectionBgs['light']
   return (
     <section style={{ ...reset, padding: '48px 32px', ...bg }}>
       <h2

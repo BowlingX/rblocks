@@ -60,7 +60,7 @@ function PanelRoot({
     render,
     ref,
     props: mergeProps<'div'>(rest, {
-      className: clsx(styles.root, className),
+      className: clsx(styles['root'], className),
       children: (
         <PanelContext.Provider value={contextValue}>
           {children}
@@ -77,7 +77,7 @@ function PanelRoot({
         open={open}
         onOpenChange={onOpenChange}
         disabled={disabled}
-        className={clsx(styles.root, className)}
+        className={clsx(styles['root'], className)}
         render={render}
         {...(rest as ComponentProps<typeof Collapsible.Root>)}
       >
@@ -105,12 +105,12 @@ function PanelHeaderCollapsible({
   ...rest
 }: PanelHeaderProps) {
   return (
-    <div className={clsx(styles.headerWrapper, className)} {...rest}>
-      <Collapsible.Trigger className={styles.header}>
-        <ChevronRight className={styles.headerIcon} />
-        <span className={styles.headerTitle}>{title}</span>
+    <div className={clsx(styles['headerWrapper'], className)} {...rest}>
+      <Collapsible.Trigger className={styles['header']}>
+        <ChevronRight className={styles['headerIcon']} />
+        <span className={styles['headerTitle']}>{title}</span>
       </Collapsible.Trigger>
-      {suffix && <div className={styles.headerSuffix}>{suffix}</div>}
+      {suffix && <div className={styles['headerSuffix']}>{suffix}</div>}
     </div>
   )
 }
@@ -123,11 +123,15 @@ function PanelHeaderStatic({
 }: PanelHeaderProps) {
   return (
     <div
-      className={clsx(styles.headerWrapper, styles.headerStatic, className)}
+      className={clsx(
+        styles['headerWrapper'],
+        styles['headerStatic'],
+        className,
+      )}
       {...rest}
     >
-      <div className={styles.header}>
-        <span className={styles.headerTitle}>{title}</span>
+      <div className={styles['header']}>
+        <span className={styles['headerTitle']}>{title}</span>
         {suffix}
       </div>
     </div>
@@ -154,8 +158,8 @@ function PanelBodyCollapsible({
   ...rest
 }: PanelBodyProps) {
   return (
-    <Collapsible.Panel className={styles.panel}>
-      <div className={clsx(styles.body, className)} {...rest}>
+    <Collapsible.Panel className={styles['panel']}>
+      <div className={clsx(styles['body'], className)} {...rest}>
         {children}
       </div>
     </Collapsible.Panel>
@@ -164,7 +168,7 @@ function PanelBodyCollapsible({
 
 function PanelBodyStatic({ children, className, ...rest }: PanelBodyProps) {
   return (
-    <div className={clsx(styles.body, className)} {...rest}>
+    <div className={clsx(styles['body'], className)} {...rest}>
       {children}
     </div>
   )
@@ -186,7 +190,7 @@ export interface PanelFooterProps extends ComponentProps<'div'> {
 
 function PanelFooter({ children, className, ...rest }: PanelFooterProps) {
   return (
-    <div className={clsx(styles.footer, className)} {...rest}>
+    <div className={clsx(styles['footer'], className)} {...rest}>
       {children}
     </div>
   )

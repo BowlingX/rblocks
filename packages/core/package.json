@@ -11,6 +11,16 @@
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
       "import": "./dist/*/index.js"
+    },
+    "#*.js": {
+      "development": "./src/*.ts",
+      "types": "./src/*.d.ts",
+      "import": "./dist/*.js"
+    },
+    "#*.jsx": {
+      "development": "./src/*.tsx",
+      "types": "./src/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
   "exports": {

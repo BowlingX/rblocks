@@ -4,7 +4,7 @@ import type {
   StrictRJSFSchema,
 } from '@rjsf/utils'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 export function DescriptionFieldTemplate<
   T = unknown,
@@ -16,7 +16,7 @@ export function DescriptionFieldTemplate<
     return null
   }
   return (
-    <span id={id} className={styles.root}>
+    <span id={id} className={styles['root']}>
       {description}
     </span>
   )

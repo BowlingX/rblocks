@@ -1,11 +1,11 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type { ReactNode } from 'react'
-import { ArrowSvg } from '../shared/icons/arrow'
+import { ArrowSvg } from '#ui/shared/icons'
 import styles from './styles.module.css'
 
 export function PopoverArrow() {
   return (
-    <BasePopover.Arrow className={styles.arrow}>
+    <BasePopover.Arrow className={styles['arrow']}>
       <ArrowSvg />
     </BasePopover.Arrow>
   )
@@ -14,14 +14,16 @@ export function PopoverArrow() {
 export function PopoverTitle({ children }: { children?: ReactNode }) {
   if (!children) return null
   return (
-    <BasePopover.Title className={styles.title}>{children}</BasePopover.Title>
+    <BasePopover.Title className={styles['title']}>
+      {children}
+    </BasePopover.Title>
   )
 }
 
 export function PopoverDescription({ children }: { children?: ReactNode }) {
   if (!children) return null
   return (
-    <BasePopover.Description className={styles.description}>
+    <BasePopover.Description className={styles['description']}>
       {children}
     </BasePopover.Description>
   )

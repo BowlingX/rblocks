@@ -9,7 +9,7 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 const withThemeProvider: Decorator = (Story, context) => {
-  const theme = context.globals.theme || getSystemTheme()
+  const theme = context.globals['theme'] || getSystemTheme()
   return (
     <ThemeProvider theme={theme as 'light' | 'dark'}>
       <Story />

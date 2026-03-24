@@ -9,9 +9,9 @@ import {
   Sun,
 } from 'lucide-react'
 import { useState } from 'react'
-import { ToggleButton } from '../toggle-button'
-import { ToggleGroup } from '../toggle-group'
-import { ZoomIndicator } from '../zoom-indicator'
+import { ToggleButton } from '#ui/toggle-button'
+import { ToggleGroup } from '#ui/toggle-group'
+import { ZoomIndicator } from '#ui/zoom-indicator'
 import { Toolbar } from './toolbar'
 
 /**

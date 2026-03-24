@@ -298,7 +298,7 @@ describe('useTreeKeyboard', () => {
   describe('* (expand all siblings)', () => {
     it('should expand all siblings at root level', () => {
       // Make node-1 collapsed too
-      flatNodes[0].isExpanded = false
+      flatNodes[0]!.isExpanded = false
 
       const { result } = renderKeyboardHook('node-1')
       const event = createMockEvent('*')
@@ -313,8 +313,8 @@ describe('useTreeKeyboard', () => {
 
     it('should expand all siblings at nested level', () => {
       // Create siblings at depth 1 with children
-      flatNodes[1].hasChildren = true
-      flatNodes[2].hasChildren = true
+      flatNodes[1]!.hasChildren = true
+      flatNodes[2]!.hasChildren = true
 
       const { result } = renderKeyboardHook('node-1-1')
       const event = createMockEvent('*')

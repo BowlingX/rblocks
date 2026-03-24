@@ -13,7 +13,7 @@ interface RootProps {
 
 function Root({ className, children, ref }: RootProps) {
   return (
-    <div ref={ref} className={clsx(styles.root, className)}>
+    <div ref={ref} className={clsx(styles['root'], className)}>
       {children}
     </div>
   )
@@ -26,7 +26,7 @@ interface MainProps {
 }
 
 function Main({ className, children }: MainProps) {
-  return <main className={clsx(styles.canvas, className)}>{children}</main>
+  return <main className={clsx(styles['canvas'], className)}>{children}</main>
 }
 
 export const EditorLayout = {

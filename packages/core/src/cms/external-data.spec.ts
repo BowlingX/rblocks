@@ -301,8 +301,8 @@ describe('ExternalDataStore', () => {
     await flush()
 
     expect(resolver).toHaveBeenCalledOnce()
-    expect(resolver.mock.calls[0][0]).toHaveLength(1)
-    expect(resolver.mock.calls[0][0][0]).toEqual({ sku: 'X' })
+    expect(resolver.mock.calls[0]![0]).toHaveLength(1)
+    expect(resolver.mock.calls[0]![0][0]).toEqual({ sku: 'X' })
   })
 
   it('batches multiple nodes into a single resolver call', async () => {
@@ -325,7 +325,7 @@ describe('ExternalDataStore', () => {
     await flush()
 
     expect(resolver).toHaveBeenCalledOnce()
-    expect(resolver.mock.calls[0][0]).toHaveLength(2)
+    expect(resolver.mock.calls[0]![0]).toHaveLength(2)
 
     expect(store.getFieldData(id1, 'details')?.data).toBe('resolved-SKU-1')
     expect(store.getFieldData(id2, 'details')?.data).toBe('resolved-SKU-2')
@@ -1013,7 +1013,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(loadFn).toHaveBeenCalledOnce()
-      expect(loadFn.mock.calls[0][0]).toEqual([{ sku: 'ABC' }, { sku: 'XY' }])
+      expect(loadFn.mock.calls[0]![0]).toEqual([{ sku: 'ABC' }, { sku: 'XY' }])
 
       expect(store.getFieldData(id1, 'details')?.data).toEqual({ price: 3 })
       expect(store.getFieldData(id2, 'details')?.data).toEqual({ price: 2 })
@@ -1092,14 +1092,14 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(imageMetaResolver).toHaveBeenCalledOnce()
-      expect(imageMetaResolver.mock.calls[0][0]).toEqual([
+      expect(imageMetaResolver.mock.calls[0]![0]).toEqual([
         { url: 'hero.jpg' },
         { url: 'photo1.jpg' },
         { url: 'photo2.jpg' },
       ])
 
       expect(clockResolver).toHaveBeenCalledOnce()
-      expect(clockResolver.mock.calls[0][0]).toEqual([
+      expect(clockResolver.mock.calls[0]![0]).toEqual([
         { timezone: 'Europe/Berlin' },
       ])
 
@@ -1233,7 +1233,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'NEW-1' }])
+      expect(resolver.mock.calls[0]![0]).toEqual([{ sku: 'NEW-1' }])
     })
 
     it('batches rapid additions', async () => {
@@ -1261,7 +1261,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toHaveLength(3)
+      expect(resolver.mock.calls[0]![0]).toHaveLength(3)
     })
 
     it('initial mode skips nodes that already have data', async () => {
@@ -1380,7 +1380,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'X1' }])
+      expect(resolver.mock.calls[0]![0]).toEqual([{ sku: 'X1' }])
     })
 
     it('initial mode auto-fetches unfetched field when union switches to external branch', async () => {
@@ -1435,7 +1435,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'SLOT-1' }])
+      expect(resolver.mock.calls[0]![0]).toEqual([{ sku: 'SLOT-1' }])
     })
 
     it('auto-fetches external fields from defaultSlot children', async () => {
@@ -1452,7 +1452,7 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toEqual([{ sku: 'DEFAULT-SKU' }])
+      expect(resolver.mock.calls[0]![0]).toEqual([{ sku: 'DEFAULT-SKU' }])
     })
 
     it('does not double-fetch when observe and fetchAll overlap for new node', async () => {
@@ -1579,7 +1579,7 @@ describe('ExternalDataStore', () => {
       await vi.advanceTimersByTimeAsync(200)
 
       expect(resolver).toHaveBeenCalledOnce()
-      expect(resolver.mock.calls[0][0]).toHaveLength(2)
+      expect(resolver.mock.calls[0]![0]).toHaveLength(2)
     })
 
     it('cleanup stops observation', async () => {
@@ -1660,13 +1660,13 @@ describe('ExternalDataStore', () => {
       await flush()
 
       expect(imageResolver).toHaveBeenCalledOnce()
-      expect(imageResolver.mock.calls[0][0]).toEqual([
+      expect(imageResolver.mock.calls[0]![0]).toEqual([
         { id: 'img-1' },
         { id: 'img-2' },
       ])
 
       expect(productResolver).toHaveBeenCalledOnce()
-      expect(productResolver.mock.calls[0][0]).toEqual([
+      expect(productResolver.mock.calls[0]![0]).toEqual([
         { sku: 'SKU-A' },
         { sku: 'SKU-B' },
       ])

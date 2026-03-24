@@ -72,7 +72,7 @@ describe('JsonForm Array Field', () => {
 
       // Find and click remove button for first item
       const removeButtons = screen.getAllByRole('button', { name: /remove/i })
-      await userEvent.click(removeButtons[0])
+      await userEvent.click(removeButtons[0]!)
 
       // Should have called onChange with item removed
       await waitFor(() => {
@@ -139,7 +139,7 @@ describe('JsonForm Array Field', () => {
       expect(previewButtons).toHaveLength(2)
 
       // Open the first item's popover to access its fields
-      await userEvent.click(previewButtons[0])
+      await userEvent.click(previewButtons[0]!)
 
       // Wait for popover to open and check for fields inside
       await waitFor(() => {
@@ -295,7 +295,7 @@ describe('JsonForm Array Field', () => {
       expect(groupButtons).toHaveLength(2)
 
       // Open first group's popover
-      await userEvent.click(groupButtons[0])
+      await userEvent.click(groupButtons[0]!)
 
       // Wait for popover to open and check for nested fields
       await waitFor(() => {
@@ -326,7 +326,7 @@ describe('JsonForm Array Field', () => {
       // Find the add button for the nested array (Members)
       const addButtons = screen.getAllByRole('button', { name: /add/i })
       // Click the add button for members (last one in popover)
-      const membersAddButton = addButtons[addButtons.length - 1]
+      const membersAddButton = addButtons[addButtons.length - 1]!
       await userEvent.click(membersAddButton)
 
       await waitFor(() => {

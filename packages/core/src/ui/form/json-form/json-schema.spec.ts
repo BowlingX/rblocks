@@ -110,7 +110,7 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.item).toEqual(
+      expect(uiSchema['item']).toEqual(
         expect.objectContaining({
           kind: { 'ui:enumNames': ['Option A', 'Option B'] },
         }),
@@ -142,14 +142,14 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.block?.text).toEqual({
+      expect(uiSchema['block']?.text).toEqual({
         'ui:field': 'RichTextField',
         'ui:options': {
           emptyValue: { type: 'value', value: { type: 'doc' } },
           singleBlock: { tag: 'paragraph' },
         },
       })
-      expect(uiSchema.block?.value).toMatchSnapshot()
+      expect(uiSchema['block']?.value).toMatchSnapshot()
     })
 
     it('handles a union nested inside an array inside an object', () => {
@@ -172,7 +172,7 @@ describe('componentSchemaToJsonSchema', () => {
       })
 
       const { jsonSchema } = componentSchemaToJsonSchema(schema)
-      const items = jsonSchema.properties?.sections as { items: unknown }
+      const items = jsonSchema.properties?.['sections'] as { items: unknown }
 
       expect(items.items).toEqual(
         expect.objectContaining({
@@ -211,7 +211,7 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.block).toEqual({
+      expect(uiSchema['block']).toEqual({
         anyOf: [
           {
             'ui:title': 'Heading Block',
@@ -241,13 +241,13 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.name?.['ui:options']).toEqual({
+      expect(uiSchema['name']?.['ui:options']).toEqual({
         emptyValue: { type: 'null' },
       })
-      expect(uiSchema.count?.['ui:options']).toEqual({
+      expect(uiSchema['count']?.['ui:options']).toEqual({
         emptyValue: { type: 'null' },
       })
-      expect(uiSchema.subtitle?.['ui:options']).toEqual({
+      expect(uiSchema['subtitle']?.['ui:options']).toEqual({
         emptyValue: { type: 'undefined' },
       })
     })
@@ -263,10 +263,10 @@ describe('componentSchemaToJsonSchema', () => {
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
 
-      expect(uiSchema.title?.['ui:options']).toEqual({
+      expect(uiSchema['title']?.['ui:options']).toEqual({
         emptyValue: { type: 'value', value: 'Hello' },
       })
-      expect(uiSchema.count?.['ui:options']).toEqual({
+      expect(uiSchema['count']?.['ui:options']).toEqual({
         emptyValue: { type: 'value', value: 42 },
       })
     })
@@ -297,7 +297,7 @@ describe('componentSchemaToJsonSchema', () => {
       })
 
       const { uiSchema } = componentSchemaToJsonSchema(schema)
-      const itemsUi = uiSchema.blocks?.items
+      const itemsUi = uiSchema['blocks']?.items
 
       expect(itemsUi).toHaveProperty('anyOf')
 

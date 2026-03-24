@@ -66,9 +66,9 @@ describe('buildFlatTree', () => {
         expect(node.siblingCount).toBe(3)
       }
 
-      expect(result.nodes[0].index).toBe(0)
-      expect(result.nodes[1].index).toBe(1)
-      expect(result.nodes[2].index).toBe(2)
+      expect(result.nodes[0]!.index).toBe(0)
+      expect(result.nodes[1]!.index).toBe(1)
+      expect(result.nodes[2]!.index).toBe(2)
     })
 
     it('should set parentId to null for root children', () => {

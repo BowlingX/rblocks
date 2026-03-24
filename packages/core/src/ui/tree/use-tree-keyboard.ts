@@ -54,7 +54,7 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
     (index: number) => {
       if (index >= 0 && index < flatNodes.length) {
         const node = flatNodes[index]
-        // Scroll first to ensure the node is visible before updating focus state
+        if (!node) return
         scrollToIndex(index)
         setFocusedId(node.id)
       }
@@ -78,8 +78,7 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
       for (let i = 0; i < flatNodes.length; i++) {
         const index = (currentIndex + 1 + i) % flatNodes.length
         const node = flatNodes[index]
-        // Get label from somewhere - we'll need to pass getNodeLabel
-        // For now, just use the ID as a fallback
+        if (!node) continue
         if (node.id.toLowerCase().startsWith(normalizedQuery)) {
           return index
         }
@@ -148,9 +147,11 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
             } else if (currentNode.hasChildren && currentNode.isExpanded) {
               // Move to first child if expanded
               const nextIndex = currentIndex + 1
+              const nextNode = flatNodes[nextIndex]
               if (
                 nextIndex < flatNodes.length &&
-                flatNodes[nextIndex].depth > currentNode.depth
+                nextNode &&
+                nextNode.depth > currentNode.depth
               ) {
                 focusNodeAtIndex(nextIndex)
               }

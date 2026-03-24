@@ -208,29 +208,29 @@ export function Combobox<
       isItemEqualToValue={(a, b) => a.value === b.value}
       itemToStringLabel={(item) => item.label}
     >
-      <div className={clsx(styles.triggerWrapper, className)} ref={chipsRef}>
+      <div className={clsx(styles['triggerWrapper'], className)} ref={chipsRef}>
         {multiple ? (
-          <BaseCombobox.Chips className={styles.inputArea}>
+          <BaseCombobox.Chips className={styles['inputArea']}>
             <BaseCombobox.Value>
               {(selected: ComboboxOption<Value>[]) => (
                 <>
                   {selected.map((opt) => (
                     <BaseCombobox.Chip
                       key={String(opt.value)}
-                      className={styles.chip}
+                      className={styles['chip']}
                       aria-label={opt.label}
                     >
-                      <span className={styles.chipLabel}>{opt.label}</span>
+                      <span className={styles['chipLabel']}>{opt.label}</span>
                       <BaseCombobox.ChipRemove
-                        className={styles.chipRemove}
+                        className={styles['chipRemove']}
                         aria-label="Remove"
                       >
-                        <X className={styles.chipRemoveIcon} />
+                        <X className={styles['chipRemoveIcon']} />
                       </BaseCombobox.ChipRemove>
                     </BaseCombobox.Chip>
                   ))}
                   <BaseCombobox.Input
-                    className={styles.input}
+                    className={styles['input']}
                     placeholder={selected.length > 0 ? undefined : placeholder}
                     {...inputProps}
                   />
@@ -240,7 +240,7 @@ export function Combobox<
           </BaseCombobox.Chips>
         ) : (
           <BaseCombobox.Input
-            className={clsx(styles.input, styles.inputSingle)}
+            className={clsx(styles['input'], styles['inputSingle'])}
             placeholder={placeholder}
             {...inputProps}
           />
@@ -248,41 +248,43 @@ export function Combobox<
         {clearable && (
           <BaseCombobox.Clear
             render={<IconButton aria-label="Clear" variant="muted" size="sm" />}
-            className={styles.clearButton}
+            className={styles['clearButton']}
             onClick={() => onClear?.()}
           >
             <X />
           </BaseCombobox.Clear>
         )}
         <BaseCombobox.Trigger
-          className={styles.triggerButton}
+          className={styles['triggerButton']}
           aria-label="Toggle popup"
         >
-          <ChevronDown className={styles.icon} />
+          <ChevronDown className={styles['icon']} />
         </BaseCombobox.Trigger>
       </div>
       <BaseCombobox.Portal container={portalContainer}>
         <BaseCombobox.Positioner
-          className={styles.positioner}
+          className={styles['positioner']}
           sideOffset={8}
           align="start"
           anchor={chipsRef}
         >
-          <BaseCombobox.Popup className={styles.popup}>
-            <BaseCombobox.Status className={styles.status}>
+          <BaseCombobox.Popup className={styles['popup']}>
+            <BaseCombobox.Status className={styles['status']}>
               {statusMessage}
             </BaseCombobox.Status>
             {emptyMessage !== null && !statusMessage && (
-              <BaseCombobox.Empty className={styles.empty}>
+              <BaseCombobox.Empty className={styles['empty']}>
                 {emptyMessage}
               </BaseCombobox.Empty>
             )}
-            <BaseCombobox.List className={styles.list} aria-label="Options">
+            <BaseCombobox.List className={styles['list']} aria-label="Options">
               {hasGroups
                 ? (group: BaseUIGroup<Value>) => (
                     <BaseCombobox.Group key={group.value} items={group.items}>
                       {group.value && (
-                        <BaseCombobox.GroupLabel className={styles.groupLabel}>
+                        <BaseCombobox.GroupLabel
+                          className={styles['groupLabel']}
+                        >
                           {group.value}
                         </BaseCombobox.GroupLabel>
                       )}
@@ -307,14 +309,14 @@ export function Combobox<
 function OptionItem<Value>({ item }: { item: ComboboxOption<Value> }) {
   return (
     <BaseCombobox.Item
-      className={styles.item}
+      className={styles['item']}
       value={item}
       disabled={item.disabled}
     >
-      <BaseCombobox.ItemIndicator className={styles.itemIndicator}>
-        <Check className={styles.iconSmall} />
+      <BaseCombobox.ItemIndicator className={styles['itemIndicator']}>
+        <Check className={styles['iconSmall']} />
       </BaseCombobox.ItemIndicator>
-      <span className={styles.itemText}>{item.label}</span>
+      <span className={styles['itemText']}>{item.label}</span>
     </BaseCombobox.Item>
   )
 }

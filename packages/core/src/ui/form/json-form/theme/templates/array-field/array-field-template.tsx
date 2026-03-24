@@ -32,12 +32,12 @@ import {
   useState,
 } from 'react'
 import { Collapsible } from '#ui/collapsible'
-import { useFormNavigationOptional } from '../../form-navigation-context'
-import { useYjsFormContext } from '../../yjs-form-context'
-import { ObjectPreview } from '../object-field/object-preview'
-import { getDepth } from '../object-field/utils'
+import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
+import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
+import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
+import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 function arrayPreview(data: unknown) {
   const arr = Array.isArray(data) ? data : []
@@ -241,7 +241,7 @@ export function ArrayFieldTemplate<
   const arrayItems = (
     <>
       {items.length === 0 ? (
-        <div className={styles.emptyState}>No items</div>
+        <div className={styles['emptyState']}>No items</div>
       ) : (
         <DndContext
           sensors={sensors}
@@ -252,7 +252,7 @@ export function ArrayFieldTemplate<
             items={itemIds}
             strategy={verticalListSortingStrategy}
           >
-            <div className={styles.items}>{items}</div>
+            <div className={styles['items']}>{items}</div>
           </SortableContext>
         </DndContext>
       )}
@@ -296,14 +296,16 @@ export function ArrayFieldTemplate<
         fieldId={fieldId}
         preview={arrayPreview}
       >
-        <div className={styles.popoverContent}>{arrayContentWithAddButton}</div>
+        <div className={styles['popoverContent']}>
+          {arrayContentWithAddButton}
+        </div>
       </ObjectPreview>
     )
   }
 
   // At depth 0-1, render as collapsible
   const suffix = canAdd && (
-    <div className={styles.suffix}>
+    <div className={styles['suffix']}>
       <AddButton
         id={buttonId(fieldPathId, 'add')}
         onClick={handleAddClick}
@@ -332,7 +334,7 @@ export function ArrayFieldTemplate<
       open={isOpen}
       onOpenChange={setIsOpen}
       suffix={suffix}
-      contentClassName={styles.collapsibleContent}
+      contentClassName={styles['collapsibleContent']}
     >
       <ArrayFieldDescriptionTemplate
         fieldPathId={fieldPathId}

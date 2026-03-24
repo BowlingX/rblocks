@@ -4,7 +4,7 @@ import { TriangleAlert } from 'lucide-react'
 import { useCallback } from 'react'
 import { RefreshButton } from '#ui/refresh-button'
 import { Tooltip } from '#ui/tooltip'
-import { useExternalDataContext } from '../external-data-context'
+import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.jsx'
 import styles from './external-field.module.css'
 
 interface ExternalFieldSuffixProps {
@@ -26,11 +26,11 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
   if (!externalCtx) return null
 
   return (
-    <div className={styles.actions}>
+    <div className={styles['actions']}>
       {isError && (
         <Tooltip
           trigger={
-            <TriangleAlert className={styles.errorIcon} aria-label="Error" />
+            <TriangleAlert className={styles['errorIcon']} aria-label="Error" />
           }
         >
           {entry?.error instanceof Error

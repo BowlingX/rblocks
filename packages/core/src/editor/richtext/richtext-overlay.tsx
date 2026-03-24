@@ -278,7 +278,7 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       <div
         ref={editorRef}
         id={editorId}
-        className={clsx(styles.root, wrapperClass)}
+        className={clsx(styles['root'], wrapperClass)}
         style={{
           left: canvasPosition.x,
           top: canvasPosition.y,

@@ -69,7 +69,7 @@ function FloatingBottomBar({
   return (
     <Toolbar.Root
       ref={ref}
-      className={clsx(styles.root, className)}
+      className={clsx(styles['root'], className)}
       aria-label="Editor toolbar"
     >
       <ToggleGroup value={[tool]} onValueChange={handleToolChange}>

@@ -14,10 +14,10 @@ export function Spinner({ size = 'sm', className, ...rest }: SpinnerProps) {
   return (
     <output
       aria-label="Loading"
-      className={clsx(styles.root, styles[size], className)}
+      className={clsx(styles['root'], styles[size], className)}
       {...rest}
     >
-      <LoaderCircle className={styles.icon} />
+      <LoaderCircle className={styles['icon']} />
     </output>
   )
 }

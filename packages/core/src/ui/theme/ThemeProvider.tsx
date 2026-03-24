@@ -58,7 +58,7 @@ export function ThemeProvider({
   className,
 }: ThemeProviderProps) {
   const themeClass = theme !== 'system' ? styles[theme] : undefined
-  const rootClassName = clsx(styles.root, themeClass, className)
+  const rootClassName = clsx(styles['root'], themeClass, className)
 
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,

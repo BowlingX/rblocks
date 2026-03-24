@@ -1,17 +1,17 @@
 import type { CustomValidator, RJSFSchema, UiSchema } from '@rjsf/utils'
 import { z } from 'zod'
-import type { ComponentSchemaInput } from '../../../schema/component'
+import type { ComponentSchemaInput } from '#schema'
 import {
   getFieldMeta,
   unwrapZodSchema,
   walkZodWrappers,
-} from '../../../schema/schema-utils'
+} from '#schema/schema-utils.js'
 import type {
   ArrayFieldMeta,
   CMSFieldMetaWithControl,
   DiscriminatedUnionFieldMeta,
   UnionFieldMeta,
-} from '../../../schema/types'
+} from '#schema/types.js'
 import { createZodValidator } from './validator/zod-validator'
 
 export interface ConvertedSchema {
@@ -100,7 +100,7 @@ function transformDiscriminatedUnionJsonSchema(
     z.ZodType & { _zod?: { def?: { values?: unknown[] } } }
   >
 
-  const firstDiscField = (options[0].shape as DiscriminatorShape)[
+  const firstDiscField = (options[0]!.shape as DiscriminatorShape)[
     discriminatorKey
   ]
   const isBooleanDiscriminator =
@@ -132,7 +132,7 @@ function transformDiscriminatedUnionJsonSchema(
   }
 
   for (let i = 0; i < options.length; i++) {
-    const optionShape = options[i].shape as Record<string, z.ZodType>
+    const optionShape = options[i]!.shape as Record<string, z.ZodType>
     const resolved = getRefTarget(branches[i] as RJSFSchema, defs)
 
     for (const [key, fieldSchema] of Object.entries(optionShape)) {
@@ -235,13 +235,13 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
         }
 
         if ('presets' in meta && meta.presets) {
-          options.presets = meta.presets
+          options['presets'] = meta.presets
         }
         if ('presetsOnly' in meta && meta.presetsOnly === false) {
-          options.presetsOnly = false
+          options['presetsOnly'] = false
         }
         if ('format' in meta && meta.format) {
-          options.format = meta.format
+          options['format'] = meta.format
         }
 
         if (Object.keys(options).length > 0) {
@@ -284,13 +284,13 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
         }
 
         if ('nodeClasses' in meta && meta.nodeClasses) {
-          options.nodeClasses = meta.nodeClasses
+          options['nodeClasses'] = meta.nodeClasses
         }
         if ('singleBlock' in meta && meta.singleBlock) {
-          options.singleBlock = meta.singleBlock
+          options['singleBlock'] = meta.singleBlock
         }
         if ('toolbar' in meta && meta.toolbar) {
-          options.toolbar = meta.toolbar
+          options['toolbar'] = meta.toolbar
         }
 
         if (Object.keys(options).length > 0) {
@@ -329,7 +329,7 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
     })
 
     if (optionUiSchemas.some((ui) => Object.keys(ui).length > 0)) {
-      uiSchema.anyOf = optionUiSchemas
+      uiSchema['anyOf'] = optionUiSchemas
     }
     return uiSchema
   }
@@ -415,7 +415,7 @@ function buildDiscriminatedUnionUiSchema(
   }
 
   for (let i = 0; i < def.options.length; i++) {
-    const option = def.options[i]
+    const option = def.options[i]!
     const shape = option.shape as Record<string, z.ZodType>
 
     for (const [key, fieldSchema] of Object.entries(shape)) {

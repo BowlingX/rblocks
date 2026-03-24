@@ -42,7 +42,7 @@ export function RefreshButton({
         render: (
           <IconButton
             ref={ref}
-            className={styles.root}
+            className={styles['root']}
             aria-label="Refresh external data"
             size={size}
             variant="ghost"
@@ -54,11 +54,11 @@ export function RefreshButton({
       trigger={
         <>
           <RefreshCw
-            className={styles.icon}
+            className={styles['icon']}
             data-spinning={spinning || undefined}
             onAnimationIteration={handleAnimationIteration}
           />
-          {showStale && <span className={styles.dot} />}
+          {showStale && <span className={styles['dot']} />}
         </>
       }
     >

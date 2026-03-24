@@ -35,8 +35,8 @@ function registerField<T extends z.ZodType, M extends JsonSchemaAnnotations>(
 
   if (!label && !description) return schema
   const jsonMeta: Record<string, string> = {}
-  if (label) jsonMeta.title = label
-  if (description) jsonMeta.description = description
+  if (label) jsonMeta['title'] = label
+  if (description) jsonMeta['description'] = description
   return schema.meta(jsonMeta) as T
 }
 
@@ -74,7 +74,7 @@ function colorField(
   }
 
   const [first, ...rest] = presets.map((p) => p.value)
-  return registerField(z.enum([first, ...rest]), colorMeta)
+  return registerField(z.enum([first!, ...rest]), colorMeta)
 }
 
 function enumField<const T extends EnumOption>(

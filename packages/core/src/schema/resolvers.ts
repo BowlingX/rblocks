@@ -53,7 +53,7 @@ export async function mapWithConcurrency<T, R>(
   async function worker() {
     while (nextIndex < items.length) {
       const i = nextIndex++
-      results[i] = await fn(items[i])
+      results[i] = await fn(items[i]!)
     }
   }
 

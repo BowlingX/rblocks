@@ -23,7 +23,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
 }: SelectionOverlayProps) {
   return (
     <div
-      className={styles.root}
+      className={styles['root']}
       style={{
         top: rect.top,
         left: rect.left,
@@ -35,20 +35,23 @@ export const SelectionOverlay = memo(function SelectionOverlay({
       }}
     >
       {label && (
-        <span className={styles.label} style={{ background: color }}>
+        <span className={styles['label']} style={{ background: color }}>
           {label}
         </span>
       )}
 
       {/* Toolbar - always render but hide visually during drag to keep DOM stable */}
       {showToolbar && (
-        <div className={styles.toolbar} style={{ opacity: isDragging ? 0 : 1 }}>
+        <div
+          className={styles['toolbar']}
+          style={{ opacity: isDragging ? 0 : 1 }}
+        >
           {/* Select Parent Button */}
           {onSelectParent && (
             <button
               type="button"
               onClick={onSelectParent}
-              className={styles.toolbarButton}
+              className={styles['toolbarButton']}
               style={{ background: color }}
               title="Select parent node"
             >
@@ -71,7 +74,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
           <div
             draggable
             data-toolbar-drag-handle="true"
-            className={styles.dragHandle}
+            className={styles['dragHandle']}
             style={{ background: color }}
             title="Drag node"
           >

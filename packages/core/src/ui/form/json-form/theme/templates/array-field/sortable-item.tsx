@@ -41,17 +41,17 @@ export function SortableItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={styles.item}
+      className={styles['item']}
       data-dragging={isDragging || undefined}
       data-over={isOver || undefined}
     >
-      <div className={styles.itemContent}>{children}</div>
-      <div className={styles.itemActions}>
+      <div className={styles['itemContent']}>{children}</div>
+      <div className={styles['itemActions']}>
         {actions}
         <IconButton
           ref={setActivatorNodeRef}
           type="button"
-          className={styles.dragHandle}
+          className={styles['dragHandle']}
           disabled={disabled}
           {...attributes}
           {...listeners}

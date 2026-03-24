@@ -4,9 +4,9 @@ import {
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import React, { useCallback, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
-import { resolveEmptyValue } from '../widget-utils'
+import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 import { Field as BaseUidField } from '@base-ui/react/field'
 import { Field } from '#ui/form/field'
 
@@ -32,7 +32,8 @@ export function RadioWidget<
   onFocus,
   name,
 }: WidgetProps<T, S, F>) {
-  const { enumOptions, emptyValue: emptyValueDescriptor } = options
+  const enumOptions = options['enumOptions']
+  const emptyValueDescriptor = options['emptyValue']
   const emptyValue = resolveEmptyValue(emptyValueDescriptor)
 
   const items = useMemo(
@@ -74,7 +75,7 @@ export function RadioWidget<
       return null
     const index = enumOptions?.findIndex((opt) => opt.value === value)
     return index !== undefined && index >= 0
-      ? String(enumOptions?.[index].value)
+      ? String(enumOptions![index]!.value)
       : null
   }, [value, enumOptions, emptyValue])
 

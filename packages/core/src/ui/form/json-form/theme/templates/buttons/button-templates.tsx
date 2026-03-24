@@ -6,7 +6,7 @@ import {
 } from '@rjsf/utils'
 import { Copy, Plus, Trash2, X } from 'lucide-react'
 import { IconButton } from '#ui/icon-button'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 export function AddButton<
   T = unknown,

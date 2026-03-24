@@ -153,7 +153,7 @@ export const WithCombobox: Story = {
     })
 
     const inputs = canvas.getAllByRole('combobox')
-    const countryInput = inputs[0]
+    const countryInput = inputs[0]!
 
     await waitFor(() => {
       expect(countryInput).toHaveValue('Germany')

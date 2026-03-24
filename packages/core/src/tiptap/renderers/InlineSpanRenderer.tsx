@@ -8,7 +8,7 @@ import { shouldRenderTrailingBreak } from './trailing-break'
  * Base prose normalization styles are always included.
  */
 export function createInlineSpanRenderer(className?: string) {
-  const merged = clsx(styles.prose, styles.inline, className)
+  const merged = clsx(styles['prose'], styles['inline'], className)
   return function InlineSpanRendererWithClass({
     children,
   }: {

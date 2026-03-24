@@ -380,7 +380,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       {showSearch && <TreeSearch />}
       <div
         ref={treeRef}
-        className={clsx(styles.tree, className)}
+        className={clsx(styles['tree'], className)}
         role="tree"
         aria-label="Tree"
         tabIndex={0}
@@ -390,13 +390,14 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
         onDrop={enableDragDrop && !readOnly ? handleDrop : undefined}
       >
         <div
-          className={styles.listContainer}
+          className={styles['listContainer']}
           style={{
             height: virtualizer.getTotalSize(),
           }}
         >
           {virtualItems.map((virtualItem) => {
             const node = nodes[virtualItem.index]
+            if (!node) return null
             return (
               <TreeItem
                 key={node.id}
@@ -413,7 +414,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
 
         {/* Empty state */}
         {nodes.length === 0 && (
-          <div className={styles.emptyState}>
+          <div className={styles['emptyState']}>
             {filterText ? 'No matching items' : 'No items'}
           </div>
         )}

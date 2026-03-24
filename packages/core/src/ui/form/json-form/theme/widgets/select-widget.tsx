@@ -8,7 +8,10 @@ import {
 } from '@rjsf/utils'
 import { useCallback, useMemo } from 'react'
 import { Select } from '#ui/form/select'
-import { buildEnumItems, resolveEmptyValue } from '../widget-utils'
+import {
+  buildEnumItems,
+  resolveEmptyValue,
+} from '#ui/form/json-form/theme/widget-utils.js'
 
 /** The `SelectWidget` is a widget for rendering dropdowns.
  *  It is typically used with string properties constrained with enum options.

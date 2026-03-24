@@ -77,10 +77,10 @@ export const EditorIframe = memo(function EditorIframe({
   return (
     <div
       ref={containerRef}
-      className={clsx(cssStyles.container, className)}
+      className={clsx(cssStyles['container'], className)}
       style={style}
     >
-      <IFrame ref={iframeRef} className={cssStyles.iframe}>
+      <IFrame ref={iframeRef} className={cssStyles['iframe']}>
         {children}
       </IFrame>
     </div>

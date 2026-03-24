@@ -17,15 +17,15 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
 
   if (label) {
     return (
-      <label className={clsx(styles.wrapper, className)}>
+      <label className={clsx(styles['wrapper'], className)}>
         <BaseSwitch.Root
           aria-labelledby={labelId}
-          className={styles.root}
+          className={styles['root']}
           {...rest}
         >
-          <BaseSwitch.Thumb className={styles.thumb} />
+          <BaseSwitch.Thumb className={styles['thumb']} />
         </BaseSwitch.Root>
-        <span id={labelId} className={styles.labelText}>
+        <span id={labelId} className={styles['labelText']}>
           {label}
         </span>
       </label>
@@ -33,9 +33,9 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
   }
 
   return (
-    <div className={clsx(styles.wrapper, className)}>
-      <BaseSwitch.Root className={styles.root} {...rest}>
-        <BaseSwitch.Thumb className={styles.thumb} />
+    <div className={clsx(styles['wrapper'], className)}>
+      <BaseSwitch.Root className={styles['root']} {...rest}>
+        <BaseSwitch.Thumb className={styles['thumb']} />
       </BaseSwitch.Root>
     </div>
   )

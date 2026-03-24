@@ -28,7 +28,7 @@ export const CustomCaret = Extension.create({
       new Plugin({
         props: {
           attributes: {
-            class: styles.editor,
+            class: styles['editor']!,
           },
           decorations(state) {
             if (pointerDown) return DecorationSet.empty
@@ -37,7 +37,7 @@ export const CustomCaret = Extension.create({
             if (!selection.empty) return DecorationSet.empty
 
             const caret = document.createElement('span')
-            caret.className = styles.caret
+            caret.className = styles['caret']!
 
             return DecorationSet.create(state.doc, [
               Decoration.widget(selection.head, caret, {

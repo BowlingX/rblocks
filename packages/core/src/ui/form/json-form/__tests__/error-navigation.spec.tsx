@@ -169,7 +169,7 @@ describe('JsonForm Error Navigation', () => {
       // Find and click on the error item button (should navigate to the field)
       const listItems = screen.getByRole('list').querySelectorAll('button')
       if (listItems.length > 0) {
-        await userEvent.click(listItems[0])
+        await userEvent.click(listItems[0]!)
       }
 
       // Collapsible should be expanded and input visible
@@ -316,7 +316,7 @@ describe('JsonForm Error Navigation', () => {
 
       // Find the first input and clear it to trigger validation
       const inputs = screen.getAllByRole('textbox')
-      await userEvent.clear(inputs[0])
+      await userEvent.clear(inputs[0]!)
 
       // Open error popover
       await waitFor(() => {

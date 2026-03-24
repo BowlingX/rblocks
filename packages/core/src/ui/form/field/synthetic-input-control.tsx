@@ -10,7 +10,7 @@ import {
   useRef,
 } from 'react'
 import { mergeRefs } from '#utils'
-import { setNativeInputValue } from '../set-native-input-value'
+import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import styles from './styles.module.css'
 
 export interface SyntheticInputControlRenderProps<
@@ -116,7 +116,7 @@ function SyntheticInputControlInner<V extends string = string>({
         ref={mergeRefs(inputRef, ref)}
         aria-hidden
         tabIndex={-1}
-        className={styles.hiddenInput}
+        className={styles['hiddenInput']}
       />
       {renderElement}
     </>

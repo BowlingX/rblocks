@@ -1,7 +1,7 @@
 export {
   type ConvertedSchema,
   componentSchemaToJsonSchema,
-} from '../ui/form/json-form/json-schema'
+} from '#ui/form/json-form/json-schema.js'
 export type {
   ComponentSchemaInput,
   DefaultSlotChild,

@@ -15,12 +15,12 @@ import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
 } from '#ui/tree/adapters'
-import { Avatar } from '../avatar'
-import { FloatingBottomBar } from '../floating-bottom-bar'
-import { Menubar } from '../menubar'
-import { ResizableSidebar } from '../resizable-sidebar'
-import { Tabs } from '../tabs'
-import { Topbar } from '../topbar'
+import { Avatar } from '#ui/layout/avatar'
+import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
+import { Menubar } from '#ui/layout/menubar'
+import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
+import { Tabs } from '#ui/layout/tabs'
+import { Topbar } from '#ui/layout/topbar'
 import { EditorLayout } from './editor-layout'
 
 const sectionSchema = defineComponent({
@@ -97,7 +97,7 @@ function createEditorDoc(): PageDocument<StoryRegistry> {
 
 function getNodeLabelFromData(node: NodeData): string {
   if (node.type === '$slot') return ''
-  return (node.props?.name as string) || node.type
+  return (node.props?.['name'] as string) || node.type
 }
 
 function getNodeLabel(node: PageDocumentTreeNode): string {

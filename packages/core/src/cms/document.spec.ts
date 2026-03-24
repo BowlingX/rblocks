@@ -312,13 +312,13 @@ describe('PageDocument', () => {
       const slotChildren = doc.getChildren(`${nodeId}:children`)
 
       expect(slotChildren).toHaveLength(2)
-      expect(doc.getNode(slotChildren[0])?.type).toBe('text')
+      expect(doc.getNode(slotChildren[0]!)?.type).toBe('text')
       expect(
-        (doc.getNodeProps(slotChildren[0]) as { content: string })?.content,
+        (doc.getNodeProps(slotChildren[0]!) as { content: string })?.content,
       ).toBe('Default child 1')
-      expect(doc.getNode(slotChildren[1])?.type).toBe('text')
+      expect(doc.getNode(slotChildren[1]!)?.type).toBe('text')
       expect(
-        (doc.getNodeProps(slotChildren[1]) as { content: string })?.content,
+        (doc.getNodeProps(slotChildren[1]!) as { content: string })?.content,
       ).toBe('Default child 2')
     })
 
@@ -331,17 +331,17 @@ describe('PageDocument', () => {
       const bodyChildren = doc.getChildren(`${nodeId}:body`)
 
       expect(bodyChildren).toHaveLength(1)
-      const stackNode = bodyChildren[0]
+      const stackNode = bodyChildren[0]!
       expect(doc.getNode(stackNode)?.type).toBe('stackWithDefaults')
 
       const stackSlotChildren = doc.getChildren(`${stackNode}:children`)
       expect(stackSlotChildren).toHaveLength(2)
       expect(
-        (doc.getNodeProps(stackSlotChildren[0]) as { content: string })
+        (doc.getNodeProps(stackSlotChildren[0]!) as { content: string })
           ?.content,
       ).toBe('Default child 1')
       expect(
-        (doc.getNodeProps(stackSlotChildren[1]) as { content: string })
+        (doc.getNodeProps(stackSlotChildren[1]!) as { content: string })
           ?.content,
       ).toBe('Default child 2')
     })
@@ -355,13 +355,13 @@ describe('PageDocument', () => {
       const mainChildren = doc.getChildren(`${nodeId}:main`)
 
       expect(mainChildren).toHaveLength(1)
-      const stackNode = mainChildren[0]
+      const stackNode = mainChildren[0]!
       expect(doc.getNode(stackNode)?.type).toBe('stackWithDefaults')
 
       const stackSlotChildren = doc.getChildren(`${stackNode}:children`)
       expect(stackSlotChildren).toHaveLength(1)
       expect(
-        (doc.getNodeProps(stackSlotChildren[0]) as { content: string })
+        (doc.getNodeProps(stackSlotChildren[0]!) as { content: string })
           ?.content,
       ).toBe('Overridden child')
     })

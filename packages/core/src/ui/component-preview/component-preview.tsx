@@ -82,7 +82,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
     if (!container) return
 
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
+      const { width, height } = entry!.contentRect
       setContainerSize({ width, height })
     })
     observer.observe(container)
@@ -98,7 +98,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
     if (!el) return
 
     const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry.contentRect.height)
+      setContentHeight(entry!.contentRect.height)
     })
     observer.observe(el)
     contentObserverRef.current = observer
@@ -136,14 +136,14 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
   return (
     <div
       ref={containerRef}
-      className={clsx(styles.root, className)}
+      className={clsx(styles['root'], className)}
       style={{ ...style, opacity: ready ? 1 : 0 }}
     >
       <iframe
         inert
         ref={iframeRef}
         title="component preview"
-        className={styles.frame}
+        className={styles['frame']}
         srcDoc="<!DOCTYPE html>"
         scrolling="no"
         style={frameStyle}

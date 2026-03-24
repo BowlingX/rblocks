@@ -18,7 +18,7 @@ export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
     // Show a border around the target item
     return (
       <div
-        className={styles.dropIndicatorInside}
+        className={styles['dropIndicatorInside']}
         style={{
           top: y,
           height: ITEM_HEIGHT,
@@ -32,7 +32,7 @@ export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
   // Show a line above or below the target
   return (
     <div
-      className={styles.dropIndicator}
+      className={styles['dropIndicator']}
       style={{
         top: y - 1, // Center the 2px line on the boundary
         left: indentWidth,

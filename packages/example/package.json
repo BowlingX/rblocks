@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "start": "next start",
     "lint-ts": "next typegen && tsc --noEmit",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\""

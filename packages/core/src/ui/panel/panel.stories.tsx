@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Field } from '#ui/form/field'
-import { Button } from '../button'
-import { Switch } from '../form/switch'
+import { Button } from '#ui/button'
+import { Switch } from '#ui/form/switch'
 import { Panel } from './panel'
 
 /**

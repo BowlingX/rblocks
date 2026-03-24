@@ -63,7 +63,7 @@ export const TreeSearch = memo(function TreeSearch({
   )
 
   return (
-    <div className={styles.searchContainer}>
+    <div className={styles['searchContainer']}>
       <Input
         type="text"
         placeholder={placeholder}

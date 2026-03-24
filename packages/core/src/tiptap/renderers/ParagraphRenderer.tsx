@@ -10,7 +10,7 @@ import { shouldRenderTrailingBreak } from './trailing-break'
  * Base prose normalization styles are always included.
  */
 export function createParagraphRenderer(className?: string) {
-  const merged = clsx(styles.prose, className)
+  const merged = clsx(styles['prose'], className)
   return function ParagraphRendererWithClass({
     children,
     node,

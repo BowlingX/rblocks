@@ -68,8 +68,8 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['image'])
-    expect(schema.externalFields[0].resolver).toBe('images')
+    expect(schema.externalFields[0]!.path).toEqual(['image'])
+    expect(schema.externalFields[0]!.resolver).toBe('images')
   })
 
   it('finds nested external fields inside objects', () => {
@@ -85,8 +85,8 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['cta', 'link'])
-    expect(schema.externalFields[0].resolver).toBe('links')
+    expect(schema.externalFields[0]!.path).toEqual(['cta', 'link'])
+    expect(schema.externalFields[0]!.resolver).toBe('links')
   })
 
   it('finds multiple external fields at different depths', () => {
@@ -102,10 +102,10 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(2)
-    expect(schema.externalFields[0].path).toEqual(['hero'])
-    expect(schema.externalFields[0].resolver).toBe('images')
-    expect(schema.externalFields[1].path).toEqual(['footer', 'social'])
-    expect(schema.externalFields[1].resolver).toBe('social-links')
+    expect(schema.externalFields[0]!.path).toEqual(['hero'])
+    expect(schema.externalFields[0]!.resolver).toBe('images')
+    expect(schema.externalFields[1]!.path).toEqual(['footer', 'social'])
+    expect(schema.externalFields[1]!.resolver).toBe('social-links')
   })
 
   it('finds external fields inside arrays using wildcard path', () => {
@@ -122,8 +122,8 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['items', '*', 'media'])
-    expect(schema.externalFields[0].resolver).toBe('media')
+    expect(schema.externalFields[0]!.path).toEqual(['items', '*', 'media'])
+    expect(schema.externalFields[0]!.resolver).toBe('media')
   })
 
   it('handles optional external fields (wrapped in ZodOptional)', () => {
@@ -135,8 +135,8 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['background'])
-    expect(schema.externalFields[0].resolver).toBe('images')
+    expect(schema.externalFields[0]!.path).toEqual(['background'])
+    expect(schema.externalFields[0]!.resolver).toBe('images')
   })
 
   it('returns cached externalFields on the component schema', () => {
@@ -158,7 +158,7 @@ describe('collectExternalFields', () => {
       }),
     })
 
-    const descriptor = schema.externalFields[0]
+    const descriptor = schema.externalFields[0]!
     const unwrapped = unwrapZodSchema(descriptor.inputSchema)
     const shape = (unwrapped as unknown as { shape: Record<string, unknown> })
       .shape
@@ -184,9 +184,9 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['content', 'product'])
-    expect(schema.externalFields[0].resolver).toBe('products')
-    expect(schema.externalFields[0].scope).toEqual({
+    expect(schema.externalFields[0]!.path).toEqual(['content', 'product'])
+    expect(schema.externalFields[0]!.resolver).toBe('products')
+    expect(schema.externalFields[0]!.scope).toEqual({
       discriminatorPath: ['content', 'kind'],
       discriminatorValue: 'product',
     })
@@ -211,10 +211,10 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(2)
-    expect(schema.externalFields[0].path).toEqual(['hero'])
-    expect(schema.externalFields[0].scope).toBeUndefined()
-    expect(schema.externalFields[1].path).toEqual(['content', 'media'])
-    expect(schema.externalFields[1].scope).toEqual({
+    expect(schema.externalFields[0]!.path).toEqual(['hero'])
+    expect(schema.externalFields[0]!.scope).toBeUndefined()
+    expect(schema.externalFields[1]!.path).toEqual(['content', 'media'])
+    expect(schema.externalFields[1]!.scope).toEqual({
       discriminatorPath: ['content', 'kind'],
       discriminatorValue: 'media',
     })
@@ -238,15 +238,15 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(2)
-    expect(schema.externalFields[0].path).toEqual(['content', 'data'])
-    expect(schema.externalFields[0].resolver).toBe('images')
-    expect(schema.externalFields[0].scope).toEqual({
+    expect(schema.externalFields[0]!.path).toEqual(['content', 'data'])
+    expect(schema.externalFields[0]!.resolver).toBe('images')
+    expect(schema.externalFields[0]!.scope).toEqual({
       discriminatorPath: ['content', 'kind'],
       discriminatorValue: 'image',
     })
-    expect(schema.externalFields[1].path).toEqual(['content', 'data'])
-    expect(schema.externalFields[1].resolver).toBe('media')
-    expect(schema.externalFields[1].scope).toEqual({
+    expect(schema.externalFields[1]!.path).toEqual(['content', 'data'])
+    expect(schema.externalFields[1]!.resolver).toBe('media')
+    expect(schema.externalFields[1]!.scope).toEqual({
       discriminatorPath: ['content', 'kind'],
       discriminatorValue: 'media',
     })
@@ -268,9 +268,9 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['content', 'product'])
-    expect(schema.externalFields[0].resolver).toBe('products')
-    expect(schema.externalFields[0].scope).toBeUndefined()
+    expect(schema.externalFields[0]!.path).toEqual(['content', 'product'])
+    expect(schema.externalFields[0]!.resolver).toBe('products')
+    expect(schema.externalFields[0]!.scope).toBeUndefined()
   })
 
   it('collects external fields from multiple union branches', () => {
@@ -292,10 +292,10 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(2)
-    expect(schema.externalFields[0].path).toEqual(['content', 'image'])
-    expect(schema.externalFields[0].resolver).toBe('images')
-    expect(schema.externalFields[1].path).toEqual(['content', 'media'])
-    expect(schema.externalFields[1].resolver).toBe('media')
+    expect(schema.externalFields[0]!.path).toEqual(['content', 'image'])
+    expect(schema.externalFields[0]!.resolver).toBe('images')
+    expect(schema.externalFields[1]!.path).toEqual(['content', 'media'])
+    expect(schema.externalFields[1]!.resolver).toBe('media')
   })
 
   it('finds external fields in nested union inside array', () => {
@@ -316,8 +316,8 @@ describe('collectExternalFields', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['items', '*', 'link'])
-    expect(schema.externalFields[0].resolver).toBe('links')
+    expect(schema.externalFields[0]!.path).toEqual(['items', '*', 'link'])
+    expect(schema.externalFields[0]!.resolver).toBe('links')
   })
 
   it('works with collectExternalFields directly on a sub-schema', () => {
@@ -327,7 +327,7 @@ describe('collectExternalFields', () => {
 
     const results = collectExternalFields(subSchema)
     expect(results).toHaveLength(1)
-    expect(results[0].path).toEqual(['nested'])
+    expect(results[0]!.path).toEqual(['nested'])
   })
 })
 
@@ -457,8 +457,8 @@ describe('field.external with ResolverDefinition', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['details'])
-    expect(schema.externalFields[0].resolver).toBe('products')
+    expect(schema.externalFields[0]!.path).toEqual(['details'])
+    expect(schema.externalFields[0]!.resolver).toBe('products')
   })
 
   it('accepts a ResolverInput directly', () => {
@@ -475,8 +475,8 @@ describe('field.external with ResolverDefinition', () => {
     })
 
     expect(schema.externalFields).toHaveLength(1)
-    expect(schema.externalFields[0].path).toEqual(['details'])
-    expect(schema.externalFields[0].resolver).toBe('products')
+    expect(schema.externalFields[0]!.path).toEqual(['details'])
+    expect(schema.externalFields[0]!.resolver).toBe('products')
   })
 
   it('preserves input schema from resolver definition', () => {
@@ -498,7 +498,7 @@ describe('field.external with ResolverDefinition', () => {
       }),
     })
 
-    const unwrapped = unwrapZodSchema(schema.externalFields[0].inputSchema)
+    const unwrapped = unwrapZodSchema(schema.externalFields[0]!.inputSchema)
     const shape = (
       unwrapped as unknown as {
         shape: Record<string, unknown>

@@ -9,10 +9,10 @@ import {
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Popover } from '#ui/popover'
-import { useErrorsOptional } from '../../errors-context'
-import { useFormNavigationOptional } from '../../form-navigation-context'
+import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
+import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 /**
  * Converts an RJSF property path (e.g., ".foo.bar" or ".foo['bar-baz']")
@@ -62,24 +62,21 @@ function getTitleFromSchema(
   let currentSchema: RJSFSchema | undefined = schema
 
   for (let i = 0; i <= segmentIndex; i++) {
-    const segment = pathSegments[i]
+    const segment = pathSegments[i]!
     if (!currentSchema) break
 
-    // Check if it's an array index
     if (/^\d+$/.test(segment)) {
-      // For array indices, move to items schema
       currentSchema = currentSchema.items as RJSFSchema | undefined
       continue
     }
 
-    // Check properties
     const properties = currentSchema.properties as
       | Record<string, RJSFSchema>
       | undefined
     if (properties?.[segment]) {
       currentSchema = properties[segment]
       if (i === segmentIndex) {
-        return currentSchema.title || null
+        return currentSchema?.title || null
       }
     } else {
       break
@@ -106,17 +103,14 @@ function buildBreadcrumbs(
   if (segments.length > maxSegments) {
     // First segment
     const firstTitle = getTitleFromSchema(schema, segments, 0)
-    breadcrumbs.push({ label: firstTitle || segments[0] })
+    breadcrumbs.push({ label: firstTitle || segments[0]! })
 
-    // Ellipsis
     breadcrumbs.push({ label: '…', isEllipsis: true })
 
-    // Last segments (maxSegments - 2 to account for first and ellipsis)
     const startIndex = segments.length - (maxSegments - 2)
     for (let i = startIndex; i < segments.length; i++) {
-      const segment = segments[i]
+      const segment = segments[i]!
       if (/^\d+$/.test(segment)) {
-        // Array index - show as 1-based
         breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
       } else {
         const title = getTitleFromSchema(schema, segments, i)
@@ -124,11 +118,9 @@ function buildBreadcrumbs(
       }
     }
   } else {
-    // Show all segments
     for (let i = 0; i < segments.length; i++) {
-      const segment = segments[i]
+      const segment = segments[i]!
       if (/^\d+$/.test(segment)) {
-        // Array index - show as 1-based
         breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
       } else {
         const title = getTitleFromSchema(schema, segments, i)
@@ -152,15 +144,20 @@ function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
   )
 
   return (
-    <span className={styles.breadcrumbs}>
+    <span className={styles['breadcrumbs']}>
       {breadcrumbs.map((crumb, index) => (
-        <span key={`${crumb.label}-${index}`} className={styles.breadcrumbItem}>
-          {index > 0 && <span className={styles.breadcrumbSeparator}>›</span>}
+        <span
+          key={`${crumb.label}-${index}`}
+          className={styles['breadcrumbItem']}
+        >
+          {index > 0 && (
+            <span className={styles['breadcrumbSeparator']}>›</span>
+          )}
           <span
             className={
               crumb.isEllipsis
-                ? styles.breadcrumbEllipsis
-                : styles.breadcrumbLabel
+                ? styles['breadcrumbEllipsis']
+                : styles['breadcrumbLabel']
             }
           >
             {crumb.label}
@@ -188,11 +185,11 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
   }, [error.property, idPrefix, navigation, onNavigate])
 
   return (
-    <button type="button" className={styles.errorItem} onClick={handleClick}>
-      <CircleAlert className={styles.errorIcon} />
-      <span className={styles.errorMessage}>
+    <button type="button" className={styles['errorItem']} onClick={handleClick}>
+      <CircleAlert className={styles['errorIcon']} />
+      <span className={styles['errorMessage']}>
         <ErrorBreadcrumbs property={error.property} schema={schema} />
-        <span className={styles.errorText}>
+        <span className={styles['errorText']}>
           {error.message || 'Invalid value'}
         </span>
       </span>
@@ -214,7 +211,7 @@ export function ErrorsPopoverContent({
   onNavigate,
 }: ErrorsPopoverContentProps) {
   return (
-    <ul className={styles.errorList}>
+    <ul className={styles['errorList']}>
       {errors.map((error, index) => (
         <li key={`${error.property}-${index}`}>
           <ErrorItem
@@ -256,7 +253,7 @@ export function ErrorsPopoverTrigger<
 
   const triggerProps = useMemo(
     () => ({
-      className: styles.triggerButton,
+      className: styles['triggerButton'],
       'aria-label': translateString(TranslatableString.ErrorsLabel),
     }),
     [translateString],
@@ -273,7 +270,7 @@ export function ErrorsPopoverTrigger<
       open={open}
       onOpenChange={setOpen}
       triggerProps={triggerProps}
-      trigger={<TriangleAlert className={styles.triggerIcon} />}
+      trigger={<TriangleAlert className={styles['triggerIcon']} />}
       title={translateString(TranslatableString.ErrorsLabel)}
     >
       <ErrorsPopoverContent

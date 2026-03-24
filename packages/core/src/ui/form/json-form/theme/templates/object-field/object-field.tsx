@@ -11,7 +11,7 @@ import { DeepNestedObject } from './deep-nested-object'
 import { NestedObject } from './nested-object'
 import { RootObject } from './root-object'
 import { getDepth } from './utils'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 const RenderObjectFlatContext = createContext(false)
 

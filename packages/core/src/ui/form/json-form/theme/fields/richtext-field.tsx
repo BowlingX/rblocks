@@ -18,7 +18,7 @@ import {
 import { FieldLabel } from '#ui/form/field'
 import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
 import styles from '../widgets/richtext-widget.module.css'
-import { useYjsFormContext } from '../yjs-form-context'
+import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
 
 type EditorMode = 'collaborative' | 'standalone'
 
@@ -164,7 +164,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       editable: !disabled && !readonly,
       editorProps: {
         attributes: {
-          class: styles.editor,
+          class: styles['editor']!,
           role: 'textbox',
           'aria-multiline': 'true',
           'aria-labelledby': labelId,
@@ -220,7 +220,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   // which is still functional (just without collaborative editing support).
 
   return (
-    <div className={styles.fieldWrapper} data-field-type="richtext">
+    <div className={styles['fieldWrapper']} data-field-type="richtext">
       {title && (
         <FieldLabel
           id={labelId}
@@ -230,7 +230,11 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           {title}
         </FieldLabel>
       )}
-      <div id={thisFieldTypeId} className={styles.container} data-mode={mode}>
+      <div
+        id={thisFieldTypeId}
+        className={styles['container']}
+        data-mode={mode}
+      >
         <EditorContent editor={editor} />
       </div>
     </div>

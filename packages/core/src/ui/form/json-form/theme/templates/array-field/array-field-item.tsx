@@ -6,7 +6,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils'
 import { SortableItem } from './sortable-item'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 /** The `ArrayFieldItemTemplate` component is the template used to render an items of an array.
  *

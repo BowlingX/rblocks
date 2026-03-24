@@ -519,8 +519,8 @@ describe('Yjs Proxy', () => {
         proxy.items.push({ name: 'Alice' }, { name: 'Bob' })
 
         expect(proxy.items.length).toBe(2)
-        expect(proxy.items[0].name).toBe('Alice')
-        expect(proxy.items[1].name).toBe('Bob')
+        expect(proxy.items[0]!.name).toBe('Alice')
+        expect(proxy.items[1]!.name).toBe('Bob')
       })
 
       it('should allow modifying nested objects in array', () => {
@@ -533,9 +533,9 @@ describe('Yjs Proxy', () => {
         )
 
         proxy.items.push({ count: 0 })
-        proxy.items[0].count = 10
+        proxy.items[0]!.count = 10
 
-        expect(proxy.items[0].count).toBe(10)
+        expect(proxy.items[0]!.count).toBe(10)
       })
     })
 
@@ -562,8 +562,8 @@ describe('Yjs Proxy', () => {
         proxy.xyz = data.xyz
 
         // Verify reading
-        expect(proxy.xyz[0].qux[0]).toBe('abc')
-        expect(proxy.xyz[1].qux[1]).toBe('s')
+        expect(proxy.xyz[0]!.qux[0]).toBe('abc')
+        expect(proxy.xyz[1]!.qux[1]).toBe('s')
 
         // Verify JSON serialization
         expect(JSON.parse(JSON.stringify(proxy))).toEqual(data)
@@ -585,8 +585,8 @@ describe('Yjs Proxy', () => {
 
         const proxy = createYMapProxy<NestedStructure>(ymap, config)
 
-        expect(proxy.xyz[0].qux[0]).toBe('abc')
-        expect(proxy.xyz[1].qux[0]).toBe('sa')
+        expect(proxy.xyz[0]!.qux[0]).toBe('abc')
+        expect(proxy.xyz[1]!.qux[0]).toBe('sa')
       })
 
       it('should modify nested arrays (push, set index, replace, splice)', () => {
@@ -596,23 +596,23 @@ describe('Yjs Proxy', () => {
         proxy.xyz = [{ qux: ['a', 'b', 'c'] }]
 
         // Push
-        proxy.xyz[0].qux.push('d')
-        expect(proxy.xyz[0].qux[3]).toBe('d')
+        proxy.xyz[0]!.qux.push('d')
+        expect(proxy.xyz[0]!.qux[3]).toBe('d')
 
         // Set index
-        proxy.xyz[0].qux[1] = 'modified'
-        expect(proxy.xyz[0].qux[1]).toBe('modified')
+        proxy.xyz[0]!.qux[1] = 'modified'
+        expect(proxy.xyz[0]!.qux[1]).toBe('modified')
 
         // Replace entire nested array
-        proxy.xyz[0].qux = ['new1', 'new2']
-        expect((proxy.xyz[0].qux as YArrayProxy<string>).toJSON()).toEqual([
+        proxy.xyz[0]!.qux = ['new1', 'new2']
+        expect((proxy.xyz[0]!.qux as YArrayProxy<string>).toJSON()).toEqual([
           'new1',
           'new2',
         ])
 
         // Splice
-        proxy.xyz[0].qux.splice(1, 0, 'inserted')
-        expect((proxy.xyz[0].qux as YArrayProxy<string>).toJSON()).toEqual([
+        proxy.xyz[0]!.qux.splice(1, 0, 'inserted')
+        expect((proxy.xyz[0]!.qux as YArrayProxy<string>).toJSON()).toEqual([
           'new1',
           'inserted',
           'new2',
@@ -632,12 +632,12 @@ describe('Yjs Proxy', () => {
           { level2: [{ level3: ['d', 'e', 'f'] }] },
         ]
 
-        expect(proxy.level1[0].level2[0].level3[0]).toBe('a')
-        expect(proxy.level1[1].level2[0].level3.length).toBe(3)
+        expect(proxy.level1[0]!.level2[0]!.level3[0]).toBe('a')
+        expect(proxy.level1[1]!.level2[0]!.level3.length).toBe(3)
 
         // Modify deeply nested
-        proxy.level1[0].level2[0].level3.push('new')
-        expect(proxy.level1[0].level2[0].level3[2]).toBe('new')
+        proxy.level1[0]!.level2[0]!.level3.push('new')
+        expect(proxy.level1[0]!.level2[0]!.level3[2]).toBe('new')
       })
 
       it('should overwrite objects containing arrays', () => {
@@ -649,12 +649,12 @@ describe('Yjs Proxy', () => {
         // Overwrite at index
         proxy.xyz[1] = { qux: ['new1', 'new2'] }
 
-        expect(proxy.xyz[0].qux[0]).toBe('a')
+        expect(proxy.xyz[0]!.qux[0]).toBe('a')
         expect((proxy.xyz[1].qux as YArrayProxy<string>).toJSON()).toEqual([
           'new1',
           'new2',
         ])
-        expect(proxy.xyz[2].qux[0]).toBe('c')
+        expect(proxy.xyz[2]!.qux[0]).toBe('c')
       })
 
       it('should handle replacement after reading (proxy caching)', () => {
@@ -664,7 +664,7 @@ describe('Yjs Proxy', () => {
         proxy.xyz = [{ qux: ['original'] }]
 
         // Read first (creates cached proxies)
-        expect(proxy.xyz[0].qux[0]).toBe('original')
+        expect(proxy.xyz[0]!.qux[0]).toBe('original')
 
         // Replace parent object
         proxy.xyz[0] = { qux: ['replaced'] }
@@ -684,7 +684,7 @@ describe('Yjs Proxy', () => {
         const xyzValue = proxy.xyz
         proxy.xyz = xyzValue as typeof proxy.xyz
 
-        expect(proxy.xyz[0].qux[0]).toBe('a')
+        expect(proxy.xyz[0]!.qux[0]).toBe('a')
       })
 
       it('should handle read-modify-write pattern (RJSF style)', () => {
@@ -711,7 +711,7 @@ describe('Yjs Proxy', () => {
         expect(proxy.bar).toBe('Initial Modified')
         expect(proxy.baz).toBe(2)
         expect(proxy.xyz.length).toBe(2)
-        expect(proxy.xyz[1].qux[0]).toBe('new item')
+        expect(proxy.xyz[1]!.qux[0]).toBe('new item')
       })
     })
 
@@ -741,10 +741,10 @@ describe('Yjs Proxy', () => {
         })
 
         // Modify nested property: stats[0].value
-        proxy.stats[0].value = '20K+'
+        proxy.stats[0]!.value = '20K+'
 
         // Verify the change was made
-        expect(proxy.stats[0].value).toBe('20K+')
+        expect(proxy.stats[0]!.value).toBe('20K+')
 
         // Verify observeDeep was triggered
         expect(events.length).toBeGreaterThan(0)
@@ -788,10 +788,10 @@ describe('Yjs Proxy', () => {
         })
 
         // Modify nested property: stats[0].value
-        proxy.stats[0].value = '20K+'
+        proxy.stats[0]!.value = '20K+'
 
         // Verify the change was made
-        expect(proxy.stats[0].value).toBe('20K+')
+        expect(proxy.stats[0]!.value).toBe('20K+')
 
         // Verify observeDeep was triggered
         expect(eventPaths.length).toBeGreaterThan(0)
@@ -815,10 +815,10 @@ describe('Yjs Proxy', () => {
         })
 
         // Test different modification patterns
-        proxy.stats[0].value = 'new value'
+        proxy.stats[0]!.value = 'new value'
         expect(changes.length).toBe(1)
 
-        proxy.stats[0].label = 'new label'
+        proxy.stats[0]!.label = 'new label'
         expect(changes.length).toBe(2)
       })
 
@@ -829,12 +829,12 @@ describe('Yjs Proxy', () => {
         proxy.stats = [{ value: 'original', label: 'test' }]
 
         // This pattern simulates what happens when a form field changes
-        const statItem = proxy.stats[0]
+        const statItem = proxy.stats[0]!
         statItem.value = 'modified'
 
         // Should be able to read back the modified value
         expect(statItem.value).toBe('modified')
-        expect(proxy.stats[0].value).toBe('modified')
+        expect(proxy.stats[0]!.value).toBe('modified')
       })
 
       it('should handle multiple rapid updates to same nested property', () => {
@@ -849,11 +849,11 @@ describe('Yjs Proxy', () => {
         })
 
         // Simulate rapid typing
-        proxy.stats[0].value = '1'
-        proxy.stats[0].value = '12'
-        proxy.stats[0].value = '123'
+        proxy.stats[0]!.value = '1'
+        proxy.stats[0]!.value = '12'
+        proxy.stats[0]!.value = '123'
 
-        expect(proxy.stats[0].value).toBe('123')
+        expect(proxy.stats[0]!.value).toBe('123')
         expect(events.length).toBe(3)
       })
     })
@@ -1091,10 +1091,10 @@ describe('Yjs Proxy', () => {
       }>(ymap, config)
 
       const json = proxy.toJSON()
-      expect(json.items[0].title).toBe(RICH_TEXT_PLACEHOLDER)
-      expect(json.items[0].id).toBe('0')
-      expect(json.items[1].title).toBe(RICH_TEXT_PLACEHOLDER)
-      expect(json.items[1].id).toBe('1')
+      expect(json.items[0]!.title).toBe(RICH_TEXT_PLACEHOLDER)
+      expect(json.items[0]!.id).toBe('0')
+      expect(json.items[1]!.title).toBe(RICH_TEXT_PLACEHOLDER)
+      expect(json.items[1]!.id).toBe('1')
     })
 
     it('should convert ProseMirror JSONContent to XmlFragment when setting', () => {
@@ -1219,9 +1219,9 @@ describe('Yjs Proxy', () => {
 
         // Verify content was stored correctly
         expect(proxy.features.length).toBe(2)
-        expect(isRichText(proxy.features[0].title)).toBe(true)
-        expect(proxy.features[0].title.toString()).toContain('Feature 1')
-        expect(proxy.features[1].title.toString()).toContain('Feature 2')
+        expect(isRichText(proxy.features[0]!.title)).toBe(true)
+        expect(proxy.features[0]!.title.toString()).toContain('Feature 1')
+        expect(proxy.features[1]!.title.toString()).toContain('Feature 2')
       } finally {
         console.warn = originalWarn
       }
@@ -1288,9 +1288,9 @@ describe('Yjs Proxy', () => {
       const proxy = createYMapProxy<Record<string, unknown>>(ymap, config)
 
       // Simulate form data batch assignment (like FormTest does)
-      proxy.content = RICH_TEXT_PLACEHOLDER // Placeholder should preserve fragment
-      proxy.title = 'New Title'
-      proxy.count = 42
+      proxy['content'] = RICH_TEXT_PLACEHOLDER // Placeholder should preserve fragment
+      proxy['title'] = 'New Title'
+      proxy['count'] = 42
 
       // XmlFragment should be preserved
       expect(ymap.get('content')).toBe(fragment)
@@ -1360,7 +1360,7 @@ describe('Yjs Proxy', () => {
       }>(ymap, config)
 
       // Verify initial state
-      expect(proxy.features[0].icon).toBe('star')
+      expect(proxy.features[0]!.icon).toBe('star')
 
       // Update via JSON (simulating form change with placeholder)
       proxy.features[0] = {
@@ -1704,10 +1704,10 @@ describe('Yjs Proxy', () => {
       }) as Record<string, unknown>
 
       // Non-richtext fields pass through
-      expect(serialized.name).toBe('Test')
+      expect(serialized['name']).toBe('Test')
 
       // RichText is serialized to full ProseMirror JSON
-      expect(serialized.content).toEqual({
+      expect(serialized['content']).toEqual({
         type: 'doc',
         content: [
           {
@@ -1752,8 +1752,8 @@ describe('Yjs Proxy', () => {
         unknown
       >
 
-      expect(serialized.name).toBe('Item')
-      expect(serialized.content).toEqual({
+      expect(serialized['name']).toBe('Item')
+      expect(serialized['content']).toEqual({
         type: 'doc',
         content: [
           { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
@@ -1813,8 +1813,8 @@ describe('Yjs Proxy', () => {
 
       // Critical: nested arrays must still be intact
       expect(proxy.blub.xyz.length).toBe(2)
-      expect(proxy.blub.xyz[0].qux[0]).toBe('abc')
-      expect(proxy.blub.xyz[1].qux[1]).toBe('s')
+      expect(proxy.blub.xyz[0]!.qux[0]).toBe('abc')
+      expect(proxy.blub.xyz[1]!.qux[1]).toBe('s')
     })
 
     it('should handle set() with numeric array indices', () => {
@@ -1825,15 +1825,15 @@ describe('Yjs Proxy', () => {
 
       // Update with string indices
       set(proxy, ['blub', 'xyz', '0', 'qux', '0'], 'modified-string')
-      expect(proxy.blub.xyz[0].qux[0]).toBe('modified-string')
+      expect(proxy.blub.xyz[0]!.qux[0]).toBe('modified-string')
 
       // Update with numeric indices
       set(proxy, ['blub', 'xyz', 0, 'qux', 1], 'modified-number')
-      expect(proxy.blub.xyz[0].qux[1]).toBe('modified-number')
+      expect(proxy.blub.xyz[0]!.qux[1]).toBe('modified-number')
 
       // Add new element beyond current length
       set(proxy, ['blub', 'xyz', 0, 'qux', 3], 'd')
-      expect(proxy.blub.xyz[0].qux.length).toBe(4)
+      expect(proxy.blub.xyz[0]!.qux.length).toBe(4)
     })
 
     it('should handle sequential updates (typing simulation)', () => {
@@ -1847,7 +1847,7 @@ describe('Yjs Proxy', () => {
         set(proxy, ['blub', 'bar'], text)
 
         // Verify nested arrays preserved after each keystroke
-        expect(proxy.blub.xyz[0].qux[0]).toBe('test')
+        expect(proxy.blub.xyz[0]!.qux[0]).toBe('test')
         expect(proxy.blub.bar).toBe(text)
       }
 

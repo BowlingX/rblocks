@@ -46,7 +46,7 @@ export const DropIndicator = memo(function DropIndicator({
 
   return (
     <div
-      className={styles.root}
+      className={styles['root']}
       style={{
         top,
         left,

@@ -313,7 +313,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   return (
     <div
       role="application"
-      className={cssStyles.root}
+      className={cssStyles['root']}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

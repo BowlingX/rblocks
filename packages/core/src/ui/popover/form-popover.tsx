@@ -108,10 +108,10 @@ function Root({ formRef, children, position }: RootProps) {
               sideOffset={16}
               anchor={anchor}
               collisionAvoidance={colisionAvoidance}
-              className={styles.positioner}
+              className={styles['positioner']}
             >
               <BasePopover.Popup
-                className={clsx(sharedStyles.popup, styles.popup)}
+                className={clsx(sharedStyles['popup'], styles['popup'])}
               >
                 <PopoverArrow />
                 <PopoverTitle>{payload?.title}</PopoverTitle>
@@ -159,7 +159,7 @@ function Trigger({
   return (
     <BasePopover.Trigger
       handle={handle}
-      className={styles.trigger}
+      className={styles['trigger']}
       payload={payload}
       id={fieldId}
       nativeButton={nativeButton}

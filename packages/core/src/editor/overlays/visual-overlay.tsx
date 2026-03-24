@@ -15,7 +15,7 @@ interface RichTextHoverOverlayProps {
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
   return (
     <div
-      className={styles.richTextHover}
+      className={styles['richTextHover']}
       style={{
         top: rect.top,
         left: rect.left,

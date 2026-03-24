@@ -105,7 +105,7 @@ function findLastDescendantIndex(
 ) {
   let lastIndex = ancestorIndex
   for (let i = ancestorIndex + 1; i < flatNodes.length; i++) {
-    if (flatNodes[i].depth > ancestorDepth) {
+    if ((flatNodes[i]?.depth ?? 0) > ancestorDepth) {
       lastIndex = i
     } else {
       // Found a node at same or shallower depth, stop
@@ -280,7 +280,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         clone.removeAttribute('data-drop-target')
 
         // Add drag preview styling (static styles defined in CSS)
-        clone.classList.add(styles.dragPreview)
+        clone.classList.add(styles['dragPreview']!)
         clone.style.width = `${element.offsetWidth}px`
 
         // Append to portal container for themed styling, fallback to body

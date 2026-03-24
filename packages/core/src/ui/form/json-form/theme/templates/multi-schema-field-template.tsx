@@ -6,7 +6,7 @@ import {
   type StrictRJSFSchema,
 } from '@rjsf/utils'
 import { Field } from '#ui/form/field'
-import { useFieldRawErrors } from '../field-raw-errors-context'
+import { useFieldRawErrors } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
 import styles from './multi-schema-field-template.module.css'
 
 export function MultiSchemaFieldTemplate<
@@ -26,7 +26,7 @@ export function MultiSchemaFieldTemplate<
   const error = rawErrors.length > 0 ? rawErrors[0] : null
 
   return (
-    <div className={styles.root}>
+    <div className={styles['root']}>
       <Field label={label} helperText={description} error={error}>
         {selector}
       </Field>

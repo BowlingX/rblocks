@@ -5,7 +5,7 @@ import { Input } from '#ui/form/input'
 import { ConditionalFormPopover } from '#ui/popover'
 import type { ObjectFieldTemplate } from './object-field'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 type ObjectPreviewProps<
   T = unknown,
@@ -64,17 +64,17 @@ export function ObjectPreview({
   }, [formData, customPreview])
 
   return (
-    <BaseField.Root className={styles.previewRoot}>
-      <BaseField.Label className={styles.previewLabel}>
+    <BaseField.Root className={styles['previewRoot']}>
+      <BaseField.Label className={styles['previewLabel']}>
         <span
-          className={styles.labelText}
+          className={styles['labelText']}
           title={typeof title === 'string' ? title : undefined}
         >
           {title}
         </span>
         {suffix}
       </BaseField.Label>
-      <div className={styles.previewControlWrapper}>
+      <div className={styles['previewControlWrapper']}>
         <ConditionalFormPopover
           fieldId={fieldId}
           title={title}
@@ -85,7 +85,7 @@ export function ObjectPreview({
               type="button"
               readOnly
               value={preview || '(empty)'}
-              className={styles.previewInput}
+              className={styles['previewInput']}
             />
           }
         >

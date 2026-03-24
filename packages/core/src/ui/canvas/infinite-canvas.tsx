@@ -458,7 +458,7 @@ function InfiniteCanvas({
     <CanvasContext.Provider value={controls}>
       <div
         ref={canvasRef}
-        className={clsx(className, styles.root)}
+        className={clsx(className, styles['root'])}
         style={{
           cursor: dragModeEnabled
             ? isDragging
@@ -476,7 +476,7 @@ function InfiniteCanvas({
       >
         <div
           ref={contentRef}
-          className={clsx(styles.content, contentClassName)}
+          className={clsx(styles['content'], contentClassName)}
           style={{
             pointerEvents: dragModeEnabled ? 'none' : 'auto',
           }}

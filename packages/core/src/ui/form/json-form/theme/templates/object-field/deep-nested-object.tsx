@@ -12,7 +12,7 @@ import type { ObjectFieldTemplate } from './object-field'
 import { ObjectPreview } from './object-preview'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 type DeepNestedObjectProps<
   T = unknown,
@@ -90,10 +90,10 @@ function DeepNestedObjectComponent<
       required={required}
       fieldId={fieldId}
     >
-      <div className={styles.nested}>
+      <div className={styles['nested']}>
         <PropertyFields properties={properties} />
         {showAddButton && (
-          <div className={styles.addButtonWrapper}>
+          <div className={styles['addButtonWrapper']}>
             <AddButton
               id={buttonId(fieldPathId, 'add')}
               className="object-property-expand"

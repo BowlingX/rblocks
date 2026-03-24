@@ -52,11 +52,11 @@ export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
   const contentWindow = frameRef?.current?.contentWindow
 
   return (
-    <div className={styles.root}>
+    <div className={styles['root']}>
       <iframe
         inert
         title="page preview"
-        className={styles.frame}
+        className={styles['frame']}
         srcDoc="<!DOCTYPE html>"
         {...props}
         // This prop is deprecated, but the only way to remove potential scroll bars currently
@@ -66,7 +66,7 @@ export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
       >
         {mountNode && contentWindow && createPortal(children, mountNode)}
       </iframe>
-      <div className={styles.eventBlocker} aria-hidden="true" />
+      <div className={styles['eventBlocker']} aria-hidden="true" />
     </div>
   )
 }

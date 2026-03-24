@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { type ReactNode, useCallback, useRef } from 'react'
 import { IconButton } from '#ui/icon-button'
-import { setNativeInputValue } from '../set-native-input-value'
+import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import styles from './styles.module.css'
 
 export interface InputProps extends BaseInput.Props {
@@ -50,7 +50,7 @@ export function Input({
   if (!startAdornment && !endAdornment && !clearable) {
     return (
       <BaseInput
-        className={clsx(styles.input, className)}
+        className={clsx(styles['input'], className)}
         value={value}
         defaultValue={defaultValue}
         {...rest}
@@ -60,19 +60,19 @@ export function Input({
 
   return (
     <div
-      className={clsx(styles.inputWrapper, wrapperClassName)}
+      className={clsx(styles['inputWrapper'], wrapperClassName)}
       data-has-start-adornment={startAdornment ? '' : undefined}
       data-has-end-adornment={endAdornment || showClear ? '' : undefined}
     >
       {startAdornment && (
-        <div className={styles.startAdornment}>{startAdornment}</div>
+        <div className={styles['startAdornment']}>{startAdornment}</div>
       )}
       <BaseInput
         ref={inputRef}
         className={clsx(
-          styles.input,
-          startAdornment && styles.inputWithStartAdornment,
-          (endAdornment || showClear) && styles.inputWithEndAdornment,
+          styles['input'],
+          startAdornment && styles['inputWithStartAdornment'],
+          (endAdornment || showClear) && styles['inputWithEndAdornment'],
           className,
         )}
         value={value}
@@ -81,7 +81,7 @@ export function Input({
       />
       {showClear && (
         <IconButton
-          className={styles.clearButton}
+          className={styles['clearButton']}
           onClick={handleClear}
           aria-label="Clear"
           tabIndex={-1}
@@ -92,7 +92,7 @@ export function Input({
         </IconButton>
       )}
       {endAdornment && (
-        <div className={styles.endAdornment}>{endAdornment}</div>
+        <div className={styles['endAdornment']}>{endAdornment}</div>
       )}
     </div>
   )

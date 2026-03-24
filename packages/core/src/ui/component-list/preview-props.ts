@@ -143,7 +143,7 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
         )?.[slotName] ?? []
       slots[slotName] = buildSlotChildren(defaultChildren, registry)
     }
-    processed.slots = slots
+    processed['slots'] = slots
   }
 
   return processed

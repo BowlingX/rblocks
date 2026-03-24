@@ -206,7 +206,7 @@ describe('PageDocument defaults', () => {
 
       expect(children).toHaveLength(1)
 
-      const childProps = doc.getNodeProps(children[0]) as {
+      const childProps = doc.getNodeProps(children[0]!) as {
         title: string
         items: string[]
       }

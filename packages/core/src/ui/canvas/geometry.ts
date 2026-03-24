@@ -9,7 +9,7 @@ export function clamp(value: number, min: number, max: number) {
 }
 
 export function getTouchCenter(touches: TouchList) {
-  const [t1, t2] = Array.from(touches)
+  const [t1, t2] = Array.from(touches) as [Touch, Touch]
 
   const distance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
   const centerX = (t1.clientX + t2.clientX) / 2

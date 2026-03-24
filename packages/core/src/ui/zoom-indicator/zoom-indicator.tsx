@@ -45,12 +45,12 @@ function ZoomIndicator({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={clsx(styles.trigger, className)}
+        className={clsx(styles['trigger'], className)}
         disabled={disabled}
         render={render}
       >
-        <span className={styles.zoomValue}>{Math.round(zoom)}%</span>
-        <ChevronDown className={styles.icon} />
+        <span className={styles['zoomValue']}>{Math.round(zoom)}%</span>
+        <ChevronDown className={styles['icon']} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={sideOffset}>

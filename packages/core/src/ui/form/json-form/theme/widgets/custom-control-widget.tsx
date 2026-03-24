@@ -5,7 +5,7 @@ import type {
   WidgetProps,
 } from '@rjsf/utils'
 import { useCallback } from 'react'
-import { useCustomControlContext } from '../custom-control-context'
+import { useCustomControlContext } from '#ui/form/json-form/theme/custom-control-context.jsx'
 
 export function CustomControlWidget<
   T,
@@ -24,8 +24,8 @@ export function CustomControlWidget<
 }: WidgetProps<T, S, F>) {
   const registry = useCustomControlContext()
 
-  const controlName = options.controlName as string
-  const controlOptions = options.controlOptions as
+  const controlName = options['controlName'] as string
+  const controlOptions = options['controlOptions'] as
     | Record<string, unknown>
     | undefined
 

@@ -14,14 +14,14 @@ import React, {
 } from 'react'
 import { Panel } from '#ui/panel'
 import { FormPopover } from '#ui/popover'
-import { ExternalFieldSuffix } from '../../fields/external-field-status'
-import { NodeStaleIndicator } from '../../fields/node-stale-indicator'
-import { ErrorsPopoverTrigger } from '../error-list'
+import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
+import { NodeStaleIndicator } from '#ui/form/json-form/theme/fields/node-stale-indicator.jsx'
+import { ErrorsPopoverTrigger } from '#ui/form/json-form/theme/templates/error-list'
 import { CollapsibleObject } from './collapsible-object'
 import type { ObjectFieldTemplate } from './object-field'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 interface RootObjectProps<
   T = unknown,
@@ -129,7 +129,7 @@ function RootObjectComponent<
   const rootRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div ref={rootRef} className={styles.root}>
+    <div ref={rootRef} className={styles['root']}>
       <FormPopover.Root position={popoverPosition} formRef={rootRef}>
         <Panel>
           <Panel.Header
@@ -180,7 +180,7 @@ function RootObjectComponent<
           ))}
 
         {showAddButton && (
-          <div className={styles.addButtonWrapper}>
+          <div className={styles['addButtonWrapper']}>
             <AddButton
               id={buttonId(fieldPathId, 'add')}
               className="object-property-expand"

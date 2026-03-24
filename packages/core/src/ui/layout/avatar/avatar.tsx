@@ -34,11 +34,13 @@ function Avatar({
   return (
     <BaseAvatar.Root
       ref={ref}
-      className={clsx(styles.root, styles[size], className)}
+      className={clsx(styles['root'], styles[size], className)}
       {...rest}
     >
-      {src && <BaseAvatar.Image src={src} alt={alt} className={styles.image} />}
-      <BaseAvatar.Fallback className={styles.fallback}>
+      {src && (
+        <BaseAvatar.Image src={src} alt={alt} className={styles['image']} />
+      )}
+      <BaseAvatar.Fallback className={styles['fallback']}>
         {fallback || alt?.charAt(0).toUpperCase() || '?'}
       </BaseAvatar.Fallback>
     </BaseAvatar.Root>

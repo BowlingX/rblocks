@@ -135,8 +135,8 @@ export function useCanvasGestures({
       (e) => {
         if (e.touches.length === 2) {
           const rect = canvas.getBoundingClientRect()
-          const t1 = e.touches[0]
-          const t2 = e.touches[1]
+          const t1 = e.touches[0]!
+          const t2 = e.touches[1]!
           const centerX = (t1.clientX + t2.clientX) / 2
           const centerY = (t1.clientY + t2.clientY) / 2
           lastTouchCenter = {
@@ -272,7 +272,7 @@ export function useCanvasGestures({
             lastCenter: { x: centerX, y: centerY },
           }
         } else if (e.touches.length === 1 && !isInGesture) {
-          const touch = e.touches[0]
+          const touch = e.touches[0]!
           touchPanRef.current = {
             lastX: touch.clientX,
             lastY: touch.clientY,
@@ -326,7 +326,7 @@ export function useCanvasGestures({
         ) {
           e.preventDefault()
 
-          const touch = e.touches[0]
+          const touch = e.touches[0]!
           const dx = touch.clientX - touchPanRef.current.lastX
           const dy = touch.clientY - touchPanRef.current.lastY
 
@@ -336,8 +336,8 @@ export function useCanvasGestures({
             y: prev.y + dy,
           }))
 
-          touchPanRef.current.lastX = touch.clientX
-          touchPanRef.current.lastY = touch.clientY
+          touchPanRef.current!.lastX = touch.clientX
+          touchPanRef.current!.lastY = touch.clientY
         }
       },
       { signal, passive: false },
@@ -351,7 +351,7 @@ export function useCanvasGestures({
           touchPanRef.current = null
         } else if (e.touches.length === 1 && !isInGesture) {
           pinchRef.current = null
-          const touch = e.touches[0]
+          const touch = e.touches[0]!
           touchPanRef.current = {
             lastX: touch.clientX,
             lastY: touch.clientY,

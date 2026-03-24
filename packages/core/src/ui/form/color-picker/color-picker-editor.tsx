@@ -25,34 +25,34 @@ export const ColorPickerEditor = memo(function ColorPickerEditor({
     <>
       <ColorArea
         isDisabled={disabled}
-        className={styles.colorArea}
+        className={styles['colorArea']}
         value={color}
         onChange={onChange}
         xChannel="saturation"
         yChannel="brightness"
       >
-        <ColorThumb className={styles.colorThumb} />
+        <ColorThumb className={styles['colorThumb']} />
       </ColorArea>
       <ColorSlider
         isDisabled={disabled}
-        className={styles.hueSlider}
+        className={styles['hueSlider']}
         channel="hue"
         value={color}
         onChange={onChange}
       >
-        <SliderTrack className={styles.hueSliderTrack}>
-          <ColorThumb className={styles.sliderThumb} />
+        <SliderTrack className={styles['hueSliderTrack']}>
+          <ColorThumb className={styles['sliderThumb']} />
         </SliderTrack>
       </ColorSlider>
       <ColorSlider
         isDisabled={disabled}
-        className={styles.alphaSlider}
+        className={styles['alphaSlider']}
         channel="alpha"
         value={color}
         onChange={onChange}
       >
-        <SliderTrack className={styles.alphaSliderTrack}>
-          <ColorThumb className={styles.sliderThumb} />
+        <SliderTrack className={styles['alphaSliderTrack']}>
+          <ColorThumb className={styles['sliderThumb']} />
         </SliderTrack>
       </ColorSlider>
     </>

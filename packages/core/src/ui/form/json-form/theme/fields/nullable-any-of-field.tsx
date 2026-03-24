@@ -1,6 +1,6 @@
 import { getDefaultRegistry } from '@rjsf/core'
 import type { FieldProps, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
-import { FormContextType } from '../templates/form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 function isNullableSchema(schema: RJSFSchema) {
   const anyOf = (schema.anyOf ?? schema.oneOf) as RJSFSchema[] | undefined
@@ -22,11 +22,10 @@ export function NullableAnyOfField<
   const nonNullSchema = isNullableSchema(props.schema)
 
   if (nonNullSchema) {
-    const { fields } = props.registry
-    const SchemaField = fields.SchemaField
+    const SchemaField = props.registry.fields['SchemaField']!
     return <SchemaField {...props} schema={nonNullSchema as S} />
   }
 
-  const DefaultAnyOfField = defaultFields.AnyOfField
+  const DefaultAnyOfField = defaultFields['AnyOfField']!
   return <DefaultAnyOfField {...(props as unknown as FieldProps)} />
 }

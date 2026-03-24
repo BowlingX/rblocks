@@ -45,13 +45,13 @@ export const AddComponentPopover = memo(function AddComponentPopover<
       renderTrigger={<IconButton aria-label="Add component" />}
       triggerContent={<Plus />}
       positionerProps={positionerProps}
-      popupClassName={styles.popup}
+      popupClassName={styles['popup']}
       aria-label="Add component"
     >
       <ComponentList
         registry={registry}
         onDragStart={handleDragStart}
-        className={styles.list}
+        className={styles['list']}
       />
     </Popover>
   )

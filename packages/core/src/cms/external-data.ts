@@ -366,8 +366,11 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
 
     for (let idx = 0; idx < batchEntries.length; idx++) {
-      const [, batch] = batchEntries[idx]
+      const entry = batchEntries[idx]
+      if (!entry) continue
+      const [, batch] = entry
       const response = responses[idx]
+      if (!response) continue
 
       if (response.error !== undefined) {
         for (const item of batch.items) {
@@ -388,6 +391,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       } else if (response.data) {
         for (let i = 0; i < batch.items.length; i++) {
           const item = batch.items[i]
+          if (!item) continue
           const fp = pathKey(item.path)
           if (isStale(item.nodeId, fp)) continue
           yield {

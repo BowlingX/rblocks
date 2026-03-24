@@ -27,8 +27,8 @@ function ToggleButton({
 }: ToggleButtonProps) {
   return (
     <Toggle
-      className={clsx(styles.root, className, {
-        [styles.standalone]: !activeIcon,
+      className={clsx(styles['root'], className, {
+        [styles['standalone']!]: !activeIcon,
       })}
       render={(renderProps, state) => (
         <button type="button" {...renderProps}>

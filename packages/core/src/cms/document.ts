@@ -232,7 +232,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         } else if (index >= otherSiblings.length) {
           tree.setNodeOrderToEnd(nodeId)
         } else {
-          tree.setNodeAfter(nodeId, otherSiblings[index - 1])
+          const afterNode = otherSiblings[index - 1]
+          if (afterNode) tree.setNodeAfter(nodeId, afterNode)
         }
         return
       }
@@ -340,6 +341,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       if (!type || !(type in registry)) return null
 
       const schema = registry[type as ComponentType]
+      if (!schema) return null
       return getFieldMetaAtPath(schema.props, fieldPath) ?? null
     },
 

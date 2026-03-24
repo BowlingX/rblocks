@@ -18,10 +18,10 @@ interface TopbarProps {
 
 function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
   return (
-    <header ref={ref} className={clsx(styles.root, className)}>
-      <div className={styles.start}>{menubar}</div>
-      {actions && <div className={styles.center}>{actions}</div>}
-      <div className={styles.end}>{trailing}</div>
+    <header ref={ref} className={clsx(styles['root'], className)}>
+      <div className={styles['start']}>{menubar}</div>
+      {actions && <div className={styles['center']}>{actions}</div>}
+      <div className={styles['end']}>{trailing}</div>
     </header>
   )
 }

@@ -27,8 +27,8 @@ const styledRichTextBlockSchema = defineComponent({
     content: field.richtext({
       label: 'Content',
       nodeClasses: {
-        paragraph: styles.paragraph,
-        heading: styles.heading,
+        paragraph: styles['paragraph'],
+        heading: styles['heading'],
       },
     }),
   }),

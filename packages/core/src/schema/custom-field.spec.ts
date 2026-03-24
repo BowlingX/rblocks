@@ -1,6 +1,6 @@
 import { assertType, describe, it } from 'vitest'
-import type { CustomControlProps } from '../ui/form/json-form/theme/custom-control-context'
-import { defineCustomControls } from '../ui/form/json-form/theme/custom-control-context'
+import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control-context.jsx'
+import { defineCustomControls } from '#ui/form/json-form/theme/custom-control-context.jsx'
 import { createCustomField } from './custom-field'
 import { field } from './fields'
 

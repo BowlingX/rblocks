@@ -24,7 +24,7 @@ export function createZodValidator(zodSchema: z.ZodType): CustomValidator {
 }
 
 function hasErrors(errorSchema: Record<string, unknown>): boolean {
-  const errors = errorSchema.__errors
+  const errors = errorSchema['__errors']
   if (Array.isArray(errors) && errors.length > 0) return true
   for (const value of Object.values(errorSchema)) {
     if (

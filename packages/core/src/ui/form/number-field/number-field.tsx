@@ -26,22 +26,22 @@ function NumberField({
   return (
     <BaseNumberField.Root
       allowWheelScrub={allowWheelScrub}
-      className={clsx(styles.root, className)}
+      className={clsx(styles['root'], className)}
       {...rest}
     >
-      <BaseNumberField.Group className={styles.group}>
+      <BaseNumberField.Group className={styles['group']}>
         <BaseNumberField.Input
           ref={ref}
-          className={styles.input}
+          className={styles['input']}
           placeholder={placeholder}
         />
         {showButtons && (
-          <div className={styles.buttons}>
-            <BaseNumberField.Increment className={styles.button}>
-              <ChevronUp className={styles.icon} />
+          <div className={styles['buttons']}>
+            <BaseNumberField.Increment className={styles['button']}>
+              <ChevronUp className={styles['icon']} />
             </BaseNumberField.Increment>
-            <BaseNumberField.Decrement className={styles.button}>
-              <ChevronDown className={styles.icon} />
+            <BaseNumberField.Decrement className={styles['button']}>
+              <ChevronDown className={styles['icon']} />
             </BaseNumberField.Decrement>
           </div>
         )}

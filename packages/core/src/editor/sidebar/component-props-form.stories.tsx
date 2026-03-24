@@ -346,7 +346,7 @@ export const AddArrayItems: Story = {
 
     // Find the add button for sections (first add button in the form)
     const addButtons = canvas.getAllByRole('button', { name: /add/i })
-    const sectionsAddButton = addButtons[0]
+    const sectionsAddButton = addButtons[0]!
     await user.click(sectionsAddButton)
 
     // Should have one more drag handle (for the new section)
@@ -401,7 +401,6 @@ export const ReorderArrayItems: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const _user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
@@ -459,7 +458,6 @@ export const NestedArrayItems: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const _user = userEvent.setup()
 
     // Wait for form to render
     await waitFor(() => {
@@ -539,7 +537,7 @@ export const RichtextArray: Story = {
     // Find add button for notes
     const addButtons = canvas.getAllByRole('button', { name: /add/i })
     // Notes add button should be the last one (after sections add button)
-    const notesAddButton = addButtons[addButtons.length - 1]
+    const notesAddButton = addButtons[addButtons.length - 1]!
     await user.click(notesAddButton)
 
     // Should add a new note
@@ -717,7 +715,7 @@ export const AddItemWhileInvalid: Story = {
 
     // Now add a new section while form is invalid
     const addButtons = canvas.getAllByRole('button', { name: /add/i })
-    const sectionsAddButton = addButtons[0]
+    const sectionsAddButton = addButtons[0]!
     await user.click(sectionsAddButton)
 
     // Should have added a section (one more drag handle)
@@ -792,9 +790,9 @@ export const UnionSwitch: Story = {
         const props = unionState.doc
           .getNode(unionState.nodeId)
           ?.props?.toJSON() as Record<string, unknown>
-        const block = props?.block as Record<string, unknown>
-        expect(block?.code).toBe('console.log()')
-        expect(block?.language).toBe('javascript')
+        const block = props?.['block'] as Record<string, unknown>
+        expect(block?.['code']).toBe('console.log()')
+        expect(block?.['language']).toBe('javascript')
       },
       { timeout: 3000 },
     )
@@ -822,7 +820,7 @@ export const UnionSwitch: Story = {
         const props = unionState.doc
           .getNode(unionState.nodeId)
           ?.props?.toJSON() as Record<string, unknown>
-        const block = props?.block as Record<string, unknown>
+        const block = props?.['block'] as Record<string, unknown>
         expect(block).toMatchObject({
           src: 'https://example.com/photo.jpg',
           alt: 'A photo',

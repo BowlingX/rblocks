@@ -261,7 +261,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   return (
     <div
-      className={cssStyles.root}
+      className={cssStyles['root']}
       // FIXME: Move to css class
       style={{
         cursor: isRichTextHovered

@@ -8,11 +8,11 @@ interface PropertyFieldsProps {
 
 function PropertyFieldsComponent({ properties }: PropertyFieldsProps) {
   return (
-    <div className={styles.fields}>
+    <div className={styles['fields']}>
       {properties.map((prop, index) => (
         <div
           key={`${prop.name}-${index}`}
-          className={prop.hidden ? styles.hidden : styles.field}
+          className={prop.hidden ? styles['hidden'] : styles['field']}
         >
           {prop.content}
         </div>

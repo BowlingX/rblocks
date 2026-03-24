@@ -28,7 +28,9 @@ export function expandWildcardPaths(
       }
       return
     }
-    if (segments[index] === '*') {
+    const segment = segments[index]
+    if (segment == null) return
+    if (segment === '*') {
       if (Array.isArray(current)) {
         for (let i = 0; i < current.length; i++) {
           const expanded = [...segments]
@@ -39,7 +41,7 @@ export function expandWildcardPaths(
     } else {
       const next =
         current != null && typeof current === 'object'
-          ? (current as Record<string, unknown>)[segments[index]]
+          ? (current as Record<string, unknown>)[segment]
           : undefined
       walk(next, segments, index + 1)
     }

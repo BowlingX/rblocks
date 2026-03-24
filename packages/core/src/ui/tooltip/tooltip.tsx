@@ -22,13 +22,16 @@ const Tooltip = memo(function InnerTooltip({
   const portalContainer = usePortalContainer()
   return (
     <BaseTooltip.Root {...rest}>
-      <BaseTooltip.Trigger className={styles.trigger} {...triggerProps}>
+      <BaseTooltip.Trigger className={styles['trigger']} {...triggerProps}>
         {trigger}
       </BaseTooltip.Trigger>
       <BaseTooltip.Portal container={portalContainer} {...portalProps}>
-        <BaseTooltip.Positioner className={styles.positioner} sideOffset={10}>
-          <BaseTooltip.Popup className={styles.popup}>
-            <BaseTooltip.Arrow className={styles.arrow}>
+        <BaseTooltip.Positioner
+          className={styles['positioner']}
+          sideOffset={10}
+        >
+          <BaseTooltip.Popup className={styles['popup']}>
+            <BaseTooltip.Arrow className={styles['arrow']}>
               <ArrowSvg />
             </BaseTooltip.Arrow>
             {children}

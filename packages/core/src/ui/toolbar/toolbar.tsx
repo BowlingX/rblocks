@@ -9,7 +9,7 @@ interface RootProps extends ComponentProps<typeof BaseToolbar.Root> {}
 
 function Root({ className, ...props }: RootProps) {
   return (
-    <BaseToolbar.Root className={clsx(styles.root, className)} {...props} />
+    <BaseToolbar.Root className={clsx(styles['root'], className)} {...props} />
   )
 }
 
@@ -17,7 +17,10 @@ interface GroupProps extends ComponentProps<typeof BaseToolbar.Group> {}
 
 function Group({ className, ...props }: GroupProps) {
   return (
-    <BaseToolbar.Group className={clsx(styles.group, className)} {...props} />
+    <BaseToolbar.Group
+      className={clsx(styles['group'], className)}
+      {...props}
+    />
   )
 }
 
@@ -28,7 +31,7 @@ interface SeparatorProps extends ComponentProps<typeof BaseToolbar.Separator> {}
 function Separator({ className, ...props }: SeparatorProps) {
   return (
     <BaseToolbar.Separator
-      className={clsx(styles.separator, className)}
+      className={clsx(styles['separator'], className)}
       {...props}
     />
   )

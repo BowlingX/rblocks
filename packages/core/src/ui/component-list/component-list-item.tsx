@@ -69,7 +69,7 @@ export const ComponentListItem = memo(
           value={entry}
           index={index}
           data-index={index}
-          className={styles.itemOuter}
+          className={styles['itemOuter']}
           style={
             { '--virtual-start': `${virtualStart}px` } as React.CSSProperties
           }
@@ -79,19 +79,19 @@ export const ComponentListItem = memo(
           aria-setsize={totalCount}
           aria-posinset={index + 1}
         >
-          <div className={styles.item}>
+          <div className={styles['item']}>
             <ComponentPreview
               component={entry.component}
               data={entry.data}
               viewportWidth={viewportWidth}
               colorScheme={colorScheme}
-              className={styles.preview}
+              className={styles['preview']}
             />
-            <div className={styles.tag}>
+            <div className={styles['tag']}>
               {entry.treeIcon && (
-                <span className={styles.tagIcon}>{entry.treeIcon}</span>
+                <span className={styles['tagIcon']}>{entry.treeIcon}</span>
               )}
-              <span className={styles.tagText}>{label}</span>
+              <span className={styles['tagText']}>{label}</span>
             </div>
           </div>
         </Autocomplete.Item>

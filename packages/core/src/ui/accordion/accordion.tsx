@@ -29,20 +29,20 @@ export function AccordionItem({
   return (
     <BaseAccordion.Item
       value={value}
-      className={styles.item}
+      className={styles['item']}
       disabled={disabled}
     >
-      <div className={styles.headerWrapper}>
-        <BaseAccordion.Header className={styles.header}>
-          <BaseAccordion.Trigger className={styles.trigger}>
-            <ChevronRight className={styles.triggerIcon} />
-            <span className={styles.triggerTitle}>{title}</span>
+      <div className={styles['headerWrapper']}>
+        <BaseAccordion.Header className={styles['header']}>
+          <BaseAccordion.Trigger className={styles['trigger']}>
+            <ChevronRight className={styles['triggerIcon']} />
+            <span className={styles['triggerTitle']}>{title}</span>
           </BaseAccordion.Trigger>
         </BaseAccordion.Header>
-        {suffix && <div className={styles.suffix}>{suffix}</div>}
+        {suffix && <div className={styles['suffix']}>{suffix}</div>}
       </div>
-      <BaseAccordion.Panel className={styles.panel}>
-        <div className={styles.content}>{children}</div>
+      <BaseAccordion.Panel className={styles['panel']}>
+        <div className={styles['content']}>{children}</div>
       </BaseAccordion.Panel>
     </BaseAccordion.Item>
   )
@@ -50,7 +50,7 @@ export function AccordionItem({
 
 export function Accordion({ items, ...rest }: AccordionProps) {
   return (
-    <BaseAccordion.Root className={styles.accordion} {...rest}>
+    <BaseAccordion.Root className={styles['accordion']} {...rest}>
       {items.map((item) => (
         <AccordionItem key={item.value} {...item} />
       ))}

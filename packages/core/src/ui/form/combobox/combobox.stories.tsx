@@ -284,7 +284,7 @@ export const MultiSelectChipRemoval: Story = {
     })
 
     const removeButtons = canvas.getAllByRole('button', { name: 'Remove' })
-    await userEvent.click(removeButtons[0])
+    await userEvent.click(removeButtons[0]!)
 
     await waitFor(() => {
       expect(canvas.queryByText('Red')).not.toBeInTheDocument()

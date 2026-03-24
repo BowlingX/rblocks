@@ -33,12 +33,12 @@ function Button({
     <BaseButton
       ref={ref}
       disabled={disabled}
-      className={clsx(styles.root, styles[variant], styles[size], className)}
+      className={clsx(styles['root'], styles[variant], styles[size], className)}
       {...rest}
     >
-      {startIcon && <span className={styles.icon}>{startIcon}</span>}
+      {startIcon && <span className={styles['icon']}>{startIcon}</span>}
       {children}
-      {endIcon && <span className={styles.icon}>{endIcon}</span>}
+      {endIcon && <span className={styles['icon']}>{endIcon}</span>}
     </BaseButton>
   )
 }

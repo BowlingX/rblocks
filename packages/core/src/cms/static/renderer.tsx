@@ -90,8 +90,8 @@ async function renderNode<TRegistry extends SchemaRegistry>(
         { resolver: resolverName, inputs: [input] },
       ])
       const response = responses[0]
-      if (response.error !== undefined) throw new Error(response.error)
-      return response.data?.[0]
+      if (response?.error !== undefined) throw new Error(response.error)
+      return response?.data?.[0]
     }
     processedProps = { ...processedProps, refetch }
   }
@@ -172,8 +172,8 @@ function createCachedResolve(resolve: ResolveAction): CachedResolve {
       { resolver: resolverName, inputs: [input] },
     ])
     const response = responses[0]
-    if (response.error !== undefined) throw new Error(response.error)
-    return response.data?.[0]
+    if (response?.error !== undefined) throw new Error(response.error)
+    return response?.data?.[0]
   })
 
   return (resolverName, input) =>

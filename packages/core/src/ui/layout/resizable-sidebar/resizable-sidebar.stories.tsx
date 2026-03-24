@@ -4,7 +4,7 @@ import { Button } from '#ui/button'
 import { Collapsible } from '#ui/collapsible'
 import { Field } from '#ui/form/field'
 import { Switch } from '#ui/form/switch'
-import { Tabs } from '../tabs'
+import { Tabs } from '#ui/layout/tabs'
 import { ResizableSidebar } from './resizable-sidebar'
 
 /**

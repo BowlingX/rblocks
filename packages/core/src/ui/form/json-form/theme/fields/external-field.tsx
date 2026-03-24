@@ -2,9 +2,9 @@
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import { useMemo } from 'react'
-import { RenderObjectFlatContext } from '../templates/object-field/object-field'
-import { ObjectPreview } from '../templates/object-field/object-preview'
-import { getDepth } from '../templates/object-field/utils'
+import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
+import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
+import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 import { ExternalFieldSuffix } from './external-field-status'
 
 function idToFieldPath(id: string) {
@@ -21,7 +21,7 @@ export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(
   const depth = getDepth(id)
   const fieldPath = idToFieldPath(id)
 
-  const { SchemaField } = registry.fields
+  const SchemaField = registry.fields['SchemaField']!
 
   const fieldSchema = useMemo(() => {
     const s = { ...schema }

@@ -126,7 +126,7 @@ function SegmentIndicator({
   return (
     <div
       ref={indicatorRef}
-      className={styles.indicator}
+      className={styles['indicator']}
       aria-hidden="true"
       style={{
         left: position.left,
@@ -197,19 +197,19 @@ export function RadioSegmentButtons<
       return options.map((option) => {
         return cloneElement(renderLabelElement, {
           key: String(option.value),
-          className: clsx(styles.label, {
-            [styles.disabled]: option.disabled || disabled || undefined,
+          className: clsx(styles['label'], {
+            [styles['disabled']!]: option.disabled || disabled || undefined,
           }),
           children: (
             <>
               <Radio.Root
                 value={String(option.value)}
                 disabled={option.disabled}
-                className={styles.radio}
+                className={styles['radio']}
               >
-                <Radio.Indicator className={styles.radioIndicator} />
+                <Radio.Indicator className={styles['radioIndicator']} />
               </Radio.Root>
-              <span className={styles.labelText}>{option.label}</span>
+              <span className={styles['labelText']}>{option.label}</span>
             </>
           ),
         })
@@ -221,7 +221,7 @@ export function RadioSegmentButtons<
   return (
     <RadioGroup
       ref={containerRef}
-      className={clsx(styles.root, className)}
+      className={clsx(styles['root'], className)}
       value={
         isControlled
           ? controlledValue != null
@@ -241,7 +241,7 @@ export function RadioSegmentButtons<
       <SegmentIndicator
         containerRef={containerRef}
         activeSelector="[data-checked]"
-        labelClassName={styles.label}
+        labelClassName={styles['label']!}
         activeValue={currentValue}
       />
       {renderOptions(options)}

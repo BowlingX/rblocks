@@ -1,3 +1,4 @@
+import '@rblocks/core/style.css'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { TestHocuspocus } from '@/components/cms/TestHocuspocus'
 import { resolve } from '../preview/actions'

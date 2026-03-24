@@ -30,7 +30,7 @@ function getNodeLabel(node: NodeData, registry: SchemaRegistry) {
     return `Slot: "${node.slotName || 'slot'}"`
   }
   if (node.type === 'stack') {
-    const direction = node.props?.direction as string
+    const direction = node.props?.['direction'] as string
     return direction === 'horizontal' ? 'Row' : 'Stack'
   }
   return registry[node.type]?.displayLabel || node.type

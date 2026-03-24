@@ -110,7 +110,7 @@ export const ComponentList = memo(function ComponentList({
   }, [])
 
   const headerSuffix = (
-    <div className={styles.headerControls}>
+    <div className={styles['headerControls']}>
       <ToggleGroup value={[viewport]} onValueChange={handleViewportChange}>
         <ToggleGroup.Item
           value="mobile"
@@ -128,7 +128,7 @@ export const ComponentList = memo(function ComponentList({
           aria-label="Desktop preview"
         />
       </ToggleGroup>
-      <div className={styles.separator} />
+      <div className={styles['separator']} />
       <ToggleButton
         pressed={colorScheme === 'dark'}
         onPressedChange={handleColorSchemeToggle}
@@ -140,9 +140,9 @@ export const ComponentList = memo(function ComponentList({
   )
 
   return (
-    <Panel className={clsx(styles.panel, className)} style={style} {...rest}>
+    <Panel className={clsx(styles['panel'], className)} style={style} {...rest}>
       <Panel.Header title="Components" suffix={headerSuffix} />
-      <Panel.Body className={styles.body}>
+      <Panel.Body className={styles['body']}>
         <Autocomplete.Root
           open
           virtualized
@@ -155,7 +155,7 @@ export const ComponentList = memo(function ComponentList({
           onItemHighlighted={handleItemHighlighted}
           {...autocompleteProps}
         >
-          <div className={styles.searchContainer}>
+          <div className={styles['searchContainer']}>
             <Input
               render={<Autocomplete.Input />}
               value={filterText}
@@ -166,10 +166,10 @@ export const ComponentList = memo(function ComponentList({
               onClear={handleClear}
             />
           </div>
-          <Autocomplete.Empty className={styles.empty}>
+          <Autocomplete.Empty className={styles['empty']}>
             No matching components
           </Autocomplete.Empty>
-          <Autocomplete.List className={styles.listOuter}>
+          <Autocomplete.List className={styles['listOuter']}>
             <VirtualizedItems
               virtualizerRef={virtualizerRef}
               viewportWidth={VIEWPORT_WIDTHS[viewport]}

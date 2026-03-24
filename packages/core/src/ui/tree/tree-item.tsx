@@ -163,7 +163,7 @@ export const TreeItem = memo(function TreeItem({
 
   return (
     <div
-      className={styles.item}
+      className={styles['item']}
       style={style}
       data-selected={isSelected || undefined}
       data-hovered={isHovered || undefined}
@@ -189,12 +189,12 @@ export const TreeItem = memo(function TreeItem({
       onDragEnd={isDraggable ? onNativeDragEnd : undefined}
     >
       {/* Indentation */}
-      <div className={styles.indent} style={{ width: indentWidth }} />
+      <div className={styles['indent']} style={{ width: indentWidth }} />
 
       {/* Expand/collapse button or placeholder */}
       {node.hasChildren ? (
         <IconButton
-          className={styles.expandButton}
+          className={styles['expandButton']}
           onClick={handleExpandClick}
           data-expanded={node.isExpanded || undefined}
           aria-label={node.isExpanded ? 'Collapse' : 'Expand'}
@@ -202,24 +202,24 @@ export const TreeItem = memo(function TreeItem({
           variant="ghost"
           size="sm"
         >
-          <ChevronRight className={styles.expandIcon} />
+          <ChevronRight className={styles['expandIcon']} />
         </IconButton>
       ) : (
-        <div className={styles.expandPlaceholder} />
+        <div className={styles['expandPlaceholder']} />
       )}
 
       {/* Node icon */}
-      {icon && <div className={styles.nodeIcon}>{icon}</div>}
+      {icon && <div className={styles['nodeIcon']}>{icon}</div>}
 
       {/* Node label with optional highlight */}
-      <span className={styles.label}>
+      <span className={styles['label']}>
         <HighlightedText text={label} highlight={filterText} />
       </span>
 
       {/* Action area for buttons */}
       {actions && (
         <div
-          className={styles.actions}
+          className={styles['actions']}
           role="toolbar"
           aria-label="Actions"
           onClick={(e) => e.stopPropagation()}
@@ -257,7 +257,7 @@ function HighlightedText({ text, highlight }: HighlightedTextProps) {
   return (
     <>
       {before}
-      <mark className={styles.highlight}>{match}</mark>
+      <mark className={styles['highlight']}>{match}</mark>
       {after}
     </>
   )

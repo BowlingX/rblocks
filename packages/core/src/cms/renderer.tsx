@@ -228,6 +228,7 @@ function mergeExternalData(
       let current: Record<string, unknown> = result
       for (let i = 0; i < path.length - 1; i++) {
         const segment = path[i]
+        if (segment == null) continue
         if (current[segment] && typeof current[segment] === 'object') {
           current = current[segment] as Record<string, unknown>
         } else {
@@ -237,6 +238,7 @@ function mergeExternalData(
       }
 
       const lastSegment = path[path.length - 1]
+      if (lastSegment == null) continue
       if (!entry && current[lastSegment] == null) continue
       current[lastSegment] = {
         input: entry?.input ?? current[lastSegment] ?? {},
@@ -338,7 +340,7 @@ const SlotRenderer = memo(function SlotRenderer({
   const slotChildren = useChildren(doc, slotId)
 
   return (
-    <div data-slot={slotName} className={styles.slot}>
+    <div data-slot={slotName} className={styles['slot']}>
       {slotChildren.map((childId) => (
         <NodeRenderer key={childId} nodeId={childId} />
       ))}

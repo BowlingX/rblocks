@@ -11,7 +11,7 @@ import { type ComponentProps, memo } from 'react'
 import type { ObjectFieldTemplate } from './object-field'
 import { PropertyFields } from './property-fields'
 import styles from './styles.module.css'
-import { FormContextType } from '../form-context'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 type NestedObjectProps<
   T = unknown,
@@ -67,7 +67,7 @@ function NestedObjectComponent<
   const showAddButton = canExpand<T, S, F>(schema, uiSchema, formData)
 
   return (
-    <div className={styles.nested}>
+    <div className={styles['nested']}>
       {description && (
         <DescriptionFieldTemplate
           id={descriptionId(fieldPathId)}
@@ -79,7 +79,7 @@ function NestedObjectComponent<
       )}
       <PropertyFields properties={properties} />
       {showAddButton && (
-        <div className={styles.addButtonWrapper}>
+        <div className={styles['addButtonWrapper']}>
           <AddButton
             id={buttonId(fieldPathId, 'add')}
             className="object-property-expand"

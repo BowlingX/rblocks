@@ -70,12 +70,12 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
       document: singleBlock ? false : undefined,
       paragraph: {
         HTMLAttributes: {
-          class: clsx(proseStyles.prose, nodeClasses?.paragraph),
+          class: clsx(proseStyles['prose'], nodeClasses?.paragraph),
         },
       },
       heading: {
         HTMLAttributes: {
-          class: clsx(proseStyles.prose, nodeClasses?.heading),
+          class: clsx(proseStyles['prose'], nodeClasses?.heading),
         },
       },
       bulletList: nodeClasses?.bulletList
@@ -98,12 +98,16 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
         : {},
       dropcursor: {
         color: false,
-        class: extensionStyles.dropCursor,
+        class: extensionStyles['dropCursor'],
       },
     }),
     ...(singleBlock ? [createSingleBlockDocument(singleBlock)] : []),
     createInlineSpanNode(
-      clsx(proseStyles.prose, proseStyles.inline, nodeClasses?.inlineSpan),
+      clsx(
+        proseStyles['prose'],
+        proseStyles['inline'],
+        nodeClasses?.inlineSpan,
+      ),
     ),
     Image.configure({
       HTMLAttributes: nodeClasses?.image ? { class: nodeClasses.image } : {},

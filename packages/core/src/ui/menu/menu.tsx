@@ -42,7 +42,7 @@ function Positioner({
   return (
     <BaseMenu.Positioner
       sideOffset={sideOffset}
-      className={className ?? styles.positioner}
+      className={className ?? styles['positioner']}
       {...props}
     >
       {children}
@@ -57,7 +57,7 @@ interface PopupProps extends ComponentProps<typeof BaseMenu.Popup> {
 
 function Popup({ children, className, ...props }: PopupProps) {
   return (
-    <BaseMenu.Popup className={className ?? styles.popup} {...props}>
+    <BaseMenu.Popup className={className ?? styles['popup']} {...props}>
       {children}
     </BaseMenu.Popup>
   )
@@ -72,9 +72,9 @@ interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
 
 function Item({ children, shortcut, className, ...props }: ItemProps) {
   return (
-    <BaseMenu.Item className={className ?? styles.item} {...props}>
+    <BaseMenu.Item className={className ?? styles['item']} {...props}>
       <span>{children}</span>
-      {shortcut && <span className={styles.shortcut}>{shortcut}</span>}
+      {shortcut && <span className={styles['shortcut']}>{shortcut}</span>}
     </BaseMenu.Item>
   )
 }
@@ -84,7 +84,10 @@ interface SeparatorProps extends ComponentProps<typeof BaseMenu.Separator> {}
 
 function Separator({ className, ...props }: SeparatorProps) {
   return (
-    <BaseMenu.Separator className={className ?? styles.separator} {...props} />
+    <BaseMenu.Separator
+      className={className ?? styles['separator']}
+      {...props}
+    />
   )
 }
 

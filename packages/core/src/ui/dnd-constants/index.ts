@@ -5,10 +5,10 @@ export const DRAG_TYPE_CREATE = 'application/x-blocks-create'
 
 export function createDragPreview(label: string) {
   const container = document.createElement('div')
-  container.className = styles.dragPreviewContainer
+  container.className = styles['dragPreviewContainer']!
 
   const preview = document.createElement('div')
-  preview.className = styles.dragPreview
+  preview.className = styles['dragPreview']!
   preview.textContent = label
 
   container.appendChild(preview)

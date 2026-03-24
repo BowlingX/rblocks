@@ -34,14 +34,14 @@ const FieldError = () => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
   return (
-    <BaseField.Error className={styles.error}>
+    <BaseField.Error className={styles['error']}>
       <Tooltip
         open={opened || focused}
         onOpenChange={(open) => {
           setOpened(open)
         }}
         triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
-        trigger={<TriangleAlert className={styles.errorIcon} />}
+        trigger={<TriangleAlert className={styles['errorIcon']} />}
       >
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
       </Tooltip>
@@ -53,14 +53,14 @@ const ControlledFieldError = ({ error }: { error: string }) => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
   return (
-    <div className={styles.error}>
+    <div className={styles['error']}>
       <Tooltip
         open={opened || focused}
         onOpenChange={(open) => {
           setOpened(open)
         }}
         triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
-        trigger={<TriangleAlert className={styles.errorIcon} />}
+        trigger={<TriangleAlert className={styles['errorIcon']} />}
       >
         {error}
       </Tooltip>
@@ -82,9 +82,9 @@ export function FieldLabel({
   ...props
 }: ComponentProps<'label'> & { helperText?: ReactNode; suffix?: ReactNode }) {
   return (
-    <label {...props} className={clsx(styles.label, className)}>
+    <label {...props} className={clsx(styles['label'], className)}>
       <span
-        className={styles.labelText}
+        className={styles['labelText']}
         title={typeof children === 'string' ? children : undefined}
       >
         {children}
@@ -93,7 +93,7 @@ export function FieldLabel({
         <Tooltip
           triggerProps={{ 'aria-label': 'Helper text' }}
           portalProps={{ keepMounted: true }}
-          trigger={<Info className={styles.helperIcon} />}
+          trigger={<Info className={styles['helperIcon']} />}
         >
           {helperText}
         </Tooltip>
@@ -131,7 +131,7 @@ export function Field({
   return (
     <BaseField.Root
       render={rootRenderer}
-      className={styles.root}
+      className={styles['root']}
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >
@@ -141,7 +141,7 @@ export function Field({
       >
         {label}
       </BaseField.Label>
-      <div className={styles.controlWrapper}>
+      <div className={styles['controlWrapper']}>
         {children ? (
           children
         ) : (

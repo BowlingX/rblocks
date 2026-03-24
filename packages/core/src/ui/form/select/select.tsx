@@ -61,7 +61,7 @@ const EMPTY_STR_VALUE = ''
 
 const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   <BaseSelect.Item
-    className={styles.item}
+    className={styles['item']}
     value={option.value || EMPTY_STR_VALUE}
     {...(option.value === null
       ? {
@@ -70,10 +70,10 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
       : {})}
     {...rest}
   >
-    <BaseSelect.ItemIndicator className={styles.itemIndicator}>
-      <Check className={styles.iconSmall} />
+    <BaseSelect.ItemIndicator className={styles['itemIndicator']}>
+      <Check className={styles['iconSmall']} />
     </BaseSelect.ItemIndicator>
-    <BaseSelect.ItemText className={styles.itemText}>
+    <BaseSelect.ItemText className={styles['itemText']}>
       {option.label}
     </BaseSelect.ItemText>
   </BaseSelect.Item>
@@ -152,7 +152,7 @@ export function Select<
     (val: Value) => {
       if (multiple) {
         if ((val as Value[])?.length === 0) {
-          return <span className={styles.placeholder}>{placeholder}</span>
+          return <span className={styles['placeholder']}>{placeholder}</span>
         }
         const selectedOptions = getSelectedOptions(
           (val || defaultValue) as Value[],
@@ -166,7 +166,7 @@ export function Select<
         options as readonly SelectOptions<Value>[],
       )?.label
       return val === EMPTY_STR_VALUE ? (
-        <span className={styles.placeholder}>{label || placeholder}</span>
+        <span className={styles['placeholder']}>{label || placeholder}</span>
       ) : (
         label
       )
@@ -189,15 +189,15 @@ export function Select<
       multiple={multiple}
       {...rest}
     >
-      <div className={styles.triggerWrapper}>
-        <BaseSelect.Trigger className={styles.trigger} {...triggerProps}>
-          <BaseSelect.Value className={styles.value}>
+      <div className={styles['triggerWrapper']}>
+        <BaseSelect.Trigger className={styles['trigger']} {...triggerProps}>
+          <BaseSelect.Value className={styles['value']}>
             {valueRenderer}
           </BaseSelect.Value>
         </BaseSelect.Trigger>
         {showClear && (
           <IconButton
-            className={styles.clearButton}
+            className={styles['clearButton']}
             aria-label="Clear"
             tabIndex={-1}
             variant="muted"
@@ -208,28 +208,28 @@ export function Select<
             <X />
           </IconButton>
         )}
-        <BaseSelect.Icon className={styles.triggerIcon}>
-          <ChevronDown className={styles.icon} />
+        <BaseSelect.Icon className={styles['triggerIcon']}>
+          <ChevronDown className={styles['icon']} />
         </BaseSelect.Icon>
       </div>
       <BaseSelect.Portal container={portalContainer}>
         <BaseSelect.Positioner
           alignItemWithTrigger={false}
-          className={styles.positioner}
+          className={styles['positioner']}
           sideOffset={8}
         >
-          <BaseSelect.Popup className={styles.popup}>
+          <BaseSelect.Popup className={styles['popup']}>
             <BaseSelect.ScrollUpArrow
-              className={clsx(styles.scrollArrow, styles.scrollUpArrow)}
+              className={clsx(styles['scrollArrow'], styles['scrollUpArrow'])}
             >
-              <ChevronUp className={styles.iconSmall} />
+              <ChevronUp className={styles['iconSmall']} />
             </BaseSelect.ScrollUpArrow>
-            <BaseSelect.List className={styles.list}>
+            <BaseSelect.List className={styles['list']}>
               {(options as readonly SelectOptions<Value>[]).map((option) => {
                 if ('groupLabel' in option) {
                   return (
                     <BaseSelect.Group key={option.groupLabel}>
-                      <BaseSelect.GroupLabel className={styles.groupLabel}>
+                      <BaseSelect.GroupLabel className={styles['groupLabel']}>
                         {option.groupLabel}
                       </BaseSelect.GroupLabel>
                       {option.options.map((opt) => (
@@ -242,9 +242,9 @@ export function Select<
               })}
             </BaseSelect.List>
             <BaseSelect.ScrollDownArrow
-              className={clsx(styles.scrollArrow, styles.scrollDownArrow)}
+              className={clsx(styles['scrollArrow'], styles['scrollDownArrow'])}
             >
-              <ChevronDown className={styles.iconSmall} />
+              <ChevronDown className={styles['iconSmall']} />
             </BaseSelect.ScrollDownArrow>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>
