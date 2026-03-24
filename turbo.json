@@ -12,11 +12,12 @@
 			"outputs": [".next/**",  "!.next/cache/**"]
 		},
 		"lint-ts": {
+			"dependsOn": ["build-lib"],
 			"inputs": ["src/**", "tsconfig.json", ".storybook/**/*.ts"],
 			"outputs": []
 		},
 		"qa": {
-			"dependsOn": ["lint-ts", "build-lib"],
+			"dependsOn": ["lint-ts"],
 			"inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json", "tsconfig.json"],
 			"outputs": []
 		},

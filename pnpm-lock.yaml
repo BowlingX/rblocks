@@ -23,6 +23,9 @@ importers:
       oxlint:
         specifier: ^1.53.0
         version: 1.53.0
+      playwright:
+        specifier: ^1.54.2
+        version: 1.54.2
       turbo:
         specifier: ^2.8.12
         version: 2.8.12
@@ -1230,10 +1233,6 @@ packages:
   '@graphile/lru@5.0.0':
     resolution: {integrity: sha512-NeRBDdUd/l4H284HrYL2/wNHv/FmW5stAMPFAiBZanLHwq9J3suZTtyN5CwTxUFA/vgqzu0B1/9XtIEaJYEKig==}
     engines: {node: '>=22'}
-
-  '@graphile/lru@5.0.0-rc.2':
-    resolution: {integrity: sha512-HGu7GoRTfF39fmX/JC4M4ro5v8ZgjTy0NjVxGM/Y0v+ttEL5tMaMksGwrupNpsJn6ZOiUz/mYSurh1xRA5NoWg==}
-    engines: {node: '>=14.17'}
 
   '@graphile/simplify-inflection@8.0.0-rc.2':
     resolution: {integrity: sha512-i4p2imcUeGiREe2ivs3mSM+1l1RfqG0kVjYBPqZC8zFB4uGKDiKkbq39owVsMzN8zaIrZj4Scntd66xfLWuz9w==}
@@ -7469,7 +7468,7 @@ snapshots:
   '@dataplan/pg@1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(graphql@16.13.2)))(grafast@1.0.0-rc.3(graphql@16.13.2))(graphile-config@1.0.0-rc.2)(graphql@16.13.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)':
     dependencies:
       '@dataplan/json': 1.0.0-rc.2(grafast@1.0.0-rc.3(graphql@16.13.2))
-      '@graphile/lru': 5.0.0-rc.2
+      '@graphile/lru': 5.0.0
       '@types/node': 22.19.3
       chalk: 4.1.2
       debug: 4.4.3
@@ -7813,10 +7812,6 @@ snapshots:
   '@graphile/logger@0.2.0': {}
 
   '@graphile/lru@5.0.0':
-    dependencies:
-      tslib: 2.8.1
-
-  '@graphile/lru@5.0.0-rc.2':
     dependencies:
       tslib: 2.8.1
 
@@ -11718,7 +11713,7 @@ snapshots:
 
   grafast@1.0.0-rc.3(graphql@16.13.2):
     dependencies:
-      '@graphile/lru': 5.0.0-rc.2
+      '@graphile/lru': 5.0.0
       chalk: 4.1.2
       debug: 4.4.3
       eventemitter3: 5.0.1
@@ -11731,7 +11726,7 @@ snapshots:
 
   grafserv@1.0.0-rc.3(grafast@1.0.0-rc.3(graphql@16.13.2))(graphile-config@1.0.0-rc.2)(graphql@16.13.2)(ws@8.18.3):
     dependencies:
-      '@graphile/lru': 5.0.0-rc.2
+      '@graphile/lru': 5.0.0
       debug: 4.4.3
       eventemitter3: 5.0.1
       grafast: 1.0.0-rc.3(graphql@16.13.2)
@@ -13196,7 +13191,7 @@ snapshots:
 
   pg-sql2@5.0.0-rc.2:
     dependencies:
-      '@graphile/lru': 5.0.0-rc.2
+      '@graphile/lru': 5.0.0
       tslib: 2.8.1
 
   pg-types@2.2.0:
@@ -14091,7 +14086,7 @@ snapshots:
 
   tamedevil@0.1.0-rc.2:
     dependencies:
-      '@graphile/lru': 5.0.0-rc.2
+      '@graphile/lru': 5.0.0
       tslib: 2.8.1
 
   tapable@2.2.1: {}
