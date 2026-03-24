@@ -1,8 +1,9 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Rows3 } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const stackSchema = defineComponent({
   type: 'stack',
+  displayLabel: 'Stack',
   treeIcon: <Rows3 />,
   props: field.object({
     gap: field.number({ label: 'Gap' }),

@@ -1,0 +1,100 @@
+@layer blocks-components {
+  /* Suffix container for error icon and add button */
+  .collapsibleContent {
+    display: flex;
+    flex-direction: column;
+    padding-block: calc(var(--blocks-spacing-lg) - var(--blocks-spacing-sm));
+    padding-right: var(--blocks-spacing-xs);
+  }
+
+  .suffix {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  /* Error icon in suffix */
+  .errorIcon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
+    color: var(--blocks-color-red);
+  }
+
+  .description {
+    font-size: var(--blocks-font-size-xs);
+    color: var(--blocks-color-gray-600);
+    margin: 0 0 var(--blocks-spacing-sm);
+  }
+
+  .items {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .emptyState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blocks-spacing-sm) 0;
+    margin-right: var(--blocks-spacing-xs);
+    min-height: 3rem;
+    color: var(--blocks-color-gray-500);
+    font-size: var(--blocks-font-size-sm);
+  }
+
+  /* Array Item Styles */
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    padding: var(--blocks-spacing-sm) 0;
+  }
+
+  .item + .item {
+    border-top: 1px solid var(--blocks-color-gray-200);
+  }
+
+  .item[data-dragging] {
+    background-color: var(--blocks-color-gray-50);
+    border-top-color: transparent;
+    z-index: 1;
+  }
+
+  .item[data-dragging] + .item {
+    border-top-color: transparent;
+  }
+
+  .dragHandle {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+    }
+  }
+
+  .itemContent {
+    flex: 1;
+    min-width: 0;
+    --blocks-field-column: minmax(60px, 0.8fr) 2fr;
+  }
+
+  .itemActions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding-inline: var(--blocks-spacing-xs);
+  }
+
+  /* Popover content for array items */
+  .popoverContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-sm);
+  }
+}

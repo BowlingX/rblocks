@@ -1,8 +1,9 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Columns2 } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const twoColumnsSchema = defineComponent({
   type: 'twoColumns',
+  displayLabel: 'Two Columns',
   treeIcon: <Columns2 />,
   props: field.object({
     gap: field.enum({

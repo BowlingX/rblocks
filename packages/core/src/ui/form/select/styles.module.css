@@ -1,0 +1,277 @@
+/**
+ * Base UI Select - CSS Variables Reference
+ *
+ * Base UI sets the following CSS custom properties on select elements:
+ *
+ * On Positioner/Popup:
+ *   --anchor-width        Width of the trigger element (for min-width matching)
+ *   --anchor-height       Height of the trigger element
+ *   --available-width     Available width in viewport for positioning
+ *   --available-height    Available height in viewport (useful for max-height)
+ *   --transform-origin    Computed transform origin based on placement (e.g., "top center")
+ *
+ * Data attributes for state:
+ *   [data-side]           Placement side: "top" | "bottom" | "left" | "right" | "none"
+ *                         "none" is used when alignItemWithTrigger is true
+ *   [data-popup-open]     Present on trigger when popup is open
+ *   [data-focused]        Present on trigger when focused
+ *   [data-disabled]       Present when the select is disabled
+ *   [data-starting-style] Present during enter animation (element just mounted)
+ *   [data-ending-style]   Present during exit animation (element about to unmount)
+ *   [data-highlighted]    Present on currently highlighted/focused item
+ *   [data-selected]       Present on selected item(s)
+ *   [data-direction]      On scroll arrows: "up" | "down"
+ */
+
+@layer blocks-components {
+  .triggerWrapper {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    width: 100%;
+  }
+
+  .trigger {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    height: 2rem;
+    padding-left: 0.625rem;
+    padding-right: calc(
+      1rem + var(--blocks-spacing-sm) + var(--blocks-spacing-sm)
+    );
+    margin: 0;
+    outline: 0;
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    font-family: inherit;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-gray-900);
+    user-select: none;
+    cursor: pointer;
+    width: 100%;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-color-gray-100);
+      }
+    }
+
+    &[data-popup-open] {
+      background-color: var(--blocks-color-gray-100);
+    }
+
+    &[data-focused],
+    &:focus-visible {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .triggerWrapper:has(.clearButton) .trigger {
+    padding-right: 3.5rem;
+  }
+
+  [data-invalid] .clearButton {
+    margin-right: var(--blocks-spacing-md);
+  }
+
+  .clearButton {
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 1;
+  }
+
+  .triggerIcon {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    pointer-events: none;
+    margin-right: var(--blocks-spacing-sm);
+    color: var(--blocks-color-gray-900);
+  }
+
+  .icon {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .iconSmall {
+    display: block;
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+  }
+
+  /* Positioner */
+  .positioner {
+    outline: none;
+    z-index: 1;
+    user-select: none;
+  }
+
+  /* Popup */
+  .popup {
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    background-clip: padding-box;
+    color: var(--blocks-color-gray-900);
+    min-width: var(--anchor-width);
+    transform-origin: var(--transform-origin);
+    transition:
+      transform var(--blocks-transition-fast),
+      opacity var(--blocks-transition-fast);
+    outline: 1px solid var(--blocks-color-gray-200);
+    box-shadow: var(--blocks-shadow-popup);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    &[data-side='none'] {
+      transition: none;
+      transform: none;
+      opacity: 1;
+      min-width: calc(var(--anchor-width) + 1rem);
+    }
+  }
+
+  /* List inside popup */
+  .list {
+    position: relative;
+    padding-block: var(--blocks-spacing-xs);
+    overflow-y: auto;
+    max-height: var(--available-height);
+    scroll-padding-block: 1.5rem;
+  }
+
+  /* Item */
+  .item {
+    outline: 0;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    padding-block: 0.375rem;
+    padding-left: var(--blocks-spacing-sm);
+    padding-right: var(--blocks-spacing-md);
+    display: grid;
+    gap: 0.375rem;
+    align-items: center;
+    grid-template-columns: var(--blocks-font-size-sm) 1fr;
+    cursor: default;
+    user-select: none;
+
+    [data-side='none'] & {
+      font-size: var(--blocks-font-size-sm);
+      padding-right: 1.5rem;
+    }
+
+    &[data-highlighted] {
+      z-index: 0;
+      position: relative;
+      color: var(--blocks-color-gray-50);
+    }
+
+    &[data-highlighted]::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-accent);
+    }
+
+    &[data-is-empty-option] {
+      color: var(--blocks-color-neutral-500);
+    }
+
+    &[data-highlighted][data-is-empty-option] {
+      color: var(--blocks-color-gray-300);
+    }
+  }
+
+  .itemIndicator {
+    grid-column-start: 1;
+  }
+
+  .itemText {
+    grid-column-start: 2;
+  }
+
+  /* Scroll arrows */
+  .scrollArrow {
+    width: 100%;
+    background: canvas;
+    z-index: 1;
+    text-align: center;
+    cursor: default;
+    border-radius: var(--blocks-radius-sm);
+    height: 1rem;
+    font-size: var(--blocks-font-size-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+    }
+  }
+
+  .scrollUpArrow {
+    &::before {
+      top: -100%;
+    }
+
+    &[data-side='none']::before {
+      top: -100%;
+    }
+  }
+
+  .scrollDownArrow {
+    bottom: 0;
+
+    &[data-side='none']::before {
+      bottom: -100%;
+    }
+  }
+
+  /* Group label */
+  .groupLabel {
+    display: flex;
+    height: 1.5rem;
+    min-width: var(--anchor-width);
+    align-items: center;
+    padding-right: var(--blocks-spacing-md);
+    padding-left: var(--blocks-spacing-sm);
+    font-size: var(--blocks-font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--blocks-color-neutral-500);
+  }
+
+  /* Placeholder text */
+  .placeholder {
+    color: var(--blocks-color-neutral-500);
+  }
+
+  .value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

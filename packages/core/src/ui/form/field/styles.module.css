@@ -1,0 +1,93 @@
+/**
+ * Base UI Field - CSS Variables Reference
+ *
+ * Data attributes for state (on root and label):
+ *   [data-dirty]          Present when the field value has been modified
+ *   [data-touched]        Present when the field has been focused and blurred
+ *   [data-valid]          Present when the field passes validation
+ *   [data-invalid]        Present when the field fails validation
+ *   [data-focused]        Present when the field control is focused
+ *   [data-disabled]       Present when the field is disabled
+ */
+
+@layer blocks-components {
+  .root {
+    display: grid;
+    width: 100%;
+    grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
+    gap: var(--blocks-spacing-lg);
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    font-size: var(--blocks-font-size-sm);
+    font-weight: 500;
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-gray-900);
+
+    &[data-invalid] {
+      color: var(--blocks-color-red);
+    }
+  }
+
+  .labelText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .helperIcon {
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
+    color: var(--blocks-color-neutral-500);
+  }
+
+  .controlWrapper {
+    position: relative;
+    min-width: 0;
+    min-height: 2rem;
+    display: flex;
+    align-items: center;
+
+    & > *:not(.error) {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .error {
+    position: absolute;
+    z-index: 1;
+    top: 1px;
+    bottom: 1px;
+    right: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    background-color: canvas;
+    border-left: 1px solid var(--blocks-color-gray-200);
+    border-radius: 0 calc(var(--blocks-radius-sm) - 1px)
+      calc(var(--blocks-radius-sm) - 1px) 0;
+  }
+
+  .errorIcon {
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
+    color: var(--blocks-color-red);
+  }
+
+  .hiddenInput {
+    position: absolute;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+}

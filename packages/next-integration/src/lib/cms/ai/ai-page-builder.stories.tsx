@@ -1,9 +1,8 @@
+import { createPageDocument, PageRenderer } from '@rblocks/core/cms'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useMemo } from 'react'
 import * as Y from 'yjs'
-import { createPageDocument } from '../document'
 import { componentRegistry, schemaRegistry } from '../registry'
-import { PageRenderer } from '../renderer'
 import { AIPageBuilder } from './ai-page-builder'
 
 const meta: Meta<typeof AIPageBuilder> = {

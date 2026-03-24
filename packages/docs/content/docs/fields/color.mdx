@@ -1,0 +1,66 @@
+---
+title: color
+description: A color picker with optional preset swatches.
+---
+
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema'
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field.color({ label: 'Background Color' })
+```
+
+<PreviewCard
+  {...createPreview(
+    field.object({ value: field.color({ label: 'Background Color' }) }),
+  )}
+/>
+
+Preset swatches can restrict or suggest values:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+// Preset-only (restricts to these values)
+field.color({
+  label: 'Theme Color',
+  presets: [
+    { value: '#000000', label: 'Black' },
+    { value: '#FFFFFF', label: 'White' },
+  ],
+  presetsOnly: true,
+})
+
+// Presets with custom input allowed
+field.color({
+  label: 'Accent',
+  presets: [
+    { value: '#3B82F6', label: 'Blue' },
+    { value: '#EF4444', label: 'Red' },
+  ],
+  presetsOnly: false,
+})
+```
+
+<PreviewCard
+  {...createPreview(
+    field.object({
+      color: field
+        .color({
+          label: 'Theme Color',
+          presets: [
+            { value: '#000000', label: 'Black' },
+            { value: '#ffffff', label: 'White' },
+          ],
+          presetsOnly: true,
+        })
+        .nullish(),
+    }),
+  )}
+/>
+
+When `presetsOnly` is `true`, the Zod type narrows to a union of the preset values. Otherwise it's `string`.
+
+<AutoTypeTable path="./src/types/schema.ts" name="ColorFieldMeta" />

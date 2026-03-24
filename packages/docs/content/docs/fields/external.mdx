@@ -1,0 +1,56 @@
+---
+title: external
+description: Declares a dependency on data from an external resolver.
+---
+
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema'
+import { WeatherExample } from '@/components/examples/external/external-field-example'
+import { weatherInput } from '@/components/examples/external/input-examples'
+
+Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
+
+```ts twoslash
+import { defineResolverInput, field } from '@rblocks/core/schema'
+
+interface WeatherData {
+  temperature: number
+  condition: string
+}
+
+const weatherInput = defineResolverInput<WeatherData>()({
+  name: 'weather',
+  input: field.object({ city: field.string({ label: 'City' }) }),
+})
+
+field.external(weatherInput)
+```
+
+<WeatherExample>
+  <PreviewCard
+    {...createPreview(
+      field.object({
+        weather: field.external(weatherInput),
+      }),
+    )}
+  />
+</WeatherExample>
+
+<AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
+
+## Refresh / Reload data
+
+You can refetch external fields by clicking the refresh button in the form.
+A `stale` indicator will appear on the field in case the input is out of sync.
+
+<WeatherExample staleFields={['weatherTwo']}>
+  <PreviewCard
+    {...createPreview(
+      field.object({
+        weatherTwo: field.external(weatherInput),
+      }),
+    )}
+  />
+</WeatherExample>
+
+In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.

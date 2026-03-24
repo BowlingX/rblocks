@@ -1,9 +1,15 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Type } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const textSchema = defineComponent({
   type: 'text',
+  displayLabel: 'Text',
   treeIcon: <Type />,
+  defaultValues: () => ({
+    tag: 'p' as const,
+    foo: [],
+    blub: { bar: '', baz: 0, xyz: [] },
+  }),
   props: field.object({
     content: field.richtext({ label: 'Content' }),
     tag: field.enum({ label: 'Tag', options: ['p', 'h1', 'h2', 'h3', 'span'] }),

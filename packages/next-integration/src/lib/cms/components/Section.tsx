@@ -27,9 +27,11 @@ export function Section({
   slots,
 }: SectionProps) {
   return (
-    <section className={backgroundStyles[background] ?? backgroundStyles.white}>
+    <section
+      className={backgroundStyles[background] ?? backgroundStyles['white']}
+    >
       <div
-        className={`mx-auto px-6 lg:px-8 ${paddingStyles[padding] ?? paddingStyles.medium} ${maxWidthStyles[maxWidth] ?? maxWidthStyles.wide}`}
+        className={`mx-auto px-6 lg:px-8 ${paddingStyles[padding] ?? paddingStyles['medium']} ${maxWidthStyles[maxWidth] ?? maxWidthStyles['wide']}`}
       >
         {slots.children}
       </div>

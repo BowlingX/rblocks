@@ -1,9 +1,16 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { MessageSquare } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const testimonialSchema = defineComponent({
   type: 'testimonial',
+  displayLabel: 'Testimonial',
   treeIcon: <MessageSquare />,
+  defaultValues: () => ({
+    authorName: 'Jane Doe',
+    authorRole: 'Product Manager',
+    authorImage: '',
+    companyLogo: '',
+  }),
   props: field.object({
     quote: field.richtext({
       label: 'Quote',

@@ -1,0 +1,121 @@
+/**
+ * Base UI NumberField - CSS Variables Reference
+ *
+ * Data attributes for state:
+ *   [data-disabled]      Present when the number field is disabled
+ *   [data-readonly]      Present when the number field is readonly
+ *   [data-required]      Present when the number field is required
+ *   [data-valid]         Present when valid (in Field.Root)
+ *   [data-invalid]       Present when invalid (in Field.Root)
+ *   [data-scrubbing]     Present while scrubbing
+ */
+
+@layer blocks-components {
+  .root {
+    display: inline-flex;
+    width: 100%;
+  }
+
+  .group {
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--blocks-color-gray-200);
+    border-radius: var(--blocks-radius-sm);
+    background-color: canvas;
+    overflow: hidden;
+    height: 2rem;
+
+    &:focus-within {
+      outline: 2px solid var(--blocks-color-accent);
+      outline-offset: -1px;
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .input {
+    flex: 1;
+    width: 100%;
+    height: 2rem;
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+    margin-top: -1px;
+    outline: 0;
+    border: none;
+    background-color: transparent;
+    font-family: inherit;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-color-gray-900);
+
+    &::placeholder {
+      color: var(--blocks-color-neutral-500);
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+    }
+
+    /* Hide native spinner buttons */
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+
+    &[type='number'] {
+      appearance: textfield;
+    }
+  }
+
+  .buttons {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--blocks-color-gray-200);
+  }
+
+  .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    flex: 1;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background-color: var(--blocks-color-gray-50);
+    color: var(--blocks-color-neutral-500);
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-fast),
+      color var(--blocks-transition-fast);
+
+    &:first-child {
+      border-bottom: 1px solid var(--blocks-color-gray-200);
+    }
+
+    @media (hover: hover) {
+      &:not([data-disabled]):hover {
+        background-color: var(--blocks-color-gray-100);
+        color: var(--blocks-color-gray-900);
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: var(--blocks-color-gray-200);
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  .icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}

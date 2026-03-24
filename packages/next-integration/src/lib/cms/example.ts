@@ -1,5 +1,5 @@
+import { createPageDocument } from '@rblocks/core/cms'
 import type * as Y from 'yjs'
-import { createPageDocument } from './document'
 import { schemaRegistry } from './registry'
 
 /** Helper to create a simple ProseMirror document with a single paragraph */
@@ -862,6 +862,38 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
         poster:
           'https://images.unsplash.com/photo-1536240478700-b869070f9279?w=800&q=80',
         autoplay: false,
+      },
+    ],
+  })
+
+  doc.addNode('root', 'contentBlock', {
+    heading: 'Mixed Content Blocks',
+    blocks: [
+      {
+        text: 'Welcome to our curated collection of products and media.',
+        style: 'highlight',
+      },
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
+        },
+        caption: 'Our development process in action',
+      },
+      {
+        product: { productId: 'prod-002' },
+      },
+      {
+        text: 'Each block above demonstrates a different union branch — text, image (external), and product (external).',
+        style: 'muted',
+      },
+      {
+        image: {
+          url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80',
+        },
+        caption: null,
+      },
+      {
+        product: { productId: 'prod-003' },
       },
     ],
   })

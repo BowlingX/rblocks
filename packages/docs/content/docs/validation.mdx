@@ -1,0 +1,61 @@
+---
+title: Validation
+description: Add validation rules to fields using Zod's built-in methods and custom refinements.
+---
+
+import { field } from '@rblocks/core/schema'
+import { UuidExample } from '@/components/examples/validation/uuid-example'
+import { CrossFieldExample } from '@/components/examples/validation/cross-field-example'
+
+Since fields are built on Zod, you can chain any Zod validation method directly onto a field definition.
+
+Validation runs in two phases. First, the schema is converted to JSON Schema and validated using
+[ajv8](https://ajv.js.org/) — this covers structural rules like `required`, `type`, `pattern`, `minimum`, and `maximum`.
+Only when all JSON Schema errors are cleared, Zod validation kicks in for anything that can't be expressed
+in JSON Schema alone, such as `.refine()` or custom `.check()` logic.
+
+## Format Validation
+
+All common string formats are available as dedicated fields.
+Zod [translates these into JSON Schema `format` and `pattern`](https://zod.dev/json-schema#string-formats) values,
+so they are validated by ajv8 in the first phase via the emitted regex pattern.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    ```ts twoslash
+    import { field } from '@rblocks/core/schema'
+
+    field.uuid({ label: 'ID', placeholder: '550e8400-e29b-41d4-a716-446655440000' })
+    ```
+
+  </Tab>
+  <Tab value="Preview">
+    <UuidExample />
+  </Tab>
+</Tabs>
+
+## Cross-Field Validation
+
+Use `.refine()` on an object to validate relationships between fields.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Typescript">
+    ```ts twoslash
+    import { field } from '@rblocks/core/schema'
+
+    field
+      .object({
+        min: field.number({ label: 'Min' }),
+        max: field.number({ label: 'Max' }),
+      })
+      .refine((data) => data.max > data.min, {
+        error: 'Max must be greater than min',
+        path: ['max'],
+      })
+    ```
+
+  </Tab>
+  <Tab value="Preview">
+    <CrossFieldExample />
+  </Tab>
+</Tabs>

@@ -1,11 +1,11 @@
+import { ThemeProvider } from '@rblocks/core/ui/theme'
 import type { Decorator, Preview } from '@storybook/nextjs-vite'
-import { ThemeProvider } from '@/lib/components/ui/theme'
 /* Just some generic reset's */
 
 import './styles.css'
 
 const withThemeProvider: Decorator = (Story, context) => {
-  const theme = context.globals.theme || 'dark'
+  const theme = context.globals['theme'] || 'dark'
   return (
     <ThemeProvider theme={theme as 'light' | 'dark'}>
       <Story />

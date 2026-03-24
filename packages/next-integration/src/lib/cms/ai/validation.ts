@@ -1,7 +1,6 @@
+import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
+import type { ComponentSchemaInput } from '@rblocks/core/schema'
 import { z } from 'zod/v4'
-import type { ComponentSchemaInput } from '@/lib/schema/cms'
-import type { SchemaRegistry } from '../document'
-import type { ComponentRegistry } from '../renderer'
 
 /**
  * Result of validating props against a component schema.

@@ -1,0 +1,81 @@
+import type { z } from 'zod'
+import { cms } from './registry'
+import type { BaseFieldMeta, CustomControlMeta } from './types'
+
+export type ControlRegistry = Record<
+  string,
+  { value: unknown; options?: unknown }
+>
+
+type InferOptions<V, O> =
+  Record<string, unknown> extends O ? { value: V } : { value: V; options: O }
+
+type InferControlRegistry<M> = {
+  [K in keyof M & string]: M[K] extends (props: infer P, ...args: any[]) => any
+    ? P extends { value: infer V; options?: infer O }
+      ? InferOptions<V, Exclude<O, undefined>>
+      : P extends { value: infer V }
+        ? { value: V }
+        : { value: unknown }
+    : { value: unknown }
+}
+
+type CompatibleControlNames<
+  R extends ControlRegistry,
+  V,
+> = keyof R extends infer K
+  ? K extends string
+    ? R[K] extends { value: infer CV }
+      ? [V] extends [CV]
+        ? [CV] extends [V]
+          ? K
+          : never
+        : never
+      : never
+    : never
+  : never
+
+type ControlConfig<R extends ControlRegistry, V> = [
+  CompatibleControlNames<R, V>,
+] extends [never]
+  ? {
+      name: 'ERROR: no control in registry has a compatible value type for this field'
+    }
+  : {
+      [K in CompatibleControlNames<R, V>]: {
+        name: K
+      } & (R[K] extends { options: infer O }
+        ? undefined extends O
+          ? { options?: O }
+          : { options: O }
+        : {})
+    }[CompatibleControlNames<R, V>]
+
+interface CustomFieldMeta<R extends ControlRegistry, V> extends BaseFieldMeta {
+  control: ControlConfig<R, V>
+}
+
+type ControlComponentMap = Record<string, (props: any, ...args: any[]) => any>
+
+export type InferRegistryType<M extends ControlComponentMap> =
+  InferControlRegistry<M>
+
+export type CustomFieldBuilder<R extends ControlRegistry> = <
+  T extends z.ZodType,
+>(
+  schema: T,
+  meta: CustomFieldMeta<R, z.infer<T>>,
+) => T
+
+export function createCustomField<
+  M extends ControlRegistry | ControlComponentMap,
+>(): CustomFieldBuilder<
+  M extends ControlRegistry ? M : InferControlRegistry<M>
+> {
+  return ((
+    schema: z.ZodType,
+    meta: BaseFieldMeta & { control: CustomControlMeta },
+  ) => {
+    return schema.register(cms, meta)
+  }) as CustomFieldBuilder<ControlRegistry>
+}

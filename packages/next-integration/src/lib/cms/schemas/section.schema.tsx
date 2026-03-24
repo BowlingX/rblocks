@@ -1,9 +1,10 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Box } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 import { twoColumnsSchema } from './two-columns.schema'
 
 export const sectionSchema = defineComponent({
   type: 'section',
+  displayLabel: 'Section',
   treeIcon: <Box />,
   props: field.object({
     background: field.enum({

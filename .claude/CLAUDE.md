@@ -12,7 +12,7 @@ A full-stack collaborative document editing CMS built with real-time CRDT synchr
 - **Validation:** Zod
 - **Real-time Sync:** Yjs (CRDT) + Hocuspocus
 - **Package Manager:** pnpm 10.26
-- **Linting/Formatting:** Biome
+- **Linting/Formatting:** oxlintrc/oxfmt
 
 ## Monorepo Structure
 
@@ -40,7 +40,7 @@ pnpm dev                    # tsx watch mode (port 9000)
 ### Code Quality
 ```bash
 pnpm qa                     # Run all linting (Typescript + Biome)
-pnpm fix                    # Biome auto-fix (including unsafe)
+pnpm fix                    # oxlint/oxfmt auto-fix (including unsafe)
 pnpm lint-ts                # TypeScript type check (tsc --noEmit)
 ```
 
@@ -164,7 +164,6 @@ import clsx from 'clsx';
 
 | File | Purpose |
 |------|---------|
-| `biome.json` | Linting and formatting rules |
 | `tsconfig.json` | TypeScript configuration (ES2024, strict) |
 | `next.config.ts` | Next.js configuration |
 | `vitest.config.ts` | Test configuration (unit + Storybook) |
@@ -242,4 +241,3 @@ When adding new components:
 - Uses Next.js App Router (not Pages Router)
 - Server Components + Client Components pattern
 - Build ignores TypeScript errors (`typescript.ignoreBuildErrors: true`)
-- Biome replaces ESLint/Prettier for all linting/formatting

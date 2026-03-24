@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "declaration": true,
+    "declarationDir": "dist",
+    "customConditions": [],
+    "emitDeclarationOnly": true
+  },
+  "include": ["src", "css-modules.d.ts"],
+  "exclude": [
+    "**/*.spec.*",
+    "**/*.stories.*",
+    "**/*.story-fixtures.*",
+    "**/*.test.*",
+    "**/__tests__/**"
+  ]
+}

@@ -1,0 +1,31 @@
+import * as Twoslash from 'fumadocs-twoslash/ui'
+import {
+  createFileSystemGeneratorCache,
+  createGenerator,
+} from 'fumadocs-typescript'
+import { AutoTypeTable } from 'fumadocs-typescript/ui'
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import defaultMdxComponents from 'fumadocs-ui/mdx'
+import type { MDXComponents } from 'mdx/types'
+import { Mermaid } from '@/components/mdx/mermaid'
+import { PreviewCard } from '@/components/mdx/preview-card'
+
+const generator = createGenerator({
+  cache: createFileSystemGeneratorCache('.next/fumadocs-typescript'),
+})
+
+export function getMDXComponents(components?: MDXComponents): MDXComponents {
+  return {
+    ...defaultMdxComponents,
+    Mermaid,
+    PreviewCard,
+    Tab,
+    Tabs,
+    ...Twoslash,
+    AutoTypeTable: (props) => (
+      <AutoTypeTable {...props} generator={generator} />
+    ),
+
+    ...components,
+  }
+}

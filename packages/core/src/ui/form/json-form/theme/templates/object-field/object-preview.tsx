@@ -1,0 +1,97 @@
+import { Field as BaseField } from '@base-ui/react/field'
+import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+import { type ComponentProps, type ReactNode, useMemo } from 'react'
+import { Input } from '#ui/form/input'
+import { ConditionalFormPopover } from '#ui/popover'
+import type { ObjectFieldTemplate } from './object-field'
+import styles from './styles.module.css'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+
+type ObjectPreviewProps<
+  T = unknown,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+> = Pick<
+  ComponentProps<typeof ObjectFieldTemplate<T, S, F>>,
+  'formData' | 'description' | 'required'
+> & {
+  /** The field ID for this popover's contents */
+  fieldId: string
+  children: ReactNode
+  title?: ReactNode
+  suffix?: ReactNode
+  /** Custom preview string or function to generate preview from formData */
+  preview?: string | ((data: unknown) => string)
+}
+
+function stringifyPreview(data: unknown): string {
+  if (!data || typeof data !== 'object') {
+    return ''
+  }
+
+  const values = Object.values(data)
+  if (values.length === 0) {
+    return ''
+  }
+
+  const first = values[0]
+  if (first === null || first === undefined || first === '') {
+    return ''
+  }
+  if (typeof first === 'string') {
+    return first
+  }
+  return '{…}'
+}
+
+export function ObjectPreview({
+  title,
+  description,
+  formData,
+  fieldId,
+  children,
+  suffix,
+  preview: customPreview,
+}: ObjectPreviewProps) {
+  const preview = useMemo(() => {
+    if (typeof customPreview === 'string') {
+      return customPreview
+    }
+    if (typeof customPreview === 'function') {
+      return customPreview(formData)
+    }
+    return stringifyPreview(formData)
+  }, [formData, customPreview])
+
+  return (
+    <BaseField.Root className={styles['previewRoot']}>
+      <BaseField.Label className={styles['previewLabel']}>
+        <span
+          className={styles['labelText']}
+          title={typeof title === 'string' ? title : undefined}
+        >
+          {title}
+        </span>
+        {suffix}
+      </BaseField.Label>
+      <div className={styles['previewControlWrapper']}>
+        <ConditionalFormPopover
+          fieldId={fieldId}
+          title={title}
+          description={description}
+          nativeButton={false}
+          renderTrigger={
+            <Input
+              type="button"
+              readOnly
+              value={preview || '(empty)'}
+              className={styles['previewInput']}
+            />
+          }
+        >
+          {children}
+        </ConditionalFormPopover>
+      </div>
+    </BaseField.Root>
+  )
+}

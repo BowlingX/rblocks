@@ -1,11 +1,21 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Megaphone } from 'lucide-react'
 import { z } from 'zod'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 import { productsInput } from '../resolvers/products.input'
 
 export const promoSchema = defineComponent({
   type: 'promo',
+  displayLabel: 'Promo',
   treeIcon: <Megaphone />,
+  defaultValues: () => ({
+    heading: 'Promo',
+    content: {
+      kind: 'text' as const,
+      text: 'Your promotion text here.',
+      linkUrl: '',
+      linkLabel: '',
+    },
+  }),
   props: field.object({
     heading: field.string({ label: 'Heading' }),
     content: field.discriminatedUnion(

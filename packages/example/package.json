@@ -1,0 +1,28 @@
+{
+  "name": "@rblocks/example",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint-ts": "next typegen && tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
+    "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\""
+  },
+  "dependencies": {
+    "@rblocks/core": "workspace:*",
+    "@tailwindcss/postcss": "^4.1.11",
+    "next": "^16.2.1",
+    "postcss": "^8.5.6",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "tailwindcss": "^4.1.18",
+    "yjs": "^13.6.30"
+  },
+  "devDependencies": {
+    "@types/react": "*",
+    "@types/react-dom": "*",
+    "typescript": "^6.0.2"
+  }
+}

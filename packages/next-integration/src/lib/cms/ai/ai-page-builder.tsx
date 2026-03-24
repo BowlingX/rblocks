@@ -1,5 +1,10 @@
 'use client'
 
+import type {
+  ComponentRegistry,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
 import type { UIMessage } from '@tanstack/ai-react'
 import { fetchServerSentEvents, useChat } from '@tanstack/ai-react'
 import {
@@ -13,8 +18,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { PageDocument, SchemaRegistry } from '../document'
-import type { ComponentRegistry } from '../renderer'
 import styles from './ai-page-builder.module.css'
 import { buildSystemPrompt } from './system-prompt'
 import { createPageBuilderTools } from './tools'
@@ -82,12 +85,12 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
   )
 
   return (
-    <div className={styles.container}>
-      <div className={styles.messages}>
+    <div className={styles['container']}>
+      <div className={styles['messages']}>
         {messages.length === 0 ? (
-          <div className={styles.empty}>
+          <div className={styles['empty']}>
             <p>Ask me to help build your page.</p>
-            <p className={styles.hint}>
+            <p className={styles['hint']}>
               Try: &ldquo;Create a hero section with a welcome message&rdquo;
             </p>
           </div>
@@ -95,29 +98,29 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
           messages.map((message) => (
             <div
               key={message.id}
-              className={`${styles.message} ${styles[message.role]}`}
+              className={`${styles['message']} ${styles[message.role]}`}
             >
-              <div className={styles.role}>
+              <div className={styles['role']}>
                 {message.role === 'user' ? 'You' : 'AI'}
               </div>
-              <div className={styles.content}>
+              <div className={styles['content']}>
                 <MessageContent message={message} />
               </div>
             </div>
           ))
         )}
         {isLoading && (
-          <div className={`${styles.message} ${styles.assistant}`}>
-            <div className={styles.role}>AI</div>
-            <div className={styles.content}>
-              <span className={styles.loading}>Thinking...</span>
+          <div className={`${styles['message']} ${styles['assistant']}`}>
+            <div className={styles['role']}>AI</div>
+            <div className={styles['content']}>
+              <span className={styles['loading']}>Thinking...</span>
             </div>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className={styles.inputForm}>
+      <form onSubmit={handleSubmit} className={styles['inputForm']}>
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -125,12 +128,12 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
           placeholder="Describe what you want to build..."
           disabled={isLoading}
           rows={2}
-          className={styles.input}
+          className={styles['input']}
         />
         <button
           type="submit"
           disabled={isLoading || !input.trim()}
-          className={styles.submit}
+          className={styles['submit']}
         >
           Send
         </button>
@@ -174,19 +177,19 @@ function MessageContent({
             return <p key={key}>{part.content}</p>
           case 'tool-call':
             return (
-              <div key={key} className={styles.toolCall}>
-                <span className={styles.toolName}>{part.name}</span>
+              <div key={key} className={styles['toolCall']}>
+                <span className={styles['toolName']}>{part.name}</span>
               </div>
             )
           case 'tool-result':
             return (
-              <div key={key} className={styles.toolResult}>
+              <div key={key} className={styles['toolResult']}>
                 Tool executed
               </div>
             )
           case 'thinking':
             return (
-              <div key={key} className={styles.thinking}>
+              <div key={key} className={styles['thinking']}>
                 {part.content}
               </div>
             )

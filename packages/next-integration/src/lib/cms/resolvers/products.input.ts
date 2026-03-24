@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@/lib/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 export interface ProductData {
   name: string
@@ -10,5 +10,7 @@ export interface ProductData {
 
 export const productsInput = defineResolverInput<ProductData>()({
   name: 'products',
-  input: { productId: field.string({ label: 'Product ID' }) },
+  input: field.object({
+    productId: field.string({ label: 'Product ID' }).default(''),
+  }),
 })

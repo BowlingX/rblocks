@@ -1,6 +1,9 @@
+import type {
+  ComponentRegistry,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
 import type { ClientTool, Tool } from '@tanstack/ai'
-import type { PageDocument, SchemaRegistry } from '../document'
-import type { ComponentRegistry } from '../renderer'
 import type { ProseMirrorDoc } from './richtext-utils'
 import { writeRichTextContent } from './richtext-utils'
 import { getComponentJsonSchema, validateProps } from './validation'

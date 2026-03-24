@@ -13,7 +13,6 @@ export function Showcase({ heading, items }: ShowcaseProps) {
         <div className="mx-auto max-w-2xl lg:text-center">{heading}</div>
         <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 sm:mt-20 lg:max-w-none lg:grid-cols-3">
           {items?.map((item, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: items don't have stable IDs
             <div key={index}>
               {item.variant === 'text' && (
                 <div
@@ -25,7 +24,7 @@ export function Showcase({ heading, items }: ShowcaseProps) {
               )}
               {item.variant === 'image' && (
                 <div className="overflow-hidden rounded-xl">
-                  {/** biome-ignore lint/performance/noImgElement: demo purposes only */}
+                  {/* oxlint-disable-next-line nextjs/no-img-element */}
                   <img
                     src={item.src}
                     alt={item.alt}
@@ -38,6 +37,7 @@ export function Showcase({ heading, items }: ShowcaseProps) {
               )}
               {item.variant === 'video' && (
                 <div className="overflow-hidden rounded-xl bg-gray-900">
+                  {/* oxlint-disable-next-line jsx_a11y/media-has-caption */}
                   <video
                     src={item.url}
                     poster={item.poster}

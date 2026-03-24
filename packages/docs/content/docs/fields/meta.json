@@ -1,0 +1,15 @@
+{
+  "title": "Fields",
+  "pages": [
+    "string",
+    "number",
+    "boolean",
+    "enum",
+    "color",
+    "richtext",
+    "object",
+    "array",
+    "discriminated-union",
+    "external"
+  ]
+}

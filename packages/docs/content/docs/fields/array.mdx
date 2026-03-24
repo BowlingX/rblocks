@@ -1,0 +1,39 @@
+---
+title: array
+description: A repeatable list of items.
+---
+
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema'
+
+The first argument is the item schema, the second is optional metadata:
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field.array(
+  field.object({
+    label: field.string({ label: 'Label' }),
+    url: field.string({ label: 'URL' }),
+  }),
+  { label: 'Links' },
+)
+```
+
+<PreviewCard
+  {...createPreview(
+    field.object({
+      links: field
+        .array(
+          field.object({
+            label: field.string({ label: 'Label' }),
+            url: field.string({ label: 'URL' }),
+          }),
+          { label: 'Links' },
+        )
+        .default([{ label: 'Example', url: 'https://example.com' }]),
+    }),
+  )}
+/>
+
+<AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

@@ -1,9 +1,14 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { MousePointerClick } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const ctaSchema = defineComponent({
   type: 'cta',
+  displayLabel: 'Call to Action',
   treeIcon: <MousePointerClick />,
+  defaultValues: () => ({
+    primaryButtonText: 'Get Started',
+    secondaryButtonText: 'Learn More',
+  }),
   props: field.object({
     title: field.richtext({
       label: 'Title',

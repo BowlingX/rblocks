@@ -1,9 +1,49 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Zap } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const heroSchema = defineComponent({
   type: 'hero',
+  displayLabel: 'Hero',
   treeIcon: <Zap />,
+  defaultValues: () => ({
+    headline: {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 1 },
+          content: [{ type: 'text', text: 'Your Headline Here' }],
+        },
+      ],
+    },
+    subheadline: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'A brief description of your product or service.',
+            },
+          ],
+        },
+      ],
+    },
+    primaryButtonText: {
+      type: 'doc',
+      content: [
+        {
+          type: 'inlineSpan',
+          content: [{ type: 'text', text: 'Get Started' }],
+        },
+      ],
+    },
+    secondaryButtonText: 'Watch Demo',
+    imageUrl:
+      'https://images.unsplash.com/photo-1551434678-e076c223a692?w=800&q=80',
+    imageAlt: 'Team collaborating on a project',
+  }),
   props: field.object({
     headline: field.richtext({
       label: 'Headline',

@@ -1,0 +1,19 @@
+{
+  "extends": ["../../.oxlintrc.json"],
+  "overrides": [
+    {
+      "files": [
+        "src/**/*.stories.tsx",
+        ".storybook/*.ts",
+        "css-modules.d.ts",
+        ".storybook/*.tsx",
+        "vitest.config.ts",
+        "vitest.setup.ts",
+        "vite.config.ts"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@/lib/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 export interface ClockData {
   time: string
@@ -8,5 +8,7 @@ export interface ClockData {
 
 export const clockInput = defineResolverInput<ClockData>()({
   name: 'clock',
-  input: { timezone: field.string({ label: 'Timezone' }) },
+  input: field.object({
+    timezone: field.string({ label: 'Timezone' }).default(''),
+  }),
 })

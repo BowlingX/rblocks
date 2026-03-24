@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@/lib/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 export interface ImageMetaData {
   alt: string
@@ -8,5 +8,7 @@ export interface ImageMetaData {
 
 export const imageMetaInput = defineResolverInput<ImageMetaData>()({
   name: 'imageMeta',
-  input: { url: field.string({ label: 'Image URL' }) },
+  input: field.object({
+    url: field.string({ label: 'Image URL' }).default(''),
+  }),
 })

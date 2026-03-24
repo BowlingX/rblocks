@@ -1,0 +1,434 @@
+/**
+ * Blocks Editor Styles
+ *
+ * Cascade layer order (lowest to highest priority):
+ * 1. blocks-reset      - Scoped CSS reset within .blocks-root (based on Tailwind preflight)
+ * 2. blocks-tokens     - Design tokens (CSS custom properties)
+ * 3. blocks-components - Component-specific styles
+ * 4. blocks-modifiers  - Modifier classes that override component styles (e.g., when composing components)
+ */
+
+@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
+
+/**
+ * Scoped reset - based on Tailwind CSS preflight
+ * Only affects elements within .blocks-root
+ * Uses :where() for zero specificity on descendants, making it easily overridable
+ * .root is outside :where() to satisfy CSS modules purity requirements
+ */
+@layer blocks-reset {
+  /* Box sizing and border reset */
+  .root,
+  .root :where(*, *::before, *::after) {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: currentColor;
+  }
+
+  /* Root element setup */
+  .root {
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--blocks-font-sans);
+    font-feature-settings: var(--blocks-font-sans-feature-settings, normal);
+    font-variation-settings: var(--blocks-font-sans-variation-settings, normal);
+    margin: 0;
+  }
+
+  /* Remove default margin */
+  .root :where(blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre) {
+    margin: 0;
+  }
+
+  /* Headings */
+  .root :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  /* Links */
+  .root :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  /* Bold */
+  .root :where(b, strong) {
+    font-weight: bolder;
+  }
+
+  /* Monospace */
+  .root :where(code, kbd, samp, pre) {
+    font-family: var(--blocks-font-mono);
+    font-feature-settings: var(--blocks-font-mono-feature-settings, normal);
+    font-variation-settings: var(--blocks-font-mono-variation-settings, normal);
+    font-size: 1em;
+  }
+
+  /* Small */
+  .root :where(small) {
+    font-size: 80%;
+  }
+
+  /* Sub/superscript */
+  .root :where(sub, sup) {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  .root :where(sub) {
+    bottom: -0.25em;
+  }
+
+  .root :where(sup) {
+    top: -0.5em;
+  }
+
+  /* Tables */
+  .root :where(table) {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  /* Form elements - inherit font */
+  .root :where(button, input, optgroup, select, textarea) {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Button and select */
+  .root :where(button, select) {
+    text-transform: none;
+  }
+
+  /* Button appearance */
+  .root
+    :where(
+      button,
+      input:where([type='button'], [type='reset'], [type='submit'])
+    ) {
+    -webkit-appearance: button;
+    background-color: transparent;
+    background-image: none;
+  }
+
+  /* Focus visible - Firefox */
+  .root :where(:-moz-focusring) {
+    outline: auto;
+  }
+
+  /* Remove invalid box-shadow in Firefox */
+  .root :where(:-moz-ui-invalid) {
+    box-shadow: none;
+  }
+
+  /* Progress bar */
+  .root :where(progress) {
+    vertical-align: baseline;
+  }
+
+  /* Spinner buttons in WebKit */
+  .root :where(::-webkit-inner-spin-button, ::-webkit-outer-spin-button) {
+    height: auto;
+  }
+
+  /* Search input appearance */
+  .root :where([type='search']) {
+    -webkit-appearance: textfield;
+    outline-offset: -2px;
+  }
+
+  /* Search cancel button */
+  .root :where(::-webkit-search-decoration) {
+    -webkit-appearance: none;
+  }
+
+  /* File upload button */
+  .root :where(::-webkit-file-upload-button) {
+    -webkit-appearance: button;
+    font: inherit;
+  }
+
+  /* Summary */
+  .root :where(summary) {
+    display: list-item;
+  }
+
+  /* Lists */
+  .root :where(ol, ul, menu) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Textarea resize */
+  .root :where(textarea) {
+    resize: vertical;
+  }
+
+  /* Placeholder color */
+  .root :where(input::placeholder, textarea::placeholder) {
+    opacity: 1;
+    color: var(--blocks-color-neutral-400);
+  }
+
+  /* Button cursor */
+  .root :where(button, [role='button']) {
+    cursor: pointer;
+  }
+
+  /* Disabled cursor */
+  .root :where(:disabled) {
+    cursor: default;
+  }
+
+  /* Media elements */
+  .root :where(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  /* Responsive media */
+  .root :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Hidden attribute */
+  .root :where([hidden]:not([hidden='until-found'])) {
+    display: none;
+  }
+
+  /* Text overflow */
+  .root :where(p, h1, h2, h3, h4, h5, h6) {
+    overflow-wrap: break-word;
+  }
+
+  /* HR */
+  .root :where(hr) {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  /* Abbr with title */
+  .root :where(abbr[title]) {
+    text-decoration: underline dotted;
+  }
+
+  /* Fieldset and legend */
+  .root :where(fieldset) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .root :where(legend) {
+    padding: 0;
+  }
+
+  /* Dialog */
+  .root :where(dialog) {
+    padding: 0;
+  }
+}
+
+/**
+ * Design tokens - scoped to .blocks-root
+ */
+@layer blocks-tokens {
+  .root {
+    isolation: isolate;
+  }
+
+  .root {
+    /* Font families */
+    --blocks-font-sans:
+      'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
+      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+      'Noto Color Emoji';
+    --blocks-font-mono:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+      'Courier New', monospace;
+
+    /* Inter font feature settings - enables ligatures and contextual alternates */
+    --blocks-font-sans-feature-settings: 'liga' 1, 'calt' 1;
+    --blocks-font-sans-variation-settings: normal;
+    --blocks-font-mono-feature-settings: normal;
+    --blocks-font-mono-variation-settings: normal;
+
+    /* Base font size - scale this to proportionally adjust all typography */
+    --blocks-font-size-base: 16px;
+
+    /* Typography scale (relative to base) */
+    --blocks-font-size-xs: 0.625rem;
+    --blocks-font-size-sm: 0.75rem;
+    --blocks-font-size-md: 0.8125rem;
+    --blocks-font-size-lg: 0.875rem;
+
+    /* Line heights */
+    --blocks-line-height-tight: 1rem;
+    --blocks-line-height-normal: 1.25rem;
+
+    /* Spacing scale */
+    --blocks-spacing-xs: 0.25rem;
+    --blocks-spacing-sm: 0.5rem;
+    --blocks-spacing-md: 0.75rem;
+    --blocks-spacing-lg: 1rem;
+
+    /* Border radius */
+    --blocks-radius-xs: 0.125rem;
+    --blocks-radius-sm: 0.375rem;
+    --blocks-radius-md: 0.5rem;
+
+    /* Transitions */
+    --blocks-transition-fast: 150ms ease-out;
+
+    /* Stacking layers (layout-level z-index) */
+    --blocks-z-canvas: 10;
+    --blocks-z-sidebar: 50;
+    --blocks-z-overlay: 100;
+    --blocks-z-sticky: 200;
+    --blocks-z-chrome: 300;
+    --blocks-z-popup: 400;
+
+    /* Shadows */
+    --blocks-shadow-popup:
+      0 10px 15px -3px var(--blocks-color-gray-200),
+      0 4px 6px -4px var(--blocks-color-gray-200);
+
+    /* Accent color - vibrant purple */
+    --blocks-color-accent: light-dark(oklch(50% 0.25 300), oklch(70% 0.2 300));
+    --blocks-color-accent-hover: oklch(
+      from var(--blocks-color-accent) calc(l + 0.05) c h
+    );
+    --blocks-color-accent-active: oklch(
+      from var(--blocks-color-accent) calc(l - 0.05) c h
+    );
+
+    /* Semantic colors */
+    --blocks-color-blue: light-dark(oklch(45% 0.3 264), oklch(69% 0.3 264));
+    --blocks-color-red: light-dark(oklch(50% 0.25 31), oklch(80% 0.25 31));
+
+    /* Status colors */
+    --blocks-color-error: light-dark(oklch(55% 0.22 27), oklch(70% 0.2 27));
+    --blocks-color-success: light-dark(
+      oklch(50% 0.17 145),
+      oklch(70% 0.17 145)
+    );
+
+    /* Surface color - for input backgrounds, cards, etc. */
+    --blocks-color-surface: light-dark(oklch(100% 0 0), oklch(20% 0.005 264));
+
+    /* Gray scale - solid colors for backgrounds */
+    --blocks-color-gray-50: light-dark(
+      oklch(98% 0.002 264),
+      oklch(22% 0.002 264)
+    );
+    --blocks-color-gray-100: light-dark(
+      oklch(96% 0.002 264),
+      oklch(26% 0.005 264)
+    );
+    --blocks-color-gray-200: light-dark(
+      oklch(93% 0.002 264),
+      oklch(30% 0.005 264)
+    );
+    --blocks-color-gray-300: light-dark(
+      oklch(88% 0.002 264),
+      oklch(38% 0.005 264)
+    );
+    --blocks-color-gray-400: light-dark(
+      oklch(75% 0.002 264),
+      oklch(50% 0.007 264)
+    );
+    --blocks-color-gray-500: light-dark(
+      oklch(60% 0.002 264),
+      oklch(62% 0.008 264)
+    );
+    --blocks-color-gray-600: light-dark(
+      oklch(45% 0.002 264),
+      oklch(75% 0.008 264)
+    );
+    --blocks-color-gray-700: light-dark(
+      oklch(35% 0.002 264),
+      oklch(85% 0.009 264)
+    );
+    --blocks-color-gray-800: light-dark(
+      oklch(25% 0.002 264),
+      oklch(90% 0.007 264)
+    );
+    --blocks-color-gray-900: light-dark(
+      oklch(15% 0.002 264),
+      oklch(95% 0.004 264)
+    );
+    --blocks-color-gray-950: light-dark(
+      oklch(10% 0.002 264),
+      oklch(98% 0.003 264)
+    );
+
+    /* Neutral scale for muted/placeholder text - must meet 4.5:1 contrast */
+    --blocks-color-neutral-300: light-dark(
+      oklch(70% 0.005 264),
+      oklch(75% 0.008 264)
+    );
+    --blocks-color-neutral-400: light-dark(
+      oklch(60% 0.005 264),
+      oklch(70% 0.008 264)
+    );
+    --blocks-color-neutral-500: light-dark(
+      oklch(50% 0.005 264),
+      oklch(65% 0.008 264)
+    );
+    --blocks-color-neutral-600: light-dark(
+      oklch(40% 0.005 264),
+      oklch(55% 0.008 264)
+    );
+    --blocks-color-neutral-700: light-dark(
+      oklch(30% 0.005 264),
+      oklch(45% 0.008 264)
+    );
+    --blocks-color-neutral-800: light-dark(
+      oklch(20% 0.005 264),
+      oklch(35% 0.008 264)
+    );
+
+    /* Apply base font size and color scheme */
+    font-size: var(--blocks-font-size-base);
+    color-scheme: light dark;
+  }
+
+  /* Theme overrides - standalone classes for CSS Modules export */
+  .dark {
+    color-scheme: dark;
+  }
+
+  .light {
+    color-scheme: light;
+  }
+
+  /* Use variable font when supported */
+  @supports (font-variation-settings: normal) {
+    .root {
+      --blocks-font-sans:
+        'InterVariable', ui-sans-serif, system-ui, -apple-system,
+        BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+        'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    }
+  }
+}

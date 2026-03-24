@@ -1,4 +1,4 @@
-import { defineResolverInput, field } from '@/lib/schema/cms'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 export interface WeatherData {
   temperature: number
@@ -10,5 +10,5 @@ export interface WeatherData {
 
 export const weatherInput = defineResolverInput<WeatherData>()({
   name: 'weather',
-  input: { city: field.string({ label: 'City' }) },
+  input: field.object({ city: field.string({ label: 'City' }).default('') }),
 })

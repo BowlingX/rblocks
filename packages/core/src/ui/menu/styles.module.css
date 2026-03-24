@@ -1,0 +1,94 @@
+/**
+ * Menu
+ * Shared menu popup styles used by Menubar, ZoomIndicator, and other menu components.
+ * See https://base-ui.com/react/components/menu
+ */
+
+@layer blocks-components {
+  .positioner {
+    outline: 0;
+    z-index: var(--blocks-z-popup);
+  }
+
+  .popup {
+    box-sizing: border-box;
+    padding-block: var(--blocks-spacing-xs);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-color-surface);
+    color: var(--blocks-color-gray-900);
+    transform-origin: var(--transform-origin);
+    min-width: 12rem;
+    outline: 1px solid var(--blocks-color-gray-200);
+    box-shadow: var(--blocks-shadow-popup);
+    transition:
+      transform var(--blocks-transition-fast),
+      opacity var(--blocks-transition-fast);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  .item {
+    outline: 0;
+    cursor: default;
+    user-select: none;
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    display: flex;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-lg);
+
+    &[data-popup-open] {
+      z-index: 0;
+      position: relative;
+    }
+
+    &[data-popup-open]::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-gray-100);
+    }
+
+    &[data-highlighted] {
+      z-index: 0;
+      position: relative;
+      color: var(--blocks-color-gray-50);
+    }
+
+    &[data-highlighted]::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--blocks-spacing-xs);
+      border-radius: var(--blocks-radius-xs);
+      background-color: var(--blocks-color-accent);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .shortcut {
+    font-size: var(--blocks-font-size-xs);
+    opacity: 0.5;
+    margin-left: auto;
+  }
+
+  .separator {
+    margin: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
+    height: 1px;
+    background-color: var(--blocks-color-gray-200);
+  }
+}

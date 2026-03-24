@@ -1,5 +1,7 @@
+import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import { Article } from './components/Article'
 import { Banner } from './components/Banner'
+import { ContentBlock } from './components/ContentBlock'
 import { Cta } from './components/Cta'
 import { Features } from './components/Features'
 import { Hero } from './components/Hero'
@@ -16,6 +18,7 @@ import { TwoColumns } from './components/TwoColumns'
 import { Weather } from './components/Weather'
 import { articleSchema } from './schemas/article.schema'
 import { bannerSchema } from './schemas/banner.schema'
+import { contentBlockSchema } from './schemas/content-block.schema'
 import { ctaSchema } from './schemas/cta.schema'
 import { featuresSchema } from './schemas/features.schema'
 import { heroSchema } from './schemas/hero.schema'
@@ -31,10 +34,10 @@ import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
 import { weatherSchema } from './schemas/weather.schema'
 
-/** Schema-only registry for document layer */
 export const schemaRegistry = {
   article: articleSchema,
   banner: bannerSchema,
+  contentBlock: contentBlockSchema,
   hero: heroSchema,
   features: featuresSchema,
   testimonial: testimonialSchema,
@@ -49,12 +52,14 @@ export const schemaRegistry = {
   productList: productListSchema,
   promo: promoSchema,
   mediaPage: mediaPageSchema,
-} as const
+} satisfies SchemaRegistry
 
-/** Full registry with components for rendering */
-export const componentRegistry = {
+export type AppSchemaRegistry = typeof schemaRegistry
+
+export const componentRegistry: ComponentRegistry<AppSchemaRegistry> = {
   article: { schema: articleSchema, component: Article },
   banner: { schema: bannerSchema, component: Banner },
+  contentBlock: { schema: contentBlockSchema, component: ContentBlock },
   hero: { schema: heroSchema, component: Hero },
   features: { schema: featuresSchema, component: Features },
   testimonial: { schema: testimonialSchema, component: Testimonial },
@@ -69,4 +74,4 @@ export const componentRegistry = {
   productList: { schema: productListSchema, component: ProductList },
   promo: { schema: promoSchema, component: Promo },
   mediaPage: { schema: mediaPageSchema, component: MediaPage },
-} as const
+}

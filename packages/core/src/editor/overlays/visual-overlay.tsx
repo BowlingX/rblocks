@@ -1,0 +1,122 @@
+'use client'
+
+import { memo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { useRichTextEditingStore } from '../richtext/richtext-store'
+import { useEditorStore } from '../store'
+import { DropIndicator } from './drop-indicator'
+import { SelectionOverlay } from './selection-overlay'
+import styles from './visual-overlay.module.css'
+
+interface RichTextHoverOverlayProps {
+  rect: { top: number; left: number; width: number; height: number }
+}
+
+function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
+  return (
+    <div
+      className={styles['richTextHover']}
+      style={{
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      }}
+    />
+  )
+}
+
+export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
+  const {
+    isCanvasTransforming,
+    hoveredNodeId,
+    hoveredRect,
+    selectedNodeId,
+    selectedRect,
+    selectedParentNodeId,
+    selectedIframeId,
+    hoveredIframeId,
+    selectedParentRect,
+    isDragging,
+    dropTarget,
+  } = useEditorStore(
+    useShallow((s) => ({
+      isCanvasTransforming: s.isCanvasTransforming,
+      hoveredNodeId: s.hoveredNodeId,
+      hoveredIframeId: s.hoveredIframeId,
+      hoveredRect: s.hoveredRect,
+      selectedNodeId: s.selectedNodeId,
+      selectedIframeId: s.selectedIframeId,
+      selectedRect: s.selectedRect,
+      selectedParentNodeId: s.selectedParentNodeId,
+      selectedParentRect: s.selectedParentRect,
+      isDragging: s.isDragging,
+      dropTarget: s.dropTarget,
+    })),
+  )
+
+  const { isEditingRichText, hoveredRichText } = useRichTextEditingStore(
+    useShallow((s) => ({
+      isEditingRichText: s.isEditing,
+      hoveredRichText: s.hoveredRichText,
+    })),
+  )
+
+  const selectParent = useEditorStore((s) => s.selectParent)
+
+  // Hide overlays during canvas transform
+  const showOverlays = !isCanvasTransforming
+
+  // When editing richtext, don't show selection/hover overlays
+  if (isEditingRichText) {
+    return null
+  }
+
+  return (
+    <>
+      {/* Richtext hover overlay */}
+      {showOverlays && hoveredRichText.rect && !isDragging && (
+        <RichTextHoverOverlay rect={hoveredRichText.rect} />
+      )}
+
+      {/* Node hover overlay */}
+      {showOverlays &&
+        hoveredRect &&
+        (hoveredNodeId !== selectedNodeId ||
+          selectedIframeId !== hoveredIframeId) &&
+        !isDragging && (
+          <SelectionOverlay
+            rect={hoveredRect}
+            color="#3b82f6"
+            label={hoveredNodeId ?? undefined}
+          />
+        )}
+
+      {/* Parent overlay (dotted outline) */}
+      {showOverlays && selectedParentRect && (
+        <SelectionOverlay
+          rect={selectedParentRect}
+          color="#9ca3af"
+          label={selectedParentNodeId ?? undefined}
+          isDragging={isDragging}
+          isDotted={true}
+        />
+      )}
+
+      {/* Selection overlay */}
+      {showOverlays && selectedRect && (
+        <SelectionOverlay
+          rect={selectedRect}
+          color="#22c55e"
+          label={selectedNodeId ?? undefined}
+          isDragging={isDragging}
+          showToolbar={true}
+          onSelectParent={selectedParentNodeId ? selectParent : undefined}
+        />
+      )}
+
+      {/* Drop indicator */}
+      {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
+    </>
+  )
+})

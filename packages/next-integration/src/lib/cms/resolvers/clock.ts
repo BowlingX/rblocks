@@ -1,5 +1,5 @@
-import { defineResolver } from '@/lib/schema/cms'
-import type { ExternalResolverRegistry } from '../external-data'
+import type { ExternalResolverRegistry } from '@rblocks/core/cms'
+import { defineResolver } from '@rblocks/core/schema'
 import { type ClockData, clockInput } from './clock.input'
 
 const TIMEZONE_OFFSETS: Record<string, number> = {

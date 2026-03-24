@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react'
+import * as Y from 'yjs'
+import { z } from 'zod'
+import type { YjsFieldHandler } from './types'
+
+/** Minimal ProseMirror mark structure */
+export interface ProseMirrorMark {
+  type: string
+  attrs?: Record<string, unknown>
+}
+
+/** Minimal ProseMirror node structure - allows additional properties */
+export interface ProseMirrorNode {
+  type: string
+  content?: ProseMirrorNode[]
+  text?: string
+  attrs?: Record<string, unknown>
+  marks?: ProseMirrorMark[]
+}
+
+/** ProseMirror document JSON (what richtext fields store/default to) */
+export type ProseMirrorJSON = ProseMirrorNode
+
+/** Zod schema for ProseMirror marks */
+export const proseMirrorMarkSchema = z.object({
+  type: z.string(),
+  attrs: z.record(z.string(), z.unknown()).optional(),
+})
+
+/** Zod schema for ProseMirror nodes (recursive) */
+export const proseMirrorNodeSchema: z.ZodType<
+  ProseMirrorNode,
+  ProseMirrorNode
+> = z.lazy(() =>
+  z.object({
+    type: z.string(),
+    content: z.array(proseMirrorNodeSchema).optional(),
+    text: z.string().optional(),
+    attrs: z.record(z.string(), z.unknown()).optional(),
+    marks: z.array(proseMirrorMarkSchema).optional(),
+  }),
+)
+
+declare const RichTextBrand: unique symbol
+/** RichText field renders as ReactNode but stores as ProseMirrorJSON */
+export type RichTextField = ReactNode & { readonly [RichTextBrand]: true }
+
+declare const ImageBrand: unique symbol
+export type ImageField = { src: string; alt?: string } & {
+  readonly [ImageBrand]: true
+}
+
+export const yjsRichTextHandler: YjsFieldHandler<Y.XmlFragment> = {
+  init: () => new Y.XmlFragment(),
+  isMatch: (value): value is Y.XmlFragment => value instanceof Y.XmlFragment,
+}

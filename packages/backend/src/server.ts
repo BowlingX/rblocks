@@ -1,10 +1,10 @@
-import { Database } from '@hocuspocus/extension-database';
-import { Server } from '@hocuspocus/server';
-import { Pool } from 'pg';
+import { Database } from '@hocuspocus/extension-database'
+import { Server } from '@hocuspocus/server'
+import { Pool } from 'pg'
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-});
+})
 
 const server = new Server({
   port: 9001,
@@ -15,8 +15,8 @@ const server = new Server({
         const result = await pool.query(
           'select data from app_public.document WHERE id = $1',
           [documentName],
-        );
-        return result.rows[0]?.data ?? null;
+        )
+        return result.rows[0]?.data ?? null
       },
       store: async ({ documentName, state }) => {
         await pool.query(
@@ -25,10 +25,10 @@ const server = new Server({
            on conflict (id)
            do update set data = $2, updated_at = now()`,
           [documentName, state],
-        );
+        )
       },
     }),
   ],
-});
+})
 
-server.listen();
+server.listen()

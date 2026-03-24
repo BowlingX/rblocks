@@ -1,0 +1,31 @@
+---
+title: number
+description: A numeric input with optional range constraints.
+---
+
+import { createPreview } from '@/components/mdx/create-preview'
+import { field } from '@rblocks/core/schema'
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field
+  .number({ label: 'Opacity', placeholder: 'Enter a number' })
+  .min(0)
+  .max(1)
+  .multipleOf(0.1)
+```
+
+<PreviewCard
+  {...createPreview(
+    field.object({
+      value: field
+        .number({ label: 'Opacity', placeholder: 'Enter a number' })
+        .min(0)
+        .max(1)
+        .multipleOf(0.1),
+    }),
+  )}
+/>
+
+<AutoTypeTable path="./src/types/schema.ts" name="NumberFieldMeta" />

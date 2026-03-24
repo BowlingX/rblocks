@@ -1,0 +1,106 @@
+import {
+  type FieldTemplateProps,
+  type FormContextType,
+  getTemplate,
+  getUiOptions,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+} from '@rjsf/utils'
+import { useCallback, useState } from 'react'
+import { Field } from '#ui/form/field'
+import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
+import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
+import styles from './field-template.module.css'
+
+const EMPTY_ERRORS: string[] = []
+
+function idToFieldPath(id: string) {
+  return id.replace(/^root_/, '').replace(/_/g, '.')
+}
+
+export function FieldTemplate<
+  T,
+  S extends StrictRJSFSchema = RJSFSchema,
+  F extends FormContextType = FormContextType,
+>({
+  id,
+  children,
+  rawErrors = EMPTY_ERRORS,
+  rawDescription,
+  classNames,
+  style,
+  disabled,
+  label,
+  hidden,
+  displayLabel,
+  readonly,
+  onRemoveProperty,
+  onKeyRenameBlur,
+  onKeyRename,
+  required,
+  schema,
+  uiSchema,
+  registry,
+}: FieldTemplateProps<T, S, F>) {
+  const uiOptions = getUiOptions(uiSchema)
+  const WrapIfAdditionalTemplate = getTemplate<
+    'WrapIfAdditionalTemplate',
+    T,
+    S,
+    F
+  >('WrapIfAdditionalTemplate', registry, uiOptions)
+
+  const [touched, setTouched] = useState(false)
+  const handleBlur = useCallback(() => setTouched(true), [])
+
+  if (hidden) {
+    return <div className={styles['hidden']}>{children}</div>
+  }
+
+  const isExternalField = !!(uiOptions as Record<string, unknown>)['external']
+
+  return (
+    <WrapIfAdditionalTemplate
+      classNames={classNames}
+      style={style}
+      disabled={disabled}
+      id={id}
+      label={label}
+      displayLabel={displayLabel}
+      onKeyRename={onKeyRename}
+      onKeyRenameBlur={onKeyRenameBlur}
+      onRemoveProperty={onRemoveProperty}
+      rawDescription={rawDescription}
+      readonly={readonly}
+      required={required}
+      schema={schema}
+      uiSchema={uiSchema}
+      registry={registry}
+    >
+      {schema.anyOf ||
+      // Note: Radios are kind of special, as they provide there own label wrappers
+      uiOptions.widget === 'RadioWidget' ||
+      ((schema.type === 'object' ||
+        (schema.type === 'array' && !schema.uniqueItems)) &&
+        uiOptions.widget !== 'CustomControlWidget') ? (
+        <FieldRawErrorsProvider value={rawErrors}>
+          {children}
+        </FieldRawErrorsProvider>
+      ) : (
+        <Field
+          error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
+          label={label}
+          helperText={rawDescription}
+          onBlur={handleBlur}
+          suffix={
+            isExternalField ? (
+              <ExternalFieldSuffix fieldPath={idToFieldPath(id)} />
+            ) : undefined
+          }
+        >
+          {children}
+        </Field>
+      )}
+    </WrapIfAdditionalTemplate>
+  )
+}

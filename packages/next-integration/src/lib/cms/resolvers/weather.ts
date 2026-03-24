@@ -1,5 +1,5 @@
-import { defineResolver } from '@/lib/schema/cms'
-import type { ExternalResolverRegistry } from '../external-data'
+import type { ExternalResolverRegistry } from '@rblocks/core/cms'
+import { defineResolver } from '@rblocks/core/schema'
 import { type WeatherData, weatherInput } from './weather.input'
 
 const WEATHER_CODE_ICONS: Record<string, string> = {

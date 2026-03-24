@@ -1,9 +1,14 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Image } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const imageSectionSchema = defineComponent({
   type: 'imageSection',
+  displayLabel: 'Image Section',
   treeIcon: <Image />,
+  defaultValues: () => ({
+    imageUrl: '',
+    alt: '',
+  }),
   props: field.object({
     imageUrl: field.string({ label: 'Image URL' }),
     alt: field.string({ label: 'Alt Text' }),

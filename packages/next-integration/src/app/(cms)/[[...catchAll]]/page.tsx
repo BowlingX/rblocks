@@ -1,18 +1,17 @@
-// app/page.tsx
+import '@rblocks/core/style.css'
+import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { TestHocuspocus } from '@/components/cms/TestHocuspocus'
-import { Editor } from '@/lib/components/editor/editor'
-import { ThemeProvider } from '@/lib/components/ui/theme'
 import { resolve } from '../preview/actions'
+import { CmsEditor } from './cms-editor'
 
-// This is the main Server Component for the page
 export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
   const t = await params
-  const [id] = t.catchAll || []
+  const id = t.catchAll?.[0] ?? ''
 
   return (
     <ThemeProvider>
       <TestHocuspocus id={id}>
-        <Editor resolve={resolve} />
+        <CmsEditor resolve={resolve} />
       </TestHocuspocus>
     </ThemeProvider>
   )

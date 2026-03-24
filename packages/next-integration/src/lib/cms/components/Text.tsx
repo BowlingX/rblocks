@@ -7,7 +7,6 @@ const FooRender = memo(function Inner({ foo }: { foo: string[] }) {
   return (
     <ul>
       {foo?.map((f, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: no other way right now
         <li key={`${f}-${index}`}>{f}</li>
       ))}
     </ul>

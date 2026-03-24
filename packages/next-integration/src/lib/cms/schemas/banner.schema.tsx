@@ -1,9 +1,21 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Flag } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const bannerSchema = defineComponent({
   type: 'banner',
+  displayLabel: 'Banner',
   treeIcon: <Flag />,
+  defaultValues: () => ({
+    text: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Your announcement here' }],
+        },
+      ],
+    },
+  }),
   props: field.object({
     text: field.richtext({
       label: 'Text',

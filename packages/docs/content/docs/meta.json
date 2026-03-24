@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "index",
+    "schema",
+    "default-values",
+    "---Fields---",
+    "...fields",
+    "---",
+    "validation",
+    "external-data"
+  ]
+}

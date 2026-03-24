@@ -1,9 +1,80 @@
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { LayoutGrid } from 'lucide-react'
-import { defineComponent, field, type PropsOf } from '@/lib/schema/cms'
 
 export const featuresSchema = defineComponent({
   type: 'features',
+  displayLabel: 'Features',
   treeIcon: <LayoutGrid />,
+  defaultValues: () => ({
+    eyebrow: 'Everything you need',
+    title: {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [
+            { type: 'text', text: 'Powerful features for modern teams' },
+          ],
+        },
+      ],
+    },
+    description: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'Our platform provides all the tools you need to create, collaborate, and publish.',
+            },
+          ],
+        },
+      ],
+    },
+    features: [
+      {
+        icon: 'bolt' as const,
+        title: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Lightning Fast' }],
+            },
+          ],
+        },
+        description: 'Built for speed with real-time collaboration.',
+      },
+      {
+        icon: 'sparkles' as const,
+        title: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'AI Powered' }],
+            },
+          ],
+        },
+        description: 'Smart suggestions help you write better content.',
+      },
+      {
+        icon: 'shield' as const,
+        title: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Enterprise Security' }],
+            },
+          ],
+        },
+        description: 'Bank-grade encryption keeps your data safe.',
+      },
+    ],
+  }),
   props: field.object({
     eyebrow: field.string({ label: 'Eyebrow Text' }),
     title: field.richtext({
