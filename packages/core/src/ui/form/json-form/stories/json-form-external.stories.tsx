@@ -37,7 +37,7 @@ const stringExternalForm = componentSchemaToJsonSchema(
 )
 
 export const StringInput: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
       author: 'author-1',
@@ -88,7 +88,7 @@ const objectExternalForm = componentSchemaToJsonSchema(
 )
 
 export const ObjectInput: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
       author: { authorId: 'author-1' },

@@ -142,7 +142,7 @@ const singleSelectForm = componentSchemaToJsonSchema(
  * The field label and description are handled by the form system.
  */
 export const SingleSelect: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({ country: 'de', name: '' })
     return (
       <CustomControlProvider controls={customControls}>
@@ -174,7 +174,7 @@ const multiSelectForm = componentSchemaToJsonSchema(
  * Multi-value custom control using an async combobox with chips.
  */
 export const MultiSelect: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       visitedCountries: ['us', 'jp'],
     })
@@ -216,7 +216,7 @@ const combinedForm = componentSchemaToJsonSchema(
  * Shows that custom controls integrate seamlessly alongside native widgets.
  */
 export const MixedWithStandardFields: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Trip',
       country: 'de',
@@ -269,7 +269,7 @@ const externalPlainForm = componentSchemaToJsonSchema(
  * External field with a plain text input for comparison.
  */
 export const ExternalPlainInput: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
       author: { authorId: 'author-1' },
@@ -330,7 +330,7 @@ const externalWithCustomControlForm = componentSchemaToJsonSchema(
  * The authorId input renders as a CountryPicker instead of a plain text field.
  */
 export const ExternalWithCustomControls: Story = {
-  render: () => {
+  render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
       author: { authorId: 'de' },

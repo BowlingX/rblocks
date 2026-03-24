@@ -117,7 +117,7 @@ export const Simple: Story = {
  * Async search with initial value resolved from the resolve function
  */
 export const WithInitialValue: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string | null>('de')
     return (
       <AsyncCombobox<string>
@@ -147,7 +147,7 @@ export const WithInitialValue: Story = {
  * Multi-select async search with resolved initial values
  */
 export const MultiSelect: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string[]>(['us', 'de'])
     return (
       <AsyncCombobox<string, true>

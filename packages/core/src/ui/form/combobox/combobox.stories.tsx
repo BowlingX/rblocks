@@ -103,7 +103,7 @@ export const Uncontrolled: Story = {
  * Multi-select with chip display
  */
 export const MultiSelect: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue'])
     return (
       <Combobox<ComboboxOption<string>, true>
@@ -130,7 +130,7 @@ export const MultiSelect: Story = {
  * Clearable single-select
  */
 export const Clearable: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string | null>('blue')
     return (
       <Combobox<ComboboxOption<string>>
@@ -261,7 +261,7 @@ export const NoResults: Story = {
  * Multi-select with chip removal via click
  */
 export const MultiSelectChipRemoval: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
     return (
       <Combobox<ComboboxOption<string>, true>
@@ -298,7 +298,7 @@ export const MultiSelectChipRemoval: Story = {
  * Multi-select backspace removal — pressing Backspace with an empty input removes the last chip
  */
 export const MultiSelectBackspace: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
     return (
       <Combobox<ComboboxOption<string>, true>
@@ -343,7 +343,7 @@ export const MultiSelectBackspace: Story = {
  * Combobox inside a Field — the Field label provides the accessible name
  */
 export const WithField: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string | null>(null)
     return (
       <Field label="Favorite Color">

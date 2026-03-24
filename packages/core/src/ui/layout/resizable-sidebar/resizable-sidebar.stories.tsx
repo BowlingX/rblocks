@@ -137,7 +137,7 @@ export const WithTabs: Story = {
  * Controlled width example
  */
 export const Controlled: Story = {
-  render: () => {
+  render: function Render() {
     const [width, setWidth] = useState(300)
     const [open, setOpen] = useState(true)
 

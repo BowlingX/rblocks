@@ -75,7 +75,7 @@ export const DisabledChecked: Story = {
  * Controlled switch with external state
  */
 export const Controlled: Story = {
-  render: () => {
+  render: function Render() {
     const [checked, setChecked] = useState(false)
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

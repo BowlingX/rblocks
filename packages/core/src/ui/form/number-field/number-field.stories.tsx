@@ -90,7 +90,7 @@ export const Disabled: Story = {
  * Controlled number field with external state
  */
 export const Controlled: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<number | null>(25)
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

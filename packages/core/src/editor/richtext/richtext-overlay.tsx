@@ -16,10 +16,9 @@ import {
   SESSION_COLOR,
 } from '#tiptap/extensions'
 import * as iframeLayoutObserver from '../iframe-observer'
-import { useEditorStore } from '../store'
+import { useEditorStore, useRichTextEditingStore } from '#editor'
 import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils'
 import styles from './richtext-overlay.module.css'
-import { useRichTextEditingStore } from './richtext-store'
 import { useRichtextStyleSync } from './richtext-style-sync'
 
 interface RichTextEditorOverlayProps {
@@ -273,9 +272,8 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     <>
       {/* Inject synced styles from source richtext element */}
       {syncedStyles && <style>{syncedStyles}</style>}
-
-      {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions, jsx_a11y/click-events-have-key-events  */}
       <div
+        role="presentation"
         ref={editorRef}
         id={editorId}
         className={clsx(styles['root'], wrapperClass)}

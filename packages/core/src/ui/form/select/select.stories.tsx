@@ -67,7 +67,7 @@ export const WithDefaultValue: Story = {
  * A clearable select allows the user to reset the value
  */
 export const Clearable: Story = {
-  render: () => {
+  render: function Render() {
     const [value, setValue] = useState<string | null>('blue')
     return (
       <Select
