@@ -1,17 +1,22 @@
 {
 	"$schema": "https://turbo.build/schema.json",
 	"tasks": {
+		"build-lib": {
+			"dependsOn": ["^build-lib"],
+			"inputs": ["src/**", "tsconfig.build.json", "tsconfig.json", "package.json"],
+			"outputs": ["dist/**"]
+		},
 		"build": {
-			"dependsOn": ["^build"],
+			"dependsOn": ["^build", "build-lib"],
 			"inputs": ["src/**", "next.config.*", "tsconfig.json", "package.json"],
-			"outputs": [".next/**", "dist/**", "!.next/cache/**"]
+			"outputs": [".next/**",  "!.next/cache/**"]
 		},
 		"lint-ts": {
 			"inputs": ["src/**", "tsconfig.json", ".storybook/**/*.ts"],
 			"outputs": []
 		},
 		"qa": {
-			"dependsOn": ["lint-ts"],
+			"dependsOn": ["lint-ts", "build-lib"],
 			"inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json", "tsconfig.json"],
 			"outputs": []
 		},
