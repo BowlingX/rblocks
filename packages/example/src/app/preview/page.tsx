@@ -1,6 +1,6 @@
 import { StaticPageRenderer, serializeDocument } from '@rblocks/core/cms/static'
-import { createExampleDoc } from '../../lib/example-document'
-import { componentRegistry } from '../../lib/registry'
+import { createExampleDoc } from '@/lib/example-document'
+import { componentRegistry } from '@/lib/registry'
 
 export default async function PreviewPage() {
   const { doc } = createExampleDoc()

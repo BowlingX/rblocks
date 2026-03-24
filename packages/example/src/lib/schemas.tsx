@@ -6,6 +6,7 @@ export const textSchema = defineComponent({
   props: field.object({
     content: field.string({ label: 'Content' }),
   }),
+  defaultValues: () => ({ content: 'Some text' }),
 })
 
 export type TextProps = PropsOf<typeof textSchema>
@@ -16,8 +17,12 @@ export const sectionSchema = defineComponent({
     title: field.string({ label: 'Title' }),
   }),
   slots: {
-    children: { label: 'Content' },
+    children: { label: 'Content', allowedTypes: [textSchema] },
   },
+  defaultSlots: {
+    children: [{ type: 'text', props: { content: 'Some text' } }],
+  },
+  defaultValues: () => ({ title: 'Section' }),
 })
 
 export type SectionProps = PropsOf<typeof sectionSchema>
