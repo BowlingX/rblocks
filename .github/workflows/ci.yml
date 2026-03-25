@@ -61,5 +61,5 @@ jobs:
         with:
           artifact: junit-reports
           name: Test Results
-          path: '*.xml'
+          path: '**/junit.xml'
           reporter: java-junit
