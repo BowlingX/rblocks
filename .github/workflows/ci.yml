@@ -47,7 +47,7 @@ jobs:
       - run: pnpm test-ci
 
       - name: Upload test results
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
           name: junit-reports
@@ -55,13 +55,11 @@ jobs:
             packages/**/junit.xml
             !packages/**/node_modules/**/junit.xml
           retention-days: 30
-
       - name: Test report
-        if: always()
+        if: ${{ !cancelled() }}
         uses: dorny/test-reporter@v3
         with:
+          artifact: junit-reports
           name: Test Results
-          path: |
-            packages/core/junit.xml
-            packages/next-integration/junit.xml
+          path: '*.xml'
           reporter: java-junit
