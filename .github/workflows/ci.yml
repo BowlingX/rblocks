@@ -31,6 +31,10 @@ jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v6
 
