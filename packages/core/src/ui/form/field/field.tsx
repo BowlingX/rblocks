@@ -120,7 +120,7 @@ export function Field({
   helperText,
   controlProps,
   labelProps,
-  render = Input,
+  render = <Input type="text" />,
   children,
   error,
   suffix,
