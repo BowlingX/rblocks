@@ -37,7 +37,7 @@ export function RemoveButton<
   return (
     <IconButton
       size="sm"
-      variant="ghost"
+      variant="muted"
       aria-label={translateString(TranslatableString.RemoveButton)}
       {...props}
     >
@@ -56,7 +56,7 @@ export function CopyButton<
   return (
     <IconButton
       size="sm"
-      variant="ghost"
+      variant="muted"
       aria-label={translateString(TranslatableString.CopyButton)}
       {...props}
     >

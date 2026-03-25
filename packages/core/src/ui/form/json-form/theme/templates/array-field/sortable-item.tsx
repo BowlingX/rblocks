@@ -45,21 +45,20 @@ export function SortableItem({
       data-dragging={isDragging || undefined}
       data-over={isOver || undefined}
     >
+      <IconButton
+        ref={setActivatorNodeRef}
+        type="button"
+        variant="muted"
+        className={styles['dragHandle']}
+        disabled={disabled}
+        {...attributes}
+        {...listeners}
+        aria-label="Drag to reorder"
+      >
+        <GripVertical />
+      </IconButton>
       <div className={styles['itemContent']}>{children}</div>
-      <div className={styles['itemActions']}>
-        {actions}
-        <IconButton
-          ref={setActivatorNodeRef}
-          type="button"
-          className={styles['dragHandle']}
-          disabled={disabled}
-          {...attributes}
-          {...listeners}
-          aria-label="Drag to reorder"
-        >
-          <GripVertical />
-        </IconButton>
-      </div>
+      <div className={styles['itemActions']}>{actions}</div>
     </div>
   )
 }

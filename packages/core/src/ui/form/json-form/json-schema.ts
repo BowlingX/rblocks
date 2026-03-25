@@ -202,6 +202,16 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
     uiSchema['ui:options'] = { emptyValue }
   }
 
+  if (zodField instanceof z.ZodArray) {
+    uiSchema['ui:options'] = {
+      ...uiSchema['ui:options'],
+      // TODO: Should we make this configurable?
+      // There are also `removable` and `addable` options within the spec
+      // (see examples on https://rjsf-team.github.io/react-jsonschema-form/)
+      copyable: true,
+    }
+  }
+
   const meta = getFieldMeta(zodField)
 
   if (meta) {
