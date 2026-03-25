@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import {
@@ -84,7 +84,7 @@ describe('useStoreExternalData', () => {
       { initialProps: { id: nodeId as string | null } },
     )
 
-    await act(() => flush())
+    await flush()
 
     expect(result.current?.['weather']!.status).toBe('resolved')
     expect(result.current?.['weather']!.data).toEqual({ temperature: 20 })

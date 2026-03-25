@@ -30,6 +30,8 @@ const FieldContext = createContext<{ focused: boolean }>({
   focused: false,
 })
 
+const triggerProps = { tabIndex: -1, 'aria-label': 'Error message' } as const
+
 const FieldError = () => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
@@ -40,7 +42,7 @@ const FieldError = () => {
         onOpenChange={(open) => {
           setOpened(open)
         }}
-        triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
+        triggerProps={triggerProps}
         trigger={<TriangleAlert className={styles['errorIcon']} />}
       >
         <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
@@ -59,7 +61,7 @@ const ControlledFieldError = ({ error }: { error: string }) => {
         onOpenChange={(open) => {
           setOpened(open)
         }}
-        triggerProps={{ tabIndex: -1, 'aria-label': 'Error message' }}
+        triggerProps={triggerProps}
         trigger={<TriangleAlert className={styles['errorIcon']} />}
       >
         {error}
@@ -73,6 +75,9 @@ type Renderer<T> = T extends Function ? T : never
 type RootRenderFunction = Renderer<
   ComponentProps<typeof BaseField.Root>['render']
 >
+
+const fieldTriggerProps = { 'aria-label': 'Helper text' } as const
+const fieldPortalProps = { keepMounted: true } as const
 
 export function FieldLabel({
   children,
@@ -91,8 +96,8 @@ export function FieldLabel({
       </span>
       {helperText && (
         <Tooltip
-          triggerProps={{ 'aria-label': 'Helper text' }}
-          portalProps={{ keepMounted: true }}
+          triggerProps={fieldTriggerProps}
+          portalProps={fieldPortalProps}
           trigger={<Info className={styles['helperIcon']} />}
         >
           {helperText}
