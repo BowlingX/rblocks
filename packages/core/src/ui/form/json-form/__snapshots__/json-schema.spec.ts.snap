@@ -301,6 +301,9 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
         ],
       },
     },
+    "ui:options": {
+      "copyable": true,
+    },
   },
 }
 `;

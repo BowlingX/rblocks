@@ -17,7 +17,7 @@ import {
 } from '#tiptap/extensions'
 import { FieldLabel } from '#ui/form/field'
 import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
-import styles from '../widgets/richtext-widget.module.css'
+import styles from './richtext-field.module.css'
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
 
 type EditorMode = 'collaborative' | 'standalone'

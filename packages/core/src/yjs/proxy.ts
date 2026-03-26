@@ -7,15 +7,71 @@ import {
 import * as Y from 'yjs'
 import { buildExtensions } from '#tiptap/extensions'
 
-// Build schema with all node types (includes inlineSpan for inline mode)
 const pmSchema = getSchema(buildExtensions())
 
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext')
-const RICH_TEXT_PLACEHOLDER_SYMBOL = Symbol('_blocks_richtext_placeholder')
 
-export const RICH_TEXT_PLACEHOLDER = {
+const PLACEHOLDER_REF_KEY = '_$blocksRef'
+
+export interface RichTextPlaceholder {
+  type: 'doc'
+  [PLACEHOLDER_REF_KEY]?: string
+}
+
+export const RICH_TEXT_PLACEHOLDER: RichTextPlaceholder = {
   type: 'doc',
-  [RICH_TEXT_PLACEHOLDER_SYMBOL]: true,
+}
+
+export function isRichTextPlaceholder(
+  value: unknown,
+): value is RichTextPlaceholder {
+  if (value === null || typeof value !== 'object') return false
+  const obj = value as Record<string, unknown>
+  return (
+    obj['type'] === 'doc' &&
+    !Array.isArray(obj['content']) &&
+    PLACEHOLDER_REF_KEY in obj
+  )
+}
+
+export function getPlaceholderRef(value: unknown): string | null {
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    PLACEHOLDER_REF_KEY in (value as Record<string, unknown>)
+  ) {
+    const ref = (value as Record<string, unknown>)[PLACEHOLDER_REF_KEY]
+    return typeof ref === 'string' ? ref : null
+  }
+  return null
+}
+
+let fragmentIdCounter = 0
+const fragmentToId = new WeakMap<Y.XmlFragment, string>()
+const idToFragment = new Map<string, WeakRef<Y.XmlFragment>>()
+const cleanupRegistry = new FinalizationRegistry<string>((id) => {
+  idToFragment.delete(id)
+})
+
+function getFragmentId(fragment: Y.XmlFragment): string {
+  let id = fragmentToId.get(fragment)
+  if (id) return id
+  id = `f${fragmentIdCounter++}`
+  fragmentToId.set(fragment, id)
+  idToFragment.set(id, new WeakRef(fragment))
+  cleanupRegistry.register(fragment, id)
+  return id
+}
+
+function resolveFragmentById(id: string): Y.XmlFragment | null {
+  const ref = idToFragment.get(id)
+  if (!ref) return null
+  const fragment = ref.deref()
+  if (!fragment) {
+    idToFragment.delete(id)
+    return null
+  }
+  return fragment
 }
 
 export class RichText {
@@ -100,16 +156,12 @@ export function createYMapProxy<T extends Record<string, unknown>>(
 
   const proxy = new Proxy({} as YMapProxy<T>, {
     get(_, prop) {
-      // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
         return 'YMapProxy'
       }
-      // Handle Symbol.toPrimitive for string coercion
       if (prop === Symbol.toPrimitive) {
         return () => `[YMapProxy ${JSON.stringify(yMapToJSON(ymap))}]`
       }
-      // Handle toJSON for JSON.stringify - use custom serialization to avoid
-      // expensive XmlFragment serialization
       if (prop === 'toJSON') {
         return () => yMapToJSON(ymap)
       }
@@ -123,36 +175,40 @@ export function createYMapProxy<T extends Record<string, unknown>>(
     },
 
     set(_, prop: string, value: unknown) {
-      // Check if we're trying to overwrite a Y.XmlFragment
       const existingValue = ymap.get(prop)
       if (existingValue instanceof Y.XmlFragment) {
         if (isRichTextPlaceholder(value)) {
+          const ref = getPlaceholderRef(value)
+          if (ref) {
+            const source = resolveFragmentById(ref)
+            if (source && source !== existingValue) {
+              config.doc.transact(() => {
+                existingValue.delete(0, existingValue.length)
+                cloneFragmentContent(source, existingValue)
+              })
+            }
+          }
           return true
         }
         if (isRichText(value)) {
-          // Replace with new RichText's fragment
           config.doc.transact(() => {
             ymap.set(prop, value.fragment)
           })
         } else if (isProseMirrorJson(value)) {
-          // Update existing fragment with actual ProseMirror content
           config.doc.transact(() => {
             existingValue.delete(0, existingValue.length)
             populateFragment(existingValue, value)
           })
         } else if (!isRichTextPlaceholder(value)) {
-          // Not a placeholder → replace fragment (allows deletion)
           config.doc.transact(() => {
             const ctx: ConversionContext = { pendingFragments: [] }
             ymap.set(prop, toYjs(value, ctx))
             processPendingFragments(ctx)
           })
         }
-        // Placeholder → keep fragment unchanged
         return true
       }
 
-      // Handle array updates - merge to preserve XmlFragments in items
       if (existingValue instanceof Y.Array && Array.isArray(value)) {
         config.doc.transact(() => {
           const ctx: ConversionContext = { pendingFragments: [] }
@@ -162,7 +218,6 @@ export function createYMapProxy<T extends Record<string, unknown>>(
         return true
       }
 
-      // Handle Y.Map updates - merge to preserve XmlFragments
       if (
         existingValue instanceof Y.Map &&
         value !== null &&
@@ -184,11 +239,8 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       }
 
       config.doc.transact(() => {
-        // Create context to collect pending XmlFragments
         const ctx: ConversionContext = { pendingFragments: [] }
 
-        // we explicitly handle `undefined` here, setting `undefined` to properties is okish,
-        // as they will just be removed when serialized.
         if (typeof value === 'undefined') {
           ymap.set(prop, undefined)
           processPendingFragments(ctx)
@@ -196,11 +248,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
         }
 
         const converted = toYjs(value, ctx)
-
-        // Set the value (this integrates all Y.js types including empty fragments)
         ymap.set(prop, converted)
-
-        // Now populate any pending XmlFragments (they're integrated now)
         processPendingFragments(ctx)
       })
       return true
@@ -250,18 +298,14 @@ function createYArrayProxy<T>(
 
   const proxy = new Proxy([] as unknown as YArrayProxy<T>, {
     get(_, prop) {
-      // Handle Symbol.toStringTag for console.log
       if (prop === Symbol.toStringTag) {
         return 'YArrayProxy'
       }
 
-      // Handle Symbol.toPrimitive for string coercion
       if (prop === 'toString' || prop === Symbol.toPrimitive) {
         return () => yarray.toJSON().toString()
       }
 
-      // Handle toJSON for JSON.stringify - use custom serialization to avoid
-      // expensive XmlFragment serialization
       if (prop === 'toJSON') {
         return () => yArrayToJSON(yarray)
       }
@@ -455,8 +499,6 @@ function createYArrayProxy<T>(
           if (index < yarray.length) {
             const existingItem = yarray.get(index)
 
-            // If existing item is a Y.Map and new value is an object,
-            // merge instead of replace to preserve XmlFragments
             if (
               existingItem instanceof Y.Map &&
               value !== null &&
@@ -475,8 +517,6 @@ function createYArrayProxy<T>(
               yarray.insert(index, [toYjs(value, ctx)])
             }
           } else {
-            // When setting beyond the current length, we need to handle the gap
-            // Fill with nulls if there's a gap, then add the new value
             const gap = index - yarray.length
             if (gap > 0) {
               const fillers = Array.from({ length: gap }).fill(null)
@@ -488,16 +528,13 @@ function createYArrayProxy<T>(
         })
         return true
       }
-      // Handle setting 'length' property (e.g., arr.length = 5)
       if (prop === 'length') {
         const newLength = Number(value)
         if (!Number.isNaN(newLength) && newLength >= 0) {
           config.doc.transact(() => {
             if (newLength < yarray.length) {
-              // Truncate
               yarray.delete(newLength, yarray.length - newLength)
             }
-            // Growing the array is handled by actual element sets
           })
           return true
         }
@@ -509,21 +546,17 @@ function createYArrayProxy<T>(
       if (prop === 'length') {
         return true
       }
-      // Handle Symbols
       if (typeof prop === 'symbol') {
         return prop === Symbol.iterator || prop === Symbol.toStringTag
       }
-      // At this point prop is a string
       const index = Number(prop)
       if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
         return index < yarray.length
       }
-      // Check for array methods and toJSON
       return prop in Array.prototype || prop === 'toJSON'
     },
 
     ownKeys() {
-      // Return numeric indices as strings, plus 'length'
       const keys: (string | symbol)[] = []
       for (let i = 0; i < yarray.length; i++) {
         keys.push(String(i))
@@ -563,10 +596,6 @@ function createYArrayProxy<T>(
   return proxy
 }
 
-/**
- * Recursively converts Y.js types to JSON, using a placeholder for XmlFragments
- * to avoid expensive XML serialization.
- */
 function yMapToJSON(ymap: Y.Map<unknown>) {
   const result: Record<string, unknown> = {}
   for (const [key, value] of ymap.entries()) {
@@ -575,9 +604,6 @@ function yMapToJSON(ymap: Y.Map<unknown>) {
   return result
 }
 
-/**
- * Recursively converts Y.Array to JSON, using a placeholder for XmlFragments.
- */
 function yArrayToJSON(yarray: Y.Array<unknown>) {
   const result: unknown[] = []
   for (let i = 0; i < yarray.length; i++) {
@@ -586,12 +612,13 @@ function yArrayToJSON(yarray: Y.Array<unknown>) {
   return result
 }
 
-/**
- * Converts any Y.js value to JSON, using a placeholder for XmlFragments.
- */
 function yValueToJSON(value: unknown) {
   if (value instanceof Y.XmlFragment) {
-    return RICH_TEXT_PLACEHOLDER
+    const id = getFragmentId(value)
+    return {
+      type: 'doc',
+      [PLACEHOLDER_REF_KEY]: id,
+    } satisfies RichTextPlaceholder
   }
   if (value instanceof Y.Map) {
     return yMapToJSON(value)
@@ -603,52 +630,43 @@ function yValueToJSON(value: unknown) {
 }
 
 /**
- * Check if a value is the RICH_TEXT_PLACEHOLDER.
- * Placeholders signal "keep the existing fragment unchanged".
- */
-export function isRichTextPlaceholder(value: unknown) {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    RICH_TEXT_PLACEHOLDER_SYMBOL in value
-  )
-}
-
-/**
  * Merge a plain JS object into an existing Y.Map, preserving XmlFragments.
- * This is used when updating array items to avoid losing richtext content.
  */
 function mergeIntoYMap(
   existingMap: Y.Map<unknown>,
   newValue: Record<string, unknown>,
   doc: Y.Doc,
   ctx?: ConversionContext,
+  snapshots?: Map<string, JSONContent>,
 ) {
-  // Get all keys from both existing and new
   const existingKeys = new Set(existingMap.keys())
   const newKeys = new Set(Object.keys(newValue))
 
-  // Remove keys that are no longer present (but preserve XmlFragments)
   for (const key of existingKeys) {
     if (!newKeys.has(key)) {
       const existingVal = existingMap.get(key)
-      // Don't remove XmlFragments - they might still be in use
       if (!(existingVal instanceof Y.XmlFragment)) {
         existingMap.delete(key)
       }
     }
   }
 
-  // Update/add keys from new value
   for (const [key, val] of Object.entries(newValue)) {
     const existingVal = existingMap.get(key)
 
-    // Handle XmlFragments with decision tree:
-    // - Placeholder (RICH_TEXT_PLACEHOLDER) → keep unchanged
-    // - Actual ProseMirror content → update fragment in place
-    // - Anything else (null, string, etc.) → replace fragment
     if (existingVal instanceof Y.XmlFragment) {
       if (isRichTextPlaceholder(val)) {
+        const ref = getPlaceholderRef(val)
+        if (ref) {
+          const source = resolveFragmentById(ref)
+          if (source && source !== existingVal && snapshots) {
+            const snapshot = snapshots.get(ref)
+            if (snapshot) {
+              existingVal.delete(0, existingVal.length)
+              populateFragment(existingVal, snapshot)
+            }
+          }
+        }
         continue
       }
       if (isProseMirrorJson(val)) {
@@ -658,20 +676,24 @@ function mergeIntoYMap(
       }
     }
 
-    // Recursively merge nested Y.Maps
     if (
       existingVal instanceof Y.Map &&
       val !== null &&
       typeof val === 'object' &&
       !Array.isArray(val)
     ) {
-      mergeIntoYMap(existingVal, val as Record<string, unknown>, doc, ctx)
+      mergeIntoYMap(
+        existingVal,
+        val as Record<string, unknown>,
+        doc,
+        ctx,
+        snapshots,
+      )
       continue
     }
 
-    // Recursively merge nested Y.Arrays
     if (existingVal instanceof Y.Array && Array.isArray(val)) {
-      mergeIntoYArray(existingVal, val, doc, ctx)
+      mergeIntoYArray(existingVal, val, doc, ctx, snapshots)
       continue
     }
 
@@ -681,58 +703,96 @@ function mergeIntoYMap(
 
 /**
  * Merge a plain JS array into an existing Y.Array, preserving XmlFragments.
- * Items at the same index are merged to preserve richtext content.
  */
 function mergeIntoYArray(
   existingArray: Y.Array<unknown>,
   newValue: unknown[],
   doc: Y.Doc,
   ctx?: ConversionContext,
+  parentSnapshots?: Map<string, JSONContent>,
 ) {
+  // Snapshot all referenced fragments before mutations to handle swaps
+  const snapshots = collectRefSnapshots(newValue)
+
+  if (parentSnapshots) {
+    for (const [k, v] of parentSnapshots) {
+      if (!snapshots.has(k)) snapshots.set(k, v)
+    }
+  }
+
   const existingLength = existingArray.length
   const newLength = newValue.length
 
-  // Update existing items (merge to preserve XmlFragments)
   for (let i = 0; i < Math.min(existingLength, newLength); i++) {
     const existingItem = existingArray.get(i)
     const newItem = newValue[i]
 
-    // If existing item is a Y.Map and new item is an object, merge
     if (
       existingItem instanceof Y.Map &&
       newItem !== null &&
       typeof newItem === 'object' &&
       !Array.isArray(newItem)
     ) {
-      mergeIntoYMap(existingItem, newItem as Record<string, unknown>, doc, ctx)
+      mergeIntoYMap(
+        existingItem,
+        newItem as Record<string, unknown>,
+        doc,
+        ctx,
+        snapshots,
+      )
     } else if (existingItem instanceof Y.Array && Array.isArray(newItem)) {
-      // Recursively merge nested arrays
-      mergeIntoYArray(existingItem, newItem, doc, ctx)
+      mergeIntoYArray(existingItem, newItem, doc, ctx, snapshots)
     } else if (!(existingItem instanceof Y.XmlFragment)) {
-      // Replace primitive values (but preserve XmlFragments)
       existingArray.delete(i, 1)
       existingArray.insert(i, [toYjs(newItem, ctx)])
     }
   }
 
-  // Remove excess items from the end (when new array is shorter)
   if (existingLength > newLength) {
     existingArray.delete(newLength, existingLength - newLength)
   }
 
-  // Add new items at the end (when new array is longer)
   if (newLength > existingLength) {
     const newItems = newValue
       .slice(existingLength)
-      .map((item) => toYjs(item, ctx))
+      .map((item) => toYjsWithSnapshots(item, ctx, snapshots))
     existingArray.push(newItems as Y.ContentType[])
   }
 }
 
-/**
- * Check if a value looks like ProseMirror JSONContent.
- * ProseMirror documents have a distinctive structure: { type: 'doc', content: [...] }
- */
+function collectRefSnapshots(value: unknown): Map<string, JSONContent> {
+  const snapshots = new Map<string, JSONContent>()
+  collectRefSnapshotsRecursive(value, snapshots)
+  return snapshots
+}
+
+function collectRefSnapshotsRecursive(
+  value: unknown,
+  snapshots: Map<string, JSONContent>,
+) {
+  if (value === null || typeof value !== 'object') return
+  const ref = getPlaceholderRef(value)
+  if (ref !== null) {
+    if (!snapshots.has(ref)) {
+      const fragment = resolveFragmentById(ref)
+      if (fragment) {
+        const node = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema)
+        snapshots.set(ref, node.toJSON() as JSONContent)
+      }
+    }
+    return
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectRefSnapshotsRecursive(item, snapshots)
+    }
+  } else {
+    for (const val of Object.values(value)) {
+      collectRefSnapshotsRecursive(val, snapshots)
+    }
+  }
+}
+
 export function isProseMirrorJson(value: unknown): value is JSONContent {
   if (value == null || typeof value !== 'object') return false
   const obj = value as Record<string, unknown>
@@ -743,10 +803,6 @@ export function isProseMirrorJson(value: unknown): value is JSONContent {
   )
 }
 
-/**
- * Context for collecting pending XmlFragments during conversion.
- * Fragments are created empty, then populated after the whole structure is integrated.
- */
 export interface ConversionContext {
   pendingFragments: Array<{
     fragment: Y.XmlFragment
@@ -754,19 +810,17 @@ export interface ConversionContext {
   }>
 }
 
-/**
- * Populate an already-integrated XmlFragment with ProseMirror JSON content.
- */
+function cloneFragmentContent(source: Y.XmlFragment, target: Y.XmlFragment) {
+  const node = yXmlFragmentToProseMirrorRootNode(source, pmSchema)
+  const json = node.toJSON() as JSONContent
+  populateFragment(target, json)
+}
+
 function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
-  // Wrap non-doc nodes in a doc structure
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] }
   prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment)
 }
 
-/**
- * Process all pending fragments by populating them with their JSON content.
- * This must be called after the containing structure has been integrated into the doc.
- */
 export function processPendingFragments(ctx: ConversionContext) {
   for (const { fragment, json } of ctx.pendingFragments) {
     populateFragment(fragment, json)
@@ -774,30 +828,16 @@ export function processPendingFragments(ctx: ConversionContext) {
   ctx.pendingFragments.length = 0
 }
 
-/**
- * Converts plain JavaScript values to Y.js types.
- * - ProseMirror JSONContent becomes Y.XmlFragment (populated after integration)
- * - Arrays become Y.Array (with items recursively converted)
- * - Objects become Y.Map (with values recursively converted)
- * - RichText wrappers become Y.XmlFragment
- * - Primitives are returned as-is
- *
- * @param value - The value to convert
- * @param doc - The Y.Doc (used for transaction context in proxy operations)
- * @param ctx - Optional context for collecting pending XmlFragments
- */
 export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
   if (value === null || value === undefined) {
     return null
   }
   if (typeof value !== 'object') return value
 
-  // Handle RichText wrapper -> store the fragment directly
   if (isRichText(value)) {
     return value.fragment
   }
 
-  // Handle raw Y.js types - preserve them as-is
   if (
     value instanceof Y.XmlFragment ||
     value instanceof Y.Map ||
@@ -806,35 +846,84 @@ export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
     return value
   }
 
-  // Handle ProseMirror JSONContent -> create empty fragment, populate later
+  if (isRichTextPlaceholder(value)) {
+    return null
+  }
+
   if (isProseMirrorJson(value)) {
     const fragment = new Y.XmlFragment()
     if (ctx) {
-      // Register for post-integration population
       ctx.pendingFragments.push({ fragment, json: value })
     }
     return fragment
   }
 
   if (Array.isArray(value)) {
-    // Recursively convert children first
     const converted = value.map((v) => toYjs(v, ctx))
-    // Use Y.Array constructor with initial content to avoid "not integrated" warning
-    // Cast needed because Y.Array.from expects specific types but we know our values are valid
     return Y.Array.from(converted as Y.ContentType[])
   }
 
-  // For maps, we need to build entries and use constructor
   const entries: [string, unknown][] = []
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
     entries.push([k, toYjs(v, ctx)])
   }
-  // Create Y.Map with initial entries
+  return new Y.Map(entries)
+}
+
+function toYjsWithSnapshots(
+  value: unknown,
+  ctx: ConversionContext | undefined,
+  snapshots: Map<string, JSONContent>,
+): unknown {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'object') return value
+
+  if (isRichText(value)) return value.fragment
+
+  if (
+    value instanceof Y.XmlFragment ||
+    value instanceof Y.Map ||
+    value instanceof Y.Array
+  ) {
+    return value
+  }
+
+  if (isRichTextPlaceholder(value)) {
+    const ref = getPlaceholderRef(value)
+    if (ref) {
+      const snapshot = snapshots.get(ref)
+      if (snapshot) {
+        const fragment = new Y.XmlFragment()
+        if (ctx) {
+          ctx.pendingFragments.push({ fragment, json: snapshot })
+        }
+        return fragment
+      }
+    }
+    return null
+  }
+
+  if (isProseMirrorJson(value)) {
+    const fragment = new Y.XmlFragment()
+    if (ctx) {
+      ctx.pendingFragments.push({ fragment, json: value })
+    }
+    return fragment
+  }
+
+  if (Array.isArray(value)) {
+    const converted = value.map((v) => toYjsWithSnapshots(v, ctx, snapshots))
+    return Y.Array.from(converted as Y.ContentType[])
+  }
+
+  const entries: [string, unknown][] = []
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    entries.push([k, toYjsWithSnapshots(v, ctx, snapshots)])
+  }
   return new Y.Map(entries)
 }
 
 function fromYjs(value: unknown, config: ProxyConfig): unknown {
-  // XmlFragment -> wrap in RichText
   if (value instanceof Y.XmlFragment) {
     let rt = richtextCache.get(value)
     if (!rt) {
@@ -855,10 +944,6 @@ function fromYjs(value: unknown, config: ProxyConfig): unknown {
   return value
 }
 
-/**
- * Recursively serialize a value, converting all RichText instances to full ProseMirror JSON.
- * This is used before reordering arrays to capture fragment content for correct placement.
- */
 export function serializeWithFragments(value: unknown): unknown {
   if (isRichText(value)) {
     return value.toJSONContent()

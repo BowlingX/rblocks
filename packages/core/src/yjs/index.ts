@@ -4,6 +4,8 @@ export {
   isProseMirrorJson,
   isRichText,
   isRichTextPlaceholder,
+  getPlaceholderRef,
+  type RichTextPlaceholder,
   type ProxyConfig,
   processPendingFragments,
   RICH_TEXT_PLACEHOLDER,
