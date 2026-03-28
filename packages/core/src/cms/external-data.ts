@@ -66,10 +66,10 @@ export function isDescriptorInScope(
   }
   const fieldKey = descriptor.path[descriptor.scope.unionPath.length]
   if (!fieldKey) return true
-  const concretePaths = expandWildcardPaths(
-    props,
-    [...descriptor.scope.unionPath, fieldKey],
-  )
+  const concretePaths = expandWildcardPaths(props, [
+    ...descriptor.scope.unionPath,
+    fieldKey,
+  ])
   return concretePaths.length > 0
 }
 
