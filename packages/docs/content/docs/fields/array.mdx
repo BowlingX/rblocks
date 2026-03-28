@@ -6,7 +6,15 @@ description: A repeatable list of items.
 import { createPreview } from '@/components/mdx/create-preview'
 import { field } from '@rblocks/core/schema'
 
-The first argument is the item schema, the second is optional metadata:
+You can use the `array` field to create a repeatable list of items.
+Array fields are sortable by default.
+
+<Callout type="warn">
+    Large arrays might cause performance issues within the editor.
+    Consider creating dedicated components instead of using array's in case the schema get's too complex.
+
+    You can limit the number of items by using `min` or `max`.
+</Callout>
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
