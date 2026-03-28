@@ -55,10 +55,9 @@ export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{
   [K in keyof TSlots]: ReactNode
 }>
 
-export interface ExternalFieldScope {
-  discriminatorPath: string[]
-  discriminatorValue: string
-}
+export type ExternalFieldScope =
+  | { discriminatorPath: string[]; discriminatorValue: string }
+  | { unionPath: string[] }
 
 export interface ExternalFieldDescriptor {
   path: string[]
@@ -166,7 +165,17 @@ function* walkExternalFields(
       unwrapped as unknown as { _zod: { def: { options: z.ZodType[] } } }
     )._zod.def
     for (const option of def.options) {
-      yield* walkExternalFields(option, currentPath, new Set(visited), scope)
+      const unwrappedOption = unwrapZodSchema(option)
+      const optionScope =
+        'shape' in unwrappedOption && unwrappedOption.shape
+          ? ({ unionPath: currentPath } satisfies ExternalFieldScope)
+          : scope
+      yield* walkExternalFields(
+        option,
+        currentPath,
+        new Set(visited),
+        optionScope,
+      )
     }
     return
   }

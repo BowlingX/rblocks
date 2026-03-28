@@ -58,10 +58,19 @@ export function isDescriptorInScope(
   descriptor: ExternalFieldDescriptor,
 ): boolean {
   if (!descriptor.scope) return true
-  return (
-    get(props, descriptor.scope.discriminatorPath) ===
-    descriptor.scope.discriminatorValue
+  if ('discriminatorPath' in descriptor.scope) {
+    return (
+      get(props, descriptor.scope.discriminatorPath) ===
+      descriptor.scope.discriminatorValue
+    )
+  }
+  const fieldKey = descriptor.path[descriptor.scope.unionPath.length]
+  if (!fieldKey) return true
+  const concretePaths = expandWildcardPaths(
+    props,
+    [...descriptor.scope.unionPath, fieldKey],
   )
+  return concretePaths.length > 0
 }
 
 interface FetchItem {

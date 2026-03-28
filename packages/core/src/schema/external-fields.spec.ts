@@ -270,7 +270,9 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(1)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'product'])
     expect(schema.externalFields[0]!.resolver).toBe('products')
-    expect(schema.externalFields[0]!.scope).toBeUndefined()
+    expect(schema.externalFields[0]!.scope).toEqual({
+      unionPath: ['content'],
+    })
   })
 
   it('collects external fields from multiple union branches', () => {
@@ -294,8 +296,14 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(2)
     expect(schema.externalFields[0]!.path).toEqual(['content', 'image'])
     expect(schema.externalFields[0]!.resolver).toBe('images')
+    expect(schema.externalFields[0]!.scope).toEqual({
+      unionPath: ['content'],
+    })
     expect(schema.externalFields[1]!.path).toEqual(['content', 'media'])
     expect(schema.externalFields[1]!.resolver).toBe('media')
+    expect(schema.externalFields[1]!.scope).toEqual({
+      unionPath: ['content'],
+    })
   })
 
   it('finds external fields in nested union inside array', () => {
@@ -318,6 +326,9 @@ describe('collectExternalFields', () => {
     expect(schema.externalFields).toHaveLength(1)
     expect(schema.externalFields[0]!.path).toEqual(['items', '*', 'link'])
     expect(schema.externalFields[0]!.resolver).toBe('links')
+    expect(schema.externalFields[0]!.scope).toEqual({
+      unionPath: ['items', '*'],
+    })
   })
 
   it('works with collectExternalFields directly on a sub-schema', () => {
