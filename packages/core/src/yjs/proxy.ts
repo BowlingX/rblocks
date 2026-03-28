@@ -7,7 +7,10 @@ import {
 import * as Y from 'yjs'
 import { buildExtensions } from '#tiptap/extensions'
 
-const pmSchema = getSchema(buildExtensions())
+let _pmSchema: ReturnType<typeof getSchema> | null = null
+function getPmSchema() {
+  return (_pmSchema ??= getSchema(buildExtensions()))
+}
 
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext')
 
@@ -74,10 +77,20 @@ function resolveFragmentById(id: string): Y.XmlFragment | null {
   return fragment
 }
 
-type FragmentSnapshot = (Y.XmlElement | Y.XmlText)[]
+type FragmentSnapshot = Y.XmlFragment
 
-function cloneFragmentChildren(source: Y.XmlFragment): FragmentSnapshot {
-  return source.toArray().map((child) => child.clone()) as FragmentSnapshot
+function createFragmentSnapshot(source: Y.XmlFragment): FragmentSnapshot {
+  const tempDoc = new Y.Doc()
+  const snapshot = tempDoc.getXmlFragment('s')
+  snapshot.insert(
+    0,
+    source.toArray().map((c) => c.clone()) as (Y.XmlElement | Y.XmlText)[],
+  )
+  return snapshot
+}
+
+function cloneFragmentChildren(source: Y.XmlFragment) {
+  return source.toArray().map((c) => c.clone()) as (Y.XmlElement | Y.XmlText)[]
 }
 
 export class RichText {
@@ -114,7 +127,7 @@ export class RichText {
   }
 
   toJSONContent() {
-    const node = yXmlFragmentToProseMirrorRootNode(this.#fragment, pmSchema)
+    const node = yXmlFragmentToProseMirrorRootNode(this.#fragment, getPmSchema())
     return node.toJSON() as Record<string, unknown>
   }
 }
@@ -645,11 +658,8 @@ function mergeIntoYMap(
   ctx?: ConversionContext,
   snapshots?: Map<string, FragmentSnapshot>,
 ) {
-  const existingKeys = new Set(existingMap.keys())
-  const newKeys = new Set(Object.keys(newValue))
-
-  for (const key of existingKeys) {
-    if (!newKeys.has(key)) {
+  for (const key of existingMap.keys()) {
+    if (!(key in newValue)) {
       const existingVal = existingMap.get(key)
       if (!(existingVal instanceof Y.XmlFragment)) {
         existingMap.delete(key)
@@ -669,7 +679,7 @@ function mergeIntoYMap(
             const snapshot = snapshots.get(ref)
             if (snapshot) {
               existingVal.delete(0, existingVal.length)
-              existingVal.insert(0, snapshot)
+              existingVal.insert(0, cloneFragmentChildren(snapshot))
             }
           }
         }
@@ -760,7 +770,7 @@ function mergeIntoYArray(
   if (newLength > existingLength) {
     const newItems = newValue
       .slice(existingLength)
-      .map((item) => toYjsWithSnapshots(item, ctx, snapshots))
+      .map((item) => toYjs(item, ctx, snapshots))
     existingArray.push(newItems as Y.ContentType[])
   }
 }
@@ -773,12 +783,14 @@ function collectRelocatedSnapshots(
   const minLen = Math.min(existingArray.length, newValue.length)
 
   const needsSnapshot = new Set<string>()
+  const newRefIds = new Set<string>()
+  const existingIds = new Set<string>()
   for (let i = 0; i < newValue.length; i++) {
-    const newRefIds = new Set<string>()
+    newRefIds.clear()
     collectPlaceholderRefs(newValue[i], newRefIds)
 
     if (i < minLen) {
-      const existingIds = new Set<string>()
+      existingIds.clear()
       collectFragmentIdsFromYjs(existingArray.get(i), existingIds)
       for (const ref of newRefIds) {
         if (!existingIds.has(ref)) needsSnapshot.add(ref)
@@ -791,7 +803,7 @@ function collectRelocatedSnapshots(
   for (const ref of needsSnapshot) {
     const fragment = resolveFragmentById(ref)
     if (fragment) {
-      snapshots.set(ref, cloneFragmentChildren(fragment))
+      snapshots.set(ref, createFragmentSnapshot(fragment))
     }
   }
 
@@ -843,7 +855,7 @@ export interface ConversionContext {
   }>
   pendingFragmentClones?: Array<{
     fragment: Y.XmlFragment
-    children: FragmentSnapshot
+    snapshot: FragmentSnapshot
   }>
 }
 
@@ -853,7 +865,7 @@ function cloneFragmentContent(source: Y.XmlFragment, target: Y.XmlFragment) {
 
 function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] }
-  prosemirrorJSONToYXmlFragment(pmSchema, docJson, fragment)
+  prosemirrorJSONToYXmlFragment(getPmSchema(), docJson, fragment)
 }
 
 export function processPendingFragments(ctx: ConversionContext) {
@@ -862,59 +874,17 @@ export function processPendingFragments(ctx: ConversionContext) {
   }
   ctx.pendingFragments.length = 0
   if (ctx.pendingFragmentClones) {
-    for (const { fragment, children } of ctx.pendingFragmentClones) {
-      fragment.insert(0, children)
+    for (const { fragment, snapshot } of ctx.pendingFragmentClones) {
+      fragment.insert(0, cloneFragmentChildren(snapshot))
     }
     ctx.pendingFragmentClones.length = 0
   }
 }
 
-export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
-  if (value === null || value === undefined) {
-    return null
-  }
-  if (typeof value !== 'object') return value
-
-  if (isRichText(value)) {
-    return value.fragment
-  }
-
-  if (
-    value instanceof Y.XmlFragment ||
-    value instanceof Y.Map ||
-    value instanceof Y.Array
-  ) {
-    return value
-  }
-
-  if (isRichTextPlaceholder(value)) {
-    return null
-  }
-
-  if (isProseMirrorJson(value)) {
-    const fragment = new Y.XmlFragment()
-    if (ctx) {
-      ctx.pendingFragments.push({ fragment, json: value })
-    }
-    return fragment
-  }
-
-  if (Array.isArray(value)) {
-    const converted = value.map((v) => toYjs(v, ctx))
-    return Y.Array.from(converted as Y.ContentType[])
-  }
-
-  const entries: [string, unknown][] = []
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    entries.push([k, toYjs(v, ctx)])
-  }
-  return new Y.Map(entries)
-}
-
-function toYjsWithSnapshots(
+export function toYjs(
   value: unknown,
-  ctx: ConversionContext | undefined,
-  snapshots: Map<string, FragmentSnapshot>,
+  ctx?: ConversionContext,
+  snapshots?: Map<string, FragmentSnapshot>,
 ): unknown {
   if (value === null || value === undefined) return null
   if (typeof value !== 'object') return value
@@ -930,16 +900,18 @@ function toYjsWithSnapshots(
   }
 
   if (isRichTextPlaceholder(value)) {
-    const ref = getPlaceholderRef(value)
-    if (ref) {
-      const snapshot = snapshots.get(ref)
-      if (snapshot) {
-        const fragment = new Y.XmlFragment()
-        if (ctx) {
-          const clones = (ctx.pendingFragmentClones ??= [])
-          clones.push({ fragment, children: snapshot })
+    if (snapshots) {
+      const ref = getPlaceholderRef(value)
+      if (ref) {
+        const snapshot = snapshots.get(ref)
+        if (snapshot) {
+          const fragment = new Y.XmlFragment()
+          if (ctx) {
+            const clones = (ctx.pendingFragmentClones ??= [])
+            clones.push({ fragment, snapshot })
+          }
+          return fragment
         }
-        return fragment
       }
     }
     return null
@@ -954,13 +926,13 @@ function toYjsWithSnapshots(
   }
 
   if (Array.isArray(value)) {
-    const converted = value.map((v) => toYjsWithSnapshots(v, ctx, snapshots))
+    const converted = value.map((v) => toYjs(v, ctx, snapshots))
     return Y.Array.from(converted as Y.ContentType[])
   }
 
   const entries: [string, unknown][] = []
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    entries.push([k, toYjsWithSnapshots(v, ctx, snapshots)])
+    entries.push([k, toYjs(v, ctx, snapshots)])
   }
   return new Y.Map(entries)
 }

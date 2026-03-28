@@ -1768,6 +1768,66 @@ describe('Yjs Proxy', () => {
       expect(n1.textContent).toBe('Hello')
     })
 
+    it('should create multiple clones from same ref when array grows with duplicates', () => {
+      const ymap = doc.getMap('multi-clone')
+      const arr = new Y.Array<unknown>()
+      ymap.set('items', arr)
+
+      const item0 = new Y.Map<unknown>()
+      const fragment0 = new Y.XmlFragment()
+      item0.set('name', 'Original')
+      item0.set('content', fragment0)
+      arr.push([item0])
+
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Hello' }],
+            },
+          ],
+        },
+        fragment0,
+      )
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText }[]
+      }>(ymap, config)
+
+      const json = proxy.toJSON()
+      const ref0 = getPlaceholderRef(json.items[0]!.content)
+      expect(ref0).toBeTypeOf('string')
+
+      proxy.items = [
+        json.items[0],
+        { ...json.items[0], name: 'Clone A' },
+        { ...json.items[0], name: 'Clone B' },
+        { ...json.items[0], name: 'Clone C' },
+      ] as { name: string; content: RichText }[]
+
+      const updatedArr = ymap.get('items') as Y.Array<unknown>
+      expect(updatedArr.length).toBe(4)
+
+      for (let i = 0; i < 4; i++) {
+        const item = updatedArr.get(i) as Y.Map<unknown>
+        const frag = item.get('content') as Y.XmlFragment
+        const node = yXmlFragmentToProseMirrorRootNode(frag, pmSchema)
+        expect(node.textContent).toBe('Hello')
+      }
+
+      const u0 = updatedArr.get(0) as Y.Map<unknown>
+      expect(u0.get('name')).toBe('Original')
+      expect(u0.get('content')).toBe(fragment0)
+
+      const names = [1, 2, 3].map(
+        (i) => (updatedArr.get(i) as Y.Map<unknown>).get('name'),
+      )
+      expect(names).toEqual(['Clone A', 'Clone B', 'Clone C'])
+    })
+
     it('should preserve XmlFragments when setting entire array on parent', () => {
       // This tests the JSON Form pattern where the entire array is set
       // e.g., proxy.features = [...jsonArray]
