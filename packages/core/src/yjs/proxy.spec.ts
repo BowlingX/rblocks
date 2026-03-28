@@ -1768,6 +1768,69 @@ describe('Yjs Proxy', () => {
       expect(n1.textContent).toBe('Hello')
     })
 
+    it('should not clone fragments when array items are updated without reordering', () => {
+      const ymap = doc.getMap('no-reorder')
+      const arr = new Y.Array<unknown>()
+      ymap.set('items', arr)
+
+      const fragments: Y.XmlFragment[] = []
+      for (let i = 0; i < 3; i++) {
+        const item = new Y.Map<unknown>()
+        const fragment = new Y.XmlFragment()
+        item.set('name', `Item ${i}`)
+        item.set('content', fragment)
+        arr.push([item])
+        fragments.push(fragment)
+
+        prosemirrorJSONToYXmlFragment(
+          pmSchema,
+          {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: `Content ${i}` }],
+              },
+            ],
+          },
+          fragment,
+        )
+      }
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText }[]
+      }>(ymap, config)
+
+      const fragmentChanges: unknown[][] = []
+      for (const fragment of fragments) {
+        const events: unknown[] = []
+        fragmentChanges.push(events)
+        fragment.observeDeep((e) => events.push(...e))
+      }
+
+      const json = proxy.toJSON()
+      proxy.items = [
+        { ...json.items[0], name: 'Updated 0' },
+        { ...json.items[1], name: 'Updated 1' },
+        { ...json.items[2], name: 'Updated 2' },
+      ] as { name: string; content: RichText }[]
+
+      for (let i = 0; i < 3; i++) {
+        const item = arr.get(i) as Y.Map<unknown>
+        expect(item.get('content')).toBe(fragments[i])
+        expect(item.get('name')).toBe(`Updated ${i}`)
+        const node = yXmlFragmentToProseMirrorRootNode(
+          fragments[i]!,
+          pmSchema,
+        )
+        expect(node.textContent).toBe(`Content ${i}`)
+      }
+
+      for (let i = 0; i < 3; i++) {
+        expect(fragmentChanges[i]).toEqual([])
+      }
+    })
+
     it('should create multiple clones from same ref when array grows with duplicates', () => {
       const ymap = doc.getMap('multi-clone')
       const arr = new Y.Array<unknown>()
