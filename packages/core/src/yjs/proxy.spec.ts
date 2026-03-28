@@ -1819,10 +1819,7 @@ describe('Yjs Proxy', () => {
         const item = arr.get(i) as Y.Map<unknown>
         expect(item.get('content')).toBe(fragments[i])
         expect(item.get('name')).toBe(`Updated ${i}`)
-        const node = yXmlFragmentToProseMirrorRootNode(
-          fragments[i]!,
-          pmSchema,
-        )
+        const node = yXmlFragmentToProseMirrorRootNode(fragments[i]!, pmSchema)
         expect(node.textContent).toBe(`Content ${i}`)
       }
 
@@ -1885,8 +1882,8 @@ describe('Yjs Proxy', () => {
       expect(u0.get('name')).toBe('Original')
       expect(u0.get('content')).toBe(fragment0)
 
-      const names = [1, 2, 3].map(
-        (i) => (updatedArr.get(i) as Y.Map<unknown>).get('name'),
+      const names = [1, 2, 3].map((i) =>
+        (updatedArr.get(i) as Y.Map<unknown>).get('name'),
       )
       expect(names).toEqual(['Clone A', 'Clone B', 'Clone C'])
     })

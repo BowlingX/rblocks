@@ -79,16 +79,6 @@ function resolveFragmentById(id: string): Y.XmlFragment | null {
 
 type FragmentSnapshot = Y.XmlFragment
 
-function createFragmentSnapshot(source: Y.XmlFragment): FragmentSnapshot {
-  const tempDoc = new Y.Doc()
-  const snapshot = tempDoc.getXmlFragment('s')
-  snapshot.insert(
-    0,
-    source.toArray().map((c) => c.clone()) as (Y.XmlElement | Y.XmlText)[],
-  )
-  return snapshot
-}
-
 function cloneFragmentChildren(source: Y.XmlFragment) {
   return source.toArray().map((c) => c.clone()) as (Y.XmlElement | Y.XmlText)[]
 }
@@ -127,7 +117,10 @@ export class RichText {
   }
 
   toJSONContent() {
-    const node = yXmlFragmentToProseMirrorRootNode(this.#fragment, getPmSchema())
+    const node = yXmlFragmentToProseMirrorRootNode(
+      this.#fragment,
+      getPmSchema(),
+    )
     return node.toJSON() as Record<string, unknown>
   }
 }
@@ -785,10 +778,13 @@ function collectRelocatedSnapshots(
   const needsSnapshot = new Set<string>()
   const newRefIds = new Set<string>()
   const existingIds = new Set<string>()
+  let hasAnyRefs = false
   for (let i = 0; i < newValue.length; i++) {
     newRefIds.clear()
     collectPlaceholderRefs(newValue[i], newRefIds)
+    if (newRefIds.size === 0) continue
 
+    hasAnyRefs = true
     if (i < minLen) {
       existingIds.clear()
       collectFragmentIdsFromYjs(existingArray.get(i), existingIds)
@@ -800,10 +796,16 @@ function collectRelocatedSnapshots(
     }
   }
 
+  if (!hasAnyRefs || needsSnapshot.size === 0) return snapshots
+
+  let tempDoc: Y.Doc | null = null
   for (const ref of needsSnapshot) {
     const fragment = resolveFragmentById(ref)
     if (fragment) {
-      snapshots.set(ref, createFragmentSnapshot(fragment))
+      tempDoc ??= new Y.Doc()
+      const snapshot = tempDoc.getXmlFragment(ref)
+      snapshot.insert(0, cloneFragmentChildren(fragment))
+      snapshots.set(ref, snapshot)
     }
   }
 
