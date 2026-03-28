@@ -39,8 +39,8 @@
     "lint-ts": "tsc --noEmit",
     "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm lint-ts",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\"",
-    "test": "vitest",
-    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
+    "test": "NODE_OPTIONS='--expose-gc' vitest",
+    "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "storybook": "storybook dev -p 6007",
     "storybook:build": "storybook build"
   },

@@ -1,7 +1,7 @@
 import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { get, set } from 'es-toolkit/compat'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   prosemirrorJSONToYXmlFragment,
   yXmlFragmentToProseMirrorRootNode,
@@ -9,7 +9,9 @@ import {
 import * as Y from 'yjs'
 import {
   createYMapProxy,
+  getFragmentId,
   getPlaceholderRef,
+  idToFragment,
   isRichText,
   isRichTextPlaceholder,
   type ProxyConfig,
@@ -1709,6 +1711,63 @@ describe('Yjs Proxy', () => {
       expect(n2.textContent).toBe('Hello')
     })
 
+    it('should duplicate array item via same ref (copy)', () => {
+      const ymap = doc.getMap('duplicate-item')
+      const arr = new Y.Array<unknown>()
+      ymap.set('items', arr)
+
+      const item0 = new Y.Map<unknown>()
+      const fragment0 = new Y.XmlFragment()
+      item0.set('name', 'Original')
+      item0.set('content', fragment0)
+      arr.push([item0])
+
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Hello' }],
+            },
+          ],
+        },
+        fragment0,
+      )
+
+      const proxy = createYMapProxy<{
+        items: { name: string; content: RichText }[]
+      }>(ymap, config)
+
+      const json = proxy.toJSON()
+      const ref0 = getPlaceholderRef(json.items[0]!.content)
+      expect(ref0).toBeTypeOf('string')
+
+      // Duplicate: same ref appears at both index 0 and index 1
+      proxy.items = [json.items[0], { ...json.items[0], name: 'Copy' }] as {
+        name: string
+        content: RichText
+      }[]
+
+      const updatedArr = ymap.get('items') as Y.Array<unknown>
+      expect(updatedArr.length).toBe(2)
+
+      const u0 = updatedArr.get(0) as Y.Map<unknown>
+      expect(u0.get('name')).toBe('Original')
+      const f0 = u0.get('content') as Y.XmlFragment
+      expect(f0).toBe(fragment0)
+      const n0 = yXmlFragmentToProseMirrorRootNode(f0, pmSchema)
+      expect(n0.textContent).toBe('Hello')
+
+      const u1 = updatedArr.get(1) as Y.Map<unknown>
+      expect(u1.get('name')).toBe('Copy')
+      const f1 = u1.get('content') as Y.XmlFragment
+      expect(f1).not.toBe(fragment0)
+      const n1 = yXmlFragmentToProseMirrorRootNode(f1, pmSchema)
+      expect(n1.textContent).toBe('Hello')
+    })
+
     it('should preserve XmlFragments when setting entire array on parent', () => {
       // This tests the JSON Form pattern where the entire array is set
       // e.g., proxy.features = [...jsonArray]
@@ -2115,5 +2174,69 @@ describe('Yjs Proxy', () => {
       expect(arr.get(1)).toBeNull()
       expect(arr.get(2)).toBe('b')
     })
+  })
+
+  describe('Fragment ID garbage collection', () => {
+    const gc = typeof globalThis.gc === 'function' ? globalThis.gc : undefined
+
+    it.skipIf(!gc)(
+      'should clean up idToFragment when fragments go out of scope',
+      async () => {
+        function createAndRegister() {
+          const fragment = new Y.XmlFragment()
+          return getFragmentId(fragment)
+        }
+
+        const id = createAndRegister()
+        expect(idToFragment.has(id)).toBe(true)
+
+        await vi.waitFor(
+          () => {
+            gc!()
+            expect(idToFragment.has(id)).toBe(false)
+          },
+          { timeout: 5000, interval: 100 },
+        )
+      },
+    )
+
+    it.skipIf(!gc)(
+      'should clean up all fragment refs when a document is destroyed',
+      async () => {
+        function createDocWithFragments() {
+          const tempDoc = new Y.Doc()
+          const ymap = tempDoc.getMap('test')
+
+          const fragment0 = new Y.XmlFragment()
+          const fragment1 = new Y.XmlFragment()
+          const item0 = new Y.Map<unknown>()
+          item0.set('content', fragment0)
+          const item1 = new Y.Map<unknown>()
+          item1.set('content', fragment1)
+          const arr = new Y.Array<unknown>()
+          arr.push([item0, item1])
+          ymap.set('items', arr)
+
+          const id0 = getFragmentId(fragment0)
+          const id1 = getFragmentId(fragment1)
+
+          tempDoc.destroy()
+          return { id0, id1 }
+        }
+
+        const { id0, id1 } = createDocWithFragments()
+        expect(idToFragment.has(id0)).toBe(true)
+        expect(idToFragment.has(id1)).toBe(true)
+
+        await vi.waitFor(
+          () => {
+            gc!()
+            expect(idToFragment.has(id0)).toBe(false)
+            expect(idToFragment.has(id1)).toBe(false)
+          },
+          { timeout: 5000, interval: 100 },
+        )
+      },
+    )
   })
 })

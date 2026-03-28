@@ -48,12 +48,12 @@ export function getPlaceholderRef(value: unknown): string | null {
 
 let fragmentIdCounter = 0
 const fragmentToId = new WeakMap<Y.XmlFragment, string>()
-const idToFragment = new Map<string, WeakRef<Y.XmlFragment>>()
+export const idToFragment = new Map<string, WeakRef<Y.XmlFragment>>()
 const cleanupRegistry = new FinalizationRegistry<string>((id) => {
   idToFragment.delete(id)
 })
 
-function getFragmentId(fragment: Y.XmlFragment): string {
+export function getFragmentId(fragment: Y.XmlFragment): string {
   let id = fragmentToId.get(fragment)
   if (id) return id
   id = `f${fragmentIdCounter++}`
@@ -72,6 +72,12 @@ function resolveFragmentById(id: string): Y.XmlFragment | null {
     return null
   }
   return fragment
+}
+
+type FragmentSnapshot = (Y.XmlElement | Y.XmlText)[]
+
+function cloneFragmentChildren(source: Y.XmlFragment): FragmentSnapshot {
+  return source.toArray().map((child) => child.clone()) as FragmentSnapshot
 }
 
 export class RichText {
@@ -637,7 +643,7 @@ function mergeIntoYMap(
   newValue: Record<string, unknown>,
   doc: Y.Doc,
   ctx?: ConversionContext,
-  snapshots?: Map<string, JSONContent>,
+  snapshots?: Map<string, FragmentSnapshot>,
 ) {
   const existingKeys = new Set(existingMap.keys())
   const newKeys = new Set(Object.keys(newValue))
@@ -663,7 +669,7 @@ function mergeIntoYMap(
             const snapshot = snapshots.get(ref)
             if (snapshot) {
               existingVal.delete(0, existingVal.length)
-              populateFragment(existingVal, snapshot)
+              existingVal.insert(0, snapshot)
             }
           }
         }
@@ -709,10 +715,9 @@ function mergeIntoYArray(
   newValue: unknown[],
   doc: Y.Doc,
   ctx?: ConversionContext,
-  parentSnapshots?: Map<string, JSONContent>,
+  parentSnapshots?: Map<string, FragmentSnapshot>,
 ) {
-  // Snapshot all referenced fragments before mutations to handle swaps
-  const snapshots = collectRefSnapshots(newValue)
+  const snapshots = collectRelocatedSnapshots(existingArray, newValue)
 
   if (parentSnapshots) {
     for (const [k, v] of parentSnapshots) {
@@ -760,36 +765,64 @@ function mergeIntoYArray(
   }
 }
 
-function collectRefSnapshots(value: unknown): Map<string, JSONContent> {
-  const snapshots = new Map<string, JSONContent>()
-  collectRefSnapshotsRecursive(value, snapshots)
+function collectRelocatedSnapshots(
+  existingArray: Y.Array<unknown>,
+  newValue: unknown[],
+): Map<string, FragmentSnapshot> {
+  const snapshots = new Map<string, FragmentSnapshot>()
+  const minLen = Math.min(existingArray.length, newValue.length)
+
+  const needsSnapshot = new Set<string>()
+  for (let i = 0; i < newValue.length; i++) {
+    const newRefIds = new Set<string>()
+    collectPlaceholderRefs(newValue[i], newRefIds)
+
+    if (i < minLen) {
+      const existingIds = new Set<string>()
+      collectFragmentIdsFromYjs(existingArray.get(i), existingIds)
+      for (const ref of newRefIds) {
+        if (!existingIds.has(ref)) needsSnapshot.add(ref)
+      }
+    } else {
+      for (const ref of newRefIds) needsSnapshot.add(ref)
+    }
+  }
+
+  for (const ref of needsSnapshot) {
+    const fragment = resolveFragmentById(ref)
+    if (fragment) {
+      snapshots.set(ref, cloneFragmentChildren(fragment))
+    }
+  }
+
   return snapshots
 }
 
-function collectRefSnapshotsRecursive(
-  value: unknown,
-  snapshots: Map<string, JSONContent>,
-) {
+function collectFragmentIdsFromYjs(value: unknown, ids: Set<string>) {
+  if (value instanceof Y.XmlFragment) {
+    ids.add(getFragmentId(value))
+  } else if (value instanceof Y.Map) {
+    for (const v of value.values()) {
+      collectFragmentIdsFromYjs(v, ids)
+    }
+  } else if (value instanceof Y.Array) {
+    for (let i = 0; i < value.length; i++) {
+      collectFragmentIdsFromYjs(value.get(i), ids)
+    }
+  }
+}
+
+function collectPlaceholderRefs(value: unknown, refs: Set<string>) {
   if (value === null || typeof value !== 'object') return
   const ref = getPlaceholderRef(value)
   if (ref !== null) {
-    if (!snapshots.has(ref)) {
-      const fragment = resolveFragmentById(ref)
-      if (fragment) {
-        const node = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema)
-        snapshots.set(ref, node.toJSON() as JSONContent)
-      }
-    }
+    refs.add(ref)
     return
   }
   if (Array.isArray(value)) {
-    for (const item of value) {
-      collectRefSnapshotsRecursive(item, snapshots)
-    }
+    for (const item of value) collectPlaceholderRefs(item, refs)
   } else {
-    for (const val of Object.values(value)) {
-      collectRefSnapshotsRecursive(val, snapshots)
-    }
+    for (const val of Object.values(value)) collectPlaceholderRefs(val, refs)
   }
 }
 
@@ -808,12 +841,14 @@ export interface ConversionContext {
     fragment: Y.XmlFragment
     json: JSONContent
   }>
+  pendingFragmentClones?: Array<{
+    fragment: Y.XmlFragment
+    children: FragmentSnapshot
+  }>
 }
 
 function cloneFragmentContent(source: Y.XmlFragment, target: Y.XmlFragment) {
-  const node = yXmlFragmentToProseMirrorRootNode(source, pmSchema)
-  const json = node.toJSON() as JSONContent
-  populateFragment(target, json)
+  target.insert(0, cloneFragmentChildren(source))
 }
 
 function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
@@ -826,6 +861,12 @@ export function processPendingFragments(ctx: ConversionContext) {
     populateFragment(fragment, json)
   }
   ctx.pendingFragments.length = 0
+  if (ctx.pendingFragmentClones) {
+    for (const { fragment, children } of ctx.pendingFragmentClones) {
+      fragment.insert(0, children)
+    }
+    ctx.pendingFragmentClones.length = 0
+  }
 }
 
 export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
@@ -873,7 +914,7 @@ export function toYjs(value: unknown, ctx?: ConversionContext): unknown {
 function toYjsWithSnapshots(
   value: unknown,
   ctx: ConversionContext | undefined,
-  snapshots: Map<string, JSONContent>,
+  snapshots: Map<string, FragmentSnapshot>,
 ): unknown {
   if (value === null || value === undefined) return null
   if (typeof value !== 'object') return value
@@ -895,7 +936,8 @@ function toYjsWithSnapshots(
       if (snapshot) {
         const fragment = new Y.XmlFragment()
         if (ctx) {
-          ctx.pendingFragments.push({ fragment, json: snapshot })
+          const clones = (ctx.pendingFragmentClones ??= [])
+          clones.push({ fragment, children: snapshot })
         }
         return fragment
       }
