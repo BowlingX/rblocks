@@ -75,7 +75,7 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
   return (
     <>
       {/* Richtext hover overlay */}
-      {showOverlays && hoveredRichText.rect && !isDragging && (
+      {showOverlays && hoveredNodeId && hoveredRichText.rect && !isDragging && (
         <RichTextHoverOverlay rect={hoveredRichText.rect} />
       )}
 
