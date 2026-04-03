@@ -1,4 +1,5 @@
 import { getSchema } from '@tiptap/core'
+import type { Extensions } from '@tiptap/core'
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
@@ -21,28 +22,51 @@ const pmSchema = getSchema(baseExtensions)
 
 export { pmSchema }
 
+type NodeRenderer = (ctx: any) => ReactNode
+
+interface RenderConfig {
+  extensions: Extensions
+  nodeMapping: Record<string, NodeRenderer>
+}
+
+// TODO: Revisit the cache here (leaks)
+const renderConfigCache = new Map<string, RenderConfig>()
+
+function getRenderConfig(
+  nodeClasses?: RichTextNodeClasses | null,
+  singleBlock?: SingleBlockConfig | null,
+): RenderConfig {
+  const key = JSON.stringify([nodeClasses ?? null, singleBlock ?? null])
+
+  let config = renderConfigCache.get(key)
+  if (config) {
+    return config
+  }
+
+  config = {
+    extensions: buildExtensions({ nodeClasses, singleBlock }),
+    nodeMapping: {
+      paragraph: createParagraphRenderer(nodeClasses?.paragraph),
+      heading: createHeadingRenderer(nodeClasses?.heading),
+      inlineSpan: createInlineSpanRenderer(nodeClasses?.inlineSpan),
+    },
+  }
+  renderConfigCache.set(key, config)
+  return config
+}
+
 export function renderRichTextJsonToReact(
   json: Record<string, unknown>,
   fieldPath?: string,
   nodeClasses?: RichTextNodeClasses | null,
   singleBlock?: SingleBlockConfig | null,
 ): ReactNode {
-  const extensions = buildExtensions({ nodeClasses, singleBlock })
-
-  const paragraphRenderer = createParagraphRenderer(nodeClasses?.paragraph)
-  const headingRenderer = createHeadingRenderer(nodeClasses?.heading)
-  const inlineSpanRenderer = createInlineSpanRenderer(nodeClasses?.inlineSpan)
+  const { extensions, nodeMapping } = getRenderConfig(nodeClasses, singleBlock)
 
   const content = renderToReactElement({
     content: json,
     extensions,
-    options: {
-      nodeMapping: {
-        paragraph: paragraphRenderer,
-        heading: headingRenderer,
-        inlineSpan: inlineSpanRenderer,
-      },
-    },
+    options: { nodeMapping },
   })
 
   if (fieldPath) {

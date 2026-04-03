@@ -201,13 +201,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     }
   }, [editor])
 
-  // Cleanup editor on unmount
-  useEffect(() => {
-    return () => {
-      editor?.destroy()
-    }
-  }, [editor])
-
   const title = schema.title ?? uiSchema?.['ui:title']
   const description = schema.description ?? uiSchema?.['ui:description']
 

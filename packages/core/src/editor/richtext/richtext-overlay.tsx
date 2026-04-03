@@ -1,25 +1,20 @@
 'use client'
 
-import Collaboration from '@tiptap/extension-collaboration'
-import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
-import { EditorContent, useEditor } from '@tiptap/react'
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { PageDocument, SchemaRegistry } from '#cms'
-import { useDocumentProvider } from '#cms'
-import {
-  buildExtensions,
-  CustomCaret,
-  renderCollabCaret,
-  renderCollabSelection,
-  SESSION_COLOR,
-} from '#tiptap/extensions'
 import * as iframeLayoutObserver from '../iframe-observer'
 import { useEditorStore, useRichTextEditingStore } from '#editor'
 import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils'
+import { RichtextEditorContent } from './richtext-editor-content'
+import { RichtextEditorProvider } from './richtext-editor-context'
+import { RichtextEditorStyles } from './richtext-editor-styles'
 import styles from './richtext-overlay.module.css'
-import { useRichtextStyleSync } from './richtext-style-sync'
+
+function handleStopPropagation(e: React.MouseEvent) {
+  e.stopPropagation()
+}
 
 interface RichTextEditorOverlayProps {
   doc?: PageDocument<SchemaRegistry> | null
@@ -32,9 +27,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     isEditing,
     canvasPosition,
     dimensions,
-    fragment,
-    nodeClasses,
-    singleBlock,
     wrapperClass,
     iframeId,
     nodeId,
@@ -44,9 +36,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       isEditing: s.isEditing,
       canvasPosition: s.canvasPosition,
       dimensions: s.dimensions,
-      fragment: s.fragment,
-      nodeClasses: s.nodeClasses,
-      singleBlock: s.singleBlock,
       wrapperClass: s.wrapperClass,
       iframeId: s.iframeId,
       nodeId: s.nodeId,
@@ -58,68 +47,10 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
   const updatePosition = useRichTextEditingStore((s) => s.updatePosition)
   const iframes = useEditorStore((s) => s.iframes)
   const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
-  const provider = useDocumentProvider()
 
   const editorRef = useRef<HTMLDivElement>(null)
-
-  // Generate a unique ID for this editor instance (for CSS scoping)
   const editorId = useId()
 
-  // Build extensions with node classes and single block mode
-  const extensions = useMemo(
-    () => [
-      ...buildExtensions({ nodeClasses, singleBlock }),
-      CustomCaret,
-      ...(fragment ? [Collaboration.configure({ fragment })] : []),
-      ...(fragment && provider
-        ? [
-            CollaborationCaret.configure({
-              provider,
-              user: { name: 'Anonymous', color: SESSION_COLOR },
-              render: renderCollabCaret,
-              selectionRender: renderCollabSelection,
-            }),
-          ]
-        : []),
-    ],
-    [nodeClasses, fragment, singleBlock, provider],
-  )
-
-  // Create TipTap editor with configured extensions
-  const editor = useEditor(
-    {
-      extensions,
-      immediatelyRender: false,
-      autofocus: 'end',
-      editorProps: {
-        attributes: {
-          // FIXME: Move to class
-          style: 'outline: none;',
-        },
-      },
-    },
-    [extensions],
-  )
-
-  // Sync styles from source richtext element (uses editor for structure fingerprint)
-  const syncedStyles = useRichtextStyleSync(
-    iframeId,
-    nodeId,
-    fieldPath,
-    isEditing,
-    editorId,
-    iframes,
-    editor,
-  )
-
-  // Cleanup editor on unmount
-  useEffect(() => {
-    return () => {
-      editor?.destroy()
-    }
-  }, [editor])
-
-  // Handle click outside
   const handleClickOutside = useCallback(
     (e: MouseEvent) => {
       if (editorRef.current && !editorRef.current.contains(e.target as Node)) {
@@ -129,7 +60,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     [stopEditing],
   )
 
-  // Handle Escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -139,14 +69,26 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     [stopEditing],
   )
 
-  // Add/remove event listeners
+  const className = useMemo(
+    () => clsx(styles['root'], wrapperClass),
+    [wrapperClass],
+  )
+
+  const positionStyle = useMemo(
+    () => ({
+      left: canvasPosition?.x,
+      top: canvasPosition?.y,
+      width: dimensions?.width,
+    }),
+    [canvasPosition?.x, canvasPosition?.y, dimensions?.width],
+  )
+
   useEffect(() => {
     if (!isEditing) return
 
     const controller = new AbortController()
     const signal = controller.signal
 
-    // Use capture phase to catch the event before other handlers
     document.addEventListener('mousedown', handleClickOutside, {
       capture: true,
       signal,
@@ -158,8 +100,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     }
   }, [isEditing, handleClickOutside, handleKeyDown])
 
-  // Hide original content in iframe while editing and subscribe to layout
-  // observer for position + dimension recalculation
   useEffect(() => {
     if (!isEditing || !iframeId || !nodeId || !fieldPath) return
 
@@ -176,19 +116,16 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     const originalVisibility = element.style.visibility
     element.style.visibility = 'hidden'
 
-    // Recalculate both canvas position and dimensions
     const recalculate = () => {
       const el = iframeDoc.querySelector(selector)
 
       if (!el) {
-        // Node was removed (e.g. by a collaborator) — exit editing
         stopEditing()
         return
       }
 
       const localRect = getElementRect(el)
 
-      // Calculate margin offset from first child (same logic as handleDoubleClick)
       let marginOffset = { top: 0, left: 0 }
       const iframeWin = iframeEl.contentWindow
       const firstChild = el.firstElementChild
@@ -200,7 +137,6 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
         }
       }
 
-      // Convert to canvas coordinates
       if (!transformedElementRef) return
       const canvasRect = transformedElementRef.current?.getBoundingClientRect()
       const iframeRect = iframeEl.getBoundingClientRect()
@@ -222,24 +158,15 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
       )
     }
 
-    // Initial calculation
     recalculate()
 
-    // Subscribe to centralized layout observer for position changes when
-    // other content in the iframe shifts (e.g. collaborator edits above)
     iframeLayoutObserver.subscribe(iframeId, recalculate)
 
-    // MutationObserver on the richtext element for dimension changes from
-    // CRDT-synced DOM regeneration (content is rebuilt on each keystroke,
-    // which may not change the body size)
     const mutationObserver = new MutationObserver(() => {
       recalculate()
     })
     mutationObserver.observe(element, { childList: true, subtree: true })
 
-    // Observe document tree structural changes (e.g. node moves) that may
-    // shift the edited element without changing the iframe body size.
-    // Double rAF waits for React to re-render the DOM after the Yjs change.
     let cancelScheduled: (() => void) | null = null
     const handleStructureChange = () => {
       cancelScheduled?.()
@@ -269,25 +196,19 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
   if (!isEditing || !canvasPosition || !dimensions) return null
 
   return (
-    <>
-      {/* Inject synced styles from source richtext element */}
-      {syncedStyles && <style>{syncedStyles}</style>}
+    <RichtextEditorProvider>
+      <RichtextEditorStyles editorId={editorId} />
       <div
         role="presentation"
         ref={editorRef}
         id={editorId}
-        className={clsx(styles['root'], wrapperClass)}
-        style={{
-          left: canvasPosition.x,
-          top: canvasPosition.y,
-          width: dimensions.width,
-        }}
-        // Prevent clicks from propagating to canvas
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
+        className={className}
+        style={positionStyle}
+        onMouseDown={handleStopPropagation}
+        onClick={handleStopPropagation}
       >
-        <EditorContent editor={editor} />
+        <RichtextEditorContent />
       </div>
-    </>
+    </RichtextEditorProvider>
   )
 })
