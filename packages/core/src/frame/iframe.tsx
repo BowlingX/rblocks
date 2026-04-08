@@ -3,7 +3,7 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { mergeRefs } from '#utils'
+import { mergeRefs } from '#utils/merge-refs.js'
 import styles from './iframe.module.css'
 import { useSyncWindowHeadNodes } from './sync'
 

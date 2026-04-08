@@ -1,5 +1,6 @@
 'use client'
 
+import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu'
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import type { ComponentProps, ReactNode } from 'react'
 import { usePortalContainer } from '#ui/theme'
@@ -95,6 +96,18 @@ function Separator({ className, ...props }: SeparatorProps) {
 export const Menu = {
   Root,
   Trigger,
+  Portal,
+  Positioner,
+  Popup,
+  Item,
+  Separator,
+  SubmenuRoot,
+  SubmenuTrigger,
+}
+
+export const ContextMenu = {
+  Root: BaseContextMenu.Root,
+  Trigger: BaseContextMenu.Trigger,
   Portal,
   Positioner,
   Popup,

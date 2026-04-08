@@ -7,7 +7,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   memo,
-  type ReactNode,
   useCallback,
   useMemo,
 } from 'react'
@@ -27,8 +26,6 @@ interface TreeItemProps {
   offsetY: number
   /** Callback when drag ends */
   onDragEnd?: () => void
-  /** Optional action buttons to render on the right side */
-  actions?: ReactNode
 }
 
 const INDENT_PER_LEVEL = 16
@@ -38,11 +35,11 @@ export const TreeItem = memo(function TreeItem({
   node,
   offsetY,
   onDragEnd,
-  actions,
 }: TreeItemProps) {
   const {
     getNodeLabel,
     getNodeIcon,
+    renderNodeActions,
     enableDragDrop,
     readOnly,
     onSelectChange,
@@ -217,7 +214,7 @@ export const TreeItem = memo(function TreeItem({
       </span>
 
       {/* Action area for buttons */}
-      {actions && (
+      {renderNodeActions && (
         <div
           className={styles['actions']}
           role="toolbar"
@@ -225,7 +222,7 @@ export const TreeItem = memo(function TreeItem({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          {actions}
+          {renderNodeActions(node.id)}
         </div>
       )}
     </div>

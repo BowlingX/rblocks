@@ -653,10 +653,7 @@ function mergeIntoYMap(
 ) {
   for (const key of existingMap.keys()) {
     if (!(key in newValue)) {
-      const existingVal = existingMap.get(key)
-      if (!(existingVal instanceof Y.XmlFragment)) {
-        existingMap.delete(key)
-      }
+      existingMap.delete(key)
     }
   }
 
@@ -706,7 +703,7 @@ function mergeIntoYMap(
       continue
     }
 
-    existingMap.set(key, toYjs(val, ctx))
+    existingMap.set(key, toYjs(val, ctx, snapshots))
   }
 }
 
@@ -750,9 +747,24 @@ function mergeIntoYArray(
       )
     } else if (existingItem instanceof Y.Array && Array.isArray(newItem)) {
       mergeIntoYArray(existingItem, newItem, doc, ctx, snapshots)
-    } else if (!(existingItem instanceof Y.XmlFragment)) {
+    } else if (
+      existingItem instanceof Y.XmlFragment &&
+      isRichTextPlaceholder(newItem)
+    ) {
+      const ref = getPlaceholderRef(newItem)
+      if (ref) {
+        const source = resolveFragmentById(ref)
+        if (source && source !== existingItem && snapshots) {
+          const snapshot = snapshots.get(ref)
+          if (snapshot) {
+            existingItem.delete(0, existingItem.length)
+            existingItem.insert(0, cloneFragmentChildren(snapshot))
+          }
+        }
+      }
+    } else {
       existingArray.delete(i, 1)
-      existingArray.insert(i, [toYjs(newItem, ctx)])
+      existingArray.insert(i, [toYjs(newItem, ctx, snapshots)])
     }
   }
 

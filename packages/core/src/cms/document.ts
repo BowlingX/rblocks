@@ -50,22 +50,106 @@ type PropsForType<
   TType extends keyof TRegistry,
 > = SchemaProps<TRegistry[TType]>
 
-export interface NodeData<TType extends string = string> {
-  type: TType | '$slot'
+/** Extract slot names for a component type from the registry */
+export type SlotNamesOf<
+  TRegistry extends SchemaRegistry,
+  TType extends keyof TRegistry,
+> = TRegistry[TType] extends { slots?: infer S }
+  ? S extends Record<string, unknown>
+    ? keyof S & string
+    : never
+  : never
+
+export interface ComponentNodeData<TType extends string = string> {
+  type: TType
   props: YMapProxy<Record<string, unknown>> | null
-  slotName?: string
+  slotName?: undefined
+  symbolId?: undefined
 }
+
+export interface SlotNodeData {
+  type: typeof NODE_TYPE_SLOT
+  props: YMapProxy<Record<string, unknown>> | null
+  slotName: string
+  symbolId?: undefined
+}
+
+export interface SymbolRefNodeData {
+  type: typeof NODE_TYPE_SYMBOL_REF
+  props: YMapProxy<Record<string, unknown>> | null
+  slotName?: undefined
+  symbolId: string
+}
+
+export type NodeData<TType extends string = string> =
+  | ComponentNodeData<TType>
+  | SlotNodeData
+  | SymbolRefNodeData
 
 export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
   ydoc: Y.Doc
   registry: TRegistry
 }
 
-/**
- * Populates an integrated Y.Map with props from schema.
- * The propsMap must already be integrated into a Y.Doc before calling this.
- * Uses toYjs from the proxy which handles ProseMirror JSON to XmlFragment conversion.
- */
+export const NODE_TYPE_SLOT = '$slot' as const
+export const NODE_TYPE_SYMBOL_REF = '$symbol-ref' as const
+
+export type InternalNodeType =
+  | typeof NODE_TYPE_SLOT
+  | typeof NODE_TYPE_SYMBOL_REF
+type NodeType = InternalNodeType | (string & {})
+
+type NodeMapValue = string | PropsMap | MetaMap
+type NodeMap = Y.Map<NodeMapValue>
+type PropsMap = Y.Map<unknown>
+type MetaMap = Y.Map<string>
+
+function nodeMapType(nodeMap: NodeMap): NodeType {
+  return nodeMap.get('type') as NodeType
+}
+
+function nodeMapProps(nodeMap: NodeMap): PropsMap | undefined {
+  return nodeMap.get('props') as PropsMap | undefined
+}
+
+function nodeMapSlotName(nodeMap: NodeMap): string | undefined {
+  return nodeMap.get('slotName') as string | undefined
+}
+
+function nodeMapMeta(nodeMap: NodeMap): MetaMap {
+  return nodeMap.get('meta') as MetaMap
+}
+
+function createComponentNodeMap(type: string, propsMap: PropsMap): NodeMap {
+  return new Y.Map<NodeMapValue>([
+    ['type', type],
+    ['props', propsMap],
+    ['meta', new Y.Map<string>()],
+  ])
+}
+
+function createSlotNodeMap(slotName: string): NodeMap {
+  return new Y.Map<NodeMapValue>([
+    ['type', NODE_TYPE_SLOT],
+    ['slotName', slotName],
+    ['props', new Y.Map()],
+    ['meta', new Y.Map<string>()],
+  ])
+}
+
+function createSymbolRefNodeMap(symbolId: string): NodeMap {
+  return new Y.Map<NodeMapValue>([
+    ['type', NODE_TYPE_SYMBOL_REF],
+    ['symbolId', symbolId],
+    ['props', new Y.Map()],
+    ['meta', new Y.Map<string>()],
+  ])
+}
+
+function symbolRefId(nodeMap: NodeMap): string | null {
+  return (nodeMap.get('symbolId') as string) ?? null
+}
+
 function populatePropsFromSchema(
   propsMap: Y.Map<unknown>,
   intentionalProps: Record<string, unknown>,
@@ -97,6 +181,76 @@ function populatePropsFromSchema(
   processPendingFragments(ctx)
 }
 
+type NodeValues = Y.Map<NodeMap | null>
+
+type NodeTree = Ytree<NodeMap>
+
+function remapSubtreeIds(
+  sourceTree: NodeTree,
+  sourceValues: NodeValues,
+  nodeId: string,
+  targetTree: NodeTree,
+  targetValues: NodeValues,
+  rootMapping: string,
+) {
+  const idMapping = new Map<string, string>()
+  idMapping.set(nodeId, rootMapping)
+
+  const rootValue = sourceValues.get(nodeId)
+  if (rootValue) {
+    targetValues.set(rootMapping, rootValue.clone())
+  }
+
+  for (const descId of sourceTree.getAllDescendants(nodeId)) {
+    const descValue = sourceValues.get(descId)
+    if (!descValue) continue
+
+    const descType = nodeMapType(descValue)
+
+    let newId: string
+    if (descType === NODE_TYPE_SLOT) {
+      const slotName = nodeMapSlotName(descValue)!
+      const ownerOldId = descId.slice(0, descId.lastIndexOf(':'))
+      const ownerNewId = idMapping.get(ownerOldId)
+      if (!ownerNewId) continue
+      newId = `${ownerNewId}:${slotName}`
+    } else {
+      newId = targetTree.generateNodeKey()
+    }
+    idMapping.set(descId, newId)
+
+    const oldParentId = sourceTree.getNodeParentFromKey(descId)
+    if (!oldParentId) continue
+    const newParentId = idMapping.get(oldParentId)
+    if (!newParentId) continue
+
+    targetTree.createNode(newParentId, newId, null)
+    targetValues.set(newId, descValue.clone())
+  }
+
+  return idMapping
+}
+
+function findSymbolPageDocDeep<T>(
+  symbolId: string,
+  symbolPageDocs: Map<string, T>,
+): T | null {
+  const direct = symbolPageDocs.get(symbolId)
+  if (direct) return direct
+  for (const child of symbolPageDocs.values()) {
+    if (child && typeof child === 'object' && 'getAllSymbolPageDocs' in child) {
+      const found = findSymbolPageDocDeep(
+        symbolId,
+        (
+          child as { getAllSymbolPageDocs: () => Map<string, T> }
+        ).getAllSymbolPageDocs(),
+      )
+      if (found) return found
+    }
+  }
+  return null
+}
+
 export function createPageDocument<TRegistry extends SchemaRegistry>(
   config: PageDocumentConfig<TRegistry>,
 ) {
@@ -105,7 +259,9 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
   type ComponentType = keyof TRegistry & string
 
   const structure = ydoc.getMap<Y.Map<string>>('structure')
-  const values = ydoc.getMap<Y.Map<unknown> | null>('values')
+  const values: NodeValues = ydoc.getMap('values')
+  const symbols = ydoc.getMap<Y.Doc>('symbols')
+  const meta = ydoc.getMap<string>('meta')
   const tree = new Ytree(structure, values)
 
   const proxyConfig: ProxyConfig = { doc: ydoc }
@@ -119,17 +275,17 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
   function validateAllowedType(parentId: string, childType: string) {
     const parentNode = values.get(parentId)
     if (!parentNode) return
-    const parentType = parentNode.get('type') as string
-    if (parentType !== '$slot') return
+    const parentType = nodeMapType(parentNode)
+    if (parentType !== NODE_TYPE_SLOT) return
 
-    const parentSlotName = parentNode.get('slotName') as string | undefined
+    const parentSlotName = nodeMapSlotName(parentNode)
     if (!parentSlotName) return
 
-    const ownerNodeId = parentId.split(':').slice(0, -1).join(':')
+    const ownerNodeId = parentId.slice(0, parentId.lastIndexOf(':'))
     const ownerNode = values.get(ownerNodeId)
     if (!ownerNode) return
 
-    const ownerType = ownerNode.get('type') as string
+    const ownerType = nodeMapType(ownerNode)
     const ownerSchema = registry[ownerType]
     if (!ownerSchema?.slots) return
 
@@ -172,12 +328,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     tree.createNode(parentId, nodeId, null)
 
     const propsMap = new Y.Map<unknown>()
-    const nodeMap = new Y.Map<unknown>([
-      ['type', type],
-      ['props', propsMap],
-    ])
-
-    values.set(nodeId, nodeMap)
+    values.set(nodeId, createComponentNodeMap(type, propsMap))
 
     populatePropsFromSchema(propsMap, mergedProps, parsedProps, shape)
 
@@ -188,13 +339,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const slotId = `${nodeId}:${slotName}`
         tree.createNode(nodeId, slotId, null)
 
-        const slotMap = new Y.Map<unknown>([
-          ['type', '$slot'],
-          ['slotName', slotName],
-          ['props', new Y.Map()],
-        ])
-
-        values.set(slotId, slotMap)
+        values.set(slotId, createSlotNodeMap(slotName))
 
         const defaultChildren = effectiveDefaults?.[slotName]
         if (defaultChildren) {
@@ -213,6 +358,26 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     }
 
     return nodeId
+  }
+
+  function captureNodePosition(nodeId: string) {
+    const parentId = tree.getNodeParentFromKey(nodeId)
+    if (!parentId) return null
+    const siblings = tree.getNodeChildrenFromKey(parentId)
+    const index = siblings.indexOf(nodeId)
+    const prevSibling = index > 0 ? siblings[index - 1] : null
+    return { parentId, index, prevSibling }
+  }
+
+  function restoreNodePosition(
+    nodeId: string,
+    position: NonNullable<ReturnType<typeof captureNodePosition>>,
+  ) {
+    if (position.index === 0) {
+      tree.setNodeOrderToStart(nodeId)
+    } else if (position.prevSibling) {
+      tree.setNodeAfter(nodeId, position.prevSibling)
+    }
   }
 
   function moveNode(nodeId: string, targetParentId: string, index?: number) {
@@ -247,36 +412,122 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     trackedOrigins: new Set([null, ySyncPluginKey]),
   })
 
-  return {
+  const symbolPageDocs = new Map<
+    string,
+    ReturnType<typeof createPageDocument<TRegistry>>
+  >()
+  const symbolDocReadyListeners = new Set<(symbolId: string) => void>()
+
+  function notifySymbolDocReady(symbolId: string) {
+    for (const listener of symbolDocReadyListeners) {
+      listener(symbolId)
+    }
+  }
+
+  function tryCreateSymbolPageDoc(symbolId: string) {
+    if (symbolPageDocs.has(symbolId)) return
+    const symbolYdoc = symbols.get(symbolId)
+    if (!symbolYdoc) return
+    if (symbolYdoc.getMap('structure').size === 0) {
+      symbolYdoc.on('update', function onUpdate() {
+        if (symbolYdoc.getMap('structure').size > 0) {
+          symbolYdoc.off('update', onUpdate)
+          if (!symbolPageDocs.has(symbolId)) {
+            symbolPageDocs.set(
+              symbolId,
+              createPageDocument({ ydoc: symbolYdoc, registry }),
+            )
+            notifySymbolDocReady(symbolId)
+          }
+        }
+      })
+      return
+    }
+    symbolPageDocs.set(
+      symbolId,
+      createPageDocument({ ydoc: symbolYdoc, registry }),
+    )
+    notifySymbolDocReady(symbolId)
+  }
+
+  for (const symbolId of symbols.keys()) {
+    tryCreateSymbolPageDoc(symbolId)
+  }
+
+  symbols.observe((event) => {
+    for (const [key, change] of event.changes.keys) {
+      if (change.action === 'add') {
+        tryCreateSymbolPageDoc(key)
+      } else if (change.action === 'delete') {
+        symbolPageDocs.delete(key)
+      }
+    }
+  })
+
+  const doc = {
     tree,
     ydoc,
     registry,
     undoManager,
 
-    getNodeType(nodeId: string): (ComponentType | '$slot') | null {
+    getName() {
+      return meta.get('name') ?? null
+    },
+
+    setName(name: string) {
+      meta.set('name', name)
+    },
+
+    getNodeName(nodeId: string) {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
-      return nodeMap.get('type') as ComponentType | '$slot'
+      return nodeMapMeta(nodeMap).get('name') ?? null
+    },
+
+    setNodeName(nodeId: string, name: string) {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return
+      ydoc.transact(() => {
+        nodeMapMeta(nodeMap).set('name', name)
+      })
+    },
+
+    getNodeType(nodeId: string): (ComponentType | InternalNodeType) | null {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
+      return nodeMapType(nodeMap) as ComponentType | InternalNodeType
     },
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
-      const type = nodeMap.get('type') as NodeData<ComponentType>['type']
-      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined
+      const type = nodeMapType(nodeMap)
+      const propsMap = nodeMapProps(nodeMap)
+      const props = propsMap ? createYMapProxy(propsMap, proxyConfig) : null
 
-      return {
-        type,
-        props: propsMap ? createYMapProxy(propsMap, proxyConfig) : null,
-        slotName: nodeMap.get('slotName') as string | undefined,
+      if (type === NODE_TYPE_SLOT) {
+        return {
+          type: NODE_TYPE_SLOT,
+          props,
+          slotName: nodeMapSlotName(nodeMap)!,
+        }
       }
+      if (type === NODE_TYPE_SYMBOL_REF) {
+        return {
+          type: NODE_TYPE_SYMBOL_REF,
+          props,
+          symbolId: symbolRefId(nodeMap)!,
+        }
+      }
+      return { type: type as ComponentType, props }
     },
 
     getAllNodeIds(): IterableIterator<string> {
       return values.keys()
     },
 
+    /** @param nodeId - A node ID or slot ID (`${nodeId}:${slotName}`) to get children of */
     getChildren(nodeId: string): string[] {
       return tree.getNodeChildrenFromKey(nodeId)
     },
@@ -285,14 +536,15 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown> | undefined
+      const propsMap = nodeMapProps(nodeMap)
       if (!propsMap) return null
 
       return createYMapProxy<AnyPropsOf<TRegistry>>(propsMap, proxyConfig)
     },
 
     /**
-     * Add a new node with strongly-typed props based on component type.
+     * Add a new node. The `parentId` can be `'root'`, a node ID, or a
+     * slot ID using the `${nodeId}:${slotName}` convention.
      */
     addNode<TType extends ComponentType>(
       parentId: string,
@@ -308,7 +560,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown>
+      const propsMap = nodeMapProps(nodeMap)
       if (!propsMap) return null
 
       const parts = fieldPath.split('.')
@@ -337,7 +589,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
 
-      const type = nodeMap.get('type') as string | undefined
+      const type = nodeMapType(nodeMap)
       if (!type || !(type in registry)) return null
 
       const schema = registry[type as ComponentType]
@@ -352,7 +604,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return
 
-      const propsMap = nodeMap.get('props') as Y.Map<unknown>
+      const propsMap = nodeMapProps(nodeMap)
       if (!propsMap) return
 
       ydoc.transact(() => {
@@ -363,12 +615,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     /**
-     * Move a node relative to a target node.
+     * Move a node relative to a target node. The `targetId` can be a node ID
+     * or a slot ID (`${nodeId}:${slotName}`).
+     *
      * - 'inside': Move into target as last child (or into slot if slotName provided)
      * - 'before': Move before target (same parent as target)
      * - 'after': Move after target (same parent as target)
-     *
-     * @throws Error if slotName is invalid or missing when required
      */
     moveNodeRelativeTo(
       nodeId: string,
@@ -382,17 +634,17 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           throw new Error(`Target node "${targetId}" not found`)
         }
 
-        const targetType = targetNode.get('type') as string
+        const targetType = nodeMapType(targetNode)
 
         // If target is a $slot node, slotName must not be provided
-        if (targetType === '$slot') {
+        if (targetType === NODE_TYPE_SLOT) {
           if (slotName) {
             throw new Error(
               `Cannot specify slotName when target is a slot node`,
             )
           }
           const movedNodeType = this.getNodeType(nodeId)
-          if (movedNodeType && movedNodeType !== '$slot') {
+          if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
             validateAllowedType(targetId, movedNodeType)
           }
           moveNode(nodeId, targetId)
@@ -430,7 +682,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           : targetId
         if (effectiveSlotName) {
           const movedNodeType = this.getNodeType(nodeId)
-          if (movedNodeType && movedNodeType !== '$slot') {
+          if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
             validateAllowedType(moveTargetId, movedNodeType)
           }
         }
@@ -442,7 +694,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       if (!targetParent) return
 
       const movedNodeType = this.getNodeType(nodeId)
-      if (movedNodeType && movedNodeType !== '$slot') {
+      if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
         validateAllowedType(targetParent, movedNodeType)
       }
 
@@ -462,12 +714,16 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       })
     },
 
+    /**
+     * Add a node relative to `targetId` (node ID or `${nodeId}:${slotName}`).
+     * The `slotName` is only used when position is `'inside'`.
+     */
     addNodeRelativeTo<TType extends ComponentType>(
       targetId: string,
       position: 'before' | 'after' | 'inside',
       type: TType,
       props?: Partial<InputPropsForType<TRegistry, TType>>,
-      slotName?: string,
+      slotName?: SlotNamesOf<TRegistry, ComponentType> | (string & {}),
     ) {
       return ydoc.transact(() => {
         const targetParent = tree.getNodeParentFromKey(targetId)
@@ -491,7 +747,215 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         tree.deleteNodeAndDescendants(nodeId)
       })
     },
+
+    duplicateNode(nodeId: string) {
+      return ydoc.transact(() => {
+        const nodeMap = values.get(nodeId)
+        if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
+
+        const type = nodeMapType(nodeMap)
+        if (type === NODE_TYPE_SLOT) {
+          throw new Error('Cannot duplicate a slot node')
+        }
+
+        const parentId = tree.getNodeParentFromKey(nodeId)
+        if (!parentId) throw new Error(`Node "${nodeId}" has no parent`)
+
+        const newNodeId = tree.generateNodeKey()
+        tree.createNode(parentId, newNodeId, null)
+
+        remapSubtreeIds(tree, values, nodeId, tree, values, newNodeId)
+
+        tree.setNodeAfter(newNodeId, nodeId)
+
+        return newNodeId
+      })
+    },
+
+    addSymbolRef(parentId: string, symbolId: string) {
+      return ydoc.transact(() => {
+        const symbolDoc = symbols.get(symbolId)
+        if (!symbolDoc) {
+          throw new Error(`Symbol "${symbolId}" not found`)
+        }
+
+        const nodeId = tree.generateNodeKey()
+        tree.createNode(parentId, nodeId, null)
+        values.set(nodeId, createSymbolRefNodeMap(symbolId))
+        return nodeId
+      })
+    },
+
+    createSymbolFromNode(nodeId: string) {
+      return ydoc.transact(() => {
+        const nodeMap = values.get(nodeId)
+        if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
+
+        const type = nodeMapType(nodeMap)
+        if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
+          throw new Error(`Cannot create symbol from "${type}" node`)
+        }
+
+        const symbolDoc = new Y.Doc()
+        const symbolStructure = symbolDoc.getMap<Y.Map<string>>('structure')
+        const symbolValues = symbolDoc.getMap<NodeMap | null>('values')
+        const symbolTree = new Ytree(symbolStructure, symbolValues)
+
+        symbolDoc.transact(() => {
+          const symbolNodeId = symbolTree.generateNodeKey()
+          symbolTree.createNode('root', symbolNodeId, null)
+          remapSubtreeIds(
+            tree,
+            values,
+            nodeId,
+            symbolTree,
+            symbolValues,
+            symbolNodeId,
+          )
+        })
+
+        const symbolId = symbolDoc.guid
+        symbols.set(symbolId, symbolDoc)
+
+        const position = captureNodePosition(nodeId)
+        if (!position) throw new Error(`Node "${nodeId}" has no parent`)
+
+        this.deleteNode(nodeId)
+
+        const refNodeId = tree.generateNodeKey()
+        tree.createNode(position.parentId, refNodeId, null)
+        values.set(refNodeId, createSymbolRefNodeMap(symbolId))
+
+        restoreNodePosition(refNodeId, position)
+
+        return { symbolId, refNodeId, symbolDoc }
+      })
+    },
+
+    unlinkSymbol(refNodeId: string) {
+      return ydoc.transact(() => {
+        const refNodeMap = values.get(refNodeId)
+        if (!refNodeMap) throw new Error(`Node "${refNodeId}" not found`)
+
+        if (nodeMapType(refNodeMap) !== NODE_TYPE_SYMBOL_REF) {
+          throw new Error(`Node "${refNodeId}" is not a symbol reference`)
+        }
+
+        const symId = symbolRefId(refNodeMap)
+        if (!symId) throw new Error(`Node "${refNodeId}" has no symbolId`)
+        const symbolYdoc = symbols.get(symId)
+        if (!symbolYdoc) throw new Error(`Symbol "${symId}" not found`)
+
+        const symbolStructure = symbolYdoc.getMap<Y.Map<string>>('structure')
+        const symbolValues = symbolYdoc.getMap<NodeMap | null>('values')
+        const symbolTree = new Ytree(symbolStructure, symbolValues)
+        const symbolSymbols = symbolYdoc.getMap<Y.Doc>('symbols')
+
+        const position = captureNodePosition(refNodeId)
+        if (!position) throw new Error(`Node "${refNodeId}" has no parent`)
+
+        const symbolRootChildren = symbolTree.getNodeChildrenFromKey('root')
+        if (symbolRootChildren.length === 0)
+          throw new Error(`Symbol "${symId}" has no content`)
+
+        this.deleteNode(refNodeId)
+
+        const newNodeIds: string[] = []
+
+        for (const childId of symbolRootChildren) {
+          const newId = tree.generateNodeKey()
+          tree.createNode(position.parentId, newId, null)
+
+          remapSubtreeIds(
+            symbolTree,
+            symbolValues,
+            childId,
+            tree,
+            values,
+            newId,
+          )
+
+          if (newNodeIds.length === 0) {
+            restoreNodePosition(newId, position)
+          } else {
+            tree.setNodeAfter(newId, newNodeIds[newNodeIds.length - 1]!)
+          }
+
+          newNodeIds.push(newId)
+        }
+
+        for (const [
+          nestedSymbolId,
+          nestedSymbolYdoc,
+        ] of symbolSymbols.entries()) {
+          if (!symbols.has(nestedSymbolId)) {
+            const clonedDoc = new Y.Doc({ guid: nestedSymbolId })
+            Y.applyUpdate(clonedDoc, Y.encodeStateAsUpdate(nestedSymbolYdoc))
+            symbols.set(nestedSymbolId, clonedDoc)
+          }
+        }
+
+        return newNodeIds
+      })
+    },
+
+    getSymbolDoc(symbolId: string) {
+      return symbols.get(symbolId) ?? null
+    },
+
+    getSymbolName(symbolId: string) {
+      const symbolDoc = symbols.get(symbolId)
+      if (!symbolDoc) return null
+      return symbolDoc.getMap<string>('meta').get('name') ?? null
+    },
+
+    getSymbolIds() {
+      return Array.from(symbols.keys())
+    },
+
+    getSymbolPageDoc(symbolId: string) {
+      return symbolPageDocs.get(symbolId) ?? null
+    },
+
+    getAllSymbolPageDocs() {
+      return symbolPageDocs
+    },
+
+    allDocs() {
+      const result = [doc]
+      for (const child of symbolPageDocs.values()) {
+        result.push(...(child.allDocs() as typeof result))
+      }
+      return result
+    },
+
+    findSymbolPageDoc(symbolId: string) {
+      return findSymbolPageDocDeep(symbolId, symbolPageDocs)
+    },
+
+    onSymbolDocReady(callback: (symbolId: string) => void) {
+      symbolDocReadyListeners.add(callback)
+    },
+
+    offSymbolDocReady(callback: (symbolId: string) => void) {
+      symbolDocReadyListeners.delete(callback)
+    },
+
+    isSymbolRef(nodeId: string) {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return false
+      return nodeMapType(nodeMap) === NODE_TYPE_SYMBOL_REF
+    },
+
+    getSymbolRefId(nodeId: string) {
+      const nodeMap = values.get(nodeId)
+      if (!nodeMap) return null
+      if (nodeMapType(nodeMap) !== NODE_TYPE_SYMBOL_REF) return null
+      return symbolRefId(nodeMap)
+    },
   }
+
+  return doc
 }
 
 export type PageDocument<TRegistry extends SchemaRegistry> = ReturnType<

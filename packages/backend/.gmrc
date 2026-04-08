@@ -62,6 +62,8 @@
    */
   "placeholders": {
     ":DB_ROLE_CLIENT": "!ENV",
+    ":DB_ROLE_ANON": "!ENV",
+    ":DB_ROLE_USER": "!ENV",
     ":LOAD_FIXTURES": "!ENV",
     ":DB_ROLE_CLIENT_PASSWORD": "!ENV"
   },

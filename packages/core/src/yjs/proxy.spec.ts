@@ -2029,6 +2029,117 @@ describe('Yjs Proxy', () => {
       expect(newItem.get('content')).toBe('new content')
     })
 
+    it('should preserve XmlFragment when reordering mixed-type array items', () => {
+      const ymap = doc.getMap('mixed-reorder')
+      const arr = new Y.Array<unknown>()
+      ymap.set('items', arr)
+
+      const fragment = new Y.XmlFragment()
+      arr.push(['plain string'])
+      arr.push([fragment])
+
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Rich content' }],
+            },
+          ],
+        },
+        fragment,
+      )
+
+      const proxy = createYMapProxy<{
+        items: (string | RichText)[]
+      }>(ymap, config)
+
+      const json = proxy.toJSON()
+      expect(json.items[0]).toBe('plain string')
+      expect(isRichTextPlaceholder(json.items[1])).toBe(true)
+      const ref = getPlaceholderRef(json.items[1])
+      expect(ref).toBeTypeOf('string')
+
+      proxy.items = [json.items[1], json.items[0]] as (string | RichText)[]
+
+      const updatedArr = ymap.get('items') as Y.Array<unknown>
+      expect(updatedArr.length).toBe(2)
+
+      const item0 = updatedArr.get(0)
+      expect(item0).toBeInstanceOf(Y.XmlFragment)
+      const node0 = yXmlFragmentToProseMirrorRootNode(
+        item0 as Y.XmlFragment,
+        pmSchema,
+      )
+      expect(node0.textContent).toBe('Rich content')
+
+      const item1 = updatedArr.get(1)
+      expect(item1).toBe('plain string')
+    })
+
+    it('should reorder mixed-type objects in array (union with richtext field)', () => {
+      const ymap = doc.getMap('mixed-object-reorder')
+      const arr = new Y.Array<unknown>()
+      ymap.set('items', arr)
+
+      const richtextItem = new Y.Map<unknown>()
+      const fragment = new Y.XmlFragment()
+      richtextItem.set('kind', 'richtext')
+      richtextItem.set('content', fragment)
+      arr.push([richtextItem])
+
+      const plainItem = new Y.Map<unknown>()
+      plainItem.set('kind', 'plain')
+      plainItem.set('value', 'hello')
+      arr.push([plainItem])
+
+      prosemirrorJSONToYXmlFragment(
+        pmSchema,
+        {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Rich content' }],
+            },
+          ],
+        },
+        fragment,
+      )
+
+      type Item =
+        | { kind: 'richtext'; content: RichText }
+        | { kind: 'plain'; value: string }
+
+      const proxy = createYMapProxy<{ items: Item[] }>(ymap, config)
+
+      const json = proxy.toJSON()
+      expect(json.items[0]!.kind).toBe('richtext')
+      expect(json.items[1]!.kind).toBe('plain')
+
+      proxy.items = [json.items[1], json.items[0]] as Item[]
+
+      const updatedArr = ymap.get('items') as Y.Array<unknown>
+      expect(updatedArr.length).toBe(2)
+
+      const u0 = updatedArr.get(0) as Y.Map<unknown>
+      expect(u0.get('kind')).toBe('plain')
+      expect(u0.get('value')).toBe('hello')
+      expect(u0.has('content')).toBe(false)
+
+      const u1 = updatedArr.get(1) as Y.Map<unknown>
+      expect(u1.get('kind')).toBe('richtext')
+      const f1 = u1.get('content')
+      expect(f1).toBeInstanceOf(Y.XmlFragment)
+      const node = yXmlFragmentToProseMirrorRootNode(
+        f1 as Y.XmlFragment,
+        pmSchema,
+      )
+      expect(node.textContent).toBe('Rich content')
+    })
+
     it('should replace XmlFragment when null is assigned', () => {
       const ymap = doc.getMap('richtext-replace-null')
       const fragment = new Y.XmlFragment()

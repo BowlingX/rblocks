@@ -1,6 +1,7 @@
 import { get } from 'es-toolkit/compat'
 import type * as Y from 'yjs'
 import type { z } from 'zod'
+import { LRUMap } from '#utils/lru-map.js'
 import {
   type AdapterContext,
   type ComponentSchemaInput,
@@ -9,7 +10,11 @@ import {
   type ExternalRefetchMode,
   unwrapZodSchema,
 } from '#schema'
-import type { PageDocument, SchemaRegistry } from './document'
+import {
+  NODE_TYPE_SLOT,
+  type PageDocument,
+  type SchemaRegistry,
+} from './document'
 import {
   expandWildcardPaths,
   matchesWildcardPath,
@@ -88,6 +93,7 @@ interface FieldUpdate {
 export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   resolve: ResolveAction
+  debounceMs?: number
 }
 
 const DEFAULT_OBSERVE_DEBOUNCE_MS = 250
@@ -99,7 +105,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const data: NodeDataMap = new Map()
   const listeners = new Map<string | null, Set<Listener>>()
-  const fieldGenerations = new Map<string, number>()
+  const fieldGenerations = new LRUMap<string, number>(2000)
   const staleFieldsCache = new Map<string, string[]>()
   const emptyStaleFields: string[] = []
   let disposed = false
@@ -124,17 +130,40 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return schema?.externalFields?.length ? schema.externalFields : null
   }
 
+  const nodeDocCache = new Map<string, PageDocument<TRegistry>>()
+
+  function invalidateNodeDocCache() {
+    nodeDocCache.clear()
+  }
+
+  function docForNode(nodeId: string): PageDocument<TRegistry> | null {
+    const cached = nodeDocCache.get(nodeId)
+    if (cached && cached.getNodeType(nodeId)) return cached
+
+    nodeDocCache.delete(nodeId)
+    for (const d of doc.allDocs()) {
+      if (d.getNodeType(nodeId)) {
+        nodeDocCache.set(nodeId, d)
+        return d
+      }
+    }
+    return null
+  }
+
   function getNodeExternalFields(nodeId: string): {
     fields: ExternalFieldDescriptor[]
     props: Record<string, unknown>
   } | null {
-    const type = doc.getNodeType(nodeId)
-    if (!type || type === '$slot') return null
+    const ownerDoc = docForNode(nodeId)
+    if (!ownerDoc) return null
+
+    const type = ownerDoc.getNodeType(nodeId)
+    if (!type || type === NODE_TYPE_SLOT) return null
 
     const fields = getExternalFieldsForType(type)
     if (!fields) return null
 
-    const node = doc.getNode(nodeId)
+    const node = ownerDoc.getNode(nodeId)
     if (!node?.props) return null
 
     return { fields, props: node.props as Record<string, unknown> }
@@ -176,7 +205,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
         if (entry?.status === 'loading') continue
 
         const liveInput = getInputAtPath(props, path, descriptor.inputSchema)
-        if (!liveInput) continue
+        if (liveInput == null) continue
 
         if (
           !entry ||
@@ -274,7 +303,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
         for (const path of concretePaths) {
           const input = getInputAtPath(props, path, descriptor.inputSchema)
-          if (!input) continue
+          if (input == null) continue
 
           const fieldPath = pathKey(path)
 
@@ -379,9 +408,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (!entry) continue
       const [, batch] = entry
       const response = responses[idx]
-      if (!response) continue
-
-      if (response.error !== undefined) {
+      if (response?.error !== undefined) {
         for (const item of batch.items) {
           const fp = pathKey(item.path)
           if (isStale(item.nodeId, fp)) continue
@@ -397,7 +424,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
             },
           }
         }
-      } else if (response.data) {
+      } else if (response?.data) {
         for (let i = 0; i < batch.items.length; i++) {
           const item = batch.items[i]
           if (!item) continue
@@ -410,6 +437,22 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
               status: 'resolved',
               data: response.data[i],
               error: undefined,
+              input: item.input,
+              inputKey: inputCacheKey(item.input),
+            },
+          }
+        }
+      } else {
+        for (const item of batch.items) {
+          const fp = pathKey(item.path)
+          if (isStale(item.nodeId, fp)) continue
+          yield {
+            nodeId: item.nodeId,
+            fieldPath: fp,
+            entry: {
+              status: 'error',
+              data: undefined,
+              error: 'Resolver returned an empty response',
               input: item.input,
               inputKey: inputCacheKey(item.input),
             },
@@ -494,7 +537,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
         for (const path of concretePaths) {
           const input = getInputAtPath(props, path, descriptor.inputSchema)
-          if (!input) continue
+          if (input == null) continue
 
           const fieldPath = pathKey(path)
           const existing = data.get(nodeId)?.[fieldPath]
@@ -523,12 +566,13 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     return batches
   }
 
+  const knownValueMaps = new Set<object>()
+
   function onValuesChange(events: Y.YEvent<any>[]) {
     if (disposed) return
 
-    const valuesMap = doc.tree.valuesMap
     for (const event of events) {
-      if (event.target === valuesMap) {
+      if (knownValueMaps.has(event.target)) {
         for (const [nodeId, change] of event.changes.keys) {
           if (change.action !== 'add') continue
           if (getNodeExternalFields(nodeId)) scheduleFetch(nodeId)
@@ -606,7 +650,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (!descriptor) return false
 
       const liveInput = getInputAtPath(ext.props, path, descriptor.inputSchema)
-      return liveInput ? inputCacheKey(liveInput) !== entry.inputKey : false
+      return liveInput != null
+        ? inputCacheKey(liveInput) !== entry.inputKey
+        : false
     },
 
     subscribe(nodeId: string | null, listener: Listener): () => void {
@@ -624,7 +670,16 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
     fetchAll(nodeIds?: Iterable<string>) {
       if (disposed) return
-      const ids = nodeIds ?? doc.getAllNodeIds()
+      let ids: Iterable<string>
+      if (nodeIds) {
+        ids = nodeIds
+      } else {
+        const allIds: string[] = []
+        for (const d of doc.allDocs()) {
+          for (const id of d.getAllNodeIds()) allIds.push(id)
+        }
+        ids = allIds
+      }
       const batches = collectItems(ids, false)
       if (batches.size > 0) {
         markBatchesLoading(batches)
@@ -656,7 +711,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
       const input =
         inputOverride ?? getInputAtPath(ext.props, path, descriptor.inputSchema)
-      if (!input) return undefined
+      if (input == null) return undefined
 
       const batches = new Map([
         [descriptor.resolver, { descriptor, items: [{ nodeId, path, input }] }],
@@ -668,13 +723,62 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     observe(options?: { debounceMs?: number }) {
       if (disposed) return () => {}
 
-      observeDebounceMs = options?.debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS
+      stopObserving()
+      observeDebounceMs =
+        options?.debounceMs ?? config.debounceMs ?? DEFAULT_OBSERVE_DEBOUNCE_MS
 
-      const valuesMap = doc.tree.valuesMap
-      valuesMap.observeDeep(onValuesChange)
+      const cleanups: Array<() => void> = []
+
+      const observedMaps = new Map<object, () => void>()
+
+      function observeDoc(d: PageDocument<TRegistry>) {
+        const vm = d.tree.valuesMap
+        if (observedMaps.has(vm)) return
+        knownValueMaps.add(vm)
+        vm.observeDeep(onValuesChange)
+        observedMaps.set(vm, () => {
+          vm.unobserveDeep(onValuesChange)
+          knownValueMaps.delete(vm)
+        })
+      }
+
+      function onSymbolReady(symbolId: string) {
+        invalidateNodeDocCache()
+        for (const d of doc.allDocs()) {
+          const child = d.getSymbolPageDoc(symbolId)
+          if (child) {
+            observeAndWatch(child)
+            scheduleFetchForDoc(child)
+            break
+          }
+        }
+      }
+
+      function scheduleFetchForDoc(d: PageDocument<TRegistry>) {
+        for (const nodeId of d.getAllNodeIds()) {
+          if (getNodeExternalFields(nodeId)) {
+            scheduleFetch(nodeId)
+          }
+        }
+      }
+
+      function observeAndWatch(d: PageDocument<TRegistry>) {
+        observeDoc(d)
+        d.onSymbolDocReady(onSymbolReady)
+        cleanups.push(() => d.offSymbolDocReady(onSymbolReady))
+      }
+
+      for (const d of doc.allDocs()) {
+        observeAndWatch(d)
+      }
 
       observeCleanup = () => {
-        valuesMap.unobserveDeep(onValuesChange)
+        for (const unobserve of observedMaps.values()) {
+          unobserve()
+        }
+        observedMaps.clear()
+        for (const cleanup of cleanups) cleanup()
+        cleanups.length = 0
       }
 
       return stopObserving
@@ -685,6 +789,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       stopObserving()
       data.clear()
       listeners.clear()
+      nodeDocCache.clear()
+      knownValueMaps.clear()
     },
   }
 }

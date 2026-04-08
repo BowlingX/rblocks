@@ -1,0 +1,136 @@
+---
+title: Database Schema
+description: Overview of the PostgreSQL database schema powering documents, releases, and the document tree
+---
+
+# Database Schema
+
+The database schema is designed around three core concepts: **documents** (content storage), **releases** (versioned publishing), and the **document tree** (site structure). All tables live in the `app_public` schema.
+
+## Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    document {
+        uuid id PK
+        bytea data
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    document_version {
+        uuid id PK
+        uuid document_id FK
+        bytea yjs_snapshot
+        jsonb content
+        timestamp created_at
+    }
+
+    document_version_link {
+        uuid document_version_id PK,FK
+        uuid linked_document_id PK,FK
+    }
+
+    release {
+        uuid id PK
+        uuid parent_release_id FK
+        release_status status
+        text created_by
+        text error
+        timestamp created_at
+        timestamptz published_at
+    }
+
+    release_document {
+        uuid release_id PK,FK
+        uuid document_id PK,FK
+        uuid document_version_id FK
+    }
+
+    document_tree_node {
+        uuid id PK
+        uuid document_id FK
+        text slug
+        ltree path
+        text position
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    release_document_tree_node {
+        uuid release_id PK,FK
+        uuid node_id PK
+        uuid document_id
+        text slug
+        ltree path
+        text position
+    }
+
+    document ||--o{ document_version : "has versions"
+    document_version ||--o{ document_version_link : "references"
+    document_version_link }o--|| document : "links to"
+    release ||--o{ release_document : "contains"
+    release_document }o--|| document : "pins"
+    release_document }o--|| document_version : "at version"
+    release ||--o| release : "inherits from"
+    release ||--o{ release_document_tree_node : "snapshots"
+    document ||--o{ document_tree_node : "assigned to"
+```
+
+## Documents
+
+The `document` table stores live Yjs document state as binary data, synced in real-time via Hocuspocus. This is the collaborative editing layer — every keystroke lands here.
+
+`document_version` captures point-in-time snapshots created during the release process. Each version stores both the raw Yjs binary (for potential rollback) and pre-computed JSON content (for serving without runtime Yjs decoding).
+
+## Document Links
+
+`document_version_link` tracks which other documents a given version references. This powers symbols (reusable content blocks) — a page's document version links to the documents it embeds, which may themselves link to other documents recursively.
+
+Links point to **documents**, not specific versions. The actual version is resolved through the release at query time. This means when a shared symbol (e.g. a header) is updated, only one new `document_version` row is created — the 10,000 pages referencing it don't need any updates.
+
+## Releases
+
+A release is an immutable snapshot of the entire site at a point in time. The `release_document` table maps each release to specific document versions, forming a complete manifest.
+
+### Release Lifecycle
+
+| Status       | Description                                                    |
+| ------------ | -------------------------------------------------------------- |
+| `pending`    | Created via `create_release()`, waiting for worker             |
+| `processing` | Worker is serializing documents (Yjs → JSON, extracting links) |
+| `failed`     | Worker encountered an error (details in `error` column)        |
+| `draft`      | Processed successfully, ready for review                       |
+| `published`  | Live — will be served when `published_at <= now()`             |
+
+Each release inherits its parent's full manifest, then only updates the documents that changed. Creating a release is cheap — it copies lightweight pointer rows, not binary data.
+
+### Scheduled Publishing
+
+Releases support a `published_at` timestamp. Multiple published releases can coexist with different timestamps. The active release at any moment is the latest one where `published_at <= now()`. This enables scheduling content to go live at a future date.
+
+## Document Tree
+
+The document tree organizes documents into a navigable site hierarchy using PostgreSQL's `ltree` extension for materialized paths. Nodes can be folders (no `document_id`) or pages (with an assigned document).
+
+Ordering uses fractional indexing via the `position` column — inserting or moving a node between siblings only requires updating the moved node, not reordering all siblings.
+
+`release_document_tree_node` snapshots the tree structure per release, so the site's navigation can also be restored to any historical state.
+
+## Database Functions
+
+### `create_release(created_by, published_at)`
+
+Creates a new release in `pending` status, inherits the latest published release's manifest and document tree, then notifies the worker via `pg_notify('release_pending', release_id)`.
+
+### `current_release(at)`
+
+Returns the active release ID for a given timestamp (defaults to `now()`). Useful for both serving the current site and time-traveling to any past state.
+
+### `resolve_release_document(release_id, document_id)`
+
+Recursively resolves a page and all its nested subdocuments for a given release. Returns each document's content JSON and depth in the tree. One query gives you everything needed to render a page.
+
+### `resolve_release_document_tree(release_id, root_path)`
+
+Returns the full document tree (or a subtree via `root_path`) for a given release, ordered by path and position.

@@ -9,12 +9,10 @@ import type { DropPosition, LayoutDirection, OverlayRect } from './store'
 export function getElementRect(element: Element) {
   const rect = element.getBoundingClientRect()
 
-  // If element has a valid box, use it directly
   if (rect.width > 0 && rect.height > 0) {
     return rect
   }
 
-  // For display:contents elements, calculate from children
   const children = element.children
   if (children.length === 0) {
     return rect
@@ -26,7 +24,7 @@ export function getElementRect(element: Element) {
   let right = Number.NEGATIVE_INFINITY
 
   for (const child of children) {
-    const childRect = child.getBoundingClientRect()
+    const childRect = getElementRect(child)
     if (childRect.width === 0 && childRect.height === 0) continue
 
     top = Math.min(top, childRect.top)
@@ -35,7 +33,6 @@ export function getElementRect(element: Element) {
     right = Math.max(right, childRect.right)
   }
 
-  // If no valid children found, return original rect
   if (!Number.isFinite(top)) {
     return rect
   }
@@ -89,6 +86,7 @@ export function getElementAtPoint(
   >,
   clientX: number,
   clientY: number,
+  currentDocId?: string,
 ) {
   const scale = getScale(transformedElementRef)
 
@@ -136,8 +134,17 @@ export function getElementAtPoint(
     if (!element) continue
 
     // Find the immediate node (used for before/after positioning)
-    const nodeElement = element.closest('[data-node-id]')
+    let nodeElement = element.closest('[data-node-id]')
     if (!nodeElement) continue
+
+    // If inside a symbol, walk up to the symbol boundary matching the current doc
+    const symbolSelector = currentDocId
+      ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
+      : '[data-symbol-ref]'
+    const symbolBoundary = nodeElement.closest(symbolSelector)
+    if (symbolBoundary) {
+      nodeElement = symbolBoundary
+    }
 
     const nodeId = nodeElement.getAttribute('data-node-id')
     if (!nodeId) continue
@@ -152,7 +159,7 @@ export function getElementAtPoint(
       slotOwnerNodeId = slotOwnerElement?.getAttribute('data-node-id') ?? null
     }
 
-    const elementRectInIframe = nodeElement.getBoundingClientRect()
+    const elementRectInIframe = getElementRect(nodeElement)
 
     const screenRect: OverlayRect = {
       top: iframeRect.top + elementRectInIframe.top * scale,
@@ -167,7 +174,10 @@ export function getElementAtPoint(
       slotElement: slotElement,
       slotOwnerNodeId,
       nodeId,
+      docId: nodeElement.getAttribute('data-doc-id'),
+      symbolRefId: symbolBoundary?.getAttribute('data-symbol-ref') ?? null,
       rect: screenRect,
+      isSymbol: !!symbolBoundary,
     }
   }
 
@@ -198,7 +208,7 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
 }
 
 export function getSiblingDirection(element: Element): LayoutDirection {
-  const rect = element.getBoundingClientRect()
+  const rect = getElementRect(element)
 
   // Check previous CMS node sibling
   const prevSibling = findCMSNodeSibling(element, 'previous')
@@ -296,6 +306,30 @@ export function getDropInfo(
   return {
     position: relativeY < rect.height / 2 ? 'before' : 'after',
     direction,
+  }
+}
+
+/**
+ * Returns the screen-space center of a node rendered inside an iframe,
+ * accounting for the canvas transform.
+ */
+export function getNodeScreenPosition(
+  canvasContentElement: HTMLElement,
+  iframe: HTMLIFrameElement,
+  nodeId: string,
+): { x: number; y: number } | null {
+  const node = iframe.contentDocument?.querySelector(
+    `[data-node-id="${nodeId}"]`,
+  )
+  if (!node) return null
+
+  const elementRect = getElementRect(node)
+  const iframeRect = iframe.getBoundingClientRect()
+  const scale = getDomMatrix(canvasContentElement).a
+
+  return {
+    x: iframeRect.left + (elementRect.left + elementRect.width / 2) * scale,
+    y: iframeRect.top + (elementRect.top + elementRect.height / 2) * scale,
   }
 }
 

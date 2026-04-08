@@ -3,7 +3,14 @@ export {
   EditorCanvasProvider,
   useEditorCanvasStore,
 } from './canvas'
+export { DocumentBreadcrumb } from './document-breadcrumb'
+export {
+  DocumentNavigation,
+  type DocumentNavigationProps,
+  useDocumentNavigation,
+} from './document-navigation'
 export { EditorDragWrapper } from './drag/editor-drag-wrapper'
+export { NodeActionsMenuItems } from './node-actions'
 export type { EditorProps } from './editor'
 export { Editor } from './editor'
 export { EditorEventLayer } from './event-layer/editor-event-layer'

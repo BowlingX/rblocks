@@ -3,7 +3,11 @@
 import React, { memo, type ReactNode, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { createDragPreview, DRAG_TYPE_CREATE } from '#ui/dnd-constants'
-import type { PageDocument, SchemaRegistry } from '#cms'
+import {
+  NODE_TYPE_SYMBOL_REF,
+  type PageDocument,
+  type SchemaRegistry,
+} from '#cms'
 import { useRichTextEditingStore } from '../richtext/richtext-store'
 import { type OverlayRect, useEditorStore } from '../store'
 import { getDropInfo, getElementAtPoint } from '../utils'
@@ -99,6 +103,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
           iframes,
           e.clientX,
           e.clientY,
+          doc.ydoc.guid,
         )
 
         if (!result) {
@@ -119,9 +124,16 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         rect = result.rect
       }
 
-      const preview = createDragPreview(
-        doc.registry[nodeType]?.displayLabel || nodeType,
-      )
+      const nodeName = doc.getNodeName(nodeId)
+      let label = nodeName ?? doc.registry[nodeType]?.displayLabel ?? nodeType
+      if (!nodeName && nodeType === NODE_TYPE_SYMBOL_REF) {
+        const symbolId = doc.getSymbolRefId(nodeId)
+        if (symbolId) {
+          label = doc.getSymbolName(symbolId) ?? 'Symbol'
+        }
+      }
+
+      const preview = createDragPreview(label)
 
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
@@ -133,13 +145,13 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
       // Update selection if dragging from canvas
       if (rect) {
-        setSelected({ iframeId, nodeId, rect })
+        setSelected({ iframeId, nodeId, rect, isSymbol: false })
       }
     },
     [
       transformedElementRef,
       iframes,
-      doc.registry,
+      doc,
       setDragPreviewElement,
       setDragState,
       setSelected,
@@ -301,6 +313,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
           }
         } catch {
           // FIXME: check how we want to handle error messages here
+          // FIXME: We should probably visualize that something cannot be dropped somewhere
           // Invalid drop position
         }
       }

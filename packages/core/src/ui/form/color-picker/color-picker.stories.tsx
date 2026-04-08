@@ -250,6 +250,10 @@ export const ValidationOnBlur: Story = {
     const preset = await body.findByText('Brand Primary')
     await userEvent.click(preset)
 
+    await waitFor(() => {
+      expect(trigger).toHaveTextContent('Brand Primary')
+    })
+
     await userEvent.keyboard('{Escape}')
 
     const clearButton = await canvas.findByLabelText('Clear color')

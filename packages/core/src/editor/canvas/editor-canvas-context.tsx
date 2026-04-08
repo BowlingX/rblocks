@@ -28,10 +28,9 @@ export function useEditorCanvasStore<T>(
 }
 
 export function EditorCanvasProvider({ children }: { children: ReactNode }) {
-  const bundleRef = useRef<EditorCanvasStoreBundle | null>(null)
-  if (!bundleRef.current) {
-    bundleRef.current = createEditorCanvasStore()
-  }
+  const bundleRef = useRef<EditorCanvasStoreBundle | null>(
+    createEditorCanvasStore(),
+  )
 
   return (
     <EditorCanvasContext.Provider value={bundleRef.current}>

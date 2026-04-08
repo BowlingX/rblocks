@@ -51,6 +51,7 @@ export function useOverlayRecalculation(
         iframes,
         screenX,
         screenY,
+        doc?.ydoc.guid,
       )
       if (result) {
         setHovered({
@@ -58,6 +59,7 @@ export function useOverlayRecalculation(
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
+          isSymbol: result.isSymbol,
         })
 
         const richText = getRichTextAtPoint(
@@ -82,7 +84,7 @@ export function useOverlayRecalculation(
         setRichTextHovered(null)
       }
     },
-    [transformedElementRef, iframes, setHovered, setRichTextHovered],
+    [transformedElementRef, iframes, setHovered, setRichTextHovered, doc],
   )
 
   // Recalculate selection overlay from current store state

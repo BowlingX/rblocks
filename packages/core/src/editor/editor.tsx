@@ -11,6 +11,12 @@ import {
 import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { EditorCanvas, EditorCanvasProvider } from './canvas'
+import { CanvasContextMenu } from './canvas-context-menu'
+import { DocumentBreadcrumb } from './document-breadcrumb'
+import {
+  DocumentNavigation,
+  useDocumentNavigation,
+} from './document-navigation'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper'
 import styles from './editor.module.css'
 import { EditorEventLayer } from './event-layer/editor-event-layer'
@@ -36,45 +42,71 @@ export function Editor({
   layerActions,
 }: EditorProps) {
   return (
-    <UndoManagerProvider undoManager={doc.undoManager}>
+    <DocumentNavigation
+      doc={doc}
+      registry={registry}
+      externalDataStore={externalDataStore}
+    >
+      <EditorInner layerActions={layerActions} />
+    </DocumentNavigation>
+  )
+}
+
+function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
+  const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
+
+  return (
+    <UndoManagerProvider undoManager={currentDoc.undoManager}>
       <EditorCanvasProvider>
         <EditorLayout.Root>
           <ResizableSidebar
+            title="Layers"
             position="left"
             header="Layers"
             headerSuffix={<AddComponentPopover registry={registry} />}
           >
             {layerActions}
-            <DocumentTree doc={doc} iframeId="page-1" />
+            <DocumentTree doc={currentDoc} iframeId="page-1" />
           </ResizableSidebar>
           <EditorLayout.Main>
-            <EditorDragWrapper doc={doc}>
-              <EditorVisualOverlay />
-              <EditorCanvas center="horizontal">
-                <RichTextEditorOverlay doc={doc} />
-                <EditorEventLayer doc={doc} />
-                <div className={styles['canvasContent']}>
-                  <EditorIframe id="page-1" style={{ width: 1024 }}>
-                    <PageRenderer
-                      doc={doc}
-                      registry={registry}
-                      externalDataStore={externalDataStore}
-                    />
-                  </EditorIframe>
-                  <EditorIframe id="page-2" style={{ width: 480 }}>
-                    <PageRenderer
-                      doc={doc}
-                      registry={registry}
-                      externalDataStore={externalDataStore}
-                    />
-                  </EditorIframe>
-                </div>
-              </EditorCanvas>
-            </EditorDragWrapper>
+            <DocumentBreadcrumb />
+            <CanvasContextMenu doc={currentDoc}>
+              <EditorDragWrapper doc={currentDoc}>
+                <EditorVisualOverlay />
+                <EditorCanvas center="horizontal">
+                  <RichTextEditorOverlay doc={currentDoc} />
+                  <EditorEventLayer doc={currentDoc} />
+                  <div className={styles['canvasContent']}>
+                    <EditorIframe
+                      data-testid="canvas-iframe"
+                      id="page-1"
+                      style={{ width: 1024 }}
+                    >
+                      <PageRenderer
+                        doc={currentDoc}
+                        registry={registry}
+                        externalDataStore={externalDataStore}
+                      />
+                    </EditorIframe>
+                    <EditorIframe id="page-2" style={{ width: 480 }}>
+                      <PageRenderer
+                        doc={currentDoc}
+                        registry={registry}
+                        externalDataStore={externalDataStore}
+                      />
+                    </EditorIframe>
+                  </div>
+                </EditorCanvas>
+              </EditorDragWrapper>
+            </CanvasContextMenu>
           </EditorLayout.Main>
-          <ResizableSidebar position="right" header="Inspector">
+          <ResizableSidebar
+            title="Inspector"
+            position="right"
+            header="Inspector"
+          >
             <ComponentPropsForm
-              doc={doc}
+              doc={currentDoc}
               registry={registry}
               externalDataStore={externalDataStore}
             />

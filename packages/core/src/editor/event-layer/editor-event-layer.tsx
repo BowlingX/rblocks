@@ -4,6 +4,7 @@ import type React from 'react'
 import { memo, useCallback, useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { PageDocument, SchemaRegistry } from '#cms'
+import { useDocumentNavigation } from '../document-navigation'
 import { useRichTextEditingStore } from '../richtext/richtext-store'
 import { getSelectionInfo } from '../selection'
 import { useEditorStore } from '../store'
@@ -47,6 +48,9 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   const setHovered = useEditorStore((s) => s.setHovered)
   const setSelected = useEditorStore((s) => s.setSelected)
 
+  // Document navigation
+  const navigation = useDocumentNavigation()
+
   // RichText editing actions
   const startEditing = useRichTextEditingStore((s) => s.startEditing)
   const setRichTextHovered = useRichTextEditingStore(
@@ -77,6 +81,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         iframes,
         e.clientX,
         e.clientY,
+        doc?.ydoc.guid,
       )
 
       // unselect if we select the (exact) same item again.
@@ -111,6 +116,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       selectedNodeId,
       setSelected,
       selectedIframeId,
+      doc,
     ],
   )
 
@@ -132,8 +138,16 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         iframes,
         e.clientX,
         e.clientY,
+        doc?.ydoc.guid,
       )
       if (!result) return
+
+      if (result.isSymbol && result.symbolRefId && navigation) {
+        navigation.pushSymbol(result.symbolRefId)
+        setSelected(null)
+        setHovered(null)
+        return
+      }
 
       // Find richtext field at click point
       const richText = getRichTextAtPoint(
@@ -188,6 +202,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       isDragging,
       isEditingRichText,
       doc,
+      navigation,
       startEditing,
       setSelected,
       setHovered,
@@ -239,6 +254,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         iframes,
         e.clientX,
         e.clientY,
+        doc?.ydoc.guid,
       )
       if (result) {
         setHovered({
@@ -246,10 +262,11 @@ export const EditorEventLayer = memo(function EditorEventLayer({
           nodeId: result.nodeId,
           rect: result.rect,
           element: result.element,
+          isSymbol: result.isSymbol,
         })
       }
     },
-    [transformedElementRef, iframes, setHovered],
+    [transformedElementRef, iframes, setHovered, doc],
   )
 
   const handlePointerLeave = useCallback(() => {

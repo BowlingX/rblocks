@@ -7,13 +7,17 @@ import {
   type ReactNode,
   useEffect,
   useRef,
+  type HTMLAttributes,
 } from 'react'
 import { IFrame } from '#frame'
 import * as iframeLayoutObserver from '../iframe-observer'
 import { useEditorStore } from '../store'
 import cssStyles from './editor-iframe.module.css'
 
-interface EditorIframeProps {
+interface EditorIframeProps extends Omit<
+  HTMLAttributes<HTMLIFrameElement>,
+  'className' | 'onLoad'
+> {
   id: string
   children: ReactNode
   style?: CSSProperties
@@ -25,6 +29,7 @@ export const EditorIframe = memo(function EditorIframe({
   children,
   style,
   className,
+  ...rest
 }: EditorIframeProps) {
   const registerIframe = useEditorStore((s) => s.registerIframe)
   const unregisterIframe = useEditorStore((s) => s.unregisterIframe)
@@ -80,7 +85,7 @@ export const EditorIframe = memo(function EditorIframe({
       className={clsx(cssStyles['container'], className)}
       style={style}
     >
-      <IFrame ref={iframeRef} className={cssStyles['iframe']}>
+      <IFrame ref={iframeRef} className={cssStyles['iframe']} {...rest}>
         {children}
       </IFrame>
     </div>

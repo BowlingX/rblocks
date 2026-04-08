@@ -30,6 +30,15 @@
 			"inputs": ["src/**", "vitest.config.*", ".storybook/**"],
 			"outputs": ["junit.xml", "coverage/**"]
 		},
+		"test-db": {
+			"inputs": ["src/**", "__tests__/**", "vitest.config.*", "vite-database-env.*", "migrations/**"],
+			"outputs": [],
+			"cache": false
+		},
+		"test-db-ci": {
+			"inputs": ["src/**", "__tests__/**", "vitest.config.*", "vite-database-env.*", "migrations/**"],
+			"outputs": ["junit.xml"]
+		},
 		"fix": {
 			"inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json"],
 			"outputs": [],

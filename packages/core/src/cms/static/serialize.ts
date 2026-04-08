@@ -1,4 +1,4 @@
-import type { PageDocument, SchemaRegistry } from '#cms'
+import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
 import { serializeWithFragments } from '#yjs'
 import type { StaticDocument, StaticNode } from './types'
 
@@ -21,10 +21,10 @@ function serializeChildren<TRegistry extends SchemaRegistry>(
     const node = doc.getNode(childId)
     if (!node) continue
 
-    if (node.type === '$slot') {
+    if (node.type === NODE_TYPE_SLOT) {
       nodes.push({
         id: childId,
-        type: '$slot',
+        type: NODE_TYPE_SLOT,
         props: {},
         slotName: node.slotName,
         children: serializeChildren(doc, childId),

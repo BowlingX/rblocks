@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bowlingx/super-release/v1.4.0/schema.json
+
+branches:
+  - main
+
+packages:
+  - '@rblocks/core'
+  - '@rblocks/backend'
+  - '@rblocks/docs'

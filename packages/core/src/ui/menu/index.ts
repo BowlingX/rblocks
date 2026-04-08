@@ -1,4 +1,5 @@
 export {
+  ContextMenu,
   type ItemProps as MenuItemProps,
   Menu,
   type PopupProps as MenuPopupProps,

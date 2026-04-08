@@ -1,9 +1,16 @@
 export {
   createPageDocument,
+  type InternalNodeType,
   type NodeData,
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
   type PageDocument,
   type PageDocumentConfig,
   type SchemaRegistry,
+  type SlotNamesOf,
+  type SymbolRefNodeData,
+  type SlotNodeData,
+  type ComponentNodeData,
 } from './document'
 export {
   DocumentContext,

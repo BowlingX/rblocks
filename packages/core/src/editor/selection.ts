@@ -1,12 +1,13 @@
 import type { RefObject } from 'react'
 import type { OverlayRect, RegisteredIframe } from './store'
-import { getScale } from './utils'
+import { getElementRect, getScale } from './utils'
 
 export interface SelectionInfo {
   iframeId: string
   nodeId: string
   rect: OverlayRect
   element: Element
+  isSymbol: boolean
   parent: {
     nodeId: string
     rect: OverlayRect
@@ -23,7 +24,7 @@ function calculateElementRect(
   scale: number,
 ): OverlayRect {
   const iframeRect = iframe.getBoundingClientRect()
-  const elementRect = element.getBoundingClientRect()
+  const elementRect = getElementRect(element)
 
   return {
     top: iframeRect.top + elementRect.top * scale,
@@ -78,6 +79,7 @@ export function getSelectionInfo(
     nodeId,
     rect,
     element,
+    isSymbol: element.hasAttribute('data-symbol-ref'),
     parent,
   }
 }

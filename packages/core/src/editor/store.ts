@@ -24,12 +24,12 @@ export interface DropTarget {
 
 export type HoveredElement = Pick<
   ElementAtPointResult,
-  'iframeId' | 'nodeId' | 'rect' | 'element'
+  'iframeId' | 'nodeId' | 'rect' | 'element' | 'isSymbol'
 >
 
 export interface SelectedElement
   extends
-    Pick<SelectionInfo, 'iframeId' | 'nodeId'>,
+    Pick<SelectionInfo, 'iframeId' | 'nodeId' | 'isSymbol'>,
     Partial<Pick<SelectionInfo, 'parent'>> {
   rect: OverlayRect | null
 }
@@ -46,7 +46,10 @@ export interface ElementAtPointResult {
   /** The node that owns the slot (if slotElement is present) */
   slotOwnerNodeId: string | null
   nodeId: string
+  docId: string | null
+  symbolRefId: string | null
   rect: OverlayRect // Screen coordinates
+  isSymbol: boolean
 }
 
 interface EditorState {
@@ -66,11 +69,13 @@ interface EditorState {
   hoveredIframeId: string | null
   hoveredRect: OverlayRect | null
   hoveredElement: Element | null
+  hoveredIsSymbol: boolean
 
   // Selection state
   selectedNodeId: string | null
   selectedIframeId: string | null
   selectedRect: OverlayRect | null
+  selectedIsSymbol: boolean
   selectedParentNodeId: string | null
   selectedParentRect: OverlayRect | null
 
@@ -131,9 +136,11 @@ const initialState: EditorState = {
   hoveredIframeId: null,
   hoveredRect: null,
   hoveredElement: null,
+  hoveredIsSymbol: false,
   selectedNodeId: null,
   selectedIframeId: null,
   selectedRect: null,
+  selectedIsSymbol: false,
   selectedParentNodeId: null,
   selectedParentRect: null,
   isDragging: false,
@@ -175,6 +182,7 @@ export const useEditorStore = create<EditorStore>((set) => ({
       hoveredIframeId: hovered?.iframeId ?? null,
       hoveredRect: hovered?.rect ?? null,
       hoveredElement: hovered?.element ?? null,
+      hoveredIsSymbol: hovered?.isSymbol ?? false,
     }),
 
   // Selection actions
@@ -183,6 +191,7 @@ export const useEditorStore = create<EditorStore>((set) => ({
       selectedIframeId: selected?.iframeId ?? null,
       selectedNodeId: selected?.nodeId ?? null,
       selectedRect: selected?.rect ?? null,
+      selectedIsSymbol: selected?.isSymbol ?? false,
       selectedParentNodeId: selected?.parent?.nodeId ?? null,
       selectedParentRect: selected?.parent?.rect ?? null,
     }),

@@ -31,8 +31,10 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
     isCanvasTransforming,
     hoveredNodeId,
     hoveredRect,
+    hoveredIsSymbol,
     selectedNodeId,
     selectedRect,
+    selectedIsSymbol,
     selectedParentNodeId,
     selectedIframeId,
     hoveredIframeId,
@@ -45,9 +47,11 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       hoveredNodeId: s.hoveredNodeId,
       hoveredIframeId: s.hoveredIframeId,
       hoveredRect: s.hoveredRect,
+      hoveredIsSymbol: s.hoveredIsSymbol,
       selectedNodeId: s.selectedNodeId,
       selectedIframeId: s.selectedIframeId,
       selectedRect: s.selectedRect,
+      selectedIsSymbol: s.selectedIsSymbol,
       selectedParentNodeId: s.selectedParentNodeId,
       selectedParentRect: s.selectedParentRect,
       isDragging: s.isDragging,
@@ -87,7 +91,7 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
         !isDragging && (
           <SelectionOverlay
             rect={hoveredRect}
-            color="#3b82f6"
+            color={hoveredIsSymbol ? '#a855f7' : '#3b82f6'}
             label={hoveredNodeId ?? undefined}
           />
         )}
@@ -107,7 +111,7 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
       {showOverlays && selectedRect && (
         <SelectionOverlay
           rect={selectedRect}
-          color="#22c55e"
+          color={selectedIsSymbol ? '#a855f7' : '#22c55e'}
           label={selectedNodeId ?? undefined}
           isDragging={isDragging}
           showToolbar={true}

@@ -1,15 +1,24 @@
 'use client'
 
-import { Atom, Component } from 'lucide-react'
+import { Atom, Component, Ellipsis } from 'lucide-react'
 import { memo, useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { NodeData, PageDocument, SchemaRegistry } from '#cms'
+import {
+  type NodeData,
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type PageDocument,
+  type SchemaRegistry,
+} from '#cms'
+import { IconButton } from '#ui/icon-button'
+import { Menu } from '#ui/menu'
 import { Tree, type TreeDropEvent } from '#ui/tree'
 import {
   createPageDocumentDataSource,
   type PageDocumentTreeNode,
 } from '#ui/tree/adapters'
 import { useEditorCanvasStore } from '../canvas'
+import { NodeActionsMenuItems } from '../node-actions'
 import { getSelectionInfo } from '../selection'
 import { useEditorStore } from '../store'
 
@@ -25,9 +34,25 @@ interface DocumentTreeProps {
   iframeId: string
 }
 
-function getNodeLabel(node: NodeData, registry: SchemaRegistry) {
-  if (node.type === '$slot') {
+function getNodeLabel(
+  nodeId: string,
+  node: NodeData,
+  registry: SchemaRegistry,
+  doc: PageDocument<SchemaRegistry>,
+) {
+  if (node.type === NODE_TYPE_SLOT) {
     return `Slot: "${node.slotName || 'slot'}"`
+  }
+
+  const nodeName = doc.getNodeName(nodeId)
+  if (nodeName) return nodeName
+
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    const symbolId = doc.getSymbolRefId(nodeId)
+    if (symbolId) {
+      return doc.getSymbolName(symbolId) ?? 'Symbol'
+    }
+    return 'Symbol'
   }
   if (node.type === 'stack') {
     const direction = node.props?.['direction'] as string
@@ -41,7 +66,7 @@ function getNodeLabel(node: NodeData, registry: SchemaRegistry) {
  * Falls back to slot icon for $slot types, or default icon for unknown types.
  */
 function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
-  if (node.type === '$slot') {
+  if (node.type === NODE_TYPE_SLOT) {
     return slotIcon
   }
   const schema = registry[node.type]
@@ -68,8 +93,9 @@ export const DocumentTree = memo(function DocumentTree({
   const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
 
   const getNodeLabelFromTreeNode = useCallback(
-    (node: PageDocumentTreeNode) => getNodeLabel(node.data, doc.registry),
-    [doc.registry],
+    (node: PageDocumentTreeNode) =>
+      getNodeLabel(node.id, node.data, doc.registry, doc),
+    [doc],
   )
 
   const getNodeIconFromTreeNode = useCallback(
@@ -85,7 +111,7 @@ export const DocumentTree = memo(function DocumentTree({
       }
 
       if (!transformedElementRef) {
-        setSelected({ iframeId, nodeId: id, rect: null })
+        setSelected({ iframeId, nodeId: id, rect: null, isSymbol: false })
         return
       }
 
@@ -101,7 +127,7 @@ export const DocumentTree = memo(function DocumentTree({
         setSelected(selectionInfo)
         scrollToRect(selectionInfo.rect)
       } else {
-        setSelected({ iframeId, nodeId: id, rect: null })
+        setSelected({ iframeId, nodeId: id, rect: null, isSymbol: false })
       }
     },
     [setSelected, iframes, iframeId, transformedElementRef, scrollToRect],
@@ -132,6 +158,7 @@ export const DocumentTree = memo(function DocumentTree({
           nodeId: info.nodeId,
           rect: info.rect,
           element: info.element,
+          isSymbol: info.isSymbol,
         })
       } else {
         setHovered(null)
@@ -141,7 +168,7 @@ export const DocumentTree = memo(function DocumentTree({
   )
 
   const canDrag = useCallback((node: PageDocumentTreeNode) => {
-    return node.data.type !== '$slot'
+    return node.data.type !== NODE_TYPE_SLOT
   }, [])
 
   const canDrop = useCallback(
@@ -152,7 +179,7 @@ export const DocumentTree = memo(function DocumentTree({
       const { type } = targetNode.data
 
       // Slots: only allow dropping inside, not before/after
-      if (type === '$slot') {
+      if (type === NODE_TYPE_SLOT) {
         return position === 'inside'
       }
 
@@ -170,7 +197,7 @@ export const DocumentTree = memo(function DocumentTree({
   const resolveInsideTarget = useCallback(
     (targetId: string) => {
       const targetNode = doc.getNode(targetId)
-      if (targetNode && targetNode.type !== '$slot') {
+      if (targetNode && targetNode.type !== NODE_TYPE_SLOT) {
         const schema = doc.registry[targetNode.type]
         if (schema?.slots) {
           const firstSlot = Object.keys(schema.slots)[0]
@@ -199,6 +226,33 @@ export const DocumentTree = memo(function DocumentTree({
     [doc, resolveInsideTarget],
   )
 
+  const renderNodeActions = useCallback(
+    (nodeId: string) => {
+      const node = doc.getNode(nodeId)
+      if (!node || node.type === NODE_TYPE_SLOT) return null
+
+      return (
+        <Menu.Root>
+          <Menu.Trigger
+            render={
+              <IconButton variant="ghost" size="sm" aria-label="Node actions" />
+            }
+          >
+            <Ellipsis size={14} />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <NodeActionsMenuItems doc={doc} nodeId={nodeId} />
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      )
+    },
+    [doc],
+  )
+
   return (
     <Tree
       dataSource={dataSource}
@@ -213,6 +267,7 @@ export const DocumentTree = memo(function DocumentTree({
       canDrag={canDrag}
       canDrop={canDrop}
       onDrop={handleDrop}
+      renderNodeActions={renderNodeActions}
     />
   )
 })

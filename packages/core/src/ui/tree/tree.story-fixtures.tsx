@@ -1,6 +1,11 @@
 import { File, Folder } from 'lucide-react'
 import * as Y from 'yjs'
-import { createPageDocument, type NodeData, type PageDocument } from '#cms'
+import {
+  createPageDocument,
+  type NodeData,
+  NODE_TYPE_SLOT,
+  type PageDocument,
+} from '#cms'
 import { defineComponent, field } from '#schema'
 import {
   createPageDocumentDataSource,
@@ -172,7 +177,7 @@ export function findHiddenNodeId(
  * Get label from raw NodeData (for direct PageDocument usage).
  */
 export function getNodeLabel(node: NodeData): string {
-  if (node.type === '$slot') return ''
+  if (node.type === NODE_TYPE_SLOT) return ''
   const name = node.props?.['name'] as string
   if (node.type === 'file') {
     const ext = node.props?.['extension'] as string

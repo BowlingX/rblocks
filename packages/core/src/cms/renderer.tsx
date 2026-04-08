@@ -18,7 +18,13 @@ import type {
   PropsOf,
 } from '#schema'
 import { isRichText } from '#yjs'
-import type { NodeData, PageDocument, SchemaRegistry } from './document'
+import {
+  type NodeData,
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type PageDocument,
+  type SchemaRegistry,
+} from './document'
 import type { ExternalDataStore, NodeExternalData } from './external-data'
 import styles from './renderer.module.css'
 import {
@@ -93,18 +99,18 @@ export function useNode<T extends SchemaRegistry>(
     node: NodeData | null
     version: number
     nodeId: string | null | undefined
+    doc: PageDocument<T> | null
   }>({
     node: null,
     version: -1,
     nodeId: undefined,
+    doc: null,
   })
   const versionRef = useRef(0)
 
   const subscribe = useCallback(
     (callback: () => void) => {
       if (!nodeId) {
-        // No subscription when nodeId is null/undefined
-        // Return a no-op cleanup
         return () => {}
       }
 
@@ -121,9 +127,8 @@ export function useNode<T extends SchemaRegistry>(
   )
 
   const getSnapshot = useCallback(() => {
-    // Invalidate cache if nodeId changed
-    if (cacheRef.current.nodeId !== nodeId) {
-      cacheRef.current = { node: null, version: -1, nodeId }
+    if (cacheRef.current.nodeId !== nodeId || cacheRef.current.doc !== doc) {
+      cacheRef.current = { node: null, version: -1, nodeId, doc }
       versionRef.current = 0
     }
 
@@ -133,21 +138,27 @@ export function useNode<T extends SchemaRegistry>(
 
     const node = nodeId ? doc.getNode(nodeId) : null
 
-    cacheRef.current = { node, version: versionRef.current, nodeId }
+    cacheRef.current = { node, version: versionRef.current, nodeId, doc }
     return node
   }, [doc, nodeId])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
-// ... rest stays the same ...
 
 function useChildren<T extends SchemaRegistry>(
   doc: PageDocument<T>,
   nodeId: string,
 ) {
-  const cacheRef = useRef<{ children: string[]; version: number }>({
+  const cacheRef = useRef<{
+    children: string[]
+    version: number
+    doc: PageDocument<T> | null
+    nodeId: string | null
+  }>({
     children: [],
     version: -1,
+    doc: null,
+    nodeId: null,
   })
   const versionRef = useRef(0)
 
@@ -164,13 +175,17 @@ function useChildren<T extends SchemaRegistry>(
   )
 
   const getSnapshot = useCallback(() => {
-    // Only refetch if version changed
+    if (cacheRef.current.doc !== doc || cacheRef.current.nodeId !== nodeId) {
+      cacheRef.current = { children: [], version: -1, doc, nodeId }
+      versionRef.current = 0
+    }
+
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.children
     }
 
     const children = doc.getChildren(nodeId)
-    cacheRef.current = { children, version: versionRef.current }
+    cacheRef.current = { children, version: versionRef.current, doc, nodeId }
     return children
   }, [doc, nodeId])
 
@@ -261,7 +276,8 @@ const NodeRenderer = memo(function NodeRenderer({
   const node = useNode(doc, nodeId)
   const externalData = useNodeExternalData(nodeId)
 
-  const entry = node?.type && node.type !== '$slot' ? registry[node.type] : null
+  const entry =
+    node?.type && node.type !== NODE_TYPE_SLOT ? registry[node.type] : null
 
   const schemaWithExternal = entry?.schema as
     | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
@@ -294,7 +310,10 @@ const NodeRenderer = memo(function NodeRenderer({
   }, [node, entry, externalData, schemaWithExternal])
 
   if (!node) return null
-  if (node.type === '$slot') return null
+  if (node.type === NODE_TYPE_SLOT) return null
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return <SymbolRefRenderer nodeId={nodeId} />
+  }
   if (!entry) return null
 
   const { component: Component, schema } = entry
@@ -329,6 +348,71 @@ const NodeRenderer = memo(function NodeRenderer({
   )
 })
 
+const symbolRefStyle = { display: 'contents' } as const
+
+const SymbolRefRenderer = memo(function SymbolRefRenderer({
+  nodeId,
+}: {
+  nodeId: string
+}) {
+  const { doc, registry, externalDataStore } = useRendererContext()
+
+  const symbolId = doc.getSymbolRefId(nodeId)
+
+  const symbolPageDoc = useSyncExternalStore(
+    useCallback(
+      (callback: () => void) => {
+        if (!symbolId) return () => {}
+        doc.onSymbolDocReady(callback)
+        return () => doc.offSymbolDocReady(callback)
+      },
+      [symbolId, doc],
+    ),
+    useCallback(
+      () => (symbolId ? doc.getSymbolPageDoc(symbolId) : null),
+      [symbolId, doc],
+    ),
+    useCallback(() => null, []),
+  )
+
+  const contextValue = useMemo(
+    () =>
+      symbolPageDoc
+        ? ({
+            doc: symbolPageDoc,
+            registry,
+            externalDataStore,
+          } as RendererContextValue<SchemaRegistry>)
+        : null,
+    [symbolPageDoc, registry, externalDataStore],
+  )
+
+  if (!contextValue) return null
+
+  return (
+    <div
+      data-node-id={nodeId}
+      data-doc-id={doc.ydoc.guid}
+      data-symbol-ref={symbolId}
+      data-type={NODE_TYPE_SYMBOL_REF}
+      style={symbolRefStyle}
+    >
+      <RendererContext.Provider value={contextValue}>
+        <SymbolContentRenderer />
+      </RendererContext.Provider>
+    </div>
+  )
+})
+
+const SymbolContentRenderer = memo(function SymbolContentRenderer() {
+  const { doc } = useRendererContext()
+  const rootChildren = useChildren(doc, 'root')
+
+  return rootChildren.map((childId) => (
+    <NodeRenderer key={childId} nodeId={childId} />
+  ))
+})
+
 const SlotRenderer = memo(function SlotRenderer({
   slotId,
   slotName,
@@ -359,8 +443,6 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
   registry,
   externalDataStore,
 }: PageRendererProps<TRegistry>) {
-  const rootChildren = useChildren(doc, 'root')
-
   const contextValue = useMemo(
     () =>
       ({
@@ -376,6 +458,8 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
     externalDataStore.fetchAll()
     return externalDataStore.observe()
   }, [externalDataStore])
+
+  const rootChildren = useChildren(doc, 'root')
 
   return (
     <RendererContext.Provider value={contextValue}>

@@ -1,8 +1,11 @@
 {
+	"name": "@rblocks/root",
 	"scripts": {
 		"qa": "turbo run qa",
 		"test": "turbo run test",
 		"test-ci": "turbo run test-ci",
+		"test-db": "turbo run test-db",
+		"test-db-ci": "turbo run test-db-ci",
 		"build": "turbo run build",
 		"fix": "turbo run fix"
 	},
@@ -14,7 +17,8 @@
 		"oxlint": "^1.53.0",
 		"turbo": "^2.8.12",
 		"typescript": "^6.0.2",
-		"playwright": "^1.54.2"
+		"playwright": "^1.54.2",
+		"super-release": "^1.7.0"
 	},
 	"packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
 }

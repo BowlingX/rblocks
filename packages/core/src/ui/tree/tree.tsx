@@ -61,6 +61,8 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   canDrop?: (targetNode: TNode, position: NodePosition) => boolean
   /** Read-only mode (no drag, no selection change) */
   readOnly?: boolean
+  /** Render action buttons for a node (shown on hover/selection) */
+  renderNodeActions?: (nodeId: string) => ReactNode
   /** Additional class name */
   className?: string
   /** Default expanded node IDs (uncontrolled) */
@@ -83,6 +85,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   onDrop,
   canDrag: canDragNode,
   canDrop,
+  renderNodeActions,
   readOnly = false,
   className,
   defaultExpandedIds,
@@ -368,6 +371,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       getAncestorIds={getAncestorIds}
       getNodeLabel={getNodeLabel}
       getNodeIcon={getNodeIcon}
+      renderNodeActions={renderNodeActions}
       enableDragDrop={enableDragDrop}
       readOnly={readOnly}
       onDrop={onDrop}

@@ -1,6 +1,6 @@
 import { get, set } from 'es-toolkit/compat'
 import { cache, type ReactNode } from 'react'
-import type { ComponentRegistry } from '#cms'
+import { NODE_TYPE_SLOT, type ComponentRegistry } from '#cms'
 import {
   expandWildcardPaths,
   isDescriptorInScope,
@@ -49,7 +49,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   cachedResolve: CachedResolve | null,
   resolve?: ResolveAction,
 ): Promise<ReactNode> {
-  if (node.type === '$slot') return null
+  if (node.type === NODE_TYPE_SLOT) return null
 
   const entry = registry[node.type]
   if (!entry) return null
@@ -100,7 +100,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   if (schema.slots && node.children.length > 0) {
     slots = {}
     for (const slotNode of node.children) {
-      if (slotNode.type === '$slot' && slotNode.slotName) {
+      if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
         slots[slotNode.slotName] = await Promise.all(
           slotNode.children.map((child) =>
             renderNode(child, registry, cachedResolve, resolve),
@@ -126,7 +126,7 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
   cachedResolve: CachedResolve,
 ) {
   for (const node of nodes) {
-    if (node.type === '$slot') {
+    if (node.type === NODE_TYPE_SLOT) {
       prefetchExternalData(node.children, registry, cachedResolve)
       continue
     }

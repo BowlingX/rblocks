@@ -2,123 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { defineComponent, field } from '#schema'
 import { createPageDocument, type SchemaRegistry } from './document'
-
-// Test schemas
-const textSchema = defineComponent({
-  type: 'text',
-  props: field.object({
-    content: field.string(),
-  }),
-  defaultValues: () => ({ content: '' }),
-})
-
-const stackSchema = defineComponent({
-  type: 'stack',
-  props: field.object({
-    gap: field.number(),
-  }),
-  defaultValues: () => ({ gap: 0 }),
-  slots: {
-    children: { label: 'Children' },
-  },
-})
-
-const twoColumnsSchema = defineComponent({
-  type: 'twoColumns',
-  props: field.object({
-    gap: field.string(),
-  }),
-  defaultValues: () => ({ gap: 'medium' }),
-  slots: {
-    left: { label: 'Left' },
-    right: { label: 'Right' },
-  },
-})
-
-const containerSchema = defineComponent({
-  type: 'container',
-  props: field.object({
-    padding: field.number(),
-  }),
-  defaultValues: () => ({ padding: 0 }),
-  slots: {
-    content: { label: 'Content', allowedTypes: [textSchema, stackSchema] },
-  },
-})
-
-const stackWithDefaultsSchema = defineComponent({
-  type: 'stackWithDefaults',
-  props: field.object({
-    gap: field.number(),
-  }),
-  defaultValues: () => ({ gap: 0 }),
-  slots: {
-    children: { label: 'Children' },
-  },
-  defaultSlots: {
-    children: [
-      { type: 'text', props: { content: 'Default child 1' } },
-      { type: 'text', props: { content: 'Default child 2' } },
-    ],
-  },
-})
-
-const nestedDefaultsSchema = defineComponent({
-  type: 'nestedDefaults',
-  props: field.object({
-    title: field.string(),
-  }),
-  defaultValues: () => ({ title: '' }),
-  slots: {
-    body: { label: 'Body' },
-  },
-  defaultSlots: {
-    body: [{ type: 'stackWithDefaults', props: { gap: 8 } }],
-  },
-})
-
-const overrideDefaultsSchema = defineComponent({
-  type: 'overrideDefaults',
-  props: field.object({
-    label: field.string(),
-  }),
-  defaultValues: () => ({ label: '' }),
-  slots: {
-    main: { label: 'Main' },
-  },
-  defaultSlots: {
-    main: [
-      {
-        type: 'stackWithDefaults',
-        props: { gap: 16 },
-        defaultSlots: {
-          children: [{ type: 'text', props: { content: 'Overridden child' } }],
-        },
-      },
-    ],
-  },
-})
-
-const coloredSchema = defineComponent({
-  type: 'colored',
-  props: field.object({
-    label: field.string(),
-    color: field.string().default('red'),
-    opacity: field.number().default(1),
-  }),
-  defaultValues: () => ({ label: '' }),
-})
-
-const testRegistry = {
-  text: textSchema,
-  stack: stackSchema,
-  twoColumns: twoColumnsSchema,
-  container: containerSchema,
-  stackWithDefaults: stackWithDefaultsSchema,
-  nestedDefaults: nestedDefaultsSchema,
-  overrideDefaults: overrideDefaultsSchema,
-  colored: coloredSchema,
-} satisfies SchemaRegistry
+import { stackSchema, testRegistry, textSchema } from './__tests__/fixtures'
 
 describe('PageDocument', () => {
   let ydoc: Y.Doc
@@ -530,6 +414,97 @@ describe('PageDocument', () => {
     })
   })
 
+  describe('getNodeName / setNodeName', () => {
+    it('should return null for a node without a name', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+
+      expect(doc.getNodeName(textId)).toBeNull()
+    })
+
+    it('should set and get a node name', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+
+      doc.setNodeName(textId, 'My Text')
+      expect(doc.getNodeName(textId)).toBe('My Text')
+    })
+
+    it('should return null for nonexistent node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      expect(doc.getNodeName('nonexistent')).toBeNull()
+    })
+
+    it('should preserve name when duplicating', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+      doc.setNodeName(textId, 'Named Node')
+
+      const dupId = doc.duplicateNode(textId)
+      expect(doc.getNodeName(dupId)).toBe('Named Node')
+    })
+  })
+
+  describe('duplicateNode', () => {
+    it('should duplicate a simple node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+
+      const dupId = doc.duplicateNode(textId)
+
+      expect(dupId).not.toBe(textId)
+      expect(doc.getNode(dupId)?.type).toBe('text')
+      const props = doc.getNodeProps(dupId) as { content: string }
+      expect(props.content).toBe('Hello')
+    })
+
+    it('should place duplicate after the original', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const t1 = doc.addNode('root', 'text', { content: 'First' })
+      const t2 = doc.addNode('root', 'text', { content: 'Second' })
+
+      const dupId = doc.duplicateNode(t1)
+
+      expect(doc.getChildren('root')).toEqual([t1, dupId, t2])
+    })
+
+    it('should duplicate a node with slots and children', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 8 })
+      doc.addNode(`${stackId}:children`, 'text', { content: 'Child 1' })
+      doc.addNode(`${stackId}:children`, 'text', { content: 'Child 2' })
+
+      const dupId = doc.duplicateNode(stackId)
+
+      expect(doc.getNode(dupId)?.type).toBe('stack')
+      const dupChildren = doc.getChildren(`${dupId}:children`)
+      expect(dupChildren).toHaveLength(2)
+      expect(
+        (doc.getNodeProps(dupChildren[0]!) as { content: string }).content,
+      ).toBe('Child 1')
+      expect(
+        (doc.getNodeProps(dupChildren[1]!) as { content: string }).content,
+      ).toBe('Child 2')
+    })
+
+    it('should throw when duplicating a $slot node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 8 })
+
+      expect(() => doc.duplicateNode(`${stackId}:children`)).toThrow(
+        'Cannot duplicate a slot node',
+      )
+    })
+
+    it('should throw for nonexistent node', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      expect(() => doc.duplicateNode('nonexistent')).toThrow(
+        'Node "nonexistent" not found',
+      )
+    })
+  })
+
   describe('allowedTypes', () => {
     it('should allow permitted types in addNode', () => {
       const doc = createPageDocument({ ydoc, registry: testRegistry })
@@ -560,10 +535,9 @@ describe('PageDocument', () => {
 
       const containerId = doc.addNode('root', 'container', { padding: 10 })
       const twoColId = doc.addNode('root', 'twoColumns', { gap: 'medium' })
-      const slotId = `${containerId}:content`
 
       expect(() => {
-        doc.moveNodeRelativeTo(twoColId, slotId, 'inside')
+        doc.moveNodeRelativeTo(twoColId, `${containerId}:content`, 'inside')
       }).toThrow(
         'Type "twoColumns" is not allowed in slot "content" of "container". Allowed types: text, stack',
       )

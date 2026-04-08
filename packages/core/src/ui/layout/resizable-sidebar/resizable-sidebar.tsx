@@ -35,6 +35,8 @@ interface ResizableSidebarProps {
   headerSuffix?: ReactNode
   /** Main content */
   children: ReactNode
+  /** Accessible title */
+  title: string
   /** Additional class name */
   className?: string
   ref?: Ref<HTMLElement>
@@ -55,6 +57,7 @@ function ResizableSidebar({
   children,
   className,
   ref,
+  title,
 }: ResizableSidebarProps) {
   const { width, isResizing, isCollapsed, handleProps } = useResize({
     defaultWidth,
@@ -83,7 +86,7 @@ function ResizableSidebar({
       data-collapsed={isCollapsed || undefined}
     >
       <Panel
-        render={<aside />}
+        render={<aside aria-label={title} />}
         ref={ref as Ref<HTMLDivElement>}
         className={styles['panel']}
       >

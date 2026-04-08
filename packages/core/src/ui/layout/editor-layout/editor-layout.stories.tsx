@@ -5,7 +5,12 @@ import { File, Folder, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { fn } from 'storybook/test'
 import * as Y from 'yjs'
-import { createPageDocument, type NodeData, type PageDocument } from '#cms'
+import {
+  createPageDocument,
+  type NodeData,
+  NODE_TYPE_SLOT,
+  type PageDocument,
+} from '#cms'
 import { defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
@@ -96,7 +101,7 @@ function createEditorDoc(): PageDocument<StoryRegistry> {
 }
 
 function getNodeLabelFromData(node: NodeData): string {
-  if (node.type === '$slot') return ''
+  if (node.type === NODE_TYPE_SLOT) return ''
   return (node.props?.['name'] as string) || node.type
 }
 
@@ -498,6 +503,7 @@ export const FullFeatures: Story = {
           collapsed={leftCollapsed}
           onCollapsedChange={setLeftCollapsed}
           header="Structure"
+          title="Structure"
           headerSuffix={
             <IconButton
               size="sm"
@@ -562,6 +568,7 @@ export const FullFeatures: Story = {
           collapsed={rightCollapsed}
           onCollapsedChange={setRightCollapsed}
           header="Properties"
+          title="Properties"
           headerSuffix={
             <IconButton
               size="sm"
@@ -650,6 +657,7 @@ export const ComplexNestedForm: Story = {
           collapsed={leftCollapsed}
           onCollapsedChange={setLeftCollapsed}
           header="Structure"
+          title="Structure"
           headerSuffix={
             <IconButton
               size="sm"
@@ -714,6 +722,7 @@ export const ComplexNestedForm: Story = {
           collapsed={rightCollapsed}
           onCollapsedChange={setRightCollapsed}
           header="Properties"
+          title="Properties"
           headerSuffix={
             <IconButton
               size="sm"

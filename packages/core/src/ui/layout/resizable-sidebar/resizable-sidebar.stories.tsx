@@ -178,6 +178,7 @@ export const Controlled: Story = {
           open={open}
           width={width}
           onWidthChange={setWidth}
+          title="Controlled"
           header="Controlled"
         >
           <Collapsible title="Settings" defaultOpen>
@@ -195,13 +196,13 @@ export const Controlled: Story = {
 export const BothSides: Story = {
   render: () => (
     <div style={{ height: '100vh', paddingTop: '3rem' }}>
-      <ResizableSidebar position="left" header="Left">
+      <ResizableSidebar title="Left" position="left" header="Left">
         <Collapsible title="Layers" defaultOpen>
           <Switch label="Layer 1" defaultChecked />
           <Switch label="Layer 2" defaultChecked />
         </Collapsible>
       </ResizableSidebar>
-      <ResizableSidebar position="right" header="Right">
+      <ResizableSidebar title="Right" position="right" header="Right">
         <Collapsible title="Properties" defaultOpen>
           <Field label="Name" />
         </Collapsible>

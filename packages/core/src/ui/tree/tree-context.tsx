@@ -48,6 +48,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   getNodeLabel: (nodeId: string) => string
   /** Get node icon */
   getNodeIcon?: (nodeId: string) => ReactNode
+  /** Render action buttons for a node */
+  renderNodeActions?: (nodeId: string) => ReactNode
   /** Whether drag and drop is enabled */
   enableDragDrop: boolean
   /** Whether tree is read-only */
@@ -128,6 +130,7 @@ interface TreeProviderProps<TNode extends TreeNode> {
   getAncestorIds: (nodeId: string) => string[]
   getNodeLabel: (nodeId: string) => string
   getNodeIcon?: (nodeId: string) => ReactNode
+  renderNodeActions?: (nodeId: string) => ReactNode
   enableDragDrop: boolean
   readOnly: boolean
   onDrop?: (event: TreeDropEvent) => void
@@ -151,6 +154,7 @@ export function TreeProvider<TNode extends TreeNode>({
   getAncestorIds,
   getNodeLabel,
   getNodeIcon,
+  renderNodeActions,
   enableDragDrop,
   readOnly,
   onDrop,
@@ -171,6 +175,7 @@ export function TreeProvider<TNode extends TreeNode>({
       getAncestorIds,
       getNodeLabel,
       getNodeIcon,
+      renderNodeActions,
       enableDragDrop,
       readOnly,
       onDrop,
@@ -189,6 +194,7 @@ export function TreeProvider<TNode extends TreeNode>({
       getAncestorIds,
       getNodeLabel,
       getNodeIcon,
+      renderNodeActions,
       enableDragDrop,
       readOnly,
       onDrop,
