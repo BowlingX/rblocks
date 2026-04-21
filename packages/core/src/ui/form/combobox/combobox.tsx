@@ -1,14 +1,22 @@
 'use client'
 
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
+
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
-import clsx from 'clsx'
-import { Check, ChevronDown, X } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useMemo, useRef } from 'react'
+import { clsx } from 'clsx'
+import { ChevronDown, X } from 'lucide-react'
+
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
+import { OptionItem } from './option-item.js'
 import styles from './styles.module.css'
+
+const isItemEqualToValue = <V,>(a: ComboboxOption<V>, b: ComboboxOption<V>) =>
+  a.value === b.value
+
+const itemToStringLabel = <V,>(item: ComboboxOption<V>) => item.label
 
 export type ComboboxOption<Value = string> = {
   readonly value: Value
@@ -92,7 +100,7 @@ function toBaseUIGroups<V>(
     if (isGroup(opt)) {
       result.push({ value: opt.groupLabel, items: [...opt.options] })
     } else {
-      const last = result[result.length - 1]
+      const last = result.at(-1)
       if (last && last.value === '') {
         last.items.push(opt)
       } else {
@@ -156,7 +164,7 @@ export function Combobox<
   )
 
   const rootValue = useMemo(() => {
-    if (value === undefined) return undefined
+    if (value === undefined) return
     if (value === null) return null
     if (multiple) {
       return valuesToItems(value as Value[], flatItems)
@@ -165,12 +173,40 @@ export function Combobox<
   }, [value, multiple, flatItems])
 
   const rootDefaultValue = useMemo(() => {
-    if (defaultValue === undefined) return undefined
+    if (defaultValue === undefined) return
     if (multiple) {
       return valuesToItems(defaultValue as Value[], flatItems)
     }
     return flatItems.find((item) => item.value === defaultValue) ?? undefined
   }, [defaultValue, multiple, flatItems])
+
+  const handleRootValueChange = useCallback<
+    NonNullable<
+      ComponentProps<
+        typeof BaseCombobox.Root<ComboboxOption<Value>, Multiple>
+      >['onValueChange']
+    >
+  >(
+    (newValue) => {
+      if (!onValueChange) return
+      if (multiple) {
+        ;(onValueChange as (value: Value[]) => void)(
+          (newValue as ComboboxOption<Value>[]).map((item) => item.value),
+        )
+      } else if (newValue === null) {
+        ;(onValueChange as (value: Value) => void)(null as Value)
+      } else {
+        ;(onValueChange as (value: Value) => void)(
+          (newValue as ComboboxOption<Value>).value,
+        )
+      }
+    },
+    [onValueChange, multiple],
+  )
+
+  const handleClearClick = useCallback(() => {
+    onClear?.()
+  }, [onClear])
 
   return (
     <BaseCombobox.Root<ComboboxOption<Value>, Multiple>
@@ -186,27 +222,12 @@ export function Combobox<
           | (ComboboxOption<Value> & ComboboxOption<Value>[])
           | undefined
       }
-      onValueChange={(newValue, _eventDetails) => {
-        if (!onValueChange) return
-        if (multiple) {
-          ;(onValueChange as (value: Value[]) => void)(
-            (newValue as ComboboxOption<Value>[]).map((item) => item.value),
-          )
-        } else {
-          if (newValue === null) {
-            ;(onValueChange as (value: Value) => void)(null as Value)
-          } else {
-            ;(onValueChange as (value: Value) => void)(
-              (newValue as ComboboxOption<Value>).value,
-            )
-          }
-        }
-      }}
+      onValueChange={handleRootValueChange}
       multiple={multiple as Multiple}
       disabled={disabled}
       readOnly={readOnly}
-      isItemEqualToValue={(a, b) => a.value === b.value}
-      itemToStringLabel={(item) => item.label}
+      isItemEqualToValue={isItemEqualToValue}
+      itemToStringLabel={itemToStringLabel}
     >
       <div className={clsx(styles['triggerWrapper'], className)} ref={chipsRef}>
         {multiple ? (
@@ -249,7 +270,7 @@ export function Combobox<
           <BaseCombobox.Clear
             render={<IconButton aria-label="Clear" variant="muted" size="sm" />}
             className={styles['clearButton']}
-            onClick={() => onClear?.()}
+            onClick={handleClearClick}
           >
             <X />
           </BaseCombobox.Clear>
@@ -303,20 +324,5 @@ export function Combobox<
         </BaseCombobox.Positioner>
       </BaseCombobox.Portal>
     </BaseCombobox.Root>
-  )
-}
-
-function OptionItem<Value>({ item }: { item: ComboboxOption<Value> }) {
-  return (
-    <BaseCombobox.Item
-      className={styles['item']}
-      value={item}
-      disabled={item.disabled}
-    >
-      <BaseCombobox.ItemIndicator className={styles['itemIndicator']}>
-        <Check className={styles['iconSmall']} />
-      </BaseCombobox.ItemIndicator>
-      <span className={styles['itemText']}>{item.label}</span>
-    </BaseCombobox.Item>
   )
 }

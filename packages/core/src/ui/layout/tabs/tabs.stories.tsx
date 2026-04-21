@@ -1,7 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-import { File, Settings, User } from 'lucide-react'
 import { useState } from 'react'
-import { Tabs } from './tabs'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import { File, Settings, User } from 'lucide-react'
+
+import { Text } from '#ui/text'
+
+import { Tabs } from './tabs.js'
 
 /**
  * Tabs component for organizing content into switchable panels.
@@ -27,28 +32,16 @@ export const Default: Story = {
     <div style={{ width: '400px' }}>
       <Tabs.Root>
         <Tabs.Item value="content" label="Content">
-          <div>
-            <h3 style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
-              Content Tab
-            </h3>
-            <p>This is the content panel. Edit your document here.</p>
-          </div>
+          <Text variant="heading3">Content Tab</Text>
+          <Text>This is the content panel. Edit your document here.</Text>
         </Tabs.Item>
         <Tabs.Item value="settings" label="Settings">
-          <div>
-            <h3 style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
-              Settings Tab
-            </h3>
-            <p>Configure your document settings here.</p>
-          </div>
+          <Text variant="heading3">Settings Tab</Text>
+          <Text>Configure your document settings here.</Text>
         </Tabs.Item>
         <Tabs.Item value="history" label="History">
-          <div>
-            <h3 style={{ marginBottom: '0.5rem', fontWeight: 500 }}>
-              History Tab
-            </h3>
-            <p>View revision history and restore previous versions.</p>
-          </div>
+          <Text variant="heading3">History Tab</Text>
+          <Text>View revision history and restore previous versions.</Text>
         </Tabs.Item>
       </Tabs.Root>
     </div>
@@ -63,13 +56,13 @@ export const WithIcons: Story = {
     <div style={{ width: '400px' }}>
       <Tabs.Root>
         <Tabs.Item value="files" label="Files" icon={<File />}>
-          <p>File browser content</p>
+          <Text>File browser content</Text>
         </Tabs.Item>
         <Tabs.Item value="user" label="Profile" icon={<User />}>
-          <p>User profile content</p>
+          <Text>User profile content</Text>
         </Tabs.Item>
         <Tabs.Item value="settings" label="Settings" icon={<Settings />}>
-          <p>Settings content</p>
+          <Text>Settings content</Text>
         </Tabs.Item>
       </Tabs.Root>
     </div>
@@ -84,13 +77,13 @@ export const WithDisabled: Story = {
     <div style={{ width: '400px' }}>
       <Tabs.Root>
         <Tabs.Item value="active" label="Active">
-          <p>This tab is active</p>
+          <Text>This tab is active</Text>
         </Tabs.Item>
         <Tabs.Item value="disabled" label="Disabled" disabled>
-          <p>This content is not accessible</p>
+          <Text>This content is not accessible</Text>
         </Tabs.Item>
         <Tabs.Item value="another" label="Another">
-          <p>Another active tab</p>
+          <Text>Another active tab</Text>
         </Tabs.Item>
       </Tabs.Root>
     </div>
@@ -107,19 +100,19 @@ export const Controlled: Story = {
     return (
       <div style={{ width: '400px' }}>
         <div style={{ marginBottom: '1rem' }}>
-          <span style={{ fontSize: '0.875rem', color: 'gray' }}>
+          <Text variant="secondary" size="sm" as="span">
             Current tab: <strong>{value}</strong>
-          </span>
+          </Text>
         </div>
         <Tabs.Root value={value} onValueChange={setValue}>
           <Tabs.Item value="first" label="First">
-            <p>First content</p>
+            <Text>First content</Text>
           </Tabs.Item>
           <Tabs.Item value="second" label="Second">
-            <p>Second content</p>
+            <Text>Second content</Text>
           </Tabs.Item>
           <Tabs.Item value="third" label="Third">
-            <p>Third content</p>
+            <Text>Third content</Text>
           </Tabs.Item>
         </Tabs.Root>
         <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>

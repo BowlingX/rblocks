@@ -1,5 +1,7 @@
+import { type ReactNode, memo, useCallback, useEffect, useState } from 'react'
+
 import type { RJSFSchema } from '@rjsf/utils'
-import { memo, type ReactNode, useCallback, useEffect, useState } from 'react'
+
 import { Collapsible } from '#ui/collapsible'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 

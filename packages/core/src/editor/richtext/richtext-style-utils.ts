@@ -84,8 +84,10 @@ const CAMEL_TO_KEBAB_REGEX = /([A-Z])/g
 const toKebabCase = (str: string) =>
   str.replace(CAMEL_TO_KEBAB_REGEX, '-$1').toLowerCase()
 
-const STYLE_PROPERTIES_KEBAB = STYLE_PROPERTIES_CAMEL.map(toKebabCase)
-const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map(toKebabCase)
+const STYLE_PROPERTIES_KEBAB = STYLE_PROPERTIES_CAMEL.map((s) => toKebabCase(s))
+const PSEUDO_PROPERTIES_KEBAB = PSEUDO_PROPERTIES_CAMEL.map((s) =>
+  toKebabCase(s),
+)
 
 /**
  * Builds a CSS declaration string from computed styles.

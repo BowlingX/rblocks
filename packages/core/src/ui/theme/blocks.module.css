@@ -9,7 +9,7 @@
  */
 
 @layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
-
+@import './tokens.css';
 /**
  * Scoped reset - based on Tailwind CSS preflight
  * Only affects elements within .blocks-root
@@ -184,7 +184,7 @@
   /* Placeholder color */
   .root :where(input::placeholder, textarea::placeholder) {
     opacity: 1;
-    color: var(--blocks-color-neutral-400);
+    color: var(--blocks-muted-foreground);
   }
 
   /* Button cursor */
@@ -256,157 +256,6 @@
   }
 
   .root {
-    /* Font families */
-    --blocks-font-sans:
-      'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-      'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-      'Noto Color Emoji';
-    --blocks-font-mono:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
-      'Courier New', monospace;
-
-    /* Inter font feature settings - enables ligatures and contextual alternates */
-    --blocks-font-sans-feature-settings: 'liga' 1, 'calt' 1;
-    --blocks-font-sans-variation-settings: normal;
-    --blocks-font-mono-feature-settings: normal;
-    --blocks-font-mono-variation-settings: normal;
-
-    /* Base font size - scale this to proportionally adjust all typography */
-    --blocks-font-size-base: 16px;
-
-    /* Typography scale (relative to base) */
-    --blocks-font-size-xs: 0.625rem;
-    --blocks-font-size-sm: 0.75rem;
-    --blocks-font-size-md: 0.8125rem;
-    --blocks-font-size-lg: 0.875rem;
-
-    /* Line heights */
-    --blocks-line-height-tight: 1rem;
-    --blocks-line-height-normal: 1.25rem;
-
-    /* Spacing scale */
-    --blocks-spacing-xs: 0.25rem;
-    --blocks-spacing-sm: 0.5rem;
-    --blocks-spacing-md: 0.75rem;
-    --blocks-spacing-lg: 1rem;
-
-    /* Border radius */
-    --blocks-radius-xs: 0.125rem;
-    --blocks-radius-sm: 0.375rem;
-    --blocks-radius-md: 0.5rem;
-
-    /* Transitions */
-    --blocks-transition-fast: 150ms ease-out;
-
-    /* Stacking layers (layout-level z-index) */
-    --blocks-z-canvas: 10;
-    --blocks-z-sidebar: 50;
-    --blocks-z-overlay: 100;
-    --blocks-z-sticky: 200;
-    --blocks-z-chrome: 300;
-    --blocks-z-popup: 400;
-
-    /* Shadows */
-    --blocks-shadow-popup:
-      0 10px 15px -3px var(--blocks-color-gray-200),
-      0 4px 6px -4px var(--blocks-color-gray-200);
-
-    /* Accent color - vibrant purple */
-    --blocks-color-accent: light-dark(oklch(50% 0.25 300), oklch(70% 0.2 300));
-    --blocks-color-accent-hover: oklch(
-      from var(--blocks-color-accent) calc(l + 0.05) c h
-    );
-    --blocks-color-accent-active: oklch(
-      from var(--blocks-color-accent) calc(l - 0.05) c h
-    );
-
-    /* Semantic colors */
-    --blocks-color-blue: light-dark(oklch(45% 0.3 264), oklch(69% 0.3 264));
-    --blocks-color-red: light-dark(oklch(50% 0.25 31), oklch(80% 0.25 31));
-
-    /* Status colors */
-    --blocks-color-error: light-dark(oklch(55% 0.22 27), oklch(70% 0.2 27));
-    --blocks-color-success: light-dark(
-      oklch(50% 0.17 145),
-      oklch(70% 0.17 145)
-    );
-
-    /* Surface color - for input backgrounds, cards, etc. */
-    --blocks-color-surface: light-dark(oklch(100% 0 0), oklch(20% 0.005 264));
-
-    /* Gray scale - solid colors for backgrounds */
-    --blocks-color-gray-50: light-dark(
-      oklch(98% 0.002 264),
-      oklch(22% 0.002 264)
-    );
-    --blocks-color-gray-100: light-dark(
-      oklch(96% 0.002 264),
-      oklch(26% 0.005 264)
-    );
-    --blocks-color-gray-200: light-dark(
-      oklch(93% 0.002 264),
-      oklch(30% 0.005 264)
-    );
-    --blocks-color-gray-300: light-dark(
-      oklch(88% 0.002 264),
-      oklch(38% 0.005 264)
-    );
-    --blocks-color-gray-400: light-dark(
-      oklch(75% 0.002 264),
-      oklch(50% 0.007 264)
-    );
-    --blocks-color-gray-500: light-dark(
-      oklch(60% 0.002 264),
-      oklch(62% 0.008 264)
-    );
-    --blocks-color-gray-600: light-dark(
-      oklch(45% 0.002 264),
-      oklch(75% 0.008 264)
-    );
-    --blocks-color-gray-700: light-dark(
-      oklch(35% 0.002 264),
-      oklch(85% 0.009 264)
-    );
-    --blocks-color-gray-800: light-dark(
-      oklch(25% 0.002 264),
-      oklch(90% 0.007 264)
-    );
-    --blocks-color-gray-900: light-dark(
-      oklch(15% 0.002 264),
-      oklch(95% 0.004 264)
-    );
-    --blocks-color-gray-950: light-dark(
-      oklch(10% 0.002 264),
-      oklch(98% 0.003 264)
-    );
-
-    /* Neutral scale for muted/placeholder text - must meet 4.5:1 contrast */
-    --blocks-color-neutral-300: light-dark(
-      oklch(70% 0.005 264),
-      oklch(75% 0.008 264)
-    );
-    --blocks-color-neutral-400: light-dark(
-      oklch(60% 0.005 264),
-      oklch(70% 0.008 264)
-    );
-    --blocks-color-neutral-500: light-dark(
-      oklch(50% 0.005 264),
-      oklch(65% 0.008 264)
-    );
-    --blocks-color-neutral-600: light-dark(
-      oklch(40% 0.005 264),
-      oklch(55% 0.008 264)
-    );
-    --blocks-color-neutral-700: light-dark(
-      oklch(30% 0.005 264),
-      oklch(45% 0.008 264)
-    );
-    --blocks-color-neutral-800: light-dark(
-      oklch(20% 0.005 264),
-      oklch(35% 0.008 264)
-    );
-
     /* Apply base font size and color scheme */
     font-size: var(--blocks-font-size-base);
     color-scheme: light dark;
@@ -419,16 +268,5 @@
 
   .light {
     color-scheme: light;
-  }
-
-  /* Use variable font when supported */
-  @supports (font-variation-settings: normal) {
-    .root {
-      --blocks-font-sans:
-        'InterVariable', ui-sans-serif, system-ui, -apple-system,
-        BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-        'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    }
   }
 }

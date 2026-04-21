@@ -1,9 +1,10 @@
-export type { AsyncResolveFn, AsyncSearchFn } from './async-combobox'
-export { AsyncCombobox } from './async-combobox'
+export type { AsyncResolveFn, AsyncSearchFn } from './async-combobox.js'
+export { AsyncCombobox } from './async-combobox.js'
 export type {
   ComboboxOption,
   ComboboxOptionGroup,
   ComboboxOptions,
   ExtractComboboxValue,
-} from './combobox'
-export { Combobox } from './combobox'
+} from './combobox.js'
+export { Combobox } from './combobox.js'
+export { OptionItem } from './option-item.js'

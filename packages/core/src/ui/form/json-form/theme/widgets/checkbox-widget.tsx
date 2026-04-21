@@ -1,10 +1,13 @@
+import { useCallback } from 'react'
+
 import type {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import { useCallback } from 'react'
+
+import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { Switch } from '#ui/form/switch'
 
 /**
@@ -32,13 +35,12 @@ export function CheckboxWidget<
     [onChange],
   )
 
-  const handleFocus = useCallback(() => {
-    onFocus(id, value)
-  }, [id, onFocus, value])
-
-  const handleBlur = useCallback(() => {
-    onBlur(id, value)
-  }, [id, onBlur, value])
+  const { handleFocus, handleBlur } = useWidgetFocusHandlers(
+    id,
+    value,
+    onFocus,
+    onBlur,
+  )
 
   return (
     <Switch

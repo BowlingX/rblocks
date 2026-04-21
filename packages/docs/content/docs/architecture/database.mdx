@@ -1,0 +1,217 @@
+---
+title: Database Schema
+description: Entity relationship diagram and overview of the PostgreSQL database schema
+---
+
+# Database Schema
+
+The database is organized across three schemas: `app_public` (GraphQL-exposed tables and functions), `app_private` (internal trigger functions and tree helpers), and `app_auth` (better-auth session/user management).
+
+## Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    %% Auth
+    user["app_auth.user"] {
+        text id PK
+        text name
+        text email UK
+        text role
+        boolean emailVerified
+        timestamptz createdAt
+        timestamptz updatedAt
+    }
+
+    %% Documents
+    document {
+        uuid id PK
+        bytea data "Yjs CRDT binary"
+        jsonb published_data "Serialized JSON"
+        text status "draft|pending|published|changed|error"
+        timestamptz published_at
+        text published_by FK
+        timestamptz scheduled_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    document_publish_history {
+        uuid id PK
+        uuid document_id FK
+        bytea data "Yjs snapshot"
+        jsonb published_data "Serialized JSON"
+        text status "pending|processing|done|error"
+        text action "publish|unpublish|schedule"
+        text error_reason
+        text published_by FK
+        timestamptz created_at
+    }
+
+    %% Page Tree
+    document_tree {
+        uuid id PK
+        uuid parent_id FK
+        uuid document_id FK
+        ltree path
+        text slug UK
+        ltree slug_path
+        text order_index
+        text sort_path
+        jsonb metadata
+        text created_by FK
+        text updated_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    %% Symbol Tree
+    symbol_tree {
+        uuid id PK
+        uuid parent_id FK
+        uuid document_id FK
+        ltree path
+        text slug UK
+        ltree slug_path
+        text order_index
+        text sort_path
+        text node_type "folder|symbol"
+        jsonb metadata
+        text created_by FK
+        text updated_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    %% Template Tree
+    template_tree {
+        uuid id PK
+        uuid parent_id FK
+        uuid document_id FK
+        ltree path
+        text slug UK
+        ltree slug_path
+        text order_index
+        text sort_path
+        text node_type "folder|template"
+        jsonb metadata
+        text created_by FK
+        text updated_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    %% Audit
+    audit_log {
+        uuid id PK
+        audit_action action
+        audit_entity_type entity_type
+        uuid entity_id
+        text user_id FK
+        timestamptz created_at
+    }
+
+    audit_page_detail {
+        uuid audit_id PK,FK
+        text slug
+        text slug_path
+        uuid parent_id
+        text old_slug
+        text old_slug_path
+        uuid old_parent_id
+        jsonb metadata
+    }
+
+    audit_symbol_detail {
+        uuid audit_id PK,FK
+        text slug
+        text node_type
+        uuid document_id
+        jsonb metadata
+    }
+
+    audit_template_detail {
+        uuid audit_id PK,FK
+        text slug
+        text node_type
+        uuid document_id
+        jsonb metadata
+    }
+
+    audit_document_detail {
+        uuid audit_id PK,FK
+        uuid document_id
+        text status
+        text publish_action
+    }
+
+    %% Relationships
+    document ||--o{ document_publish_history : "publish history"
+    document ||--o{ document_tree : "referenced by pages"
+    document ||--o{ symbol_tree : "referenced by symbols"
+    document ||--o{ template_tree : "referenced by templates"
+
+    document_tree ||--o{ document_tree : "parent/child"
+    symbol_tree ||--o{ symbol_tree : "parent/child"
+    template_tree ||--o{ template_tree : "parent/child"
+
+    user ||--o{ document_tree : "created_by / updated_by"
+    user ||--o{ symbol_tree : "created_by / updated_by"
+    user ||--o{ template_tree : "created_by / updated_by"
+    user ||--o{ document : "published_by"
+    user ||--o{ document_publish_history : "published_by"
+    user ||--o{ audit_log : "user_id"
+
+    audit_log ||--o| audit_page_detail : "page detail"
+    audit_log ||--o| audit_symbol_detail : "symbol detail"
+    audit_log ||--o| audit_template_detail : "template detail"
+    audit_log ||--o| audit_document_detail : "document detail"
+```
+
+## Tables
+
+### Documents
+
+| Table                      | Purpose                                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document`                 | Stores live Yjs binary state for collaborative editing. Publishing columns track the published JSON, status, and scheduling.                                   |
+| `document_publish_history` | Each publish attempt creates a history record with the Yjs snapshot. A background worker (graphile-worker) processes pending records, serializing Yjs to JSON. |
+
+### Trees
+
+All three trees share the same structure using PostgreSQL `ltree` for hierarchy, fractional indexing for sibling ordering, and materialized `sort_path` for depth-first traversal.
+
+| Table           | Purpose                                                   | Polymorphism                                                        |
+| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
+| `document_tree` | Site page hierarchy. Every node is a page.                | None                                                                |
+| `symbol_tree`   | Reusable component library. Nodes are folders or symbols. | `SymbolTree` interface with `SymbolFolder` and `Symbol` types       |
+| `template_tree` | Page template library. Nodes are folders or templates.    | `TemplateTree` interface with `TemplateFolder` and `Template` types |
+
+### Audit
+
+| Table            | Purpose                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `audit_log`      | Base audit table recording all CMS operations (page/symbol/template CRUD, publishing). Admin-only read access. |
+| `audit_*_detail` | Per-entity detail tables storing old/new values for the audited operation.                                     |
+
+## Schemas
+
+| Schema            | Purpose                                               | Access                                     |
+| ----------------- | ----------------------------------------------------- | ------------------------------------------ |
+| `app_public`      | All tables and functions exposed via GraphQL          | `app_anon` (read), `app_user` (read/write) |
+| `app_private`     | Generic tree helpers, audit triggers, status triggers | `app_user` (execute only)                  |
+| `app_auth`        | Better-auth user/session/account tables               | `rblocks_backend_client` only              |
+| `graphile_worker` | Background job queue (graphile-worker)                | Internal                                   |
+
+## Role Hierarchy
+
+```
+app_anon           (unauthenticated: read-only access to public content)
+  └─ app_user      (authenticated: CRUD on content, read audit if admin)
+      └─ rblocks_backend_client  (application connection user)
+```
+
+Application roles mapped to database roles:
+
+- **user** &rarr; `app_user` (can create/edit content, cannot publish)
+- **publisher** &rarr; `app_user` + publish functions accept the role
+- **admin** &rarr; `app_user` + publish + read audit log

@@ -1,5 +1,6 @@
-import { defineComponent, field } from '@rblocks/core/schema'
 import type { PropsOf } from '@rblocks/core/schema'
+
+import { defineComponent, field } from '@rblocks/core/schema'
 
 export const textSchema = defineComponent({
   type: 'text',

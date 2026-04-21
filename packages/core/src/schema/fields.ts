@@ -1,9 +1,8 @@
 import { z } from 'zod'
-import type { ImageField } from './prosemirror'
-import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror'
-import { cms } from './registry'
-import type { ResolverInput } from './resolvers'
-import type { ZodExternalField } from './type-utils'
+
+import type { ImageField } from './prosemirror.js'
+import type { ResolverInput } from './resolvers.js'
+import type { ZodExternalField } from './type-utils.js'
 import type {
   ArrayFieldMeta,
   BooleanFieldMeta,
@@ -24,7 +23,10 @@ import type {
   RichTextFieldMeta,
   TextFieldMeta,
   UnionFieldMeta,
-} from './types'
+} from './types.js'
+
+import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror.js'
+import { cms } from './registry.js'
 
 function registerField<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   schema: T,

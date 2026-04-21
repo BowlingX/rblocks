@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Field } from '#ui/form/field'
+
 import { Button } from '#ui/button'
+import { Field } from '#ui/form/field'
 import { Switch } from '#ui/form/switch'
-import { Panel } from './panel'
+
+import { Panel } from './panel.js'
 
 /**
  * A compound component for displaying content in a panel with optional header, body, and footer.

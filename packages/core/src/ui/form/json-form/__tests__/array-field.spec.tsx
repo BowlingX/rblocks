@@ -1,8 +1,10 @@
 import type { RJSFSchema } from '@rjsf/utils'
+
 import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderJsonForm } from './test-utils'
+
+import { renderJsonForm } from './test-utils.js'
 
 describe('JsonForm Array Field', () => {
   beforeEach(() => {
@@ -326,7 +328,7 @@ describe('JsonForm Array Field', () => {
       // Find the add button for the nested array (Members)
       const addButtons = screen.getAllByRole('button', { name: /add/i })
       // Click the add button for members (last one in popover)
-      const membersAddButton = addButtons[addButtons.length - 1]!
+      const membersAddButton = addButtons.at(-1)!
       await userEvent.click(membersAddButton)
 
       await waitFor(() => {

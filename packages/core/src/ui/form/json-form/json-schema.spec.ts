@@ -1,9 +1,14 @@
+// fallow-ignore-file code-duplication
+// test intentionally mirrors the showcase schema shape
+
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { defineComponent, defineResolverInput, field } from '#schema'
-import { componentSchemaToJsonSchema } from './json-schema'
 
-describe('componentSchemaToJsonSchema', () => {
+import { defineComponent, defineResolverInput, field } from '#schema'
+
+import { componentSchemaToFormSchemaProps } from './json-schema.js'
+
+describe('componentSchemaToFormSchemaProps', () => {
   describe('discriminated unions', () => {
     it('converts a simple discriminated union to RJSF dependencies format', () => {
       const schema = defineComponent({
@@ -22,7 +27,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(schema)
+      const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(jsonSchema).toMatchSnapshot()
       expect(uiSchema).toMatchSnapshot()
@@ -79,7 +84,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(schema)
+      const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(jsonSchema).toMatchSnapshot()
       expect(uiSchema).toMatchSnapshot()
@@ -108,7 +113,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(uiSchema['item']).toEqual(
         expect.objectContaining({
@@ -140,7 +145,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(uiSchema['block']?.text).toEqual({
         'ui:field': 'RichTextField',
@@ -171,7 +176,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { jsonSchema } = componentSchemaToJsonSchema(schema)
+      const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
       const items = jsonSchema.properties?.['sections'] as { items: unknown }
 
       expect(items.items).toEqual(
@@ -209,7 +214,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(uiSchema['block']).toEqual({
         anyOf: [
@@ -239,7 +244,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(uiSchema['name']?.['ui:options']).toEqual({
         emptyValue: { type: 'null' },
@@ -261,7 +266,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
 
       expect(uiSchema['title']?.['ui:options']).toEqual({
         emptyValue: { type: 'value', value: 'Hello' },
@@ -296,7 +301,7 @@ describe('componentSchemaToJsonSchema', () => {
         }),
       })
 
-      const { uiSchema } = componentSchemaToJsonSchema(schema)
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
       const itemsUi = uiSchema['blocks']?.items
 
       expect(itemsUi).toHaveProperty('anyOf')

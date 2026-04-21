@@ -1,8 +1,10 @@
 'use client'
 
-import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar'
-import clsx from 'clsx'
 import type { ComponentProps } from 'react'
+
+import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface RootProps extends ComponentProps<typeof BaseToolbar.Root> {}

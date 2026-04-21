@@ -1,5 +1,6 @@
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Box } from 'lucide-react'
+
 import { twoColumnsSchema } from './two-columns.schema'
 
 export const sectionSchema = defineComponent({

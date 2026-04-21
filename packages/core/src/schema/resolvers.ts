@@ -45,7 +45,7 @@ export async function mapWithConcurrency<T, R>(
   fn: (item: T) => Promise<R>,
   concurrency: number,
 ): Promise<R[]> {
-  if (concurrency >= items.length) return Promise.all(items.map(fn))
+  if (concurrency >= items.length) return Promise.all(items.map((i) => fn(i)))
 
   const results = Array.from<R>({ length: items.length })
   let nextIndex = 0
@@ -53,6 +53,7 @@ export async function mapWithConcurrency<T, R>(
   async function worker() {
     while (nextIndex < items.length) {
       const i = nextIndex++
+      // oxlint-disable-next-line no-await-in-loop
       results[i] = await fn(items[i]!)
     }
   }
@@ -107,8 +108,7 @@ export function defineResolver<
         const limit = context.concurrency ?? defaultConcurrency ?? inputs.length
         return mapWithConcurrency(
           inputs,
-          (input) =>
-            resolveFn(input as z.infer<TInput>, context.ctx as TContext),
+          (item) => resolveFn(item as z.infer<TInput>, context.ctx as TContext),
           limit,
         )
       }

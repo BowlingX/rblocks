@@ -1,7 +1,6 @@
 export {
   type ConversionContext,
   createYMapProxy,
-  isProseMirrorJson,
   isRichText,
   isRichTextPlaceholder,
   getPlaceholderRef,
@@ -17,5 +16,6 @@ export {
   type YArrayProxyMethods,
   type YMapProxy,
   type YMapProxyMethods,
-} from './proxy'
-export { Ytree } from './ytree'
+} from './proxy.js'
+export { isProseMirrorJson } from '#tiptap/json.js'
+export { Ytree } from './ytree.js'

@@ -1,29 +1,20 @@
 'use client'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
-import * as Y from 'yjs'
-import { createPageDocument } from '#cms'
-import type { ComponentRegistry } from '#cms'
-import { defineComponent, field, type ProseMirrorJSON } from '#schema'
-import type { SchemaRegistry } from '../../cms/document'
-import { Editor } from '../editor'
 
-const pm = {
-  doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
-    type: 'doc',
-    content,
-  }),
-  p: (text: string): ProseMirrorJSON => ({
-    type: 'paragraph',
-    content: text ? [{ type: 'text', text }] : [],
-  }),
-  h: (level: number, text: string): ProseMirrorJSON => ({
-    type: 'heading',
-    attrs: { level },
-    content: [{ type: 'text', text }],
-  }),
-}
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import * as Y from 'yjs'
+
+import type { ComponentRegistry } from '#cms'
+
+import { createPageDocument } from '#cms'
+import { defineComponent, field } from '#schema'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+
+import type { SchemaRegistry } from '../../cms/document.js'
+
+import { Editor } from '../editor.js'
 
 const navLinkSchema = defineComponent({
   type: 'navLink',

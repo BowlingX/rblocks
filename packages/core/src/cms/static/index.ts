@@ -1,4 +1,8 @@
-export { createResolveAction } from './create-resolve-action'
-export { StaticPageRenderer } from './renderer'
-export { serializeDocument } from './serialize'
-export type { StaticDocument, StaticNode } from './types'
+export { createResolveAction } from './create-resolve-action.js'
+export { StaticPageRenderer } from './renderer.js'
+export {
+  collectSymbolRefs,
+  inlineSymbols,
+  serializeDocument,
+} from './serialize.js'
+export type { StaticDocument, StaticNode } from './types.js'

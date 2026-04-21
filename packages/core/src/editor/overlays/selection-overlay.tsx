@@ -1,5 +1,7 @@
-import { memo } from 'react'
-import type { OverlayRect } from '../store'
+import { memo, useMemo } from 'react'
+
+import type { OverlayRect } from '../store.js'
+
 import styles from './selection-overlay.module.css'
 
 interface SelectionOverlayProps {
@@ -21,38 +23,42 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   onSelectParent,
   isDotted = false,
 }: SelectionOverlayProps) {
+  const rootStyle = useMemo(
+    () => ({
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+      outline: isDotted ? `2px dotted ${color}` : `2px solid ${color}`,
+      opacity: isDragging ? 0.5 : isDotted ? 0.6 : 1,
+      zIndex: isDotted ? 1 : 2,
+    }),
+    [rect.top, rect.left, rect.width, rect.height, color, isDragging, isDotted],
+  )
+  const labelStyle = useMemo(() => ({ background: color }), [color])
+  const toolbarStyle = useMemo(
+    () => ({ opacity: isDragging ? 0 : 1 }),
+    [isDragging],
+  )
+
   return (
-    <div
-      className={styles['root']}
-      style={{
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-        outline: isDotted ? `2px dotted ${color}` : `2px solid ${color}`,
-        opacity: isDragging ? 0.5 : isDotted ? 0.6 : 1,
-        zIndex: isDotted ? 1 : 2,
-      }}
-    >
+    <div className={styles['root']} style={rootStyle}>
       {label && (
-        <span className={styles['label']} style={{ background: color }}>
+        <span className={styles['label']} style={labelStyle}>
           {label}
         </span>
       )}
 
       {/* Toolbar - always render but hide visually during drag to keep DOM stable */}
       {showToolbar && (
-        <div
-          className={styles['toolbar']}
-          style={{ opacity: isDragging ? 0 : 1 }}
-        >
+        <div className={styles['toolbar']} style={toolbarStyle}>
           {/* Select Parent Button */}
           {onSelectParent && (
             <button
               type="button"
               onClick={onSelectParent}
               className={styles['toolbarButton']}
-              style={{ background: color }}
+              style={labelStyle}
               title="Select parent node"
             >
               <svg
@@ -75,7 +81,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
             draggable
             data-toolbar-drag-handle="true"
             className={styles['dragHandle']}
-            style={{ background: color }}
+            style={labelStyle}
             title="Drag node"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">

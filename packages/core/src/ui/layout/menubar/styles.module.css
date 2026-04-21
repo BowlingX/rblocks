@@ -16,7 +16,7 @@
     margin: 0;
     outline: 0;
     border: 0;
-    color: var(--blocks-color-gray-600);
+    color: var(--blocks-secondary-foreground);
     border-radius: var(--blocks-radius-xs);
     user-select: none;
     height: 2rem;
@@ -28,14 +28,22 @@
     &[data-pressed],
     &[data-popup-open],
     &:focus-visible {
-      background-color: var(--blocks-color-gray-100);
+      background-color: var(--blocks-accent);
       outline: none;
     }
 
     @media (hover: hover) {
       &:hover:not([data-disabled]) {
-        background-color: var(--blocks-color-gray-100);
+        background-color: var(--blocks-accent);
       }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
     }
 
     &[data-disabled] {
@@ -58,7 +66,7 @@
     width: 100%;
     background: none;
     border: none;
-    text-align: left;
+    text-align: start;
     color: inherit;
 
     &[data-popup-open] {
@@ -73,13 +81,13 @@
       inset-block: 0;
       inset-inline: var(--blocks-spacing-xs);
       border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-gray-100);
+      background-color: var(--blocks-accent);
     }
 
     &[data-highlighted] {
       z-index: 0;
       position: relative;
-      color: var(--blocks-color-gray-50);
+      color: var(--blocks-primary-foreground);
     }
 
     &[data-highlighted]::before {
@@ -89,13 +97,13 @@
       inset-block: 0;
       inset-inline: var(--blocks-spacing-xs);
       border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
     }
   }
 
   .submenuArrow {
     font-size: var(--blocks-font-size-md);
     opacity: 0.5;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 }

@@ -1,8 +1,11 @@
-import { renderHook } from '@testing-library/react'
 import type React from 'react'
+
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FlatTreeNode } from '../use-flat-tree'
-import { useTreeKeyboard } from '../use-tree-keyboard'
+
+import type { FlatTreeNode } from '../use-flat-tree.js'
+
+import { useTreeKeyboard } from '../use-tree-keyboard.js'
 
 function createMockEvent(
   key: string,

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { type MouseEvent, useCallback, useState, useTransition } from 'react'
+
 import type { WeatherProps } from '../schemas/weather.schema'
 
 type WeatherData = NonNullable<WeatherProps['weather']['data']>
@@ -17,13 +18,18 @@ export function RefetchWeather({ initialCity, initialData, refetch }: Props) {
   const [data, setData] = useState(initialData)
   const [pending, startTransition] = useTransition()
 
-  function handleClick(nextCity: string) {
-    startTransition(async () => {
-      const result = await refetch('weather', { city: nextCity })
-      setCity(nextCity)
-      setData(result)
-    })
-  }
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const nextCity = event.currentTarget.dataset['city']
+      if (!nextCity) return
+      startTransition(async () => {
+        const result = await refetch('weather', { city: nextCity })
+        setCity(nextCity)
+        setData(result)
+      })
+    },
+    [refetch],
+  )
 
   return (
     <div className="mx-auto max-w-sm rounded-2xl bg-linear-to-br from-blue-500 to-blue-700 p-8 text-white shadow-lg">
@@ -50,8 +56,9 @@ export function RefetchWeather({ initialCity, initialData, refetch }: Props) {
             key={c}
             type="button"
             disabled={pending}
+            data-city={c}
             className="rounded-lg bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30 disabled:opacity-50"
-            onClick={() => handleClick(c)}
+            onClick={handleClick}
           >
             {c}
           </button>

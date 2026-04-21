@@ -10,8 +10,8 @@
     align-items: center;
     gap: var(--blocks-spacing-sm);
     padding: var(--blocks-spacing-sm);
-    background-color: var(--blocks-color-surface);
-    border: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-popover);
+    border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-md);
     box-shadow: var(--blocks-shadow-popup);
   }
@@ -24,6 +24,6 @@
   .separator {
     width: 1px;
     height: 1.5rem;
-    background-color: var(--blocks-color-gray-200);
+    background-color: var(--blocks-border);
   }
 }

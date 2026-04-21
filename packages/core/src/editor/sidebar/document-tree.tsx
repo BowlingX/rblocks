@@ -1,26 +1,29 @@
 'use client'
 
-import { Atom, Component, Ellipsis } from 'lucide-react'
 import { memo, useCallback, useMemo } from 'react'
+
+import { Atom, Component, Ellipsis } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
+
 import {
-  type NodeData,
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
+  type NodeData,
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { useEditorCanvasStore } from '#editor/canvas'
+import { NodeActionsMenuItems } from '#editor/node-actions'
 import { IconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
 import { Tree, type TreeDropEvent } from '#ui/tree'
 import {
-  createPageDocumentDataSource,
   type PageDocumentTreeNode,
+  createPageDocumentDataSource,
 } from '#ui/tree/adapters'
-import { useEditorCanvasStore } from '../canvas'
-import { NodeActionsMenuItems } from '../node-actions'
-import { getSelectionInfo } from '../selection'
-import { useEditorStore } from '../store'
+
+import { getSelectionInfo } from '../selection.js'
+import { useEditorStore } from '../store.js'
 
 /** Default icon for slot nodes */
 const slotIcon = <Atom />

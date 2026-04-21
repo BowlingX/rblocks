@@ -1,6 +1,6 @@
 import {
-  createContext,
   type ReactNode,
+  createContext,
   useCallback,
   useContext,
   useMemo,
@@ -89,13 +89,14 @@ export function FormNavigationProvider({
         iterations++
 
         // Wait for React to render and child containers to mount/register
+        // oxlint-disable-next-line no-await-in-loop
         await new Promise((resolve) => requestAnimationFrame(resolve))
       }
 
       // All containers expanded, now focus the field
       await new Promise((resolve) => requestAnimationFrame(resolve))
 
-      const element = document.getElementById(fieldId)
+      const element = document.querySelector(`#${fieldId}`)
       if (element) {
         element.scrollIntoView({ behavior: 'smooth', block: 'center' })
         // Focus the element if it's focusable, or find a focusable child

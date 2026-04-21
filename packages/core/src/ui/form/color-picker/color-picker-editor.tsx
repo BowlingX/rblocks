@@ -1,6 +1,7 @@
 'use client'
 
 import { memo } from 'react'
+
 import {
   type Color,
   ColorArea,
@@ -8,12 +9,13 @@ import {
   ColorThumb,
   SliderTrack,
 } from 'react-aria-components'
+
 import styles from './color-picker-editor.module.css'
 
 interface ColorPickerEditorProps {
   color: Color
   onChange: (color: Color) => void
-  disabled: boolean
+  disabled?: boolean
 }
 
 export const ColorPickerEditor = memo(function ColorPickerEditor({

@@ -1,4 +1,6 @@
 'use client'
+import { useMemo, useState } from 'react'
+
 import { buttonVariants } from 'fumadocs-ui/components/ui/button'
 import {
   Popover,
@@ -13,7 +15,7 @@ import {
   ExternalLinkIcon,
   TextIcon,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+
 import { cn } from '@/lib/cn'
 
 const cache = new Map<string, string>()

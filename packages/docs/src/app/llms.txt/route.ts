@@ -2,10 +2,8 @@ import { source } from '@/lib/source'
 
 export const revalidate = false
 
-export async function GET() {
-  const lines: string[] = []
-  lines.push('# Documentation')
-  lines.push('')
+export function GET() {
+  const lines: string[] = ['# Documentation', '']
   for (const page of source.getPages()) {
     lines.push(`- [${page.data.title}](${page.url}): ${page.data.description}`)
   }

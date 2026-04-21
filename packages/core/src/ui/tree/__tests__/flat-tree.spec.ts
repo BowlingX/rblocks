@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { TreeDataSource, TreeNode } from '../tree-data-source'
-import { buildFlatTree } from '../use-flat-tree'
+
+import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
+
+import { buildFlatTree } from '../use-flat-tree.js'
 import {
+  type TestDocument,
   createTestDataSource,
   createTestDocument,
   createTestTree,
   getNodeLabel,
-  type TestDocument,
-} from './test-utils'
+} from './test-utils.js'
 
 describe('buildFlatTree', () => {
   let doc: TestDocument

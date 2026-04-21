@@ -1,12 +1,15 @@
 'use client'
 
-import { createContext, type ReactNode, use, useRef } from 'react'
+import { type ReactNode, createContext, use, useRef } from 'react'
+
 import { useStore } from 'zustand'
+
 import type {
   EditorCanvasStore,
   EditorCanvasStoreBundle,
-} from './editor-canvas-store'
-import { createEditorCanvasStore } from './editor-canvas-store'
+} from './editor-canvas-store.js'
+
+import { createEditorCanvasStore } from './editor-canvas-store.js'
 
 const EditorCanvasContext = createContext<EditorCanvasStoreBundle | null>(null)
 

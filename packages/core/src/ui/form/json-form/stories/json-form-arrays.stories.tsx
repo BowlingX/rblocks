@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { fn } from 'storybook/test'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/Arrays',
@@ -15,7 +22,7 @@ export default meta
 
 type Story = StoryObj<typeof JsonForm>
 
-const arrayForm = componentSchemaToJsonSchema(
+const arrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'array',
     props: field.object({
@@ -58,7 +65,7 @@ export const WithArray: Story = {
   },
 }
 
-const simpleArrayForm = componentSchemaToJsonSchema(
+const simpleArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'simpleArray',
     props: field.object({
@@ -82,7 +89,7 @@ export const WithSimpleArray: Story = {
   },
 }
 
-const emptyArrayForm = componentSchemaToJsonSchema(
+const emptyArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'emptyArray',
     props: field.object({

@@ -3,4 +3,4 @@ export {
   ErrorsPopoverContent,
   ErrorsPopoverTrigger,
   propertyToFieldId,
-} from './error-list-template'
+} from './error-list-template.js'

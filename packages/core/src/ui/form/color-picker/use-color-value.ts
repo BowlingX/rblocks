@@ -1,6 +1,5 @@
 'use client'
 
-import { formatRgb, parse } from 'culori'
 import {
   type RefCallback,
   useCallback,
@@ -9,8 +8,11 @@ import {
   useRef,
   useState,
 } from 'react'
+
+import { formatRgb, parse } from 'culori'
 import { type Color, parseColor } from 'react-aria-components'
-import { TRANSPARENT_HEX } from './preset-colors'
+
+import { TRANSPARENT_HEX } from './preset-colors.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 

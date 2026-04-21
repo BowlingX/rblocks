@@ -1,12 +1,14 @@
 // lib/cms/components/Text.tsx
 
 import { memo } from 'react'
+
 import type { TextProps } from '../schemas/text.schema'
 
 const FooRender = memo(function Inner({ foo }: { foo: string[] }) {
   return (
     <ul>
       {foo?.map((f, index) => (
+        // oxlint-disable-next-line react/no-array-index-key
         <li key={`${f}-${index}`}>{f}</li>
       ))}
     </ul>

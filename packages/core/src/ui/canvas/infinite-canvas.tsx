@@ -1,11 +1,9 @@
 'use client'
 
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import clsx from 'clsx'
 import type React from 'react'
 import {
-  createContext,
   type Ref,
+  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -13,8 +11,12 @@ import {
   useMemo,
   useRef,
 } from 'react'
-import { useCanvasAnimation } from './hooks/useCanvasAnimation'
-import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures'
+
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { clsx } from 'clsx'
+
+import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
+import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures.js'
 import styles from './styles.module.css'
 
 export interface CanvasControls {
@@ -345,15 +347,15 @@ function InfiniteCanvas({
       if (!canvasRef.current) return
 
       const canvasRect = canvasRef.current.getBoundingClientRect()
-      const centerX = canvasRect.width / 2
-      const centerY = canvasRect.height / 2
+      const cx = canvasRect.width / 2
+      const cy = canvasRect.height / 2
       const current = transformStateRef.current
 
       const newScale = Math.max(minZoom, Math.min(maxZoom, scale))
       const scaleRatio = newScale / current.scale
 
-      const newX = centerX - scaleRatio * (centerX - current.x)
-      const newY = centerY - scaleRatio * (centerY - current.y)
+      const newX = cx - scaleRatio * (cx - current.x)
+      const newY = cy - scaleRatio * (cy - current.y)
 
       animateTransform({ x: newX, y: newY, scale: newScale }, immediate)
     },
@@ -454,22 +456,30 @@ function InfiniteCanvas({
     [controls],
   )
 
+  const rootStyle = useMemo<React.CSSProperties>(
+    () => ({
+      cursor: dragModeEnabled ? (isDragging ? 'grabbing' : 'grab') : 'default',
+      WebkitUserSelect: dragModeEnabled ? 'none' : 'auto',
+      userSelect: dragModeEnabled ? 'none' : 'auto',
+      ...style,
+    }),
+    [dragModeEnabled, isDragging, style],
+  )
+
+  const contentStyle = useMemo<React.CSSProperties>(
+    () => ({
+      pointerEvents: dragModeEnabled ? 'none' : 'auto',
+    }),
+    [dragModeEnabled],
+  )
+
   return (
     <CanvasContext.Provider value={controls}>
       <div
         ref={canvasRef}
         data-testid="infinite-canvas-root"
         className={clsx(className, styles['root'])}
-        style={{
-          cursor: dragModeEnabled
-            ? isDragging
-              ? 'grabbing'
-              : 'grab'
-            : 'default',
-          WebkitUserSelect: dragModeEnabled ? 'none' : 'auto',
-          userSelect: dragModeEnabled ? 'none' : 'auto',
-          ...style,
-        }}
+        style={rootStyle}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -479,9 +489,7 @@ function InfiniteCanvas({
           data-testid="infinite-canvas-content"
           ref={contentRef}
           className={clsx(styles['content'], contentClassName)}
-          style={{
-            pointerEvents: dragModeEnabled ? 'none' : 'auto',
-          }}
+          style={contentStyle}
         >
           {children}
         </div>

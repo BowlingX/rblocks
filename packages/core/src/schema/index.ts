@@ -1,6 +1,7 @@
 export {
   type ConvertedSchema,
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
+  createFormSchemaProps,
 } from '#ui/form/json-form/json-schema.js'
 export type {
   ComponentSchemaInput,
@@ -9,39 +10,39 @@ export type {
   ExternalFieldScope,
   InferSlots,
   SlotDef,
-} from './component'
-export { collectExternalFields, defineComponent } from './component'
+} from './component.js'
+export { collectExternalFields, defineComponent } from './component.js'
 export type {
   ControlRegistry,
   CustomFieldBuilder,
   InferRegistryType,
-} from './custom-field'
-export { createCustomField } from './custom-field'
-export { field } from './fields'
+} from './custom-field.js'
+export { createCustomField } from './custom-field.js'
+export { field } from './fields.js'
 export type {
   ImageField,
   ProseMirrorJSON,
   ProseMirrorMark,
   ProseMirrorNode,
   RichTextField,
-} from './prosemirror'
+} from './prosemirror.js'
 export {
   proseMirrorMarkSchema,
   proseMirrorNodeSchema,
   yjsRichTextHandler,
-} from './prosemirror'
-export { cms } from './registry'
+} from './prosemirror.js'
+export { cms } from './registry.js'
 export type {
   AdapterContext,
   ResolverAdapter,
   ResolverDefinition,
   ResolverInput,
-} from './resolvers'
+} from './resolvers.js'
 export {
   defineResolver,
   defineResolverInput,
   mapWithConcurrency,
-} from './resolvers'
+} from './resolvers.js'
 export {
   getFieldMeta,
   getFieldMetaAtPath,
@@ -50,8 +51,8 @@ export {
   resolveStructuralDefault,
   resolveStructuralDefaults,
   unwrapZodSchema,
-} from './schema-utils'
-export type { PropsOf, ResolverType, ZodExternalField } from './type-utils'
+} from './schema-utils.js'
+export type { PropsOf, ResolverType, ZodExternalField } from './type-utils.js'
 export type {
   ArrayFieldMeta,
   BaseFieldMeta,
@@ -82,4 +83,4 @@ export type {
   SwatchColor,
   TextFieldMeta,
   YjsFieldHandler,
-} from './types'
+} from './types.js'

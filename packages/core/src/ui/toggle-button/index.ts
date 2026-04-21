@@ -1,1 +1,1 @@
-export { ToggleButton, type ToggleButtonProps } from './toggle-button'
+export { ToggleButton, type ToggleButtonProps } from './toggle-button.js'

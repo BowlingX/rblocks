@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple discriminated union to RJSF dependencies format 1`] = `
+exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a simple discriminated union to RJSF dependencies format 1`] = `
 {
   "properties": {
     "content": {
@@ -65,9 +65,9 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple 
 }
 `;
 
-exports[`componentSchemaToJsonSchema > discriminated unions > converts a simple discriminated union to RJSF dependencies format 2`] = `{}`;
+exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a simple discriminated union to RJSF dependencies format 2`] = `{}`;
 
-exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-variant union with optionLabels 1`] = `
+exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a three-variant union with optionLabels 1`] = `
 {
   "$defs": {
     "__schema0": {
@@ -260,7 +260,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
 }
 `;
 
-exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-variant union with optionLabels 2`] = `
+exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a three-variant union with optionLabels 2`] = `
 {
   "items": {
     "items": {
@@ -308,7 +308,7 @@ exports[`componentSchemaToJsonSchema > discriminated unions > converts a three-v
 }
 `;
 
-exports[`componentSchemaToJsonSchema > discriminated unions > propagates widget metadata from union variant fields into uiSchema 1`] = `
+exports[`componentSchemaToFormSchemaProps > discriminated unions > propagates widget metadata from union variant fields into uiSchema 1`] = `
 {
   "ui:options": {
     "format": "hex",

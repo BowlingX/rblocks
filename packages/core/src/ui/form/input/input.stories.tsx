@@ -1,7 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
 import { useState } from 'react'
-import { Input } from './input'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
+
+import { Input } from './input.js'
 
 /**
  * Enhanced input component with support for start/end adornments (icons),
@@ -116,7 +119,7 @@ export const WithValidationError: Story = {
         defaultValue="invalid-email"
         data-invalid=""
         endAdornment={
-          <CircleAlert style={{ color: 'var(--blocks-color-error)' }} />
+          <CircleAlert style={{ color: 'var(--blocks-destructive)' }} />
         }
       />
     )
@@ -134,7 +137,7 @@ export const WithValidationSuccess: Story = {
         defaultValue="valid@email.com"
         data-valid=""
         endAdornment={
-          <CircleCheck style={{ color: 'var(--blocks-color-success)' }} />
+          <CircleCheck style={{ color: 'var(--blocks-success)' }} />
         }
       />
     )
@@ -159,9 +162,9 @@ export const ClearableWithValidation: Story = {
         onClear={() => setValue('')}
         endAdornment={
           isValid ? (
-            <CircleCheck style={{ color: 'var(--blocks-color-success)' }} />
+            <CircleCheck style={{ color: 'var(--blocks-success)' }} />
           ) : (
-            <CircleAlert style={{ color: 'var(--blocks-color-error)' }} />
+            <CircleAlert style={{ color: 'var(--blocks-destructive)' }} />
           )
         }
         data-invalid={!isValid ? '' : undefined}
@@ -179,6 +182,16 @@ export const Disabled: Story = {
     placeholder: 'Disabled input',
     disabled: true,
     startAdornment: <Search />,
+  },
+}
+
+/**
+ * Readonly input — shows a value that cannot be edited.
+ */
+export const Readonly: Story = {
+  args: {
+    defaultValue: 'Read-only value',
+    readOnly: true,
   },
 }
 

@@ -1,16 +1,20 @@
-import { getSchema } from '@tiptap/core'
-import type { Extensions } from '@tiptap/core'
-import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import type { ReactNode } from 'react'
+
+import type { Extensions } from '@tiptap/core'
 import type { z } from 'zod'
+
+import { getSchema } from '@tiptap/core'
+import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
+
 import {
-  getFieldMeta,
-  getSchemaAtPath,
   type RichTextNodeClasses,
   type SingleBlockConfig,
+  getFieldMeta,
+  getSchemaAtPath,
   unwrapZodSchema,
 } from '#schema'
 import { buildExtensions } from '#tiptap/extensions'
+import { isProseMirrorJson } from '#tiptap/json.js'
 import {
   createHeadingRenderer,
   createInlineSpanRenderer,
@@ -55,6 +59,8 @@ function getRenderConfig(
   return config
 }
 
+const richtextWrapperStyle = { display: 'contents' }
+
 export function renderRichTextJsonToReact(
   json: Record<string, unknown>,
   fieldPath?: string,
@@ -71,25 +77,13 @@ export function renderRichTextJsonToReact(
 
   if (fieldPath) {
     return (
-      <span data-richtext-field={fieldPath} style={{ display: 'contents' }}>
+      <span data-richtext-field={fieldPath} style={richtextWrapperStyle}>
         {content}
       </span>
     )
   }
 
-  return content
-}
-
-export function isProseMirrorJson(
-  value: unknown,
-): value is Record<string, unknown> {
-  if (value == null || typeof value !== 'object') return false
-  const obj = value as Record<string, unknown>
-  return (
-    typeof obj['type'] === 'string' &&
-    obj['type'] === 'doc' &&
-    (obj['content'] === undefined || Array.isArray(obj['content']))
-  )
+  return <span style={richtextWrapperStyle}>{content}</span>
 }
 
 export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
@@ -130,7 +124,7 @@ export const renderStaticRichText: RichTextRenderFn = (
   _fieldPath,
   fieldSchema,
 ) => {
-  if (!isProseMirrorJson(value)) return undefined
+  if (!isProseMirrorJson(value)) return
   const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
   return renderRichTextJsonToReact(value, undefined, nodeClasses, singleBlock)
 }

@@ -1,0 +1,194 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`resolve symbols e2e > page with symbol ref > resolvePublishedPage inlines symbol content 1`] = `
+{
+  "root": [
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "text": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Page header",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "doc",
+        },
+      },
+      "type": "Banner",
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "id": "node-[uuid]",
+          "props": {
+            "href": "/signup",
+            "label": "Get Started",
+          },
+          "type": "Button",
+        },
+      ],
+      "id": "node-[uuid]",
+      "props": {},
+      "symbolId": "[uuid]",
+      "type": "$symbol-ref",
+    },
+  ],
+}
+`;
+
+exports[`resolve symbols e2e > recursive symbols > resolvePublishedPage inlines nested symbols recursively 1`] = `
+{
+  "root": [
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "text": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Top of page",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "doc",
+        },
+      },
+      "type": "Banner",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "id": "node-[uuid]",
+                  "props": {
+                    "label": "Outer Button",
+                  },
+                  "type": "Button",
+                },
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "id": "node-[uuid]",
+                      "props": {
+                        "href": "/inner",
+                        "label": "Inner CTA",
+                      },
+                      "type": "Button",
+                    },
+                  ],
+                  "id": "node-[uuid]",
+                  "props": {},
+                  "symbolId": "[uuid]",
+                  "type": "$symbol-ref",
+                },
+              ],
+              "id": "node-[uuid]:content",
+              "props": {},
+              "slotName": "content",
+              "type": "$slot",
+            },
+          ],
+          "id": "node-[uuid]",
+          "props": {
+            "title": "Outer Section",
+          },
+          "type": "Section",
+        },
+      ],
+      "id": "node-[uuid]",
+      "props": {},
+      "symbolId": "[uuid]",
+      "type": "$symbol-ref",
+    },
+  ],
+}
+`;
+
+exports[`resolve symbols e2e > resolvePublishedSymbol > returns resolved content by path 1`] = `
+{
+  "root": [
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "href": "/",
+        "label": "Home",
+      },
+      "type": "Button",
+    },
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "href": "/about",
+        "label": "About",
+      },
+      "type": "Button",
+    },
+  ],
+}
+`;
+
+exports[`resolve symbols e2e > symbol containing nested symbol ref > resolvePublishedSymbol inlines nested refs 1`] = `
+{
+  "root": [
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "text": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Outer symbol banner",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "doc",
+        },
+      },
+      "type": "Banner",
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "id": "node-[uuid]",
+          "props": {
+            "href": "/deep",
+            "label": "Deeply Nested",
+          },
+          "type": "Button",
+        },
+      ],
+      "id": "node-[uuid]",
+      "props": {},
+      "symbolId": "[uuid]",
+      "type": "$symbol-ref",
+    },
+  ],
+}
+`;

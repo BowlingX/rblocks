@@ -1,21 +1,24 @@
-import { get, set } from 'es-toolkit/compat'
 import type { ComponentType, ReactNode } from 'react'
-import { createElement, Fragment } from 'react'
+import { Fragment, createElement } from 'react'
+
+import { get, set } from 'es-toolkit/compat'
 import { z } from 'zod'
+
+import type { ComponentRegistry, ComponentRegistryEntry } from '#cms'
+import type { SchemaRegistry } from '#cms'
 import type {
   ComponentSchemaInput,
   ExternalField,
   ExternalFieldDescriptor,
 } from '#schema'
-import { resolveStructuralDefaults } from '#schema'
+
 import {
   expandWildcardPaths,
   isDescriptorInScope,
   processPropsForRender,
   renderStaticRichText,
 } from '#cms'
-import type { ComponentRegistry, ComponentRegistryEntry } from '#cms'
-import type { SchemaRegistry } from '#cms'
+import { resolveStructuralDefaults } from '#schema'
 
 export interface ComponentListEntry extends Pick<
   ComponentSchemaInput,

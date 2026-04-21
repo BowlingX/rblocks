@@ -1,11 +1,18 @@
 'use client'
 
 import {
+  type PropsWithChildren,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import {
   HocuspocusProvider,
   HocuspocusProviderWebsocket,
 } from '@hocuspocus/provider'
 import { DocumentContext } from '@rblocks/core/cms'
-import { type PropsWithChildren, useEffect, useRef, useState } from 'react'
 import * as Y from 'yjs'
 
 type Props = PropsWithChildren & {
@@ -91,8 +98,8 @@ export const TestHocuspocus = ({ children, id }: Props) => {
     setProvider(parentProvider)
 
     return () => {
-      for (const { provider } of subdocProviders.values()) {
-        provider.detach()
+      for (const entry of subdocProviders.values()) {
+        entry.provider.detach()
       }
       subdocProviders.clear()
       parentProvider.detach()
@@ -101,10 +108,13 @@ export const TestHocuspocus = ({ children, id }: Props) => {
     }
   }, [id])
 
+  const contextValue = useMemo(
+    () => ({ document: document.current, provider, synced }),
+    [provider, synced],
+  )
+
   return (
-    <DocumentContext.Provider
-      value={{ document: document.current, provider, synced }}
-    >
+    <DocumentContext.Provider value={contextValue}>
       {children}
     </DocumentContext.Provider>
   )

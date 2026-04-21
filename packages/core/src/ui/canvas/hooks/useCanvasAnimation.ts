@@ -2,7 +2,8 @@
 
 import type React from 'react'
 import { useCallback, useRef } from 'react'
-import type { Transform } from './useCanvasGestures'
+
+import type { Transform } from './useCanvasGestures.js'
 
 function lerp(start: number, end: number, t: number) {
   return start + (end - start) * t

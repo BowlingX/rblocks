@@ -1,4 +1,5 @@
 import type { SchemaRegistry, ComponentRegistry } from '@rblocks/core/cms'
+
 import { SectionBlock, TextBlock } from './components'
 import { sectionSchema, textSchema } from './schemas'
 

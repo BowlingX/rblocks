@@ -1,8 +1,10 @@
 import type { RJSFSchema } from '@rjsf/utils'
+
 import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderJsonForm } from './test-utils'
+
+import { renderJsonForm } from './test-utils.js'
 
 // Note: The form uses liveValidate="onChange", so validation only triggers when values change.
 // Tests start with form data and clear fields to trigger onChange validation.

@@ -1,6 +1,11 @@
+// fallow-ignore-file code-duplication
+// story demo menus kept inline for readability
+
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { fn } from 'storybook/test'
-import { Menubar } from './menubar'
+
+import { Menubar } from './menubar.js'
 
 /**
  * Menubar component for application menus with keyboard navigation.

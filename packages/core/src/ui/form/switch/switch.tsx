@@ -1,6 +1,8 @@
-import { Switch as BaseSwitch } from '@base-ui/react/switch'
-import clsx from 'clsx'
 import { type ComponentProps, useId } from 'react'
+
+import { Switch as BaseSwitch } from '@base-ui/react/switch'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface SwitchProps extends Omit<

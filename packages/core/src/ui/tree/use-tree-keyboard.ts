@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useCallback, useRef } from 'react'
-import type { FlatTreeNode } from './use-flat-tree'
+
+import type { FlatTreeNode } from './use-flat-tree.js'
 
 interface UseTreeKeyboardOptions {
   /** All visible flat nodes */

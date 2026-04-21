@@ -20,17 +20,22 @@
     height: 2rem;
     padding: 2px;
     border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-color-gray-100);
-    border: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-card);
+    border: 1px solid var(--blocks-input);
 
     &:has(:focus-visible) {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: 2px;
     }
 
     &[data-disabled] {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    &[data-readonly] {
+      background-color: var(--blocks-muted);
+      cursor: default;
     }
   }
 
@@ -39,9 +44,8 @@
     position: absolute;
     top: 2px;
     height: calc(100% - 4px);
-    background-color: canvas;
+    background-color: var(--blocks-input);
     border-radius: calc(var(--blocks-radius-sm) - 1px);
-    box-shadow: 0 1px 2px 0 var(--blocks-color-gray-200);
     transition:
       left var(--blocks-transition-fast),
       width var(--blocks-transition-fast);
@@ -60,7 +64,6 @@
     min-width: 0;
     padding-inline: var(--blocks-spacing-md);
     padding-block: var(--blocks-spacing-xs);
-    cursor: pointer;
     user-select: none;
     border-radius: calc(var(--blocks-radius-sm) - 1px);
     transition: color var(--blocks-transition-fast);
@@ -69,11 +72,26 @@
       cursor: not-allowed;
       opacity: 0.6;
     }
+    .root:not([data-readonly]) &:not(.disabled) {
+      cursor: pointer;
+    }
 
     @media (hover: hover) {
-      &:not(.disabled):hover {
-        color: var(--blocks-color-gray-900);
+      .root:not([data-readonly]) &:not(.disabled):hover .labelText {
+        color: color-mix(
+          in oklch,
+          var(--blocks-muted-foreground),
+          black var(--blocks-hover-color-mix)
+        );
       }
+    }
+
+    .root:not([data-readonly]) &:not(.disabled):active .labelText {
+      color: color-mix(
+        in oklch,
+        var(--blocks-muted-foreground),
+        black var(--blocks-active-color-mix)
+      );
     }
   }
 
@@ -104,7 +122,7 @@
     font-size: var(--blocks-font-size-sm);
     font-weight: 500;
     line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
     white-space: nowrap;
     transition: color var(--blocks-transition-fast);
 
@@ -115,12 +133,12 @@
 
     /* Active/checked state */
     .label:has(.radio[data-checked]) & {
-      color: var(--blocks-color-gray-900);
+      color: var(--blocks-foreground);
     }
 
     /* Disabled state */
     .label.disabled & {
-      color: var(--blocks-color-neutral-400);
+      color: var(--blocks-muted-foreground);
     }
   }
 }

@@ -1,19 +1,23 @@
 'use client'
 
-import { Autocomplete } from '@base-ui/react/autocomplete'
 import React, {
   type ComponentProps,
   type DragEvent,
-  type PointerEvent,
   memo,
   useCallback,
+  useMemo,
 } from 'react'
+
+import { Autocomplete } from '@base-ui/react/autocomplete'
+
 import { ComponentPreview } from '#ui/component-preview'
-import { createDragPreview, DRAG_TYPE_CREATE } from '#ui/dnd-constants'
-import type { ComponentListEntry } from './preview-props'
+import { DRAG_TYPE_CREATE, createDragPreview } from '#ui/dnd-constants'
+
+import type { ComponentListEntry } from './preview-props.js'
+
 import styles from './styles.module.css'
 
-interface BaseUIPointerEvent extends PointerEvent {
+interface WithPreventBaseUI {
   preventBaseUIHandler?: () => void
 }
 
@@ -44,7 +48,7 @@ export const ComponentListItem = memo(
     ) {
       const label = entry.displayLabel || entry.type
 
-      const handlePointerDownCapture = useCallback((e: BaseUIPointerEvent) => {
+      const handlePreventBaseUI = useCallback((e: WithPreventBaseUI) => {
         e.preventBaseUIHandler?.()
       }, [])
 
@@ -63,6 +67,12 @@ export const ComponentListItem = memo(
         [entry.type, label, onDragStart],
       )
 
+      const itemStyle = useMemo(
+        () =>
+          ({ '--virtual-start': `${virtualStart}px` }) as React.CSSProperties,
+        [virtualStart],
+      )
+
       return (
         <Autocomplete.Item
           ref={ref}
@@ -70,10 +80,9 @@ export const ComponentListItem = memo(
           index={index}
           data-index={index}
           className={styles['itemOuter']}
-          style={
-            { '--virtual-start': `${virtualStart}px` } as React.CSSProperties
-          }
-          onPointerDownCapture={handlePointerDownCapture}
+          style={itemStyle}
+          onPointerDownCapture={handlePreventBaseUI}
+          onMouseDown={handlePreventBaseUI}
           draggable
           onDragStart={handleDragStart}
           aria-setsize={totalCount}

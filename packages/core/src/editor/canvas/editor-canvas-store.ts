@@ -1,8 +1,12 @@
 import type { RefObject } from 'react'
+
 import type { StoreApi } from 'zustand'
+
 import { createStore } from 'zustand'
+
 import type { InfiniteCanvasRef } from '#ui/canvas'
-import type { OverlayRect } from '../store'
+
+import type { OverlayRect } from '../store.js'
 
 type Tool = 'select' | 'hand'
 

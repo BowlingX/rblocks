@@ -1,29 +1,34 @@
 'use client'
 
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { JSONContent } from '@tiptap/core'
-import Collaboration from '@tiptap/extension-collaboration'
+import type * as Y from 'yjs'
+
+import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type * as Y from 'yjs'
-import { useDocumentProvider } from '#cms'
+
 import type { SingleBlockConfig } from '#schema'
+
+import { useDocumentProvider } from '#cms'
 import {
+  SESSION_COLOR,
   buildExtensions,
   renderCollabCaret,
   renderCollabSelection,
-  SESSION_COLOR,
 } from '#tiptap/extensions'
 import { FieldLabel } from '#ui/form/field'
-import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
-import styles from './richtext-field.module.css'
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
+import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
+
+import styles from './richtext-field.module.css'
 
 type EditorMode = 'collaborative' | 'standalone'
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replace(/_/g, '.')
+  return id.replace(/^root_/, '').replaceAll('_', '.')
 }
 
 interface RichTextFieldOptions {

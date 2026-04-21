@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useCallback } from 'react'
+
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
@@ -8,7 +9,8 @@ import {
   type SchemaRegistry,
 } from '#cms'
 import { Menu } from '#ui/menu'
-import { useDocumentNavigation } from '../document-navigation'
+
+import { useDocumentNavigation } from '../document-navigation.js'
 
 interface NodeActionsMenuItemsProps {
   doc: PageDocument<SchemaRegistry>

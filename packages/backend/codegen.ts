@@ -2,10 +2,10 @@ import type { CodegenConfig } from '@graphql-codegen/cli'
 
 const config: CodegenConfig = {
   schema: 'schema.graphql',
-  documents: ['__tests__/**/*.ts', 'src/**/*.ts'],
+  documents: ['__tests__/**/*.ts'],
   ignoreNoDocuments: true,
   generates: {
-    './src/gql/': {
+    './__tests__/gql/': {
       preset: 'client',
       config: {
         useTypeImports: true,

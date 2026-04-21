@@ -13,7 +13,40 @@
     "nextjs",
     "node"
   ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "off"
+  },
   "rules": {
-    "import/no-default-export": "error"
-  }
+    "import/no-cycle": "error",
+    "import/no-default-export": "error",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    "react/react-in-jsx-scope": "off",
+    "no-inline-comments": "off",
+    "eslint-plugin-jsdoc/require-param": "off",
+    "eslint-plugin-jsdoc/require-returns": "off",
+    "eslint-plugin-jsdoc/require-returns-type": "off",
+    "eslint-plugin-jsdoc/require-param-type": "off",
+    "no-warning-comments": "off",
+    "no-promise-executor-return": "off",
+    "max-lines-per-function": "off",
+    "react/jsx-no-useless-fragment": "off",
+    "max-lines": "off",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "max-depth": "off",
+    "import/max-dependencies": "off",
+    "no-negated-condition": "off",
+    "typescript/ban-types": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.css"],
+      "rules": {
+        "import/no-unassigned-import": "off"
+      }
+    }
+  ]
 }

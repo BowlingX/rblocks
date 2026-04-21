@@ -1,6 +1,8 @@
 import type { RefObject } from 'react'
-import type { OverlayRect, RegisteredIframe } from './store'
-import { getElementRect, getScale } from './utils'
+
+import type { OverlayRect, RegisteredIframe } from './store.js'
+
+import { getElementRect, getScale } from './utils.js'
 
 export interface SelectionInfo {
   iframeId: string
@@ -50,17 +52,19 @@ export function getSelectionInfo(
   )
     return null
 
-  const element = iframe.iframeRef.current.contentWindow.document.querySelector(
-    `[data-node-id="${nodeId}"]`,
-  )
+  const element =
+    iframe.iframeRef.current.contentWindow.document.querySelector<HTMLElement>(
+      `[data-node-id="${nodeId}"]`,
+    )
   if (!element) return null
 
   const scale = getScale(transformedElementRef)
   const rect = calculateElementRect(element, iframe.iframeRef.current, scale)
 
   // Find parent node using closest (skip current element by starting from parent)
-  const parentElement = element.parentElement?.closest('[data-node-id]')
-  const parentNodeId = parentElement?.getAttribute('data-node-id')
+  const parentElement =
+    element.parentElement?.closest<HTMLElement>('[data-node-id]')
+  const parentNodeId = parentElement?.dataset['nodeId']
   const parent =
     parentElement && parentNodeId
       ? {
@@ -79,7 +83,7 @@ export function getSelectionInfo(
     nodeId,
     rect,
     element,
-    isSymbol: element.hasAttribute('data-symbol-ref'),
+    isSymbol: 'symbolRef' in element.dataset,
     parent,
   }
 }

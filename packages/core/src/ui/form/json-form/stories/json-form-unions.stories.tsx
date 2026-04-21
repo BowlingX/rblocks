@@ -1,14 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
+
 import {
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
   defineComponent,
   defineResolverInput,
   field,
 } from '#schema'
-import { JsonForm } from '../json-form'
 import { ExternalDataProvider } from '#ui/form/json-form'
+
+import { JsonForm } from '../json-form.js'
 
 /**
  * Stories for oneOf schemas, typically produced by `.nullish()` on fields.
@@ -26,7 +29,7 @@ export default meta
 
 type Story = StoryObj<typeof JsonForm>
 
-const nullishEnumForm = componentSchemaToJsonSchema(
+const nullishEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'nullishEnum',
     props: field.object({
@@ -85,7 +88,7 @@ export const NullishEnum: Story = {
   },
 }
 
-const nullishStringForm = componentSchemaToJsonSchema(
+const nullishStringForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'nullishString',
     props: field.object({
@@ -108,7 +111,7 @@ export const NullishString: Story = {
   },
 }
 
-const nullishNumberForm = componentSchemaToJsonSchema(
+const nullishNumberForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'nullishNumber',
     props: field.object({
@@ -136,7 +139,7 @@ export const NullishNumber: Story = {
   },
 }
 
-const mixedNullishForm = componentSchemaToJsonSchema(
+const mixedNullishForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'mixedNullish',
     props: field.object({
@@ -197,7 +200,7 @@ export const MixedNullish: Story = {
   },
 }
 
-const unionForm = componentSchemaToJsonSchema(
+const unionForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'union',
     props: field.object({
@@ -232,7 +235,7 @@ export const ZodUnion: Story = {
   },
 }
 
-const objectUnionForm = componentSchemaToJsonSchema(
+const objectUnionForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'objectUnion',
     props: field.object({
@@ -319,7 +322,7 @@ const testImageInput = defineResolverInput<{
   input: field.object({ url: field.string({ label: 'Image URL' }) }),
 })
 
-const unionArrayExternalForm = componentSchemaToJsonSchema(
+const unionArrayExternalForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'unionArrayExternal',
     props: field.object({
@@ -413,7 +416,7 @@ export const UnionArrayWithExternalFields: Story = {
   },
 }
 
-const optionalObjectUnionForm = componentSchemaToJsonSchema(
+const optionalObjectUnionForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'optionalObjectUnion',
     props: field.object({

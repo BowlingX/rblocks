@@ -9,7 +9,7 @@
   .errorIcon {
     width: 0.875rem;
     height: 0.875rem;
-    color: var(--blocks-color-red);
+    color: var(--blocks-destructive);
     cursor: help;
   }
 }

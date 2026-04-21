@@ -1,19 +1,21 @@
 'use client'
 
 import React, {
-  createContext,
   type ReactNode,
+  createContext,
   use,
   useCallback,
   useMemo,
   useRef,
   useSyncExternalStore,
 } from 'react'
+
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/shallow'
-import type { TreeDataSource, TreeNode } from './tree-data-source'
-import type { TreeStore, TreeStoreApi } from './tree-store'
-import type { FlatTreeNode } from './use-flat-tree'
+
+import type { TreeDataSource, TreeNode } from './tree-data-source.js'
+import type { TreeStore, TreeStoreApi } from './tree-store.js'
+import type { FlatTreeNode } from './use-flat-tree.js'
 
 export type DropPosition = 'before' | 'after' | 'inside'
 

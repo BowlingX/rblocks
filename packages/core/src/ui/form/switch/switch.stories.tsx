@@ -1,7 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Field } from '#ui/form/field'
-import { Switch } from './switch'
+
+import { Switch } from './switch.js'
 
 /**
  * A toggle switch component for boolean inputs.
@@ -72,6 +75,28 @@ export const DisabledChecked: Story = {
 }
 
 /**
+ * Readonly switch — visible but not interactive
+ */
+export const Readonly: Story = {
+  args: {
+    label: 'Read-only off',
+    readOnly: true,
+    defaultChecked: false,
+  },
+}
+
+/**
+ * Readonly and checked switch
+ */
+export const ReadonlyChecked: Story = {
+  args: {
+    label: 'Read-only on',
+    readOnly: true,
+    defaultChecked: true,
+  },
+}
+
+/**
  * Controlled switch with external state
  */
 export const Controlled: Story = {
@@ -87,7 +112,7 @@ export const Controlled: Story = {
         <p
           style={{
             fontSize: '0.75rem',
-            color: 'var(--blocks-color-neutral-500)',
+            color: 'var(--blocks-muted-foreground)',
           }}
         >
           Status: {checked ? 'On' : 'Off'}

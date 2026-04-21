@@ -1,13 +1,16 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import {
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
   defineComponent,
   defineResolverInput,
   field,
 } from '#schema'
-import { JsonForm } from '../json-form'
-import { ExternalDataProvider } from '../theme/external-data-context'
+
+import { JsonForm } from '../json-form.js'
+import { ExternalDataProvider } from '../theme/external-data-context.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/External Fields',
@@ -26,7 +29,7 @@ const stringInput = defineResolverInput<{ name: string; bio: string }>()({
   input: field.string({ label: 'Author ID' }),
 })
 
-const stringExternalForm = componentSchemaToJsonSchema(
+const stringExternalForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'stringExternal',
     props: field.object({
@@ -77,7 +80,7 @@ const objectInput = defineResolverInput<{ name: string; bio: string }>()({
   ),
 })
 
-const objectExternalForm = componentSchemaToJsonSchema(
+const objectExternalForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'objectExternal',
     props: field.object({

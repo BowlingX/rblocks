@@ -1,6 +1,9 @@
-import clsx from 'clsx'
 import type { ComponentProps, Ref } from 'react'
+
+import { clsx } from 'clsx'
+
 import { Button } from '#ui/button/button.jsx'
+
 import styles from './styles.module.css'
 
 export interface IconButtonProps extends Omit<

@@ -2,16 +2,20 @@
 
 import type React from 'react'
 import { memo, useCallback, useEffect } from 'react'
+
+import { clsx } from 'clsx'
 import { useShallow } from 'zustand/react/shallow'
+
 import type { PageDocument, SchemaRegistry } from '#cms'
-import { useDocumentNavigation } from '../document-navigation'
-import { useRichTextEditingStore } from '../richtext/richtext-store'
-import { getSelectionInfo } from '../selection'
-import { useEditorStore } from '../store'
-import { getElementAtPoint } from '../utils'
+
+import { useDocumentNavigation } from '../document-navigation.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { getSelectionInfo } from '../selection.js'
+import { useEditorStore } from '../store.js'
+import { getElementAtPoint } from '../utils.js'
 import cssStyles from './editor-event-layer.module.css'
-import { getRichTextAtPoint } from './richtext-detection'
-import { useOverlayRecalculation } from './use-overlay-recalculation'
+import { getRichTextAtPoint } from './richtext-detection.js'
+import { useOverlayRecalculation } from './use-overlay-recalculation.js'
 
 interface EditorEventLayerProps {
   doc?: PageDocument<SchemaRegistry> | null
@@ -278,17 +282,15 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   return (
     <div
-      className={cssStyles['root']}
-      // FIXME: Move to css class
-      style={{
-        cursor: isRichTextHovered
-          ? 'pointer'
-          : isDragging
-            ? 'grabbing'
-            : hoveredNodeId
-              ? 'grab'
-              : 'default',
-      }}
+      className={clsx(
+        cssStyles['root'],
+        isRichTextHovered && cssStyles['rootRichTextHovered'],
+        !isRichTextHovered && isDragging && cssStyles['rootDragging'],
+        !isRichTextHovered &&
+          !isDragging &&
+          hoveredNodeId &&
+          cssStyles['rootGrab'],
+      )}
       draggable
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}

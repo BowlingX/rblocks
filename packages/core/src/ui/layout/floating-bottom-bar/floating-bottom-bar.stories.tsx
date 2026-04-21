@@ -1,7 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { fn } from 'storybook/test'
-import { FloatingBottomBar } from './floating-bottom-bar'
+
+import { FloatingBottomBar } from './floating-bottom-bar.js'
 
 /**
  * FloatingBottomBar component for tool selection, zoom, and theme toggle.

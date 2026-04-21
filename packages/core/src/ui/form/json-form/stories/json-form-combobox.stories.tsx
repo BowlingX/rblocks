@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/Combobox',
@@ -15,7 +22,7 @@ export default meta
 
 type Story = StoryObj<typeof JsonForm>
 
-const multiSelectForm = componentSchemaToJsonSchema(
+const multiSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'multiSelect',
     props: field.object({
@@ -94,7 +101,7 @@ export const WithMultiSelect: Story = {
   },
 }
 
-const comboboxEnumForm = componentSchemaToJsonSchema(
+const comboboxEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'comboboxEnum',
     props: field.object({

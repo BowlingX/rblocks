@@ -25,10 +25,10 @@
     font-size: var(--blocks-font-size-sm);
     font-weight: 500;
     line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-gray-900);
+    color: var(--blocks-foreground);
 
     &[data-invalid] {
-      color: var(--blocks-color-red);
+      color: var(--blocks-destructive);
     }
   }
 
@@ -43,7 +43,7 @@
     width: 1rem;
     height: 1rem;
     cursor: help;
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
   }
 
   .controlWrapper {
@@ -64,22 +64,32 @@
     z-index: 1;
     top: 1px;
     bottom: 1px;
-    right: 1px;
+    inset-inline-end: 1px;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 2rem;
-    background-color: canvas;
-    border-left: 1px solid var(--blocks-color-gray-200);
-    border-radius: 0 calc(var(--blocks-radius-sm) - 1px)
-      calc(var(--blocks-radius-sm) - 1px) 0;
+    background-color: var(--blocks-card);
+    border-inline-start: 1px solid var(--blocks-input);
+    border-start-start-radius: 0;
+    border-start-end-radius: calc(var(--blocks-radius-sm) - 1px);
+    border-end-end-radius: calc(var(--blocks-radius-sm) - 1px);
+    border-end-start-radius: 0;
+  }
+
+  .controlWrapper:has([role='radiogroup'], [role='switch']) > .error {
+    position: static;
+    background-color: transparent;
+    border-inline-start: none;
+    border-radius: 0;
+    flex-shrink: 0;
   }
 
   .errorIcon {
     width: 1rem;
     height: 1rem;
     cursor: help;
-    color: var(--blocks-color-red);
+    color: var(--blocks-destructive);
   }
 
   .hiddenInput {

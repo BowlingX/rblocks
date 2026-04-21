@@ -1,12 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
+
 import type { ComponentRegistry } from '#cms'
+
 import { createPageDocument } from '#cms'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { ThemeProvider } from '#ui/theme'
-import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 import { ComponentPropsForm, useEditorStore } from '#editor'
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 
 /**
  * Complex test schema with:
@@ -171,15 +177,6 @@ function createUnionDocument() {
 
 const meta: Meta = {
   title: 'Editor/PropsForm',
-  decorators: [
-    (Story) => (
-      <ThemeProvider>
-        <div style={{ padding: 24, maxWidth: 600, minHeight: 800 }}>
-          <Story />
-        </div>
-      </ThemeProvider>
-    ),
-  ],
   parameters: {
     layout: 'centered',
   },
@@ -195,7 +192,7 @@ export const Default: Story = {
   render: () => {
     const { proxy } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     if (!proxy) return <div>No proxy</div>
 
@@ -234,7 +231,7 @@ export const ValidationErrors: Story = {
   render: () => {
     const { proxy } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
     const onChange = fn()
 
     if (!proxy) return <div>No proxy</div>
@@ -304,7 +301,7 @@ export const AddArrayItems: Story = {
   render: () => {
     const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 
@@ -382,7 +379,7 @@ export const ReorderArrayItems: Story = {
   render: () => {
     const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 
@@ -439,7 +436,7 @@ export const NestedArrayItems: Story = {
   render: () => {
     const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 
@@ -497,7 +494,7 @@ export const RichtextArray: Story = {
   render: () => {
     const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 
@@ -537,7 +534,7 @@ export const RichtextArray: Story = {
     // Find add button for notes
     const addButtons = canvas.getAllByRole('button', { name: /add/i })
     // Notes add button should be the last one (after sections add button)
-    const notesAddButton = addButtons[addButtons.length - 1]!
+    const notesAddButton = addButtons.at(-1)!
     await user.click(notesAddButton)
 
     // Should add a new note
@@ -564,7 +561,7 @@ export const PendingStatePreservation: Story = {
   render: () => {
     const { proxy, ydoc, doc, nodeId } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 
@@ -664,7 +661,7 @@ export const AddItemWhileInvalid: Story = {
   render: () => {
     const { proxy, ydoc } = createTestDocument()
     const { jsonSchema, uiSchema } =
-      componentSchemaToJsonSchema(complexTestSchema)
+      componentSchemaToFormSchemaProps(complexTestSchema)
 
     window.__testDoc = ydoc
 

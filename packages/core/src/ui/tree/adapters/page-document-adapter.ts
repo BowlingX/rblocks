@@ -1,5 +1,6 @@
 import type { NodeData, PageDocument, SchemaRegistry } from '#cms'
-import type { TreeDataSource, TreeNode } from '../tree-data-source'
+
+import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
 
 /**
  * Extended TreeNode that includes the underlying PageDocument node data.

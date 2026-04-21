@@ -1,8 +1,10 @@
 'use client'
 
-import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
-import clsx from 'clsx'
 import type { ComponentProps, Ref } from 'react'
+
+import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 type AvatarSize = 'sm' | 'md' | 'lg'

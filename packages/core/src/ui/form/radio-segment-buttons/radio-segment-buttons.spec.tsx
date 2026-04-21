@@ -1,10 +1,13 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
+
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { ThemeProvider } from '#ui/theme'
-import { RadioSegmentButtons } from './radio-segment-buttons'
+
+import { RadioSegmentButtons } from './radio-segment-buttons.js'
 
 // Cleanup after each test
 afterEach(() => {

@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
+
 import { assertType, describe, it } from 'vitest'
-import { defineComponent } from './component'
-import { field } from './fields'
-import type { PropsOf } from './type-utils'
+
+import type { PropsOf } from './type-utils.js'
+
+import { defineComponent } from './component.js'
+import { field } from './fields.js'
 
 const noSlotsSchema = defineComponent({
   type: 'text',

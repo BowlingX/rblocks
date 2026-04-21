@@ -1,15 +1,19 @@
 'use client'
 
-import { memo, type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, memo, useCallback, useState } from 'react'
+
 import { useShallow } from 'zustand/react/shallow'
+
 import type { PageDocument, SchemaRegistry } from '#cms'
+
+import { useEditorCanvasStore } from '#editor/canvas'
+import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
-import { useEditorCanvasStore } from './canvas'
-import { NodeActionsMenuItems } from './node-actions'
-import { getSelectionInfo } from './selection'
-import { useEditorStore } from './store'
-import { getElementAtPoint } from './utils'
-import { useUndoManager } from './undo-context'
+
+import { getSelectionInfo } from './selection.js'
+import { useEditorStore } from './store.js'
+import { useUndoManager } from './undo-context.js'
+import { getElementAtPoint } from './utils.js'
 
 interface CanvasContextMenuProps {
   doc: PageDocument<SchemaRegistry>

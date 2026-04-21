@@ -1,10 +1,15 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { Field } from '#ui/form/field'
-import { ColorPicker } from './color-picker'
-import { ColorPickerInput } from './color-picker-input'
-import type { ColorLikeValue, ColorPreset } from './preset-colors'
+
+import type { ColorLikeValue, ColorPreset } from './preset-colors.js'
+
+import { ColorPickerInput } from './color-picker-input.js'
+import { ColorPicker } from './color-picker.js'
 
 /** A color picker with visual area, hex input, and preset search. */
 const meta: Meta<typeof ColorPicker> = {
@@ -31,7 +36,7 @@ export const Default: Story = {
 
 export const WithCssVariable: Story = {
   args: {
-    defaultValue: 'var(--blocks-color-accent)',
+    defaultValue: 'var(--blocks-primary)',
   },
 }
 
@@ -52,11 +57,11 @@ export const CustomPresets: Story = {
 /** Presets can include CSS custom properties. onChange returns the var() string. */
 export const CssVariablePresets: Story = {
   args: {
-    defaultValue: 'var(--blocks-color-accent)',
+    defaultValue: 'var(--blocks-primary)',
     presets: [
-      { value: 'var(--blocks-color-accent)', label: 'Accent' },
-      { value: 'var(--blocks-color-error)', label: 'Error' },
-      { value: 'var(--blocks-color-success)', label: 'Success' },
+      { value: 'var(--blocks-primary)', label: 'Accent' },
+      { value: 'var(--blocks-destructive)', label: 'Error' },
+      { value: 'var(--blocks-success)', label: 'Success' },
       { value: '#000000', label: 'Black' },
       { value: '#ffffff', label: 'White' },
     ],
@@ -64,15 +69,13 @@ export const CssVariablePresets: Story = {
 }
 
 const controlledPresets: ColorPreset[] = [
-  { value: 'var(--blocks-color-accent)', label: 'Accent' },
+  { value: 'var(--blocks-primary)', label: 'Accent' },
   { value: '#ef4444', label: 'Red' },
   { value: '#3b82f6', label: 'Blue' },
 ]
 
 const ControlledExample = () => {
-  const [color, setColor] = useState<ColorLikeValue>(
-    'var(--blocks-color-accent)',
-  )
+  const [color, setColor] = useState<ColorLikeValue>('var(--blocks-primary)')
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <ColorPicker
@@ -199,7 +202,7 @@ export const ValidationOnChange: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const field = canvas.getByTestId('field')
 
-    const trigger = canvas.getByRole('button', { name: 'Color' })
+    const trigger = canvas.getByRole('combobox', { name: 'Color' })
     await userEvent.click(trigger)
 
     const preset = await body.findByText('Brand Primary')
@@ -244,7 +247,7 @@ export const ValidationOnBlur: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const field = canvas.getByTestId('field')
 
-    const trigger = canvas.getByRole('button', { name: 'Color' })
+    const trigger = canvas.getByRole('combobox', { name: 'Color' })
     await userEvent.click(trigger)
 
     const preset = await body.findByText('Brand Primary')
@@ -271,5 +274,15 @@ export const ValidationOnBlur: Story = {
     await waitFor(() => {
       expect(field).toHaveAttribute('data-invalid', '')
     })
+  },
+}
+
+/**
+ * Readonly color picker — shows the selected color but prevents changes
+ */
+export const Readonly: Story = {
+  args: {
+    value: '#3b82f6',
+    readOnly: true,
   },
 }

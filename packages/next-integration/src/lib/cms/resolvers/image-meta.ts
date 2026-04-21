@@ -1,5 +1,7 @@
 import type { ExternalResolverRegistry } from '@rblocks/core/cms'
+
 import { defineResolver } from '@rblocks/core/schema'
+
 import { type ImageMetaData, imageMetaInput } from './image-meta.input'
 
 const MOCK_IMAGE_META: Record<string, ImageMetaData> = {

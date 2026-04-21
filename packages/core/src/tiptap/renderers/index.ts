@@ -1,4 +1,4 @@
-export { createHeadingRenderer } from './HeadingRenderer'
-export { createInlineSpanRenderer } from './InlineSpanRenderer'
-export { createParagraphRenderer } from './ParagraphRenderer'
-export { shouldRenderTrailingBreak } from './trailing-break'
+export { createHeadingRenderer } from './HeadingRenderer.js'
+export { createInlineSpanRenderer } from './InlineSpanRenderer.js'
+export { createParagraphRenderer } from './ParagraphRenderer.js'
+export { shouldRenderTrailingBreak } from './trailing-break.js'

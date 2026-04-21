@@ -1,11 +1,15 @@
 'use client'
 
-import { Plus } from 'lucide-react'
 import { memo, useCallback, useRef, useState } from 'react'
+
+import { Plus } from 'lucide-react'
+
 import type { ComponentRegistry, SchemaRegistry } from '#cms'
+
 import { ComponentList } from '#ui/component-list'
 import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
+
 import styles from './add-component-popover.module.css'
 
 const positionerProps = {

@@ -4,12 +4,18 @@
     {
       "files": [
         "src/app/**/page.tsx",
-        "postcss.config.mjs",
         "src/app/**/layout.tsx",
+        "postcss.config.mjs",
         "next.config.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+      "rules": {
+        "import/no-unassigned-import": "off"
       }
     }
   ]

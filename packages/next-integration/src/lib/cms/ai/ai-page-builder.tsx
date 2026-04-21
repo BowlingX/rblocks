@@ -1,13 +1,7 @@
 'use client'
 
-import type {
-  ComponentRegistry,
-  PageDocument,
-  SchemaRegistry,
-} from '@rblocks/core/cms'
-import type { UIMessage } from '@tanstack/ai-react'
-import { fetchServerSentEvents, useChat } from '@tanstack/ai-react'
 import {
+  type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
   memo,
@@ -18,6 +12,16 @@ import {
   useRef,
   useState,
 } from 'react'
+
+import type {
+  ComponentRegistry,
+  PageDocument,
+  SchemaRegistry,
+} from '@rblocks/core/cms'
+import type { UIMessage } from '@tanstack/ai-react'
+
+import { fetchServerSentEvents, useChat } from '@tanstack/ai-react'
+
 import styles from './ai-page-builder.module.css'
 import { buildSystemPrompt } from './system-prompt'
 import { createPageBuilderTools } from './tools'
@@ -84,6 +88,11 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
     [input, isLoading, sendMessage],
   )
 
+  const handleTextareaChange = useCallback(
+    (e: ChangeEvent<HTMLTextAreaElement>) => setInput(e.target.value),
+    [],
+  )
+
   return (
     <div className={styles['container']}>
       <div className={styles['messages']}>
@@ -123,7 +132,7 @@ function AIPageBuilderInner<TRegistry extends SchemaRegistry>({
       <form onSubmit={handleSubmit} className={styles['inputForm']}>
         <textarea
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={handleTextareaChange}
           onKeyDown={handleKeyDown}
           placeholder="Describe what you want to build..."
           disabled={isLoading}

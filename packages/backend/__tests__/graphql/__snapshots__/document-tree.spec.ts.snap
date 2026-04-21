@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`document_tree GraphQL > addTreeNode > creates a root node 1`] = `
+{
+  "documentId": null,
+  "metadata": {},
+  "orderIndex": "a0",
+  "parentId": null,
+  "path": "[uuid]",
+  "rowId": "[uuid]",
+  "slug": "products",
+  "slugPath": "products",
+}
+`;
+
+exports[`document_tree GraphQL > fetchSubtree > returns tree structure 1`] = `
+[
+  {
+    "documentId": null,
+    "metadata": {},
+    "orderIndex": "a",
+    "parentId": null,
+    "rowId": "[uuid]",
+    "slug": "docs",
+    "slugPath": "docs",
+  },
+  {
+    "documentId": null,
+    "metadata": {},
+    "orderIndex": "a",
+    "parentId": "[uuid]",
+    "rowId": "[uuid]",
+    "slug": "getting-started",
+    "slugPath": "docs.getting_started",
+  },
+  {
+    "documentId": null,
+    "metadata": {},
+    "orderIndex": "b",
+    "parentId": "[uuid]",
+    "rowId": "[uuid]",
+    "slug": "api-reference",
+    "slugPath": "docs.api_reference",
+  },
+]
+`;
+
+exports[`document_tree GraphQL > moveTreeNode > moves node and updates slugPath 1`] = `
+{
+  "parentId": "[uuid]",
+  "path": "[uuid].[uuid]",
+  "rowId": "[uuid]",
+  "slug": "item",
+  "slugPath": "section_b.item",
+}
+`;
+
+exports[`document_tree GraphQL > resolveTreePath > resolves URL path to node 1`] = `
+{
+  "documentId": null,
+  "metadata": {},
+  "rowId": "[uuid]",
+  "slug": "first-post",
+  "slugPath": "blog.first_post",
+}
+`;

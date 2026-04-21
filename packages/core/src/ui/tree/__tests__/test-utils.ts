@@ -1,9 +1,11 @@
 import * as Y from 'yjs'
 import { z } from 'zod'
-import { createPageDocument, type SchemaRegistry } from '#cms'
+
+import { type SchemaRegistry, createPageDocument } from '#cms'
 import { defineComponent } from '#schema'
 import { createPageDocumentDataSource } from '#ui/tree/adapters'
-import type { TreeDataSource, TreeNode } from '../tree-data-source'
+
+import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
 
 /**
  * Simple test schema registry for tree tests

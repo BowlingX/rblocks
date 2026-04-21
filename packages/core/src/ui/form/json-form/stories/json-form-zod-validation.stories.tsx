@@ -1,7 +1,17 @@
+// fallow-ignore-file code-duplication
+// demo min/max refine pairs with the docs cross-field example
+
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/ZodValidation',
@@ -25,7 +35,7 @@ const minLengthSchema = defineComponent({
   }),
 })
 
-const minLengthForm = componentSchemaToJsonSchema(minLengthSchema)
+const minLengthForm = componentSchemaToFormSchemaProps(minLengthSchema)
 
 export const StringFormatValidation: Story = {
   args: {
@@ -94,7 +104,7 @@ const crossFieldSchema = defineComponent({
     }),
 })
 
-const crossFieldForm = componentSchemaToJsonSchema(crossFieldSchema)
+const crossFieldForm = componentSchemaToFormSchemaProps(crossFieldSchema)
 
 export const CrossFieldValidation: Story = {
   args: {

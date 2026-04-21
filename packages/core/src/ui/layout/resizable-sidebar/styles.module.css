@@ -25,7 +25,7 @@
       width: 4px;
       height: 48px;
       border-radius: 2px;
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
       opacity: 0;
       transition:
         opacity var(--blocks-transition-fast),
@@ -137,12 +137,12 @@
       right: 50%;
       transform: translate(50%, -50%);
       opacity: 1;
-      background-color: var(--blocks-color-gray-300);
+      background-color: var(--blocks-muted-foreground);
     }
 
     &:hover::after,
     &:active::after {
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
     }
   }
 
@@ -155,12 +155,12 @@
       left: 50%;
       transform: translate(-50%, -50%);
       opacity: 1;
-      background-color: var(--blocks-color-gray-300);
+      background-color: var(--blocks-muted-foreground);
     }
 
     &:hover::after,
     &:active::after {
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
     }
   }
 

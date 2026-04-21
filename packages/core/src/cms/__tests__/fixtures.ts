@@ -1,5 +1,6 @@
 import { defineComponent, field } from '#schema'
-import type { SchemaRegistry } from '../document'
+
+import type { SchemaRegistry } from '../document.js'
 
 export const textSchema = defineComponent({
   type: 'text',

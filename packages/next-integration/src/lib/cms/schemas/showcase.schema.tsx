@@ -1,3 +1,6 @@
+// fallow-ignore-file code-duplication
+// production schema; json-schema.spec mirrors its shape on purpose
+
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Layers } from 'lucide-react'
 import { z } from 'zod'

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { fn } from 'storybook/test'
-import { ZoomIndicator } from './zoom-indicator'
+
+import { ZoomIndicator } from './zoom-indicator.js'
 
 /**
  * A dropdown-style zoom indicator that displays the current zoom level

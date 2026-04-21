@@ -1,10 +1,13 @@
 'use client'
 
-import { TriangleAlert } from 'lucide-react'
 import { useCallback } from 'react'
+
+import { TriangleAlert } from 'lucide-react'
+
+import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.jsx'
 import { RefreshButton } from '#ui/refresh-button'
 import { Tooltip } from '#ui/tooltip'
-import { useExternalDataContext } from '#ui/form/json-form/theme/external-data-context.jsx'
+
 import styles from './external-field.module.css'
 
 interface ExternalFieldSuffixProps {

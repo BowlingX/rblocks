@@ -1,8 +1,10 @@
 import { Node as TiptapNode } from '@tiptap/core'
-import Image from '@tiptap/extension-image'
-import StarterKit from '@tiptap/starter-kit'
-import clsx from 'clsx'
+import { Image } from '@tiptap/extension-image'
+import { StarterKit } from '@tiptap/starter-kit'
+import { clsx } from 'clsx'
+
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
+
 import proseStyles from '../renderers/prose.module.css'
 import extensionStyles from './extensions.module.css'
 

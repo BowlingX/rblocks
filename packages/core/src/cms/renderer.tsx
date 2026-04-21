@@ -11,30 +11,35 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react'
+
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
+
 import type {
   ComponentSchemaInput,
   ExternalFieldDescriptor,
   PropsOf,
 } from '#schema'
+
 import { isRichText } from '#yjs'
+
+import type { ExternalDataStore, NodeExternalData } from './external-data.js'
+
 import {
-  type NodeData,
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
+  type NodeData,
   type PageDocument,
   type SchemaRegistry,
-} from './document'
-import type { ExternalDataStore, NodeExternalData } from './external-data'
+} from './document.js'
 import styles from './renderer.module.css'
 import {
+  type RichTextRenderFn,
   getRichTextMetaFromSchema,
   pmSchema,
   processPropsForRender,
-  type RichTextRenderFn,
   renderRichTextJsonToReact,
-} from './richtext'
-import { expandWildcardPaths, pathKey } from './wildcard-paths'
+} from './richtext.js'
+import { expandWildcardPaths, pathKey } from './wildcard-paths.js'
 
 /** Entry in a component registry - schema + React component */
 export interface ComponentRegistryEntry<
@@ -51,15 +56,21 @@ export type ComponentRegistry<
   [K in keyof TSchemaRegistry]: ComponentRegistryEntry<TSchemaRegistry[K]>
 }
 
+const emptyRichTextStyle = {
+  display: 'inline-block',
+  minWidth: 1,
+  minHeight: '1em',
+} as const
+
 const renderYjsRichText: RichTextRenderFn = (value, fieldPath, fieldSchema) => {
-  if (!isRichText(value)) return undefined
+  if (!isRichText(value)) return
 
   if (value.fragment.length === 0) {
     return (
       <span
         data-richtext-field={fieldPath}
         data-richtext-empty="true"
-        style={{ display: 'inline-block', minWidth: 1, minHeight: '1em' }}
+        style={emptyRichTextStyle}
       />
     )
   }
@@ -212,7 +223,7 @@ function useNodeExternalData(nodeId: string) {
   )
 
   const getSnapshot = useCallback(() => {
-    if (!externalDataStore) return undefined
+    if (!externalDataStore) return
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.data
     }
@@ -252,7 +263,7 @@ function mergeExternalData(
         }
       }
 
-      const lastSegment = path[path.length - 1]
+      const lastSegment = path.at(-1)
       if (lastSegment == null) continue
       if (!entry && current[lastSegment] == null) continue
       current[lastSegment] = {
@@ -288,7 +299,7 @@ const NodeRenderer = memo(function NodeRenderer({
   // Should be made clear in the documentation
   const refetch = useCallback(
     (fieldPath: string, input: Record<string, unknown>) => {
-      if (!externalDataStore) return Promise.resolve(undefined)
+      if (!externalDataStore) return Promise.resolve()
       return externalDataStore.refreshField(nodeId, fieldPath, input)
     },
     [externalDataStore, nodeId],

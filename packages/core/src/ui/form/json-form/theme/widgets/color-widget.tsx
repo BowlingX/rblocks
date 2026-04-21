@@ -1,13 +1,16 @@
+import { useCallback, useMemo } from 'react'
+
 import type {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import { useCallback } from 'react'
+
 import type { ColorLikeValue, ColorPreset } from '#ui/form/color-picker'
+
 import { ColorPickerInput } from '#ui/form/color-picker'
-import { ConditionalFormPopover } from '#ui/popover'
+import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 
 export function ColorWidget<
@@ -33,13 +36,16 @@ export function ColorWidget<
   const emptyValue = resolveEmptyValue(emptyValueDescriptor)
 
   const clearable = 'emptyValue' in options
-  const presets: ColorPreset[] =
-    (options['presets'] as ColorPreset[] | undefined) ??
-    enumOptions?.map(({ value, label }) => ({
-      value: String(value) as ColorLikeValue,
-      label: String(label),
-    })) ??
-    []
+  const presets = useMemo<ColorPreset[]>(
+    () =>
+      (options['presets'] as ColorPreset[] | undefined) ??
+      enumOptions?.map(({ value: v, label: l }) => ({
+        value: String(v) as ColorLikeValue,
+        label: String(l),
+      })) ??
+      [],
+    [options, enumOptions],
+  )
 
   const handleValueChange = useCallback(
     (color: string) => {
@@ -48,13 +54,12 @@ export function ColorWidget<
     [onChange, emptyValue],
   )
 
-  const handleFocus = useCallback(() => {
-    onFocus(id, value)
-  }, [id, onFocus, value])
-
-  const handleBlur = useCallback(() => {
-    onBlur(id, value)
-  }, [id, onBlur, value])
+  const { handleFocus, handleBlur } = useWidgetFocusHandlers(
+    id,
+    value,
+    onFocus,
+    onBlur,
+  )
 
   return (
     <ColorPickerInput
@@ -63,12 +68,12 @@ export function ColorWidget<
       presets={presets}
       presetsOnly={presetsOnly}
       clearable={clearable}
-      disabled={disabled || readonly}
+      disabled={disabled}
+      readOnly={readonly}
       placeholder={placeholder}
       onValueChange={handleValueChange}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      renderPopover={<ConditionalFormPopover fieldId={id} nativeButton />}
     />
   )
 }

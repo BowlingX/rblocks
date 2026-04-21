@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentType, createContext, type ReactNode, use } from 'react'
+import { type ComponentType, type ReactNode, createContext, use } from 'react'
 
 export interface CustomControlProps<
   T = unknown,

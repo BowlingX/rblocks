@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
+
 import { Panel, type PanelProps } from '#ui/panel'
 
 interface CollapsibleProps extends Omit<

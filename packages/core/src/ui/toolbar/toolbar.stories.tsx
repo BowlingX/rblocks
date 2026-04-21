@@ -1,4 +1,7 @@
+import { useState } from 'react'
+
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import {
   AlignCenter,
   AlignLeft,
@@ -8,11 +11,12 @@ import {
   MousePointer,
   Sun,
 } from 'lucide-react'
-import { useState } from 'react'
+
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import { ZoomIndicator } from '#ui/zoom-indicator'
-import { Toolbar } from './toolbar'
+
+import { Toolbar } from './toolbar.js'
 
 /**
  * An accessible toolbar with roving keyboard navigation.

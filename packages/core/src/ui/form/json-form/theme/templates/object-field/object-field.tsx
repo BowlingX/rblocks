@@ -1,17 +1,20 @@
+import { createContext, use } from 'react'
+
 import {
-  getTemplate,
-  getUiOptions,
   type ObjectFieldTemplateProps,
   type RJSFSchema,
   type StrictRJSFSchema,
+  getTemplate,
+  getUiOptions,
   titleId,
 } from '@rjsf/utils'
-import { createContext, use } from 'react'
-import { DeepNestedObject } from './deep-nested-object'
-import { NestedObject } from './nested-object'
-import { RootObject } from './root-object'
-import { getDepth } from './utils'
+
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+
+import { DeepNestedObject } from './deep-nested-object.js'
+import { NestedObject } from './nested-object.js'
+import { RootObject } from './root-object.js'
+import { getDepth } from './utils.js'
 
 const RenderObjectFlatContext = createContext(false)
 
@@ -20,6 +23,8 @@ export function useRenderObjectFlat() {
 }
 
 export { RenderObjectFlatContext }
+
+const EMPTY_SCHEMA_PROPERTIES: Record<string, never> = {}
 
 /**
  * ObjectFieldTemplate that renders nested objects as collapsibles or popovers.
@@ -45,7 +50,7 @@ export function ObjectFieldTemplate<
 }: ObjectFieldTemplateProps<T, S, F>) {
   const depth = getDepth(fieldPathId.$id)
   const renderFlat = useRenderObjectFlat()
-  const schemaProperties = schema.properties || {}
+  const schemaProperties = schema.properties || EMPTY_SCHEMA_PROPERTIES
 
   // When inside an ExternalField, render as flat fields (NestedObject) and reset context
   if (renderFlat) {

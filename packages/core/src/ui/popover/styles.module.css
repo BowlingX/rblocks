@@ -28,13 +28,13 @@
     max-width: min(calc(100vw - 2rem), 24rem);
     padding: var(--blocks-spacing-md);
     border-radius: var(--blocks-radius-md);
-    background-color: canvas;
-    color: var(--blocks-color-gray-900);
+    background-color: var(--blocks-popover);
+    color: var(--blocks-popover-foreground);
     transform-origin: var(--transform-origin);
     transition:
       transform var(--blocks-transition-fast),
       opacity var(--blocks-transition-fast);
-    outline: 1px solid var(--blocks-color-gray-200);
+    outline: 1px solid var(--blocks-border);
     box-shadow: var(--blocks-shadow-popup);
 
     &[data-starting-style],
@@ -49,14 +49,14 @@
     font-size: var(--blocks-font-size-lg);
     font-weight: 600;
     line-height: var(--blocks-line-height-normal);
-    color: var(--blocks-color-gray-900);
+    color: var(--blocks-popover-foreground);
   }
 
   .description {
     margin: 0;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
   }
 
   .content {

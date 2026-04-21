@@ -1,7 +1,10 @@
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+// fallow-ignore-file code-duplication
+// vitest boilerplate shared with packages/next-integration/vitest.config.ts
+
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 const dirname =
@@ -38,7 +41,6 @@ export default defineConfig({
             ],
             provider: playwright(),
           },
-          setupFiles: ['.storybook/vitest.setup.ts'],
         },
       },
     ],

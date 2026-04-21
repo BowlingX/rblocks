@@ -1,8 +1,12 @@
 'use client'
 
+import { type ComponentProps, type ReactNode, useCallback } from 'react'
+
+import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/use-render'
+
 import { Toggle } from '@base-ui/react/toggle'
-import clsx from 'clsx'
-import type { ComponentProps, ReactNode } from 'react'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface ToggleButtonProps extends Omit<
@@ -25,16 +29,23 @@ function ToggleButton({
   className,
   ...props
 }: ToggleButtonProps) {
+  const renderToggle = useCallback<
+    ComponentRenderFn<HTMLProps<HTMLButtonElement>, Toggle.State>
+  >(
+    (renderProps, state) => (
+      <button type="button" {...renderProps}>
+        {state.pressed ? (activeIcon ?? icon) : icon}
+      </button>
+    ),
+    [activeIcon, icon],
+  )
+
   return (
     <Toggle
       className={clsx(styles['root'], className, {
         [styles['standalone']!]: !activeIcon,
       })}
-      render={(renderProps, state) => (
-        <button type="button" {...renderProps}>
-          {state.pressed ? (activeIcon ?? icon) : icon}
-        </button>
-      )}
+      render={renderToggle}
       {...props}
     />
   )

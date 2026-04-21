@@ -1,23 +1,29 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-import { File, Folder } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import { File, Folder } from 'lucide-react'
 import { expect, userEvent, within } from 'storybook/test'
+
+import type { PageDocumentTreeNode } from '#ui/tree/adapters'
+
 import { Button } from '#ui/button'
-import type { PageDocumentTreeNode } from './adapters'
+
+import type { TreeDropEvent } from './tree-context.js'
+
 import {
-  createStaticDataSource,
   type StaticDataSourceNode,
   type StaticTreeNode,
-} from './adapters/static-data-source'
-import { type NodePosition, Tree } from './tree'
+  createStaticDataSource,
+} from './adapters/static-data-source.js'
+import { type NodePosition, Tree } from './tree.js'
 import {
   createFileTree,
   createLargeTreeDoc,
   findHiddenNodeId,
   getNodeIconFromTreeNode,
   getNodeLabelFromTreeNode,
-} from './tree.story-fixtures'
-import type { TreeDropEvent } from './tree-context'
+} from './tree.story-fixtures.js'
 
 /**
  * Virtualized tree component for displaying hierarchical data.
@@ -215,7 +221,7 @@ export const LargeTreeWithDeepSelection: Story = {
       name: /TARGET FILE/,
     })
     expect(selectedItem).toBeTruthy()
-    expect(selectedItem.getAttribute('data-selected')).toBe('true')
+    expect((selectedItem as HTMLElement).dataset['selected']).toBe('true')
 
     // Verify the selected item is visible in the viewport
     const treeRect = tree.getBoundingClientRect()
@@ -454,7 +460,7 @@ export const AutoExpandOnSelection: Story = {
       name: /Button\.tsx/,
     })
     expect(selectedItem).toBeTruthy()
-    expect(selectedItem.getAttribute('data-selected')).toBe('true')
+    expect((selectedItem as HTMLElement).dataset['selected']).toBe('true')
 
     // Verify the ancestors are now expanded
     const srcFolderAfter = await canvas.findByRole('treeitem', {

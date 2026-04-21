@@ -1,6 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useRef, useState } from 'react'
-import { Selector } from './selector'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import { Selector } from './selector.js'
 
 const meta: Meta<typeof Selector> = {
   title: 'Selector',

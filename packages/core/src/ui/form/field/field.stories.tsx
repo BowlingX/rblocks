@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Input } from '#ui/form/input'
 import { Select } from '#ui/form/select'
-import { Field } from './field'
+
+import { Field } from './field.js'
 
 const meta: Meta<typeof Field> = {
   component: Field,

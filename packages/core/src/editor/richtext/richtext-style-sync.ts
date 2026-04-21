@@ -1,20 +1,24 @@
+import { useEffect, useRef, useState } from 'react'
+
 import type { Transaction } from '@tiptap/pm/state'
+import type { Editor } from '@tiptap/react'
+
 import {
   AddMarkStep,
   RemoveMarkStep,
   ReplaceAroundStep,
   ReplaceStep,
 } from '@tiptap/pm/transform'
-import type { Editor } from '@tiptap/react'
-import { useEffect, useRef, useState } from 'react'
-import type { RegisteredIframe } from '../store'
+
+import type { RegisteredIframe } from '../store.js'
+
 import {
   buildCSS,
   collectOverrides,
   extractBaseTagStyles,
   getElementStyleString,
   mapsEqual,
-} from './richtext-style-utils'
+} from './richtext-style-utils.js'
 
 interface StyleCache {
   rootStyle: string | null

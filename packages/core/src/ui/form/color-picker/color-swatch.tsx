@@ -1,7 +1,9 @@
 'use client'
 
-import clsx from 'clsx'
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useMemo } from 'react'
+
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface ColorSwatchProps {
@@ -10,10 +12,9 @@ interface ColorSwatchProps {
 }
 
 export function ColorSwatch({ color, className }: ColorSwatchProps) {
-  return (
-    <span
-      className={clsx(styles['swatch'], className)}
-      style={color ? ({ '--swatch-color': color } as CSSProperties) : undefined}
-    />
+  const style = useMemo(
+    () => (color ? ({ '--swatch-color': color } as CSSProperties) : undefined),
+    [color],
   )
+  return <span className={clsx(styles['swatch'], className)} style={style} />
 }

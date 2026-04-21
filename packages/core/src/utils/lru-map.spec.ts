@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LRUMap } from './lru-map'
+
+import { LRUMap } from './lru-map.js'
 
 describe('LRUMap', () => {
   it('throws on capacity < 1', () => {

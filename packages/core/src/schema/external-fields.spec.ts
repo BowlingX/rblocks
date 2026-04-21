@@ -1,5 +1,9 @@
+// fallow-ignore-file code-duplication
+// small resolver-input fixtures repeated across specs for isolation
+
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+
 import {
   collectExternalFields,
   defineComponent,
@@ -8,7 +12,7 @@ import {
   field,
   mapWithConcurrency,
   unwrapZodSchema,
-} from './index'
+} from './index.js'
 
 const imagesInput = defineResolverInput<null>()({
   name: 'images',

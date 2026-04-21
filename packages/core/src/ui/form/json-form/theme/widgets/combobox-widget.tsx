@@ -1,17 +1,14 @@
-import {
-  enumOptionsIndexForValue,
-  enumOptionsValueForIndex,
-  type FormContextType,
-  type RJSFSchema,
-  type StrictRJSFSchema,
-  type WidgetProps,
+import { useMemo } from 'react'
+
+import type {
+  FormContextType,
+  RJSFSchema,
+  StrictRJSFSchema,
+  WidgetProps,
 } from '@rjsf/utils'
-import { useCallback, useMemo } from 'react'
+
 import { Combobox } from '#ui/form/combobox'
-import {
-  buildEnumItems,
-  resolveEmptyValue,
-} from '#ui/form/json-form/theme/widget-utils.js'
+import { useEnumSelectionWidget } from '#ui/form/json-form/theme/widget-hooks.js'
 
 /** The `ComboboxWidget` is a searchable dropdown widget for enum fields.
  *  It provides the same functionality as SelectWidget but with type-ahead search.
@@ -34,39 +31,26 @@ export function ComboboxWidget<
   defaultValue,
   placeholder,
 }: WidgetProps<T, S, F>) {
+  const { enumOptions, enumDisabled, placeholder: optionsPlaceholder } = options
+
   const {
+    clearable,
+    handleClear,
+    items,
+    handleValueChange,
+    singleSelectedIndex,
+    multipleValue,
+  } = useEnumSelectionWidget<S>({
     enumOptions,
     enumDisabled,
-    emptyValue: emptyValueDescriptor,
-    placeholder: optionsPlaceholder,
-  } = options
+    options,
+    value,
+    defaultValue,
+    multiple,
+    onChange,
+  })
 
-  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
-  const clearable = 'emptyValue' in options
-
-  const handleClear = useCallback(() => {
-    onChange(emptyValue)
-  }, [onChange, emptyValue])
-
-  const items = useMemo(
-    () => buildEnumItems<S>(enumOptions, enumDisabled, multiple),
-    [enumOptions, enumDisabled, multiple],
-  )
-
-  const handleValueChange = useCallback(
-    (selectedValue: string | string[] | null) => {
-      if (selectedValue == null) {
-        onChange(emptyValue)
-      } else if (multiple) {
-        onChange(selectedValue)
-      } else {
-        onChange(
-          enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
-        )
-      }
-    },
-    [onChange, emptyValue, enumOptions, multiple],
-  )
+  const inputProps = useMemo(() => ({ autoFocus: autofocus }), [autofocus])
 
   return (
     <Combobox
@@ -74,20 +58,14 @@ export function ComboboxWidget<
       multiple={multiple}
       options={items}
       value={
-        multiple
-          ? (value ?? defaultValue ?? [])
-          : (enumOptionsIndexForValue<S>(
-              value ?? defaultValue,
-              enumOptions,
-              multiple,
-            )?.toString() ?? null)
+        multiple ? multipleValue : (singleSelectedIndex?.toString() ?? null)
       }
       onValueChange={handleValueChange}
       disabled={disabled || readonly}
       clearable={clearable}
       onClear={handleClear}
       placeholder={placeholder ?? (optionsPlaceholder as string)}
-      inputProps={{ autoFocus: autofocus }}
+      inputProps={inputProps}
     />
   )
 }

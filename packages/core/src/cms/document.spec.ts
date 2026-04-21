@@ -1,8 +1,13 @@
+// fallow-ignore-file code-duplication
+// spec-local node setup overlaps with stories by coincidence
+
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
+
 import { defineComponent, field } from '#schema'
-import { createPageDocument, type SchemaRegistry } from './document'
-import { stackSchema, testRegistry, textSchema } from './__tests__/fixtures'
+
+import { stackSchema, testRegistry, textSchema } from './__tests__/fixtures.js'
+import { type SchemaRegistry, createPageDocument } from './document.js'
 
 describe('PageDocument', () => {
   let ydoc: Y.Doc

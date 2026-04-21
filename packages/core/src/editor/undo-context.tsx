@@ -1,13 +1,15 @@
 'use client'
 
 import {
-  createContext,
   type ReactNode,
+  createContext,
   use,
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from 'react'
+
 import type { UndoManager } from 'yjs'
 
 interface UndoContextValue {
@@ -64,9 +66,10 @@ export function UndoManagerProvider({
     undoManager.redo()
   }, [undoManager])
 
-  return (
-    <UndoContext.Provider value={{ undo, redo, canUndo, canRedo }}>
-      {children}
-    </UndoContext.Provider>
+  const value = useMemo(
+    () => ({ undo, redo, canUndo, canRedo }),
+    [undo, redo, canUndo, canRedo],
   )
+
+  return <UndoContext.Provider value={value}>{children}</UndoContext.Provider>
 }

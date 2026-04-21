@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
+
 import type { z } from 'zod'
-import type { InferSlots, SlotDef } from './component'
-import type { ProseMirrorNode } from './prosemirror'
-import type { ResolverInput } from './resolvers'
-import type { ExternalField } from './types'
+
+import type { InferSlots, SlotDef } from './component.js'
+import type { ProseMirrorNode } from './prosemirror.js'
+import type { ResolverInput } from './resolvers.js'
+import type { ExternalField } from './types.js'
 
 declare const externalDataPhantom: unique symbol
 

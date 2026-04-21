@@ -1,11 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Button } from '#ui/button'
 import { Collapsible } from '#ui/collapsible'
 import { Field } from '#ui/form/field'
 import { Switch } from '#ui/form/switch'
 import { Tabs } from '#ui/layout/tabs'
-import { ResizableSidebar } from './resizable-sidebar'
+
+import { ResizableSidebar } from './resizable-sidebar.js'
 
 /**
  * ResizableSidebar component for floating panels with resize handles.

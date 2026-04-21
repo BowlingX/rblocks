@@ -1,10 +1,11 @@
-import dotenvx from '@dotenvx/dotenvx'
-import { $ } from 'execa'
-import pg from 'pg'
 import type { Environment } from 'vitest/environments'
 
+import dotenvx from '@dotenvx/dotenvx'
+import { $ } from 'execa'
+import { Pool } from 'pg'
+
 declare global {
-  function getDbPool(): pg.Pool
+  function getDbPool(): Pool
 }
 
 const { parsed: env } = dotenvx.config({
@@ -19,7 +20,7 @@ export default <Environment>{
   name: 'database',
   viteEnvironment: 'ssr',
   async setup() {
-    let dbPool: pg.Pool | null = null
+    let dbPool: Pool | null = null
 
     if (!migrationsInitialized) {
       const execOpts = {
@@ -31,10 +32,14 @@ export default <Environment>{
       await $(execOpts)`graphile-migrate reset --erase`
       await $(execOpts)`graphile-migrate watch --once`
 
+      await $(
+        execOpts,
+      )`graphile-worker --schema-only -c ${env?.DATABASE_URL ?? ''}`
+
       migrationsInitialized = true
     }
 
-    dbPool = new pg.Pool({
+    dbPool = new Pool({
       connectionString: env?.DATABASE_URL,
     })
 

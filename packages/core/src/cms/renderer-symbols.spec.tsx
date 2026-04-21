@@ -1,16 +1,19 @@
-import { cleanup, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
+
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
+
 import {
+  type PropsOf,
   defineComponent,
   defineResolverInput,
   field,
-  type PropsOf,
 } from '#schema'
-import { createPageDocument, type SchemaRegistry } from './document'
-import { createExternalDataStore, type ResolveAction } from './external-data'
-import { type ComponentRegistry, PageRenderer } from './renderer'
+
+import { type SchemaRegistry, createPageDocument } from './document.js'
+import { type ResolveAction, createExternalDataStore } from './external-data.js'
+import { type ComponentRegistry, PageRenderer } from './renderer.js'
 
 interface WeatherData {
   temperature: number

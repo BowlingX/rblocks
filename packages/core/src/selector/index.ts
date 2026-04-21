@@ -1,6 +1,6 @@
-export { Selector } from './selector'
+export { Selector } from './selector.js'
 export {
   type ElementPosition,
   findIntersectingElements,
   normalizeRect,
-} from './selector-utils'
+} from './selector-utils.js'

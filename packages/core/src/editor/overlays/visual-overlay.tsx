@@ -1,11 +1,13 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
+
 import { useShallow } from 'zustand/react/shallow'
-import { useRichTextEditingStore } from '../richtext/richtext-store'
-import { useEditorStore } from '../store'
-import { DropIndicator } from './drop-indicator'
-import { SelectionOverlay } from './selection-overlay'
+
+import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useEditorStore } from '../store.js'
+import { DropIndicator } from './drop-indicator.js'
+import { SelectionOverlay } from './selection-overlay.js'
 import styles from './visual-overlay.module.css'
 
 interface RichTextHoverOverlayProps {
@@ -13,17 +15,16 @@ interface RichTextHoverOverlayProps {
 }
 
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
-  return (
-    <div
-      className={styles['richTextHover']}
-      style={{
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-      }}
-    />
+  const style = useMemo(
+    () => ({
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+    }),
+    [rect.top, rect.left, rect.width, rect.height],
   )
+  return <div className={styles['richTextHover']} style={style} />
 }
 
 export const EditorVisualOverlay = memo(function EditorVisualOverlay() {

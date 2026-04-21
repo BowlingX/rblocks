@@ -1,7 +1,10 @@
 import type { RefObject } from 'react'
+
 import { create } from 'zustand'
-import type { SelectionInfo } from './selection'
-import { getSelectionInfo } from './selection'
+
+import type { SelectionInfo } from './selection.js'
+
+import { getSelectionInfo } from './selection.js'
 
 export interface OverlayRect {
   top: number

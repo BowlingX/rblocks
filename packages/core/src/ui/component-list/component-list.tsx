@@ -1,8 +1,5 @@
 'use client'
 
-import { Autocomplete } from '@base-ui/react/autocomplete'
-import clsx from 'clsx'
-import { Monitor, Moon, Search, Smartphone, Sun, Tablet } from 'lucide-react'
 import {
   type ComponentProps,
   memo,
@@ -11,18 +8,25 @@ import {
   useRef,
   useState,
 } from 'react'
+
+import { Autocomplete } from '@base-ui/react/autocomplete'
+import { clsx } from 'clsx'
+import { Monitor, Moon, Search, Smartphone, Sun, Tablet } from 'lucide-react'
+
 import type { ComponentRegistry } from '#cms'
 import type { SchemaRegistry } from '#cms'
+
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
+
 import {
-  buildComponentListEntries,
   type ComponentListEntry,
-} from './preview-props'
+  buildComponentListEntries,
+} from './preview-props.js'
 import styles from './styles.module.css'
-import { type Virtualizer, VirtualizedItems } from './virtualized-items'
+import { VirtualizedItems, type Virtualizer } from './virtualized-items.js'
 
 const VIEWPORT_WIDTHS = {
   mobile: 375,
@@ -89,6 +93,8 @@ export const ComponentList = memo(function ComponentList({
     setColorScheme(pressed ? 'dark' : 'light')
   }, [])
 
+  const viewportValue = useMemo(() => [viewport], [viewport])
+
   const handleItemHighlighted: NonNullable<
     Autocomplete.Root.Props<ComponentListEntry>['onItemHighlighted']
   > = useCallback((item, { reason, index }) => {
@@ -111,7 +117,7 @@ export const ComponentList = memo(function ComponentList({
 
   const headerSuffix = (
     <div className={styles['headerControls']}>
-      <ToggleGroup value={[viewport]} onValueChange={handleViewportChange}>
+      <ToggleGroup value={viewportValue} onValueChange={handleViewportChange}>
         <ToggleGroup.Item
           value="mobile"
           icon={<Smartphone />}

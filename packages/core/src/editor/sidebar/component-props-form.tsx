@@ -1,5 +1,3 @@
-import type { IChangeEvent } from '@rjsf/core'
-import { get, set } from 'es-toolkit/compat'
 import {
   memo,
   useCallback,
@@ -9,21 +7,27 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+
+import type { IChangeEvent } from '@rjsf/core'
+
+import { get, set } from 'es-toolkit/compat'
+
 import {
   type ExternalDataStore,
-  isDescriptorInScope,
   type NodeExternalData,
   type PageRendererProps,
   type SchemaRegistry,
+  isDescriptorInScope,
   useNode,
 } from '#cms'
-import { type ConvertedSchema, componentSchemaToJsonSchema } from '#schema'
+import { type ConvertedSchema, componentSchemaToFormSchemaProps } from '#schema'
 import {
   ExternalDataProvider,
   JsonForm,
   YjsFormProvider,
 } from '#ui/form/json-form'
-import { useEditorStore } from '../store'
+
+import { useEditorStore } from '../store.js'
 
 /**
  * RJSF IDs follow the pattern: "root_fieldName_nestedField_0_arrayItemField".
@@ -68,7 +72,7 @@ export function useStoreExternalData<TRegistry extends SchemaRegistry>(
       versionRef.current = 0
     }
 
-    if (!store || !nodeId) return undefined
+    if (!store || !nodeId) return
 
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.data
@@ -111,7 +115,7 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   const allSchemas = useMemo(() => {
     const schemasByType = new Map<string, ConvertedSchema>()
     for (const [key, value] of Object.entries(registry)) {
-      schemasByType.set(key, componentSchemaToJsonSchema(value.schema))
+      schemasByType.set(key, componentSchemaToFormSchemaProps(value.schema))
     }
     return schemasByType
   }, [registry])
@@ -177,22 +181,20 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
       if (hasErrors) {
         // Store intermediate state until errors are cleared
         setPendingFormData(data.formData)
-      } else {
-        if (pendingFormData !== null) {
-          // Errors just cleared — apply the full pending state
-          for (const key of Object.keys(data.formData)) {
-            node.props[key] = data.formData[key]
-          }
-          setPendingFormData(null)
-        } else {
-          // No pending state, apply incremental update
-          const path = rjsfIdToPath(id)
-          if (path.length === 0) return
-
-          const newValue = get(data.formData, path)
-
-          set(node.props, path, newValue)
+      } else if (pendingFormData !== null) {
+        // Errors just cleared — apply the full pending state
+        for (const key of Object.keys(data.formData)) {
+          node.props[key] = data.formData[key]
         }
+        setPendingFormData(null)
+      } else {
+        // No pending state, apply incremental update
+        const path = rjsfIdToPath(id)
+        if (path.length === 0) return
+
+        const newValue = get(data.formData, path)
+
+        set(node.props, path, newValue)
       }
     },
     [node?.props, pendingFormData],

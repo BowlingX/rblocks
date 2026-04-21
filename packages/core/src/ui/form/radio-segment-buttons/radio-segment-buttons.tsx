@@ -1,17 +1,18 @@
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import clsx from 'clsx'
 import type * as React from 'react'
-
 import {
-  cloneElement,
   type ReactNode,
+  cloneElement,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
+
+import { Radio } from '@base-ui/react/radio'
+import { RadioGroup } from '@base-ui/react/radio-group'
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { clsx } from 'clsx'
 
 import styles from './styles.module.css'
 
@@ -118,7 +119,18 @@ function SegmentIndicator({
     return () => resizeObserver.disconnect()
   }, [containerRef, labelClassName, calculatePosition])
 
-  // Don't render until we have valid dimensions
+  const indicatorStyle = useMemo(
+    () =>
+      position
+        ? {
+            left: position.left,
+            width: position.width,
+            transition: isInitialRender ? 'none' : undefined,
+          }
+        : undefined,
+    [position, isInitialRender],
+  )
+
   if (!position || position.width <= 0) {
     return null
   }
@@ -128,12 +140,7 @@ function SegmentIndicator({
       ref={indicatorRef}
       className={styles['indicator']}
       aria-hidden="true"
-      style={{
-        left: position.left,
-        width: position.width,
-        // Disable transition on initial render to prevent animation flash
-        transition: isInitialRender ? 'none' : undefined,
-      }}
+      style={indicatorStyle}
     />
   )
 }
@@ -193,8 +200,8 @@ export function RadioSegmentButtons<
   )
 
   const renderOptions = useCallback(
-    (options: readonly TOption[]) => {
-      return options.map((option) => {
+    (list: readonly TOption[]) => {
+      return list.map((option) => {
         return cloneElement(renderLabelElement, {
           key: String(option.value),
           className: clsx(styles['label'], {
@@ -206,6 +213,7 @@ export function RadioSegmentButtons<
                 value={String(option.value)}
                 disabled={option.disabled}
                 className={styles['radio']}
+                {...(disabled ? { tabIndex: -1 } : {})}
               >
                 <Radio.Indicator className={styles['radioIndicator']} />
               </Radio.Root>
@@ -215,7 +223,7 @@ export function RadioSegmentButtons<
         })
       })
     },
-    [options, renderLabelElement, disabled],
+    [renderLabelElement, disabled],
   )
 
   return (

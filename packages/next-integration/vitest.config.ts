@@ -1,8 +1,10 @@
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+// fallow-ignore-file code-duplication
+// vitest boilerplate shared with packages/core/vitest.config.ts
+
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
-import tsconfigPaths from 'vite-tsconfig-paths'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 const dirname =
@@ -11,7 +13,6 @@ const dirname =
     : path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
   test: {
     projects: [
       {
@@ -39,7 +40,6 @@ export default defineConfig({
             ],
             provider: playwright(),
           },
-          setupFiles: ['.storybook/vitest.setup.ts'],
         },
       },
     ],

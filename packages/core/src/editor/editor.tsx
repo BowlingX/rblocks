@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+
 import {
   type ComponentRegistry,
   type ExternalDataStore,
@@ -8,25 +9,26 @@ import {
   PageRenderer,
   type SchemaRegistry,
 } from '#cms'
+import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
 import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
-import { EditorCanvas, EditorCanvasProvider } from './canvas'
-import { CanvasContextMenu } from './canvas-context-menu'
-import { DocumentBreadcrumb } from './document-breadcrumb'
+
+import { CanvasContextMenu } from './canvas-context-menu.js'
+import { DocumentBreadcrumb } from './document-breadcrumb.js'
 import {
   DocumentNavigation,
   useDocumentNavigation,
-} from './document-navigation'
-import { EditorDragWrapper } from './drag/editor-drag-wrapper'
+} from './document-navigation.js'
+import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
 import styles from './editor.module.css'
-import { EditorEventLayer } from './event-layer/editor-event-layer'
-import { EditorIframe } from './iframe/editor-iframe'
-import { EditorVisualOverlay } from './overlays/visual-overlay'
-import { RichTextEditorOverlay } from './richtext/richtext-overlay'
-import { AddComponentPopover } from './sidebar/add-component-popover'
-import { ComponentPropsForm } from './sidebar/component-props-form'
-import { DocumentTree } from './sidebar/document-tree'
-import { UndoManagerProvider } from './undo-context'
+import { EditorEventLayer } from './event-layer/editor-event-layer.js'
+import { EditorIframe } from './iframe/editor-iframe.js'
+import { EditorVisualOverlay } from './overlays/visual-overlay.js'
+import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
+import { AddComponentPopover } from './sidebar/add-component-popover.js'
+import { ComponentPropsForm } from './sidebar/component-props-form.js'
+import { DocumentTree } from './sidebar/document-tree.js'
+import { UndoManagerProvider } from './undo-context.js'
 
 export interface EditorProps {
   registry: ComponentRegistry<SchemaRegistry>
@@ -80,7 +82,7 @@ function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
                     <EditorIframe
                       data-testid="canvas-iframe"
                       id="page-1"
-                      style={{ width: 1024 }}
+                      className={styles['page1']}
                     >
                       <PageRenderer
                         doc={currentDoc}
@@ -88,7 +90,7 @@ function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
                         externalDataStore={externalDataStore}
                       />
                     </EditorIframe>
-                    <EditorIframe id="page-2" style={{ width: 480 }}>
+                    <EditorIframe id="page-2" className={styles['page2']}>
                       <PageRenderer
                         doc={currentDoc}
                         registry={registry}

@@ -4,7 +4,13 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#gql/*.js": {
+      "types": "./__tests__/gql/*.ts",
+      "development": "./__tests__/gql/*.ts",
+      "default": "./__tests__/gql/*.js"
+    },
     "#*.js": {
+      "types": "./src/*.ts",
       "development": "./src/*.ts",
       "default": "./dist/*.js"
     }
@@ -12,28 +18,34 @@
   "scripts": {
     "migrate": "dotenvx run -f .env -f .migrate.env -- graphile-migrate",
     "migrate:watch": "dotenvx run -f .env -f .migrate.env -- graphile-migrate watch",
-    "migrate-apply": "dotenvx run -f .env -f .migrate.env -- graphile-migrate watch --once",
-    "dev": "dotenvx run --convention=nextjs -f .env.local -- tsx watch --conditions=development ./src/server.ts",
-    "schema:export": "dotenvx run --convention=nextjs -f .env.local -- tsx ./src/scripts/export-schema.ts",
+    "migrate-apply": "dotenvx run -f .env -f .migrate.env -- graphile-worker --schema-only && dotenvx run -f .env -f .migrate.env -- graphile-migrate watch --once",
+    "dev": "dotenvx run --convention=nextjs -f .env.local -- vite-node --watch ./src/server.ts",
+    "build": "vite build",
+    "build-lib": "tsc -p tsconfig.build.json",
+    "start": "dotenvx run --convention=nextjs -f .env.local -- node dist/server.js",
+    "schema:export": "dotenvx run --convention=nextjs -f .env.local -- vite-node ./src/scripts/export-schema.ts",
     "codegen": "pnpm schema:export && graphql-codegen --config codegen.ts",
     "lint-ts": "tsc --noEmit",
     "test-db": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run",
     "test-db-ci": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run --reporter=junit --outputFile=junit.xml",
     "test-db:watch": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
-    "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\""
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.6.1",
     "@dotenvx/dotenvx": "^1.51.2",
     "@godaddy/terminus": "^4.12.1",
     "@graphile/simplify-inflection": "^8.0.0-rc.2",
+    "@henriquecarv/znv": "^0.6.4",
     "@hocuspocus/extension-database": "^3.4.3",
     "@hocuspocus/server": "^3.4.3",
     "@hono/node-server": "^1.19.13",
     "@hono/node-ws": "^1.3.0",
-    "better-auth": "^1.6.1",
+    "@rblocks/core": "workspace:*",
+    "better-auth": "^1.6.5",
     "graphile-migrate": "^2.0.0-rc.2",
+    "graphile-worker": "^0.16.6",
     "graphql": "^16.13.2",
     "hono": "^4.12.12",
     "pg": "^8.20.0",
@@ -46,10 +58,12 @@
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
     "@graphql-typed-document-node/core": "^3.2.0",
-    "@parcel/watcher": "^2.5.6",
+    "@simplewebauthn/server": "^13.3.0",
     "@types/pg": "^8.16.0",
     "@types/ws": "^8.18.1",
     "execa": "^9.6.1",
-    "vitest": "^4.0.17"
+    "vite": "^8.0.8",
+    "vite-node": "^6.0.0",
+    "vitest": "^4.1.4"
   }
 }

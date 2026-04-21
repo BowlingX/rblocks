@@ -2,31 +2,31 @@ export {
   EditorCanvas,
   EditorCanvasProvider,
   useEditorCanvasStore,
-} from './canvas'
-export { DocumentBreadcrumb } from './document-breadcrumb'
+} from '#editor/canvas'
+export { DocumentBreadcrumb } from './document-breadcrumb.js'
 export {
   DocumentNavigation,
   type DocumentNavigationProps,
   useDocumentNavigation,
-} from './document-navigation'
-export { EditorDragWrapper } from './drag/editor-drag-wrapper'
-export { NodeActionsMenuItems } from './node-actions'
-export type { EditorProps } from './editor'
-export { Editor } from './editor'
-export { EditorEventLayer } from './event-layer/editor-event-layer'
-export { EditorIframe } from './iframe/editor-iframe'
-export { EditorVisualOverlay } from './overlays/visual-overlay'
-export { RichTextEditorOverlay } from './richtext/richtext-overlay'
+} from './document-navigation.js'
+export { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
+export { NodeActionsMenuItems } from '#editor/node-actions'
+export type { EditorProps } from './editor.js'
+export { Editor } from './editor.js'
+export { EditorEventLayer } from './event-layer/editor-event-layer.js'
+export { EditorIframe } from './iframe/editor-iframe.js'
+export { EditorVisualOverlay } from './overlays/visual-overlay.js'
+export { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 export type {
   RichTextEditingState,
   RichTextHoverState,
-} from './richtext/richtext-store'
-export { useRichTextEditingStore } from './richtext/richtext-store'
+} from './richtext/richtext-store.js'
+export { useRichTextEditingStore } from './richtext/richtext-store.js'
 export {
   ComponentPropsForm,
   useStoreExternalData,
-} from './sidebar/component-props-form'
-export { DocumentTree } from './sidebar/document-tree'
+} from './sidebar/component-props-form.js'
+export { DocumentTree } from './sidebar/document-tree.js'
 export type {
   DropPosition,
   DropTarget,
@@ -35,6 +35,6 @@ export type {
   LayoutDirection,
   OverlayRect,
   RegisteredIframe,
-} from './store'
-export { useEditorStore } from './store'
-export { UndoManagerProvider, useUndoManager } from './undo-context'
+} from './store.js'
+export { useEditorStore } from './store.js'
+export { UndoManagerProvider, useUndoManager } from './undo-context.js'

@@ -1,1 +1,1 @@
-export { ArrowSvg } from './arrow'
+export { ArrowSvg } from './arrow.js'

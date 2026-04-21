@@ -2,16 +2,16 @@
 
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { expect, userEvent, within } from 'storybook/test'
 import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
 import * as Y from 'yjs'
-// TODO: featuresSchema is app-specific (next-integration), skipped for now
-// import { featuresSchema } from '@/lib/cms/schemas/features.schema'
-import { ThemeProvider } from '#ui/theme'
-import { createYMapProxy, type ProxyConfig } from '#yjs'
-import { JsonForm, YjsFormProvider } from '../json-form'
+
+import { type ProxyConfig, createYMapProxy } from '#yjs'
+
+import { JsonForm, YjsFormProvider } from '../json-form.js'
 
 // Create ProseMirror schema for fragment conversion
 const pmSchema = getSchema([StarterKit])
@@ -81,15 +81,6 @@ function createNestedTestSetup() {
 
 const meta: Meta = {
   title: 'UI/Form/JSONForm/RichTextField',
-  decorators: [
-    (Story) => (
-      <ThemeProvider>
-        <div style={{ padding: 24, maxWidth: 600 }}>
-          <Story />
-        </div>
-      </ThemeProvider>
-    ),
-  ],
   parameters: {
     layout: 'centered',
   },

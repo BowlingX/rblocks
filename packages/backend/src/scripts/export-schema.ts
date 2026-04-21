@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { postgraphile } from 'postgraphile'
 import { printSchema } from 'postgraphile/graphql'
+
 import { preset } from '../pg/graphile-config.js'
 
 const pgl = postgraphile(preset)

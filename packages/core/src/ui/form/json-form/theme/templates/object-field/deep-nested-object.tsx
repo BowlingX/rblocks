@@ -1,18 +1,22 @@
+import { type ComponentProps, memo } from 'react'
+
 import {
+  type RJSFSchema,
+  type StrictRJSFSchema,
   buttonId,
   canExpand,
   descriptionId,
   getTemplate,
   getUiOptions,
-  type RJSFSchema,
-  type StrictRJSFSchema,
 } from '@rjsf/utils'
-import { type ComponentProps, memo } from 'react'
-import type { ObjectFieldTemplate } from './object-field'
-import { ObjectPreview } from './object-preview'
-import { PropertyFields } from './property-fields'
-import styles from './styles.module.css'
+
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+
+import type { ObjectFieldTemplate } from './object-field.js'
+
+import { ObjectPreview } from './object-preview.js'
+import { PropertyFields } from './property-fields.js'
+import styles from './styles.module.css'
 
 type DeepNestedObjectProps<
   T = unknown,

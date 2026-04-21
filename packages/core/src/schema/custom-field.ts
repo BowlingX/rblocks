@@ -1,6 +1,8 @@
 import type { z } from 'zod'
-import { cms } from './registry'
-import type { BaseFieldMeta, CustomControlMeta } from './types'
+
+import type { BaseFieldMeta, CustomControlMeta } from './types.js'
+
+import { cms } from './registry.js'
 
 export type ControlRegistry = Record<
   string,

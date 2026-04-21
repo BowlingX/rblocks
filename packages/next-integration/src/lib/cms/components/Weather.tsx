@@ -1,4 +1,5 @@
 import type { WeatherProps } from '../schemas/weather.schema'
+
 import { RefetchWeather } from './RefetchWeather'
 
 export function Weather({ weather, refetch }: WeatherProps) {

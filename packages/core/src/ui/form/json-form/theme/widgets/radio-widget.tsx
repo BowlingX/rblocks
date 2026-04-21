@@ -1,14 +1,17 @@
+import { useCallback, useMemo } from 'react'
+
+import { Field as BaseUidField } from '@base-ui/react/field'
 import {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import { useCallback, useMemo } from 'react'
-import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
-import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
-import { Field as BaseUidField } from '@base-ui/react/field'
+
 import { Field } from '#ui/form/field'
+import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
+import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
+import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
 
 /**
  * RadioWidget using RadioSegmentButtons for a segmented control appearance.
@@ -38,9 +41,9 @@ export function RadioWidget<
 
   const items = useMemo(
     () =>
-      enumOptions?.map(({ value, label }) => ({
-        value: String(value),
-        label,
+      enumOptions?.map(({ value: v, label: l }) => ({
+        value: String(v),
+        label: l,
       })) || [],
     [enumOptions],
   )
@@ -56,13 +59,12 @@ export function RadioWidget<
     [enumOptions, emptyValue, onChange],
   )
 
-  const handleFocus = useCallback(() => {
-    onFocus(id, value)
-  }, [id, onFocus, value])
-
-  const handleBlur = useCallback(() => {
-    onBlur(id, value)
-  }, [id, onBlur, value])
+  const { handleFocus, handleBlur } = useWidgetFocusHandlers(
+    id,
+    value,
+    onFocus,
+    onBlur,
+  )
 
   // Find the current value's index
   const currentValue = useMemo(() => {

@@ -37,6 +37,8 @@ export function zoomAtPoint(
 const ZOOM_SPEED_TRACKPAD = 0.01
 const ZOOM_SPEED_MOUSE_WHEEL = 0.0015
 
+// FIXME: On chrome the `isTrackpad` detection does not work well in save-energy mode (it thinks we are using a mouse wheel);
+// However this is the best compromise that I found so far; Revisit in the future
 export function computeWheelScale(
   deltaY: number,
   dt: number,

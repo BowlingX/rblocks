@@ -1,10 +1,12 @@
 'use client'
 
+import { type ComponentProps, useCallback, useEffect, useState } from 'react'
+
 import type { ConvertedSchema } from '@rblocks/core/schema'
+
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { useTheme } from 'next-themes'
-import { useEffect, useState } from 'react'
 
 type BlocksTheme = 'light' | 'dark' | 'system'
 
@@ -24,6 +26,10 @@ export function PreviewCard({
     setTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
   }, [resolvedTheme])
 
+  const handleChange = useCallback<
+    NonNullable<ComponentProps<typeof JsonForm>['onChange']>
+  >((data) => setFormData(data.formData as Record<string, unknown>), [])
+
   return (
     <ThemeProvider theme={theme}>
       <JsonForm
@@ -32,9 +38,7 @@ export function PreviewCard({
         uiSchema={uiSchema}
         customValidate={validate}
         formData={formData}
-        onChange={(data) =>
-          setFormData(data.formData as Record<string, unknown>)
-        }
+        onChange={handleChange}
       />
     </ThemeProvider>
   )

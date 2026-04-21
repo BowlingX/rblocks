@@ -1,137 +1,34 @@
-/**
- * Base UI Accordion - CSS Variables Reference
- *
- * On Panel:
- *   --accordion-panel-height    The computed height of the panel content (for animations)
- *
- * Data attributes for state:
- *   [data-panel-open]           Present on Trigger when its panel is open
- *   [data-open]                 Present on Panel when open
- *   [data-starting-style]       Present during enter animation (element just mounted)
- *   [data-ending-style]         Present during exit animation (element about to unmount)
- *   [data-disabled]             Present when the item is disabled
- *   [data-has-errors]           Custom: Present when the accordion contains invalid fields
- */
-
 @layer blocks-components {
   .accordion {
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-sm);
-    color: var(--blocks-color-gray-900);
-  }
-
-  .item {
-    border: 1px solid var(--blocks-color-gray-200);
-    border-radius: var(--blocks-radius-sm);
-    background-color: canvas;
-    overflow: hidden;
-
-    &[data-disabled] {
-      opacity: 0.5;
-    }
-  }
-
-  .headerWrapper {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+    color: var(--blocks-foreground);
   }
 
   .header {
     flex: 1;
     margin: 0;
   }
+}
 
-  .suffix {
-    display: flex;
-    align-items: center;
-    padding-inline: var(--blocks-spacing-xs);
-  }
-
-  .trigger {
-    position: relative;
-    display: flex;
-    width: 100%;
-    gap: var(--blocks-spacing-xs);
-    align-items: center;
-    justify-content: flex-start;
-    min-height: 2.25rem;
-    padding-block: var(--blocks-spacing-xs);
-    padding-inline: var(--blocks-spacing-sm);
-    color: var(--blocks-color-gray-900);
-    font-family: inherit;
-    font-weight: 500;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    background: transparent;
-    border: none;
-    outline: none;
-    text-align: left;
-    cursor: pointer;
-
-    @media (hover: hover) {
-      &:hover {
-        background-color: var(--blocks-color-gray-50);
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
-      outline-offset: -2px;
-      z-index: 1;
-    }
-
-    &[data-disabled] {
-      cursor: not-allowed;
-    }
-
-    &[data-has-errors] {
-      color: var(--blocks-color-red);
-    }
-  }
-
-  .triggerTitle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-sm);
-    flex: 1;
-    min-width: 0;
+@layer blocks-modifiers {
+  .trigger[data-has-errors] {
+    color: var(--blocks-destructive);
   }
 
   .triggerIcon {
-    flex-shrink: 0;
-    width: var(--blocks-font-size-sm);
-    height: var(--blocks-font-size-sm);
-    color: var(--blocks-color-neutral-500);
-    transition: transform var(--blocks-transition-fast);
-
-    [data-panel-open] > & {
-      transform: rotate(90deg);
-    }
-
     [data-has-errors] > & {
-      color: var(--blocks-color-red);
+      color: var(--blocks-destructive);
     }
   }
 
   .panel {
     height: var(--accordion-panel-height);
-    overflow: hidden;
-    color: var(--blocks-color-gray-900);
-    border-top: 1px solid var(--blocks-color-gray-200);
-    background-color: var(--blocks-color-gray-50);
-    transition: height var(--blocks-transition-fast);
 
     &[data-starting-style],
     &[data-ending-style] {
       height: 0;
-      border-top-color: transparent;
     }
-  }
-
-  .content {
-    padding: var(--blocks-spacing-sm);
   }
 }

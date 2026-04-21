@@ -1,28 +1,32 @@
 'use client'
 
-import { useVirtualizer } from '@tanstack/react-virtual'
-import clsx from 'clsx'
 import {
-  memo,
   type ReactNode,
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
 } from 'react'
+
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { clsx } from 'clsx'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/shallow'
+
 import { usePortalContainer } from '#ui/theme'
+
+import type { TreeDataSource, TreeNode } from './tree-data-source.js'
+
 import styles from './styles.module.css'
-import { type TreeDropEvent, TreeProvider } from './tree-context'
-import type { TreeDataSource, TreeNode } from './tree-data-source'
-import { TreeDropIndicator } from './tree-drop-indicator'
-import { TreeItem } from './tree-item'
-import { TreeSearch } from './tree-search'
-import { createTreeStore, type TreeStoreApi } from './tree-store'
-import { useFlatTree } from './use-flat-tree'
-import { useTreeDnd } from './use-tree-dnd'
-import { useTreeKeyboard } from './use-tree-keyboard'
+import { type TreeDropEvent, TreeProvider } from './tree-context.js'
+import { TreeDropIndicator } from './tree-drop-indicator.js'
+import { TreeItem } from './tree-item.js'
+import { TreeSearch } from './tree-search.js'
+import { type TreeStoreApi, createTreeStore } from './tree-store.js'
+import { useFlatTree } from './use-flat-tree.js'
+import { useTreeDnd } from './use-tree-dnd.js'
+import { useTreeKeyboard } from './use-tree-keyboard.js'
 
 const ITEM_HEIGHT = 32
 
@@ -196,7 +200,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
 
   // Get node icon wrapper
   const getNodeIcon = useMemo(() => {
-    if (!getNodeIconFromNode) return undefined
+    if (!getNodeIconFromNode) return
     return (nodeId: string): ReactNode => {
       const node = dataSource.getNode(nodeId)
       if (!node) return null
@@ -360,6 +364,8 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
 
   // Virtual items
   const virtualItems = virtualizer.getVirtualItems()
+  const totalSize = virtualizer.getTotalSize()
+  const listContainerStyle = useMemo(() => ({ height: totalSize }), [totalSize])
 
   return (
     <TreeProvider
@@ -393,12 +399,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
         onDragLeave={enableDragDrop && !readOnly ? handleDragLeave : undefined}
         onDrop={enableDragDrop && !readOnly ? handleDrop : undefined}
       >
-        <div
-          className={styles['listContainer']}
-          style={{
-            height: virtualizer.getTotalSize(),
-          }}
-        >
+        <div className={styles['listContainer']} style={listContainerStyle}>
           {virtualItems.map((virtualItem) => {
             const node = nodes[virtualItem.index]
             if (!node) return null

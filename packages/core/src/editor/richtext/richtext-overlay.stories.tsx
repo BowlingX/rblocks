@@ -1,16 +1,21 @@
 'use client'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import * as Y from 'yjs'
-import { createPageDocument, PageRenderer } from '#cms'
-import { defineComponent, field, type ProseMirrorJSON } from '#schema'
-import { EditorCanvas, EditorCanvasProvider } from '../canvas'
-import { EditorEventLayer } from '../event-layer/editor-event-layer'
-import { EditorIframe } from '../iframe/editor-iframe'
-import { EditorVisualOverlay } from '../overlays/visual-overlay'
-import { UndoManagerProvider } from '../undo-context'
-import { RichTextEditorOverlay } from './richtext-overlay'
+
+import { PageRenderer, createPageDocument } from '#cms'
+import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
+import { defineComponent, field } from '#schema'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+
+import { EditorEventLayer } from '../event-layer/editor-event-layer.js'
+import { EditorIframe } from '../iframe/editor-iframe.js'
+import { EditorVisualOverlay } from '../overlays/visual-overlay.js'
+import { UndoManagerProvider } from '../undo-context.js'
+import { RichTextEditorOverlay } from './richtext-overlay.js'
 import styles from './richtext-overlay.stories.module.css'
 
 const richTextBlockSchema = defineComponent({
@@ -140,22 +145,6 @@ const singleBlockComponentRegistry = {
     component: SingleBlockRichTextComponent,
   },
 } as const
-
-const pm = {
-  doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
-    type: 'doc',
-    content,
-  }),
-  p: (text: string): ProseMirrorJSON => ({
-    type: 'paragraph',
-    content: text ? [{ type: 'text', text }] : [],
-  }),
-  h: (level: number, text: string): ProseMirrorJSON => ({
-    type: 'heading',
-    attrs: { level },
-    content: [{ type: 'text', text }],
-  }),
-}
 
 function createRichTextDocument() {
   const ydoc = new Y.Doc()

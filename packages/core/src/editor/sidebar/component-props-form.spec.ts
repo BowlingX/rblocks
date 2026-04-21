@@ -1,15 +1,17 @@
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
+
 import {
+  type ExternalResolver,
+  type SchemaRegistry,
   createExternalDataStore,
   createPageDocument,
-  type ExternalResolver,
-  type ResolveAction,
-  type SchemaRegistry,
 } from '#cms'
+import { resolveActionFrom } from '#cms/__tests__/resolver-helpers.js'
 import { defineComponent, defineResolverInput, field } from '#schema'
-import { useStoreExternalData } from './component-props-form'
+
+import { useStoreExternalData } from './component-props-form.js'
 
 const weatherInput = defineResolverInput<{ temperature: number }>()({
   name: 'weather',
@@ -26,22 +28,6 @@ const weatherSchema = defineComponent({
 const testRegistry = {
   weather: weatherSchema,
 } satisfies SchemaRegistry
-
-function resolveActionFrom(
-  resolvers: Record<string, ExternalResolver>,
-): ResolveAction {
-  return async (requests) =>
-    Promise.all(
-      requests.map(async ({ resolver: name, inputs }) => {
-        const resolver = resolvers[name]
-        if (!resolver) throw new Error(`Resolver "${name}" not found`)
-        const data = await resolver(inputs, {
-          signal: AbortSignal.timeout(30_000),
-        })
-        return { data }
-      }),
-    )
-}
 
 function setup(resolvers: Record<string, ExternalResolver>) {
   const ydoc = new Y.Doc()

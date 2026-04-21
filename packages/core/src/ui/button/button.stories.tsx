@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Plus, Trash2 } from 'lucide-react'
-import { Button } from './button'
+
+import { Button } from './button.js'
 
 /**
  * A button component built on base-ui with variant and size support.
@@ -14,7 +16,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['primary', 'secondary', 'ghost'],
+      options: ['primary', 'secondary', 'ghost', 'muted'],
     },
     size: {
       control: 'select',
@@ -67,6 +69,16 @@ export const Ghost: Story = {
 }
 
 /**
+ * Muted button for de-emphasized actions
+ */
+export const Muted: Story = {
+  args: {
+    variant: 'muted',
+    children: 'Muted',
+  },
+}
+
+/**
  * Small size button
  */
 export const Small: Story = {
@@ -115,6 +127,7 @@ export const AllVariants: Story = {
       <Button variant="primary">Primary</Button>
       <Button variant="secondary">Secondary</Button>
       <Button variant="ghost">Ghost</Button>
+      <Button variant="muted">Muted</Button>
     </div>
   ),
 }

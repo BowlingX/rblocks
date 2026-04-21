@@ -1,16 +1,24 @@
 'use client'
 
-import type { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
 } from 'react'
+
+import type { Combobox as BaseCombobox } from '@base-ui/react/combobox'
+
 import { Spinner } from '#ui/spinner'
-import { Combobox, type ComboboxOption, type ComboboxOptions } from './combobox'
+
+import {
+  Combobox,
+  type ComboboxOption,
+  type ComboboxOptions,
+} from './combobox.js'
 
 export type AsyncSearchFn<Value> = (
   query: string,
@@ -101,6 +109,7 @@ export function AsyncCombobox<
         if (!controller.signal.aborted) {
           setResolvedOptions(resolved)
         }
+        return resolved
       })
       .catch(() => {})
 
@@ -172,6 +181,20 @@ export function AsyncCombobox<
 
   const emptyMessage = loading ? null : 'No results'
 
+  const handleInputOnChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      handleInputChange(e.currentTarget.value),
+    [handleInputChange],
+  )
+
+  const mergedInputProps = useMemo(
+    () => ({
+      ...inputProps,
+      onChange: handleInputOnChange,
+    }),
+    [inputProps, handleInputOnChange],
+  )
+
   return (
     <Combobox<ComboboxOptions<Value>, Multiple, Value>
       id={id}
@@ -187,10 +210,7 @@ export function AsyncCombobox<
       onClear={onClear}
       statusMessage={statusMessage}
       emptyMessage={emptyMessage}
-      inputProps={{
-        ...inputProps,
-        onChange: (e) => handleInputChange(e.currentTarget.value),
-      }}
+      inputProps={mergedInputProps}
       className={className}
     />
   )

@@ -1,18 +1,22 @@
 import type { CustomValidator, RJSFSchema, UiSchema } from '@rjsf/utils'
+
 import { z } from 'zod'
+
 import type { ComponentSchemaInput } from '#schema'
-import {
-  getFieldMeta,
-  unwrapZodSchema,
-  walkZodWrappers,
-} from '#schema/schema-utils.js'
 import type {
   ArrayFieldMeta,
   CMSFieldMetaWithControl,
   DiscriminatedUnionFieldMeta,
   UnionFieldMeta,
 } from '#schema/types.js'
-import { createZodValidator } from './validator/zod-validator'
+
+import {
+  getFieldMeta,
+  unwrapZodSchema,
+  walkZodWrappers,
+} from '#schema/schema-utils.js'
+
+import { createZodValidator } from './validator/zod-validator.js'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema
@@ -20,20 +24,24 @@ export interface ConvertedSchema {
   validate: CustomValidator
 }
 
-export function componentSchemaToJsonSchema(
+export function componentSchemaToFormSchemaProps(
   schema: ComponentSchemaInput,
 ): ConvertedSchema {
-  const jsonSchema = z.toJSONSchema(schema.props, {
+  return createFormSchemaProps(schema.props)
+}
+
+export function createFormSchemaProps(props: z.ZodType) {
+  const jsonSchema = z.toJSONSchema(props, {
     reused: 'ref',
     io: 'input',
   }) as RJSFSchema
   delete jsonSchema.$schema
 
   const defs = jsonSchema.$defs as Record<string, RJSFSchema> | undefined
-  transformJsonSchema(schema.props, jsonSchema, defs)
+  transformJsonSchema(props, jsonSchema, defs)
 
-  const uiSchema = buildUiSchema(schema.props, jsonSchema)
-  const validate = createZodValidator(schema.props)
+  const uiSchema = buildUiSchema(props, jsonSchema)
+  const validate = createZodValidator(props)
 
   return { jsonSchema, uiSchema, validate }
 }
@@ -185,7 +193,6 @@ function getEmptyValue(schema: z.ZodType): EmptyValue | false {
       hasDefault = true
       defaultValue = (current as z.ZodDefault<z.ZodType>)._zod.def.defaultValue
     }
-    return undefined
   })
 
   if (isNullable) return { type: 'null' }

@@ -1,4 +1,5 @@
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
+
 import { Article } from './components/Article'
 import { Banner } from './components/Banner'
 import { ContentBlock } from './components/ContentBlock'
@@ -14,6 +15,7 @@ import { Showcase } from './components/Showcase'
 import { Stack } from './components/Stack'
 import { Stats } from './components/Stats'
 import { Testimonial } from './components/Testimonial'
+import { TestimonialGrid } from './components/TestimonialGrid'
 import { TwoColumns } from './components/TwoColumns'
 import { Weather } from './components/Weather'
 import { articleSchema } from './schemas/article.schema'
@@ -30,6 +32,7 @@ import { sectionSchema } from './schemas/section.schema'
 import { showcaseSchema } from './schemas/showcase.schema'
 import { stackSchema } from './schemas/stack.schema'
 import { statsSchema } from './schemas/stats.schema'
+import { testimonialGridSchema } from './schemas/testimonial-grid.schema'
 import { testimonialSchema } from './schemas/testimonial.schema'
 import { twoColumnsSchema } from './schemas/two-columns.schema'
 import { weatherSchema } from './schemas/weather.schema'
@@ -41,6 +44,7 @@ export const schemaRegistry = {
   hero: heroSchema,
   features: featuresSchema,
   testimonial: testimonialSchema,
+  testimonialGrid: testimonialGridSchema,
   stats: statsSchema,
   cta: ctaSchema,
   imageSection: imageSectionSchema,
@@ -63,6 +67,10 @@ export const componentRegistry: ComponentRegistry<AppSchemaRegistry> = {
   hero: { schema: heroSchema, component: Hero },
   features: { schema: featuresSchema, component: Features },
   testimonial: { schema: testimonialSchema, component: Testimonial },
+  testimonialGrid: {
+    schema: testimonialGridSchema,
+    component: TestimonialGrid,
+  },
   stats: { schema: statsSchema, component: Stats },
   cta: { schema: ctaSchema, component: Cta },
   imageSection: { schema: imageSectionSchema, component: ImageSection },

@@ -1,8 +1,11 @@
+import { type ReactNode, useMemo } from 'react'
+
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
-import type { ReactNode } from 'react'
+
 import { IconButton } from '#ui/icon-button'
+
 import styles from './styles.module.css'
 
 interface SortableItemProps {
@@ -32,10 +35,13 @@ export function SortableItem({
     disabled,
   })
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  }
+  const style = useMemo(
+    () => ({
+      transform: CSS.Transform.toString(transform),
+      transition,
+    }),
+    [transform, transition],
+  )
 
   return (
     <div

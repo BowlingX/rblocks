@@ -2,4 +2,4 @@ export {
   EditorLayout,
   type EditorLayoutMainProps,
   type EditorLayoutRootProps,
-} from './editor-layout'
+} from './editor-layout.js'

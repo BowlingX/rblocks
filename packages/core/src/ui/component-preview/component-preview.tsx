@@ -1,17 +1,20 @@
 'use client'
 
-import clsx from 'clsx'
 import {
-  type ComponentType,
   type CSSProperties,
+  type ComponentType,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
+
+import { clsx } from 'clsx'
 import { createPortal } from 'react-dom'
+
 import { useSyncWindowHeadNodes } from '#frame'
+
 import styles from './component-preview.module.css'
 
 interface ComponentPreviewProps<TProps extends Record<string, unknown>> {
@@ -125,20 +128,35 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
 
   const ready = transform != null
 
-  const frameStyle: CSSProperties = ready
-    ? {
-        width: viewportWidth,
-        height: contentHeight ?? 0,
-        transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-      }
-    : { visibility: 'hidden' }
+  const frameStyle = useMemo<CSSProperties>(
+    () =>
+      ready
+        ? {
+            width: viewportWidth,
+            height: contentHeight ?? 0,
+            transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+          }
+        : { visibility: 'hidden' },
+    [ready, viewportWidth, contentHeight, transform],
+  )
+
+  const rootStyle = useMemo<CSSProperties>(
+    () => ({ ...style, opacity: ready ? 1 : 0 }),
+    [style, ready],
+  )
+
+  const portalStyle = useMemo<CSSProperties>(
+    () => ({ width: viewportWidth, overflow: 'hidden' }),
+    [viewportWidth],
+  )
 
   return (
     <div
       ref={containerRef}
       className={clsx(styles['root'], className)}
-      style={{ ...style, opacity: ready ? 1 : 0 }}
+      style={rootStyle}
     >
+      {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert
         ref={iframeRef}
@@ -151,10 +169,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
       {mountNode &&
         iframeRef.current?.contentWindow &&
         createPortal(
-          <div
-            ref={contentRefCallback}
-            style={{ width: viewportWidth, overflow: 'hidden' }}
-          >
+          <div ref={contentRefCallback} style={portalStyle}>
             <Component {...data} />
           </div>,
           mountNode,

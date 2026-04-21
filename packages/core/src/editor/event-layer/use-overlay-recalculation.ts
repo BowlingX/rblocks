@@ -1,12 +1,15 @@
 import { useCallback, useEffect } from 'react'
+
 import { useShallow } from 'zustand/react/shallow'
+
 import type { PageDocument, SchemaRegistry } from '#cms'
-import * as iframeLayoutObserver from '../iframe-observer'
-import { useRichTextEditingStore } from '../richtext/richtext-store'
-import { getSelectionInfo } from '../selection'
-import { useEditorStore } from '../store'
-import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils'
-import { getRichTextAtPoint } from './richtext-detection'
+
+import * as iframeLayoutObserver from '../iframe-observer.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { getSelectionInfo } from '../selection.js'
+import { useEditorStore } from '../store.js'
+import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
+import { getRichTextAtPoint } from './richtext-detection.js'
 
 /**
  * Recalculates selection and hover overlay positions in response to:

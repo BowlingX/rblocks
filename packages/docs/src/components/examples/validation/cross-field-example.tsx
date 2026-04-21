@@ -1,10 +1,14 @@
 'use client'
 
+// fallow-ignore-file code-duplication
+// docs example must stay self-contained
+
 import {
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
   defineComponent,
   field,
 } from '@rblocks/core/schema'
+
 import { PreviewCard } from '@/components/mdx/preview-card'
 
 const schema = defineComponent({
@@ -20,7 +24,7 @@ const schema = defineComponent({
     }),
 })
 
-const form = componentSchemaToJsonSchema(schema)
+const form = componentSchemaToFormSchemaProps(schema)
 
 export function CrossFieldExample() {
   return <PreviewCard {...form} />

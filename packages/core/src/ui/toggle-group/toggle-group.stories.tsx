@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import {
   AlignCenter,
   AlignLeft,
@@ -9,7 +10,8 @@ import {
   MousePointer,
 } from 'lucide-react'
 import { fn } from 'storybook/test'
-import { ToggleGroup } from './toggle-group'
+
+import { ToggleGroup } from './toggle-group.js'
 
 /**
  * A group of toggle buttons with shared state.

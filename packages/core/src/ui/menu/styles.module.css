@@ -14,11 +14,11 @@
     box-sizing: border-box;
     padding-block: var(--blocks-spacing-xs);
     border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-color-surface);
-    color: var(--blocks-color-gray-900);
+    background-color: var(--blocks-popover);
+    color: var(--blocks-popover-foreground);
     transform-origin: var(--transform-origin);
     min-width: 12rem;
-    outline: 1px solid var(--blocks-color-gray-200);
+    outline: 1px solid var(--blocks-border);
     box-shadow: var(--blocks-shadow-popup);
     transition:
       transform var(--blocks-transition-fast),
@@ -55,13 +55,13 @@
       inset-block: 0;
       inset-inline: var(--blocks-spacing-xs);
       border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-gray-100);
+      background-color: var(--blocks-accent);
     }
 
     &[data-highlighted] {
       z-index: 0;
       position: relative;
-      color: var(--blocks-color-gray-50);
+      color: var(--blocks-primary-foreground);
     }
 
     &[data-highlighted]::before {
@@ -71,7 +71,7 @@
       inset-block: 0;
       inset-inline: var(--blocks-spacing-xs);
       border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
     }
 
     &[data-disabled] {
@@ -83,12 +83,12 @@
   .shortcut {
     font-size: var(--blocks-font-size-xs);
     opacity: 0.5;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .separator {
     margin: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
     height: 1px;
-    background-color: var(--blocks-color-gray-200);
+    background-color: var(--blocks-border);
   }
 }

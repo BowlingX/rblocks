@@ -10,7 +10,7 @@
   .root {
     z-index: var(--blocks-z-overlay);
     position: absolute;
-    outline: 2px solid var(--blocks-color-accent);
+    outline: 2px solid var(--blocks-primary);
     outline-offset: 0;
     background: transparent;
   }
@@ -18,7 +18,7 @@
   .root ::selection {
     background-color: color-mix(
       in srgb,
-      var(--blocks-color-accent) 20%,
+      var(--blocks-primary) 20%,
       transparent
     );
   }

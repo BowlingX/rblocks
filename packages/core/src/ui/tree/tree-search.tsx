@@ -1,6 +1,5 @@
 'use client'
 
-import { Search } from 'lucide-react'
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -9,9 +8,13 @@ import {
   useEffect,
   useState,
 } from 'react'
+
+import { Search } from 'lucide-react'
+
 import { Input } from '#ui/form/input'
+
 import styles from './styles.module.css'
-import { useTreeActions, useTreeStore } from './tree-context'
+import { useTreeActions, useTreeStore } from './tree-context.js'
 
 interface TreeSearchProps {
   /** Placeholder text */

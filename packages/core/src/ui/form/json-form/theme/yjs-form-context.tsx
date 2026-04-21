@@ -1,8 +1,10 @@
 'use client'
 
+import { type ReactNode, createContext, use, useMemo } from 'react'
+
 import { get } from 'es-toolkit/compat'
-import { createContext, type ReactNode, use, useMemo } from 'react'
-import { isRichText, type RichText, type YMapProxy } from '#yjs'
+
+import { type RichText, type YMapProxy, isRichText } from '#yjs'
 
 /**
  * Context value for providing Y.js access to form widgets.

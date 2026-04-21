@@ -1,11 +1,14 @@
 'use client'
 
-import { Input as BaseInput } from '@base-ui/react/input'
-import clsx from 'clsx'
-import { X } from 'lucide-react'
 import { type ReactNode, useCallback, useRef } from 'react'
-import { IconButton } from '#ui/icon-button'
+
+import { Input as BaseInput } from '@base-ui/react/input'
+import { clsx } from 'clsx'
+import { X } from 'lucide-react'
+
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
+import { IconButton } from '#ui/icon-button'
+
 import styles from './styles.module.css'
 
 export interface InputProps extends BaseInput.Props {

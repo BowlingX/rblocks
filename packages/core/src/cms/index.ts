@@ -11,12 +11,12 @@ export {
   type SymbolRefNodeData,
   type SlotNodeData,
   type ComponentNodeData,
-} from './document'
+} from './document.js'
 export {
   DocumentContext,
   useDocument,
   useDocumentProvider,
-} from './document-context'
+} from './document-context.js'
 export {
   createExternalDataStore,
   type ExternalDataStore,
@@ -29,27 +29,27 @@ export {
   type ResolveAction,
   type ResolveRequest,
   type ResolveResponse,
-} from './external-data'
+} from './external-data.js'
 export {
   type ComponentRegistry,
   type ComponentRegistryEntry,
   PageRenderer,
   type PageRendererProps,
   useNode,
-} from './renderer'
+} from './renderer.js'
 export {
   getArrayElementSchema,
   getFieldSchemaAtPath,
   getRichTextMetaFromSchema,
-  isProseMirrorJson,
   pmSchema,
   processPropsForRender,
   type RichTextRenderFn,
   renderRichTextJsonToReact,
   renderStaticRichText,
-} from './richtext'
+} from './richtext.js'
+export { isProseMirrorJson } from '#tiptap/json.js'
 export {
   expandWildcardPaths,
   matchesWildcardPath,
   pathKey,
-} from './wildcard-paths'
+} from './wildcard-paths.js'

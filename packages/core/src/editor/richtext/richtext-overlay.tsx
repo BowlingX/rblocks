@@ -1,16 +1,20 @@
 'use client'
 
-import clsx from 'clsx'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
+
+import { clsx } from 'clsx'
 import { useShallow } from 'zustand/react/shallow'
+
 import type { PageDocument, SchemaRegistry } from '#cms'
-import * as iframeLayoutObserver from '../iframe-observer'
-import { useEditorStore, useRichTextEditingStore } from '#editor'
-import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils'
-import { RichtextEditorContent } from './richtext-editor-content'
-import { RichtextEditorProvider } from './richtext-editor-context'
-import { RichtextEditorStyles } from './richtext-editor-styles'
+
+import * as iframeLayoutObserver from '../iframe-observer.js'
+import { useEditorStore } from '../store.js'
+import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils.js'
+import { RichtextEditorContent } from './richtext-editor-content.js'
+import { RichtextEditorProvider } from './richtext-editor-context.js'
+import { RichtextEditorStyles } from './richtext-editor-styles.js'
 import styles from './richtext-overlay.module.css'
+import { useRichTextEditingStore } from './richtext-store.js'
 
 function handleStopPropagation(e: React.MouseEvent) {
   e.stopPropagation()

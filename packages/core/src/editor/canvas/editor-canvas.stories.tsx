@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import * as Y from 'yjs'
+
 import { Button } from '#ui/button'
-import { UndoManagerProvider } from '../undo-context'
-import { EditorCanvas } from './editor-canvas'
-import { EditorCanvasProvider } from './editor-canvas-context'
+
+import { UndoManagerProvider } from '../undo-context.js'
+import { EditorCanvasProvider } from './editor-canvas-context.js'
+import { EditorCanvas } from './editor-canvas.js'
 
 const ydoc = new Y.Doc()
 const undoManager = new Y.UndoManager(ydoc.getMap('story'))

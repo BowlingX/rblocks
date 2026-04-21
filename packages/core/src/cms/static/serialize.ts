@@ -1,6 +1,50 @@
-import { NODE_TYPE_SLOT, type PageDocument, type SchemaRegistry } from '#cms'
+import {
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type PageDocument,
+  type SchemaRegistry,
+} from '#cms'
 import { serializeWithFragments } from '#yjs'
-import type { StaticDocument, StaticNode } from './types'
+
+import type { StaticDocument, StaticNode } from './types.js'
+
+export function collectSymbolRefs(nodes: StaticNode[]): string[] {
+  const ids: string[] = []
+  const stack: StaticNode[] = []
+  for (let i = nodes.length - 1; i >= 0; i--) stack.push(nodes[i]!)
+  while (stack.length > 0) {
+    const node = stack.pop()!
+    if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
+      ids.push(node.symbolId)
+    }
+    if (node.children) {
+      for (let i = node.children.length - 1; i >= 0; i--)
+        stack.push(node.children[i]!)
+    }
+  }
+  return ids
+}
+
+export function inlineSymbols(
+  nodes: StaticNode[],
+  symbolMap: Map<string, StaticDocument>,
+): StaticNode[] {
+  return nodes.map((node) => {
+    if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
+      const symbolDoc = symbolMap.get(node.symbolId)
+      if (symbolDoc) {
+        return {
+          ...node,
+          children: inlineSymbols(symbolDoc.root, symbolMap),
+        }
+      }
+    }
+    return {
+      ...node,
+      children: node.children ? inlineSymbols(node.children, symbolMap) : [],
+    }
+  })
+}
 
 export function serializeDocument<TRegistry extends SchemaRegistry>(
   doc: PageDocument<TRegistry>,
@@ -28,6 +72,19 @@ function serializeChildren<TRegistry extends SchemaRegistry>(
         props: {},
         slotName: node.slotName,
         children: serializeChildren(doc, childId),
+      })
+      continue
+    }
+
+    if (node.type === NODE_TYPE_SYMBOL_REF) {
+      nodes.push({
+        id: childId,
+        type: NODE_TYPE_SYMBOL_REF,
+        props: node.props
+          ? (serializeWithFragments(node.props) as Record<string, unknown>)
+          : {},
+        symbolId: node.symbolId,
+        children: [],
       })
       continue
     }

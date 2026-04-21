@@ -1,21 +1,24 @@
+import { type ReactNode, cache } from 'react'
+
 import { get, set } from 'es-toolkit/compat'
-import { cache, type ReactNode } from 'react'
-import { NODE_TYPE_SLOT, type ComponentRegistry } from '#cms'
+
+import { type ComponentRegistry, NODE_TYPE_SLOT } from '#cms'
 import {
+  type ResolveAction,
+  type SchemaRegistry,
   expandWildcardPaths,
   isDescriptorInScope,
   pathKey,
   processPropsForRender,
   renderStaticRichText,
-  type ResolveAction,
-  type SchemaRegistry,
 } from '#cms'
 import {
   type ComponentSchemaInput,
   type ExternalField,
   type ExternalFieldDescriptor,
 } from '#schema'
-import type { StaticDocument, StaticNode } from './types'
+
+import type { StaticDocument, StaticNode } from './types.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -23,7 +26,7 @@ interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   resolve?: ResolveAction
 }
 
-export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
+export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   document,
   registry,
   resolve,
@@ -34,21 +37,34 @@ export async function StaticPageRenderer<TRegistry extends SchemaRegistry>({
     prefetchExternalData(document.root, registry, cachedResolve)
   }
 
-  const nodes = await Promise.all(
-    document.root.map((node) =>
-      renderNode(node, registry, cachedResolve, resolve),
-    ),
+  return (
+    <>
+      {document.root.map((node) => (
+        <NodeRenderer
+          key={node.id}
+          node={node}
+          registry={registry}
+          cachedResolve={cachedResolve}
+          resolve={resolve}
+        />
+      ))}
+    </>
   )
-
-  return <>{nodes}</>
 }
 
-async function renderNode<TRegistry extends SchemaRegistry>(
-  node: StaticNode,
-  registry: ComponentRegistry<TRegistry>,
-  cachedResolve: CachedResolve | null,
-  resolve?: ResolveAction,
-): Promise<ReactNode> {
+interface NodeRendererProps<TRegistry extends SchemaRegistry> {
+  node: StaticNode
+  registry: ComponentRegistry<TRegistry>
+  cachedResolve: CachedResolve | null
+  resolve?: ResolveAction
+}
+
+async function NodeRenderer<TRegistry extends SchemaRegistry>({
+  node,
+  registry,
+  cachedResolve,
+  resolve,
+}: NodeRendererProps<TRegistry>) {
   if (node.type === NODE_TYPE_SLOT) return null
 
   const entry = registry[node.type]
@@ -82,7 +98,10 @@ async function renderNode<TRegistry extends SchemaRegistry>(
     }
     const boundResolve = resolve
 
-    async function refetch(fieldPath: string, input: Record<string, unknown>) {
+    const refetch = async (
+      fieldPath: string,
+      input: Record<string, unknown>,
+    ) => {
       'use server'
       const resolverName = fieldResolverMap[fieldPath]
       if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
@@ -101,11 +120,15 @@ async function renderNode<TRegistry extends SchemaRegistry>(
     slots = {}
     for (const slotNode of node.children) {
       if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
-        slots[slotNode.slotName] = await Promise.all(
-          slotNode.children.map((child) =>
-            renderNode(child, registry, cachedResolve, resolve),
-          ),
-        )
+        slots[slotNode.slotName] = slotNode.children.map((child) => (
+          <NodeRenderer
+            key={child.id}
+            node={child}
+            registry={registry}
+            cachedResolve={cachedResolve}
+            resolve={resolve}
+          />
+        ))
       }
     }
   }
@@ -113,7 +136,7 @@ async function renderNode<TRegistry extends SchemaRegistry>(
   const props = { ...processedProps, ...(slots && { slots }) }
 
   return (
-    <div key={node.id}>
+    <div>
       {/* @ts-expect-error -- registry types are validated at the call site */}
       <Component {...props} />
     </div>

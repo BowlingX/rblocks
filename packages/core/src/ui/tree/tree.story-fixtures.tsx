@@ -1,17 +1,19 @@
 import { File, Folder } from 'lucide-react'
 import * as Y from 'yjs'
+
 import {
-  createPageDocument,
-  type NodeData,
   NODE_TYPE_SLOT,
+  type NodeData,
   type PageDocument,
+  createPageDocument,
 } from '#cms'
 import { defineComponent, field } from '#schema'
 import {
-  createPageDocumentDataSource,
   type PageDocumentTreeNode,
-} from './adapters'
-import type { TreeDataSource } from './tree-data-source'
+  createPageDocumentDataSource,
+} from '#ui/tree/adapters'
+
+import type { TreeDataSource } from './tree-data-source.js'
 
 const folderSchema = defineComponent({
   type: 'folder',

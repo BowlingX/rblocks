@@ -1,13 +1,17 @@
 'use client'
 
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
-import { createPageDocument, type ComponentRegistry } from '#cms'
+
 import type { SchemaRegistry } from '#cms'
-import { defineComponent, field } from '#schema'
+
+import { type ComponentRegistry, createPageDocument } from '#cms'
 import { Editor, useEditorStore } from '#editor'
-import { getNodeScreenPosition } from '../utils'
+import { defineComponent, field } from '#schema'
+
+import { getNodeScreenPosition } from '../utils.js'
 
 const textSchema = defineComponent({
   type: 'text',

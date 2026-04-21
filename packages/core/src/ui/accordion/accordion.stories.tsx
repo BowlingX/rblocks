@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Accordion } from './accordion'
+
+import { Text } from '#ui/text'
+
+import { Accordion } from './accordion.js'
 
 /**
  * An accordion component for collapsible content sections
@@ -17,17 +20,17 @@ const defaultItems = [
   {
     value: 'item-1',
     title: 'General Settings',
-    children: <p>Configure your general application settings here.</p>,
+    children: <Text>Configure your general application settings here.</Text>,
   },
   {
     value: 'item-2',
     title: 'Advanced Options',
-    children: <p>Advanced configuration options for power users.</p>,
+    children: <Text>Advanced configuration options for power users.</Text>,
   },
   {
     value: 'item-3',
     title: 'Appearance',
-    children: <p>Customize the look and feel of your application.</p>,
+    children: <Text>Customize the look and feel of your application.</Text>,
   },
 ]
 

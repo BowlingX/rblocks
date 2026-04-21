@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Button } from '#ui/button'
-import { InfiniteCanvas } from './infinite-canvas'
+
+import { InfiniteCanvas } from './infinite-canvas.js'
 
 const meta: Meta<typeof InfiniteCanvas> = {
   title: 'UI/Canvas',

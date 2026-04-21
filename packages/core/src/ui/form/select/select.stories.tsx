@@ -1,8 +1,16 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import type { SelectOptions } from './select'
-import { Select } from './select'
+
+import type { SelectOption, SelectOptions } from './select.js'
+
+import {
+  colorOptions as sharedColorOptions,
+  groupedColorOptions,
+} from '../__fixtures__/color-options.js'
+import { Select } from './select.js'
 
 /**
  * A select component, intended for simple values
@@ -19,15 +27,7 @@ export default meta
 
 type Story = StoryObj<typeof Select>
 
-const defaultOptions = [
-  { label: 'Red', value: 'red' },
-  { label: 'Blue', value: 'blue' },
-  { label: 'Green', value: 'green' },
-  { label: 'Yellow', value: 'yellow' },
-  { label: 'Purple', value: 'purple' },
-  { label: 'Orange', value: 'orange' },
-  { label: 'Pink', value: 'pink' },
-]
+const defaultOptions: SelectOption<string>[] = sharedColorOptions
 
 const defaultTriggerProps = { 'aria-label': 'Color' } as const
 
@@ -83,24 +83,7 @@ export const Clearable: Story = {
   },
 }
 
-const groupedOptions: SelectOptions<string>[] = [
-  {
-    groupLabel: 'Warm',
-    options: [
-      { value: 'red', label: 'Red' },
-      { value: 'orange', label: 'Orange' },
-      { value: 'yellow', label: 'Yellow' },
-    ],
-  },
-  {
-    groupLabel: 'Cool',
-    options: [
-      { value: 'blue', label: 'Blue' },
-      { value: 'green', label: 'Green' },
-      { value: 'purple', label: 'Purple' },
-    ],
-  },
-]
+const groupedOptions: SelectOptions<string>[] = groupedColorOptions
 
 /**
  * Grouped options
@@ -140,6 +123,18 @@ export const Multiple: Story = {
     multiple: true,
     placeholder: 'Please choose...',
     options: defaultOptions,
+    triggerProps: defaultTriggerProps,
+  },
+}
+
+/**
+ * Readonly select — shows a value but prevents interaction
+ */
+export const Readonly: Story = {
+  args: {
+    options: defaultOptions,
+    value: 'blue',
+    readOnly: true,
     triggerProps: defaultTriggerProps,
   },
 }

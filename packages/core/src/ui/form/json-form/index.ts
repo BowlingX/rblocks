@@ -6,10 +6,10 @@ export {
   useYjsFormContext,
   type YjsFormContextValue,
   YjsFormProvider,
-} from './json-form'
+} from './json-form.js'
 export {
   type ConvertedSchema,
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
   type EmptyValue,
-} from './json-schema'
-export { useFormNavigationOptional } from './theme/form-navigation-context'
+} from './json-schema.js'
+export { useFormNavigationOptional } from './theme/form-navigation-context.js'

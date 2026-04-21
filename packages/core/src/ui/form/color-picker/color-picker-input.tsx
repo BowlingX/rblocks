@@ -1,12 +1,16 @@
 'use client'
 
 import { useCallback, useRef } from 'react'
+
 import {
   SyntheticInputControl,
   type SyntheticInputControlProps,
+  type SyntheticInputControlRenderProps,
 } from '#ui/form/field'
-import { ColorPicker, type ColorPickerProps } from './color-picker'
-import type { ColorPreset, ExtractPresetValue } from './preset-colors'
+
+import type { ColorPreset, ExtractPresetValue } from './preset-colors.js'
+
+import { ColorPicker, type ColorPickerProps } from './color-picker.js'
 
 export type ColorPickerInputProps<TPreset extends ColorPreset = ColorPreset> =
   Pick<
@@ -17,7 +21,6 @@ export type ColorPickerInputProps<TPreset extends ColorPreset = ColorPreset> =
     | 'format'
     | 'presetsOnly'
     | 'className'
-    | 'renderPopover'
   > &
     Omit<
       SyntheticInputControlProps<ExtractPresetValue<TPreset>>,
@@ -33,7 +36,6 @@ export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
   format,
   presetsOnly,
   className,
-  renderPopover,
   ...controlProps
 }: ColorPickerInputProps<TPreset>) {
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -47,10 +49,16 @@ export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
     triggerRef.current?.focus()
   }, [])
 
-  return (
-    <SyntheticInputControl<ExtractPresetValue<TPreset>>
-      {...controlProps}
-      render={(props) => (
+  const onBlurRef = useRef<(() => void) | null>(null)
+
+  const handleBlur = useCallback(() => {
+    if (!isOpenRef.current) onBlurRef.current?.()
+  }, [])
+
+  const renderColorPicker = useCallback(
+    (props: SyntheticInputControlRenderProps<ExtractPresetValue<TPreset>>) => {
+      onBlurRef.current = props.onBlur
+      return (
         <ColorPicker
           {...props}
           ref={triggerRef}
@@ -60,14 +68,29 @@ export function ColorPickerInput<TPreset extends ColorPreset = ColorPreset>({
           format={format}
           presetsOnly={presetsOnly}
           className={className}
-          renderPopover={renderPopover}
           onOpenChange={handleOpenChange}
           onClear={handleClear}
-          onBlur={() => {
-            if (!isOpenRef.current) props.onBlur()
-          }}
+          onBlur={handleBlur}
         />
-      )}
+      )
+    },
+    [
+      placeholder,
+      clearable,
+      presets,
+      format,
+      presetsOnly,
+      className,
+      handleOpenChange,
+      handleClear,
+      handleBlur,
+    ],
+  )
+
+  return (
+    <SyntheticInputControl<ExtractPresetValue<TPreset>>
+      {...controlProps}
+      render={renderColorPicker}
     />
   )
 }

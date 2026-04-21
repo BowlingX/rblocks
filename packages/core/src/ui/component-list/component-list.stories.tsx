@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { ThemeProvider } from '#ui/theme'
-import { ComponentList } from './component-list'
-import { mockComponentRegistry } from './component-list.fixtures'
+import { mockComponentRegistry } from './component-list.fixtures.js'
+import { ComponentList } from './component-list.js'
 
 /**
  * Displays a searchable grid of available CMS components with live previews.
@@ -14,13 +13,6 @@ const meta = {
   parameters: {
     layout: 'centered',
   },
-  decorators: [
-    (Story) => (
-      <ThemeProvider>
-        <Story />
-      </ThemeProvider>
-    ),
-  ],
 } satisfies Meta<typeof ComponentList>
 
 export default meta

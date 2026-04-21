@@ -247,24 +247,22 @@ export function useResize({
               setWidth(maxWidth)
             }
           }
-        } else {
           // Normal snap logic for expanded state
-          if (currentRawWidth < minWidth) {
-            // Check if user dragged far enough past minWidth to trigger collapse
-            const overDrag = minWidth - currentRawWidth
+        } else if (currentRawWidth < minWidth) {
+          // Check if user dragged far enough past minWidth to trigger collapse
+          const overDrag = minWidth - currentRawWidth
 
-            if (overDrag >= SNAP_THRESHOLD) {
-              // Snap to collapsed
-              setCollapsed(true)
-              setWidth(minWidth) // Reset width for when expanded again
-            } else {
-              // Spring back to minWidth
-              setWidth(minWidth)
-            }
-          } else if (currentRawWidth > maxWidth) {
-            // Spring back to maxWidth
-            setWidth(maxWidth)
+          if (overDrag >= SNAP_THRESHOLD) {
+            // Snap to collapsed
+            setCollapsed(true)
+            setWidth(minWidth) // Reset width for when expanded again
+          } else {
+            // Spring back to minWidth
+            setWidth(minWidth)
           }
+        } else if (currentRawWidth > maxWidth) {
+          // Spring back to maxWidth
+          setWidth(maxWidth)
         }
       }
 

@@ -1,1 +1,1 @@
-export { ToggleGroup, type ToggleGroupProps } from './toggle-group'
+export { ToggleGroup, type ToggleGroupProps } from './toggle-group.js'

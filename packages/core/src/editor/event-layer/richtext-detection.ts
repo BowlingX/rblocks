@@ -1,6 +1,8 @@
 import type { RefObject } from 'react'
-import type { RegisteredIframe } from '../store'
-import { getElementRect, getScale } from '../utils'
+
+import type { RegisteredIframe } from '../store.js'
+
+import { getElementRect, getScale } from '../utils.js'
 
 export interface RichTextAtPointResult {
   iframeId: string
@@ -55,17 +57,19 @@ export function getRichTextAtPoint(
 
   // First try: check if elementFromPoint gives us a richtext element
   const elementAtPoint = iframeDoc.elementFromPoint(iframeLocalX, iframeLocalY)
-  let richTextElement = elementAtPoint?.closest('[data-richtext-field]')
+  let richTextElement = elementAtPoint?.closest<HTMLElement>(
+    '[data-richtext-field]',
+  )
 
   // Find the containing node element
   const nodeElement =
-    richTextElement?.closest('[data-node-id]') ??
-    elementAtPoint?.closest('[data-node-id]')
+    richTextElement?.closest<HTMLElement>('[data-node-id]') ??
+    elementAtPoint?.closest<HTMLElement>('[data-node-id]')
 
   // Second try: if richtext not found directly, check richtext fields within the node
   // This handles display:contents elements where clicks in margin areas miss the element
   if (!richTextElement && nodeElement) {
-    const nodeRichTextElements = nodeElement.querySelectorAll(
+    const nodeRichTextElements = nodeElement.querySelectorAll<HTMLElement>(
       '[data-richtext-field]',
     )
 
@@ -79,8 +83,8 @@ export function getRichTextAtPoint(
   }
 
   if (!richTextElement || !nodeElement) return null
-  const nodeId = nodeElement?.getAttribute('data-node-id')
-  const fieldPath = richTextElement.getAttribute('data-richtext-field')
+  const nodeId = nodeElement.dataset['nodeId']
+  const fieldPath = richTextElement.dataset['richtextField']
 
   if (!nodeId || !fieldPath) return null
 

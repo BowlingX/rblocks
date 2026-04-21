@@ -3,5 +3,5 @@ export type {
   SelectOption,
   SelectOptionGroup,
   SelectOptions,
-} from './select'
-export { Select } from './select'
+} from './select.js'
+export { Select } from './select.js'

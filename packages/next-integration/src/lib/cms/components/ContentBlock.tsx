@@ -7,11 +7,24 @@ export function ContentBlock({ heading, blocks }: ContentBlockProps) {
       <div className="space-y-6">
         {blocks.map((block, i) => {
           if ('text' in block && block.text)
-            return <TextBlock key={`text-${i}`} {...block} />
+            // oxlint-disable-next-line react/no-array-index-key
+            return <TextBlock key={`text-${i}-${block.text}`} {...block} />
           if ('image' in block && block.image)
-            return <ImageBlock key={`image-${i}`} {...block} />
+            return (
+              <ImageBlock
+                // oxlint-disable-next-line react/no-array-index-key
+                key={`image-${i}-${block.image.input.url}`}
+                {...block}
+              />
+            )
           if ('product' in block && block.product)
-            return <ProductBlock key={`product-${i}`} {...block} />
+            return (
+              <ProductBlock
+                // oxlint-disable-next-line react/no-array-index-key
+                key={`product-${i}-${block.product.input.productId}`}
+                {...block}
+              />
+            )
           return null
         })}
       </div>

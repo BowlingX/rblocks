@@ -1,5 +1,7 @@
-import { getDefaultRegistry } from '@rjsf/core'
 import type { FieldProps, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+
+import { getDefaultRegistry } from '@rjsf/core'
+
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 function isNullableSchema(schema: RJSFSchema) {

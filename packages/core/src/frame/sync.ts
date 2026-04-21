@@ -9,7 +9,7 @@ export const syncNodes = ({
   sourceSelector: () => HTMLElement | null | undefined
   targetSelector: () => HTMLElement | null | undefined
 }) => {
-  const nodeMap = new Map<Node, Node>()
+  const nodeMap = new Map<Node, Element>()
   const targetElement = targetSelector()
   const sourceElement = sourceSelector()
   if (!targetElement || !sourceElement) {
@@ -26,14 +26,14 @@ export const syncNodes = ({
       rec.removedNodes.forEach((node) => {
         const foreignNode = nodeMap.get(node)
         if (foreignNode) {
-          targetElement.removeChild(foreignNode)
+          foreignNode.remove()
           nodeMap.delete(node)
         }
       })
       rec.addedNodes.forEach((node) => {
         if (node instanceof Element && node.matches(replicateNodesSelector)) {
           const targetNode = ownerDocument.importNode(node, true)
-          targetElement.appendChild(targetNode)
+          targetElement.append(targetNode)
           nodeMap.set(node, targetNode)
         }
       })
@@ -61,9 +61,9 @@ export const syncNodes = ({
   styles.forEach((el) => {
     const foreignNode = ownerDocument.importNode(el, true)
     nodeMap.set(el, foreignNode)
-    fragment.appendChild(foreignNode)
+    fragment.append(foreignNode)
   })
-  targetElement.appendChild(fragment)
+  targetElement.append(fragment)
 
   observer.observe(sourceElement, {
     subtree: true,
@@ -95,7 +95,7 @@ export const useSyncWindowHeadNodes = (
       if (frameDocument?.head) {
         observer = syncNodes({
           replicateNodesSelector,
-          sourceSelector: () => document.getElementsByTagName('head')?.[0],
+          sourceSelector: () => document.querySelectorAll('head')?.[0],
           targetSelector: () => frameDocument.head,
         })
       }

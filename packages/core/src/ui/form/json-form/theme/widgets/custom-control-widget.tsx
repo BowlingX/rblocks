@@ -1,10 +1,12 @@
+import { useCallback } from 'react'
+
 import type {
   FormContextType,
   RJSFSchema,
   StrictRJSFSchema,
   WidgetProps,
 } from '@rjsf/utils'
-import { useCallback } from 'react'
+
 import { useCustomControlContext } from '#ui/form/json-form/theme/custom-control-context.jsx'
 
 export function CustomControlWidget<

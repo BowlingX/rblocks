@@ -1,9 +1,18 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import { Field } from '#ui/form/field'
-import type { ComboboxOption, ComboboxOptions } from './combobox'
-import { Combobox } from './combobox'
+
+import type { ComboboxOption, ComboboxOptions } from './combobox.js'
+
+import {
+  colorOptions as sharedColorOptions,
+  groupedColorOptions,
+} from '../__fixtures__/color-options.js'
+import { Combobox } from './combobox.js'
 
 /**
  * A combobox component with search, single/multi select, groups, and clearable support.
@@ -20,15 +29,7 @@ export default meta
 
 type Story = StoryObj<typeof Combobox>
 
-const colorOptions: ComboboxOption<string>[] = [
-  { value: 'red', label: 'Red' },
-  { value: 'blue', label: 'Blue' },
-  { value: 'green', label: 'Green' },
-  { value: 'yellow', label: 'Yellow' },
-  { value: 'purple', label: 'Purple' },
-  { value: 'orange', label: 'Orange' },
-  { value: 'pink', label: 'Pink' },
-]
+const colorOptions: ComboboxOption<string>[] = sharedColorOptions
 
 const inputLabel = { 'aria-label': 'Color' } as const
 
@@ -159,24 +160,7 @@ export const Clearable: Story = {
   },
 }
 
-const groupedOptions: ComboboxOptions<string>[] = [
-  {
-    groupLabel: 'Warm',
-    options: [
-      { value: 'red', label: 'Red' },
-      { value: 'orange', label: 'Orange' },
-      { value: 'yellow', label: 'Yellow' },
-    ],
-  },
-  {
-    groupLabel: 'Cool',
-    options: [
-      { value: 'blue', label: 'Blue' },
-      { value: 'green', label: 'Green' },
-      { value: 'purple', label: 'Purple' },
-    ],
-  },
-]
+const groupedOptions: ComboboxOptions<string>[] = groupedColorOptions
 
 /**
  * Grouped options with searchable items
@@ -391,5 +375,18 @@ export const Disabled: Story = {
     options: colorOptions,
     disabled: true,
     onValueChange: fn(),
+  },
+}
+
+/**
+ * Readonly combobox — shows a value but prevents interaction
+ */
+export const Readonly: Story = {
+  args: {
+    options: colorOptions,
+    value: 'blue',
+    readOnly: true,
+    onValueChange: fn(),
+    inputProps: inputLabel,
   },
 }

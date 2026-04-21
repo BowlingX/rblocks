@@ -1,16 +1,18 @@
+import { type ChangeEvent, type FocusEvent, useCallback, useMemo } from 'react'
+
 import {
   type BaseInputTemplateProps,
-  examplesId,
   type FormContextType,
-  getInputProps,
   type InputPropsType,
   type RJSFSchema,
   type StrictRJSFSchema,
+  examplesId,
+  getInputProps,
 } from '@rjsf/utils'
-import { type ChangeEvent, type FocusEvent, useCallback, useMemo } from 'react'
+
 import { Input } from '#ui/form/input'
-import { NumberField } from '#ui/form/number-field'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
+import { NumberField } from '#ui/form/number-field'
 
 /** The `BaseInputTemplate` is the template to use to render the basic `<input>` component for the `core` theme.
  * It is used as the template for rendering many of the <input> based widgets that differ by `type` and callbacks only.
@@ -53,8 +55,8 @@ export function BaseInputTemplate<
   )
 
   const _onChange = useCallback(
-    ({ target: { value } }: ChangeEvent<HTMLInputElement>) =>
-      onChange(value === '' ? emptyValue : value),
+    ({ target: { value: next } }: ChangeEvent<HTMLInputElement>) =>
+      onChange(next === '' ? emptyValue : next),
     [onChange, emptyValue],
   )
   const _onBlur = useCallback(

@@ -11,18 +11,24 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: var(--blocks-color-warning-500, #f59e0b);
+    color: var(--blocks-warning);
     border-radius: var(--blocks-radius-sm);
     width: 1.5rem;
     height: 1.5rem;
     transition: background-color var(--blocks-transition-fast);
 
-    &:hover {
-      background-color: var(--blocks-color-warning-100, #fef3c7);
+    @media (hover: hover) {
+      &:hover {
+        background-color: oklch(from var(--blocks-warning) l c h / 15%);
+      }
+    }
+
+    &:active {
+      background-color: oklch(from var(--blocks-warning) l c h / 25%);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-warning-500, #f59e0b);
+      outline: 2px solid var(--blocks-warning);
       outline-offset: 2px;
     }
   }
@@ -52,18 +58,28 @@
     cursor: pointer;
     transition: background-color var(--blocks-transition-fast);
     font-size: var(--blocks-font-size-sm);
-    color: var(--blocks-color-gray-700);
-    text-align: left;
+    color: var(--blocks-secondary-foreground);
+    text-align: start;
     background: transparent;
     border: none;
     width: 100%;
 
-    &:hover {
-      background-color: var(--blocks-color-gray-100);
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-accent);
+      }
+    }
+
+    &:active {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
     }
 
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: -2px;
     }
   }
@@ -72,7 +88,7 @@
     flex-shrink: 0;
     width: 0.875rem;
     height: 0.875rem;
-    color: var(--blocks-color-error-500, #ef4444);
+    color: var(--blocks-destructive);
     margin-top: 0.125rem;
   }
 
@@ -90,7 +106,7 @@
     align-items: center;
     gap: 0;
     font-size: var(--blocks-font-size-xs);
-    color: var(--blocks-color-gray-500);
+    color: var(--blocks-muted-foreground);
     line-height: 1.2;
   }
 
@@ -101,20 +117,20 @@
 
   .breadcrumbSeparator {
     margin: 0 0.25rem;
-    color: var(--blocks-color-gray-400);
+    color: var(--blocks-muted-foreground);
   }
 
   .breadcrumbLabel {
     font-weight: 500;
-    color: var(--blocks-color-gray-700);
+    color: var(--blocks-secondary-foreground);
   }
 
   .breadcrumbEllipsis {
-    color: var(--blocks-color-gray-400);
+    color: var(--blocks-muted-foreground);
   }
 
   .errorText {
-    color: var(--blocks-color-gray-900);
+    color: var(--blocks-foreground);
     font-weight: 400;
   }
 }

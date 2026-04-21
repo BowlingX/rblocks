@@ -1,9 +1,16 @@
-import { Popover as BasePopover } from '@base-ui/react/popover'
-import clsx from 'clsx'
 import type * as React from 'react'
-import { memo, type PropsWithChildren, type ReactNode } from 'react'
+import { type PropsWithChildren, type ReactNode, memo } from 'react'
+
+import { Popover as BasePopover } from '@base-ui/react/popover'
+import { clsx } from 'clsx'
+
 import { usePortalContainer } from '#ui/theme'
-import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
+
+import {
+  PopoverArrow,
+  PopoverDescription,
+  PopoverTitle,
+} from './popover-parts.js'
 import styles from './styles.module.css'
 
 type BaseProps = PropsWithChildren<{

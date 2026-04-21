@@ -1,4 +1,8 @@
+import { useMemo } from 'react'
+
 import type { FeaturesProps } from '../schemas/features.schema'
+
+type Feature = NonNullable<FeaturesProps['features']>[number]
 
 const icons = {
   sparkles: (
@@ -120,28 +124,39 @@ export function Features({
         <div className="mx-auto mt-16 max-w-2xl sm:mt-20 lg:mt-24 lg:max-w-none">
           <dl className="grid max-w-xl grid-cols-1 gap-x-8 gap-y-16 lg:max-w-none lg:grid-cols-3">
             {features?.map((feature, index) => (
-              <div key={index} className="flex flex-col">
-                <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-gray-900">
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white"
-                    style={
-                      feature.iconColor
-                        ? { backgroundColor: feature.iconColor }
-                        : undefined
-                    }
-                  >
-                    {icons[feature.icon]}
-                  </div>
-                  {feature.title}
-                </dt>
-                <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-gray-600">
-                  <p className="flex-auto">{feature.description}</p>
-                </dd>
-              </div>
+              <FeatureItem
+                // oxlint-disable-next-line react/no-array-index-key
+                key={`${index}-${feature.icon}-${feature.description}`}
+                feature={feature}
+              />
             ))}
           </dl>
         </div>
       </div>
     </section>
+  )
+}
+
+function FeatureItem({ feature }: { feature: Feature }) {
+  const iconStyle = useMemo(
+    () =>
+      feature.iconColor ? { backgroundColor: feature.iconColor } : undefined,
+    [feature.iconColor],
+  )
+  return (
+    <div className="flex flex-col">
+      <dt className="flex items-center gap-x-3 text-base font-semibold leading-7 text-gray-900">
+        <div
+          className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white"
+          style={iconStyle}
+        >
+          {icons[feature.icon]}
+        </div>
+        {feature.title}
+      </dt>
+      <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-gray-600">
+        <p className="flex-auto">{feature.description}</p>
+      </dd>
+    </div>
   )
 }

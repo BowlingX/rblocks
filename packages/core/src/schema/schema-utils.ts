@@ -1,6 +1,8 @@
 import { z } from 'zod'
-import { cms } from './registry'
-import type { CMSFieldMeta } from './types'
+
+import type { CMSFieldMeta } from './types.js'
+
+import { cms } from './registry.js'
 
 export function walkZodWrappers<T>(
   schema: z.ZodType,
@@ -50,7 +52,7 @@ export function unwrapZodSchema(schema: z.ZodType): z.ZodType {
     return unwrapCache.get(schema)!
   }
 
-  const { innermost } = walkZodWrappers(schema, () => undefined)
+  const { innermost } = walkZodWrappers(schema, () => {})
   unwrapCache.set(schema, innermost)
   return innermost
 }
@@ -116,6 +118,7 @@ export function getSchemaAtPath(schema: z.ZodType, path: string | string[]) {
 }
 
 export function isOptionalOrNullable(schema: z.ZodType) {
+  // oxlint-disable-next-line unicorn/no-useless-undefined
   return schema.safeParse(undefined).success || schema.safeParse(null).success
 }
 

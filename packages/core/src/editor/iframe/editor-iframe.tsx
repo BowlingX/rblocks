@@ -1,17 +1,20 @@
 'use client'
 
-import clsx from 'clsx'
 import {
   type CSSProperties,
-  memo,
+  type HTMLAttributes,
   type ReactNode,
+  memo,
   useEffect,
   useRef,
-  type HTMLAttributes,
 } from 'react'
+
+import { clsx } from 'clsx'
+
 import { IFrame } from '#frame'
-import * as iframeLayoutObserver from '../iframe-observer'
-import { useEditorStore } from '../store'
+
+import * as iframeLayoutObserver from '../iframe-observer.js'
+import { useEditorStore } from '../store.js'
 import cssStyles from './editor-iframe.module.css'
 
 interface EditorIframeProps extends Omit<

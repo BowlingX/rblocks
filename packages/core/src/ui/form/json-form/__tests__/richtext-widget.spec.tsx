@@ -1,8 +1,10 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { JsonForm } from '../json-form'
-import { renderWithProviders } from './test-utils'
+
+import { JsonForm } from '../json-form.js'
+import { renderWithProviders } from './test-utils.js'
 
 /**
  * Unit tests for RichTextField.

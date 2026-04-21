@@ -1,0 +1,321 @@
+---
+title: Editor Layout & UX
+description: Layout architecture, routing, auth flow, and user experience design for the editor
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+# Editor Layout & UX
+
+This document describes the editor's layout architecture, routing model, authentication flow, and interaction patterns. The editor is a client-side SPA hosted inside Next.js, using React Router for all in-app navigation.
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    subgraph Next.js Host
+        A["app/(cms)/[[...catchAll]]"]
+    end
+
+    subgraph "@rblocks/core SPA"
+        B[React Router]
+        B --> C["/cms/page/:slugPath"]
+        B --> D["/cms/symbol/:slugPath"]
+        B --> E["/cms/template/:slugPath"]
+        B --> F["/cms/ (empty state)"]
+    end
+
+    A -- "mounts CmsApp" --> B
+```
+
+Next.js acts as a thin host — it renders a single `<CmsApp />` component on a catch-all route. All navigation within the editor is client-side via React Router. The `@rblocks/core` package owns the router and is framework-agnostic.
+
+## Auth & Loading Flow
+
+Since the editor is an SPA, authentication cannot be checked via server middleware. Instead, the app checks the session on startup and shows appropriate loading states.
+
+```mermaid
+stateDiagram-v2
+    [*] --> CheckingAuth: App mounts
+    CheckingAuth --> Login: No session
+    CheckingAuth --> LoadingEditor: Session valid
+
+    Login --> CheckingAuth: User logs in
+
+    LoadingEditor --> Editor: Document loaded
+
+    state LoadingEditor {
+        [*] --> SkeletonUI
+        note right of SkeletonUI
+            Shows placeholder outlines of
+            the editor layout (sidebars,
+            topbar, canvas area) while
+            the document loads
+        end note
+    }
+```
+
+<Callout type="info">
+  The loading state renders skeleton placeholders that mirror the editor's
+  layout — topbar, sidebars, canvas area — so the transition to the full editor
+  feels seamless rather than jarring.
+</Callout>
+
+## URL Routing
+
+Routes use the human-readable `slug_path` from the database (resolved via `resolve_tree_path()`, `resolve_symbol_path()`, etc.).
+
+| Route                      | Purpose                        |
+| -------------------------- | ------------------------------ |
+| `/cms/`                    | Empty state — no document open |
+| `/cms/page/:slugPath+`     | Edit a page document           |
+| `/cms/symbol/:slugPath+`   | Edit a symbol document         |
+| `/cms/template/:slugPath+` | Edit a template document       |
+
+### Symbol Navigation in URLs
+
+When drilling into symbols via double-click, the navigation stack is encoded as a query parameter while the base route stays the same:
+
+| State                | URL                                                              |
+| -------------------- | ---------------------------------------------------------------- |
+| Editing page         | `/cms/page/products/landing`                                     |
+| Inside Navbar symbol | `/cms/page/products/landing?s=components/navbar`                 |
+| Inside nested Logo   | `/cms/page/products/landing?s=components/navbar,components/logo` |
+
+Browser refresh reconstructs the full navigation stack from the URL.
+
+### Preview Mode in URLs
+
+Preview mode is also reflected in the route:
+
+| State           | URL                                  |
+| --------------- | ------------------------------------ |
+| Editing page    | `/cms/page/products/landing`         |
+| Previewing page | `/cms/page/products/landing?preview` |
+
+## Editor Layout
+
+The editor consists of five main regions: topbar, left panel, canvas with document frame, right panel, and bottom bar.
+
+```mermaid
+block
+    columns 100
+    topbar["Topbar"]:100
+    left["Left Panel"]:25 canvas["Canvas"]:50 right["Inspector"]:25
+    bottom["Bottom Bar"]:100
+```
+
+### Topbar
+
+The topbar is divided into three zones:
+
+**Left zone — Logo & application menu:**
+A dropdown menu behind the logo (similar to Figma) containing:
+
+- Settings
+- Keyboard shortcuts
+- About
+
+**Center zone — Breadcrumb navigation:**
+Always visible, shows the current navigation context:
+
+| Context             | Breadcrumb                     |
+| ------------------- | ------------------------------ |
+| Page                | `Landing Page`                 |
+| Page, inside symbol | `Landing Page > Navbar`        |
+| Deep nesting        | `Landing Page > Navbar > Logo` |
+| Preview mode        | `Landing Page > Preview`       |
+
+Every segment is clickable for navigation (except the last, which is the current view).
+
+**Right zone — Collaboration & publishing:**
+
+- Avatars of users currently editing the document
+- Current user avatar with account menu
+- **Publish** button (visible for pages and symbols, hidden for templates)
+
+### Left Panel
+
+The left panel has four tabs. The content and the action button at the bottom change depending on the active tab.
+
+**Tree tab** — Component layers of the current document:
+
+- Hierarchical node tree (same behavior regardless of whether editing a page, symbol, or template)
+- When inside a symbol (via double-click), shows the symbol's tree
+- Bottom action: opens the **Add Component** popover (with tabs for components and a flat symbol list with previews)
+
+**Pages tab** — Page tree browser:
+
+- Shows the full `document_tree` hierarchy
+- Click navigates to `/cms/page/:slugPath`
+- Bottom action: opens an **Add Page** dialog (pick parent, name, optional template)
+
+**Symbols tab** — Symbol tree browser:
+
+- Shows the full `symbol_tree` hierarchy (folders + symbols)
+- Click navigates to `/cms/symbol/:slugPath`
+- Bottom action: directly creates a new symbol in the tree
+
+**Templates tab** — Template tree browser:
+
+- Shows the full `template_tree` hierarchy (folders + templates)
+- Click navigates to `/cms/template/:slugPath`
+- Bottom action: directly creates a new template in the tree
+
+```mermaid
+stateDiagram-v2
+    state "Left Panel Tabs" as tabs {
+        Tree --> Pages
+        Pages --> Symbols
+        Symbols --> Templates
+        Templates --> Tree
+    }
+
+    state "Bottom Action (context-dependent)" as action {
+        state "Tree → Add Component popover" as a1
+        state "Pages → Add Page dialog" as a2
+        state "Symbols → Create Symbol" as a3
+        state "Templates → Create Template" as a4
+    }
+
+    tabs --> action
+```
+
+### Adding Components & Symbols to a Document
+
+The **Add Component** popover (triggered from the Tree tab) contains tabs:
+
+| Tab        | Content                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| Components | The registered component list (existing behavior)                                                              |
+| Symbols    | A flat list of all symbols with rendered previews, insertable into the current document as `$symbol-ref` nodes |
+
+### Canvas & Document Frame
+
+The canvas is an infinite, pannable/zoomable surface. On it sits a single **document frame** — a chrome wrapper around the active document's viewports.
+
+```mermaid
+block
+    columns 20
+    header["📄 Document Name  ·  ➕ Viewport ▾  ·  ▶️ Preview"]:20
+    space:1 desktop["🖥️ Desktop 1440px"]:11 space:1 mobile["📱 Mobile 375px"]:6 space:1
+```
+
+**Frame header** contains:
+
+- Document name (page, symbol, or template name)
+- **Add Viewport** dropdown — static list of breakpoints (Desktop 1440, Tablet 768, Mobile 375); already-active ones are grayed out
+- **Preview** button — enters preview mode
+
+**Each viewport** within the frame:
+
+- Labeled with breakpoint name and width
+- Has a remove button (`╳`) — at least one viewport must remain
+- Contains an iframe rendering the document at that width
+- All viewports share the same Y.Doc, so edits sync across them
+
+### Right Panel (Inspector)
+
+Displays the property form for the currently selected node. Unchanged from current behavior — context-independent, works the same whether editing a page, symbol, or template.
+
+### Bottom Bar
+
+Canvas-level controls only (viewport management moved to the document frame):
+
+- Tool selection (Select / Hand)
+- Undo / Redo
+- Zoom controls (in, out, fit, percentage)
+
+## Preview Mode
+
+Activated via the **Preview** button on the document frame. Provides a realistic, non-editing view of the page.
+
+```mermaid
+stateDiagram-v2
+    Editor --> Preview: Click ▶ Preview
+    Preview --> Editor: Click ← Back / press Escape
+```
+
+**Preview mode layout:**
+
+```mermaid
+block
+    columns 20
+    bar["← Back to Editor  ·  Landing Page  ·  🖥️ | 📱 | 📱"]:20
+    space:6 viewport["📄 Full rendered page (scrollable, no overlays)"]:8 space:6
+```
+
+- No sidebars, no bottom bar, no canvas pan/zoom
+- Top bar shows: back button, document name, viewport switcher (Desktop / Tablet / Mobile)
+- One viewport at a time, centered, natively scrollable
+- Symbols are fully resolved and rendered inline
+- Reflects live Yjs state (current edits, not published data)
+- Breadcrumb shows: `Page Name > Preview`
+- URL reflects state: `/cms/page/products/landing?preview`
+
+## Empty State
+
+When navigating to `/cms/` with no document open, the canvas area shows a welcome/empty state:
+
+- Prompt to create a new page or open an existing one
+- The left panel's Pages/Symbols/Templates tabs are still functional for navigation
+
+## Navigation Flows
+
+### Opening a Document
+
+```mermaid
+flowchart TD
+    A[User in editor] --> B{Which tab?}
+    B -->|Pages tab| C[Click page in tree]
+    B -->|Symbols tab| D[Click symbol in tree]
+    B -->|Templates tab| E[Click template in tree]
+    C --> F["navigate(/cms/page/:slug)"]
+    D --> G["navigate(/cms/symbol/:slug)"]
+    E --> H["navigate(/cms/template/:slug)"]
+    F --> I[Hocuspocus connects to document]
+    G --> I
+    H --> I
+    I --> J[Editor renders document in frame]
+```
+
+### Drilling Into Symbols
+
+```mermaid
+flowchart TD
+    A[Editing a page] --> B[Double-click symbol instance on canvas]
+    B --> C["pushSymbol(symbolId)"]
+    C --> D[Tree tab shows symbol's layers]
+    C --> E["URL updates with ?s= param"]
+    C --> F["Breadcrumb: Page > Symbol"]
+
+    F --> G{User action}
+    G -->|Double-click nested symbol| C
+    G -->|Click breadcrumb segment| H["popTo(index)"]
+    H --> I[Stack unwinds, URL updates]
+    G -->|Click symbol in Symbols tab| J["navigate(/cms/symbol/:slug)"]
+    J --> K[Leaves page context entirely]
+```
+
+### Creating Content
+
+```mermaid
+flowchart TD
+    A[Click + button in left panel] --> B{Active tab?}
+    B -->|Tree| C[Add Component popover]
+    C --> C1[Components tab: registered components]
+    C --> C2[Symbols tab: flat list with previews]
+    C1 --> D[Insert into current document]
+    C2 --> D
+
+    B -->|Pages| E[Add Page dialog]
+    E --> F[Pick parent + name + optional template]
+    F --> G[Creates page in document_tree]
+    G --> H["Navigate to new page"]
+
+    B -->|Symbols| I[Creates symbol directly in symbol_tree]
+    I --> J["Navigate to new symbol"]
+
+    B -->|Templates| K[Creates template directly in template_tree]
+    K --> L["Navigate to new template"]
+```

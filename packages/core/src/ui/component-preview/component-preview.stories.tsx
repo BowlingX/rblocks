@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ComponentPreview } from './component-preview'
-import { MockCard, MockHero, MockPricing } from './component-preview.fixtures'
+
+import {
+  MockCard,
+  MockHero,
+  MockPricing,
+} from './component-preview.fixtures.js'
+import { ComponentPreview } from './component-preview.js'
 
 /**
  * Renders a CMS component inside a scaled-down iframe preview.

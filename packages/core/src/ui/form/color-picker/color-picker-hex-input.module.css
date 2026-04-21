@@ -1,6 +1,6 @@
 @layer blocks-modifiers {
   .hexInput {
-    border-color: var(--blocks-color-gray-200);
+    border-color: var(--blocks-input);
   }
 
   .hexInputWrapper {

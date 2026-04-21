@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Button } from '#ui/button'
-import { Popover } from './popover'
+
+import { Popover } from './popover.js'
 
 /**
  * A popover component for displaying interactive content in a floating panel.

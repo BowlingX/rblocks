@@ -1,5 +1,7 @@
 import type * as Y from 'yjs'
+
 import { create } from 'zustand'
+
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
 export interface RichTextHoverState {

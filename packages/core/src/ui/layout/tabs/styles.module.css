@@ -16,7 +16,7 @@
     z-index: 0;
     padding-inline: var(--blocks-spacing-xs);
     gap: var(--blocks-spacing-xs);
-    box-shadow: inset 0 -1px var(--blocks-color-gray-200);
+    box-shadow: inset 0 -1px var(--blocks-border);
   }
 
   .tab {
@@ -29,7 +29,7 @@
     outline: 0;
     background: none;
     appearance: none;
-    color: var(--blocks-color-gray-600);
+    color: var(--blocks-muted-foreground);
     font-family: inherit;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
@@ -41,15 +41,28 @@
     padding-block: 0;
     height: 2rem;
     cursor: pointer;
+    transition: color var(--blocks-transition-fast);
 
-    &[data-selected] {
-      color: var(--blocks-color-gray-900);
+    &[data-active] {
+      color: var(--blocks-foreground);
     }
 
     @media (hover: hover) {
-      &:hover:not([data-disabled]) {
-        color: var(--blocks-color-gray-900);
+      &:hover:not([data-disabled]):not([data-active]) {
+        color: color-mix(
+          in oklch,
+          var(--blocks-muted-foreground),
+          black var(--blocks-hover-color-mix)
+        );
       }
+    }
+
+    &:active:not([data-disabled]):not([data-active]) {
+      color: color-mix(
+        in oklch,
+        var(--blocks-muted-foreground),
+        black var(--blocks-active-color-mix)
+      );
     }
 
     &[data-disabled] {
@@ -65,7 +78,7 @@
         position: absolute;
         inset: var(--blocks-spacing-xs) 0;
         border-radius: var(--blocks-radius-xs);
-        outline: 2px solid var(--blocks-color-accent);
+        outline: 2px solid var(--blocks-ring);
         outline-offset: -1px;
       }
     }
@@ -80,7 +93,7 @@
     width: var(--active-tab-width);
     height: 1.5rem;
     border-radius: var(--blocks-radius-xs);
-    background-color: var(--blocks-color-gray-100);
+    background-color: var(--blocks-accent);
     transition-property: translate, width;
     transition-duration: 200ms;
     transition-timing-function: ease-in-out;
@@ -104,7 +117,7 @@
     padding: var(--blocks-spacing-md) 0;
 
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: -1px;
       border-radius: var(--blocks-radius-sm);
     }

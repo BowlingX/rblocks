@@ -1,6 +1,8 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
+
 import { createExampleDocument } from './example'
 
 /**

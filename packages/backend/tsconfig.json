@@ -1,13 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ESNext"],
-    "module": "NodeNext",
-    "moduleResolution": "nodenext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "resolvePackageJsonImports": true,
     "customConditions": ["development"],
-    "jsx": "preserve"
+    "jsx": "preserve",
+    "types": ["vite/client", "@simplewebauthn/server"]
   },
-  "include": ["src", "__tests__"],
-  "exclude": ["src/gql"]
+  "include": ["src", "__tests__", "css-modules.d.ts"]
 }

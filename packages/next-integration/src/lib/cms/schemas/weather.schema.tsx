@@ -1,5 +1,6 @@
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { CloudSun } from 'lucide-react'
+
 import { weatherInput } from '../resolvers/weather.input'
 
 export const weatherSchema = defineComponent({

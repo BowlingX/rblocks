@@ -1,7 +1,8 @@
 'use client'
 
-import type { HocuspocusProvider } from '@hocuspocus/provider'
 import { createContext, use } from 'react'
+
+import type { HocuspocusProvider } from '@hocuspocus/provider'
 import type * as Y from 'yjs'
 
 interface DocumentContextValue {

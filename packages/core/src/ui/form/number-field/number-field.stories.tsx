@@ -1,6 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { NumberField } from './number-field'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
+import { NumberField } from './number-field.js'
 
 /**
  * A number input field with increment/decrement buttons.
@@ -87,6 +89,16 @@ export const Disabled: Story = {
 }
 
 /**
+ * Readonly state — shows value but prevents editing
+ */
+export const Readonly: Story = {
+  args: {
+    defaultValue: 42,
+    readOnly: true,
+  },
+}
+
+/**
  * Controlled number field with external state
  */
 export const Controlled: Story = {
@@ -98,7 +110,7 @@ export const Controlled: Story = {
         <p
           style={{
             fontSize: '0.75rem',
-            color: 'var(--blocks-color-neutral-500)',
+            color: 'var(--blocks-muted-foreground)',
           }}
         >
           Value: {value ?? 'null'}

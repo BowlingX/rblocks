@@ -1,0 +1,53 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`symbol_tree GraphQL > fetchSymbolSubtree > returns polymorphic nodes 1`] = `
+[
+  {
+    "nodeType": "folder",
+    "parentId": null,
+    "rowId": "[uuid]",
+    "slug": "layout",
+    "slugPath": "layout",
+  },
+  {
+    "documentId": "[uuid]",
+    "nodeType": "symbol",
+    "parentId": "[uuid]",
+    "rowId": "[uuid]",
+    "slug": "footer",
+    "slugPath": "layout.footer",
+  },
+]
+`;
+
+exports[`symbol_tree GraphQL > polymorphic types > creates a folder node 1`] = `
+{
+  "metadata": {},
+  "nodeType": "folder",
+  "parentId": null,
+  "rowId": "[uuid]",
+  "slug": "navigation",
+  "slugPath": "navigation",
+}
+`;
+
+exports[`symbol_tree GraphQL > polymorphic types > creates a symbol node with document 1`] = `
+{
+  "documentId": "[uuid]",
+  "metadata": {},
+  "nodeType": "symbol",
+  "parentId": "[uuid]",
+  "rowId": "[uuid]",
+  "slug": "header",
+  "slugPath": "components.header",
+}
+`;
+
+exports[`symbol_tree GraphQL > resolveSymbolPath > resolves path to symbol 1`] = `
+{
+  "documentId": "[uuid]",
+  "nodeType": "symbol",
+  "rowId": "[uuid]",
+  "slug": "cta-banner",
+}
+`;

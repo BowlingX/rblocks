@@ -1,20 +1,23 @@
 'use client'
 
-import Collaboration from '@tiptap/extension-collaboration'
-import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
-import { EditorContext, useEditor } from '@tiptap/react'
 import type { ReactNode } from 'react'
 import { memo, useMemo } from 'react'
+
+import { Collaboration } from '@tiptap/extension-collaboration'
+import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
+import { EditorContext, useEditor } from '@tiptap/react'
 import { useShallow } from 'zustand/react/shallow'
+
 import { useDocumentProvider } from '#cms'
 import {
-  buildExtensions,
   CustomCaret,
+  SESSION_COLOR,
+  buildExtensions,
   renderCollabCaret,
   renderCollabSelection,
-  SESSION_COLOR,
 } from '#tiptap/extensions'
-import { useRichTextEditingStore } from '#editor'
+
+import { useRichTextEditingStore } from './richtext-store.js'
 
 interface RichtextEditorProviderProps {
   children: ReactNode

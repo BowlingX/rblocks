@@ -7,16 +7,15 @@
   .root {
     position: fixed;
     top: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     z-index: var(--blocks-z-chrome);
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: 3rem;
     padding-inline: var(--blocks-spacing-sm);
-    background-color: var(--blocks-color-surface);
-    border-bottom: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-background);
+    border-bottom: 1px solid var(--blocks-border);
   }
 
   .start {

@@ -1,11 +1,13 @@
-import clsx from 'clsx'
 import { type CSSProperties, useCallback, useEffect, useState } from 'react'
+
+import { clsx } from 'clsx'
 import { createPortal } from 'react-dom'
+
 import {
   type ElementPosition,
   findIntersectingElements,
   normalizeRect,
-} from './selector-utils'
+} from './selector-utils.js'
 
 interface SelectorProps {
   /**

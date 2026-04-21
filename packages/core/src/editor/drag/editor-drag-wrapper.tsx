@@ -1,16 +1,19 @@
 'use client'
 
-import React, { memo, type ReactNode, useCallback } from 'react'
+import React, { type ReactNode, memo, useCallback } from 'react'
+
 import { useShallow } from 'zustand/react/shallow'
-import { createDragPreview, DRAG_TYPE_CREATE } from '#ui/dnd-constants'
+
 import {
   NODE_TYPE_SYMBOL_REF,
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { useRichTextEditingStore } from '../richtext/richtext-store'
-import { type OverlayRect, useEditorStore } from '../store'
-import { getDropInfo, getElementAtPoint } from '../utils'
+import { DRAG_TYPE_CREATE, createDragPreview } from '#ui/dnd-constants'
+
+import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { type OverlayRect, useEditorStore } from '../store.js'
+import { getDropInfo, getElementAtPoint } from '../utils.js'
 import cssStyles from './editor-drag-wrapper.module.css'
 
 interface EditorDragWrapperProps {
@@ -77,7 +80,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
         const iframe = iframes.get(selectedIframeId)
         const foundElement =
-          iframe?.iframeRef.current?.contentWindow?.document.querySelector(
+          iframe?.iframeRef.current?.contentWindow?.document.querySelector<HTMLElement>(
             `[data-node-id="${selectedNodeId}"]`,
           )
 
@@ -86,7 +89,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
           return
         }
 
-        const foundType = foundElement.getAttribute('data-type')
+        const foundType = foundElement.dataset['type']
         if (!foundType) {
           e.preventDefault()
           return
@@ -112,7 +115,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         }
 
         // FIXME: Replace with reading data from schema
-        const resultType = result.element.getAttribute('data-type')
+        const resultType = result.element.dataset['type']
         if (!resultType) {
           e.preventDefault()
           return
@@ -211,7 +214,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
 
       // FIXME: Replace with schema check
       const acceptsChildren =
-        result.element.getAttribute('data-accepts-children') === 'true'
+        result.element.dataset['acceptsChildren'] === 'true'
       const { position, direction } = getDropInfo(
         e.clientX,
         e.clientY,
@@ -230,7 +233,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         result.slotOwnerNodeId
       ) {
         targetNodeId = result.slotOwnerNodeId
-        slotName = result.slotElement.getAttribute('data-slot')
+        slotName = result.slotElement.dataset['slot'] ?? null
       }
 
       setDropTarget({

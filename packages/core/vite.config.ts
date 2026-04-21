@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import preserveDirectives from 'rollup-preserve-directives'
-import { defineConfig, type Plugin } from 'vite'
+import { type Plugin, defineConfig } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -45,10 +45,16 @@ function prependCssPreamble(): Plugin {
 export default defineConfig({
   plugins: [preserveDirectives() as Plugin, prependCssPreamble()],
   build: {
+    // vite does not support browserslist - so we have to manually target
+    // For now we target the latest versions - to be checked before launching possibly
+    target: ['es2026'],
+    // Note: These targets seem also to be forwarded to lightningcss
+    cssTarget: ['chrome147'],
     lib: { entry: entries, formats: ['es'] },
     cssCodeSplit: false,
-    cssMinify: 'lightningcss',
     minify: false,
+    cssMinify: 'lightningcss',
+    sourcemap: true,
     rollupOptions: {
       external: (id) => !id.startsWith('.') && !id.startsWith('/'),
       output: {

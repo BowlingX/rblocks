@@ -1,6 +1,7 @@
-import type { Metadata } from 'next'
-import './globals.css'
 import type React from 'react'
+
+import './globals.css'
+import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Blocks Example',

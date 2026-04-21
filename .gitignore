@@ -44,3 +44,5 @@ junit.xml
 
 # graphql codegen
 packages/backend/schema.graphql
+
+.fallow/

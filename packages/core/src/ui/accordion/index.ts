@@ -1,1 +1,5 @@
-export { Accordion, AccordionItem, type AccordionItemData } from './accordion'
+export {
+  Accordion,
+  AccordionItem,
+  type AccordionItemData,
+} from './accordion.js'

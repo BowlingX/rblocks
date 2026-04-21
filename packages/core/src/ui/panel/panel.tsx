@@ -1,10 +1,5 @@
 'use client'
 
-import { Collapsible } from '@base-ui/react/collapsible'
-import { mergeProps } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
-import clsx from 'clsx'
-import { ChevronRight } from 'lucide-react'
 import {
   type ComponentProps,
   type ComponentPropsWithRef,
@@ -13,7 +8,15 @@ import {
   type Ref,
   useMemo,
 } from 'react'
-import { PanelContext, usePanelContext } from './panel-context'
+
+import { Collapsible } from '@base-ui/react/collapsible'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
+import { clsx } from 'clsx'
+import { ChevronRight } from 'lucide-react'
+
+import baseStyles from '../shared/collapsible-base.module.css'
+import { PanelContext, usePanelContext } from './panel-context.js'
 import styles from './styles.module.css'
 
 export interface PanelProps extends Omit<ComponentProps<'div'>, 'title'> {
@@ -60,7 +63,7 @@ function PanelRoot({
     render,
     ref,
     props: mergeProps<'div'>(rest, {
-      className: clsx(styles['root'], className),
+      className: clsx(baseStyles['root'], styles['root'], className),
       children: (
         <PanelContext.Provider value={contextValue}>
           {children}
@@ -77,7 +80,7 @@ function PanelRoot({
         open={open}
         onOpenChange={onOpenChange}
         disabled={disabled}
-        className={clsx(styles['root'], className)}
+        className={clsx(baseStyles['root'], styles['root'], className)}
         render={render}
         {...(rest as ComponentProps<typeof Collapsible.Root>)}
       >
@@ -105,12 +108,25 @@ function PanelHeaderCollapsible({
   ...rest
 }: PanelHeaderProps) {
   return (
-    <div className={clsx(styles['headerWrapper'], className)} {...rest}>
-      <Collapsible.Trigger className={styles['header']}>
-        <ChevronRight className={styles['headerIcon']} />
+    <div
+      className={clsx(
+        baseStyles['triggerWrapper'],
+        styles['headerWrapper'],
+        className,
+      )}
+      {...rest}
+    >
+      <Collapsible.Trigger
+        className={clsx(baseStyles['trigger'], styles['header'])}
+      >
+        <ChevronRight className={baseStyles['triggerIcon']} />
         <span className={styles['headerTitle']}>{title}</span>
       </Collapsible.Trigger>
-      {suffix && <div className={styles['headerSuffix']}>{suffix}</div>}
+      {suffix && (
+        <div className={clsx(baseStyles['suffix'], styles['headerSuffix'])}>
+          {suffix}
+        </div>
+      )}
     </div>
   )
 }
@@ -124,13 +140,14 @@ function PanelHeaderStatic({
   return (
     <div
       className={clsx(
+        baseStyles['triggerWrapper'],
         styles['headerWrapper'],
         styles['headerStatic'],
         className,
       )}
       {...rest}
     >
-      <div className={styles['header']}>
+      <div className={clsx(baseStyles['trigger'], styles['header'])}>
         <span className={styles['headerTitle']}>{title}</span>
         {suffix}
       </div>
@@ -158,7 +175,7 @@ function PanelBodyCollapsible({
   ...rest
 }: PanelBodyProps) {
   return (
-    <Collapsible.Panel className={styles['panel']}>
+    <Collapsible.Panel className={clsx(baseStyles['panel'], styles['panel'])}>
       <div className={clsx(styles['body'], className)} {...rest}>
         {children}
       </div>

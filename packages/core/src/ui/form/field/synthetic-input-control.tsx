@@ -1,7 +1,5 @@
 'use client'
 
-import { Field as BaseField } from '@base-ui/react/field'
-import { useRender } from '@base-ui/react/use-render'
 import {
   type ComponentProps,
   type HTMLProps,
@@ -9,8 +7,15 @@ import {
   useCallback,
   useRef,
 } from 'react'
-import { mergeRefs } from '#utils/merge-refs.js'
+
+import type { ComponentRenderFn } from '@base-ui/react/use-render'
+
+import { Field as BaseField } from '@base-ui/react/field'
+import { useRender } from '@base-ui/react/use-render'
+
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
+import { mergeRefs } from '#utils/merge-refs.js'
+
 import styles from './styles.module.css'
 
 export interface SyntheticInputControlRenderProps<
@@ -127,15 +132,16 @@ export function SyntheticInputControl<V extends string = string>({
   render,
   ...controlProps
 }: SyntheticInputControlProps<V>) {
-  return (
-    <BaseField.Control
-      {...controlProps}
-      render={(renderProps) => (
-        <SyntheticInputControlInner<V>
-          renderProps={renderProps as ControlRenderProps}
-          render={render}
-        />
-      )}
-    />
+  const renderControl = useCallback<
+    ComponentRenderFn<HTMLProps<HTMLInputElement>, BaseField.Control.State>
+  >(
+    (renderProps) => (
+      <SyntheticInputControlInner<V>
+        renderProps={renderProps as ControlRenderProps}
+        render={render}
+      />
+    ),
+    [render],
   )
+  return <BaseField.Control {...controlProps} render={renderControl} />
 }

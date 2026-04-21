@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+
 import { withAnonymous, withRootDb, withUser } from '../helpers/utils.js'
 
 describe('app_public.document', () => {
@@ -29,9 +30,11 @@ describe('app_public.document', () => {
       expect(rows[0].updated_at).toBeInstanceOf(Date)
     }))
 
-  test('anonymous user can select documents', () =>
+  test('anonymous user can only see published documents', () =>
     withAnonymous(async (client) => {
-      const { rows } = await client.query('SELECT id FROM app_public.document')
-      expect(rows).toBeDefined()
+      const { rows } = await client.query(
+        'SELECT count(*)::int FROM app_public.document',
+      )
+      expect(rows[0].count).toBe(0)
     }))
 })

@@ -1,8 +1,11 @@
-import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import type * as React from 'react'
-import { memo, type PropsWithChildren, type ReactNode } from 'react'
+import { type PropsWithChildren, type ReactNode, memo } from 'react'
+
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
+
 import { ArrowSvg } from '#ui/shared/icons'
 import { usePortalContainer } from '#ui/theme'
+
 import styles from './styles.module.css'
 
 export type TooltipProps = PropsWithChildren<{

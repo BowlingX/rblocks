@@ -1,15 +1,22 @@
-import { Field as BaseField } from '@base-ui/react/field'
-import clsx from 'clsx'
-import { Info, TriangleAlert } from 'lucide-react'
 import {
   type ComponentProps,
-  createContext,
   type ReactNode,
+  createContext,
   use,
+  useCallback,
+  useMemo,
   useState,
 } from 'react'
+
+import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/use-render'
+
+import { Field as BaseField } from '@base-ui/react/field'
+import { clsx } from 'clsx'
+import { Info, TriangleAlert } from 'lucide-react'
+
 import { Input } from '#ui/form/input'
 import { Tooltip } from '#ui/tooltip'
+
 import styles from './styles.module.css'
 
 export interface Props extends Omit<BaseField.Root.Props, 'children'> {
@@ -35,32 +42,44 @@ const triggerProps = { tabIndex: -1, 'aria-label': 'Error message' } as const
 const FieldError = () => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
-  return (
-    <BaseField.Error className={styles['error']}>
-      <Tooltip
-        open={opened || focused}
-        onOpenChange={(open) => {
-          setOpened(open)
-        }}
-        triggerProps={triggerProps}
-        trigger={<TriangleAlert className={styles['errorIcon']} />}
-      >
-        <BaseField.Validity>{(state) => state.error}</BaseField.Validity>
-      </Tooltip>
-    </BaseField.Error>
+  const handleOpenChange = useCallback((open: boolean) => {
+    setOpened(open)
+  }, [])
+  const renderError = useCallback<
+    ComponentRenderFn<HTMLProps<HTMLDivElement>, BaseField.Error.State>
+  >(
+    ({ children, ...rest }, errorState) => {
+      return errorState.valid ? (
+        <></>
+      ) : (
+        <div {...rest}>
+          <Tooltip
+            open={opened || focused}
+            onOpenChange={handleOpenChange}
+            triggerProps={triggerProps}
+            trigger={<TriangleAlert className={styles['errorIcon']} />}
+          >
+            {children}
+          </Tooltip>
+        </div>
+      )
+    },
+    [opened, focused, handleOpenChange],
   )
+  return <BaseField.Error className={styles['error']} render={renderError} />
 }
 
 const ControlledFieldError = ({ error }: { error: string }) => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
+  const handleOpenChange = useCallback((open: boolean) => {
+    setOpened(open)
+  }, [])
   return (
     <div className={styles['error']}>
       <Tooltip
         open={opened || focused}
-        onOpenChange={(open) => {
-          setOpened(open)
-        }}
+        onOpenChange={handleOpenChange}
         triggerProps={triggerProps}
         trigger={<TriangleAlert className={styles['errorIcon']} />}
       >
@@ -70,10 +89,9 @@ const ControlledFieldError = ({ error }: { error: string }) => {
   )
 }
 
-type Renderer<T> = T extends Function ? T : never
-
-type RootRenderFunction = Renderer<
-  ComponentProps<typeof BaseField.Root>['render']
+type RootRenderFunction = ComponentRenderFn<
+  HTMLProps<HTMLDivElement>,
+  BaseField.Root.State
 >
 
 const fieldTriggerProps = { 'aria-label': 'Helper text' } as const
@@ -108,22 +126,33 @@ export function FieldLabel({
   )
 }
 
-const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
+type RootRenderProps = Parameters<RootRenderFunction>[0]
+
+function FieldRootRenderer({
+  children,
+  rest,
+}: {
+  children: ReactNode
+  rest: Omit<RootRenderProps, 'children'>
+}) {
+  const focused = Object.hasOwn(rest, 'data-focused')
+  const contextValue = useMemo(() => ({ focused }), [focused])
   return (
-    <FieldContext
-      value={{
-        focused: Object.hasOwn(rest, 'data-focused'),
-      }}
-    >
+    <FieldContext value={contextValue}>
       <div {...rest}>{children}</div>
     </FieldContext>
   )
+}
+
+const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
+  return <FieldRootRenderer rest={rest}>{children}</FieldRootRenderer>
 }
 
 export function Field({
   label,
   helperText,
   controlProps,
+  className,
   labelProps,
   render = <Input type="text" />,
   children,
@@ -136,7 +165,7 @@ export function Field({
   return (
     <BaseField.Root
       render={rootRenderer}
-      className={styles['root']}
+      className={clsx(className, styles['root'])}
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >

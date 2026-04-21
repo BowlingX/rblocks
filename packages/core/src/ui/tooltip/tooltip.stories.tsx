@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Info } from 'lucide-react'
-import { Tooltip } from './tooltip'
+
+import { Tooltip } from './tooltip.js'
 
 /**
  * A tooltip component that displays contextual information on hover or focus

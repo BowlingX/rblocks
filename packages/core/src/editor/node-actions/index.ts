@@ -1,1 +1,1 @@
-export { NodeActionsMenuItems } from './node-actions-menu'
+export { NodeActionsMenuItems } from './node-actions-menu.js'

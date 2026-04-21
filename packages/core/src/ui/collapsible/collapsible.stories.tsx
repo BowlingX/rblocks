@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Collapsible } from './collapsible'
+
+import { Text } from '#ui/text'
+
+import { Collapsible } from './collapsible.js'
 
 /**
  * A collapsible component with a trigger that expands/collapses content.
@@ -21,9 +24,9 @@ export const Default: Story = {
   args: {
     title: 'Click to expand',
     children: (
-      <p style={{ margin: 0 }}>
+      <Text>
         This is the collapsible content. It can contain any React nodes.
-      </p>
+      </Text>
     ),
   },
 }
@@ -37,9 +40,9 @@ export const DefaultOpen: Story = {
     defaultOpen: true,
     children: (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <p style={{ margin: 0 }}>Theme: Dark</p>
-        <p style={{ margin: 0 }}>Language: English</p>
-        <p style={{ margin: 0 }}>Notifications: Enabled</p>
+        <Text>Theme: Dark</Text>
+        <Text>Language: English</Text>
+        <Text>Notifications: Enabled</Text>
       </div>
     ),
   },
@@ -58,7 +61,7 @@ export const WithSuffix: Story = {
           fontSize: '0.625rem',
           padding: '0.125rem 0.375rem',
           borderRadius: '9999px',
-          backgroundColor: 'var(--blocks-color-accent)',
+          backgroundColor: 'var(--blocks-primary)',
           color: 'white',
         }}
       >
@@ -67,9 +70,9 @@ export const WithSuffix: Story = {
     ),
     children: (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-        <p style={{ margin: 0 }}>New message from Alice</p>
-        <p style={{ margin: 0 }}>Your report is ready</p>
-        <p style={{ margin: 0 }}>Weekly summary available</p>
+        <Text>New message from Alice</Text>
+        <Text>Your report is ready</Text>
+        <Text>Weekly summary available</Text>
       </div>
     ),
   },
@@ -82,7 +85,7 @@ export const Disabled: Story = {
   args: {
     title: 'Advanced Options',
     disabled: true,
-    children: <p style={{ margin: 0 }}>This content is not accessible.</p>,
+    children: <Text>This content is not accessible.</Text>,
   },
 }
 
@@ -94,7 +97,7 @@ export const LongTitle: Story = {
     title:
       'This is a very long title that should be truncated when it exceeds the available space',
     defaultOpen: true,
-    children: <p style={{ margin: 0 }}>Content with a long title above.</p>,
+    children: <Text>Content with a long title above.</Text>,
   },
   decorators: [
     (Story) => (
@@ -112,13 +115,13 @@ export const Stacked: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <Collapsible title="General" defaultOpen>
-        <p style={{ margin: 0 }}>General settings and preferences.</p>
+        <Text>General settings and preferences.</Text>
       </Collapsible>
       <Collapsible title="Appearance">
-        <p style={{ margin: 0 }}>Theme, colors, and layout options.</p>
+        <Text>Theme, colors, and layout options.</Text>
       </Collapsible>
       <Collapsible title="Privacy">
-        <p style={{ margin: 0 }}>Data and privacy settings.</p>
+        <Text>Data and privacy settings.</Text>
       </Collapsible>
     </div>
   ),

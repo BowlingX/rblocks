@@ -1,0 +1,125 @@
+/**
+ * Collapsible Base — shared styles for disclosure components.
+ *
+ * Used by: Accordion, Panel (and Collapsible via Panel).
+ *
+ * Provides: .root, .triggerWrapper, .trigger, .triggerTitle,
+ *           .triggerIcon, .suffix, .panel, .content
+ *
+ * Components override via @layer blocks-modifiers for:
+ *   - Panel height (--collapsible-panel-height / --accordion-panel-height)
+ *   - Foreground colors (--blocks-card-foreground)
+ *   - Hover location (wrapper-level for Panel, self-contained for Accordion)
+ *   - Error states (Accordion only)
+ */
+
+@layer blocks-components {
+  .root {
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-card);
+    overflow: hidden;
+
+    &[data-disabled] {
+      opacity: 0.5;
+    }
+  }
+
+  .triggerWrapper {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .suffix {
+    display: flex;
+    align-items: center;
+    padding-inline: var(--blocks-spacing-xs);
+  }
+
+  .trigger {
+    position: relative;
+    display: flex;
+    width: 100%;
+    gap: var(--blocks-spacing-xs);
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 2.25rem;
+    padding-block: var(--blocks-spacing-xs);
+    padding-inline: var(--blocks-spacing-sm);
+    color: var(--blocks-foreground);
+    font-family: inherit;
+    font-weight: 500;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    background: transparent;
+    border: none;
+    outline: none;
+    text-align: start;
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background-color: var(--blocks-muted);
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-muted),
+        black var(--blocks-hover-mix)
+      );
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: -2px;
+      z-index: 1;
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+    }
+  }
+
+  .triggerTitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-sm);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .triggerIcon {
+    flex-shrink: 0;
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+    color: var(--blocks-muted-foreground);
+    transition: transform var(--blocks-transition-fast);
+
+    [data-panel-open] > & {
+      transform: rotate(90deg);
+    }
+  }
+
+  .panel {
+    overflow: hidden;
+    color: var(--blocks-foreground);
+    border-top: 1px solid var(--blocks-border);
+    background-color: var(--blocks-card);
+    transition:
+      border-top-color var(--blocks-transition-fast),
+      height var(--blocks-transition-fast);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      border-top-color: transparent;
+    }
+  }
+
+  .content {
+    padding: var(--blocks-spacing-sm);
+  }
+}

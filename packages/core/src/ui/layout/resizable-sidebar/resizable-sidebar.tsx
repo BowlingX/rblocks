@@ -1,12 +1,13 @@
 'use client'
 
-import clsx from 'clsx'
+import { type CSSProperties, type ReactNode, type Ref, useMemo } from 'react'
 
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import { clsx } from 'clsx'
 
 import { Panel } from '#ui/panel'
+
 import styles from './styles.module.css'
-import { useResize } from './use-resize'
+import { useResize } from './use-resize.js'
 
 interface ResizableSidebarProps {
   /** Position of the sidebar */
@@ -70,6 +71,11 @@ function ResizableSidebar({
     onCollapsedChange,
   })
 
+  const wrapperStyle = useMemo(
+    () => ({ '--sidebar-width': `${width}px` }) as CSSProperties,
+    [width],
+  )
+
   return (
     <div
       className={clsx(
@@ -80,7 +86,7 @@ function ResizableSidebar({
         isCollapsed && styles['collapsed'],
         className,
       )}
-      style={{ '--sidebar-width': `${width}px` } as CSSProperties}
+      style={wrapperStyle}
       data-position={position}
       data-open={open}
       data-collapsed={isCollapsed || undefined}

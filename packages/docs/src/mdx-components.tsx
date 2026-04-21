@@ -1,3 +1,5 @@
+import type { MDXComponents } from 'mdx/types'
+
 import * as Twoslash from 'fumadocs-twoslash/ui'
 import {
   createFileSystemGeneratorCache,
@@ -6,7 +8,7 @@ import {
 import { AutoTypeTable } from 'fumadocs-typescript/ui'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
-import type { MDXComponents } from 'mdx/types'
+
 import { Mermaid } from '@/components/mdx/mermaid'
 import { PreviewCard } from '@/components/mdx/preview-card'
 

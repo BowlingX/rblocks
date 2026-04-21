@@ -1,12 +1,15 @@
 import type { Pool } from 'pg'
-import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
+
 import { PgSimplifyInflectionPreset } from '@graphile/simplify-inflection'
 import { makePgService } from 'postgraphile/adaptors/pg'
-import { pool } from './pool.js'
-import { auth } from '../lib/auth.js'
+import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 
+import { config } from '../config.js'
+import { auth } from '../lib/auth.js'
+import { ResolveDocumentPlugin } from './plugins/resolve-document.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
+import { pool } from './pool.js'
 
 function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
   const honoHeaders = requestContext.honov4?.ctx?.req.raw.headers
@@ -23,9 +26,11 @@ export function createPreset<
 >(pgPool: Pool, authInstance: A): GraphileConfig.Preset {
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
+    plugins: [ResolveDocumentPlugin],
     pgServices: [
       makePgService({
         pool: pgPool,
+        superuserConnectionString: process.env['OWNER_DATABASE_URL'],
         schemas: ['app_public'],
       }),
     ],
@@ -36,7 +41,7 @@ export function createPreset<
       websockets: true,
     },
     grafast: {
-      explain: process.env['GRAPHILE_ENV'] === 'development',
+      explain: config.GRAPHILE_ENV === 'development',
       async context(requestContext, args) {
         const headers = getHeaders(requestContext)
         if (!headers) {
@@ -44,9 +49,7 @@ export function createPreset<
         }
 
         const session = await authInstance.api.getSession({ headers })
-        const role = session
-          ? process.env['DB_ROLE_USER']
-          : process.env['DB_ROLE_ANON']
+        const role = session ? config.DB_ROLE_USER : config.DB_ROLE_ANON
 
         return {
           pgSettings: {

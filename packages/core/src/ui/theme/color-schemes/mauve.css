@@ -1,0 +1,58 @@
+@layer blocks-tokens {
+  [data-color-scheme='mauve'] {
+    --blocks-background: light-dark(oklch(99% 0.005 330), oklch(14% 0.008 330));
+    --blocks-foreground: light-dark(oklch(16% 0.01 330), oklch(94% 0.005 330));
+
+    --blocks-card: light-dark(oklch(99% 0.005 330), oklch(19% 0.008 330));
+    --blocks-card-foreground: light-dark(
+      oklch(16% 0.01 330),
+      oklch(94% 0.005 330)
+    );
+
+    --blocks-popover: light-dark(oklch(99% 0.005 330), oklch(19% 0.008 330));
+    --blocks-popover-foreground: light-dark(
+      oklch(16% 0.01 330),
+      oklch(94% 0.005 330)
+    );
+
+    --blocks-primary: light-dark(oklch(50% 0.18 330), oklch(72% 0.15 330));
+    --blocks-primary-foreground: light-dark(
+      oklch(99% 0 0),
+      oklch(14% 0.01 330)
+    );
+
+    --blocks-secondary: light-dark(oklch(95% 0.01 330), oklch(25% 0.01 330));
+    --blocks-secondary-foreground: light-dark(
+      oklch(35% 0.01 330),
+      oklch(85% 0.01 330)
+    );
+
+    --blocks-muted: light-dark(oklch(97% 0.008 330), oklch(21% 0.006 330));
+    --blocks-muted-foreground: light-dark(
+      oklch(50% 0.015 330),
+      oklch(64% 0.01 330)
+    );
+
+    --blocks-accent: light-dark(oklch(95% 0.01 330), oklch(25% 0.01 330));
+    --blocks-accent-foreground: light-dark(
+      oklch(16% 0.01 330),
+      oklch(94% 0.005 330)
+    );
+
+    --blocks-destructive: light-dark(oklch(55% 0.22 27), oklch(70% 0.2 27));
+    --blocks-destructive-foreground: light-dark(oklch(99% 0 0), oklch(14% 0 0));
+
+    --blocks-border: light-dark(oklch(91% 0.01 330), oklch(29% 0.01 330));
+    --blocks-input: var(--blocks-border);
+    --blocks-ring: var(--blocks-primary);
+
+    --blocks-success: light-dark(oklch(50% 0.17 145), oklch(70% 0.17 145));
+    --blocks-success-foreground: light-dark(oklch(99% 0 0), oklch(14% 0 0));
+
+    --blocks-warning: light-dark(oklch(75% 0.15 85), oklch(70% 0.15 85));
+    --blocks-warning-foreground: light-dark(
+      oklch(25% 0.05 85),
+      oklch(15% 0.05 85)
+    );
+  }
+}

@@ -1,5 +1,6 @@
 import { createPageDocument } from '@rblocks/core/cms'
 import * as Y from 'yjs'
+
 import { schemaRegistry } from './registry'
 
 export function createExampleDoc() {

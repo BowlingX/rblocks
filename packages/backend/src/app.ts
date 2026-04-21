@@ -1,7 +1,11 @@
 import type { Hono } from 'hono'
 import type { UpgradeWebSocket } from 'hono/ws'
-import { grafserv } from 'postgraphile/grafserv/hono/v4'
 import type { PostGraphileInstance } from 'postgraphile'
+
+import { cors } from 'hono/cors'
+import { grafserv } from 'postgraphile/grafserv/hono/v4'
+
+import { config } from './config.js'
 
 export function createApp(
   app: Hono,
@@ -9,15 +13,23 @@ export function createApp(
   auth: { handler: (req: Request) => Response | Promise<Response> },
   upgradeWebSocket?: UpgradeWebSocket,
 ) {
+  app.use(
+    '/api/*',
+    cors({
+      origin: [...config.TRUSTED_ORIGINS],
+      credentials: true,
+    }),
+  )
+
   app.on(['POST', 'GET'], '/api/auth/*', (c) => {
     return auth.handler(c.req.raw)
   })
 
-  const serv = pgl.createServ((config) => {
-    if (!upgradeWebSocket && config.preset?.grafserv) {
-      config.preset.grafserv.websockets = false
+  const serv = pgl.createServ((servConfig) => {
+    if (!upgradeWebSocket) {
+      servConfig.preset!.grafserv!.websockets = false
     }
-    return grafserv(config, upgradeWebSocket)
+    return grafserv(servConfig, upgradeWebSocket)
   })
 
   const ready = serv.addTo(app).catch((e) => {

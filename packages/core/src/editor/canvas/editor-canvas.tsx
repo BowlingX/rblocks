@@ -7,17 +7,20 @@ import {
   useEffect,
   useMemo,
 } from 'react'
+
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasKeyBindings } from '#ui/canvas/hooks'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
-import { useEditorStore } from '../store'
-import { useUndoManager } from '../undo-context'
+
+import { useEditorStore } from '../store.js'
+import { useUndoManager } from '../undo-context.js'
 import {
   useEditorCanvasContext,
   useEditorCanvasStore,
-} from './editor-canvas-context'
+} from './editor-canvas-context.js'
 
 function CanvasToolbar() {
   const {

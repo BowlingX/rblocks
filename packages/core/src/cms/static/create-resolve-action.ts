@@ -6,7 +6,7 @@ export function createResolveAction(
 ): ResolveAction {
   return async (requests) => {
     const settled = await Promise.allSettled(
-      requests.map(async ({ resolver: name, inputs }) => {
+      requests.map(({ resolver: name, inputs }) => {
         const resolver = resolvers[name]
         if (!resolver) throw new Error(`Resolver "${name}" not found`)
         const context: AdapterContext = { signal: AbortSignal.timeout(30_000) }

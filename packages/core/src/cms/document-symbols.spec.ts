@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { createPageDocument } from './document'
-import { testRegistry } from './__tests__/fixtures'
+
+import { testRegistry } from './__tests__/fixtures.js'
+import { createPageDocument } from './document.js'
 
 function getSymbolPageDocument(
   parentDoc: ReturnType<typeof createPageDocument<typeof testRegistry>>,

@@ -1,6 +1,10 @@
-import { Accordion as BaseAccordion } from '@base-ui/react/accordion'
-import { ChevronRight } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+
+import { Accordion as BaseAccordion } from '@base-ui/react/accordion'
+import { clsx } from 'clsx'
+import { ChevronRight } from 'lucide-react'
+
+import baseStyles from '../shared/collapsible-base.module.css'
 import styles from './styles.module.css'
 
 export interface AccordionItemData {
@@ -29,20 +33,26 @@ export function AccordionItem({
   return (
     <BaseAccordion.Item
       value={value}
-      className={styles['item']}
+      className={baseStyles['root']}
       disabled={disabled}
     >
-      <div className={styles['headerWrapper']}>
+      <div className={baseStyles['triggerWrapper']}>
         <BaseAccordion.Header className={styles['header']}>
-          <BaseAccordion.Trigger className={styles['trigger']}>
-            <ChevronRight className={styles['triggerIcon']} />
-            <span className={styles['triggerTitle']}>{title}</span>
+          <BaseAccordion.Trigger
+            className={clsx(baseStyles['trigger'], styles['trigger'])}
+          >
+            <ChevronRight
+              className={clsx(baseStyles['triggerIcon'], styles['triggerIcon'])}
+            />
+            <span className={baseStyles['triggerTitle']}>{title}</span>
           </BaseAccordion.Trigger>
         </BaseAccordion.Header>
-        {suffix && <div className={styles['suffix']}>{suffix}</div>}
+        {suffix && <div className={baseStyles['suffix']}>{suffix}</div>}
       </div>
-      <BaseAccordion.Panel className={styles['panel']}>
-        <div className={styles['content']}>{children}</div>
+      <BaseAccordion.Panel
+        className={clsx(baseStyles['panel'], styles['panel'])}
+      >
+        <div className={baseStyles['content']}>{children}</div>
       </BaseAccordion.Panel>
     </BaseAccordion.Item>
   )

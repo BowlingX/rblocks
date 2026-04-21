@@ -13,7 +13,11 @@ export function MediaPage({ title, cover, info, gallery }: MediaPageProps) {
           <h3 className="mb-4 text-lg font-semibold text-gray-700">Gallery</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {gallery.map((item, i) => (
-              <GalleryItem key={i} image={item.image} />
+              <GalleryItem
+                // oxlint-disable-next-line react/no-array-index-key
+                key={`${i}-${item.image.input.url}`}
+                image={item.image}
+              />
             ))}
           </div>
         </div>

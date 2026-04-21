@@ -1,7 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
+
+import type { DropIndicatorState } from './use-tree-dnd.js'
+
 import styles from './styles.module.css'
-import type { DropIndicatorState } from './use-tree-dnd'
 
 interface TreeDropIndicatorProps {
   indicator: DropIndicatorState
@@ -14,29 +17,29 @@ export function TreeDropIndicator({ indicator }: TreeDropIndicatorProps) {
   const { position, y, depth, targetId } = indicator
   const indentWidth = depth * INDENT_PER_LEVEL
 
+  const insideStyle = useMemo(
+    () => ({ top: y, height: ITEM_HEIGHT, left: indentWidth }),
+    [y, indentWidth],
+  )
+  const lineStyle = useMemo(
+    () => ({ top: y - 1, left: indentWidth }),
+    [y, indentWidth],
+  )
+
   if (position === 'inside') {
-    // Show a border around the target item
     return (
       <div
         className={styles['dropIndicatorInside']}
-        style={{
-          top: y,
-          height: ITEM_HEIGHT,
-          left: indentWidth,
-        }}
+        style={insideStyle}
         data-target={targetId}
       />
     )
   }
 
-  // Show a line above or below the target
   return (
     <div
       className={styles['dropIndicator']}
-      style={{
-        top: y - 1, // Center the 2px line on the boundary
-        left: indentWidth,
-      }}
+      style={lineStyle}
       data-position={position}
       data-target={targetId}
     />

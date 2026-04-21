@@ -1,1 +1,1 @@
-export { ThemeProvider, usePortalContainer, useTheme } from './ThemeProvider'
+export { ThemeProvider, usePortalContainer, useTheme } from './ThemeProvider.js'

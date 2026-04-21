@@ -1,10 +1,13 @@
-import { Form as BaseUiForm } from '@base-ui/react/form'
-import type { RJSFSchema, UiSchema } from '@rjsf/utils'
-import validator from '@rjsf/validator-ajv8'
 import type { ComponentProps } from 'react'
-import { ErrorsProvider } from './theme/errors-context'
-import { Form } from './theme/form'
-import { FormNavigationProvider } from './theme/form-navigation-context'
+
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+
+import { Form as BaseUiForm } from '@base-ui/react/form'
+import validator from '@rjsf/validator-ajv8'
+
+import { ErrorsProvider } from './theme/errors-context.js'
+import { FormNavigationProvider } from './theme/form-navigation-context.js'
+import { Form } from './theme/form.js'
 
 // Re-export custom control context for custom field control support
 export {
@@ -12,19 +15,19 @@ export {
   CustomControlProvider,
   defineCustomControls,
   useCustomControlContext,
-} from './theme/custom-control-context'
+} from './theme/custom-control-context.js'
 // Re-export external data context for external field support
 export {
   type ExternalDataContextValue,
   ExternalDataProvider,
   useExternalDataContext,
-} from './theme/external-data-context'
+} from './theme/external-data-context.js'
 // Re-export Y.js form context for richtext widget support
 export {
   useYjsFormContext,
   type YjsFormContextValue,
   YjsFormProvider,
-} from './theme/yjs-form-context'
+} from './theme/yjs-form-context.js'
 
 interface JsonFormProps extends Omit<
   ComponentProps<typeof Form>,

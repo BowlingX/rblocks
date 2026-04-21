@@ -1,0 +1,109 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`resolve document e2e > resolvePublishedPage returns fully resolved document 1`] = `
+{
+  "root": [
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "subtitle": "Build something amazing",
+        "title": "Welcome to Our Site",
+      },
+      "type": "Hero",
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "id": "node-[uuid]",
+              "props": {
+                "description": {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "First feature description",
+                          "type": "text",
+                        },
+                      ],
+                      "type": "paragraph",
+                    },
+                  ],
+                  "type": "doc",
+                },
+                "heading": "Feature One",
+                "imageUrl": "https://example.com/img1.jpg",
+              },
+              "type": "Card",
+            },
+            {
+              "children": [],
+              "id": "node-[uuid]",
+              "props": {
+                "description": {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "Second feature description",
+                          "type": "text",
+                        },
+                      ],
+                      "type": "paragraph",
+                    },
+                  ],
+                  "type": "doc",
+                },
+                "heading": "Feature Two",
+              },
+              "type": "Card",
+            },
+          ],
+          "id": "node-[uuid]:content",
+          "props": {},
+          "slotName": "content",
+          "type": "$slot",
+        },
+      ],
+      "id": "node-[uuid]",
+      "props": {
+        "layout": "row",
+      },
+      "type": "Container",
+    },
+    {
+      "children": [],
+      "id": "node-[uuid]",
+      "props": {
+        "body": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Contact us for ",
+                  "type": "text",
+                },
+                {
+                  "marks": [
+                    {
+                      "type": "bold",
+                    },
+                  ],
+                  "text": "more information.",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "doc",
+        },
+      },
+      "type": "Text",
+    },
+  ],
+}
+`;

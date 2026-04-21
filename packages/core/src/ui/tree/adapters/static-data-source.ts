@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { TreeDataSource, TreeNode } from '../tree-data-source'
+
+import type { TreeDataSource, TreeNode } from '../tree-data-source.js'
 
 /**
  * Static tree node definition for plain JavaScript tree structures.

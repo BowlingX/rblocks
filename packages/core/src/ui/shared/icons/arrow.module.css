@@ -1,10 +1,10 @@
 @layer blocks-components {
   .arrowFill {
-    fill: canvas;
+    fill: var(--blocks-popover);
   }
 
   .arrowOuterStroke {
-    fill: var(--blocks-color-gray-200);
+    fill: var(--blocks-border);
   }
 
   .arrowInnerStroke {

@@ -1,9 +1,18 @@
 import {
-  closestCenter,
+  type MouseEvent,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+
+import {
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
+  closestCenter,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -14,29 +23,23 @@ import {
 } from '@dnd-kit/sortable'
 import {
   type ArrayFieldTemplateProps,
-  buttonId,
-  descriptionId,
   type ErrorSchema,
   type FieldPathList,
-  getTemplate,
-  getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
+  buttonId,
+  descriptionId,
+  getTemplate,
+  getUiOptions,
 } from '@rjsf/utils'
-import {
-  type MouseEvent,
-  type ReactElement,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+
 import { Collapsible } from '#ui/collapsible'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
+import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
+
 import styles from './styles.module.css'
-import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 function arrayPreview(data: unknown) {
   const arr = Array.isArray(data) ? data : []

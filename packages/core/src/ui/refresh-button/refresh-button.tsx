@@ -1,9 +1,18 @@
 'use client'
 
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+
 import { RefreshCw } from 'lucide-react'
-import { type ComponentProps, useCallback, useEffect, useState } from 'react'
+
 import { IconButton } from '#ui/icon-button'
 import { Tooltip } from '#ui/tooltip'
+
 import styles from './refresh-button.module.css'
 
 interface RefreshButtonProps extends Pick<
@@ -35,22 +44,27 @@ export function RefreshButton({
 
   const showStale = !!stale && !loading
 
+  const triggerProps = useMemo(
+    () => ({
+      render: (
+        <IconButton
+          ref={ref}
+          className={styles['root']}
+          aria-label="Refresh external data"
+          size={size}
+          variant="ghost"
+          disabled={loading}
+          {...rest}
+        />
+      ),
+    }),
+    [ref, size, loading, rest],
+  )
+
   return (
     <Tooltip
       disabled={!showStale}
-      triggerProps={{
-        render: (
-          <IconButton
-            ref={ref}
-            className={styles['root']}
-            aria-label="Refresh external data"
-            size={size}
-            variant="ghost"
-            disabled={loading}
-            {...rest}
-          />
-        ),
-      }}
+      triggerProps={triggerProps}
       trigger={
         <>
           <RefreshCw

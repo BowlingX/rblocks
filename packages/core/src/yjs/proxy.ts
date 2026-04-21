@@ -1,11 +1,14 @@
-import { getSchema, type JSONContent } from '@tiptap/core'
 import type { ReactNode } from 'react'
+
+import { type JSONContent, getSchema } from '@tiptap/core'
 import {
   prosemirrorJSONToYXmlFragment,
   yXmlFragmentToProseMirrorRootNode,
 } from 'y-prosemirror'
 import * as Y from 'yjs'
+
 import { buildExtensions } from '#tiptap/extensions'
+import { isProseMirrorJson } from '#tiptap/json.js'
 
 let _pmSchema: ReturnType<typeof getSchema> | null = null
 function getPmSchema() {
@@ -62,8 +65,25 @@ export function getFragmentId(fragment: Y.XmlFragment): string {
   id = `f${fragmentIdCounter++}`
   fragmentToId.set(fragment, id)
   idToFragment.set(id, new WeakRef(fragment))
-  cleanupRegistry.register(fragment, id)
+  cleanupRegistry.register(fragment, id, fragment)
   return id
+}
+
+function reassignFragmentIds(
+  reassignments: Array<{ fragment: Y.XmlFragment; newId: string }>,
+) {
+  for (const { fragment } of reassignments) {
+    const oldId = fragmentToId.get(fragment)
+    if (oldId) {
+      idToFragment.delete(oldId)
+      cleanupRegistry.unregister(fragment)
+    }
+  }
+  for (const { fragment, newId } of reassignments) {
+    fragmentToId.set(fragment, newId)
+    idToFragment.set(newId, new WeakRef(fragment))
+    cleanupRegistry.register(fragment, newId, fragment)
+  }
 }
 
 function resolveFragmentById(id: string): Y.XmlFragment | null {
@@ -179,7 +199,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       }
 
       if (typeof prop !== 'string') {
-        return undefined
+        return
       }
 
       const value = ymap.get(prop)
@@ -253,7 +273,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       config.doc.transact(() => {
         const ctx: ConversionContext = { pendingFragments: [] }
 
-        if (typeof value === 'undefined') {
+        if (value === undefined) {
           ymap.set(prop, undefined)
           processPendingFragments(ctx)
           return
@@ -291,7 +311,6 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       if (ymap.has(prop)) {
         return { enumerable: true, configurable: true, writable: true }
       }
-      return undefined
     },
   })
 
@@ -339,7 +358,7 @@ function createYArrayProxy<T>(
 
       if (prop === 'pop') {
         return () => {
-          if (yarray.length === 0) return undefined
+          if (yarray.length === 0) return
           const lastIndex = yarray.length - 1
           const value = fromYjs(yarray.get(lastIndex), config)
           config.doc.transact(() => {
@@ -351,7 +370,7 @@ function createYArrayProxy<T>(
 
       if (prop === 'shift') {
         return () => {
-          if (yarray.length === 0) return undefined
+          if (yarray.length === 0) return
           const value = fromYjs(yarray.get(0), config)
           config.doc.transact(() => {
             yarray.delete(0, 1)
@@ -402,39 +421,35 @@ function createYArrayProxy<T>(
 
       if (prop === Symbol.iterator) {
         return function* () {
-          for (let i = 0; i < yarray.length; i++) {
-            yield fromYjs(yarray.get(i), config)
+          for (const item of yarray.toArray()) {
+            yield fromYjs(item, config)
           }
         }
       }
 
       if (prop === 'map') {
-        return <U>(fn: (item: T, index: number, array: T[]) => U): U[] => {
-          const result: U[] = []
-          for (let i = 0; i < yarray.length; i++) {
-            result.push(fn(fromYjs(yarray.get(i), config) as T, i, proxy))
-          }
-          return result
-        }
+        return <U>(fn: (item: T, index: number, array: T[]) => U): U[] =>
+          yarray
+            .toArray()
+            .map((item, i) => fn(fromYjs(item, config) as T, i, proxy))
       }
 
       if (prop === 'filter') {
-        return (fn: (item: T, index: number, array: T[]) => boolean): T[] => {
-          const result: T[] = []
-          for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
-            if (fn(item, i, proxy)) result.push(item)
-          }
-          return result
-        }
+        return (fn: (item: T, index: number, array: T[]) => boolean): T[] =>
+          yarray.toArray().reduce<T[]>((result, item, i) => {
+            const wrapped = fromYjs(item, config) as T
+            if (fn(wrapped, i, proxy)) result.push(wrapped)
+            return result
+          }, [])
       }
 
       if (prop === 'find') {
         return (
           fn: (item: T, index: number, array: T[]) => boolean,
         ): T | undefined => {
-          for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
+          const items = yarray.toArray()
+          for (let i = 0; i < items.length; i++) {
+            const item = fromYjs(items[i], config) as T
             if (fn(item, i, proxy)) return item
           }
           return undefined
@@ -445,8 +460,9 @@ function createYArrayProxy<T>(
         return (
           fn: (item: T, index: number, array: T[]) => boolean,
         ): number => {
-          for (let i = 0; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
+          const items = yarray.toArray()
+          for (let i = 0; i < items.length; i++) {
+            const item = fromYjs(items[i], config) as T
             if (fn(item, i, proxy)) return i
           }
           return -1
@@ -455,10 +471,11 @@ function createYArrayProxy<T>(
 
       if (prop === 'indexOf') {
         return (searchElement: T, fromIndex = 0): number => {
+          const items = yarray.toArray()
           const startIndex =
-            fromIndex < 0 ? Math.max(0, yarray.length + fromIndex) : fromIndex
-          for (let i = startIndex; i < yarray.length; i++) {
-            const item = fromYjs(yarray.get(i), config) as T
+            fromIndex < 0 ? Math.max(0, items.length + fromIndex) : fromIndex
+          for (let i = startIndex; i < items.length; i++) {
+            const item = fromYjs(items[i], config) as T
             if (item === searchElement) return i
           }
           return -1
@@ -467,9 +484,9 @@ function createYArrayProxy<T>(
 
       if (prop === 'forEach') {
         return (fn: (item: T, index: number, array: T[]) => void): void => {
-          for (let i = 0; i < yarray.length; i++) {
-            fn(fromYjs(yarray.get(i), config) as T, i, proxy)
-          }
+          yarray
+            .toArray()
+            .forEach((item, i) => fn(fromYjs(item, config) as T, i, proxy))
         }
       }
 
@@ -477,8 +494,9 @@ function createYArrayProxy<T>(
         return (
           fn: (item: T, index: number, array: T[]) => boolean,
         ): boolean => {
-          for (let i = 0; i < yarray.length; i++) {
-            if (fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return true
+          const items = yarray.toArray()
+          for (let i = 0; i < items.length; i++) {
+            if (fn(fromYjs(items[i], config) as T, i, proxy)) return true
           }
           return false
         }
@@ -488,8 +506,9 @@ function createYArrayProxy<T>(
         return (
           fn: (item: T, index: number, array: T[]) => boolean,
         ): boolean => {
-          for (let i = 0; i < yarray.length; i++) {
-            if (!fn(fromYjs(yarray.get(i), config) as T, i, proxy)) return false
+          const items = yarray.toArray()
+          for (let i = 0; i < items.length; i++) {
+            if (!fn(fromYjs(items[i], config) as T, i, proxy)) return false
           }
           return true
         }
@@ -499,8 +518,6 @@ function createYArrayProxy<T>(
       if (!Number.isNaN(index) && Number.isInteger(index) && index >= 0) {
         return fromYjs(yarray.get(index), config)
       }
-
-      return undefined
     },
 
     set(_, prop, value) {
@@ -600,7 +617,6 @@ function createYArrayProxy<T>(
           configurable: true,
         }
       }
-      return undefined
     },
   })
 
@@ -616,12 +632,8 @@ function yMapToJSON(ymap: Y.Map<unknown>) {
   return result
 }
 
-function yArrayToJSON(yarray: Y.Array<unknown>) {
-  const result: unknown[] = []
-  for (let i = 0; i < yarray.length; i++) {
-    result.push(yValueToJSON(yarray.get(i)))
-  }
-  return result
+function yArrayToJSON(yarray: Y.Array<unknown>): unknown[] {
+  return yarray.toArray().map((v) => yValueToJSON(v))
 }
 
 function yValueToJSON(value: unknown) {
@@ -641,9 +653,6 @@ function yValueToJSON(value: unknown) {
   return value
 }
 
-/**
- * Merge a plain JS object into an existing Y.Map, preserving XmlFragments.
- */
 function mergeIntoYMap(
   existingMap: Y.Map<unknown>,
   newValue: Record<string, unknown>,
@@ -670,6 +679,13 @@ function mergeIntoYMap(
             if (snapshot) {
               existingVal.delete(0, existingVal.length)
               existingVal.insert(0, cloneFragmentChildren(snapshot))
+              if (ctx) {
+                ctx.pendingIdReassignments ??= []
+                ctx.pendingIdReassignments.push({
+                  fragment: existingVal,
+                  newId: ref,
+                })
+              }
             }
           }
         }
@@ -707,9 +723,6 @@ function mergeIntoYMap(
   }
 }
 
-/**
- * Merge a plain JS array into an existing Y.Array, preserving XmlFragments.
- */
 function mergeIntoYArray(
   existingArray: Y.Array<unknown>,
   newValue: unknown[],
@@ -721,7 +734,7 @@ function mergeIntoYArray(
 
   if (parentSnapshots) {
     for (const [k, v] of parentSnapshots) {
-      if (!snapshots.has(k)) snapshots.set(k, v)
+      snapshots.set(k, v)
     }
   }
 
@@ -759,6 +772,13 @@ function mergeIntoYArray(
           if (snapshot) {
             existingItem.delete(0, existingItem.length)
             existingItem.insert(0, cloneFragmentChildren(snapshot))
+            if (ctx) {
+              ctx.pendingIdReassignments ??= []
+              ctx.pendingIdReassignments.push({
+                fragment: existingItem,
+                newId: ref,
+              })
+            }
           }
         }
       }
@@ -852,16 +872,6 @@ function collectPlaceholderRefs(value: unknown, refs: Set<string>) {
   }
 }
 
-export function isProseMirrorJson(value: unknown): value is JSONContent {
-  if (value == null || typeof value !== 'object') return false
-  const obj = value as Record<string, unknown>
-  return (
-    typeof obj['type'] === 'string' &&
-    obj['type'] === 'doc' &&
-    (obj['content'] === undefined || Array.isArray(obj['content']))
-  )
-}
-
 export interface ConversionContext {
   pendingFragments: Array<{
     fragment: Y.XmlFragment
@@ -870,6 +880,10 @@ export interface ConversionContext {
   pendingFragmentClones?: Array<{
     fragment: Y.XmlFragment
     snapshot: FragmentSnapshot
+  }>
+  pendingIdReassignments?: Array<{
+    fragment: Y.XmlFragment
+    newId: string
   }>
 }
 
@@ -892,6 +906,10 @@ export function processPendingFragments(ctx: ConversionContext) {
       fragment.insert(0, cloneFragmentChildren(snapshot))
     }
     ctx.pendingFragmentClones.length = 0
+  }
+  if (ctx.pendingIdReassignments?.length) {
+    reassignFragmentIds(ctx.pendingIdReassignments)
+    ctx.pendingIdReassignments.length = 0
   }
 }
 
@@ -977,7 +995,7 @@ export function serializeWithFragments(value: unknown): unknown {
     return value.toJSONContent()
   }
   if (Array.isArray(value)) {
-    return value.map(serializeWithFragments)
+    return value.map((v) => serializeWithFragments(v))
   }
   if (value !== null && typeof value === 'object') {
     const result: Record<string, unknown> = {}

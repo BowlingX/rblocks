@@ -1,14 +1,17 @@
 'use client'
 
-import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import { useMemo } from 'react'
+
+import type { FieldProps, RJSFSchema } from '@rjsf/utils'
+
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
-import { ExternalFieldSuffix } from './external-field-status'
+
+import { ExternalFieldSuffix } from './external-field-status.js'
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replace(/_/g, '.')
+  return id.replace(/^root_/, '').replaceAll('_', '.')
 }
 
 export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(

@@ -27,42 +27,76 @@
   .labelText {
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-gray-900);
+    color: var(--blocks-foreground);
     user-select: none;
   }
 
   .root {
+    --_switch-dir: 1;
     position: relative;
     display: inline-flex;
     width: 2.25rem;
     height: 1.25rem;
     padding: 2px;
     border-radius: 9999px;
-    background-color: var(--blocks-color-gray-300);
-    border: none;
+    background-color: var(--blocks-input);
     cursor: pointer;
     transition: background-color var(--blocks-transition-fast);
 
+    &:dir(rtl) {
+      --_switch-dir: -1;
+    }
+
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: 2px;
     }
 
     &[data-checked] {
-      background-color: var(--blocks-color-accent);
+      background-color: var(--blocks-primary);
     }
 
     &[data-disabled] {
       cursor: not-allowed;
     }
 
-    @media (hover: hover) {
-      &:not([data-disabled]):hover {
-        background-color: var(--blocks-color-gray-400);
+    &[data-readonly] {
+      cursor: default;
+    }
+
+    &:not([data-disabled]):not([data-readonly]) {
+      @media (hover: hover) {
+        &:hover {
+          background-color: color-mix(
+            in oklch,
+            var(--blocks-input),
+            black var(--blocks-hover-mix)
+          );
+        }
+
+        &[data-checked]:hover {
+          background-color: color-mix(
+            in oklch,
+            var(--blocks-primary),
+            white var(--blocks-hover-mix)
+          );
+        }
       }
 
-      &[data-checked]:not([data-disabled]):hover {
-        background-color: var(--blocks-color-accent-hover);
+      &:active {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-input),
+          black var(--blocks-active-mix)
+        );
+      }
+
+      &[data-checked]:active {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-primary),
+          black var(--blocks-hover-mix)
+        );
       }
     }
   }
@@ -72,12 +106,27 @@
     width: calc(1.25rem - 4px);
     height: calc(1.25rem - 4px);
     border-radius: 9999px;
-    background-color: white;
+    background-color: light-dark(
+      var(--blocks-background),
+      var(--blocks-foreground)
+    );
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-    transition: transform var(--blocks-transition-fast);
+    transition:
+      transform var(--blocks-transition-fast),
+      background-color var(--blocks-transition-fast),
+      width var(--blocks-transition-fast);
 
     [data-checked] > & {
-      transform: translateX(1rem);
+      background-color: var(--blocks-primary-foreground);
+      transform: translateX(calc(1rem * var(--_switch-dir)));
+    }
+
+    :not([data-disabled]):active > & {
+      width: calc(1.25rem);
+    }
+
+    :not([data-disabled])[data-checked]:active > & {
+      transform: translateX(calc((1rem - 4px) * var(--_switch-dir)));
     }
   }
 }

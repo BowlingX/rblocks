@@ -1,8 +1,10 @@
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+
 import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderJsonForm } from './test-utils'
+
+import { renderJsonForm } from './test-utils.js'
 
 describe('JsonForm Widgets', () => {
   beforeEach(() => {

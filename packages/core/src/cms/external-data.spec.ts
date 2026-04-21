@@ -1,3 +1,6 @@
+// fallow-ignore-file code-duplication
+// small fixtures and schemas kept inline for spec isolation
+
 import {
   afterEach,
   assertType,
@@ -9,20 +12,23 @@ import {
 } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
+
 import {
+  type PropsOf,
   defineComponent,
   defineResolver,
   defineResolverInput,
   field,
-  type PropsOf,
 } from '#schema'
-import { createPageDocument, type SchemaRegistry } from './document'
+
+import { resolveActionFrom } from './__tests__/resolver-helpers.js'
+import { type SchemaRegistry, createPageDocument } from './document.js'
 import {
-  createExternalDataStore,
   type ExternalResolver,
   type ExternalResolverRegistry,
   type ResolveAction,
-} from './external-data'
+  createExternalDataStore,
+} from './external-data.js'
 
 interface ClockData {
   time: string
@@ -215,22 +221,6 @@ const testRegistry = {
   unionAlways: unionAlwaysSchema,
   unionArray: unionArraySchema,
 } satisfies SchemaRegistry
-
-function resolveActionFrom(
-  resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
-): ResolveAction {
-  return async (requests) =>
-    Promise.all(
-      requests.map(async ({ resolver: name, inputs }) => {
-        const resolver = resolvers[name]
-        if (!resolver) throw new Error(`Resolver "${name}" not found`)
-        const data = await resolver(inputs, {
-          signal: AbortSignal.timeout(30_000),
-        })
-        return { data }
-      }),
-    )
-}
 
 function setup(
   resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,

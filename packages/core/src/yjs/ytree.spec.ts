@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
-import { Ytree } from './ytree'
+
+import { Ytree } from './ytree.js'
 
 describe('YTree', () => {
   let ydoc: Y.Doc
@@ -254,7 +255,7 @@ describe('YTree', () => {
       tree.setNodeOrderToEnd('a')
 
       const children = tree.getNodeChildrenFromKey('root')
-      expect(children[children.length - 1]).toBe('a')
+      expect(children.at(-1)).toBe('a')
     })
 
     it('setNodeAfter should position node after specified sibling', () => {
@@ -307,8 +308,8 @@ describe('YTree', () => {
       tree.setNodeOrderToEnd('c')
       const childrenAfter = tree.getNodeChildrenFromKey('root')
 
-      expect(childrenAfter[childrenAfter.length - 1]).toBe('c')
-      expect(childrenBefore[childrenBefore.length - 1]).toBe('c')
+      expect(childrenAfter.at(-1)).toBe('c')
+      expect(childrenBefore.at(-1)).toBe('c')
     })
   })
 

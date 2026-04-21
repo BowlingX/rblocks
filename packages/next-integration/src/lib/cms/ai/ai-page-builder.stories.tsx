@@ -1,7 +1,10 @@
-import { createPageDocument, PageRenderer } from '@rblocks/core/cms'
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useMemo } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+
+import { createPageDocument, PageRenderer } from '@rblocks/core/cms'
 import * as Y from 'yjs'
+
 import { componentRegistry, schemaRegistry } from '../registry'
 import { AIPageBuilder } from './ai-page-builder'
 

@@ -1,4 +1,4 @@
 export {
   ComponentPreview,
   type ComponentPreviewProps,
-} from './component-preview'
+} from './component-preview.js'

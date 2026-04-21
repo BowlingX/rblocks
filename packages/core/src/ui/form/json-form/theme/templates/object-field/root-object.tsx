@@ -1,27 +1,31 @@
-import {
-  buttonId,
-  canExpand,
-  type ObjectFieldTemplatePropertyType,
-  type RJSFSchema,
-  type StrictRJSFSchema,
-} from '@rjsf/utils'
 import React, {
   type ComponentProps,
-  memo,
   type ReactNode,
+  memo,
   useMemo,
   useRef,
 } from 'react'
-import { Panel } from '#ui/panel'
-import { FormPopover } from '#ui/popover'
+
+import {
+  type ObjectFieldTemplatePropertyType,
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  buttonId,
+  canExpand,
+} from '@rjsf/utils'
+
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import { NodeStaleIndicator } from '#ui/form/json-form/theme/fields/node-stale-indicator.jsx'
 import { ErrorsPopoverTrigger } from '#ui/form/json-form/theme/templates/error-list'
-import { CollapsibleObject } from './collapsible-object'
-import type { ObjectFieldTemplate } from './object-field'
-import { PropertyFields } from './property-fields'
-import styles from './styles.module.css'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+import { Panel } from '#ui/panel'
+import { FormPopover } from '#ui/popover'
+
+import type { ObjectFieldTemplate } from './object-field.js'
+
+import { CollapsibleObject } from './collapsible-object.js'
+import { PropertyFields } from './property-fields.js'
+import styles from './styles.module.css'
 
 interface RootObjectProps<
   T = unknown,

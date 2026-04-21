@@ -3,4 +3,4 @@ export {
   type TabsItemProps,
   type TabsRootProps,
   useTabsContext,
-} from './tabs'
+} from './tabs.js'

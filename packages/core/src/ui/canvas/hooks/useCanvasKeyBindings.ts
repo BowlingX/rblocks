@@ -2,7 +2,8 @@
 
 import type React from 'react'
 import { useEffect, useRef } from 'react'
-import type { CanvasControls } from '../infinite-canvas'
+
+import type { CanvasControls } from '../infinite-canvas.js'
 
 type Tool = 'select' | 'hand'
 
@@ -154,12 +155,10 @@ export function useCanvasKeyBindings({
     window.addEventListener(
       'keyup',
       (e) => {
-        if (e.code === 'Space') {
-          // Only release if we're in select mode (space-hold drag)
-          if (toolRef.current === 'select') {
-            getControls()?.setDragModeEnabled(false)
-            onSpaceHoldChangeRef.current?.(false)
-          }
+        // Only release if we're in select mode (space-hold drag)
+        if (e.code === 'Space' && toolRef.current === 'select') {
+          getControls()?.setDragModeEnabled(false)
+          onSpaceHoldChangeRef.current?.(false)
         }
       },
       { signal },

@@ -1,13 +1,14 @@
 import { Database } from '@hocuspocus/extension-database'
 import { Hocuspocus } from '@hocuspocus/server'
-
-import { Hono } from 'hono'
 import { serve } from '@hono/node-server'
 import { createNodeWebSocket } from '@hono/node-ws'
-import { pool } from './pg/pool.js'
-import { pgl } from './pg/pgl.js'
-import { auth } from './lib/auth.js'
+import { Hono } from 'hono'
+
 import { createApp } from './app.js'
+import { auth } from './lib/auth.js'
+import { pgl } from './pg/pgl.js'
+import { pool } from './pg/pool.js'
+import { startWorker } from './worker/run.js'
 
 async function fetchDocumentState(id: string): Promise<Buffer | null> {
   const result = await pool.query(
@@ -30,9 +31,7 @@ async function storeDocumentState(id: string, state: Buffer): Promise<void> {
 const hocuspocus = new Hocuspocus({
   extensions: [
     new Database({
-      fetch: async ({ documentName }) => {
-        return fetchDocumentState(documentName)
-      },
+      fetch: ({ documentName }) => fetchDocumentState(documentName),
       store: async ({ documentName, state }) => {
         await storeDocumentState(documentName, state)
       },
@@ -58,22 +57,25 @@ const { ready } = createApp(app, pgl, auth, upgradeWebSocket)
 
 await ready
 
+const runner = await startWorker(process.env['OWNER_DATABASE_URL']!)
+
 const server = serve({ fetch: app.fetch, port: 9000 }, (info) => {
   console.log(`Listening on http://[${info.address}]:${info.port}`)
 })
 
-process.on('SIGINT', () => {
-  server.close()
-  process.exit(0)
-})
-process.on('SIGTERM', () => {
-  server.close((err) => {
-    if (err) {
-      console.error(err)
-      process.exit(1)
-    }
-    process.exit(0)
-  })
-})
-
 injectWebSocket(server)
+
+async function shutdown() {
+  await runner.stop()
+  server.close()
+}
+
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeFullReload', async () => {
+    await shutdown()
+  })
+
+  import.meta.hot.dispose(async () => {
+    await shutdown()
+  })
+}

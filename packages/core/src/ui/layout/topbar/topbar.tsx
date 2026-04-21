@@ -1,7 +1,9 @@
 'use client'
 
-import clsx from 'clsx'
 import type { ReactNode, Ref } from 'react'
+
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface TopbarProps {

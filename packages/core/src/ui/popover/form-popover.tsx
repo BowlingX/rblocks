@@ -1,20 +1,27 @@
-import { Popover as BasePopover } from '@base-ui/react/popover'
-import clsx from 'clsx'
 import {
   type ComponentProps,
-  createContext,
   type ReactNode,
   type RefObject,
+  createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react'
-import { useFormNavigationOptional } from '#ui/form/json-form'
+
+import { Popover as BasePopover } from '@base-ui/react/popover'
+import { clsx } from 'clsx'
+
+import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import { usePortalContainer } from '#ui/theme'
+
 import styles from './form-popover.module.css'
-import { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
+import {
+  PopoverArrow,
+  PopoverDescription,
+  PopoverTitle,
+} from './popover-parts.js'
 import sharedStyles from './styles.module.css'
 
 interface FormPopoverPayload {
@@ -54,26 +61,26 @@ interface RootProps {
   children: ReactNode
 }
 
-const colisionAvoidance = { side: 'flip', align: 'shift' } as const
+const collisionAvoidance = { side: 'flip', align: 'shift' } as const
 
 function Root({ formRef, children, position }: RootProps) {
   const handle = useMemo(
     () => BasePopover.createHandle<FormPopoverPayload>(),
     [],
   )
-  const [activeTriggerEl, setActiveTriggerEl] = useState<HTMLElement | null>(
-    null,
-  )
+  const [activeDomRect, setActiveDomRect] = useState<DOMRect | null>(null)
   const portalContainer = usePortalContainer()
 
   const anchor = useMemo(
     () => ({
       getBoundingClientRect() {
         const formRect = formRef.current?.getBoundingClientRect()
-        const triggerRect = activeTriggerEl?.getBoundingClientRect()
+        const triggerRect = activeDomRect
+
         if (!formRect || !triggerRect) {
           return new DOMRect()
         }
+
         return new DOMRect(
           formRect.x,
           triggerRect.y,
@@ -82,7 +89,7 @@ function Root({ formRef, children, position }: RootProps) {
         )
       },
     }),
-    [formRef, activeTriggerEl],
+    [formRef, activeDomRect],
   )
 
   const ctxValue = useMemo(() => ({ handle }), [handle])
@@ -90,10 +97,8 @@ function Root({ formRef, children, position }: RootProps) {
   const onOpenChange = useCallback<
     NonNullable<ComponentProps<typeof BasePopover.Root>['onOpenChange']>
   >((open, eventDetails) => {
-    if (open) {
-      if (eventDetails?.trigger instanceof HTMLElement) {
-        setActiveTriggerEl(eventDetails.trigger)
-      }
+    if (open && eventDetails?.trigger instanceof HTMLElement) {
+      setActiveDomRect(eventDetails.trigger.getBoundingClientRect())
     }
   }, [])
 
@@ -107,7 +112,7 @@ function Root({ formRef, children, position }: RootProps) {
               side={position || 'left'}
               sideOffset={16}
               anchor={anchor}
-              collisionAvoidance={colisionAvoidance}
+              collisionAvoidance={collisionAvoidance}
               className={styles['positioner']}
             >
               <BasePopover.Popup

@@ -1,13 +1,16 @@
 'use client'
 
+import React, { useCallback, useImperativeHandle, useMemo, useRef } from 'react'
+
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import React, { useCallback, useImperativeHandle, useRef } from 'react'
+
+import type { ComponentListEntry } from './preview-props.js'
+
 import {
   ComponentListItem,
   type ComponentListItemProps,
-} from './component-list-item'
-import type { ComponentListEntry } from './preview-props'
+} from './component-list-item.js'
 import styles from './styles.module.css'
 
 const ITEM_HEIGHT = 152
@@ -51,9 +54,11 @@ export function VirtualizedItems({
     [virtualizer],
   )
 
-  if (!filteredItems.length) return null
-
   const totalSize = virtualizer.getTotalSize()
+
+  const virtualListStyle = useMemo(() => ({ height: totalSize }), [totalSize])
+
+  if (filteredItems.length === 0) return null
 
   // FIXME: We have some a11y issue here: Element should have focusable content.
   // Not 100% how we can solve it, the spec seems
@@ -65,7 +70,7 @@ export function VirtualizedItems({
     >
       <div
         className={styles['virtualList']}
-        style={{ height: totalSize }}
+        style={virtualListStyle}
         role="presentation"
       >
         {virtualizer.getVirtualItems().map((virtualItem) => {

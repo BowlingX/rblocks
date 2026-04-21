@@ -1,6 +1,8 @@
-import clsx from 'clsx'
-import { LoaderCircle } from 'lucide-react'
 import type { ComponentProps } from 'react'
+
+import { clsx } from 'clsx'
+import { LoaderCircle } from 'lucide-react'
+
 import styles from './styles.module.css'
 
 type Size = 'sm' | 'md'

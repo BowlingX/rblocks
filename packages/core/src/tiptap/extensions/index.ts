@@ -2,10 +2,10 @@ export {
   renderCollabCaret,
   renderCollabSelection,
   SESSION_COLOR,
-} from './collaboration-caret'
-export { CustomCaret } from './custom-caret'
+} from './collaboration-caret.js'
+export { CustomCaret } from './custom-caret.js'
 export {
   type BuildExtensionsOptions,
   buildExtensions,
   createInlineSpanNode,
-} from './extensions'
+} from './extensions.js'

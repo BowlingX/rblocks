@@ -1,7 +1,9 @@
 import { assertType, describe, it } from 'vitest'
-import type { DefaultSlotChild } from './component'
-import { defineComponent } from './component'
-import { field } from './fields'
+
+import type { DefaultSlotChild } from './component.js'
+
+import { defineComponent } from './component.js'
+import { field } from './fields.js'
 
 const textSchema = defineComponent({
   type: 'text',

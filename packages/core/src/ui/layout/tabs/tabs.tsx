@@ -1,15 +1,17 @@
 'use client'
 
-import { Tabs as BaseTabs } from '@base-ui/react/tabs'
-import clsx from 'clsx'
 import {
   Children,
+  type ReactNode,
   createContext,
   isValidElement,
-  type ReactNode,
   use,
   useMemo,
 } from 'react'
+
+import { Tabs as BaseTabs } from '@base-ui/react/tabs'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 interface TabItemData {

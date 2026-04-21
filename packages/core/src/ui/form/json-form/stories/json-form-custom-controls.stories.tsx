@@ -1,20 +1,24 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import {
-  componentSchemaToJsonSchema,
+  componentSchemaToFormSchemaProps,
   createCustomField,
   defineComponent,
   defineResolverInput,
   field,
 } from '#schema'
 import { AsyncCombobox } from '#ui/form/combobox'
-import type { CustomControlProps } from '../json-form'
+
+import type { CustomControlProps } from '../json-form.js'
+
 import {
   CustomControlProvider,
-  defineCustomControls,
   JsonForm,
-} from '../json-form'
-import { ExternalDataProvider } from '../theme/external-data-context'
+  defineCustomControls,
+} from '../json-form.js'
+import { ExternalDataProvider } from '../theme/external-data-context.js'
 
 /**
  * Demonstrates custom controls for JSON forms.
@@ -123,7 +127,7 @@ const customControls = defineCustomControls({
 
 const customField = createCustomField<typeof customControls>()
 
-const singleSelectForm = componentSchemaToJsonSchema(
+const singleSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'customSingle',
     props: field.object({
@@ -157,7 +161,7 @@ export const SingleSelect: Story = {
   },
 }
 
-const multiSelectForm = componentSchemaToJsonSchema(
+const multiSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'customMulti',
     props: field.object({
@@ -191,7 +195,7 @@ export const MultiSelect: Story = {
   },
 }
 
-const combinedForm = componentSchemaToJsonSchema(
+const combinedForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'customCombined',
     props: field.object({
@@ -247,7 +251,7 @@ const testPlainAuthorInput = defineResolverInput<{
   ),
 })
 
-const externalPlainForm = componentSchemaToJsonSchema(
+const externalPlainForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'externalPlain',
     props: field.object({
@@ -314,7 +318,7 @@ const testAuthorInput = defineResolverInput<{
   }),
 })
 
-const externalWithCustomControlForm = componentSchemaToJsonSchema(
+const externalWithCustomControlForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'externalWithCustom',
     props: field.object({

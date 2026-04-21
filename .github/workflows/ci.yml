@@ -27,7 +27,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm qa
-
   test:
     name: Tests
     runs-on: ubuntu-latest
@@ -67,6 +66,15 @@ jobs:
           name: Test Results
           path: '**/junit.xml'
           reporter: java-junit
+  smell:
+    name: Code smell detection
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: fallow-rs/fallow@v2
+      with:
+        baseline: .fallow-baseline.json
 
   test-db:
     name: Database Tests

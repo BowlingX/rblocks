@@ -1,12 +1,13 @@
 import type {
   FormContextType,
-  RegistryFieldsType,
   RJSFSchema,
+  RegistryFieldsType,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import { ExternalField } from './fields/external-field'
-import { NullableAnyOfField } from './fields/nullable-any-of-field'
-import { RichTextField } from './fields/richtext-field'
+
+import { ExternalField } from './fields/external-field.js'
+import { NullableAnyOfField } from './fields/nullable-any-of-field.js'
+import { RichTextField } from './fields/richtext-field.js'
 
 export function generateFields<
   T,

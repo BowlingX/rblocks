@@ -1,1 +1,1 @@
-export { RefreshButton } from './refresh-button'
+export { RefreshButton } from './refresh-button.js'

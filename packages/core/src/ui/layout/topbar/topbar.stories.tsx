@@ -1,9 +1,15 @@
+// fallow-ignore-file code-duplication
+// story demo menus kept inline for readability
+
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { fn } from 'storybook/test'
+
 import { Button } from '#ui/button'
 import { Avatar } from '#ui/layout/avatar'
 import { Menubar } from '#ui/layout/menubar'
-import { Topbar } from './topbar'
+
+import { Topbar } from './topbar.js'
 
 /**
  * Topbar component for the CMS editor header.

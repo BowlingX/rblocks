@@ -3,6 +3,7 @@ export interface StaticNode {
   type: string
   props: Record<string, unknown>
   slotName?: string
+  symbolId?: string
   children: StaticNode[]
 }
 

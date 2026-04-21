@@ -26,14 +26,14 @@
 
   /* Separator above richtext fields, but not when it's the first field */
   .field + .field [data-field-type='richtext'] {
-    border-top: 1px solid var(--blocks-color-gray-200);
+    border-top: 1px solid var(--blocks-border);
     padding-top: var(--blocks-spacing-lg);
   }
 
   /* Separator above a non-richtext field that follows a richtext field */
   .field:has([data-field-type='richtext'])
     + .field:not(:has([data-field-type='richtext'])) {
-    border-top: 1px solid var(--blocks-color-gray-200);
+    border-top: 1px solid var(--blocks-border);
     padding-top: var(--blocks-spacing-lg);
   }
 
@@ -47,7 +47,7 @@
     width: 1rem;
     height: 1rem;
     cursor: help;
-    color: var(--blocks-color-red);
+    color: var(--blocks-destructive);
   }
 
   .addButtonWrapper {
@@ -71,10 +71,10 @@
     font-size: var(--blocks-font-size-sm);
     font-weight: 500;
     line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-color-gray-900);
+    color: var(--blocks-foreground);
 
     &[data-invalid] {
-      color: var(--blocks-color-red);
+      color: var(--blocks-destructive);
     }
   }
 
@@ -100,13 +100,16 @@
   .previewError {
     position: absolute;
     top: 50%;
-    right: 0.625rem;
+    inset-inline-end: 0.625rem;
     display: flex;
     transform: translateY(-50%);
     align-items: center;
   }
+}
 
-  /* Preview input - styled to look clickable */
+@layer blocks-modifiers {
+  /** Note: The Input is readonly, so we add hover styles again  */
+
   .previewInput {
     width: 0;
     min-width: 0;
@@ -115,15 +118,25 @@
     text-overflow: ellipsis;
     white-space: pre;
     caret-color: transparent;
-    text-align: left;
-    color: var(--blocks-color-gray-600);
-    &:hover {
-      background-color: var(--blocks-color-gray-50);
-      border-color: var(--blocks-color-gray-300);
+    text-align: start;
+    color: var(--blocks-secondary-foreground);
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background-color: var(--blocks-accent);
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
     }
 
     &[data-invalid] {
-      padding-right: 2rem;
+      padding-inline-end: 2rem;
     }
   }
 }

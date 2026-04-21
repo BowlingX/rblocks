@@ -1,8 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { AsyncCombobox } from './async-combobox'
-import type { ComboboxOption, ComboboxOptions } from './combobox'
+
+import type { ComboboxOption, ComboboxOptions } from './combobox.js'
+
+import { AsyncCombobox } from './async-combobox.js'
 
 const allCountries: ComboboxOption<string>[] = [
   { value: 'us', label: 'United States' },

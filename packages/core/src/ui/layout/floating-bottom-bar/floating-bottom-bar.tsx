@@ -1,13 +1,16 @@
 'use client'
 
-import clsx from 'clsx'
+import { type ComponentProps, type Ref, useCallback, useMemo } from 'react'
+
+import { clsx } from 'clsx'
 import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
-import type { ComponentProps, Ref } from 'react'
+
 import { IconButton } from '#ui/icon-button'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 import { ZoomIndicator } from '#ui/zoom-indicator'
+
 import styles from './styles.module.css'
 
 type Tool = 'select' | 'hand'
@@ -60,11 +63,16 @@ function FloatingBottomBar({
   className,
   ref,
 }: FloatingBottomBarProps) {
-  const handleToolChange = (value: string[]) => {
-    if (value.length > 0) {
-      onToolChange?.(value[0] as Tool)
-    }
-  }
+  const handleToolChange = useCallback(
+    (value: string[]) => {
+      if (value.length > 0) {
+        onToolChange?.(value[0] as Tool)
+      }
+    },
+    [onToolChange],
+  )
+
+  const toolValue = useMemo(() => [tool], [tool])
 
   return (
     <Toolbar.Root
@@ -72,7 +80,7 @@ function FloatingBottomBar({
       className={clsx(styles['root'], className)}
       aria-label="Editor toolbar"
     >
-      <ToggleGroup value={[tool]} onValueChange={handleToolChange}>
+      <ToggleGroup value={toolValue} onValueChange={handleToolChange}>
         <Toolbar.Button
           render={
             <ToggleGroup.Item

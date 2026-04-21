@@ -1,12 +1,14 @@
 import {
   type FormContextType,
-  getUiOptions,
   type MultiSchemaFieldTemplateProps,
   type RJSFSchema,
   type StrictRJSFSchema,
+  getUiOptions,
 } from '@rjsf/utils'
+
 import { Field } from '#ui/form/field'
 import { useFieldRawErrors } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
+
 import styles from './multi-schema-field-template.module.css'
 
 export function MultiSchemaFieldTemplate<

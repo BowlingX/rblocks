@@ -1,12 +1,15 @@
 'use client'
 
-import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
-import clsx from 'clsx'
 import type { ComponentProps } from 'react'
+
+import { ToggleGroup as BaseToggleGroup } from '@base-ui/react/toggle-group'
+import { clsx } from 'clsx'
+
 import {
   ToggleButton,
   type ToggleButtonProps,
 } from '#ui/toggle-button/toggle-button.jsx'
+
 import styles from './styles.module.css'
 
 // ToggleGroup Root

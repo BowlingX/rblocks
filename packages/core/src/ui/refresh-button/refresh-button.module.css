@@ -10,11 +10,11 @@
   .dot {
     position: absolute;
     top: 2px;
-    right: 2px;
+    inset-inline-end: 2px;
     width: 0.375rem;
     height: 0.375rem;
     border-radius: 50%;
-    background-color: var(--blocks-color-accent);
+    background-color: var(--blocks-primary);
     pointer-events: none;
   }
 

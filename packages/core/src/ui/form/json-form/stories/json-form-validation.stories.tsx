@@ -1,8 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/Validation',
@@ -45,7 +52,7 @@ const unionSchema = defineComponent({
   }),
 })
 
-const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(unionSchema)
+const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(unionSchema)
 
 /**
  * Validates that error indicators clear immediately when rawErrors changes,

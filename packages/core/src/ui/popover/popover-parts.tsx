@@ -1,6 +1,9 @@
-import { Popover as BasePopover } from '@base-ui/react/popover'
 import type { ReactNode } from 'react'
+
+import { Popover as BasePopover } from '@base-ui/react/popover'
+
 import { ArrowSvg } from '#ui/shared/icons'
+
 import styles from './styles.module.css'
 
 export function PopoverArrow() {

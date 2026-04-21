@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { z } from 'zod'
 import * as Y from 'yjs'
+import { z } from 'zod'
+
 import { defineComponent, defineResolverInput, field } from '#schema'
-import { createPageDocument, type SchemaRegistry } from './document'
+
+import { type SchemaRegistry, createPageDocument } from './document.js'
 
 const textSchema = defineComponent({
   type: 'text',

@@ -1,6 +1,7 @@
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Megaphone } from 'lucide-react'
 import { z } from 'zod'
+
 import { productsInput } from '../resolvers/products.input'
 
 export const promoSchema = defineComponent({

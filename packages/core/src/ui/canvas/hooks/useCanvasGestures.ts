@@ -2,14 +2,15 @@
 
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
 import {
+  type Transform,
   clamp,
   computePinchTransform,
   computeWheelScale,
   getTouchCenter,
-  type Transform,
   zoomAtPoint,
-} from '../geometry'
+} from '../geometry.js'
 
 export type { Transform }
 

@@ -8,6 +8,7 @@ const config: StorybookConfig = {
     '@storybook/addon-vitest',
     '@storybook/addon-docs',
     '@storybook/addon-a11y',
+    'storybook-addon-rtl',
   ],
   framework: {
     name: '@storybook/react-vite',

@@ -78,9 +78,7 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
     expand: (nodeId) =>
       set((state) => {
         if (state.expandedIds.has(nodeId)) return state
-        const newSet = new Set(state.expandedIds)
-        newSet.add(nodeId)
-        return { expandedIds: newSet }
+        return { expandedIds: new Set([...state.expandedIds, nodeId]) }
       }),
 
     collapse: (nodeId) =>

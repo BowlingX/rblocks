@@ -9,8 +9,8 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    background-color: var(--blocks-color-gray-50);
-    border: 1px solid var(--blocks-color-gray-200);
+    background-color: var(--blocks-muted);
+    border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-sm);
 
     &[data-orientation='vertical'] {
@@ -24,23 +24,36 @@
     width: calc(2rem - 6px);
     height: calc(2rem - 6px);
     border-radius: var(--blocks-radius-sm);
-    color: var(--blocks-color-gray-500);
+    color: var(--blocks-muted-foreground);
 
     @media (hover: hover) {
       &:hover:not([data-disabled]):not([data-pressed]):not(:active) {
-        color: var(--blocks-color-gray-700);
+        background-color: var(--blocks-accent);
+        color: var(--blocks-secondary-foreground);
+      }
+
+      &[data-pressed]:hover:not([data-disabled]):not(:active) {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-border),
+          black var(--blocks-hover-mix)
+        );
       }
     }
 
     /* Always show pressed state in group (not just standalone) */
     &[data-pressed] {
-      background-color: var(--blocks-color-gray-200);
-      color: var(--blocks-color-gray-900);
+      background-color: var(--blocks-border);
+      color: var(--blocks-foreground);
     }
 
     &:active:not([data-disabled]) {
-      background-color: var(--blocks-color-gray-300);
-      color: var(--blocks-color-gray-700);
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
+      color: var(--blocks-secondary-foreground);
     }
   }
 }

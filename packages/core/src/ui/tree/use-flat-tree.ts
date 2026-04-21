@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
-import type { TreeDataSource, TreeNode } from './tree-data-source'
+
+import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 
 export interface FlatTreeNode {
   /** Unique node ID */
@@ -103,7 +104,7 @@ export function useFlatTree<TNode extends TreeNode>(
         current = dataSource.getParent(current)
       }
 
-      return ancestors.reverse()
+      return ancestors.toReversed()
     },
     [dataSource, rootId],
   )

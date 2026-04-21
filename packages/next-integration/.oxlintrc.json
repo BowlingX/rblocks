@@ -4,8 +4,8 @@
     {
       "files": [
         "src/app/**/page.tsx",
-        "postcss.config.mjs",
         "src/app/**/layout.tsx",
+        "postcss.config.mjs",
         "next.config.ts"
       ],
       "rules": {
@@ -22,6 +22,32 @@
       ],
       "rules": {
         "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.stories.tsx",
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        ".storybook/**"
+      ],
+      "rules": {
+        "react-perf/jsx-no-new-object-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react/no-array-index-key": "off",
+        "no-shadow": "off",
+        "require-await": "off"
+      }
+    },
+    {
+      "files": [
+        "src/app/**/page.tsx",
+        "src/app/**/layout.tsx",
+        ".storybook/**"
+      ],
+      "rules": {
+        "import/no-unassigned-import": "off"
       }
     }
   ]

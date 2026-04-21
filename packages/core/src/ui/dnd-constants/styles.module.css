@@ -9,8 +9,8 @@
 
   .dragPreview {
     padding: 6px 12px;
-    background: var(--blocks-color-gray-900, #18181b);
-    color: var(--blocks-color-gray-50, #fafafa);
+    background: var(--blocks-foreground);
+    color: var(--blocks-background);
     border-radius: 6px;
     /** FIXME: variable seems not existing */
     font-family: var(

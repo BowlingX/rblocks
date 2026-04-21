@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+
 import * as Y from 'yjs'
 import { z } from 'zod'
-import type { YjsFieldHandler } from './types'
+
+import type { YjsFieldHandler } from './types.js'
 
 /** Minimal ProseMirror mark structure */
 export interface ProseMirrorMark {

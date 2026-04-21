@@ -1,7 +1,16 @@
 'use client'
 
+import {
+  type RefCallback,
+  use,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
+
 import { useTheme } from 'next-themes'
-import { use, useEffect, useId, useState } from 'react'
 
 export function Mermaid({ chart }: { chart: string }) {
   const [mounted, setMounted] = useState(false)
@@ -43,18 +52,23 @@ function MermaidContent({ chart }: { chart: string }) {
     theme: resolvedTheme === 'dark' ? 'dark' : 'default',
   })
 
+  // FIXME: `block` does not work without a workaround
+  // see https://github.com/mermaid-js/mermaid/issues/5530
+  ;(HTMLElement.prototype as any).toJSON = () => ''
+
   const { svg, bindFunctions } = use(
     cachePromise(`${chart}-${resolvedTheme}`, () => {
       return mermaid.render(id, chart.replaceAll('\\n', '\n'))
     }),
   )
 
-  return (
-    <div
-      ref={(container) => {
-        if (container) bindFunctions?.(container)
-      }}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+  const containerRef = useCallback<RefCallback<HTMLDivElement>>(
+    (container) => {
+      if (container) bindFunctions?.(container)
+    },
+    [bindFunctions],
   )
+  const svgHtml = useMemo(() => ({ __html: svg }), [svg])
+
+  return <div ref={containerRef} dangerouslySetInnerHTML={svgHtml} />
 }

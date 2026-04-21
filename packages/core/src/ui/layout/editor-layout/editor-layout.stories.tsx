@@ -1,32 +1,39 @@
+// fallow-ignore-file code-duplication
+// story demo menus kept inline for readability
+
+import { useMemo, useState } from 'react'
+
 import type { IChangeEvent } from '@rjsf/core'
 import type { RJSFSchema } from '@rjsf/utils'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { File, Folder, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
 import { fn } from 'storybook/test'
 import * as Y from 'yjs'
+
 import {
-  createPageDocument,
-  type NodeData,
   NODE_TYPE_SLOT,
+  type NodeData,
   type PageDocument,
+  createPageDocument,
 } from '#cms'
 import { defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
-import { Tree } from '#ui/tree'
-import {
-  createPageDocumentDataSource,
-  type PageDocumentTreeNode,
-} from '#ui/tree/adapters'
 import { Avatar } from '#ui/layout/avatar'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
 import { Menubar } from '#ui/layout/menubar'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 import { Topbar } from '#ui/layout/topbar'
-import { EditorLayout } from './editor-layout'
+import { Tree } from '#ui/tree'
+import {
+  type PageDocumentTreeNode,
+  createPageDocumentDataSource,
+} from '#ui/tree/adapters'
+
+import { EditorLayout } from './editor-layout.js'
 
 const sectionSchema = defineComponent({
   type: 'section',
@@ -411,7 +418,7 @@ const SampleCanvas = () => (
       alignItems: 'center',
       justifyContent: 'center',
       height: '100%',
-      color: 'var(--blocks-color-gray-400)',
+      color: 'var(--blocks-muted-foreground)',
       fontSize: '0.875rem',
     }}
   >
@@ -543,7 +550,7 @@ export const FullFeatures: Story = {
                         key={comp}
                         style={{
                           padding: '1rem',
-                          border: '1px dashed var(--blocks-color-gray-300)',
+                          border: '1px dashed var(--blocks-border)',
                           borderRadius: '0.25rem',
                           textAlign: 'center',
                           cursor: 'grab',
@@ -697,7 +704,7 @@ export const ComplexNestedForm: Story = {
                         key={comp}
                         style={{
                           padding: '1rem',
-                          border: '1px dashed var(--blocks-color-gray-300)',
+                          border: '1px dashed var(--blocks-border)',
                           borderRadius: '0.25rem',
                           textAlign: 'center',
                           cursor: 'grab',

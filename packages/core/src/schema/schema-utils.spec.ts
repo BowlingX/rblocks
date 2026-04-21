@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { cms } from './registry'
+
+import { cms } from './registry.js'
 import {
   getFieldMeta,
   getFieldMetaAtPath,
   getSchemaAtPath,
   unwrapZodSchema,
-} from './schema-utils'
+} from './schema-utils.js'
 
 describe('unwrapZodSchema', () => {
   it('returns a plain schema as-is', () => {

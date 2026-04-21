@@ -1,6 +1,7 @@
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 import { z } from 'zod'
+
 import {
   type CMSFieldMeta,
   type ComponentSchemaInput,
@@ -12,12 +13,12 @@ import {
 } from '#schema'
 import {
   type ConversionContext,
-  createYMapProxy,
   type ProxyConfig,
-  processPendingFragments,
-  toYjs,
   type YMapProxy,
   Ytree,
+  createYMapProxy,
+  processPendingFragments,
+  toYjs,
 } from '#yjs'
 
 /** A registry mapping component type names to their schemas */
@@ -193,8 +194,7 @@ function remapSubtreeIds(
   targetValues: NodeValues,
   rootMapping: string,
 ) {
-  const idMapping = new Map<string, string>()
-  idMapping.set(nodeId, rootMapping)
+  const idMapping = new Map<string, string>([[nodeId, rootMapping]])
 
   const rootValue = sourceValues.get(nodeId)
   if (rootValue) {
@@ -878,7 +878,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           if (newNodeIds.length === 0) {
             restoreNodePosition(newId, position)
           } else {
-            tree.setNodeAfter(newId, newNodeIds[newNodeIds.length - 1]!)
+            tree.setNodeAfter(newId, newNodeIds.at(-1)!)
           }
 
           newNodeIds.push(newId)

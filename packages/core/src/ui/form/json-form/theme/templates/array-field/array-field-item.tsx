@@ -1,12 +1,14 @@
 import {
   type ArrayFieldItemTemplateProps,
-  getTemplate,
-  getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
+  getTemplate,
+  getUiOptions,
 } from '@rjsf/utils'
-import { SortableItem } from './sortable-item'
+
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+
+import { SortableItem } from './sortable-item.js'
 
 /** The `ArrayFieldItemTemplate` component is the template used to render an items of an array.
  *

@@ -24,7 +24,7 @@
     outline: none;
 
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: -1px;
     }
   }
@@ -37,15 +37,15 @@
     max-width: 50ch;
     padding: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
     border-radius: var(--blocks-radius-sm);
-    background-color: canvas;
-    color: var(--blocks-color-gray-900);
+    background-color: var(--blocks-popover);
+    color: var(--blocks-popover-foreground);
     text-wrap: pretty;
     hyphens: auto;
     transform-origin: var(--transform-origin);
     transition:
       transform var(--blocks-transition-fast),
       opacity var(--blocks-transition-fast);
-    outline: 1px solid var(--blocks-color-gray-200);
+    outline: 1px solid var(--blocks-border);
     box-shadow: var(--blocks-shadow-popup);
     &[data-starting-style],
     &[data-ending-style] {

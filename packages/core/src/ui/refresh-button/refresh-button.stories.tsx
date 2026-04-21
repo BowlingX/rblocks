@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { RefreshButton } from './refresh-button'
+
+import { RefreshButton } from './refresh-button.js'
 
 /**
  * A refresh icon button that spins while loading.

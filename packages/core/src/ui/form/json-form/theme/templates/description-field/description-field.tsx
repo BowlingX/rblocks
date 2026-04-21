@@ -3,8 +3,10 @@ import type {
   RJSFSchema,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import styles from './styles.module.css'
+
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+
+import styles from './styles.module.css'
 
 export function DescriptionFieldTemplate<
   T = unknown,

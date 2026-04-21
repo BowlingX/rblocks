@@ -1,9 +1,12 @@
 'use client'
 
-import clsx from 'clsx'
-import { ChevronDown } from 'lucide-react'
 import type { ComponentProps } from 'react'
+
+import { clsx } from 'clsx'
+import { ChevronDown } from 'lucide-react'
+
 import { Menu } from '#ui/menu'
+
 import styles from './styles.module.css'
 
 interface ZoomIndicatorProps extends Pick<

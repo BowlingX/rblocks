@@ -1,0 +1,7 @@
+@layer blocks-components {
+  .root {
+  }
+  .fields {
+    gap: var(--blocks-spacing-md);
+  }
+}

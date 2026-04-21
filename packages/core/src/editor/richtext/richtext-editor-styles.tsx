@@ -1,10 +1,13 @@
 'use client'
 
-import { useCurrentEditor } from '@tiptap/react'
 import { memo } from 'react'
+
+import { useCurrentEditor } from '@tiptap/react'
 import { useShallow } from 'zustand/react/shallow'
-import { useEditorStore, useRichTextEditingStore } from '#editor'
-import { useRichtextStyleSync } from './richtext-style-sync'
+
+import { useEditorStore } from '../store.js'
+import { useRichTextEditingStore } from './richtext-store.js'
+import { useRichtextStyleSync } from './richtext-style-sync.js'
 
 export const RichtextEditorStyles = memo(function RichtextEditorStyles({
   editorId,

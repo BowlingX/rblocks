@@ -1,20 +1,48 @@
+// fallow-ignore-file code-duplication
+// spec-local component schemas intentionally match external-data.spec.ts shapes
+
+import React, { type ReactNode, isValidElement } from 'react'
+
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type {
-  ComponentRegistry,
-  ExternalResolver,
-  ResolveAction,
-  SchemaRegistry,
-} from '#cms'
+
+import type { ComponentRegistry, ExternalResolver, SchemaRegistry } from '#cms'
+
 import {
+  type PropsOf,
   defineComponent,
   defineResolverInput,
   field,
-  type PropsOf,
 } from '#schema'
-import { StaticPageRenderer } from './renderer'
-import type { StaticDocument } from './types'
+
+import type { StaticDocument } from './types.js'
+
+import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
+import { StaticPageRenderer } from './renderer.js'
+
+// Note: As we test RSC here, we have to resolve the tree first
+async function resolveAsyncTree(node: ReactNode): Promise<ReactNode> {
+  if (!isValidElement(node)) {
+    if (Array.isArray(node)) return Promise.all(node.map(resolveAsyncTree))
+    return node
+  }
+  const { type, props } = node
+  if (typeof type === 'function') {
+    const result = (type as (p: unknown) => unknown)(props)
+    return resolveAsyncTree(
+      (result instanceof Promise ? await result : result) as ReactNode,
+    )
+  }
+  const p = props as Record<string, unknown>
+  if (p['children'] === undefined) return node
+  const resolved = await resolveAsyncTree(p['children'] as ReactNode)
+  return { ...node, props: { ...p, children: resolved } } as typeof node
+}
+
+async function renderAsync(element: ReactNode) {
+  return render((await resolveAsyncTree(element)) as React.JSX.Element)
+}
 
 const textSchema = defineComponent({
   type: 'text',
@@ -274,22 +302,6 @@ function doc(root: StaticDocument['root']): StaticDocument {
   return { root }
 }
 
-function resolveActionFrom(
-  resolvers: Record<string, ExternalResolver>,
-): ResolveAction {
-  return async (requests) =>
-    Promise.all(
-      requests.map(async ({ resolver: name, inputs }) => {
-        const resolver = resolvers[name]
-        if (!resolver) throw new Error(`Resolver "${name}" not found`)
-        const data = await resolver(inputs, {
-          signal: AbortSignal.timeout(30_000),
-        })
-        return { data }
-      }),
-    )
-}
-
 describe('StaticPageRenderer', () => {
   afterEach(cleanup)
 
@@ -307,7 +319,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('text')).toHaveTextContent('Hello world')
   })
@@ -322,7 +334,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     const texts = screen.getAllByTestId('text')
     expect(texts).toHaveLength(2)
@@ -354,7 +366,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('richblock')).toHaveTextContent('Hello rich')
   })
@@ -383,7 +395,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    const { container } = render(jsx)
+    const { container } = await renderAsync(jsx)
 
     expect(container.querySelector('[data-richtext-field]')).toBeNull()
   })
@@ -407,7 +419,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('product')).toBeInTheDocument()
     expect(screen.getByTestId('product-name')).toHaveTextContent('Widget')
@@ -434,7 +446,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('product-error')).toHaveTextContent(
       'Error loading Widget',
@@ -470,7 +482,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('container-title')).toHaveTextContent(
       'My Section',
@@ -531,7 +543,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('nested-title')).toHaveTextContent(
       'Nested heading',
@@ -570,7 +582,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('union-body-0')).toHaveTextContent(
       'Union rich text',
@@ -593,7 +605,7 @@ describe('StaticPageRenderer', () => {
       document: tree,
       registry: testComponentRegistry,
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.queryByTestId('text')).toHaveTextContent('Still here')
   })
@@ -620,7 +632,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('promo-static')).toBeInTheDocument()
     expect(screen.getByTestId('promo-heading')).toHaveTextContent('Sale')
@@ -656,7 +668,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('promo-static')).toBeInTheDocument()
     expect(resolver).not.toHaveBeenCalled()
@@ -684,7 +696,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('promo-product')).toBeInTheDocument()
     expect(screen.getByTestId('promo-heading')).toHaveTextContent('Featured')
@@ -720,7 +732,7 @@ describe('StaticPageRenderer', () => {
         weather: weatherResolver,
       }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('dual-weather')).toBeInTheDocument()
     expect(screen.getByTestId('dual-forecast')).toHaveTextContent('sunny')
@@ -762,7 +774,7 @@ describe('StaticPageRenderer', () => {
       registry: testComponentRegistry,
       resolve: resolveActionFrom({ products: resolver }),
     })
-    render(jsx)
+    await renderAsync(jsx)
 
     expect(screen.getByTestId('product-name')).toHaveTextContent('Nested')
     expect(screen.getByTestId('product-price')).toHaveTextContent('99 GBP')

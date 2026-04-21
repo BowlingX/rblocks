@@ -8,15 +8,17 @@ import {
   useEffect,
   useState,
 } from 'react'
+
 import { Input } from '#ui/form/input'
+
 import styles from './color-picker-hex-input.module.css'
-import { ColorSwatch } from './color-swatch'
+import { ColorSwatch } from './color-swatch.js'
 
 interface ColorPickerHexInputProps {
   displayHex: string
   displayColor: string | null
   matchedSwatch: string | undefined
-  disabled: boolean
+  disabled?: boolean
   onPreview: (hex: string) => void
   onCommit: (hex: string) => void
 }

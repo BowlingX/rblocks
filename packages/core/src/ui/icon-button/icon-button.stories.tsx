@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { GripVertical, Plus, Trash2, X } from 'lucide-react'
-import { IconButton } from './icon-button'
+
+import { IconButton } from './icon-button.js'
 
 /**
  * A square button optimized for icons with proper centering and sizing.

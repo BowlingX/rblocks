@@ -2,10 +2,13 @@
 
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
+
 import { createPortal } from 'react-dom'
+
 import { mergeRefs } from '#utils/merge-refs.js'
+
 import styles from './iframe.module.css'
-import { useSyncWindowHeadNodes } from './sync'
+import { useSyncWindowHeadNodes } from './sync.js'
 
 interface IFrameProps extends React.PropsWithChildren<
   React.HTMLAttributes<HTMLIFrameElement>
@@ -53,6 +56,7 @@ export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
 
   return (
     <div className={styles['root']}>
+      {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert
         title="page preview"

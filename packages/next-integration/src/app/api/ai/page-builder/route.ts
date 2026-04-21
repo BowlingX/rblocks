@@ -1,6 +1,8 @@
+import type { NextRequest } from 'next/server'
+
 import { chat, toServerSentEventsResponse } from '@tanstack/ai'
 import { anthropicText } from '@tanstack/ai-anthropic'
-import type { NextRequest } from 'next/server'
+
 import { getToolDefinitions } from '@/lib/cms/ai/tools'
 
 export const runtime = 'edge'

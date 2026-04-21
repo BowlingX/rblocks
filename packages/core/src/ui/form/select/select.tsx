@@ -1,6 +1,3 @@
-import { Select as BaseSelect } from '@base-ui/react/select'
-import clsx from 'clsx'
-import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import type * as React from 'react'
 import {
   type ComponentProps,
@@ -8,6 +5,11 @@ import {
   type ReactNode,
   useCallback,
 } from 'react'
+
+import { Select as BaseSelect } from '@base-ui/react/select'
+import { clsx } from 'clsx'
+import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
+
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
@@ -47,6 +49,7 @@ interface Props<
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
   value?: Multiple extends true ? Value[] : Value | null
   defaultValue?: Multiple extends true ? Value[] : Value
+  readOnly?: boolean
   /** Show a clear button when the select has a value */
   clearable?: boolean
   /** Callback when clear button is clicked */
@@ -97,7 +100,7 @@ const getSelectedOption = <T,>(
   value: T | undefined | null,
   options: readonly SelectOptions<T>[],
 ): SelectOption<T> | undefined => {
-  if (typeof value === 'undefined') {
+  if (value === undefined) {
     return undefined
   }
   return flattenSelectOptions(options).find((opt) => opt.value === value)
@@ -107,7 +110,7 @@ const getSelectedOptions = <T,>(
   value: T[] | undefined | null,
   options: readonly SelectOptions<T>[],
 ): SelectOption<T>[] | undefined => {
-  if (typeof value === 'undefined') {
+  if (value === undefined) {
     return undefined
   }
   return flattenSelectOptions(options).filter((opt) =>
@@ -116,6 +119,10 @@ const getSelectedOptions = <T,>(
 }
 
 const emptyMultipleValue = [] as const
+
+const stopPointerDown: NonNullable<
+  ComponentProps<typeof IconButton>['onPointerDown']
+> = (e) => e.stopPropagation()
 
 export function Select<
   TOption extends SelectOptions<unknown>,
@@ -128,6 +135,7 @@ export function Select<
   defaultValue,
   triggerProps,
   multiple,
+  readOnly,
   clearable,
   onClear,
   ...rest
@@ -187,6 +195,7 @@ export function Select<
           (multiple ? emptyMultipleValue : EMPTY_STR_VALUE)) as Value & Value[]
       }
       multiple={multiple}
+      readOnly={readOnly}
       {...rest}
     >
       <div className={styles['triggerWrapper']}>
@@ -203,7 +212,7 @@ export function Select<
             variant="muted"
             size="sm"
             onClick={handleClear}
-            onPointerDown={(e) => e.stopPropagation()}
+            onPointerDown={stopPointerDown}
           >
             <X />
           </IconButton>

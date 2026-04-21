@@ -1,8 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/DiscriminatedUnion',
@@ -42,7 +49,8 @@ const mediaUnionSchema = defineComponent({
   }),
 })
 
-const { jsonSchema, uiSchema } = componentSchemaToJsonSchema(mediaUnionSchema)
+const { jsonSchema, uiSchema } =
+  componentSchemaToFormSchemaProps(mediaUnionSchema)
 
 /**
  * When switching to a variant that has a boolean field, the boolean should be
@@ -116,7 +124,9 @@ const booleanDiscriminatorSchema = defineComponent({
   }),
 })
 
-const booleanDiscForm = componentSchemaToJsonSchema(booleanDiscriminatorSchema)
+const booleanDiscForm = componentSchemaToFormSchemaProps(
+  booleanDiscriminatorSchema,
+)
 
 /**
  * Discriminated union with a boolean discriminator.

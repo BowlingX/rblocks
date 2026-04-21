@@ -1,10 +1,12 @@
 import { StaticPageRenderer, serializeDocument } from '@rblocks/core/cms/static'
 import * as Y from 'yjs'
+
 import { createExampleDocument } from '@/lib/cms/example'
 import { componentRegistry } from '@/lib/cms/registry'
+
 import { resolve } from './actions'
 
-export default async function PreviewPage() {
+export default function PreviewPage() {
   const ydoc = new Y.Doc()
   const { doc } = createExampleDocument(ydoc)
 

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { defineComponent, field, type PropsOf } from '#schema'
+
 import type { ComponentRegistry } from '#cms'
+
+import { type PropsOf, defineComponent, field } from '#schema'
 
 const reset: CSSProperties = {
   margin: 0,

@@ -1,8 +1,11 @@
 import { assertType, describe, it } from 'vitest'
+
 import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control-context.jsx'
+
 import { defineCustomControls } from '#ui/form/json-form/theme/custom-control-context.jsx'
-import { createCustomField } from './custom-field'
-import { field } from './fields'
+
+import { createCustomField } from './custom-field.js'
+import { field } from './fields.js'
 
 function StringControl(_props: CustomControlProps<string>) {
   return null

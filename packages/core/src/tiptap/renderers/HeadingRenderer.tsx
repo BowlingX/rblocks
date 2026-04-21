@@ -1,9 +1,12 @@
-import type { Node } from '@tiptap/pm/model'
-import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
-import clsx from 'clsx'
 import type { ReactNode } from 'react'
+
+import type { Node } from '@tiptap/pm/model'
+
+import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
+import { clsx } from 'clsx'
+
 import styles from './prose.module.css'
-import { shouldRenderTrailingBreak } from './trailing-break'
+import { shouldRenderTrailingBreak } from './trailing-break.js'
 
 /**
  * Creates a HeadingRenderer with an optional CSS class applied.

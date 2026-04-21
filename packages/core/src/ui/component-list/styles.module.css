@@ -8,13 +8,13 @@
   .separator {
     width: 1px;
     height: 16px;
-    background-color: var(--blocks-color-gray-200);
+    background-color: var(--blocks-border);
   }
 
   .searchContainer {
     flex-shrink: 0;
     padding: var(--blocks-spacing-sm);
-    border-bottom: 1px solid var(--blocks-color-gray-200);
+    border-bottom: 1px solid var(--blocks-border);
   }
 
   .listOuter {
@@ -29,6 +29,9 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+
     &:focus-visible {
       outline: none;
     }
@@ -48,22 +51,22 @@
     user-select: none;
 
     &[data-highlighted] > .item {
-      border-color: var(--blocks-color-accent);
+      border-color: var(--blocks-primary);
     }
   }
 
   .item {
     position: relative;
     height: 100%;
-    border: 1px solid var(--blocks-color-gray-200);
+    border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-sm);
     overflow: hidden;
     cursor: pointer;
     transition: border-color var(--blocks-transition-fast);
-    background-color: var(--blocks-color-gray-50);
+    background-color: var(--blocks-muted);
 
     &:hover {
-      border-color: var(--blocks-color-accent);
+      border-color: var(--blocks-primary);
     }
   }
 
@@ -75,14 +78,14 @@
   .tag {
     position: absolute;
     bottom: var(--blocks-spacing-xs);
-    right: var(--blocks-spacing-xs);
+    inset-inline-end: var(--blocks-spacing-xs);
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 2px 8px;
     font-size: var(--blocks-font-size-xs);
     font-weight: 500;
-    color: var(--blocks-color-gray-700);
+    color: var(--blocks-secondary-foreground);
     background-color: color-mix(in srgb, canvas 80%, transparent);
     backdrop-filter: blur(4px);
     border-radius: var(--blocks-radius-xs);
@@ -94,7 +97,7 @@
     flex-shrink: 0;
     width: 12px;
     height: 12px;
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
 
     & > svg {
       width: 100%;
@@ -113,7 +116,7 @@
     align-items: center;
     justify-content: center;
     padding: var(--blocks-spacing-lg);
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
     font-size: var(--blocks-font-size-sm);
 
     &:empty {

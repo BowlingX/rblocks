@@ -1,24 +1,29 @@
 'use client'
 
-import { ChevronRight } from 'lucide-react'
 import {
   type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type SyntheticEvent,
   memo,
   useCallback,
   useMemo,
 } from 'react'
+
+import { ChevronRight } from 'lucide-react'
+
 import { IconButton } from '#ui/icon-button'
+
+import type { FlatTreeNode } from './use-flat-tree.js'
+
 import styles from './styles.module.css'
 import {
   useTreeActions,
   useTreeContext,
   useTreeNodeData,
   useTreeStore,
-} from './tree-context'
-import type { FlatTreeNode } from './use-flat-tree'
+} from './tree-context.js'
 
 interface TreeItemProps {
   node: FlatTreeNode
@@ -142,8 +147,18 @@ export const TreeItem = memo(function TreeItem({
     onHoverChange?.(null)
   }, [setHoveredId, onHoverChange])
 
+  const stopPropagation = useCallback(
+    (e: SyntheticEvent) => e.stopPropagation(),
+    [],
+  )
+
   const indentWidth = node.depth * INDENT_PER_LEVEL
   const isDraggable = enableDragDrop && !readOnly
+
+  const indentStyle = useMemo<CSSProperties>(
+    () => ({ width: indentWidth }),
+    [indentWidth],
+  )
 
   // Memoize style to prevent unnecessary re-renders
   const style = useMemo<CSSProperties>(
@@ -186,7 +201,7 @@ export const TreeItem = memo(function TreeItem({
       onDragEnd={isDraggable ? onNativeDragEnd : undefined}
     >
       {/* Indentation */}
-      <div className={styles['indent']} style={{ width: indentWidth }} />
+      <div className={styles['indent']} style={indentStyle} />
 
       {/* Expand/collapse button or placeholder */}
       {node.hasChildren ? (
@@ -219,8 +234,8 @@ export const TreeItem = memo(function TreeItem({
           className={styles['actions']}
           role="toolbar"
           aria-label="Actions"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
+          onClick={stopPropagation}
+          onKeyDown={stopPropagation}
         >
           {renderNodeActions(node.id)}
         </div>

@@ -1,9 +1,11 @@
-import { type FormProps, withTheme } from '@rjsf/core'
-import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 import type { ComponentType } from 'react'
 
-import { generateTheme } from './theme'
-import { FormContextType } from './templates/form-context'
+import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
+
+import { type FormProps, withTheme } from '@rjsf/core'
+
+import { FormContextType } from './templates/form-context.js'
+import { generateTheme } from './theme.js'
 
 export function generateForm<
   T,

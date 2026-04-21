@@ -3,7 +3,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--blocks-color-neutral-500);
+    color: var(--blocks-muted-foreground);
   }
 
   .sm {

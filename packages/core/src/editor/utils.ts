@@ -1,6 +1,8 @@
 import type { RefObject } from 'react'
+
 import { getDomMatrix } from '#math'
-import type { DropPosition, LayoutDirection, OverlayRect } from './store'
+
+import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
 /**
  * Gets the bounding rect of an element, handling `display: contents` elements
@@ -134,29 +136,30 @@ export function getElementAtPoint(
     if (!element) continue
 
     // Find the immediate node (used for before/after positioning)
-    let nodeElement = element.closest('[data-node-id]')
+    let nodeElement = element.closest<HTMLElement>('[data-node-id]')
     if (!nodeElement) continue
 
     // If inside a symbol, walk up to the symbol boundary matching the current doc
     const symbolSelector = currentDocId
       ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
       : '[data-symbol-ref]'
-    const symbolBoundary = nodeElement.closest(symbolSelector)
+    const symbolBoundary = nodeElement.closest<HTMLElement>(symbolSelector)
     if (symbolBoundary) {
       nodeElement = symbolBoundary
     }
 
-    const nodeId = nodeElement.getAttribute('data-node-id')
+    const nodeId = nodeElement.dataset['nodeId']
     if (!nodeId) continue
 
     // Check if we're inside a slot - find the slot and its owner
-    const slotElement = element.closest('[data-slot]')
+    const slotElement = element.closest<HTMLElement>('[data-slot]')
     let slotOwnerNodeId: string | null = null
 
     if (slotElement) {
       // Find the node that OWNS this slot (the slot's parent component)
-      const slotOwnerElement = slotElement.closest('[data-node-id]')
-      slotOwnerNodeId = slotOwnerElement?.getAttribute('data-node-id') ?? null
+      const slotOwnerElement =
+        slotElement.closest<HTMLElement>('[data-node-id]')
+      slotOwnerNodeId = slotOwnerElement?.dataset['nodeId'] ?? null
     }
 
     const elementRectInIframe = getElementRect(nodeElement)
@@ -174,8 +177,8 @@ export function getElementAtPoint(
       slotElement: slotElement,
       slotOwnerNodeId,
       nodeId,
-      docId: nodeElement.getAttribute('data-doc-id'),
-      symbolRefId: symbolBoundary?.getAttribute('data-symbol-ref') ?? null,
+      docId: nodeElement.dataset['docId'],
+      symbolRefId: symbolBoundary?.dataset['symbolRef'] ?? null,
       rect: screenRect,
       isSymbol: !!symbolBoundary,
     }
@@ -195,7 +198,10 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
 
   while (sibling) {
     // Only consider elements with data-node-id (actual CMS nodes)
-    if (sibling.hasAttribute('data-node-id')) {
+    if (
+      sibling instanceof HTMLElement &&
+      Object.hasOwn(sibling.dataset, 'nodeId')
+    ) {
       return sibling
     }
     sibling =

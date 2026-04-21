@@ -1,14 +1,18 @@
-import { describe, expect, it } from 'vitest'
 import { isValidElement } from 'react'
+
+import { describe, expect, it } from 'vitest'
+
 import type { ComponentRegistry, SchemaRegistry } from '#cms'
+
 import {
+  type ComponentSchemaInput,
+  type PropsOf,
   defineComponent,
   defineResolverInput,
   field,
-  type ComponentSchemaInput,
-  type PropsOf,
 } from '#schema'
-import { buildComponentListEntries } from './preview-props'
+
+import { buildComponentListEntries } from './preview-props.js'
 
 function Stub() {
   return null

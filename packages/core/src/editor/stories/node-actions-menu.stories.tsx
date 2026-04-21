@@ -1,14 +1,20 @@
 'use client'
 
+// fallow-ignore-file code-duplication
+// story demo shares node setup with document.spec.ts by coincidence
+
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import * as Y from 'yjs'
+
 import { createPageDocument } from '#cms'
-import type { SchemaRegistry } from '../../cms/document'
 import { defineComponent, field } from '#schema'
 import { Menu } from '#ui/menu'
-import { ThemeProvider } from '#ui/theme'
-import { DocumentNavigation } from '../document-navigation'
-import { NodeActionsMenuItems } from '../node-actions/node-actions-menu'
+
+import type { SchemaRegistry } from '../../cms/document.js'
+
+import { DocumentNavigation } from '../document-navigation.js'
+import { NodeActionsMenuItems } from '../node-actions/node-actions-menu.js'
 
 const textSchema = defineComponent({
   type: 'text',
@@ -98,21 +104,19 @@ export const Default: Story = {
     const [textId, stackId, symbolRefId] = rootChildren
 
     return (
-      <ThemeProvider>
-        <DocumentNavigation
-          doc={doc}
-          registry={{
-            text: { schema: textSchema, component: () => null },
-            stack: { schema: stackSchema, component: () => null },
-          }}
-        >
-          <div style={{ display: 'flex', gap: 12 }}>
-            <MenuForNode nodeId={textId!} label="Text Node" />
-            <MenuForNode nodeId={stackId!} label="Stack (with children)" />
-            <MenuForNode nodeId={symbolRefId!} label="Symbol Ref" />
-          </div>
-        </DocumentNavigation>
-      </ThemeProvider>
+      <DocumentNavigation
+        doc={doc}
+        registry={{
+          text: { schema: textSchema, component: () => null },
+          stack: { schema: stackSchema, component: () => null },
+        }}
+      >
+        <div style={{ display: 'flex', gap: 12 }}>
+          <MenuForNode nodeId={textId!} label="Text Node" />
+          <MenuForNode nodeId={stackId!} label="Stack (with children)" />
+          <MenuForNode nodeId={symbolRefId!} label="Symbol Ref" />
+        </div>
+      </DocumentNavigation>
     )
   },
 }

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Heart, Moon, Star, Sun } from 'lucide-react'
 import { fn } from 'storybook/test'
-import { ToggleButton } from './toggle-button'
+
+import { ToggleButton } from './toggle-button.js'
 
 /**
  * A two-state button that can be on or off, optimized for icon content.

@@ -1,18 +1,21 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
 import {
   type ErrorListProps,
-  type Registry,
   type RJSFSchema,
   type RJSFValidationError,
+  type Registry,
   type StrictRJSFSchema,
   TranslatableString,
 } from '@rjsf/utils'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Popover } from '#ui/popover'
+
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
-import styles from './styles.module.css'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
+import { Popover } from '#ui/popover'
+
+import styles from './styles.module.css'
 
 /**
  * Converts an RJSF property path (e.g., ".foo.bar" or ".foo['bar-baz']")
@@ -29,7 +32,7 @@ export function propertyToFieldId(
 
   // Convert bracket notation to dot notation, then split
   // e.g., "foo['bar-baz']" -> "foo.bar-baz" -> ["foo", "bar-baz"]
-  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?\]/g, '.$1')
+  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?\]/g, '.$1')
   const parts = normalized.split('.').filter(Boolean)
 
   return [idPrefix, ...parts].join('_')
@@ -45,7 +48,7 @@ function parsePropertyPath(property: string | undefined) {
   const path = property.startsWith('.') ? property.slice(1) : property
 
   // Convert bracket notation to dot notation, then split
-  const normalized = path.replace(/\[['"]?([^'"[\]]+)['"]?]/g, '.$1')
+  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?]/g, '.$1')
   return normalized.split('.').filter(Boolean)
 }
 
@@ -95,36 +98,45 @@ function buildBreadcrumbs(
   maxSegments = 4,
 ) {
   const segments = parsePropertyPath(property)
-  if (segments.length === 0) return [{ label: 'Form' }]
+  if (segments.length === 0) return [{ key: 'root', label: 'Form' }]
 
-  const breadcrumbs: { label: string; isEllipsis?: boolean }[] = []
+  const breadcrumbs: { key: string; label: string; isEllipsis?: boolean }[] = []
 
   // If too many segments, show first, ellipsis, and last few
   if (segments.length > maxSegments) {
     // First segment
     const firstTitle = getTitleFromSchema(schema, segments, 0)
-    breadcrumbs.push({ label: firstTitle || segments[0]! })
+    breadcrumbs.push({
+      key: `0:${segments[0]!}`,
+      label: firstTitle || segments[0]!,
+    })
 
-    breadcrumbs.push({ label: '…', isEllipsis: true })
+    breadcrumbs.push({ key: 'ellipsis', label: '…', isEllipsis: true })
 
     const startIndex = segments.length - (maxSegments - 2)
     for (let i = startIndex; i < segments.length; i++) {
       const segment = segments[i]!
       if (/^\d+$/.test(segment)) {
-        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
+        breadcrumbs.push({
+          key: `${i}:${segment}`,
+          label: `#${Number.parseInt(segment, 10) + 1}`,
+        })
       } else {
         const title = getTitleFromSchema(schema, segments, i)
-        breadcrumbs.push({ label: title || segment })
+        breadcrumbs.push({ key: `${i}:${segment}`, label: title || segment })
       }
     }
   } else {
     for (let i = 0; i < segments.length; i++) {
       const segment = segments[i]!
       if (/^\d+$/.test(segment)) {
-        breadcrumbs.push({ label: `#${Number.parseInt(segment, 10) + 1}` })
+        breadcrumbs.push({
+          key: `${i}:${segment}`,
+          label: `#${Number.parseInt(segment, 10) + 1}`,
+        })
       } else {
         const title = getTitleFromSchema(schema, segments, i)
-        breadcrumbs.push({ label: title || segment })
+        breadcrumbs.push({ key: `${i}:${segment}`, label: title || segment })
       }
     }
   }
@@ -146,10 +158,7 @@ function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
   return (
     <span className={styles['breadcrumbs']}>
       {breadcrumbs.map((crumb, index) => (
-        <span
-          key={`${crumb.label}-${index}`}
-          className={styles['breadcrumbItem']}
-        >
+        <span key={crumb.key} className={styles['breadcrumbItem']}>
           {index > 0 && (
             <span className={styles['breadcrumbSeparator']}>›</span>
           )}
@@ -212,8 +221,10 @@ export function ErrorsPopoverContent({
 }: ErrorsPopoverContentProps) {
   return (
     <ul className={styles['errorList']}>
-      {errors.map((error, index) => (
-        <li key={`${error.property}-${index}`}>
+      {errors.map((error) => (
+        <li
+          key={`${error.property ?? ''}|${error.name ?? ''}|${error.message ?? ''}`}
+        >
           <ErrorItem
             error={error}
             idPrefix={idPrefix}

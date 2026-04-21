@@ -6,7 +6,11 @@ export function ProductList({ title, products }: ProductListProps) {
       <h2 className="mb-8 text-2xl font-bold">{title}</h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {products.map((item, i) => (
-          <ProductCard key={i} product={item.product} />
+          <ProductCard
+            // oxlint-disable-next-line react/no-array-index-key
+            key={`${i}-${item.product.input.productId}`}
+            product={item.product}
+          />
         ))}
       </div>
     </div>

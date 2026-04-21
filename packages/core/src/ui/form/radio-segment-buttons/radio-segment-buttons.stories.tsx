@@ -1,10 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react'
 import { useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Field } from '#ui/form/field'
+
+import type { Meta, StoryObj } from '@storybook/react-vite'
+
 import { Field as BaseUiField } from '@base-ui/react/field'
-import { RadioSegmentButtons } from './radio-segment-buttons'
+import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
+import { Field } from '#ui/form/field'
+
+import { RadioSegmentButtons } from './radio-segment-buttons.js'
 
 /**
  * A segmented radio button component with a sliding indicator.
@@ -102,7 +106,7 @@ export const Controlled: Story = {
         <p
           style={{
             fontSize: '0.75rem',
-            color: 'var(--blocks-color-neutral-500)',
+            color: 'var(--blocks-muted-foreground)',
           }}
         >
           Selected: {value}
@@ -133,6 +137,17 @@ export const Disabled: Story = {
   args: {
     defaultValue: 'week',
     disabled: true,
+    options: viewOptions,
+  },
+}
+
+/**
+ * Readonly — shows the selected value but prevents changes
+ */
+export const Readonly: Story = {
+  args: {
+    value: 'week',
+    readOnly: true,
     options: viewOptions,
   },
 }

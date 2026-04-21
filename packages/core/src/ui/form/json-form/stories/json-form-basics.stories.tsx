@@ -1,9 +1,17 @@
+import { useCallback, useState } from 'react'
+
 import type { IChangeEvent } from '@rjsf/core'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useCallback, useState } from 'react'
+
 import { fn } from 'storybook/test'
-import { componentSchemaToJsonSchema, defineComponent, field } from '#schema'
-import { JsonForm } from '../json-form'
+
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+
+import { JsonForm } from '../json-form.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/Basics',
@@ -17,7 +25,7 @@ export default meta
 
 type Story = StoryObj<typeof JsonForm>
 
-const simpleForm = componentSchemaToJsonSchema(
+const simpleForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'simple',
     props: field.object({
@@ -65,7 +73,7 @@ export const Simple: Story = {
   },
 }
 
-const validationForm = componentSchemaToJsonSchema(
+const validationForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'validation',
     props: field.object({
@@ -102,7 +110,7 @@ export const WithValidation: Story = {
   },
 }
 
-const controlledForm = componentSchemaToJsonSchema(
+const controlledForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'controlled',
     props: field.object({

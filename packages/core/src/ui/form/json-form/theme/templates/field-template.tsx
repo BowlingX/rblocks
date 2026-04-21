@@ -1,21 +1,24 @@
+import { useCallback, useState } from 'react'
+
 import {
   type FieldTemplateProps,
   type FormContextType,
-  getTemplate,
-  getUiOptions,
   type RJSFSchema,
   type StrictRJSFSchema,
+  getTemplate,
+  getUiOptions,
 } from '@rjsf/utils'
-import { useCallback, useState } from 'react'
+
 import { Field } from '#ui/form/field'
 import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
+
 import styles from './field-template.module.css'
 
 const EMPTY_ERRORS: string[] = []
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replace(/_/g, '.')
+  return id.replace(/^root_/, '').replaceAll('_', '.')
 }
 
 export function FieldTemplate<

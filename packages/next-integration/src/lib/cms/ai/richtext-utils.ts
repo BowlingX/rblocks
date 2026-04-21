@@ -1,7 +1,8 @@
+import type * as Y from 'yjs'
+
 import { getSchema } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
 import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
-import type * as Y from 'yjs'
 
 /**
  * ProseMirror schema used for rich text conversion.

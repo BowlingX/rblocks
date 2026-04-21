@@ -1,17 +1,15 @@
+import { useCallback, useMemo } from 'react'
+
 import {
-  enumOptionsIndexForValue,
-  enumOptionsValueForIndex,
   type FormContextType,
   type RJSFSchema,
   type StrictRJSFSchema,
   type WidgetProps,
+  enumOptionsValueForIndex,
 } from '@rjsf/utils'
-import { useCallback, useMemo } from 'react'
+
+import { useEnumSelectionWidget } from '#ui/form/json-form/theme/widget-hooks.js'
 import { Select } from '#ui/form/select'
-import {
-  buildEnumItems,
-  resolveEmptyValue,
-} from '#ui/form/json-form/theme/widget-utils.js'
 
 /** The `SelectWidget` is a widget for rendering dropdowns.
  *  It is typically used with string properties constrained with enum options.
@@ -36,19 +34,25 @@ export function SelectWidget<
   defaultValue,
   placeholder,
 }: WidgetProps<T, S, F>) {
+  const { enumOptions, enumDisabled, placeholder: optionsPlaceholder } = options
+
   const {
+    emptyValue,
+    clearable,
+    handleClear,
+    items,
+    handleValueChange,
+    singleSelectedIndex,
+    multipleValue,
+  } = useEnumSelectionWidget<S>({
     enumOptions,
     enumDisabled,
-    emptyValue: emptyValueDescriptor,
-    placeholder: optionsPlaceholder,
-  } = options
-
-  const emptyValue = resolveEmptyValue(emptyValueDescriptor)
-  const clearable = 'emptyValue' in options
-
-  const handleClear = useCallback(() => {
-    onChange(emptyValue)
-  }, [onChange, emptyValue])
+    options,
+    value,
+    defaultValue,
+    multiple,
+    onChange,
+  })
 
   const _onFocus = useCallback(() => {
     onFocus(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
@@ -57,26 +61,6 @@ export function SelectWidget<
   const _onBlur = useCallback(() => {
     onBlur(id, enumOptionsValueForIndex<S>(value, enumOptions, emptyValue))
   }, [emptyValue, enumOptions, id, onBlur, value])
-
-  const items = useMemo(
-    () => buildEnumItems<S>(enumOptions, enumDisabled, multiple),
-    [enumOptions, enumDisabled, multiple],
-  )
-
-  const handleValueChange = useCallback(
-    (selectedValue: string | string[] | null) => {
-      if (selectedValue == null) {
-        onChange(emptyValue)
-      } else if (multiple) {
-        onChange(selectedValue)
-      } else {
-        onChange(
-          enumOptionsValueForIndex<S>(selectedValue, enumOptions, emptyValue),
-        )
-      }
-    },
-    [onChange, emptyValue, enumOptions, multiple],
-  )
 
   const triggerProps = useMemo(
     () => ({
@@ -87,19 +71,12 @@ export function SelectWidget<
     }),
     [_onFocus, _onBlur, autofocus, id],
   )
+
   return (
     <Select
       multiple={multiple}
       options={items}
-      value={
-        multiple
-          ? (value ?? defaultValue ?? [])
-          : (enumOptionsIndexForValue<S>(
-              value ?? defaultValue,
-              enumOptions,
-              multiple,
-            ) ?? null)
-      }
+      value={multiple ? multipleValue : (singleSelectedIndex ?? null)}
       onValueChange={handleValueChange}
       disabled={disabled || readonly}
       clearable={clearable}

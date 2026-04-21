@@ -1,5 +1,6 @@
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { Blocks } from 'lucide-react'
+
 import { imageMetaInput } from '../resolvers/image-meta.input'
 import { productsInput } from '../resolvers/products.input'
 

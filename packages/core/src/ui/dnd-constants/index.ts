@@ -11,8 +11,8 @@ export function createDragPreview(label: string) {
   preview.className = styles['dragPreview']!
   preview.textContent = label
 
-  container.appendChild(preview)
-  document.body.appendChild(container)
+  container.append(preview)
+  document.body.append(container)
 
   return container
 }

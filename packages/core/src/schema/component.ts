@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react'
+
 import type { Simplify } from 'type-fest'
+
 import { z } from 'zod'
-import { getFieldMeta, unwrapZodSchema } from './schema-utils'
-import type { ExternalFieldMeta, ExternalRefetchMode } from './types'
+
+import type { ExternalFieldMeta, ExternalRefetchMode } from './types.js'
+
+import { getFieldMeta, unwrapZodSchema } from './schema-utils.js'
 
 export type DefaultSlotChild<
   TSchema extends ComponentSchemaInput = ComponentSchemaInput,

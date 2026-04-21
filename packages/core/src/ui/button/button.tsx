@@ -1,6 +1,8 @@
-import { Button as BaseButton } from '@base-ui/react/button'
-import clsx from 'clsx'
 import type { ComponentProps, ReactNode, Ref } from 'react'
+
+import { Button as BaseButton } from '@base-ui/react/button'
+import { clsx } from 'clsx'
+
 import styles from './styles.module.css'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'muted'

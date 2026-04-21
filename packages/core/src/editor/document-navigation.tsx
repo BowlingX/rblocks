@@ -1,16 +1,20 @@
 'use client'
 
 import {
-  createContext,
   type ReactNode,
+  createContext,
   use,
   useCallback,
   useMemo,
   useState,
 } from 'react'
-import { type PageDocument, type SchemaRegistry } from '#cms'
-import type { ComponentRegistry } from '#cms'
-import type { ExternalDataStore } from '../cms/external-data'
+
+import type {
+  ComponentRegistry,
+  ExternalDataStore,
+  PageDocument,
+  SchemaRegistry,
+} from '#cms'
 
 interface DocumentStackEntry {
   doc: PageDocument<SchemaRegistry>
@@ -49,12 +53,12 @@ export function DocumentNavigation({
 }: DocumentNavigationProps) {
   const [stack, setStack] = useState<DocumentStackEntry[]>([{ doc: rootDoc }])
 
-  const currentDoc = useMemo(() => stack[stack.length - 1]!.doc, [stack])
+  const currentDoc = useMemo(() => stack.at(-1)!.doc, [stack])
 
   const pushSymbol = useCallback((symbolId: string) => {
     setStack((prev) => {
-      const rootDoc = prev[0]!.doc
-      const symbolPageDoc = rootDoc.findSymbolPageDoc(symbolId)
+      const baseDoc = prev[0]!.doc
+      const symbolPageDoc = baseDoc.findSymbolPageDoc(symbolId)
       if (!symbolPageDoc) return prev
       return [...prev, { doc: symbolPageDoc, symbolId }]
     })

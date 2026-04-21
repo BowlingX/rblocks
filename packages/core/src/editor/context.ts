@@ -6,4 +6,4 @@ export type {
   LayoutDirection,
   OverlayRect,
   RegisteredIframe,
-} from './store'
+} from './store.js'

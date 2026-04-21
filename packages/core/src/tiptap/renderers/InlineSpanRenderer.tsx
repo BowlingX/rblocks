@@ -1,7 +1,9 @@
-import clsx from 'clsx'
 import type { ReactNode } from 'react'
+
+import { clsx } from 'clsx'
+
 import styles from './prose.module.css'
-import { shouldRenderTrailingBreak } from './trailing-break'
+import { shouldRenderTrailingBreak } from './trailing-break.js'
 
 /**
  * Creates an InlineSpanRenderer with an optional CSS class applied.

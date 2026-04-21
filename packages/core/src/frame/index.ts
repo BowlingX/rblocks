@@ -1,2 +1,2 @@
-export { IFrame } from './iframe'
-export { syncNodes, useSyncWindowHeadNodes } from './sync'
+export { IFrame } from './iframe.js'
+export { syncNodes, useSyncWindowHeadNodes } from './sync.js'

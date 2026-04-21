@@ -1,10 +1,13 @@
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+
 import { DRAG_TYPE_CREATE, DRAG_TYPE_MOVE } from '#ui/dnd-constants'
+
+import type { DropPosition, TreeDropEvent } from './tree-context.js'
+import type { TreeNode } from './tree-data-source.js'
+import type { FlatTreeNode } from './use-flat-tree.js'
+
 import styles from './styles.module.css'
-import type { DropPosition, TreeDropEvent } from './tree-context'
-import type { TreeNode } from './tree-data-source'
-import type { FlatTreeNode } from './use-flat-tree'
 
 export interface DropIndicatorState {
   /** Target node ID */
@@ -274,10 +277,10 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         const clone = element.cloneNode(true) as HTMLElement
 
         // Remove state-related data attributes for consistent preview
-        clone.removeAttribute('data-selected')
-        clone.removeAttribute('data-focused')
-        clone.removeAttribute('data-dragging')
-        clone.removeAttribute('data-drop-target')
+        delete clone.dataset['selected']
+        delete clone.dataset['focused']
+        delete clone.dataset['dragging']
+        delete clone.dataset['dropTarget']
 
         // Add drag preview styling (static styles defined in CSS)
         clone.classList.add(styles['dragPreview']!)
@@ -285,12 +288,12 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
 
         // Append to portal container for themed styling, fallback to body
         const mountTarget = portalContainer || document.body
-        mountTarget.appendChild(clone)
+        mountTarget.append(clone)
         event.dataTransfer.setDragImage(clone, 16, 16)
 
         // Clean up the clone after a short delay
         requestAnimationFrame(() => {
-          mountTarget.removeChild(clone)
+          clone.remove()
         })
       }
     },
@@ -378,12 +381,10 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
             expand(targetNode.id)
           }, AUTO_EXPAND_DELAY)
         }
-      } else {
         // Clear timer if not on an expandable node
-        if (lastHoveredNodeRef.current !== targetNode.id) {
-          clearAutoExpandTimer()
-          lastHoveredNodeRef.current = targetNode.id
-        }
+      } else if (lastHoveredNodeRef.current !== targetNode.id) {
+        clearAutoExpandTimer()
+        lastHoveredNodeRef.current = targetNode.id
       }
 
       // Calculate offset within the item
@@ -448,11 +449,9 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
         canDrop ? Boolean(thisCanDropInside) : targetNode.hasChildren,
       )
 
-      if (canDrop) {
-        if (!targetNodeData || !canDrop(targetNodeData, position)) {
-          setDropIndicator(null)
-          return
-        }
+      if (canDrop && (!targetNodeData || !canDrop(targetNodeData, position))) {
+        setDropIndicator(null)
+        return
       }
 
       // Calculate indicator Y position

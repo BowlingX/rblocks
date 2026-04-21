@@ -1,10 +1,13 @@
 'use client'
 
+import { Fragment } from 'react'
+
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
-import clsx from 'clsx'
-import { Fragment } from 'react'
+import { clsx } from 'clsx'
+
 import { Menu } from '#ui/menu'
+
 import styles from './styles.module.css'
 
 interface MenubarMenuItem {

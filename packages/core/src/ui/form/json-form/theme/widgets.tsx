@@ -1,15 +1,16 @@
 import type {
   FormContextType,
-  RegistryWidgetsType,
   RJSFSchema,
+  RegistryWidgetsType,
   StrictRJSFSchema,
 } from '@rjsf/utils'
-import { CheckboxWidget } from './widgets/checkbox-widget'
-import { ColorWidget } from './widgets/color-widget'
-import { ComboboxWidget } from './widgets/combobox-widget'
-import { CustomControlWidget } from './widgets/custom-control-widget'
-import { RadioWidget } from './widgets/radio-widget'
-import { SelectWidget } from './widgets/select-widget'
+
+import { CheckboxWidget } from './widgets/checkbox-widget.js'
+import { ColorWidget } from './widgets/color-widget.js'
+import { ComboboxWidget } from './widgets/combobox-widget.js'
+import { CustomControlWidget } from './widgets/custom-control-widget.js'
+import { RadioWidget } from './widgets/radio-widget.js'
+import { SelectWidget } from './widgets/select-widget.js'
 
 export function generateWidgets<
   T,

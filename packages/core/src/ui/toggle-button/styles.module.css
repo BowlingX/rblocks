@@ -15,7 +15,7 @@
     border: none;
     border-radius: var(--blocks-radius-sm);
     background-color: transparent;
-    color: var(--blocks-color-gray-600);
+    color: var(--blocks-secondary-foreground);
     cursor: pointer;
     outline: 0;
     transition:
@@ -29,24 +29,36 @@
 
     @media (hover: hover) {
       &:hover:not([data-disabled]):not(.standalone[data-pressed]):not(:active) {
-        background-color: var(--blocks-color-gray-100);
-        color: var(--blocks-color-gray-700);
+        background-color: var(--blocks-accent);
+        color: var(--blocks-accent-foreground);
+      }
+
+      &.standalone[data-pressed]:hover:not([data-disabled]):not(:active) {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-border),
+          black var(--blocks-hover-mix)
+        );
       }
     }
 
     &:focus-visible {
-      outline: 2px solid var(--blocks-color-accent);
+      outline: 2px solid var(--blocks-ring);
       outline-offset: -1px;
     }
 
     &.standalone[data-pressed] {
-      background-color: var(--blocks-color-gray-200);
-      color: var(--blocks-color-gray-900);
+      background-color: var(--blocks-border);
+      color: var(--blocks-foreground);
     }
 
     &:active:not([data-disabled]) {
-      background-color: var(--blocks-color-gray-300);
-      color: var(--blocks-color-gray-900);
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
+      color: var(--blocks-foreground);
     }
 
     &[data-disabled] {

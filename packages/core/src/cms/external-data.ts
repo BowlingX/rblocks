@@ -1,7 +1,8 @@
-import { get } from 'es-toolkit/compat'
 import type * as Y from 'yjs'
 import type { z } from 'zod'
-import { LRUMap } from '#utils/lru-map.js'
+
+import { get } from 'es-toolkit/compat'
+
 import {
   type AdapterContext,
   type ComponentSchemaInput,
@@ -10,16 +11,18 @@ import {
   type ExternalRefetchMode,
   unwrapZodSchema,
 } from '#schema'
+import { LRUMap } from '#utils/lru-map.js'
+
 import {
   NODE_TYPE_SLOT,
   type PageDocument,
   type SchemaRegistry,
-} from './document'
+} from './document.js'
 import {
   expandWildcardPaths,
   matchesWildcardPath,
   pathKey,
-} from './wildcard-paths'
+} from './wildcard-paths.js'
 
 export interface ResolveRequest {
   resolver: string
@@ -270,12 +273,8 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
     }
   }
 
-  function fieldKey(nodeId: string, fieldPath: string) {
-    return `${nodeId}:${fieldPath}`
-  }
-
   function nextFieldGeneration(nodeId: string, fieldPath: string) {
-    const key = fieldKey(nodeId, fieldPath)
+    const key = makeFieldKey(nodeId, fieldPath)
     const gen = (fieldGenerations.get(key) ?? 0) + 1
     fieldGenerations.set(key, gen)
     return gen
@@ -365,12 +364,12 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       for (const item of batch.items) {
         const fp = pathKey(item.path)
         const gen = nextFieldGeneration(item.nodeId, fp)
-        itemGenerations.set(fieldKey(item.nodeId, fp), gen)
+        itemGenerations.set(makeFieldKey(item.nodeId, fp), gen)
       }
     }
 
     function isStale(nodeId: string, fp: string) {
-      const key = fieldKey(nodeId, fp)
+      const key = makeFieldKey(nodeId, fp)
       return fieldGenerations.get(key) !== itemGenerations.get(key)
     }
 
@@ -801,4 +800,8 @@ export type ExternalDataStore<
 
 function inputCacheKey(input: unknown): string {
   return JSON.stringify(input)
+}
+
+function makeFieldKey(nodeId: string, fieldPath: string) {
+  return `${nodeId}:${fieldPath}`
 }

@@ -1,11 +1,15 @@
 export {
   ConditionalFormPopover,
   type ConditionalFormPopoverProps,
-} from './conditional-form-popover'
+} from './conditional-form-popover.js'
 export {
   FormPopover,
   useHasFormPopover,
   useInsideFormPopover,
-} from './form-popover'
-export { Popover, type PopoverProps } from './popover'
-export { PopoverArrow, PopoverDescription, PopoverTitle } from './popover-parts'
+} from './form-popover.js'
+export { Popover, type PopoverProps } from './popover.js'
+export {
+  PopoverArrow,
+  PopoverDescription,
+  PopoverTitle,
+} from './popover-parts.js'
