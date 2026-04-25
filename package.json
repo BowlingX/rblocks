@@ -1,7 +1,10 @@
 {
 	"name": "@rblocks/root",
 	"scripts": {
-		"qa": "turbo run qa",
+		"qa": "turbo run qa && pnpm fallow",
+		"fallow": "fallow audit --dead-code-baseline .fallow-baseline.json --health-baseline .fallow-regression-health.json --dupes-baseline .fallow-regression-dupes.json",
+		"fallow:full": "fallow dead-code --baseline .fallow-baseline.json && fallow dupes --regression-baseline .fallow-regression-dupes.json --fail-on-regression && fallow health --regression-baseline .fallow-regression-health.json --fail-on-regression",
+		"fallow:update-baselines": "fallow dead-code --save-baseline .fallow-baseline.json && fallow dupes --save-regression-baseline .fallow-regression-dupes.json && fallow health --save-regression-baseline .fallow-regression-health.json",
 		"test": "turbo run test",
 		"test-ci": "turbo run test-ci",
 		"test-db": "turbo run test-db",
@@ -13,12 +16,13 @@
 		"@types/node": "^25.3.1",
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
+		"fallow": "^2.48.5",
 		"oxfmt": "^0.38.0",
 		"oxlint": "^1.53.0",
-		"turbo": "^2.8.12",
-		"typescript": "^6.0.2",
 		"playwright": "^1.59.1",
-		"super-release": "^1.7.0"
+		"super-release": "^1.7.0",
+		"turbo": "^2.8.12",
+		"typescript": "^6.0.2"
 	},
 	"packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
 }

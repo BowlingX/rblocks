@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import {
@@ -11,7 +8,14 @@ import {
   createYMapProxy,
   getPlaceholderRef,
 } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  populateFragment,
+  pushItem,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -20,44 +24,8 @@ test('should reorder XmlFragment content via placeholder ref IDs', () => {
   const arr = new Y.Array<unknown>()
   ymap.set('items', arr)
 
-  const item0 = new Y.Map<unknown>()
-  const fragment0 = new Y.XmlFragment()
-  item0.set('name', 'First')
-  item0.set('content', fragment0)
-  arr.push([item0])
-
-  const item1 = new Y.Map<unknown>()
-  const fragment1 = new Y.XmlFragment()
-  item1.set('name', 'Second')
-  item1.set('content', fragment1)
-  arr.push([item1])
-
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'World' }],
-        },
-      ],
-    },
-    fragment1,
-  )
+  const { fragment: fragment0 } = pushItem(arr, 'First', 'Hello')
+  const { fragment: fragment1 } = pushItem(arr, 'Second', 'World')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText }[]
@@ -103,20 +71,7 @@ test('should swap back array items that only contain richtext fields', () => {
     item.set('content', fragment)
     arr.push([item])
     fragments.push(fragment)
-
-    prosemirrorJSONToYXmlFragment(
-      pmSchema,
-      {
-        type: 'doc',
-        content: [
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text }],
-          },
-        ],
-      },
-      fragment,
-    )
+    populateFragment(fragment, text)
   }
 
   const proxy = createYMapProxy<{
@@ -157,44 +112,8 @@ test('should reorder via refs and add new ProseMirror JSON item in one operation
   const arr = new Y.Array<unknown>()
   ymap.set('items', arr)
 
-  const item0 = new Y.Map<unknown>()
-  const fragment0 = new Y.XmlFragment()
-  item0.set('name', 'First')
-  item0.set('content', fragment0)
-  arr.push([item0])
-
-  const item1 = new Y.Map<unknown>()
-  const fragment1 = new Y.XmlFragment()
-  item1.set('name', 'Second')
-  item1.set('content', fragment1)
-  arr.push([item1])
-
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'World' }],
-        },
-      ],
-    },
-    fragment1,
-  )
+  const { fragment: fragment0 } = pushItem(arr, 'First', 'Hello')
+  pushItem(arr, 'Second', 'World')
 
   const proxy = createYMapProxy<{
     items: {

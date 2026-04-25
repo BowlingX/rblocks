@@ -1,5 +1,1 @@
-export const AppSkeleton = () => (
-  <div>
-    Loading...
-  </div>
-)
+export const AppSkeleton = () => <div>Loading...</div>

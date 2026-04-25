@@ -13,24 +13,13 @@
       }
     },
     {
-      "files": [
-        "src/**/*.stories.tsx",
-        ".storybook/*.ts",
-        ".storybook/*.tsx",
-        "vitest.config.ts",
-        "vitest.setup.ts"
-      ],
+      "files": ["vitest.config.ts"],
       "rules": {
         "import/no-default-export": "off"
       }
     },
     {
-      "files": [
-        "**/*.stories.tsx",
-        "**/*.spec.ts",
-        "**/*.spec.tsx",
-        ".storybook/**"
-      ],
+      "files": ["**/*.spec.ts", "**/*.spec.tsx"],
       "rules": {
         "react-perf/jsx-no-new-object-as-prop": "off",
         "react-perf/jsx-no-new-function-as-prop": "off",
@@ -41,11 +30,7 @@
       }
     },
     {
-      "files": [
-        "src/app/**/page.tsx",
-        "src/app/**/layout.tsx",
-        ".storybook/**"
-      ],
+      "files": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
       "rules": {
         "import/no-unassigned-import": "off"
       }

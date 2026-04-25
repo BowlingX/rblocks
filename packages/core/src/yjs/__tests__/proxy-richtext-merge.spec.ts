@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import { type RichText, createYMapProxy } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  populateFragment,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -19,32 +22,8 @@ test('should handle direct XmlFragment items in mergeIntoYArray', () => {
   arr.push([fragment0, fragment1])
   ymap.set('items', arr)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'First' }],
-        },
-      ],
-    },
-    fragment0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Second' }],
-        },
-      ],
-    },
-    fragment1,
-  )
+  populateFragment(fragment0, 'First')
+  populateFragment(fragment1, 'Second')
 
   const proxy = createYMapProxy<{ items: RichText[] }>(ymap, config)
   const json = proxy.toJSON()
@@ -81,32 +60,8 @@ test('should pass parentSnapshots into nested mergeIntoYArray', () => {
 
   ymap.set('items', outerArr)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Content-A' }],
-        },
-      ],
-    },
-    frag0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Content-B' }],
-        },
-      ],
-    },
-    frag1,
-  )
+  populateFragment(frag0, 'Content-A')
+  populateFragment(frag1, 'Content-B')
 
   const proxy = createYMapProxy<{
     items: { tags: string[]; content: RichText }[]
@@ -146,32 +101,8 @@ test('should swap fragments inside nested Y.Arrays when reordering parent items'
 
   ymap.set('items', outerArr)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Nested-A' }],
-        },
-      ],
-    },
-    frag0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Nested-B' }],
-        },
-      ],
-    },
-    frag1,
-  )
+  populateFragment(frag0, 'Nested-A')
+  populateFragment(frag1, 'Nested-B')
 
   const proxy = createYMapProxy<{
     items: { contents: RichText[] }[]
@@ -241,32 +172,8 @@ test('should collect fragment IDs from nested Y.Array in collectFragmentIdsFromY
 
   ymap.set('items', arr)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Item-A' }],
-        },
-      ],
-    },
-    frag0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Item-B' }],
-        },
-      ],
-    },
-    frag1,
-  )
+  populateFragment(frag0, 'Item-A')
+  populateFragment(frag1, 'Item-B')
 
   const proxy = createYMapProxy<{
     items: { tags: string[]; content: RichText }[]

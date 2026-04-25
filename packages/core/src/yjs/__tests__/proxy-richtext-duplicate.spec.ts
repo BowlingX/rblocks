@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import { type RichText, createYMapProxy, getPlaceholderRef } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  pushItem,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -15,25 +18,7 @@ test('should duplicate array item via same ref (copy)', () => {
   const arr = new Y.Array<unknown>()
   ymap.set('items', arr)
 
-  const item0 = new Y.Map<unknown>()
-  const fragment0 = new Y.XmlFragment()
-  item0.set('name', 'Original')
-  item0.set('content', fragment0)
-  arr.push([item0])
-
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
+  const { fragment: fragment0 } = pushItem(arr, 'Original', 'Hello')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText }[]
@@ -74,26 +59,8 @@ test('should not clone fragments when array items are updated without reordering
 
   const fragments: Y.XmlFragment[] = []
   for (let i = 0; i < 3; i++) {
-    const item = new Y.Map<unknown>()
-    const fragment = new Y.XmlFragment()
-    item.set('name', `Item ${i}`)
-    item.set('content', fragment)
-    arr.push([item])
+    const { fragment } = pushItem(arr, `Item ${i}`, `Content ${i}`)
     fragments.push(fragment)
-
-    prosemirrorJSONToYXmlFragment(
-      pmSchema,
-      {
-        type: 'doc',
-        content: [
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text: `Content ${i}` }],
-          },
-        ],
-      },
-      fragment,
-    )
   }
 
   const proxy = createYMapProxy<{
@@ -132,25 +99,7 @@ test('should create multiple clones from same ref when array grows with duplicat
   const arr = new Y.Array<unknown>()
   ymap.set('items', arr)
 
-  const item0 = new Y.Map<unknown>()
-  const fragment0 = new Y.XmlFragment()
-  item0.set('name', 'Original')
-  item0.set('content', fragment0)
-  arr.push([item0])
-
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
+  const { fragment: fragment0 } = pushItem(arr, 'Original', 'Hello')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText }[]

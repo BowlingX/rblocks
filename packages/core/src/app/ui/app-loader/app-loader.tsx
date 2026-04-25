@@ -1,8 +1,4 @@
-import {
-  PropsWithChildren,
-  useEffect,
-  useState,
-} from 'react'
+import { PropsWithChildren, useEffect, useState } from 'react'
 
 import { useSession } from '#app/auth/client.jsx'
 import { AppSkeleton } from '#app/ui/app-skeleton'

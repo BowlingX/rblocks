@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import {
@@ -12,7 +9,13 @@ import {
   isRichText,
   serializeWithFragments,
 } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  populateFragment,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -21,19 +24,7 @@ test('should serialize RichText values to full ProseMirror JSON', () => {
   const fragment = new Y.XmlFragment()
   ymap.set('content', fragment)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Test content' }],
-        },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Test content')
 
   const proxy = createYMapProxy<{ content: RichText; name: string }>(
     ymap,
@@ -70,16 +61,7 @@ test('should serialize nested RichText in arrays', () => {
   item.set('content', fragment)
   arr.push([item])
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Hello')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText }[]
@@ -104,19 +86,7 @@ test('should return placeholder from RichText.toJSON()', () => {
   const fragment = new Y.XmlFragment()
   ymap.set('content', fragment)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Test' }],
-        },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Test')
 
   const proxy = createYMapProxy<{ content: RichText }>(ymap, config)
   const rt = proxy.content
@@ -132,32 +102,8 @@ test('should clone fragment content when setting richtext placeholder ref on pro
   ymap.set('a', fragment0)
   ymap.set('b', fragment1)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'World' }],
-        },
-      ],
-    },
-    fragment1,
-  )
+  populateFragment(fragment0, 'Hello')
+  populateFragment(fragment1, 'World')
 
   const proxy = createYMapProxy<{ a: RichText; b: RichText }>(ymap, config)
   const json = proxy.toJSON()
@@ -175,19 +121,7 @@ test('should handle serializeWithFragments for arrays', () => {
   const fragment = new Y.XmlFragment()
   ymap.set('content', fragment)
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Hello')
 
   const proxy = createYMapProxy<{ content: RichText }>(ymap, config)
   const rt = proxy.content

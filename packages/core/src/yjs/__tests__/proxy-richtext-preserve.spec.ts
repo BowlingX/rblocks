@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import {
@@ -11,7 +8,13 @@ import {
   createYMapProxy,
   isRichText,
 } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  populateFragment,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -232,33 +235,8 @@ test('should update XmlFragment content when reordered with actual ProseMirror J
   item1.set('content', fragment1)
   arr.push([item1])
 
-  // Populate fragments with content
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Hello' }],
-        },
-      ],
-    },
-    fragment0,
-  )
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'World' }],
-        },
-      ],
-    },
-    fragment1,
-  )
+  populateFragment(fragment0, 'Hello')
+  populateFragment(fragment1, 'World')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText | Record<string, unknown> }[]

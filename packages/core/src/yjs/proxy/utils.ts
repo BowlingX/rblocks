@@ -1,0 +1,12 @@
+import * as Y from 'yjs'
+
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    !(value instanceof Y.AbstractType)
+  )
+}

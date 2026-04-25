@@ -74,7 +74,8 @@ jobs:
     steps:
     - uses: fallow-rs/fallow@v2
       with:
-        baseline: .fallow-baseline.json
+        command: audit
+        args: --dead-code-baseline .fallow-baseline.json --health-baseline .fallow-regression-health.json --dupes-baseline .fallow-regression-dupes.json
 
   test-db:
     name: Database Tests

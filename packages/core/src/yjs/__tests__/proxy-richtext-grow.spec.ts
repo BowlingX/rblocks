@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  prosemirrorJSONToYXmlFragment,
-  yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import {
@@ -12,7 +9,13 @@ import {
   getPlaceholderRef,
   isRichTextPlaceholder,
 } from '../proxy.js'
-import { config, doc, pmSchema, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  pmSchema,
+  populateFragment,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
@@ -152,19 +155,7 @@ test('should preserve XmlFragment when reordering mixed-type array items', () =>
   arr.push(['plain string'])
   arr.push([fragment])
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Rich content' }],
-        },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Rich content')
 
   const proxy = createYMapProxy<{
     items: (string | RichText)[]
@@ -209,19 +200,7 @@ test('should reorder mixed-type objects in array (union with richtext field)', (
   plainItem.set('value', 'hello')
   arr.push([plainItem])
 
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Rich content' }],
-        },
-      ],
-    },
-    fragment,
-  )
+  populateFragment(fragment, 'Rich content')
 
   type Item =
     | { kind: 'richtext'; content: RichText }

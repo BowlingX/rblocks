@@ -36,7 +36,6 @@
   "dependencies": {
     "@better-auth/passkey": "^1.6.1",
     "@dotenvx/dotenvx": "^1.51.2",
-    "@godaddy/terminus": "^4.12.1",
     "@graphile/simplify-inflection": "^8.0.0-rc.2",
     "@henriquecarv/znv": "^0.6.4",
     "@hocuspocus/extension-database": "^3.4.3",
