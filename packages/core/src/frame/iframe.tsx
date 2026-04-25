@@ -59,13 +59,14 @@ export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
       {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
         inert
-        title="page preview"
+        title="document preview"
         className={styles['frame']}
         srcDoc="<!DOCTYPE html>"
         {...props}
         // This prop is deprecated, but the only way to remove potential scroll bars currently
         /* e.g., scrollbar-width: none; has no effect */
         scrolling="no"
+        // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >
         {mountNode && contentWindow && createPortal(children, mountNode)}

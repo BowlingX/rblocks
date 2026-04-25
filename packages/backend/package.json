@@ -24,6 +24,7 @@
     "build-lib": "tsc -p tsconfig.build.json",
     "start": "dotenvx run --convention=nextjs -f .env.local -- node dist/server.js",
     "schema:export": "dotenvx run --convention=nextjs -f .env.local -- vite-node ./src/scripts/export-schema.ts",
+    "fixtures:import": "dotenvx run --convention=nextjs -f .env.local --overload -- vite-node ./src/scripts/load-auth-fixtures.ts",
     "codegen": "pnpm schema:export && graphql-codegen --config codegen.ts",
     "lint-ts": "tsc --noEmit",
     "test-db": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run",

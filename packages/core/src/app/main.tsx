@@ -1,28 +1,26 @@
 'use client'
 
-import { ComponentProps, lazy, useEffect, useState } from 'react'
+import { ComponentProps, lazy } from 'react'
 
 import '#style.css'
+import { AuthClientProvider } from '#app/auth/client.jsx'
+import { AppLoader } from '#app/ui/app-loader/app-loader.jsx'
 import { ThemeProvider } from '#ui/theme'
 
 const Provider = lazy(() =>
   import('#app/routes.jsx').then((m) => ({ default: m.Provider })),
 )
 
-const Loader = () => <div>Loading...</div>
-
-type Props = ComponentProps<typeof Provider>
+type Props = ComponentProps<typeof AuthClientProvider>
 
 export const Main = (props: Props) => {
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    setLoading(false)
-  }, [])
-  if (loading) return <Loader />
   return (
-    <ThemeProvider>
-      <Provider {...props} />
-    </ThemeProvider>
+    <AuthClientProvider {...props}>
+      <ThemeProvider>
+        <AppLoader>
+          <Provider />
+        </AppLoader>
+      </ThemeProvider>
+    </AuthClientProvider>
   )
 }

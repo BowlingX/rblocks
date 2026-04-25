@@ -12,6 +12,7 @@ export type TooltipProps = PropsWithChildren<{
   trigger: ReactNode
   triggerProps?: React.ComponentProps<typeof BaseTooltip.Trigger>
   portalProps?: React.ComponentProps<typeof BaseTooltip.Portal>
+  popupId?: string
 }> &
   BaseTooltip.Root.Props
 
@@ -20,6 +21,7 @@ const Tooltip = memo(function InnerTooltip({
   trigger,
   triggerProps,
   portalProps,
+  popupId,
   ...rest
 }: TooltipProps) {
   const portalContainer = usePortalContainer()
@@ -33,7 +35,7 @@ const Tooltip = memo(function InnerTooltip({
           className={styles['positioner']}
           sideOffset={10}
         >
-          <BaseTooltip.Popup className={styles['popup']}>
+          <BaseTooltip.Popup className={styles['popup']} id={popupId}>
             <BaseTooltip.Arrow className={styles['arrow']}>
               <ArrowSvg />
             </BaseTooltip.Arrow>

@@ -10,7 +10,7 @@ const AuthClientContext = createContext<ReturnType<
 
 type Props = PropsWithChildren<AuthClientOptions>
 
-// FIXME: The akward return type casts are currently required
+// FIXME: The awkward return type casts are currently required
 // See https://github.com/better-auth/better-auth/issues/8623
 export const useAuthClient = () => {
   const authClient = use(AuthClientContext)

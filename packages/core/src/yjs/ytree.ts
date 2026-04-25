@@ -78,10 +78,6 @@ export class Ytree<T = unknown> {
     })
   }
 
-  // ==========================================================================
-  // Children index helpers
-  // ==========================================================================
-
   #addToChildrenIndex(parentKey: string, childKey: string): void {
     let children = this.#childrenIndex.get(parentKey)
     if (!children) {
@@ -170,10 +166,6 @@ export class Ytree<T = unknown> {
     return affectedParents
   }
 
-  // ==========================================================================
-  // Event processing - extract affected node IDs from Y.js events
-  // ==========================================================================
-
   #extractChangedNodeIds(events: Y.YEvent<Y.Map<T | null>>[]): Set<string> {
     const changedNodeIds = new Set<string>()
 
@@ -196,10 +188,6 @@ export class Ytree<T = unknown> {
     return changedNodeIds
   }
 
-  // ==========================================================================
-  // Public accessors
-  // ==========================================================================
-
   get structureMap(): Y.Map<Y.Map<string>> {
     return this.#structure
   }
@@ -207,10 +195,6 @@ export class Ytree<T = unknown> {
   get valuesMap(): Y.Map<T | null> {
     return this.#values
   }
-
-  // ==========================================================================
-  // Read operations
-  // ==========================================================================
 
   generateNodeKey(): string {
     return `node-${crypto.randomUUID()}`
@@ -281,10 +265,6 @@ export class Ytree<T = unknown> {
   getRootId(): string {
     return this.#rootId
   }
-
-  // ==========================================================================
-  // Write operations
-  // ==========================================================================
 
   createNode(parentKey: string, nodeKey: string, value: T | null): void {
     if (this.#structure.has(nodeKey)) {
@@ -436,10 +416,6 @@ export class Ytree<T = unknown> {
     childYMap.set('parentKey', newParentKey)
   }
 
-  // ==========================================================================
-  // Order operations
-  // ==========================================================================
-
   setNodeOrderToStart(key: string): void {
     const nodeMap = this.#structure.get(key)
     if (!nodeMap) return
@@ -578,10 +554,6 @@ export class Ytree<T = unknown> {
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
-  // ==========================================================================
-  // Observer pattern - Per-parent children
-  // ==========================================================================
-
   /** Subscribe to changes in a specific parent's children list */
   observeChildren(parentKey: string, callback: TreeObserver): void {
     let observers = this.#childrenObservers.get(parentKey)
@@ -612,10 +584,6 @@ export class Ytree<T = unknown> {
     }
   }
 
-  // ==========================================================================
-  // Observer pattern - Structure
-  // ==========================================================================
-
   observe(callback: TreeObserver): void {
     this.#structureObservers.add(callback)
   }
@@ -629,10 +597,6 @@ export class Ytree<T = unknown> {
       observer()
     }
   }
-
-  // ==========================================================================
-  // Observer pattern - Per-node values (lightweight, no per-node Y.js observers)
-  // ==========================================================================
 
   /** Subscribe to changes for a specific node's value */
   observeNode(nodeKey: string, callback: TreeObserver): void {

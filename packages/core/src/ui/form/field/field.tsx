@@ -39,6 +39,9 @@ const FieldContext = createContext<{ focused: boolean }>({
 
 const triggerProps = { tabIndex: -1, 'aria-label': 'Error message' } as const
 
+// for screenreaders to find the error messages, we should keep the tooltip mounted
+const portalProps = { keepMounted: true } as const
+
 const FieldError = () => {
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
@@ -48,7 +51,7 @@ const FieldError = () => {
   const renderError = useCallback<
     ComponentRenderFn<HTMLProps<HTMLDivElement>, BaseField.Error.State>
   >(
-    ({ children, ...rest }, errorState) => {
+    ({ children, id, ...rest }, errorState) => {
       return errorState.valid ? (
         <></>
       ) : (
@@ -57,6 +60,8 @@ const FieldError = () => {
             open={opened || focused}
             onOpenChange={handleOpenChange}
             triggerProps={triggerProps}
+            popupId={id}
+            portalProps={portalProps}
             trigger={<TriangleAlert className={styles['errorIcon']} />}
           >
             {children}

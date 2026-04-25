@@ -34,9 +34,10 @@ export function TestimonialGrid({
     <section style={sectionStyle}>
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {testimonials?.map((testimonial) => (
+          {testimonials?.map((testimonial, id) => (
             <div
-              key={testimonial.readMoreUrl}
+              // oxlint-disable-next-line react/no-array-index-key
+              key={`${testimonial.readMoreUrl}_${id}`}
               className="relative flex flex-col justify-between rounded-2xl bg-white p-8"
             >
               <div>
