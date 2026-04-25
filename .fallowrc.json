@@ -13,6 +13,11 @@
   "duplicates": {
     "ignoreImports": true
   },
+  "audit": {
+    "deadCodeBaseline": "fallow-baselines/dead-code.json",
+    "healthBaseline": "fallow-baselines/health.json",
+    "dupesBaseline": "fallow-baselines/dupes.json"
+  },
   "ignoreDependencies": [
     "graphile-migrate",
     "graphql",

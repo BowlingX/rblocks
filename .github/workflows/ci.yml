@@ -69,21 +69,8 @@ jobs:
   smell:
     name: Code smell detection
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
     - uses: fallow-rs/fallow@v2
-      with:
-        command: dead-code
-        baseline: .fallow-baseline.json
-    - uses: fallow-rs/fallow@v2
-      with:
-        command: dupes
-        args: --regression-baseline .fallow-regression-dupes.json --fail-on-regression
-    - uses: fallow-rs/fallow@v2
-      with:
-        command: health
-        args: --regression-baseline .fallow-regression-health.json --fail-on-regression
 
   test-db:
     name: Database Tests

@@ -29,10 +29,10 @@ test('cloneIfAttached without a ctx clones synchronously', () => {
 
   const cloned = cloneIfAttached(fragment)
   expect(cloned).not.toBe(fragment)
-  expect(cloned.length).toBe(fragment.length)
-  // Attach the clone to verify it carries the cloned children.
+  // Attach the clone before reading data — Yjs types must be in a doc.
   const otherDoc = new Y.Doc()
   otherDoc.getMap('check').set('cloned', cloned)
+  expect(cloned.length).toBe(fragment.length)
   expect(cloned.toString()).toBe(fragment.toString())
 })
 
@@ -45,6 +45,9 @@ test('toYjs without a ctx clones an attached XmlFragment synchronously', () => {
   const result = toYjs(fragment) as Y.XmlFragment
   expect(result).toBeInstanceOf(Y.XmlFragment)
   expect(result).not.toBe(fragment)
+  // Attach before reading data.
+  const otherDoc = new Y.Doc()
+  otherDoc.getMap('check').set('cloned', result)
   expect(result.length).toBe(fragment.length)
 })
 

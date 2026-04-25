@@ -2,9 +2,8 @@
 	"name": "@rblocks/root",
 	"scripts": {
 		"qa": "turbo run qa && pnpm fallow",
-		"fallow": "fallow audit --dead-code-baseline .fallow-baseline.json --health-baseline .fallow-regression-health.json --dupes-baseline .fallow-regression-dupes.json",
-		"fallow:full": "fallow dead-code --baseline .fallow-baseline.json && fallow dupes --regression-baseline .fallow-regression-dupes.json --fail-on-regression && fallow health --regression-baseline .fallow-regression-health.json --fail-on-regression",
-		"fallow:update-baselines": "fallow dead-code --save-baseline .fallow-baseline.json && fallow dupes --save-regression-baseline .fallow-regression-dupes.json && fallow health --save-regression-baseline .fallow-regression-health.json",
+		"fallow": "fallow audit",
+		"fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json -q ; true",
 		"test": "turbo run test",
 		"test-ci": "turbo run test-ci",
 		"test-db": "turbo run test-db",
