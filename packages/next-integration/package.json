@@ -13,7 +13,7 @@
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
   },
   "dependencies": {
-    "@hocuspocus/provider": "^3.4.4",
+    "@hocuspocus/provider-react": "^4.0.0",
     "@rblocks/core": "workspace:*",
     "@tailwindcss/postcss": "^4.1.11",
     "@tailwindcss/typography": "^0.5.19",

@@ -1,4 +1,4 @@
-import { graphql } from '../../gql/gql.js'
+import { graphql } from '#gql'
 
 export const FetchSubtreeQuery = graphql(`
   query FetchSubtree($rootId: UUID) {

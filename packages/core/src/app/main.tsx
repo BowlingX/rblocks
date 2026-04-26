@@ -4,7 +4,7 @@ import { ComponentProps, lazy } from 'react'
 
 import '#style.css'
 import { AuthClientProvider } from '#app/auth/client.jsx'
-import { AppLoader } from '#app/ui/app-loader/app-loader.jsx'
+import { AppLoader } from '#app/ui/app-loader'
 import { ThemeProvider } from '#ui/theme'
 
 const Provider = lazy(() =>

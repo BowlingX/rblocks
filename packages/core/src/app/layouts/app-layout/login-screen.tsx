@@ -1,23 +1,26 @@
+'use client'
+
 import { useCallback, useRef, useState } from 'react'
 
-import { FormActions } from '@base-ui/react'
-import { Outlet } from 'react-router'
+import type { FormActions } from '@base-ui/react/form'
 
-import { useSession } from '#app/auth/client.jsx'
 import { useAuthClient } from '#app/auth/client.jsx'
 import { LoginForm, LoginFormValues } from '#app/auth/login-form.jsx'
+import { AnonymousLayout } from '#app/layouts/anonymous-layout'
 
-export const App = () => {
-  const { isPending, data } = useSession()
+export const LoginScreen = () => {
   const authClient = useAuthClient()
-
-  const ref = useRef<FormActions>(null)
-
+  const formActionsRef = useRef<FormActions>(null)
   const [errors, setErrors] = useState<Record<string, string> | undefined>()
+
   const onFormSubmit = useCallback(
-    async ({ email, password }: LoginFormValues) => {
+    async ({ email, password, rememberMe }: LoginFormValues) => {
       setErrors(undefined)
-      const result = await authClient.signIn.email({ email, password })
+      const result = await authClient.signIn.email({
+        email,
+        password,
+        rememberMe,
+      })
       if (result.error) {
         setErrors({ password: 'Invalid credentials' })
       }
@@ -26,25 +29,17 @@ export const App = () => {
   )
 
   const onChangeResetErrors = useCallback(() => {
-    if (errors) {
-      setErrors(undefined)
-    }
-  }, [errors, setErrors])
+    setErrors((current) => (current ? undefined : current))
+  }, [])
 
-  if (!isPending && !data?.session) {
-    return (
+  return (
+    <AnonymousLayout>
       <LoginForm
         onChange={onChangeResetErrors}
-        actionsRef={ref}
+        actionsRef={formActionsRef}
         errors={errors}
         onFormSubmit={onFormSubmit}
       />
-    )
-  }
-
-  return (
-    <div>
-      <Outlet />
-    </div>
+    </AnonymousLayout>
   )
 }

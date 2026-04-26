@@ -5,23 +5,17 @@ import { useMemo } from 'react'
 import { RouteObject, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
-import { App } from './app.js'
+import { AppLayout } from '#app/layouts/app-layout'
+import { EmptyState } from '#app/routes/empty-state'
 
 const routes = [
   {
     path: '/',
-    Component: App,
-    HydrateFallback: () => {
-      return <div>Loading...</div>
-    },
+    Component: AppLayout,
+    HydrateFallback: () => null,
     children: [
-      {
-        path: '/hello',
-        lazy: async () => {
-          const { SomeRoute } = await import('#app/some-route.jsx')
-          return { Component: SomeRoute }
-        },
-      },
+      { index: true, Component: EmptyState },
+      { path: '*', Component: EmptyState },
     ],
   },
 ] satisfies RouteObject[]

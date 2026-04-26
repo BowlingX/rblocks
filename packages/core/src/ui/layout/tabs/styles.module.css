@@ -6,17 +6,38 @@
 @layer blocks-components {
   .root {
     display: flex;
-    flex-direction: column;
     width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .orientation-horizontal {
+    flex-direction: column;
+  }
+
+  .orientation-vertical {
+    flex-direction: row;
   }
 
   .list {
     display: flex;
     position: relative;
     z-index: 0;
-    padding-inline: var(--blocks-spacing-xs);
     gap: var(--blocks-spacing-xs);
+  }
+
+  .list-horizontal {
+    flex-direction: row;
+    padding-inline: var(--blocks-spacing-xs);
     box-shadow: inset 0 -1px var(--blocks-border);
+  }
+
+  .list-vertical {
+    flex-direction: column;
+    padding-block: var(--blocks-spacing-xs);
+    padding-inline: var(--blocks-spacing-xs);
+    box-shadow: inset -1px 0 var(--blocks-border);
+    flex-shrink: 0;
   }
 
   .tab {
@@ -84,19 +105,47 @@
     }
   }
 
+  .orientation-vertical .tab {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .iconOnly .tab {
+    justify-content: center;
+    width: 2rem;
+    padding: 0;
+  }
+
   .indicator {
     position: absolute;
     z-index: -1;
+    background-color: var(--blocks-accent);
+    border-radius: var(--blocks-radius-xs);
+    transition-property: translate, width, height;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+  }
+
+  .orientation-horizontal .indicator {
     left: 0;
     top: 50%;
     translate: var(--active-tab-left) -50%;
     width: var(--active-tab-width);
     height: 1.5rem;
-    border-radius: var(--blocks-radius-xs);
-    background-color: var(--blocks-accent);
-    transition-property: translate, width;
-    transition-duration: 200ms;
-    transition-timing-function: ease-in-out;
+  }
+
+  .orientation-vertical .indicator {
+    top: 0;
+    left: var(--blocks-spacing-xs);
+    translate: 0 var(--active-tab-top);
+    width: calc(100% - 2 * var(--blocks-spacing-xs));
+    height: var(--active-tab-height);
+  }
+
+  .iconOnly.orientation-vertical .indicator {
+    left: 50%;
+    width: 2rem;
+    margin-left: -1rem;
   }
 
   .icon {
@@ -111,9 +160,30 @@
     }
   }
 
+  .iconOnly .icon > svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .panels {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
   .panel {
     position: relative;
     outline: 0;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     padding: var(--blocks-spacing-md) 0;
 
     &:focus-visible {

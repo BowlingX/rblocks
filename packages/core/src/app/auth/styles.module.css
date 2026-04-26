@@ -1,5 +1,6 @@
 @layer blocks-components {
   .root {
+    width: 100%;
   }
   .fields {
     gap: var(--blocks-spacing-md);

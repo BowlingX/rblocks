@@ -135,6 +135,7 @@ export type RichTextRenderFn = (
   fieldSchema: z.ZodType | undefined,
 ) => ReactNode | undefined
 
+// FIXME: Currently a bottleneck, needs optimization / memoization
 export function processPropsForRender(
   props: Record<string, unknown>,
   propsSchema: z.ZodType | undefined,

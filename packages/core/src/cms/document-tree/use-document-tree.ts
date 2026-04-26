@@ -3,8 +3,8 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { generateKeyBetween } from 'fractional-indexing'
 
-import type { FetchSubtreeQuery as FetchSubtreeQueryType } from '../../gql/graphql.js'
-import type { TreeDropEvent } from '../../ui/tree/tree-context.js'
+import type { TreeDropEvent } from '#/ui/tree/tree-context.jsx'
+import type { FetchSubtreeQuery as FetchSubtreeQueryType } from '#gql/graphql.js'
 
 import {
   type DocumentTreeNode,

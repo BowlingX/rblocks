@@ -2,7 +2,15 @@ import { useState } from 'react'
 
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { File, Settings, User } from 'lucide-react'
+import {
+  File,
+  FileText,
+  LayoutTemplate,
+  ListTree,
+  Settings,
+  Shapes,
+  User,
+} from 'lucide-react'
 
 import { Text } from '#ui/text'
 
@@ -84,6 +92,63 @@ export const WithDisabled: Story = {
         </Tabs.Item>
         <Tabs.Item value="another" label="Another">
           <Text>Another active tab</Text>
+        </Tabs.Item>
+      </Tabs.Root>
+    </div>
+  ),
+}
+
+/**
+ * Vertical tabs with icon + label, suitable for sidebars wider than ~200px.
+ */
+export const VerticalWithLabels: Story = {
+  render: () => (
+    <div style={{ width: '320px', height: '260px' }}>
+      <Tabs.Root orientation="vertical">
+        <Tabs.Item value="tree" label="Tree" icon={<ListTree />}>
+          <Text>Hierarchical layer tree.</Text>
+        </Tabs.Item>
+        <Tabs.Item value="pages" label="Pages" icon={<FileText />}>
+          <Text>Page navigation.</Text>
+        </Tabs.Item>
+        <Tabs.Item value="symbols" label="Symbols" icon={<Shapes />}>
+          <Text>Reusable symbol library.</Text>
+        </Tabs.Item>
+        <Tabs.Item
+          value="templates"
+          label="Templates"
+          icon={<LayoutTemplate />}
+        >
+          <Text>Page templates.</Text>
+        </Tabs.Item>
+      </Tabs.Root>
+    </div>
+  ),
+}
+
+/**
+ * Vertical icon-only strip, suitable for narrow sidebars (label is exposed
+ * via aria-label on the tab trigger).
+ */
+export const VerticalIconOnly: Story = {
+  render: () => (
+    <div style={{ width: '260px', height: '260px' }}>
+      <Tabs.Root orientation="vertical" iconOnly>
+        <Tabs.Item value="tree" label="Tree" icon={<ListTree />}>
+          <Text>Hierarchical layer tree.</Text>
+        </Tabs.Item>
+        <Tabs.Item value="pages" label="Pages" icon={<FileText />}>
+          <Text>Page navigation.</Text>
+        </Tabs.Item>
+        <Tabs.Item value="symbols" label="Symbols" icon={<Shapes />}>
+          <Text>Reusable symbol library.</Text>
+        </Tabs.Item>
+        <Tabs.Item
+          value="templates"
+          label="Templates"
+          icon={<LayoutTemplate />}
+        >
+          <Text>Page templates.</Text>
         </Tabs.Item>
       </Tabs.Root>
     </div>

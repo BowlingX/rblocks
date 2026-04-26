@@ -13,7 +13,7 @@ import { ZoomIndicator } from '#ui/zoom-indicator'
 
 import styles from './styles.module.css'
 
-type Tool = 'select' | 'hand'
+export type Tool = 'select' | 'hand'
 
 interface FloatingBottomBarProps extends Pick<
   ComponentProps<typeof ZoomIndicator>,

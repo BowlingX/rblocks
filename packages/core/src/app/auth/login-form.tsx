@@ -13,6 +13,7 @@ import styles from './styles.module.css'
 export type LoginFormValues = {
   email: string
   password: string
+  rememberMe: boolean
 }
 
 type Props = ComponentProps<typeof Form<LoginFormValues>>
@@ -33,7 +34,7 @@ export const LoginForm = (props: Props) => {
             label="Password"
             render={<Input required type="password" />}
           />
-          <Field name="remember" label="Rembember me">
+          <Field name="rememberMe" label="Rembember me">
             <Switch defaultChecked />
           </Field>
         </Panel.Body>

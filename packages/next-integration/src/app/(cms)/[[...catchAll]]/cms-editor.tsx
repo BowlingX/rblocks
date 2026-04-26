@@ -1,12 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import {
-  createExternalDataStore,
-  type ResolveAction,
-  useDocument,
-} from '@rblocks/core/cms'
+  useHocuspocusProvider,
+  useHocuspocusEvent,
+} from '@hocuspocus/provider-react'
+import { createExternalDataStore, type ResolveAction } from '@rblocks/core/cms'
 import { Editor } from '@rblocks/core/editor'
 
 import { createExampleDocument } from '@/lib/cms/example'
@@ -17,7 +17,14 @@ interface CmsEditorProps {
 }
 
 export function CmsEditor({ resolve }: CmsEditorProps) {
-  const { document: ydoc, synced } = useDocument()
+  const provider = useHocuspocusProvider()
+
+  const [synced, setSynced] = useState(false)
+  const ydoc = provider.document
+
+  useHocuspocusEvent('synced', () => {
+    setSynced(true)
+  })
 
   const { doc, externalDataStore } = useMemo(() => {
     if (!ydoc || !synced) return {}

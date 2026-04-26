@@ -6,13 +6,13 @@ export function withTransaction<T>(
   callback: (client: PoolClient) => Promise<T>,
 ) {
   return helpers.withPgClient(async (client) => {
-    await client.query('BEGIN')
+    await client.query('begin')
     try {
       const result = await callback(client)
-      await client.query('COMMIT')
+      await client.query('commit')
       return result
     } catch (e) {
-      await client.query('ROLLBACK')
+      await client.query('rollback')
       throw e
     }
   })

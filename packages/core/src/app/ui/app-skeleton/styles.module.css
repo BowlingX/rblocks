@@ -1,2 +1,49 @@
 @layer blocks-components {
+  .topbar {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    height: 3rem;
+    z-index: var(--blocks-z-chrome);
+    background-color: var(--blocks-background);
+    border-bottom: 1px solid var(--blocks-border);
+  }
+
+  .sidebar {
+    position: fixed;
+    top: calc(3rem + var(--blocks-spacing-md));
+    bottom: calc(var(--blocks-spacing-md) + 3rem);
+    width: 280px;
+    z-index: var(--blocks-z-overlay);
+    background-color: var(--blocks-card);
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    opacity: 0.6;
+  }
+
+  .left {
+    left: var(--blocks-spacing-md);
+  }
+
+  .right {
+    right: var(--blocks-spacing-md);
+  }
+
+  .canvas {
+    width: 100%;
+    height: 100%;
+    background-color: var(--blocks-muted);
+  }
+
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
 }

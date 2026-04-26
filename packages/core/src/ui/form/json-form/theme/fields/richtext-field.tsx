@@ -6,13 +6,13 @@ import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { JSONContent } from '@tiptap/core'
 import type * as Y from 'yjs'
 
+import { useHocuspocusProvider } from '@hocuspocus/provider-react'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { EditorContent, useEditor } from '@tiptap/react'
 
 import type { SingleBlockConfig } from '#schema'
 
-import { useDocumentProvider } from '#cms'
 import {
   SESSION_COLOR,
   buildExtensions,
@@ -56,7 +56,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   const id = fieldPathId.$id
   const fieldPath = idToFieldPath(id)
   const yjsContext = useYjsFormContext()
-  const provider = useDocumentProvider()
+  const provider = useHocuspocusProvider()
 
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`

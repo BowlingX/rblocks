@@ -14,6 +14,8 @@ import { clsx } from 'clsx'
 
 import styles from './styles.module.css'
 
+type Orientation = 'horizontal' | 'vertical'
+
 interface TabItemData {
   value: string
   label: ReactNode
@@ -47,6 +49,28 @@ function Item(_props: ItemProps) {
   return null
 }
 
+const ariaLabelOf = (label: ReactNode, iconOnly: boolean) =>
+  iconOnly && typeof label === 'string' ? label : undefined
+
+interface TabTriggerProps {
+  tab: TabItemData
+  iconOnly: boolean
+}
+
+function TabTrigger({ tab, iconOnly }: TabTriggerProps) {
+  return (
+    <BaseTabs.Tab
+      value={tab.value}
+      disabled={tab.disabled}
+      className={styles['tab']}
+      aria-label={ariaLabelOf(tab.label, iconOnly)}
+    >
+      {tab.icon && <span className={styles['icon']}>{tab.icon}</span>}
+      {!iconOnly && <span className={styles['label']}>{tab.label}</span>}
+    </BaseTabs.Tab>
+  )
+}
+
 interface RootProps {
   /** Default active tab value */
   defaultValue?: string
@@ -54,6 +78,10 @@ interface RootProps {
   value?: string
   /** Callback when active tab changes */
   onValueChange?: (value: string) => void
+  /** Tab list orientation */
+  orientation?: Orientation
+  /** Hide the label text in the tab trigger (icon-only). Useful for narrow vertical strips. */
+  iconOnly?: boolean
   /** Additional class name */
   className?: string
   /** Tabs.Item children */
@@ -62,15 +90,18 @@ interface RootProps {
 
 /**
  * Tabs.Root renders a tabbed interface from Tabs.Item children.
+ * Supports horizontal and vertical orientations; vertical tabs work well with
+ * the `iconOnly` flag for narrow side strips.
  */
 function Root({
   defaultValue,
   value,
   onValueChange,
+  orientation = 'horizontal',
+  iconOnly = false,
   className,
   children,
 }: RootProps) {
-  // Extract tab data from Item children
   const items = useMemo(() => {
     const result: TabItemData[] = []
     Children.forEach(children, (child) => {
@@ -98,31 +129,33 @@ function Root({
         defaultValue={initialValue}
         value={value}
         onValueChange={onValueChange}
-        className={clsx(styles['root'], className)}
+        orientation={orientation}
+        className={clsx(
+          styles['root'],
+          styles[`orientation-${orientation}`],
+          iconOnly && styles['iconOnly'],
+          className,
+        )}
       >
-        <BaseTabs.List className={styles['list']}>
+        <BaseTabs.List
+          className={clsx(styles['list'], styles[`list-${orientation}`])}
+        >
           {items.map((tab) => (
-            <BaseTabs.Tab
-              key={tab.value}
-              value={tab.value}
-              disabled={tab.disabled}
-              className={styles['tab']}
-            >
-              {tab.icon && <span className={styles['icon']}>{tab.icon}</span>}
-              {tab.label}
-            </BaseTabs.Tab>
+            <TabTrigger key={tab.value} tab={tab} iconOnly={iconOnly} />
           ))}
           <BaseTabs.Indicator className={styles['indicator']} />
         </BaseTabs.List>
-        {items.map((tab) => (
-          <BaseTabs.Panel
-            key={tab.value}
-            value={tab.value}
-            className={styles['panel']}
-          >
-            {tab.content}
-          </BaseTabs.Panel>
-        ))}
+        <div className={styles['panels']}>
+          {items.map((tab) => (
+            <BaseTabs.Panel
+              key={tab.value}
+              value={tab.value}
+              className={styles['panel']}
+            >
+              {tab.content}
+            </BaseTabs.Panel>
+          ))}
+        </div>
       </BaseTabs.Root>
     </TabsContext>
   )
