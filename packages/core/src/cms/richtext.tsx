@@ -9,9 +9,9 @@ import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import {
   type RichTextNodeClasses,
   type SingleBlockConfig,
+  getArrayElementSchema,
   getFieldMeta,
-  getSchemaAtPath,
-  unwrapZodSchema,
+  getFieldSchemaAtPath,
 } from '#schema'
 import { buildExtensions } from '#tiptap/extensions'
 import { isProseMirrorJson } from '#tiptap/json.js'
@@ -99,24 +99,6 @@ export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
     }
   }
   return {}
-}
-
-export function getFieldSchemaAtPath(
-  schema: z.ZodType,
-  path: string[],
-): z.ZodType | undefined {
-  return getSchemaAtPath(schema, path) ?? undefined
-}
-
-export function getArrayElementSchema(
-  schema: z.ZodType | undefined,
-): z.ZodType | undefined {
-  if (!schema) return undefined
-  const unwrapped = unwrapZodSchema(schema)
-  if ('element' in unwrapped && unwrapped.element) {
-    return unwrapped.element as z.ZodType
-  }
-  return undefined
 }
 
 export const renderStaticRichText: RichTextRenderFn = (

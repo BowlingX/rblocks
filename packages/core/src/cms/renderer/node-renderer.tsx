@@ -1,0 +1,220 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { memo, useCallback, useMemo, useSyncExternalStore } from 'react'
+
+import type {
+  ComponentSchemaInput,
+  ExternalFieldDescriptor,
+  PropsOf,
+} from '#schema'
+
+import { getYTarget } from '#yjs'
+
+import type { NodeExternalData } from '../external-data.js'
+import type { ComponentRegistryEntry } from './types.js'
+
+import {
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+  type NodeData,
+  type SchemaRegistry,
+} from '../document.js'
+import styles from '../renderer.module.css'
+import {
+  RendererContext,
+  type RendererContextValue,
+  useRendererContext,
+} from './context.js'
+import { mergeExternalData } from './external-data.js'
+import { useChildren, useNode, useNodeExternalData } from './hooks.js'
+import { ensureRootObserved, getStructured } from './props-cache.js'
+import { renderYjsRichText } from './richtext-render.js'
+
+type SchemaWithExternal = ComponentSchemaInput & {
+  externalFields?: ExternalFieldDescriptor[]
+}
+
+function buildSlots(
+  nodeId: string,
+  slotsSchema: ComponentSchemaInput['slots'],
+): Record<string, ReactNode> | undefined {
+  if (!slotsSchema) return undefined
+  const slots: Record<string, ReactNode> = {}
+  for (const slotName of Object.keys(slotsSchema)) {
+    const slotId = `${nodeId}:${slotName}`
+    slots[slotName] = (
+      <SlotRenderer slotName={slotName} key={slotId} slotId={slotId} />
+    )
+  }
+  return slots
+}
+
+function useProcessedProps(
+  node: NodeData | null,
+  entry: ComponentRegistryEntry | null | undefined,
+  externalData: NodeExternalData | undefined,
+  schemaWithExternal: SchemaWithExternal | undefined,
+) {
+  return useMemo(() => {
+    if (!node?.props) return null
+    const rootTarget = getYTarget(node.props)
+    if (!rootTarget) return null
+    ensureRootObserved(rootTarget)
+    const rendered = getStructured(
+      node.props,
+      entry?.schema.props,
+      '',
+      renderYjsRichText,
+    ) as Record<string, unknown>
+    return mergeExternalData(
+      rendered,
+      externalData,
+      schemaWithExternal?.externalFields,
+    )
+  }, [node, entry, externalData, schemaWithExternal])
+}
+
+// TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
+// It should be no problem technically, but it should not be called within effect, as this might cause unecessary fetches
+// Should be made clear in the documentation
+function useRefetchField(
+  externalDataStore: RendererContextValue<SchemaRegistry>['externalDataStore'],
+  nodeId: string,
+) {
+  return useCallback(
+    (fieldPath: string, input: Record<string, unknown>) => {
+      if (!externalDataStore) return Promise.resolve()
+      return externalDataStore.refreshField(nodeId, fieldPath, input)
+    },
+    [externalDataStore, nodeId],
+  )
+}
+
+export const NodeRenderer = memo(function NodeRenderer({
+  nodeId,
+}: {
+  nodeId: string
+}) {
+  const { doc, registry, externalDataStore } = useRendererContext()
+  const node = useNode(doc, nodeId)
+  const externalData = useNodeExternalData(nodeId)
+  const entry =
+    node?.type && node.type !== NODE_TYPE_SLOT ? registry[node.type] : null
+  const schemaWithExternal = entry?.schema as SchemaWithExternal | undefined
+  const refetch = useRefetchField(externalDataStore, nodeId)
+  const processedProps = useProcessedProps(
+    node,
+    entry,
+    externalData,
+    schemaWithExternal,
+  )
+
+  if (!node) return null
+  if (node.type === NODE_TYPE_SLOT) return null
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return <SymbolRefRenderer nodeId={nodeId} />
+  }
+  if (!entry) return null
+
+  const { component: Component, schema } = entry
+  const slots = buildSlots(nodeId, schema.slots)
+  const hasExternalFields = !!schemaWithExternal?.externalFields?.length
+  const props = {
+    ...processedProps,
+    ...(hasExternalFields && { refetch }),
+    ...(slots && { slots }),
+  }
+
+  return (
+    <div
+      data-accepts-children={slots ? 'true' : 'false'}
+      data-type={node.type}
+      className="node"
+      data-node-id={nodeId}
+    >
+      <Component {...(props as PropsOf<typeof schema>)} />
+    </div>
+  )
+})
+
+const symbolRefStyle = { display: 'contents' } as const
+
+const SymbolRefRenderer = memo(function SymbolRefRenderer({
+  nodeId,
+}: {
+  nodeId: string
+}) {
+  const { doc, registry, externalDataStore } = useRendererContext()
+  const symbolId = doc.getSymbolRefId(nodeId)
+
+  const symbolPageDoc = useSyncExternalStore(
+    useCallback(
+      (callback: () => void) => {
+        if (!symbolId) return () => {}
+        doc.onSymbolDocReady(callback)
+        return () => doc.offSymbolDocReady(callback)
+      },
+      [symbolId, doc],
+    ),
+    useCallback(
+      () => (symbolId ? doc.getSymbolPageDoc(symbolId) : null),
+      [symbolId, doc],
+    ),
+    useCallback(() => null, []),
+  )
+
+  const contextValue = useMemo(
+    () =>
+      symbolPageDoc
+        ? ({
+            doc: symbolPageDoc,
+            registry,
+            externalDataStore,
+          } as RendererContextValue<SchemaRegistry>)
+        : null,
+    [symbolPageDoc, registry, externalDataStore],
+  )
+
+  if (!contextValue) return null
+
+  return (
+    <div
+      data-node-id={nodeId}
+      data-doc-id={doc.ydoc.guid}
+      data-symbol-ref={symbolId}
+      data-type={NODE_TYPE_SYMBOL_REF}
+      style={symbolRefStyle}
+    >
+      <RendererContext.Provider value={contextValue}>
+        <SymbolContentRenderer />
+      </RendererContext.Provider>
+    </div>
+  )
+})
+
+const SymbolContentRenderer = memo(function SymbolContentRenderer() {
+  const { doc } = useRendererContext()
+  const rootChildren = useChildren(doc, 'root')
+  return rootChildren.map((childId) => (
+    <NodeRenderer key={childId} nodeId={childId} />
+  ))
+})
+
+const SlotRenderer = memo(function SlotRenderer({
+  slotId,
+  slotName,
+}: {
+  slotId: string
+  slotName: string
+}) {
+  const { doc } = useRendererContext()
+  const slotChildren = useChildren(doc, slotId)
+  return (
+    <div data-slot={slotName} className={styles['slot']}>
+      {slotChildren.map((childId) => (
+        <NodeRenderer key={childId} nodeId={childId} />
+      ))}
+    </div>
+  )
+})

@@ -2,7 +2,7 @@
 
 import { type PropsWithChildren, useEffect, useRef, useState } from 'react'
 
-import { Hocuspocus } from '@rblocks/core/app/sync'
+import { Hocuspocus } from '@rblocks/core/sync'
 import * as Y from 'yjs'
 
 type Props = PropsWithChildren & {

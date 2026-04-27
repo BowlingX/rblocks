@@ -187,3 +187,21 @@ export function getFieldMetaAtPath(
   const fieldSchema = getSchemaAtPath(schema, path)
   return fieldSchema ? getFieldMeta(fieldSchema) : undefined
 }
+
+export function getFieldSchemaAtPath(
+  schema: z.ZodType,
+  path: string[],
+): z.ZodType | undefined {
+  return getSchemaAtPath(schema, path) ?? undefined
+}
+
+export function getArrayElementSchema(
+  schema: z.ZodType | undefined,
+): z.ZodType | undefined {
+  if (!schema) return undefined
+  const unwrapped = unwrapZodSchema(schema)
+  if ('element' in unwrapped && unwrapped.element) {
+    return unwrapped.element as z.ZodType
+  }
+  return undefined
+}

@@ -23,6 +23,7 @@ import {
   isRichText,
   isRichTextPlaceholder,
 } from './richtext.js'
+import { registerProxyTarget } from './unwrap.js'
 import { isPlainObject } from './utils.js'
 
 const proxyCache = new WeakMap<Y.Map<unknown>, object>()
@@ -105,6 +106,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
   })
 
   proxyCache.set(ymap, proxy)
+  registerProxyTarget(proxy, ymap)
   return proxy
 }
 

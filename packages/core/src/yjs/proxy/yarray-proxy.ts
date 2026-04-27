@@ -13,6 +13,7 @@ import {
 } from './conversion.js'
 import { yArrayToJSON } from './json.js'
 import { mergeIntoYMap } from './merge.js'
+import { registerProxyTarget } from './unwrap.js'
 import { isPlainObject } from './utils.js'
 
 function toIndex(prop: string | symbol): number | null {
@@ -185,6 +186,7 @@ export function createYArrayProxy<T>(
   })
 
   arrayProxyCache.set(yarray, proxy)
+  registerProxyTarget(proxy as object, yarray)
   return proxy
 }
 

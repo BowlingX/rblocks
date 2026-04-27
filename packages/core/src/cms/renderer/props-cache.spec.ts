@@ -1,0 +1,398 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
+
+import { isRichText } from '#yjs'
+
+import type { RichTextRenderFn } from '../richtext.js'
+
+import { createYMapProxy, getYTarget } from '../../yjs/proxy.js'
+import { ensureRootObserved, getStructured } from './props-cache.js'
+
+let doc: Y.Doc
+let renderRichText: RichTextRenderFn
+let renderCount: number
+
+beforeEach(() => {
+  doc = new Y.Doc()
+  renderCount = 0
+  renderRichText = (value) => {
+    if (!isRichText(value)) return
+    renderCount += 1
+    return `rendered-${renderCount}`
+  }
+})
+
+function rootProxy<T extends Record<string, unknown>>(
+  build: (props: Y.Map<unknown>) => void,
+): T {
+  const propsMap = doc.getMap<unknown>('props')
+  build(propsMap)
+  const proxy = createYMapProxy<T>(propsMap, { doc })
+  ensureRootObserved(getYTarget(proxy)!)
+  return proxy
+}
+
+function structuredOf(proxy: object) {
+  return getStructured(proxy, undefined, '', renderRichText) as Record<
+    string,
+    unknown
+  >
+}
+
+function seedItemsArray(parent: Y.Map<unknown>, count: number) {
+  const items = new Y.Array<unknown>()
+  for (let i = 0; i < count; i++) {
+    const item = new Y.Map<unknown>()
+    item.set('label', `${i}`)
+    items.push([item])
+  }
+  parent.set('items', items)
+}
+
+function getItemsArray(): Y.Array<Y.Map<unknown>> {
+  return doc.getMap<unknown>('props').get('items') as Y.Array<Y.Map<unknown>>
+}
+
+function seedFragment(parent: Y.Map<unknown>, key: string, text: string) {
+  const fragment = new Y.XmlFragment()
+  parent.set(key, fragment)
+  if (text) {
+    const para = new Y.XmlElement('paragraph')
+    para.insert(0, [new Y.XmlText(text)])
+    fragment.insert(0, [para])
+  }
+}
+
+function setRootKey(key: string, value: unknown) {
+  doc.transact(() => {
+    doc.getMap<unknown>('props').set(key, value)
+  })
+}
+
+function getRootFragment(key: string): Y.XmlFragment {
+  return doc.getMap<unknown>('props').get(key) as Y.XmlFragment
+}
+
+describe('props-cache structural sharing', () => {
+  it('returns the same reference when nothing changed', () => {
+    const proxy = rootProxy<{ title: string }>((map) => {
+      map.set('title', 'hello')
+    })
+
+    const first = structuredOf(proxy)
+    const second = structuredOf(proxy)
+
+    expect(second).toBe(first)
+    expect(first).toEqual({ title: 'hello' })
+  })
+
+  it('produces a new reference and reflects new content on primitive change', () => {
+    const proxy = rootProxy<{ title: string }>((map) => {
+      map.set('title', 'a')
+    })
+
+    const before = structuredOf(proxy)
+    setRootKey('title', 'b')
+    const after = structuredOf(proxy)
+
+    expect(after).not.toBe(before)
+    expect(after['title']).toBe('b')
+  })
+
+  it('keeps untouched sibling object branches referentially equal', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) => {
+      map.set('title', 'hi')
+      const meta = new Y.Map()
+      meta.set('author', 'alice')
+      map.set('metadata', meta)
+    })
+
+    const before = structuredOf(proxy)
+    setRootKey('title', 'changed')
+    const after = structuredOf(proxy)
+
+    expect(after).not.toBe(before)
+    expect(after['metadata']).toBe(before['metadata'])
+  })
+
+  it('preserves sibling references on a deep change inside a nested array item', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) =>
+      seedItemsArray(map, 5),
+    )
+    const before = structuredOf(proxy)
+    const beforeItems = before['items'] as unknown[]
+
+    doc.transact(() => {
+      getItemsArray().get(2).set('label', 'changed')
+    })
+
+    const after = structuredOf(proxy)
+    const afterItems = after['items'] as unknown[]
+
+    expect(afterItems).not.toBe(beforeItems)
+    expect(afterItems[2]).not.toBe(beforeItems[2])
+    expect(afterItems[0]).toBe(beforeItems[0])
+    expect(afterItems[1]).toBe(beforeItems[1])
+    expect(afterItems[3]).toBe(beforeItems[3])
+    expect(afterItems[4]).toBe(beforeItems[4])
+  })
+
+  it('keeps existing array indices stable when pushing', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) =>
+      seedItemsArray(map, 3),
+    )
+    const before = structuredOf(proxy)
+    const beforeItems = before['items'] as unknown[]
+
+    doc.transact(() => {
+      const newItem = new Y.Map<unknown>()
+      newItem.set('label', '3')
+      getItemsArray().push([newItem])
+    })
+
+    const after = structuredOf(proxy)
+    const afterItems = after['items'] as unknown[]
+
+    expect(afterItems).not.toBe(beforeItems)
+    expect(afterItems).toHaveLength(4)
+    expect(afterItems[0]).toBe(beforeItems[0])
+    expect(afterItems[1]).toBe(beforeItems[1])
+    expect(afterItems[2]).toBe(beforeItems[2])
+  })
+
+  it('keeps surviving array items stable across splice', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) =>
+      seedItemsArray(map, 4),
+    )
+    const before = structuredOf(proxy)
+    const beforeItems = before['items'] as unknown[]
+    const originalSecond = beforeItems[1]
+    const originalThird = beforeItems[2]
+    const originalFourth = beforeItems[3]
+
+    doc.transact(() => {
+      getItemsArray().delete(0, 1)
+    })
+
+    const after = structuredOf(proxy)
+    const afterItems = after['items'] as unknown[]
+
+    expect(afterItems).toHaveLength(3)
+    expect(afterItems[0]).toBe(originalSecond)
+    expect(afterItems[1]).toBe(originalThird)
+    expect(afterItems[2]).toBe(originalFourth)
+  })
+
+  it('preserves untouched siblings when a key is added or removed at root', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) => {
+      map.set('a', 1)
+      const inner = new Y.Map()
+      inner.set('x', 'x')
+      map.set('b', inner)
+    })
+
+    const before = structuredOf(proxy)
+    const beforeB = before['b']
+
+    doc.transact(() => {
+      doc.getMap<unknown>('props').set('c', 'new')
+    })
+    const afterAdd = structuredOf(proxy)
+    expect(afterAdd['b']).toBe(beforeB)
+    expect(afterAdd['c']).toBe('new')
+
+    doc.transact(() => {
+      doc.getMap<unknown>('props').delete('a')
+    })
+    const afterDelete = structuredOf(proxy)
+    expect(afterDelete['b']).toBe(beforeB)
+    expect('a' in afterDelete).toBe(false)
+  })
+
+  it('only refreshes the spine for a deep change in a nested map', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) => {
+      const meta = new Y.Map()
+      const tags = new Y.Map()
+      tags.set('color', 'red')
+      meta.set('tags', tags)
+      meta.set('author', 'alice')
+      map.set('metadata', meta)
+      map.set('keep', 'me')
+    })
+
+    const before = structuredOf(proxy)
+    const beforeMeta = before['metadata'] as Record<string, unknown>
+    const beforeAuthor = beforeMeta['author']
+    const beforeKeep = before['keep']
+
+    doc.transact(() => {
+      const meta = doc
+        .getMap<unknown>('props')
+        .get('metadata') as Y.Map<unknown>
+      const tags = meta.get('tags') as Y.Map<unknown>
+      tags.set('color', 'blue')
+    })
+
+    const after = structuredOf(proxy)
+    const afterMeta = after['metadata'] as Record<string, unknown>
+
+    expect(afterMeta).not.toBe(beforeMeta)
+    expect(afterMeta['author']).toBe(beforeAuthor)
+    expect(after['keep']).toBe(beforeKeep)
+  })
+
+  it('produces a new ReactNode when a fragment is edited', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) =>
+      seedFragment(map, 'body', 'hello'),
+    )
+    const before = structuredOf(proxy)
+    const beforeBody = before['body']
+
+    doc.transact(() => {
+      const fragment = getRootFragment('body')
+      const text = (fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText
+      text.insert(text.length, '!')
+    })
+
+    const after = structuredOf(proxy)
+    expect(after['body']).not.toBe(beforeBody)
+  })
+
+  it('reuses the rendered ReactNode when the parent rebuilds but the fragment is untouched', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) => {
+      map.set('title', 'a')
+      seedFragment(map, 'body', 'hello')
+    })
+    const before = structuredOf(proxy)
+    const beforeBody = before['body']
+    const renderCountBefore = renderCount
+
+    setRootKey('title', 'b')
+
+    const after = structuredOf(proxy)
+    expect(after).not.toBe(before)
+    expect(after['body']).toBe(beforeBody)
+    expect(renderCount).toBe(renderCountBefore)
+  })
+
+  it('renders a different ReactNode when an empty fragment becomes non-empty', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) =>
+      seedFragment(map, 'body', ''),
+    )
+    const before = structuredOf(proxy)
+    const beforeBody = before['body']
+
+    doc.transact(() => {
+      const fragment = getRootFragment('body')
+      const para = new Y.XmlElement('paragraph')
+      para.insert(0, [new Y.XmlText('typed')])
+      fragment.insert(0, [para])
+    })
+
+    const after = structuredOf(proxy)
+    expect(after['body']).not.toBe(beforeBody)
+  })
+
+  it('rebuilds in a single pass for a multi-key transaction', () => {
+    const proxy = rootProxy<Record<string, unknown>>((map) => {
+      map.set('a', '1')
+      map.set('b', '2')
+      const keep = new Y.Map()
+      keep.set('x', 'x')
+      map.set('keep', keep)
+    })
+
+    const before = structuredOf(proxy)
+    const beforeKeep = before['keep']
+
+    doc.transact(() => {
+      const root = doc.getMap<unknown>('props')
+      root.set('a', '11')
+      root.set('b', '22')
+    })
+
+    const after = structuredOf(proxy)
+    expect(after).not.toBe(before)
+    expect(after['a']).toBe('11')
+    expect(after['b']).toBe('22')
+    expect(after['keep']).toBe(beforeKeep)
+  })
+
+  it('isolates caches across two parallel docs', () => {
+    const docA = doc
+    const propsA = docA.getMap<unknown>('props')
+    propsA.set('title', 'a')
+    const proxyA = createYMapProxy<{ title: string }>(propsA, { doc: docA })
+    ensureRootObserved(getYTarget(proxyA)!)
+
+    const docB = new Y.Doc()
+    const propsB = docB.getMap<unknown>('props')
+    propsB.set('title', 'a')
+    const proxyB = createYMapProxy<{ title: string }>(propsB, { doc: docB })
+    ensureRootObserved(getYTarget(proxyB)!)
+
+    const a1 = structuredOf(proxyA)
+    const b1 = structuredOf(proxyB)
+    expect(a1).not.toBe(b1)
+
+    docB.transact(() => {
+      propsB.set('title', 'b')
+    })
+    const b2 = structuredOf(proxyB)
+    const a2 = structuredOf(proxyA)
+    expect(a2).toBe(a1)
+    expect(b2).not.toBe(b1)
+  })
+
+  it('does not stack listeners when ensureRootObserved is called repeatedly', () => {
+    const propsMap = doc.getMap<unknown>('props')
+    propsMap.set('title', 'hi')
+    const proxy = createYMapProxy<{ title: string }>(propsMap, { doc })
+    const target = getYTarget(proxy)!
+    const observeDeepSpy = vi.spyOn(target, 'observeDeep')
+
+    ensureRootObserved(target)
+    ensureRootObserved(target)
+    ensureRootObserved(target)
+
+    expect(observeDeepSpy).toHaveBeenCalledTimes(1)
+    observeDeepSpy.mockRestore()
+  })
+
+  it('caches and structurally shares when the cache root is a Y.Array', () => {
+    const wrapper = doc.getMap<unknown>('wrapper')
+    const arr = new Y.Array<unknown>()
+    wrapper.set('arr', arr)
+    for (let i = 0; i < 3; i++) {
+      const item = new Y.Map<unknown>()
+      item.set('label', `${i}`)
+      arr.push([item])
+    }
+    const wrapperProxy = createYMapProxy<{ arr: unknown[] }>(wrapper, { doc })
+    const arrayProxy = wrapperProxy.arr
+    ensureRootObserved(getYTarget(arrayProxy)!)
+
+    const before = getStructured(
+      arrayProxy,
+      undefined,
+      '',
+      renderRichText,
+    ) as unknown[]
+    const beforeFirst = before[0]
+
+    doc.transact(() => {
+      ;(arr.get(2) as Y.Map<unknown>).set('label', 'changed')
+    })
+
+    const after = getStructured(
+      arrayProxy,
+      undefined,
+      '',
+      renderRichText,
+    ) as unknown[]
+
+    expect(after).not.toBe(before)
+    expect(after[0]).toBe(beforeFirst)
+    expect(after[2]).not.toBe(before[2])
+  })
+})

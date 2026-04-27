@@ -40,3 +40,4 @@ export type {
   YMapProxy,
   YMapProxyMethods,
 } from './proxy/types.js'
+export { getYTarget } from './proxy/unwrap.js'

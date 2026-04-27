@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react'
 import { memo, useMemo } from 'react'
 
-import { useHocuspocusProvider } from '@hocuspocus/provider-react'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { EditorContext, useEditor } from '@tiptap/react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { useOptionalHocuspocusProvider } from '#sync'
 import {
   CustomCaret,
   SESSION_COLOR,
@@ -34,7 +34,7 @@ export const RichtextEditorProvider = memo(function RichtextEditorProvider({
     })),
   )
 
-  const provider = useHocuspocusProvider()
+  const provider = useOptionalHocuspocusProvider()
 
   const extensions = useMemo(
     () => [

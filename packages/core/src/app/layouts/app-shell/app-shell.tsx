@@ -2,7 +2,7 @@
 
 import type { PropsWithChildren } from 'react'
 
-import { Hocuspocus } from '#app/sync/hocuspocus.jsx'
+import { Hocuspocus } from '#sync/hocuspocus.jsx'
 import { EditorLayout } from '#ui/layout/editor-layout'
 
 import { AppShellBottomBar } from './app-shell-bottom-bar.js'

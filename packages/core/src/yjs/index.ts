@@ -1,6 +1,7 @@
 export {
   type ConversionContext,
   createYMapProxy,
+  getYTarget,
   isRichText,
   isRichTextPlaceholder,
   getPlaceholderRef,

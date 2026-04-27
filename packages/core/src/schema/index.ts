@@ -44,8 +44,10 @@ export {
   mapWithConcurrency,
 } from './resolvers.js'
 export {
+  getArrayElementSchema,
   getFieldMeta,
   getFieldMetaAtPath,
+  getFieldSchemaAtPath,
   getSchemaAtPath,
   isOptionalOrNullable,
   resolveStructuralDefault,

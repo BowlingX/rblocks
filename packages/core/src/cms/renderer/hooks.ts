@@ -1,0 +1,141 @@
+'use client'
+
+import { useCallback, useRef, useSyncExternalStore } from 'react'
+
+import type { NodeData, PageDocument, SchemaRegistry } from '../document.js'
+import type { NodeExternalData } from '../external-data.js'
+
+import { useRendererContext } from './context.js'
+
+export function useNode<T extends SchemaRegistry>(
+  doc: PageDocument<T>,
+  nodeId?: string | null,
+) {
+  const cacheRef = useRef<{
+    node: NodeData | null
+    version: number
+    nodeId: string | null | undefined
+    doc: PageDocument<T> | null
+  }>({
+    node: null,
+    version: -1,
+    nodeId: undefined,
+    doc: null,
+  })
+  const versionRef = useRef(0)
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!nodeId) {
+        return () => {}
+      }
+
+      const wrappedCallback = () => {
+        versionRef.current++
+        callback()
+      }
+      doc.tree.observeNode(nodeId, wrappedCallback)
+      return () => {
+        doc.tree.unobserveNode(nodeId, wrappedCallback)
+      }
+    },
+    [doc, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (cacheRef.current.nodeId !== nodeId || cacheRef.current.doc !== doc) {
+      cacheRef.current = { node: null, version: -1, nodeId, doc }
+      versionRef.current = 0
+    }
+
+    if (cacheRef.current.version === versionRef.current) {
+      return cacheRef.current.node
+    }
+
+    const node = nodeId ? doc.getNode(nodeId) : null
+
+    cacheRef.current = { node, version: versionRef.current, nodeId, doc }
+    return node
+  }, [doc, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+export function useChildren<T extends SchemaRegistry>(
+  doc: PageDocument<T>,
+  nodeId: string,
+) {
+  const cacheRef = useRef<{
+    children: string[]
+    version: number
+    doc: PageDocument<T> | null
+    nodeId: string | null
+  }>({
+    children: [],
+    version: -1,
+    doc: null,
+    nodeId: null,
+  })
+  const versionRef = useRef(0)
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      const wrappedCallback = () => {
+        versionRef.current++
+        callback()
+      }
+      doc.tree.observeChildren(nodeId, wrappedCallback)
+      return () => doc.tree.unobserveChildren(nodeId, wrappedCallback)
+    },
+    [doc, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (cacheRef.current.doc !== doc || cacheRef.current.nodeId !== nodeId) {
+      cacheRef.current = { children: [], version: -1, doc, nodeId }
+      versionRef.current = 0
+    }
+
+    if (cacheRef.current.version === versionRef.current) {
+      return cacheRef.current.children
+    }
+
+    const children = doc.getChildren(nodeId)
+    cacheRef.current = { children, version: versionRef.current, doc, nodeId }
+    return children
+  }, [doc, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+export function useNodeExternalData(nodeId: string) {
+  const { externalDataStore } = useRendererContext()
+  const cacheRef = useRef<{
+    data: NodeExternalData | undefined
+    version: number
+  }>({ data: undefined, version: -1 })
+  const versionRef = useRef(0)
+
+  const subscribe = useCallback(
+    (callback: () => void) => {
+      if (!externalDataStore) return () => {}
+      return externalDataStore.subscribe(nodeId, () => {
+        versionRef.current++
+        callback()
+      })
+    },
+    [externalDataStore, nodeId],
+  )
+
+  const getSnapshot = useCallback(() => {
+    if (!externalDataStore) return
+    if (cacheRef.current.version === versionRef.current) {
+      return cacheRef.current.data
+    }
+    const data = externalDataStore.getNodeExternalData(nodeId)
+    cacheRef.current = { data, version: versionRef.current }
+    return data
+  }, [externalDataStore, nodeId])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}

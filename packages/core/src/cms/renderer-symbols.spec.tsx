@@ -13,7 +13,7 @@ import {
 
 import { type SchemaRegistry, createPageDocument } from './document.js'
 import { type ResolveAction, createExternalDataStore } from './external-data.js'
-import { type ComponentRegistry, PageRenderer } from './renderer.js'
+import { type ComponentRegistry, PageRenderer } from './renderer/index.js'
 
 interface WeatherData {
   temperature: number

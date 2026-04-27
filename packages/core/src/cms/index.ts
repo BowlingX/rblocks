@@ -13,11 +13,6 @@ export {
   type ComponentNodeData,
 } from './document.js'
 export {
-  DocumentContext,
-  useDocument,
-  useDocumentProvider,
-} from './document-context.js'
-export {
   createExternalDataStore,
   type ExternalDataStore,
   type ExternalDataStoreConfig,
@@ -36,10 +31,8 @@ export {
   PageRenderer,
   type PageRendererProps,
   useNode,
-} from './renderer.js'
+} from './renderer/index.js'
 export {
-  getArrayElementSchema,
-  getFieldSchemaAtPath,
   getRichTextMetaFromSchema,
   pmSchema,
   processPropsForRender,
