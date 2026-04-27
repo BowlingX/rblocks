@@ -24,7 +24,7 @@ export {
   type ResolveAction,
   type ResolveRequest,
   type ResolveResponse,
-} from './external-data.js'
+} from './external-data/index.js'
 export {
   type ComponentRegistry,
   type ComponentRegistryEntry,

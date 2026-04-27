@@ -1,6 +1,9 @@
 import type { ExternalField, ExternalFieldDescriptor } from '#schema'
 
-import type { ExternalFieldEntry, NodeExternalData } from '../external-data.js'
+import type {
+  ExternalFieldEntry,
+  NodeExternalData,
+} from '../external-data/index.js'
 
 import { matchesWildcardPath, pathKey } from '../wildcard-paths.js'
 

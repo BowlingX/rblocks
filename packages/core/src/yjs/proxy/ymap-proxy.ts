@@ -4,7 +4,7 @@ import { isProseMirrorJson } from '#tiptap/json.js'
 
 import type {
   ConversionContext,
-  InternalProxyConfig,
+  MaterializeContext,
   YMapProxy,
 } from './types.js'
 
@@ -28,9 +28,9 @@ import { isPlainObject } from './utils.js'
 
 const proxyCache = new WeakMap<Y.Map<unknown>, object>()
 
-export function createYMapProxy<T extends Record<string, unknown>>(
+export function createYMap<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ): YMapProxy<T> {
   const cached = proxyCache.get(ymap)
   if (cached) return cached as YMapProxy<T>
@@ -52,7 +52,7 @@ export function createYMapProxy<T extends Record<string, unknown>>(
       }
 
       const value = ymap.get(prop)
-      return config.fromYjs(value)
+      return config.materialize(value)
     },
 
     set(_, prop: string, value: unknown) {
@@ -115,7 +115,7 @@ function setOnXmlFragment(
   prop: string,
   existing: Y.XmlFragment,
   value: unknown,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   if (isRichTextPlaceholder(value)) {
     rehydrateFromPlaceholder(existing, value, config)
@@ -144,7 +144,7 @@ function setOnXmlFragment(
 function rehydrateFromPlaceholder(
   existing: Y.XmlFragment,
   placeholder: unknown,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   const ref = getPlaceholderRef(placeholder)
   if (!ref) return
@@ -159,7 +159,7 @@ function rehydrateFromPlaceholder(
 function setOnYArray(
   existing: Y.Array<unknown>,
   value: unknown[],
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   config.doc.transact(() => {
     const ctx: ConversionContext = { pendingFragments: [] }
@@ -171,7 +171,7 @@ function setOnYArray(
 function setOnYMap(
   existing: Y.Map<unknown>,
   value: Record<string, unknown>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   config.doc.transact(() => {
     const ctx: ConversionContext = { pendingFragments: [] }
@@ -185,7 +185,7 @@ function setReplace(
   ymap: Y.Map<unknown>,
   prop: string,
   value: unknown,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   config.doc.transact(() => {
     if (value === undefined) {

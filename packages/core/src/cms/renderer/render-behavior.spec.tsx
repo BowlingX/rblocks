@@ -20,7 +20,7 @@ import { type SchemaRegistry, createPageDocument } from '../document.js'
 import {
   type ResolveAction,
   createExternalDataStore,
-} from '../external-data.js'
+} from '../external-data/index.js'
 import { type ComponentRegistry, PageRenderer } from './index.js'
 
 interface ProductData {

@@ -3,7 +3,7 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 
 import type { NodeData, PageDocument, SchemaRegistry } from '../document.js'
-import type { NodeExternalData } from '../external-data.js'
+import type { NodeExternalData } from '../external-data/index.js'
 
 import { useRendererContext } from './context.js'
 

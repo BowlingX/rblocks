@@ -7,7 +7,7 @@ import {
   getPlaceholderRef,
   isRichText,
   isRichTextPlaceholder,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()

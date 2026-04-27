@@ -1,7 +1,7 @@
 import { createContext, use } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
-import type { ExternalDataStore } from '../external-data.js'
+import type { ExternalDataStore } from '../external-data/index.js'
 import type { ComponentRegistry } from './types.js'
 
 export interface RendererContextValue<TRegistry extends SchemaRegistry> {

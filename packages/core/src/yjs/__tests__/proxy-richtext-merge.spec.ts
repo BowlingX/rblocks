@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
-import { type RichText, createYMapProxy } from '../proxy.js'
+import { type RichText, createYMapProxy } from '../proxy/index.js'
 import {
   config,
   doc,

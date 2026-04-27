@@ -7,7 +7,7 @@ import {
   RichText,
   createYMapProxy,
   isRichText,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import {
   config,
   doc,

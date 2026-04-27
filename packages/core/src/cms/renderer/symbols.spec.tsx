@@ -11,9 +11,12 @@ import {
   field,
 } from '#schema'
 
-import { type SchemaRegistry, createPageDocument } from './document.js'
-import { type ResolveAction, createExternalDataStore } from './external-data.js'
-import { type ComponentRegistry, PageRenderer } from './renderer/index.js'
+import { type SchemaRegistry, createPageDocument } from '../document.js'
+import {
+  type ResolveAction,
+  createExternalDataStore,
+} from '../external-data/index.js'
+import { type ComponentRegistry, PageRenderer } from './index.js'
 
 interface WeatherData {
   temperature: number

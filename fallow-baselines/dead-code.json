@@ -2,9 +2,6 @@
   "unused_files": [
     "dev-import-loader.mjs",
     "packages/backend/vite-database-env.ts",
-    "packages/core/src/app/ui/app-loader/index.ts",
-    "packages/core/src/app/ui/app-loader/styles.module.css",
-    "packages/core/src/app/ui/app-skeleton/styles.module.css",
     "packages/core/src/cms/document-tree/index.ts",
     "packages/core/src/editor/context.ts",
     "packages/core/src/ui/accordion/index.ts",
@@ -105,17 +102,7 @@
     "packages/core/src/ui/tree/tree.story-fixtures.tsx:getNodeLabel",
     "packages/core/src/ui/tree/tree.story-fixtures.tsx:getNodeIcon",
     "packages/core/src/yjs/proxy/json.ts:yValueToJSON",
-    "packages/core/src/yjs/proxy.ts:cloneFragmentContent",
-    "packages/core/src/yjs/proxy.ts:collectPlaceholderRefs",
-    "packages/core/src/yjs/proxy.ts:populateFragment",
-    "packages/core/src/yjs/proxy.ts:snapshotPlaceholderRefs",
-    "packages/core/src/yjs/proxy.ts:cloneFragmentChildren",
-    "packages/core/src/yjs/proxy.ts:reassignFragmentIds",
-    "packages/core/src/yjs/proxy.ts:yArrayToJSON",
-    "packages/core/src/yjs/proxy.ts:yMapToJSON",
-    "packages/core/src/yjs/proxy.ts:yValueToJSON",
-    "packages/core/src/yjs/proxy.ts:mergeIntoYArray",
-    "packages/core/src/yjs/proxy.ts:mergeIntoYMap",
+    "packages/core/src/yjs/proxy/unwrap.ts:getYTarget",
     "packages/docs/src/app/llms.mdx/docs/[[...slug]]/route.ts:generateStaticParams",
     "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams",
     "packages/next-integration/src/lib/cms/resolvers/clock.ts:clockResolver",
@@ -125,7 +112,6 @@
     "packages/next-integration/src/lib/cms/schemas/text.schema.tsx:textSchema"
   ],
   "unused_types": [
-    "packages/core/src/cms/external-data.ts:ExternalFieldStatus",
     "packages/core/src/cms/static/index.ts:StaticNode",
     "packages/core/src/editor/canvas/editor-canvas-store.ts:EditorCanvasStoreApi",
     "packages/core/src/editor/event-layer/richtext-detection.ts:RichTextAtPointResult",
@@ -198,10 +184,8 @@
     "packages/core/src/ui/layout/editor-layout/index.ts:EditorLayoutRootProps",
     "packages/core/src/ui/layout/floating-bottom-bar/floating-bottom-bar.tsx:FloatingBottomBarProps",
     "packages/core/src/ui/layout/floating-bottom-bar/index.ts:FloatingBottomBarProps",
-    "packages/core/src/ui/layout/menubar/index.ts:MenubarMenu",
     "packages/core/src/ui/layout/menubar/index.ts:MenubarMenuItem",
     "packages/core/src/ui/layout/menubar/index.ts:MenubarProps",
-    "packages/core/src/ui/layout/menubar/menubar.tsx:MenubarMenu",
     "packages/core/src/ui/layout/menubar/menubar.tsx:MenubarMenuItem",
     "packages/core/src/ui/layout/menubar/menubar.tsx:MenubarProps",
     "packages/core/src/ui/layout/resizable-sidebar/index.ts:ResizableSidebarProps",
@@ -260,7 +244,6 @@
     "packages/core/src/ui/tree/tree.tsx:TreeProps",
     "packages/core/src/ui/zoom-indicator/index.ts:ZoomIndicatorProps",
     "packages/core/src/ui/zoom-indicator/zoom-indicator.tsx:ZoomIndicatorProps",
-    "packages/core/src/yjs/proxy.ts:FragmentSnapshot",
     "packages/example/src/lib/registry.ts:ExampleSchemaRegistry",
     "packages/next-integration/src/lib/cms/registry.ts:AppSchemaRegistry",
     "packages/next-integration/src/lib/cms/schemas/text.schema.tsx:TextProps"
@@ -285,12 +268,8 @@
     "packages/docs/src/app/global.css:./fumadocs-ui/css/neutral.css",
     "packages/docs/src/app/global.css:./fumadocs-ui/css/preset.css"
   ],
-  "unlisted_dependencies": [
-    "@fumadocs/base-ui"
-  ],
-  "duplicate_exports": [
-    "createYMapProxy|packages/core/src/yjs/proxy/from-yjs.ts|packages/core/src/yjs/proxy/ymap-proxy.ts"
-  ],
+  "unlisted_dependencies": [],
+  "duplicate_exports": [],
   "type_only_dependencies": [],
   "test_only_dependencies": [],
   "boundary_violations": [],

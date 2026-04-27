@@ -2,7 +2,7 @@ import type {
   ExternalResolver,
   ExternalResolverRegistry,
   ResolveAction,
-} from '../external-data.js'
+} from '../external-data/index.js'
 
 export function resolveActionFrom(
   resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,

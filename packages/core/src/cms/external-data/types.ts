@@ -1,0 +1,63 @@
+import type {
+  AdapterContext,
+  ExternalField,
+  ExternalFieldDescriptor,
+} from '#schema'
+
+import type { PageDocument, SchemaRegistry } from '../document.js'
+
+export interface ResolveRequest {
+  resolver: string
+  inputs: unknown[]
+}
+
+export interface ResolveResponse {
+  data?: unknown[]
+  error?: string
+}
+
+export type ResolveAction = (
+  requests: ResolveRequest[],
+) => Promise<ResolveResponse[]>
+
+export type ExternalResolver = (
+  inputs: unknown[],
+  context: AdapterContext,
+) => Promise<unknown[]>
+
+export type ExternalResolverRegistry = Record<string, ExternalResolver>
+
+export interface ExternalFieldEntry extends ExternalField<unknown, unknown> {
+  inputKey: string
+}
+
+export type NodeExternalData = Record<string, ExternalFieldEntry>
+
+export type NodeDataMap = Map<string, NodeExternalData>
+
+export type Listener = () => void
+
+export interface FetchItem {
+  nodeId: string
+  path: string[]
+  input: unknown
+}
+
+export interface FieldUpdate {
+  nodeId: string
+  fieldPath: string
+  entry: ExternalFieldEntry
+}
+
+export type Batches = Map<
+  string,
+  { descriptor: ExternalFieldDescriptor; items: FetchItem[] }
+>
+
+export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
+  doc: PageDocument<TRegistry>
+  resolve: ResolveAction
+  debounceMs?: number
+}
+
+export const DEFAULT_OBSERVE_DEBOUNCE_MS = 250

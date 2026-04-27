@@ -9,9 +9,11 @@ import * as Y from 'yjs'
 
 import {
   type ProxyConfig,
+  type RichText,
   type YArrayProxy,
   createYMapProxy,
-} from '../proxy.js'
+  getPlaceholderRef,
+} from '../proxy/index.js'
 
 export const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })])
 
@@ -71,4 +73,46 @@ export function pushItem(
   arr.push([item])
   populateFragment(fragment, text)
   return { item, fragment }
+}
+
+export function setupItemsProxy(
+  docKey: string,
+  items: Array<{ name: string; text: string }>,
+) {
+  const ymap = doc.getMap(docKey)
+  const arr = new Y.Array<unknown>()
+  ymap.set('items', arr)
+  const fragments = items.map(
+    ({ name, text }) => pushItem(arr, name, text).fragment,
+  )
+  const proxy = createYMapProxy<{
+    items: { name: string; content: RichText }[]
+  }>(ymap, config)
+  const json = proxy.toJSON()
+  const refs = json.items.map(
+    (item) => getPlaceholderRef(item!.content) as string,
+  )
+  for (const ref of refs) expect(ref).toBeTypeOf('string')
+  return { ymap, arr, fragments, proxy, json, refs }
+}
+
+export function expectItemFragment(
+  arr: Y.Array<unknown>,
+  index: number,
+  expected: { name: string; fragment: Y.XmlFragment; text: string },
+) {
+  const item = arr.get(index) as Y.Map<unknown>
+  expect(item.get('name')).toBe(expected.name)
+  const fragment = item.get('content') as Y.XmlFragment
+  expect(fragment).toBe(expected.fragment)
+  expect(
+    yXmlFragmentToProseMirrorRootNode(fragment, pmSchema).textContent,
+  ).toBe(expected.text)
+}
+
+export function expectFragmentTexts(
+  fragments: Y.XmlFragment[],
+  texts: string[],
+) {
+  texts.forEach((text, i) => expectFragmentText(fragments[i]!, text, String(i)))
 }

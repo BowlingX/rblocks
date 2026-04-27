@@ -2,33 +2,25 @@ import { expect, test } from 'vitest'
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
-import { type RichText, createYMapProxy, getPlaceholderRef } from '../proxy.js'
+import { type RichText, createYMapProxy } from '../proxy/index.js'
 import {
   config,
   doc,
+  expectItemFragment,
   pmSchema,
   pushItem,
+  setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
 
 test('should duplicate array item via same ref (copy)', () => {
-  const ymap = doc.getMap('duplicate-item')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
+  const { ymap, fragments, proxy, json } = setupItemsProxy('duplicate-item', [
+    { name: 'Original', text: 'Hello' },
+  ])
+  const fragment0 = fragments[0]!
 
-  const { fragment: fragment0 } = pushItem(arr, 'Original', 'Hello')
-
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
-
-  const json = proxy.toJSON()
-  const ref0 = getPlaceholderRef(json.items[0]!.content)
-  expect(ref0).toBeTypeOf('string')
-
-  // Duplicate: same ref appears at both index 0 and index 1
   proxy.items = [json.items[0], { ...json.items[0], name: 'Copy' }] as {
     name: string
     content: RichText
@@ -37,12 +29,11 @@ test('should duplicate array item via same ref (copy)', () => {
   const updatedArr = ymap.get('items') as Y.Array<unknown>
   expect(updatedArr.length).toBe(2)
 
-  const u0 = updatedArr.get(0) as Y.Map<unknown>
-  expect(u0.get('name')).toBe('Original')
-  const f0 = u0.get('content') as Y.XmlFragment
-  expect(f0).toBe(fragment0)
-  const n0 = yXmlFragmentToProseMirrorRootNode(f0, pmSchema)
-  expect(n0.textContent).toBe('Hello')
+  expectItemFragment(updatedArr, 0, {
+    name: 'Original',
+    fragment: fragment0,
+    text: 'Hello',
+  })
 
   const u1 = updatedArr.get(1) as Y.Map<unknown>
   expect(u1.get('name')).toBe('Copy')
@@ -95,19 +86,10 @@ test('should not clone fragments when array items are updated without reordering
 })
 
 test('should create multiple clones from same ref when array grows with duplicates', () => {
-  const ymap = doc.getMap('multi-clone')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
-
-  const { fragment: fragment0 } = pushItem(arr, 'Original', 'Hello')
-
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
-
-  const json = proxy.toJSON()
-  const ref0 = getPlaceholderRef(json.items[0]!.content)
-  expect(ref0).toBeTypeOf('string')
+  const { ymap, fragments, proxy, json } = setupItemsProxy('multi-clone', [
+    { name: 'Original', text: 'Hello' },
+  ])
+  const fragment0 = fragments[0]!
 
   proxy.items = [
     json.items[0],

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { isRichText } from '#yjs'
+import { createYMapProxy, getYTarget, isRichText } from '#yjs'
 
 import type { RichTextRenderFn } from '../richtext.js'
 
-import { createYMapProxy, getYTarget } from '../../yjs/proxy.js'
 import { ensureRootObserved, getStructured } from './props-cache.js'
 
 let doc: Y.Doc

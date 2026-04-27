@@ -10,7 +10,7 @@ import {
   idToFragment,
   resolveFragmentById,
   toYjs,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import {
   config,
   doc,

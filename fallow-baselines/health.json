@@ -42,32 +42,15 @@
         "count": 4
       }
     },
-    "packages/core/src/cms/external-data.ts": {
-      "complexity_critical": {
-        "count": 1
-      },
+    "packages/core/src/cms/external-data/store.ts": {
       "complexity_high": {
-        "count": 4
-      },
-      "crap_critical": {
-        "count": 1
+        "count": 2
       },
       "crap_high": {
-        "count": 4
+        "count": 2
       },
       "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/renderer.tsx": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 1
+        "count": 2
       }
     },
     "packages/core/src/cms/static/renderer.tsx": {
@@ -414,13 +397,13 @@
     "packages/core/src/ui/form/json-form/json-schema.ts:complexity",
     "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts:dead code",
     "packages/core/src/ui/form/json-form/theme/templates/error-list/error-list-template.tsx:dead code",
-    "packages/core/src/cms/external-data.ts:complexity",
     "packages/core/src/ui/component-list/component-list.fixtures.tsx:dead code",
     "packages/core/src/cms/__tests__/fixtures.ts:dead code",
     "packages/core/src/schema/component.ts:complexity",
     "packages/core/src/cms/document.ts:complexity",
     "packages/core/src/tiptap/json.ts:high impact",
     "packages/core/src/ui/tree/use-tree-keyboard.ts:complexity",
+    "packages/core/src/cms/external-data/store.ts:complexity",
     "packages/core/src/ui/tree/use-tree-dnd.ts:complexity",
     "packages/core/src/yjs/ytree.ts:complexity"
   ]

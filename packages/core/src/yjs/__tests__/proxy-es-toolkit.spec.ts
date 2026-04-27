@@ -1,7 +1,7 @@
 import { get, set } from 'es-toolkit/compat'
 import { expect, test } from 'vitest'
 
-import { createYMapProxy } from '../proxy.js'
+import { createYMapProxy } from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()

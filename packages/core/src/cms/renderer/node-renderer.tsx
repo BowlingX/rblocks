@@ -11,7 +11,7 @@ import type {
 
 import { getYTarget } from '#yjs'
 
-import type { NodeExternalData } from '../external-data.js'
+import type { NodeExternalData } from '../external-data/index.js'
 import type { ComponentRegistryEntry } from './types.js'
 
 import {

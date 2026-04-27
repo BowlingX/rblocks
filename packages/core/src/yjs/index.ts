@@ -14,9 +14,7 @@ export {
   serializeWithFragments,
   toYjs,
   type YArrayProxy,
-  type YArrayProxyMethods,
   type YMapProxy,
-  type YMapProxyMethods,
-} from './proxy.js'
+} from './proxy/index.js'
 export { isProseMirrorJson } from '#tiptap/json.js'
 export { Ytree } from './ytree.js'

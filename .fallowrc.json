@@ -6,9 +6,7 @@
     "packages/docs/src/components/examples/**"
   ],
   "workspaces": {
-    "packages": [
-      "packages/*"
-    ]
+    "packages": ["packages/*"]
   },
   "duplicates": {
     "ignoreImports": true
@@ -26,6 +24,7 @@
     "@tailwindcss/typography",
     "tailwindcss-motion",
     "vite-node",
+    "@fumadocs/base-ui",
     "@graphql-typed-document-node/core",
     "super-release"
   ],

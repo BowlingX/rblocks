@@ -10,21 +10,19 @@ export interface ProxyConfig {
 }
 
 /**
- * Internal config used by the proxy factories. Adds a `fromYjs` materializer
- * so the factories can hand off Y.Map/Y.Array/Y.XmlFragment children without
- * importing each other (which would create a module cycle).
+ * Threading context used by the proxy factories. Carries `ProxyConfig` plus a
+ * `materialize` callback so factories can hand off Y.Map/Y.Array/Y.XmlFragment
+ * children without importing each other (which would create a module cycle).
  */
-export interface InternalProxyConfig extends ProxyConfig {
-  fromYjs: (value: unknown) => unknown
+export interface MaterializeContext extends ProxyConfig {
+  materialize: (value: unknown) => unknown
 }
 
-/** Methods added by the Y.Map proxy */
-export interface YMapProxyMethods<T extends Record<string, unknown>> {
+interface YMapProxyMethods<T extends Record<string, unknown>> {
   toJSON(): T
 }
 
-/** Methods added by the Y.Array proxy */
-export interface YArrayProxyMethods<T> {
+interface YArrayProxyMethods<T> {
   toJSON(): T[]
 }
 

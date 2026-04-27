@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 
 import type {
   ConversionContext,
-  InternalProxyConfig,
+  MaterializeContext,
   YArrayProxy,
 } from './types.js'
 
@@ -26,7 +26,7 @@ function setAtIndex(
   yarray: Y.Array<unknown>,
   index: number,
   value: unknown,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   config.doc.transact(() => {
     const ctx: ConversionContext = { pendingFragments: [] }
@@ -46,7 +46,7 @@ function replaceAtIndex(
   value: unknown,
   ctx: ConversionContext,
   snapshots: ReturnType<typeof snapshotPlaceholderRefs>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   const existing = yarray.get(index)
   if (existing instanceof Y.Map && isPlainObject(value)) {
@@ -74,7 +74,7 @@ function appendAtIndex(
 function setLength(
   yarray: Y.Array<unknown>,
   value: unknown,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ) {
   const newLength = Number(value)
   if (Number.isNaN(newLength) || newLength < 0) return false
@@ -88,9 +88,9 @@ function setLength(
 
 const arrayProxyCache = new WeakMap<Y.Array<unknown>, unknown[]>()
 
-export function createYArrayProxy<T>(
+export function createYArray<T>(
   yarray: Y.Array<unknown>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ): YArrayProxy<T> {
   const cached = arrayProxyCache.get(yarray)
   if (cached) {
@@ -118,14 +118,14 @@ export function createYArrayProxy<T>(
       if (prop === Symbol.iterator) {
         return function* () {
           for (const item of yarray.toArray()) {
-            yield config.fromYjs(item)
+            yield config.materialize(item)
           }
         }
       }
 
       const index = toIndex(prop)
       if (index !== null) {
-        return config.fromYjs(yarray.get(index))
+        return config.materialize(yarray.get(index))
       }
     },
 
@@ -176,7 +176,7 @@ export function createYArrayProxy<T>(
       const index = toIndex(prop)
       if (index !== null && index < yarray.length) {
         return {
-          value: config.fromYjs(yarray.get(index)),
+          value: config.materialize(yarray.get(index)),
           writable: true,
           enumerable: true,
           configurable: true,
@@ -192,7 +192,7 @@ export function createYArrayProxy<T>(
 
 function arrayMutators(
   yarray: Y.Array<unknown>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
 ): Record<string, (...args: unknown[]) => unknown> {
   return {
     push: (...items: unknown[]) => {
@@ -207,7 +207,7 @@ function arrayMutators(
     pop: () => {
       if (yarray.length === 0) return
       const lastIndex = yarray.length - 1
-      const value = config.fromYjs(yarray.get(lastIndex))
+      const value = config.materialize(yarray.get(lastIndex))
       config.doc.transact(() => {
         yarray.delete(lastIndex, 1)
       })
@@ -215,7 +215,7 @@ function arrayMutators(
     },
     shift: () => {
       if (yarray.length === 0) return
-      const value = config.fromYjs(yarray.get(0))
+      const value = config.materialize(yarray.get(0))
       config.doc.transact(() => {
         yarray.delete(0, 1)
       })
@@ -245,7 +245,7 @@ function arrayMutators(
           i < actualDeleteCount && start + i < yarray.length;
           i++
         ) {
-          deleted.push(config.fromYjs(yarray.get(start + i)))
+          deleted.push(config.materialize(yarray.get(start + i)))
         }
         const snapshots =
           items.length > 0 ? snapshotPlaceholderRefs(items) : undefined
@@ -266,10 +266,10 @@ function arrayMutators(
 
 function arrayReaders<T>(
   yarray: Y.Array<unknown>,
-  config: InternalProxyConfig,
+  config: MaterializeContext,
   proxy: T[],
 ): Record<string, unknown> {
-  const wrap = (item: unknown) => config.fromYjs(item) as T
+  const wrap = (item: unknown) => config.materialize(item) as T
   return {
     toJSON: () => yArrayToJSON(yarray),
     toString: () => yarray.toJSON().toString(),

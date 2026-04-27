@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
-import type { ExternalDataStore } from '../external-data.js'
+import type { ExternalDataStore } from '../external-data/index.js'
 import type { ComponentRegistry } from './types.js'
 
 import { RendererContext, type RendererContextValue } from './context.js'

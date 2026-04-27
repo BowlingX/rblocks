@@ -6,7 +6,7 @@ import {
   createYMapProxy,
   getFragmentId,
   idToFragment,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import {
   config,
   doc,

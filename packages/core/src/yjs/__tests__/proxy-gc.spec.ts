@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { getFragmentId, idToFragment } from '../proxy.js'
+import { getFragmentId, idToFragment } from '../proxy/index.js'
 
 const gc = typeof globalThis.gc === 'function' ? globalThis.gc : undefined
 

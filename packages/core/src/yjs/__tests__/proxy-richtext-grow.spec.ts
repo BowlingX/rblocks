@@ -8,7 +8,7 @@ import {
   createYMapProxy,
   getPlaceholderRef,
   isRichTextPlaceholder,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import {
   config,
   doc,

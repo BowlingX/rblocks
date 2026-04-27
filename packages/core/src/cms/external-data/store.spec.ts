@@ -21,14 +21,14 @@ import {
   field,
 } from '#schema'
 
-import { resolveActionFrom } from './__tests__/resolver-helpers.js'
-import { type SchemaRegistry, createPageDocument } from './document.js'
+import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
+import { type SchemaRegistry, createPageDocument } from '../document.js'
 import {
   type ExternalResolver,
   type ExternalResolverRegistry,
   type ResolveAction,
   createExternalDataStore,
-} from './external-data.js'
+} from './index.js'
 
 interface ClockData {
   time: string

@@ -2,59 +2,45 @@ import { expect, test } from 'vitest'
 import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
-import {
-  RICH_TEXT_PLACEHOLDER,
-  type RichText,
-  createYMapProxy,
-  getPlaceholderRef,
-} from '../proxy.js'
+import { type RichText, createYMapProxy } from '../proxy/index.js'
 import {
   config,
   doc,
+  expectFragmentTexts,
+  expectItemFragment,
   pmSchema,
   populateFragment,
-  pushItem,
+  setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
 
 test('should reorder XmlFragment content via placeholder ref IDs', () => {
-  const ymap = doc.getMap('reorder-via-refs')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
+  const { arr, fragments, proxy, json, refs } = setupItemsProxy(
+    'reorder-via-refs',
+    [
+      { name: 'First', text: 'Hello' },
+      { name: 'Second', text: 'World' },
+    ],
+  )
+  expect(refs[0]).not.toBe(refs[1])
 
-  const { fragment: fragment0 } = pushItem(arr, 'First', 'Hello')
-  const { fragment: fragment1 } = pushItem(arr, 'Second', 'World')
+  proxy.items = [json.items[1], json.items[0]] as {
+    name: string
+    content: RichText
+  }[]
 
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
-
-  // Serialize to JSON — placeholders carry stable ref IDs
-  const json = proxy.toJSON()
-  const ref0 = getPlaceholderRef(json.items[0]!.content)
-  const ref1 = getPlaceholderRef(json.items[1]!.content)
-  expect(ref0).toBeTypeOf('string')
-  expect(ref1).toBeTypeOf('string')
-  expect(ref0).not.toBe(ref1)
-
-  // Swap items and write back — refs tell the merge which fragment to clone from
-  const reordered = [json.items[1], json.items[0]]
-  proxy.items = reordered as { name: string; content: RichText }[]
-
-  const updated0 = arr.get(0) as Y.Map<unknown>
-  const updated1 = arr.get(1) as Y.Map<unknown>
-  expect(updated0.get('name')).toBe('Second')
-  expect(updated1.get('name')).toBe('First')
-
-  // Fragment objects are preserved but content is swapped via refs
-  expect(updated0.get('content')).toBe(fragment0)
-  expect(updated1.get('content')).toBe(fragment1)
-  const node0 = yXmlFragmentToProseMirrorRootNode(fragment0, pmSchema)
-  expect(node0.textContent).toBe('World')
-  const node1 = yXmlFragmentToProseMirrorRootNode(fragment1, pmSchema)
-  expect(node1.textContent).toBe('Hello')
+  expectItemFragment(arr, 0, {
+    name: 'Second',
+    fragment: fragments[0]!,
+    text: 'World',
+  })
+  expectItemFragment(arr, 1, {
+    name: 'First',
+    fragment: fragments[1]!,
+    text: 'Hello',
+  })
 })
 
 test('should swap back array items that only contain richtext fields', () => {
@@ -78,21 +64,14 @@ test('should swap back array items that only contain richtext fields', () => {
     items: { content: RichText }[]
   }>(ymap, config)
 
-  const textOf = (f: Y.XmlFragment) =>
-    yXmlFragmentToProseMirrorRootNode(f, pmSchema).textContent
-
-  expect(textOf(fragments[0]!)).toBe('Alpha')
-  expect(textOf(fragments[1]!)).toBe('Beta')
-  expect(textOf(fragments[2]!)).toBe('Gamma')
+  expectFragmentTexts(fragments, ['Alpha', 'Beta', 'Gamma'])
 
   // Step 1: swap items 0 and 1 → [Beta, Alpha, Gamma]
   const json1 = proxy.toJSON()
   const step1Value = [json1.items[1], json1.items[0], json1.items[2]]
   proxy.items = step1Value as { content: RichText }[]
 
-  expect(textOf(fragments[0]!)).toBe('Beta')
-  expect(textOf(fragments[1]!)).toBe('Alpha')
-  expect(textOf(fragments[2]!)).toBe('Gamma')
+  expectFragmentTexts(fragments, ['Beta', 'Alpha', 'Gamma'])
 
   // Step 2: swap back using the form's internal state (step1Value),
   // NOT proxy.toJSON(). RJSF keeps its own formData from the previous
@@ -102,36 +81,19 @@ test('should swap back array items that only contain richtext fields', () => {
   const step2Value = [step1Value[1], step1Value[0], step1Value[2]]
   proxy.items = step2Value as { content: RichText }[]
 
-  expect(textOf(fragments[0]!)).toBe('Alpha')
-  expect(textOf(fragments[1]!)).toBe('Beta')
-  expect(textOf(fragments[2]!)).toBe('Gamma')
+  expectFragmentTexts(fragments, ['Alpha', 'Beta', 'Gamma'])
 })
 
 test('should reorder via refs and add new ProseMirror JSON item in one operation', () => {
-  const ymap = doc.getMap('reorder-and-add-new')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
+  const { arr, fragments, proxy, json } = setupItemsProxy(
+    'reorder-and-add-new',
+    [
+      { name: 'First', text: 'Hello' },
+      { name: 'Second', text: 'World' },
+    ],
+  )
+  const fragment0 = fragments[0]!
 
-  const { fragment: fragment0 } = pushItem(arr, 'First', 'Hello')
-  pushItem(arr, 'Second', 'World')
-
-  const proxy = createYMapProxy<{
-    items: {
-      name: string
-      content:
-        | RichText
-        | typeof RICH_TEXT_PLACEHOLDER
-        | { type: string; content: unknown[] }
-    }[]
-  }>(ymap, config)
-
-  const json = proxy.toJSON()
-  const ref0 = getPlaceholderRef(json.items[0]!.content)
-  const ref1 = getPlaceholderRef(json.items[1]!.content)
-  expect(ref0).toBeTypeOf('string')
-  expect(ref1).toBeTypeOf('string')
-
-  // Reorder (swap) + add a brand-new item with ProseMirror JSON content
   proxy.items = [
     json.items[1], // was Second → moves to index 0
     {
@@ -149,16 +111,14 @@ test('should reorder via refs and add new ProseMirror JSON item in one operation
     json.items[0], // was First → moves to index 2
   ] as { name: string; content: RichText }[]
 
-  const updatedArr = ymap.get('items') as Y.Array<unknown>
+  const updatedArr = arr
   expect(updatedArr.length).toBe(3)
 
-  // Index 0: was "Second" — fragment0 should have "World" content (cloned from fragment1's ref)
-  const u0 = updatedArr.get(0) as Y.Map<unknown>
-  expect(u0.get('name')).toBe('Second')
-  const f0 = u0.get('content') as Y.XmlFragment
-  expect(f0).toBe(fragment0)
-  const n0 = yXmlFragmentToProseMirrorRootNode(f0, pmSchema)
-  expect(n0.textContent).toBe('World')
+  expectItemFragment(updatedArr, 0, {
+    name: 'Second',
+    fragment: fragment0,
+    text: 'World',
+  })
 
   // Index 1: brand-new item — should have a new XmlFragment with "New Content"
   const u1 = updatedArr.get(1) as Y.Map<unknown>

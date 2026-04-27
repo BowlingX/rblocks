@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 
-import { RichText, createYMapProxy, isRichText } from '../proxy.js'
+import { RichText, createYMapProxy, isRichText } from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()

@@ -8,7 +8,7 @@ import {
   getPlaceholderRef,
   isRichText,
   serializeWithFragments,
-} from '../proxy.js'
+} from '../proxy/index.js'
 import {
   config,
   doc,

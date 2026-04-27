@@ -3,7 +3,10 @@ import { z } from 'zod'
 
 import type { ExternalFieldDescriptor } from '#schema'
 
-import type { ExternalFieldEntry, NodeExternalData } from '../external-data.js'
+import type {
+  ExternalFieldEntry,
+  NodeExternalData,
+} from '../external-data/index.js'
 
 import { mergeExternalData } from './external-data.js'
 
