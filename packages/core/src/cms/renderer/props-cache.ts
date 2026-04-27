@@ -7,6 +7,7 @@ import { getYTarget, isRichText } from '#yjs'
 
 import type { RichTextRenderFn } from '../richtext.js'
 
+// oxlint-disable-next-line typescript/no-explicit-any
 type VersionedY = Y.AbstractType<any>
 type CacheableY = Y.Map<unknown> | Y.Array<unknown>
 

@@ -433,7 +433,7 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
 
   const knownValueMaps = new Set<object>()
 
-  function onValuesChange(events: Y.YEvent<any>[]) {
+  function onValuesChange(events: Y.YEvent<Y.AbstractType<unknown>>[]) {
     if (disposed) return
 
     for (const event of events) {

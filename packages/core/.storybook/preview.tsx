@@ -3,6 +3,7 @@ import type { Decorator, Preview } from '@storybook/react-vite'
 import { ThemeProvider } from '#ui/theme'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
+
 import './styles.css'
 
 function getSystemTheme(): 'light' | 'dark' {

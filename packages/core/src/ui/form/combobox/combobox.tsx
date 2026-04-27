@@ -189,16 +189,14 @@ export function Combobox<
   >(
     (newValue) => {
       if (!onValueChange) return
+      const single = onValueChange as (value: Value) => void
+      const multi = onValueChange as (value: Value[]) => void
       if (multiple) {
-        ;(onValueChange as (value: Value[]) => void)(
-          (newValue as ComboboxOption<Value>[]).map((item) => item.value),
-        )
+        multi((newValue as ComboboxOption<Value>[]).map((item) => item.value))
       } else if (newValue === null) {
-        ;(onValueChange as (value: Value) => void)(null as Value)
+        single(null as Value)
       } else {
-        ;(onValueChange as (value: Value) => void)(
-          (newValue as ComboboxOption<Value>).value,
-        )
+        single((newValue as ComboboxOption<Value>).value)
       }
     },
     [onValueChange, multiple],

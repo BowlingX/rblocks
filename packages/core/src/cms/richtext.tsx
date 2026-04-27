@@ -26,6 +26,7 @@ const pmSchema = getSchema(baseExtensions)
 
 export { pmSchema }
 
+// oxlint-disable-next-line typescript/no-explicit-any
 type NodeRenderer = (ctx: any) => ReactNode
 
 interface RenderConfig {

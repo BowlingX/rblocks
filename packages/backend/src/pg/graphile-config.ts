@@ -9,6 +9,7 @@ import { auth } from '../lib/auth.js'
 import { ResolveDocumentPlugin } from './plugins/resolve-document.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
+
 import { pool } from './pool.js'
 
 function getHeaders(requestContext: Partial<Grafast.RequestContext>) {

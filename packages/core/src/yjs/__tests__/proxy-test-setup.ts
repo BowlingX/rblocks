@@ -52,12 +52,12 @@ export function populateFragment(fragment: Y.XmlFragment, text: string) {
 }
 
 export function expectFragmentText(value: unknown, text: string, ctx: string) {
-  expect(value, `${ctx}: content`).toBeInstanceOf(Y.XmlFragment)
-  if (value instanceof Y.XmlFragment) {
-    expect(
-      yXmlFragmentToProseMirrorRootNode(value, pmSchema).textContent,
-      `${ctx}: textContent`,
-    ).toBe(text)
+  if (!(value instanceof Y.XmlFragment)) {
+    throw new Error(`${ctx}: expected XmlFragment, got ${typeof value}`)
+  }
+  const actual = yXmlFragmentToProseMirrorRootNode(value, pmSchema).textContent
+  if (actual !== text) {
+    throw new Error(`${ctx}: expected textContent "${text}", got "${actual}"`)
   }
 }
 

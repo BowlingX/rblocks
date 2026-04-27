@@ -54,7 +54,8 @@ function MermaidContent({ chart }: { chart: string }) {
 
   // FIXME: `block` does not work without a workaround
   // see https://github.com/mermaid-js/mermaid/issues/5530
-  ;(HTMLElement.prototype as any).toJSON = () => ''
+  ;(HTMLElement.prototype as unknown as { toJSON: () => string }).toJSON = () =>
+    ''
 
   const { svg, bindFunctions } = use(
     cachePromise(`${chart}-${resolvedTheme}`, () => {

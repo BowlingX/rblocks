@@ -13,6 +13,7 @@ type InferOptions<V, O> =
   Record<string, unknown> extends O ? { value: V } : { value: V; options: O }
 
 type InferControlRegistry<M> = {
+  // oxlint-disable-next-line typescript/no-explicit-any
   [K in keyof M & string]: M[K] extends (props: infer P, ...args: any[]) => any
     ? P extends { value: infer V; options?: infer O }
       ? InferOptions<V, Exclude<O, undefined>>
@@ -57,6 +58,7 @@ interface CustomFieldMeta<R extends ControlRegistry, V> extends BaseFieldMeta {
   control: ControlConfig<R, V>
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any
 type ControlComponentMap = Record<string, (props: any, ...args: any[]) => any>
 
 export type InferRegistryType<M extends ControlComponentMap> =

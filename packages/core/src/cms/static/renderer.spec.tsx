@@ -1,7 +1,7 @@
 // fallow-ignore-file code-duplication
 // spec-local component schemas intentionally match external-data.spec.ts shapes
 
-import React, { type ReactNode, isValidElement } from 'react'
+import React, { type ReactNode, cloneElement, isValidElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -21,18 +21,25 @@ import type { StaticDocument } from './types.js'
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
 import { StaticPageRenderer } from './renderer.js'
 
-// Note: As we test RSC here, we have to resolve the tree first
+// Note: As we test RSC here, we have to resolve the tree first.
+// When a function component is unwrapped, the original element's `key` is on
+// the wrapper (not in props) and would be lost — clone the resolved output
+// with the original key so React's list-key warnings don't fire.
 async function resolveAsyncTree(node: ReactNode): Promise<ReactNode> {
   if (!isValidElement(node)) {
     if (Array.isArray(node)) return Promise.all(node.map(resolveAsyncTree))
     return node
   }
-  const { type, props } = node
+  const { type, props, key } = node
   if (typeof type === 'function') {
     const result = (type as (p: unknown) => unknown)(props)
-    return resolveAsyncTree(
+    const resolved = (await resolveAsyncTree(
       (result instanceof Promise ? await result : result) as ReactNode,
-    )
+    )) as ReactNode
+    if (key != null && isValidElement(resolved)) {
+      return cloneElement(resolved, { key })
+    }
+    return resolved
   }
   const p = props as Record<string, unknown>
   if (p['children'] === undefined) return node

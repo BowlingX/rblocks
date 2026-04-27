@@ -1,10 +1,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import preserveDirectives from 'rollup-preserve-directives'
 import { type Plugin, defineConfig } from 'vite'
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const entries = Object.fromEntries(
   globSync('src/**/*.{ts,tsx}', {
@@ -19,12 +16,12 @@ const entries = Object.fromEntries(
     ],
   }).map((file) => [
     path.relative('src', file).replace(/\.tsx?$/, ''),
-    path.resolve(__dirname, file),
+    path.resolve(import.meta.dirname, file),
   ]),
 )
 
 const preamble = readFileSync(
-  path.resolve(__dirname, 'src/preamble.css'),
+  path.resolve(import.meta.dirname, 'src/preamble.css'),
   'utf-8',
 ).trim()
 

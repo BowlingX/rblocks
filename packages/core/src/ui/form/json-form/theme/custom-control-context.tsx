@@ -25,6 +25,7 @@ export interface CustomControlProps<
 
 type CustomControlsInput = Record<
   string,
+  // oxlint-disable-next-line typescript/no-explicit-any
   ComponentType<CustomControlProps<any, any>>
 >
 

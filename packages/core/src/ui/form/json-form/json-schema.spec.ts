@@ -29,8 +29,8 @@ describe('componentSchemaToFormSchemaProps', () => {
 
       const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
 
-      expect(jsonSchema).toMatchSnapshot()
-      expect(uiSchema).toMatchSnapshot()
+      expect(jsonSchema).toMatchSnapshot('jsonSchema')
+      expect(uiSchema).toMatchSnapshot('uiSchema')
     })
 
     it('converts a three-variant union with optionLabels', () => {
@@ -86,8 +86,8 @@ describe('componentSchemaToFormSchemaProps', () => {
 
       const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(schema)
 
-      expect(jsonSchema).toMatchSnapshot()
-      expect(uiSchema).toMatchSnapshot()
+      expect(jsonSchema).toMatchSnapshot('jsonSchema')
+      expect(uiSchema).toMatchSnapshot('uiSchema')
     })
 
     it('maps optionLabels to ui:enumNames on the discriminator field', () => {

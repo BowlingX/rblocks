@@ -75,6 +75,26 @@ function applyExpandResistance(rawWidth: number, maxWidth: number) {
   return maxWidth + resistedOverDrag
 }
 
+interface SnapTarget {
+  collapsed: boolean
+  width: number
+}
+
+function snapAfterDragFromCollapsed(
+  rawWidth: number,
+  minWidth: number,
+  maxWidth: number,
+): SnapTarget {
+  const expandThreshold = minWidth * EXPAND_SNAP_RATIO
+  if (rawWidth < expandThreshold) {
+    return { collapsed: true, width: COLLAPSED_WIDTH }
+  }
+  return {
+    collapsed: false,
+    width: rawWidth < minWidth ? minWidth : maxWidth,
+  }
+}
+
 interface UseResizeOptions {
   /** Initial width */
   defaultWidth?: number
@@ -178,12 +198,11 @@ export function useResize({
         // Store raw width for snap decision on release
         rawWidthRef.current = rawWidth
 
+        let displayWidth: number
         if (startedCollapsed) {
           // When dragging from collapsed:
-          // - Below minWidth: direct movement
-          // - Between minWidth and maxWidth: direct movement
+          // - Below maxWidth: direct movement (clamped to COLLAPSED_WIDTH)
           // - Above maxWidth: rubber band resistance
-          let displayWidth: number
           if (rawWidth <= maxWidth) {
             displayWidth = Math.max(
               COLLAPSED_WIDTH,
@@ -192,26 +211,21 @@ export function useResize({
           } else {
             displayWidth = applyExpandResistance(rawWidth, maxWidth)
           }
-          setWidth(displayWidth)
+        } else if (rawWidth < minWidth) {
+          // Below minWidth: rubber band resistance (closing)
+          displayWidth = applyCloseResistance(
+            rawWidth,
+            minWidth,
+            COLLAPSED_WIDTH,
+          )
+        } else if (rawWidth > maxWidth) {
+          // Above maxWidth: rubber band resistance (expanding)
+          displayWidth = applyExpandResistance(rawWidth, maxWidth)
         } else {
-          // Normal resize:
-          // - Below minWidth: rubber band resistance (closing)
-          // - Between minWidth and maxWidth: direct movement
-          // - Above maxWidth: rubber band resistance (expanding)
-          let displayWidth: number
-          if (rawWidth < minWidth) {
-            displayWidth = applyCloseResistance(
-              rawWidth,
-              minWidth,
-              COLLAPSED_WIDTH,
-            )
-          } else if (rawWidth > maxWidth) {
-            displayWidth = applyExpandResistance(rawWidth, maxWidth)
-          } else {
-            displayWidth = rawWidth
-          }
-          setWidth(displayWidth)
+          // Between minWidth and maxWidth: direct movement
+          displayWidth = rawWidth
         }
+        setWidth(displayWidth)
       }
 
       const handlePointerUp = () => {
@@ -220,48 +234,34 @@ export function useResize({
 
         const currentRawWidth = rawWidthRef.current
 
-        // If started collapsed
+        if (startedCollapsed && !hasDragged) {
+          // Click on collapsed sidebar - expand with animation
+          setCollapsed(false)
+          setWidth(minWidth)
+          return
+        }
+
         if (startedCollapsed) {
-          // If didn't drag, treat as click - expand with animation
-          if (!hasDragged) {
-            setCollapsed(false)
-            setWidth(minWidth)
-          } else {
-            // Dragged from collapsed - three snap zones:
-            // 1. Below threshold: snap back to collapsed
-            // 2. Between threshold and minWidth: snap to minWidth
-            // 3. Above minWidth: snap to maxWidth (overcome the resistance)
-            const expandThreshold = minWidth * EXPAND_SNAP_RATIO
+          const snap = snapAfterDragFromCollapsed(
+            currentRawWidth,
+            minWidth,
+            maxWidth,
+          )
+          setCollapsed(snap.collapsed)
+          setWidth(snap.width)
+          return
+        }
 
-            if (currentRawWidth < expandThreshold) {
-              // Snap back to collapsed
-              setCollapsed(true)
-              setWidth(COLLAPSED_WIDTH)
-            } else if (currentRawWidth < minWidth) {
-              // Snap to minWidth
-              setCollapsed(false)
-              setWidth(minWidth)
-            } else {
-              // Overcame minWidth - snap to maxWidth
-              setCollapsed(false)
-              setWidth(maxWidth)
-            }
-          }
-          // Normal snap logic for expanded state
-        } else if (currentRawWidth < minWidth) {
-          // Check if user dragged far enough past minWidth to trigger collapse
-          const overDrag = minWidth - currentRawWidth
-
-          if (overDrag >= SNAP_THRESHOLD) {
-            // Snap to collapsed
+        if (currentRawWidth < minWidth) {
+          // Drag past minWidth: collapse if past threshold, else spring back
+          if (minWidth - currentRawWidth >= SNAP_THRESHOLD) {
             setCollapsed(true)
-            setWidth(minWidth) // Reset width for when expanded again
-          } else {
-            // Spring back to minWidth
-            setWidth(minWidth)
           }
-        } else if (currentRawWidth > maxWidth) {
-          // Spring back to maxWidth
+          setWidth(minWidth)
+          return
+        }
+
+        if (currentRawWidth > maxWidth) {
           setWidth(maxWidth)
         }
       }
