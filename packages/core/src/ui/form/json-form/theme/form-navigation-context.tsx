@@ -12,6 +12,12 @@ interface ContainerHandlers {
   expand: () => void
   /** Check if this container is currently expanded/open */
   isExpanded: () => boolean
+  /**
+   * Optionally bring a descendant field into view (e.g. scroll a virtualized
+   * list to the item that contains it) so its sub-containers can mount and
+   * register before the navigation walker descends further.
+   */
+  scrollToField?: (fieldId: string) => Promise<void> | void
 }
 
 interface FormNavigationContextValue {
@@ -56,12 +62,14 @@ export function FormNavigationProvider({
       let shallowestDepth = Number.POSITIVE_INFINITY
 
       for (const [prefix, handlers] of containersRef.current) {
-        // Check if this container's path is a prefix of the target field
-        // e.g., "root_foo" is a prefix of "root_foo_bar_baz"
-        const isPrefix = fieldId.startsWith(prefix) && fieldId !== prefix
+        // Check if this container's path is a strict ancestor of the target.
+        // Use the `_` separator to avoid false matches like "root_tasks_1"
+        // being treated as a prefix of "root_tasks_15_…".
+        const isAncestor =
+          fieldId !== prefix && fieldId.startsWith(`${prefix}_`)
         const isExpanded = handlers.isExpanded()
 
-        if (isPrefix && !isExpanded) {
+        if (isAncestor && !isExpanded) {
           const depth = prefix.split('_').length
           if (depth < shallowestDepth) {
             shallowestDepth = depth
@@ -73,13 +81,37 @@ export function FormNavigationProvider({
       return shallowest
     }
 
-    // Expand containers one by one, waiting for children to mount
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+    // Ask any virtualized ancestor to scroll the target field into view.
+    // Resolves once each ancestor's scroll work has settled and the next frame
+    // has run, so newly-mounted sub-containers (e.g. popover triggers for the
+    // freshly-revealed array item) have had a chance to register.
+    const scrollAncestors = async () => {
+      const tasks: Promise<void>[] = []
+      for (const [prefix, handlers] of containersRef.current) {
+        if (
+          handlers.scrollToField &&
+          fieldId.startsWith(`${prefix}_`) &&
+          fieldId !== prefix
+        ) {
+          const result = handlers.scrollToField(fieldId)
+          if (result) tasks.push(result)
+        }
+      }
+      if (tasks.length > 0) await Promise.all(tasks)
+      await nextFrame()
+    }
+
     const expandContainersAndFocus = async () => {
       const maxIterations = 20 // Safety limit to prevent infinite loops
       let iterations = 0
 
-      // Keep expanding until no more closed containers are found
       while (iterations < maxIterations) {
+        // oxlint-disable-next-line no-await-in-loop
+        await scrollAncestors()
+
         const container = findShallowestClosedContainer()
         if (!container) {
           break
@@ -90,11 +122,13 @@ export function FormNavigationProvider({
 
         // Wait for React to render and child containers to mount/register
         // oxlint-disable-next-line no-await-in-loop
-        await new Promise((resolve) => requestAnimationFrame(resolve))
+        await nextFrame()
       }
 
+      await scrollAncestors()
+
       // All containers expanded, now focus the field
-      await new Promise((resolve) => requestAnimationFrame(resolve))
+      await nextFrame()
 
       const element = document.querySelector(`#${fieldId}`)
       if (element) {

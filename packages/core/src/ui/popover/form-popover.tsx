@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
@@ -32,6 +33,7 @@ interface FormPopoverPayload {
 
 interface FormPopoverContextValue {
   handle: BasePopover.Handle<FormPopoverPayload>
+  activeTriggerId: string | null
 }
 
 const FormPopoverContext = createContext<FormPopoverContextValue | null>(null)
@@ -69,6 +71,7 @@ function Root({ formRef, children, position }: RootProps) {
     [],
   )
   const [activeDomRect, setActiveDomRect] = useState<DOMRect | null>(null)
+  const [activeTriggerId, setActiveTriggerId] = useState<string | null>(null)
   const portalContainer = usePortalContainer()
 
   const anchor = useMemo(
@@ -92,13 +95,19 @@ function Root({ formRef, children, position }: RootProps) {
     [formRef, activeDomRect],
   )
 
-  const ctxValue = useMemo(() => ({ handle }), [handle])
+  const ctxValue = useMemo(
+    () => ({ handle, activeTriggerId }),
+    [handle, activeTriggerId],
+  )
 
   const onOpenChange = useCallback<
     NonNullable<ComponentProps<typeof BasePopover.Root>['onOpenChange']>
   >((open, eventDetails) => {
     if (open && eventDetails?.trigger instanceof HTMLElement) {
       setActiveDomRect(eventDetails.trigger.getBoundingClientRect())
+      setActiveTriggerId(eventDetails.trigger.id || null)
+    } else if (!open) {
+      setActiveTriggerId(null)
     }
   }, [])
 
@@ -147,7 +156,7 @@ function Trigger({
   render,
   nativeButton = false,
 }: TriggerProps) {
-  const { handle } = useFormPopoverContext()
+  const { handle, activeTriggerId } = useFormPopoverContext()
   const navigation = useFormNavigationOptional()
 
   useEffect(() => {
@@ -160,6 +169,20 @@ function Trigger({
       isExpanded: () => handle.isOpen,
     })
   }, [navigation, fieldId, handle])
+
+  // Close the popover on trigger unmount when this trigger owns it (e.g. a
+  // virtualized list scrolled the trigger's row out of view). Otherwise the
+  // popup keeps rendering stale content backed by closures whose host has
+  // unmounted, and edits made in it would not propagate correctly.
+  const activeTriggerIdRef = useRef(activeTriggerId)
+  activeTriggerIdRef.current = activeTriggerId
+  useEffect(() => {
+    return () => {
+      if (handle.isOpen && activeTriggerIdRef.current === fieldId) {
+        handle.close()
+      }
+    }
+  }, [handle, fieldId])
 
   return (
     <BasePopover.Trigger

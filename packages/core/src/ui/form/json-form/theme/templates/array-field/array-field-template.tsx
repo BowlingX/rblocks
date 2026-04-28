@@ -4,23 +4,21 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 
 import {
   DndContext,
   type DragEndEvent,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import {
   type ArrayFieldTemplateProps,
   type ErrorSchema,
@@ -40,6 +38,10 @@ import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/o
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import styles from './styles.module.css'
+import {
+  type ArrayVirtualizer,
+  VirtualizedSortableItems,
+} from './virtualized-items.js'
 
 function arrayPreview(data: unknown) {
   const arr = Array.isArray(data) ? data : []
@@ -88,6 +90,8 @@ export function ArrayFieldTemplate<
 
   const navigation = useFormNavigationOptional()
   const [isOpen, setIsOpen] = useState(true)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const virtualizerRef = useRef<ArrayVirtualizer | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
@@ -107,18 +111,44 @@ export function ArrayFieldTemplate<
 
   const isExpanded = useCallback(() => isOpen, [isOpen])
 
-  // Register this collapsible with the navigation context
+  const scrollToField = useCallback(
+    (targetFieldId: string) => {
+      if (!targetFieldId.startsWith(`${fieldId}_`)) return
+      const v = virtualizerRef.current
+      if (!v) return
+      const scrollEl = v.scrollElement
+      if (!scrollEl || scrollEl.clientHeight === 0) return
+      const rest = targetFieldId.slice(fieldId.length + 1)
+      const indexStr = rest.split('_')[0]
+      const index = Number(indexStr)
+      if (!Number.isFinite(index) || index < 0) return
+      v.scrollToIndex(index, { align: 'auto', behavior: 'auto' })
+    },
+    [fieldId],
+  )
+
+  // Register this array with the navigation context.
+  // - At depth 0/1 it owns its own collapsible expansion.
+  // - At depth ≥ 2 it lives inside an ObjectPreview popover that handles
+  //   expansion, but we still need to register so that scrollToField can
+  //   unroll the virtualizer when navigating to a contained field.
   useEffect(() => {
-    // in case `depth >= 2` is true, skip registration, as it's registered on the ObjectField
-    if (!navigation || depth >= 2) {
-      return
+    if (!navigation) return
+
+    if (depth >= 2) {
+      return navigation.registerContainer(fieldId, {
+        expand: () => {},
+        isExpanded: () => true,
+        scrollToField,
+      })
     }
 
     return navigation.registerContainer(fieldId, {
       expand,
       isExpanded,
+      scrollToField,
     })
-  }, [navigation, fieldId, expand, isExpanded, depth])
+  }, [navigation, fieldId, expand, isExpanded, scrollToField, depth])
 
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const ArrayFieldDescriptionTemplate = getTemplate<
@@ -140,11 +170,17 @@ export function ArrayFieldTemplate<
     F
   >('DescriptionFieldTemplate', registry, uiOptions)
 
-  // Create stable IDs for sortable context
-  const itemIds = useMemo(() => items.map((item) => item.key || ''), [items])
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveId(String(event.active.id))
+  }, [])
+
+  const handleDragCancel = useCallback(() => {
+    setActiveId(null)
+  }, [])
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      setActiveId(null)
       const { active, over } = event
 
       if (over && active.id !== over.id) {
@@ -162,12 +198,23 @@ export function ArrayFieldTemplate<
     [items],
   )
 
+  const isUnion = useMemo(() => {
+    const itemSchema = schema.items
+    if (
+      !itemSchema ||
+      typeof itemSchema !== 'object' ||
+      Array.isArray(itemSchema)
+    ) {
+      return false
+    }
+    return Boolean(itemSchema.anyOf || itemSchema.oneOf)
+  }, [schema.items])
+
   // Button templates are not overridden in the uiSchema
   const {
     ButtonTemplates: { AddButton },
   } = registry.templates
 
-  // Array items (list with drag-and-drop, no add button)
   const arrayItems = (
     <>
       {items.length === 0 ? (
@@ -176,14 +223,16 @@ export function ArrayFieldTemplate<
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragCancel={handleDragCancel}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext
-            items={itemIds}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className={styles['items']}>{items}</div>
-          </SortableContext>
+          <VirtualizedSortableItems
+            items={items}
+            isUnion={isUnion}
+            activeId={activeId}
+            virtualizerRef={virtualizerRef}
+          />
         </DndContext>
       )}
     </>

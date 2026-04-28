@@ -28,9 +28,24 @@
     margin: 0 0 var(--blocks-spacing-sm);
   }
 
-  .items {
-    display: flex;
-    flex-direction: column;
+  .virtualized {
+    position: relative;
+    width: 100%;
+  }
+
+  .itemOuter {
+    position: absolute;
+    inset-inline: 0;
+    transform: translateY(var(--virtual-start));
+  }
+
+  .itemOuter:not([data-first]) {
+    border-top: 1px solid var(--blocks-border);
+  }
+
+  .itemOuter[data-dragging] {
+    border-top-color: transparent;
+    z-index: 1;
   }
 
   .emptyState {
@@ -52,18 +67,8 @@
     padding: var(--blocks-spacing-sm) 0;
   }
 
-  .item + .item {
-    border-top: 1px solid var(--blocks-border);
-  }
-
   .item[data-dragging] {
     background-color: var(--blocks-muted);
-    border-top-color: transparent;
-    z-index: 1;
-  }
-
-  .item[data-dragging] + .item {
-    border-top-color: transparent;
   }
 
   .dragHandle {

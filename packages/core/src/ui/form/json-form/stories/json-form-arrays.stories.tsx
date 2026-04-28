@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { fn } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   componentSchemaToFormSchemaProps,
@@ -116,5 +116,103 @@ export const WithEmptyArray: Story = {
     uiSchema: emptyArrayForm.uiSchema,
     formData: { bookmarks: [] },
     onChange: fn(),
+  },
+}
+
+const virtualizedNavForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'virtualizedNav',
+    props: field.object({
+      tasks: field.array(
+        field.object({
+          title: field.string({ label: 'Title' }),
+          details: field.object({
+            description: field.string({ label: 'Description' }),
+          }),
+        }),
+        { label: 'Tasks' },
+      ),
+    }),
+  }),
+)
+
+const FAR_INDEX = 80
+const TARGET_ERROR = 'Description is required'
+
+const longTaskList = Array.from({ length: 100 }, (_, i) => ({
+  title: `Task ${i + 1}`,
+  details: {
+    description: i === FAR_INDEX ? '' : `Description for task ${i + 1}`,
+  },
+}))
+
+/**
+ * Verifies the navigation flow when an erroring field lives in a virtualized-out
+ * array item: clicking the error must (1) ask the array's virtualizer to scroll
+ * the target item into view, mounting its popover trigger, then (2) expand each
+ * popover container along the path until the target field is rendered and focused.
+ */
+export const VirtualizedNavigationToFarItemError: Story = {
+  args: {
+    schema: virtualizedNavForm.jsonSchema,
+    uiSchema: virtualizedNavForm.uiSchema,
+    formData: { tasks: longTaskList },
+    extraErrors: {
+      tasks: {
+        [String(FAR_INDEX)]: {
+          details: {
+            description: { __errors: [TARGET_ERROR] },
+          },
+        },
+      },
+    } as Record<string, unknown>,
+    onChange: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ height: 400, overflow: 'auto' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  parameters: {
+    layout: 'padded',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Tasks')).toBeInTheDocument()
+    })
+
+    expect(
+      canvasElement.querySelector(`#root_tasks_${FAR_INDEX}`),
+    ).not.toBeInTheDocument()
+
+    const errorTrigger = await canvas.findByRole('button', { name: /errors/i })
+    await userEvent.click(errorTrigger)
+
+    const errorButton = await body.findByRole('button', {
+      name: new RegExp(TARGET_ERROR, 'i'),
+    })
+    await userEvent.click(errorButton)
+
+    await waitFor(
+      () => {
+        expect(
+          canvasElement.querySelector(`#root_tasks_${FAR_INDEX}`),
+        ).toBeInTheDocument()
+      },
+      { timeout: 3000 },
+    )
+
+    await waitFor(
+      () => {
+        const descInput = body.getByRole('textbox', { name: /Description/ })
+        expect(descInput).toBeInTheDocument()
+      },
+      { timeout: 3000 },
+    )
   },
 }

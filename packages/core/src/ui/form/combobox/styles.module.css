@@ -23,7 +23,7 @@
   .triggerWrapper {
     display: grid;
     grid-template-columns: 1fr auto auto;
-    align-items: start;
+    align-items: center;
     column-gap: var(--blocks-spacing-xs);
     width: 100%;
     border: 1px solid var(--blocks-input);
@@ -78,7 +78,7 @@
     border-radius: var(--blocks-radius-xs);
     background-color: var(--blocks-accent);
     font-size: var(--blocks-font-size-sm);
-    line-height: 1;
+    line-height: 1.25;
     color: var(--blocks-foreground);
     white-space: nowrap;
     max-width: 100%;
