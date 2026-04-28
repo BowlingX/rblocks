@@ -44,7 +44,7 @@
   .body {
     padding-block: var(--blocks-spacing-lg);
     padding-inline-start: var(--blocks-spacing-sm);
-    padding-inline-end: var(--blocks-spacing-lg);
+    padding-inline-end: var(--blocks-spacing-sm);
     background-color: var(--blocks-card);
     display: flex;
     flex-direction: column;

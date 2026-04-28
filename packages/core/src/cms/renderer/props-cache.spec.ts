@@ -1,15 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { createYMapProxy, getYTarget, isRichText } from '#yjs'
+import {
+  createYMapProxy,
+  getYTarget,
+  isRichText,
+  isRichTextPlaceholder,
+} from '#yjs'
 
 import type { RichTextRenderFn } from '../richtext.js'
 
-import { ensureRootObserved, getStructured } from './props-cache.js'
+import {
+  type StructuredCache,
+  createStructuredCache,
+  ensureRootObserved,
+  getFormSnapshot,
+  getStructured,
+} from './props-cache.js'
 
 let doc: Y.Doc
 let renderRichText: RichTextRenderFn
 let renderCount: number
+let cache: StructuredCache
 
 beforeEach(() => {
   doc = new Y.Doc()
@@ -19,6 +31,7 @@ beforeEach(() => {
     renderCount += 1
     return `rendered-${renderCount}`
   }
+  cache = createStructuredCache()
 })
 
 function rootProxy<T extends Record<string, unknown>>(
@@ -32,7 +45,7 @@ function rootProxy<T extends Record<string, unknown>>(
 }
 
 function structuredOf(proxy: object) {
-  return getStructured(proxy, undefined, '', renderRichText) as Record<
+  return getStructured(proxy, undefined, '', renderRichText, cache) as Record<
     string,
     unknown
   >
@@ -376,6 +389,7 @@ describe('props-cache structural sharing', () => {
       undefined,
       '',
       renderRichText,
+      cache,
     ) as unknown[]
     const beforeFirst = before[0]
 
@@ -388,10 +402,66 @@ describe('props-cache structural sharing', () => {
       undefined,
       '',
       renderRichText,
+      cache,
     ) as unknown[]
 
     expect(after).not.toBe(before)
     expect(after[0]).toBe(beforeFirst)
     expect(after[2]).not.toBe(before[2])
+  })
+})
+
+describe('getFormSnapshot', () => {
+  it('emits a richtext placeholder for fragment fields', () => {
+    const propsMap = doc.getMap<unknown>('props')
+    propsMap.set('title', 'hello')
+    seedFragment(propsMap, 'body', 'world')
+    const proxy = createYMapProxy<{ title: string; body: unknown }>(propsMap, {
+      doc,
+    })
+
+    const snapshot = getFormSnapshot(proxy)
+    expect(snapshot).toBeDefined()
+    expect(snapshot!['title']).toBe('hello')
+    expect(isRichTextPlaceholder(snapshot!['body'])).toBe(true)
+  })
+
+  it('keeps untouched sibling sub-trees referentially equal across edits', () => {
+    const propsMap = doc.getMap<unknown>('props')
+    propsMap.set('title', 'hi')
+    const meta = new Y.Map()
+    meta.set('author', 'alice')
+    propsMap.set('metadata', meta)
+    const proxy = createYMapProxy<Record<string, unknown>>(propsMap, { doc })
+
+    const before = getFormSnapshot(proxy)!
+    const beforeMeta = before['metadata']
+
+    doc.transact(() => {
+      propsMap.set('title', 'changed')
+    })
+
+    const after = getFormSnapshot(proxy)!
+    expect(after).not.toBe(before)
+    expect(after['title']).toBe('changed')
+    expect(after['metadata']).toBe(beforeMeta)
+  })
+
+  it('uses an isolated cache from the renderer-side getStructured', () => {
+    const propsMap = doc.getMap<unknown>('props')
+    seedFragment(propsMap, 'body', 'hello')
+    const proxy = createYMapProxy<Record<string, unknown>>(propsMap, { doc })
+
+    const rendererSnapshot = getStructured(
+      proxy,
+      undefined,
+      '',
+      renderRichText,
+      cache,
+    ) as Record<string, unknown>
+    expect(rendererSnapshot['body']).toBe('rendered-1')
+
+    const formSnapshot = getFormSnapshot(proxy)!
+    expect(isRichTextPlaceholder(formSnapshot['body'])).toBe(true)
   })
 })

@@ -28,7 +28,11 @@ import {
 } from './context.js'
 import { mergeExternalData } from './external-data.js'
 import { useChildren, useNode, useNodeExternalData } from './hooks.js'
-import { ensureRootObserved, getStructured } from './props-cache.js'
+import {
+  createStructuredCache,
+  ensureRootObserved,
+  getStructured,
+} from './props-cache.js'
 import { renderYjsRichText } from './richtext-render.js'
 
 type SchemaWithExternal = ComponentSchemaInput & {
@@ -50,6 +54,8 @@ function buildSlots(
   return slots
 }
 
+const rendererCache = createStructuredCache()
+
 function useProcessedProps(
   node: NodeData | null,
   entry: ComponentRegistryEntry | null | undefined,
@@ -66,6 +72,7 @@ function useProcessedProps(
       entry?.schema.props,
       '',
       renderYjsRichText,
+      rendererCache,
     ) as Record<string, unknown>
     return mergeExternalData(
       rendered,

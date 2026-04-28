@@ -3,13 +3,25 @@ import type { z } from 'zod'
 import * as Y from 'yjs'
 
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
-import { getYTarget, isRichText } from '#yjs'
-
-import type { RichTextRenderFn } from '../richtext.js'
+import {
+  type RichTextPlaceholder,
+  getFragmentId,
+  getYTarget,
+  isRichText,
+} from '#yjs'
+import { PLACEHOLDER_REF_KEY_NAME } from '#yjs/proxy/richtext.js'
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type VersionedY = Y.AbstractType<any>
 type CacheableY = Y.Map<unknown> | Y.Array<unknown>
+
+// Generalised renderer signature: the renderer-side `RichTextRenderFn` returns
+// `ReactNode`, the form-side returns a placeholder object. Both fit.
+type MaterializerFn = (
+  value: unknown,
+  fieldPath: string,
+  schema: z.ZodType | undefined,
+) => unknown
 
 interface ChildVersion {
   yType: VersionedY
@@ -22,9 +34,16 @@ interface CacheEntry {
   result: Record<string, unknown> | unknown[]
 }
 
+export interface StructuredCache {
+  entries: WeakMap<CacheableY, CacheEntry>
+}
+
+export function createStructuredCache(): StructuredCache {
+  return { entries: new WeakMap() }
+}
+
 const versions = new WeakMap<VersionedY, number>()
 const observedRoots = new WeakSet<CacheableY>()
-const cache = new WeakMap<CacheableY, CacheEntry>()
 
 function bumpVersion(target: VersionedY) {
   versions.set(target, (versions.get(target) ?? 0) + 1)
@@ -91,13 +110,15 @@ function materializeChild(
   key: string | number,
   oldEntry: CacheEntry | undefined,
   childVersions: Map<string | number, ChildVersion>,
-  renderRichText: RichTextRenderFn,
+  renderRichText: MaterializerFn,
+  cache: StructuredCache,
 ): unknown {
   const childTarget = getYTarget(rawValue)
   if (childTarget) {
     const previous = recordAndReuse(childTarget, key, oldEntry, childVersions)
     return (
-      previous ?? getStructured(rawValue, schema, fieldPath, renderRichText)
+      previous ??
+      getStructured(rawValue, schema, fieldPath, renderRichText, cache)
     )
   }
 
@@ -121,7 +142,8 @@ function structuredArray(
   parentPath: string,
   oldEntry: CacheEntry | undefined,
   childVersions: Map<string | number, ChildVersion>,
-  renderRichText: RichTextRenderFn,
+  renderRichText: MaterializerFn,
+  cache: StructuredCache,
 ): unknown[] {
   const elementSchema = getArrayElementSchema(schema)
   const len = target.length
@@ -135,6 +157,7 @@ function structuredArray(
       oldEntry,
       childVersions,
       renderRichText,
+      cache,
     )
   }
   return result
@@ -147,7 +170,8 @@ function structuredObject(
   parentPath: string,
   oldEntry: CacheEntry | undefined,
   childVersions: Map<string | number, ChildVersion>,
-  renderRichText: RichTextRenderFn,
+  renderRichText: MaterializerFn,
+  cache: StructuredCache,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   for (const key of target.keys()) {
@@ -161,6 +185,7 @@ function structuredObject(
       oldEntry,
       childVersions,
       renderRichText,
+      cache,
     )
   }
   return result
@@ -170,13 +195,14 @@ export function getStructured(
   proxy: unknown,
   schema: z.ZodType | undefined,
   parentPath: string,
-  renderRichText: RichTextRenderFn,
+  renderRichText: MaterializerFn,
+  cache: StructuredCache,
 ): Record<string, unknown> | unknown[] | undefined {
   const target = getYTarget(proxy)
   if (!target) return undefined
 
   const ownVersion = getYVersion(target)
-  const oldEntry = cache.get(target)
+  const oldEntry = cache.entries.get(target)
   if (oldEntry && isCacheValid(oldEntry, target)) return oldEntry.result
 
   const childVersions = new Map<string | number, ChildVersion>()
@@ -190,6 +216,7 @@ export function getStructured(
           oldEntry,
           childVersions,
           renderRichText,
+          cache,
         )
       : structuredObject(
           proxy as Record<string, unknown>,
@@ -199,8 +226,41 @@ export function getStructured(
           oldEntry,
           childVersions,
           renderRichText,
+          cache,
         )
 
-  cache.set(target, { ownVersion, childVersions, result })
+  cache.entries.set(target, { ownVersion, childVersions, result })
   return result
+}
+
+const formCache = createStructuredCache()
+
+const formRichTextRenderer: MaterializerFn = (value) => {
+  if (!isRichText(value)) return
+  const placeholder: RichTextPlaceholder = {
+    type: 'doc',
+    [PLACEHOLDER_REF_KEY_NAME]: getFragmentId(value.fragment),
+  }
+  return placeholder
+}
+
+/**
+ * Form-side snapshot of a Yjs proxy. Returns the same shape as
+ * `proxy.toJSON()` — including `{ type: 'doc', _$blocksRef: <id> }` placeholders
+ * for richtext fields — but reuses unchanged sub-trees by reference, so an edit
+ * only re-walks the path from the root to the changed Y type.
+ */
+export function getFormSnapshot(
+  proxy: unknown,
+): Record<string, unknown> | undefined {
+  const target = getYTarget(proxy)
+  if (!target) return undefined
+  ensureRootObserved(target)
+  return getStructured(
+    proxy,
+    undefined,
+    '',
+    formRichTextRenderer,
+    formCache,
+  ) as Record<string, unknown>
 }

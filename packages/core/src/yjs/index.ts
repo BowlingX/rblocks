@@ -1,6 +1,7 @@
 export {
   type ConversionContext,
   createYMapProxy,
+  getFragmentId,
   getYTarget,
   isRichText,
   isRichTextPlaceholder,

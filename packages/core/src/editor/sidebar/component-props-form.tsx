@@ -17,6 +17,7 @@ import {
   type NodeExternalData,
   type PageRendererProps,
   type SchemaRegistry,
+  getFormSnapshot,
   isDescriptorInScope,
   useNode,
 } from '#cms'
@@ -150,9 +151,8 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
     setPendingFormData(null)
   }, [selectedNodeId])
 
-  // Current props snapshot - updates when node props change
   const currentPropsJson = useMemo(
-    () => node?.props?.toJSON() ?? undefined,
+    () => (node?.props ? getFormSnapshot(node.props) : undefined),
     [node],
   )
 

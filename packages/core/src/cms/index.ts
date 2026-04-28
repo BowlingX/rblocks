@@ -28,6 +28,7 @@ export {
 export {
   type ComponentRegistry,
   type ComponentRegistryEntry,
+  getFormSnapshot,
   PageRenderer,
   type PageRendererProps,
   useNode,
