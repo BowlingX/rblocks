@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react'
 
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-
 import { isRichText } from '#yjs'
 
 import {
   type RichTextRenderFn,
   getRichTextMetaFromSchema,
-  pmSchema,
-  renderRichTextJsonToReact,
 } from '../richtext.js'
+import { ReadonlyTiptapView } from './readonly-tiptap-view.js'
 
 const emptyRichTextStyle = {
   display: 'inline-block',
@@ -37,6 +34,12 @@ export const renderYjsRichText: RichTextRenderFn = (
     )
   }
 
-  const json = yXmlFragmentToProseMirrorRootNode(fragment, pmSchema).toJSON()
-  return renderRichTextJsonToReact(json, fieldPath, nodeClasses, singleBlock)
+  return (
+    <ReadonlyTiptapView
+      fragment={fragment}
+      fieldPath={fieldPath}
+      nodeClasses={nodeClasses}
+      singleBlock={singleBlock}
+    />
+  )
 }

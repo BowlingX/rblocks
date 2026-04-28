@@ -189,7 +189,6 @@ export function collectOverrides(
   result: Map<string, string>,
   cache: WeakMap<Element, string>,
 ) {
-  // Short-circuit if no base styles exist (nothing to compare against)
   if (baseStyles.size === 0) return
 
   const children = parent.children

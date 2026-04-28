@@ -169,7 +169,11 @@ export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
     const mutationObserver = new MutationObserver(() => {
       recalculate()
     })
-    mutationObserver.observe(element, { childList: true, subtree: true })
+    mutationObserver.observe(element, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
 
     let cancelScheduled: (() => void) | null = null
     const handleStructureChange = () => {
