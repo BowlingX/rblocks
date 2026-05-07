@@ -465,3 +465,86 @@ describe('getFormSnapshot', () => {
     expect(isRichTextPlaceholder(formSnapshot['body'])).toBe(true)
   })
 })
+
+describe('structured snapshot __id', () => {
+  it('exposes __id on each array-of-object item', () => {
+    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
+      seedItemsArray(propsMap, 3)
+    })
+
+    const structured = structuredOf(proxy) as { items: { __id: string }[] }
+
+    expect(structured.items).toHaveLength(3)
+    for (const item of structured.items) {
+      expect(item.__id).toMatch(/^\d+:\d+$/)
+    }
+    const ids = structured.items.map((i) => i.__id)
+    expect(new Set(ids).size).toBe(3)
+  })
+
+  it('keeps the same __id across re-snapshots when the array did not change', () => {
+    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
+      seedItemsArray(propsMap, 2)
+    })
+
+    const before = structuredOf(proxy) as { items: { __id: string }[] }
+    const after = structuredOf(proxy) as { items: { __id: string }[] }
+
+    expect(after.items[0]!.__id).toBe(before.items[0]!.__id)
+    expect(after.items[1]!.__id).toBe(before.items[1]!.__id)
+  })
+
+  it('keeps the __id stable after editing a sibling field of an item', () => {
+    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
+      seedItemsArray(propsMap, 2)
+    })
+
+    const before = structuredOf(proxy) as { items: { __id: string }[] }
+    const firstId = before.items[0]!.__id
+
+    doc.transact(() => {
+      getItemsArray().get(0).set('label', 'edited')
+    })
+
+    const after = structuredOf(proxy) as {
+      items: { __id: string; label: string }[]
+    }
+    expect(after.items[0]!.__id).toBe(firstId)
+    expect(after.items[0]!.label).toBe('edited')
+  })
+
+  it('does not add __id to the top-level (root) object', () => {
+    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
+      seedItemsArray(propsMap, 1)
+    })
+
+    const structured = structuredOf(proxy)
+    expect(structured).not.toHaveProperty('__id')
+  })
+
+  it('does not add __id to a nested object that is not an array item', () => {
+    const proxy = rootProxy<{ details: { author: string } }>((propsMap) => {
+      const details = new Y.Map<unknown>()
+      details.set('author', 'alice')
+      propsMap.set('details', details)
+    })
+
+    const structured = structuredOf(proxy) as {
+      details: Record<string, unknown>
+    }
+    expect(structured.details).not.toHaveProperty('__id')
+    expect(structured.details['author']).toBe('alice')
+  })
+
+  it('also exposes __id via getFormSnapshot for array items', () => {
+    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
+      seedItemsArray(propsMap, 2)
+    })
+
+    const snapshot = getFormSnapshot(proxy) as {
+      items: { __id: string; label: string }[]
+    }
+    expect(snapshot.items[0]!.__id).toMatch(/^\d+:\d+$/)
+    expect(snapshot.items[1]!.__id).toMatch(/^\d+:\d+$/)
+  })
+})

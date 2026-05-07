@@ -61,3 +61,24 @@ export type FragmentSnapshot = Y.XmlFragment
 export function cloneFragmentChildren(source: Y.XmlFragment) {
   return source.toArray().map((c) => c.clone()) as (Y.XmlElement | Y.XmlText)[]
 }
+
+/**
+ * Materialise a `Map<ref, FragmentSnapshot>` for the given refs by cloning
+ * each registered fragment's children into a fresh `Y.XmlFragment` hosted
+ * by a single ad-hoc `Y.Doc`. Refs that don't resolve are skipped.
+ */
+export function buildFragmentSnapshots(
+  refs: Iterable<string>,
+): Map<string, FragmentSnapshot> {
+  const snapshots = new Map<string, FragmentSnapshot>()
+  let tempDoc: Y.Doc | null = null
+  for (const ref of refs) {
+    const fragment = resolveFragmentById(ref)
+    if (!fragment) continue
+    tempDoc ??= new Y.Doc()
+    const snapshot = tempDoc.getXmlFragment(ref)
+    snapshot.insert(0, cloneFragmentChildren(fragment))
+    snapshots.set(ref, snapshot)
+  }
+  return snapshots
+}

@@ -90,35 +90,54 @@ export function useOverlayRecalculation(
     [transformedElementRef, iframes, setHovered, setRichTextHovered, doc],
   )
 
-  // Recalculate selection overlay from current store state
-  const recalculateSelection = useCallback(() => {
-    if (!transformedElementRef) return
+  /**
+   * Recalculate selection overlay from current store state.
+   * `clearOnMiss` clears the selection when the node can't be found —
+   * used when the doc tree mutated (the node may have been deleted).
+   */
+  const recalculateSelection = useCallback(
+    ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
+      if (!transformedElementRef) return
 
-    const state = useEditorStore.getState()
-    const { selectedNodeId: nodeId, selectedIframeId: iframeId } = state
+      const { selectedNodeId: nodeId, selectedIframeId: iframeId } =
+        useEditorStore.getState()
 
-    if (nodeId && iframeId) {
+      if (!nodeId || !iframeId) return
       const selectionInfo = getSelectionInfo(
         transformedElementRef,
         iframes,
         iframeId,
         nodeId,
       )
-      if (selectionInfo) {
-        setSelected(selectionInfo)
+      if (selectionInfo) setSelected(selectionInfo)
+      else if (clearOnMiss) setSelected(null)
+    },
+    [transformedElementRef, iframes, setSelected],
+  )
+
+  /**
+   * Recalculate all overlays (selection + hover at last pointer position).
+   * Also force-broadcasts to the active richtext-editing iframe's layout
+   * subscribers so the inline editor remeasures against the post-change
+   * layout — its mask and the bubble-menu position then snap back into
+   * place.
+   */
+  const recalculateOverlays = useCallback(
+    ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
+      recalculateSelection({ clearOnMiss })
+
+      const { lastPointerPosition, hoveredNodeId } = useEditorStore.getState()
+      if (lastPointerPosition && hoveredNodeId) {
+        recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
       }
-    }
-  }, [transformedElementRef, iframes, setSelected])
 
-  // Recalculate all overlays (selection + hover at last pointer position)
-  const recalculateOverlays = useCallback(() => {
-    recalculateSelection()
-
-    const { lastPointerPosition, hoveredNodeId } = useEditorStore.getState()
-    if (lastPointerPosition && hoveredNodeId) {
-      recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
-    }
-  }, [recalculateSelection, recalculateHoverAtPoint])
+      const richtextIframeId = useRichTextEditingStore.getState().iframeId
+      if (richtextIframeId) {
+        iframeLayoutObserver.notifySubscribers(richtextIframeId)
+      }
+    },
+    [recalculateSelection, recalculateHoverAtPoint],
+  )
 
   // Recalculate when canvas transform ends
   useEffect(() => {
@@ -126,15 +145,15 @@ export function useOverlayRecalculation(
     recalculateOverlays()
   }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
 
-  // Subscribe to the iframe layout observer for selection / hover recalculation
+  // Subscribe to the iframe layout observer for overlay recalculation
   useEffect(() => {
     const iframe = selectedIframeId || hoveredIframeId
     if (!transformedElementRef || !iframe) return
 
-    iframeLayoutObserver.subscribe(iframe, recalculateOverlays)
-
+    const handler = () => recalculateOverlays()
+    iframeLayoutObserver.subscribe(iframe, handler)
     return () => {
-      iframeLayoutObserver.unsubscribe(iframe, recalculateOverlays)
+      iframeLayoutObserver.unsubscribe(iframe, handler)
     }
   }, [
     transformedElementRef,
@@ -143,7 +162,8 @@ export function useOverlayRecalculation(
     hoveredIframeId,
   ])
 
-  // Observe document tree structure changes
+  // Observe document tree structure changes — clear selection if its node
+  // got deleted, otherwise recalc overlays against the new layout.
   useEffect(() => {
     if (!doc || !transformedElementRef) return
 
@@ -152,31 +172,7 @@ export function useOverlayRecalculation(
     const handleStructureChange = () => {
       cancelScheduled?.()
       cancelScheduled = scheduleAfterDomUpdate(() => {
-        const state = useEditorStore.getState()
-        const {
-          selectedNodeId: nodeId,
-          selectedIframeId: iframeId,
-          lastPointerPosition,
-          hoveredNodeId,
-        } = state
-
-        if (nodeId && iframeId) {
-          const selectionInfo = getSelectionInfo(
-            transformedElementRef,
-            iframes,
-            iframeId,
-            nodeId,
-          )
-          if (selectionInfo) {
-            setSelected(selectionInfo)
-          } else {
-            setSelected(null)
-          }
-        }
-
-        if (lastPointerPosition && hoveredNodeId) {
-          recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
-        }
+        recalculateOverlays({ clearOnMiss: true })
       })
     }
 
@@ -186,13 +182,7 @@ export function useOverlayRecalculation(
       doc.tree.unobserve(handleStructureChange)
       cancelScheduled?.()
     }
-  }, [
-    doc,
-    transformedElementRef,
-    iframes,
-    setSelected,
-    recalculateHoverAtPoint,
-  ])
+  }, [doc, transformedElementRef, recalculateOverlays])
 
   return { recalculateHoverAtPoint }
 }

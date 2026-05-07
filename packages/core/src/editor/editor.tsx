@@ -76,7 +76,7 @@ function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
               <EditorDragWrapper doc={currentDoc}>
                 <EditorVisualOverlay />
                 <EditorCanvas center="horizontal">
-                  <RichTextEditorOverlay doc={currentDoc} />
+                  <RichTextEditorOverlay />
                   <EditorEventLayer doc={currentDoc} />
                   <div className={styles['canvasContent']}>
                     <EditorIframe

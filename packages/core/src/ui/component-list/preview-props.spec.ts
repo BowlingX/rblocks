@@ -55,6 +55,62 @@ describe('buildComponentListEntries', () => {
     })
   })
 
+  describe('array __id', () => {
+    it('synthesises a stable __id on each array-of-object preview item', () => {
+      const schema = defineComponent({
+        type: 'withArray',
+        props: field.object({
+          items: field.array(field.object({ label: field.string() })),
+        }),
+        defaultValues: () => ({
+          items: [{ label: 'a' }, { label: 'b' }, { label: 'c' }],
+        }),
+      })
+
+      const data = getEntryData(schema) as {
+        items: { __id?: string; label: string }[]
+      }
+
+      expect(data.items).toHaveLength(3)
+      const ids = data.items.map((item) => item.__id)
+      // every item gets a string id, and the ids are unique
+      expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(
+        true,
+      )
+      expect(new Set(ids).size).toBe(3)
+      // synthesised id encodes the path so re-renders are stable
+      expect(ids).toEqual(['items.0', 'items.1', 'items.2'])
+    })
+
+    it('does not add __id to arrays of primitives', () => {
+      const schema = defineComponent({
+        type: 'primitiveArray',
+        props: field.object({
+          tags: field.array(field.string()),
+        }),
+        defaultValues: () => ({ tags: ['x', 'y'] }),
+      })
+
+      const data = getEntryData(schema) as { tags: unknown[] }
+      expect(data.tags).toEqual(['x', 'y'])
+    })
+
+    it('does not add __id to non-array nested objects', () => {
+      const schema = defineComponent({
+        type: 'nestedObject',
+        props: field.object({
+          details: field.object({ author: field.string() }),
+        }),
+        defaultValues: () => ({ details: { author: 'alice' } }),
+      })
+
+      const data = getEntryData(schema) as {
+        details: Record<string, unknown>
+      }
+      expect(data.details).not.toHaveProperty('__id')
+    })
+  })
+
   describe('richtext fields', () => {
     it('should convert richtext defaultValues to ReactNode', () => {
       const schema = defineComponent({

@@ -37,6 +37,25 @@ export interface CanvasControls {
   zoomTo: (scale: number, immediate?: boolean) => void
   zoomIn: () => void
   zoomOut: () => void
+  /**
+   * Attach the canvas's full gesture-capture suite (wheel, Safari gesture
+   * events, touch pinch/pan) to a target. Use this from a secondary capture
+   * site like an iframe `contentDocument` so the canvas receives those
+   * gestures even when the iframe is interactive.
+   *
+   * `translateClient` maps the target's local viewport coordinates (e.g. an
+   * iframe's `clientX`) into the parent document's viewport. Defaults to
+   * identity (suitable when the target lives in the parent document).
+   *
+   * Returns a cleanup function that removes all listeners.
+   */
+  attachGestureListeners: (
+    target: Document | HTMLElement,
+    translateClient?: (
+      clientX: number,
+      clientY: number,
+    ) => { x: number; y: number },
+  ) => () => void
 }
 
 export interface InfiniteCanvasRef extends CanvasControls {
@@ -158,6 +177,7 @@ function InfiniteCanvas({
   const {
     transformStateRef,
     setTransform,
+    attachGestureListeners,
     isDragging,
     setIsDragging,
     dragModeEnabled,
@@ -430,6 +450,7 @@ function InfiniteCanvas({
       zoomTo,
       zoomIn,
       zoomOut,
+      attachGestureListeners,
     }),
     [
       animateTo,
@@ -443,6 +464,7 @@ function InfiniteCanvas({
       zoomTo,
       zoomIn,
       zoomOut,
+      attachGestureListeners,
     ],
   )
 

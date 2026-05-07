@@ -6,6 +6,7 @@ import {
   type RichTextPlaceholder,
   isRichText,
 } from './richtext.js'
+import { ITEM_ID_KEY } from './types.js'
 
 export function yMapToJSON(ymap: Y.Map<unknown>) {
   const result: Record<string, unknown> = {}
@@ -45,6 +46,13 @@ export function serializeWithFragments(value: unknown): unknown {
   }
   if (value !== null && typeof value === 'object') {
     const result: Record<string, unknown> = {}
+    // Y.Map proxies expose the synthetic `__id` outside of `Object.keys` —
+    // peek at it explicitly so static / preview rendering carries the
+    // stable id into the serialized document.
+    const id = (value as Record<string, unknown>)[ITEM_ID_KEY]
+    if (typeof id === 'string') {
+      result[ITEM_ID_KEY] = id
+    }
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
       result[key] = serializeWithFragments(val)
     }

@@ -1,25 +1,15 @@
-/* Note: ProseMirror inserts <img class="ProseMirror-separator"> around widget
- * decorations for cursor navigation. These inline images are content that
- * prevents trailing spaces from being trailing, causing unwanted line wraps.
- * Since we replace the native caret entirely, they can be safely hidden. */
-.root :global(.ProseMirror-separator) {
-  display: none !important;
-}
-
 @layer blocks-components {
-  .root {
-    z-index: var(--blocks-z-overlay);
+  .gutter {
     position: absolute;
-    outline: 2px solid var(--blocks-primary);
-    outline-offset: 0;
-    background: transparent;
+    pointer-events: auto;
+    z-index: var(--blocks-z-overlay);
   }
 
-  .root ::selection {
-    background-color: color-mix(
-      in srgb,
-      var(--blocks-primary) 20%,
-      transparent
-    );
+  .outline {
+    position: absolute;
+    pointer-events: none;
+    outline: 2px solid var(--blocks-primary);
+    outline-offset: 0;
+    z-index: var(--blocks-z-overlay);
   }
 }

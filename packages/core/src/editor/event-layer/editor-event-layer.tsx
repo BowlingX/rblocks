@@ -284,6 +284,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     <div
       className={clsx(
         cssStyles['root'],
+        isEditingRichText && cssStyles['rootEditing'],
         isRichTextHovered && cssStyles['rootRichTextHovered'],
         !isRichTextHovered && isDragging && cssStyles['rootDragging'],
         !isRichTextHovered &&
@@ -291,7 +292,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
           hoveredNodeId &&
           cssStyles['rootGrab'],
       )}
-      draggable
+      draggable={!isEditingRichText}
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}

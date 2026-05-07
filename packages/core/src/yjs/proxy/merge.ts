@@ -11,11 +11,13 @@ import {
 } from './conversion.js'
 import {
   type FragmentSnapshot,
+  buildFragmentSnapshots,
   cloneFragmentChildren,
   getFragmentId,
   resolveFragmentById,
 } from './fragment-registry.js'
 import { getPlaceholderRef, isRichTextPlaceholder } from './richtext.js'
+import { ITEM_ID_KEY } from './types.js'
 import { isPlainObject } from './utils.js'
 
 type Snapshots = Map<string, FragmentSnapshot>
@@ -41,6 +43,7 @@ export function mergeIntoYMap(
 
   const merge: MergeContext = { doc, ctx, snapshots: snapshots ?? new Map() }
   for (const [key, val] of Object.entries(newValue)) {
+    if (key === ITEM_ID_KEY) continue
     mergeKey(existingMap, key, val, merge)
   }
 }
@@ -188,19 +191,8 @@ function collectRelocatedSnapshots(
   newValue: unknown[],
 ): Snapshots {
   const needsSnapshot = collectRefsNeedingSnapshot(existingArray, newValue)
-  const snapshots: Snapshots = new Map()
-  if (needsSnapshot.size === 0) return snapshots
-
-  let tempDoc: Y.Doc | null = null
-  for (const ref of needsSnapshot) {
-    const fragment = resolveFragmentById(ref)
-    if (!fragment) continue
-    tempDoc ??= new Y.Doc()
-    const snapshot = tempDoc.getXmlFragment(ref)
-    snapshot.insert(0, cloneFragmentChildren(fragment))
-    snapshots.set(ref, snapshot)
-  }
-  return snapshots
+  if (needsSnapshot.size === 0) return new Map()
+  return buildFragmentSnapshots(needsSnapshot)
 }
 
 function collectRefsNeedingSnapshot(

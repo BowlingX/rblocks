@@ -1,199 +1,74 @@
 import {
-  type ComponentProps,
   type ReactNode,
   type RefObject,
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
-  useState,
 } from 'react'
 
-import { Popover as BasePopover } from '@base-ui/react/popover'
-import { clsx } from 'clsx'
+/** Popup DOM element when rendering inside any popover popup, else null. */
+const PopupElementContext = createContext<HTMLElement | null>(null)
 
-import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
-import { usePortalContainer } from '#ui/theme'
-
-import styles from './form-popover.module.css'
-import {
-  PopoverArrow,
-  PopoverDescription,
-  PopoverTitle,
-} from './popover-parts.js'
-import sharedStyles from './styles.module.css'
-
-interface FormPopoverPayload {
-  content: ReactNode
-  title?: ReactNode
-  description?: ReactNode
+/**
+ * Returns the popup element when the caller is rendered inside a popover
+ * popup. Useful for portalling things (e.g. richtext bubble menus) into the
+ * popup so they don't count as outside-press for Base UI's dismiss logic.
+ */
+export function useFormPopupElement() {
+  return useContext(PopupElementContext)
 }
 
-interface FormPopoverContextValue {
-  handle: BasePopover.Handle<FormPopoverPayload>
-  activeTriggerId: string | null
-}
-
-const FormPopoverContext = createContext<FormPopoverContextValue | null>(null)
-
-function useFormPopoverContext() {
-  const ctx = useContext(FormPopoverContext)
-  if (!ctx) {
-    throw new Error('FormPopover.Trigger must be used inside FormPopover.Root')
-  }
-  return ctx
-}
-
-/** True when rendering inside the form popover popup */
-const InsideFormPopoverContext = createContext(false)
-
+/** True when the caller is rendered inside any popover popup. */
 export function useInsideFormPopover() {
-  return useContext(InsideFormPopoverContext)
+  return useContext(PopupElementContext) !== null
 }
 
-export function useHasFormPopover() {
-  return useContext(FormPopoverContext) !== null
+interface PopupElementProviderProps {
+  element: HTMLElement | null
+  children: ReactNode
 }
 
-interface RootProps {
+/** Provider used by `<Popover>` to expose its popup element to descendants. */
+export function PopupElementProvider({
+  element,
+  children,
+}: PopupElementProviderProps) {
+  return <PopupElementContext value={element}>{children}</PopupElementContext>
+}
+
+interface FormAnchorContextValue {
+  /** Ref to the form's container element used to compute popover x/width. */
+  formRef: RefObject<HTMLElement | null>
+  /** Side the popup should appear on relative to the anchor. */
+  position: 'left' | 'bottom'
+}
+
+const FormAnchorContext = createContext<FormAnchorContextValue | null>(null)
+
+/**
+ * Returns the form-anchor context when the caller is rendered inside a
+ * `<FormAnchorProvider>`. Per-trigger popovers in the form use it to
+ * position their popup against the form's bounds (e.g. flying out to the
+ * left of the inspector sidebar) instead of against the trigger element.
+ */
+export function useFormAnchor() {
+  return useContext(FormAnchorContext)
+}
+
+interface FormAnchorProviderProps {
   formRef: RefObject<HTMLElement | null>
   position?: 'left' | 'bottom'
   children: ReactNode
 }
 
-const collisionAvoidance = { side: 'flip', align: 'shift' } as const
-
-function Root({ formRef, children, position }: RootProps) {
-  const handle = useMemo(
-    () => BasePopover.createHandle<FormPopoverPayload>(),
-    [],
+export function FormAnchorProvider({
+  formRef,
+  position = 'left',
+  children,
+}: FormAnchorProviderProps) {
+  const value = useMemo<FormAnchorContextValue>(
+    () => ({ formRef, position }),
+    [formRef, position],
   )
-  const [activeDomRect, setActiveDomRect] = useState<DOMRect | null>(null)
-  const [activeTriggerId, setActiveTriggerId] = useState<string | null>(null)
-  const portalContainer = usePortalContainer()
-
-  const anchor = useMemo(
-    () => ({
-      getBoundingClientRect() {
-        const formRect = formRef.current?.getBoundingClientRect()
-        const triggerRect = activeDomRect
-
-        if (!formRect || !triggerRect) {
-          return new DOMRect()
-        }
-
-        return new DOMRect(
-          formRect.x,
-          triggerRect.y,
-          formRect.width,
-          triggerRect.height,
-        )
-      },
-    }),
-    [formRef, activeDomRect],
-  )
-
-  const ctxValue = useMemo(
-    () => ({ handle, activeTriggerId }),
-    [handle, activeTriggerId],
-  )
-
-  const onOpenChange = useCallback<
-    NonNullable<ComponentProps<typeof BasePopover.Root>['onOpenChange']>
-  >((open, eventDetails) => {
-    if (open && eventDetails?.trigger instanceof HTMLElement) {
-      setActiveDomRect(eventDetails.trigger.getBoundingClientRect())
-      setActiveTriggerId(eventDetails.trigger.id || null)
-    } else if (!open) {
-      setActiveTriggerId(null)
-    }
-  }, [])
-
-  return (
-    <FormPopoverContext.Provider value={ctxValue}>
-      {children}
-      <BasePopover.Root onOpenChange={onOpenChange} handle={handle}>
-        {({ payload }) => (
-          <BasePopover.Portal container={portalContainer}>
-            <BasePopover.Positioner
-              side={position || 'left'}
-              sideOffset={16}
-              anchor={anchor}
-              collisionAvoidance={collisionAvoidance}
-              className={styles['positioner']}
-            >
-              <BasePopover.Popup
-                className={clsx(sharedStyles['popup'], styles['popup'])}
-              >
-                <PopoverArrow />
-                <PopoverTitle>{payload?.title}</PopoverTitle>
-                <PopoverDescription>{payload?.description}</PopoverDescription>
-                <InsideFormPopoverContext.Provider value={true}>
-                  {payload?.content}
-                </InsideFormPopoverContext.Provider>
-              </BasePopover.Popup>
-            </BasePopover.Positioner>
-          </BasePopover.Portal>
-        )}
-      </BasePopover.Root>
-    </FormPopoverContext.Provider>
-  )
+  return <FormAnchorContext value={value}>{children}</FormAnchorContext>
 }
-
-interface TriggerProps extends Pick<
-  ComponentProps<typeof BasePopover.Trigger>,
-  'render' | 'nativeButton'
-> {
-  fieldId: string
-  payload: FormPopoverPayload
-}
-
-function Trigger({
-  fieldId,
-  payload,
-  render,
-  nativeButton = false,
-}: TriggerProps) {
-  const { handle, activeTriggerId } = useFormPopoverContext()
-  const navigation = useFormNavigationOptional()
-
-  useEffect(() => {
-    if (!navigation) return
-
-    return navigation.registerContainer(fieldId, {
-      expand: () => {
-        handle.open(fieldId)
-      },
-      isExpanded: () => handle.isOpen,
-    })
-  }, [navigation, fieldId, handle])
-
-  // Close the popover on trigger unmount when this trigger owns it (e.g. a
-  // virtualized list scrolled the trigger's row out of view). Otherwise the
-  // popup keeps rendering stale content backed by closures whose host has
-  // unmounted, and edits made in it would not propagate correctly.
-  const activeTriggerIdRef = useRef(activeTriggerId)
-  activeTriggerIdRef.current = activeTriggerId
-  useEffect(() => {
-    return () => {
-      if (handle.isOpen && activeTriggerIdRef.current === fieldId) {
-        handle.close()
-      }
-    }
-  }, [handle, fieldId])
-
-  return (
-    <BasePopover.Trigger
-      handle={handle}
-      className={styles['trigger']}
-      payload={payload}
-      id={fieldId}
-      nativeButton={nativeButton}
-      render={render}
-    />
-  )
-}
-
-export const FormPopover = { Root, Trigger }

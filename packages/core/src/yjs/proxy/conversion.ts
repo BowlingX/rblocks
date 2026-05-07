@@ -9,9 +9,9 @@ import type { ConversionContext } from './types.js'
 
 import {
   type FragmentSnapshot,
+  buildFragmentSnapshots,
   cloneFragmentChildren,
   reassignFragmentIds,
-  resolveFragmentById,
 } from './fragment-registry.js'
 import { getPmSchema } from './pm-schema.js'
 import {
@@ -19,6 +19,7 @@ import {
   isRichText,
   isRichTextPlaceholder,
 } from './richtext.js'
+import { ITEM_ID_KEY } from './types.js'
 
 const EMPTY_SNAPSHOTS: ReadonlyMap<string, FragmentSnapshot> = new Map()
 
@@ -91,18 +92,7 @@ export function snapshotPlaceholderRefs(
   if (refs.size === 0) {
     return EMPTY_SNAPSHOTS as Map<string, FragmentSnapshot>
   }
-
-  const snapshots = new Map<string, FragmentSnapshot>()
-  let tempDoc: Y.Doc | null = null
-  for (const ref of refs) {
-    const fragment = resolveFragmentById(ref)
-    if (!fragment) continue
-    tempDoc ??= new Y.Doc()
-    const snapshot = tempDoc.getXmlFragment(ref)
-    snapshot.insert(0, cloneFragmentChildren(fragment))
-    snapshots.set(ref, snapshot)
-  }
-  return snapshots
+  return buildFragmentSnapshots(refs)
 }
 
 export function toYjs(
@@ -158,6 +148,7 @@ export function toYjs(
 
   const entries: [string, unknown][] = []
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === ITEM_ID_KEY) continue
     entries.push([k, toYjs(v, ctx, snapshots)])
   }
   return new Y.Map(entries)

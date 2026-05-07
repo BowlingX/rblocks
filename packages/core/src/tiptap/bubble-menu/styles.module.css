@@ -1,0 +1,6 @@
+@layer blocks-modifiers {
+  .hidden {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}

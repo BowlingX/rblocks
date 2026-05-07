@@ -12,7 +12,7 @@ const meta: Meta<typeof AppShellTopbar> = {
   },
   decorators: [
     (Story) => (
-      <AuthClientProvider baseURL="http://localhost:9000">
+      <AuthClientProvider baseURL="http://localhost:9005">
         <div style={{ height: '200px', position: 'relative' }}>
           <Story />
         </div>

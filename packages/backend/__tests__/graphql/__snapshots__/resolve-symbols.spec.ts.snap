@@ -10,6 +10,9 @@ exports[`resolve symbols e2e > page with symbol ref > resolvePublishedPage inlin
         "text": {
           "content": [
             {
+              "attrs": {
+                "textAlign": null,
+              },
               "content": [
                 {
                   "text": "Page header",
@@ -55,6 +58,9 @@ exports[`resolve symbols e2e > recursive symbols > resolvePublishedPage inlines 
         "text": {
           "content": [
             {
+              "attrs": {
+                "textAlign": null,
+              },
               "content": [
                 {
                   "text": "Top of page",
@@ -158,6 +164,9 @@ exports[`resolve symbols e2e > symbol containing nested symbol ref > resolvePubl
         "text": {
           "content": [
             {
+              "attrs": {
+                "textAlign": null,
+              },
               "content": [
                 {
                   "text": "Outer symbol banner",

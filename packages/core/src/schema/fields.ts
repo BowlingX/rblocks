@@ -21,6 +21,7 @@ import type {
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextFieldMeta,
+  SingleBlockConfig,
   TextFieldMeta,
   UnionFieldMeta,
 } from './types.js'
@@ -162,7 +163,9 @@ export const field = {
   array: <T extends z.ZodType>(item: T, meta?: ArrayFieldMeta) =>
     meta ? registerField(z.array(item), meta) : z.array(item),
 
-  richtext: (meta?: Omit<RichTextFieldMeta, 'widget' | 'yjs'>) =>
+  richtext: <S extends SingleBlockConfig | undefined = undefined>(
+    meta?: Omit<RichTextFieldMeta<S>, 'widget' | 'yjs'>,
+  ) =>
     registerField(
       z.lazy(() => proseMirrorNodeSchema).default({ type: 'doc' }),
       {

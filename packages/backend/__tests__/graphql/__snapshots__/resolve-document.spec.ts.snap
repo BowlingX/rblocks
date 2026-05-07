@@ -23,6 +23,9 @@ exports[`resolve document e2e > resolvePublishedPage returns fully resolved docu
                 "description": {
                   "content": [
                     {
+                      "attrs": {
+                        "textAlign": null,
+                      },
                       "content": [
                         {
                           "text": "First feature description",
@@ -46,6 +49,9 @@ exports[`resolve document e2e > resolvePublishedPage returns fully resolved docu
                 "description": {
                   "content": [
                     {
+                      "attrs": {
+                        "textAlign": null,
+                      },
                       "content": [
                         {
                           "text": "Second feature description",
@@ -81,6 +87,9 @@ exports[`resolve document e2e > resolvePublishedPage returns fully resolved docu
         "body": {
           "content": [
             {
+              "attrs": {
+                "textAlign": null,
+              },
               "content": [
                 {
                   "text": "Contact us for ",

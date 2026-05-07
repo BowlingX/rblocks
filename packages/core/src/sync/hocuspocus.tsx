@@ -115,7 +115,7 @@ const SubdocSync = ({ document }: SubdocProps) => {
 export const Hocuspocus = ({ children, id, document }: Props) => {
   return (
     <HocuspocusProviderWebsocketComponent
-      url={`ws://${location.hostname}:9000/api/collaboration`}
+      url={`ws://${location.hostname}:9005/api/collaboration`}
     >
       {id && document ? (
         <HocuspocusRoom name={id} document={document}>

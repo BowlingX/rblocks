@@ -10,8 +10,5 @@
 
   .iframe {
     width: 100%;
-    user-select: none;
-    -webkit-user-select: none;
-    pointer-events: none;
   }
 }

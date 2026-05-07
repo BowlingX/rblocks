@@ -3,8 +3,8 @@ export {
   type ConditionalFormPopoverProps,
 } from './conditional-form-popover.js'
 export {
-  FormPopover,
-  useHasFormPopover,
+  FormAnchorProvider,
+  useFormPopupElement,
   useInsideFormPopover,
 } from './form-popover.js'
 export { Popover, type PopoverProps } from './popover.js'

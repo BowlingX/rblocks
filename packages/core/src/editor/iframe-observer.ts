@@ -94,3 +94,14 @@ export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
     entry.subscribers.delete(callback)
   }
 }
+
+/**
+ * Force-broadcast to subscribers of an iframe outside the ResizeObserver
+ * path — for cases where layout has changed without the body itself
+ * resizing (canvas transform end, CRDT-driven node reorder). Coalesced
+ * via the same rAF as the observer.
+ */
+export function notifySubscribers(iframeId: string) {
+  const entry = observers.get(iframeId)
+  if (entry) notify(entry)
+}

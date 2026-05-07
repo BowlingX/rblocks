@@ -20,6 +20,7 @@ import {
   createInlineSpanRenderer,
   createParagraphRenderer,
 } from '#tiptap/renderers'
+import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 const baseExtensions = buildExtensions()
 const pmSchema = getSchema(baseExtensions)
@@ -90,6 +91,7 @@ export function renderRichTextJsonToReact(
 export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
   nodeClasses?: RichTextNodeClasses
   singleBlock?: SingleBlockConfig
+  toolbar?: import('#schema').RichTextFieldMeta['toolbar']
 } {
   if (!schema) return {}
   const meta = getFieldMeta(schema)
@@ -97,6 +99,7 @@ export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
     return {
       nodeClasses: meta.nodeClasses,
       singleBlock: meta.singleBlock,
+      toolbar: meta.toolbar,
     }
   }
   return {}
@@ -146,16 +149,22 @@ export function processPropsForRender(
       )
     } else if (Array.isArray(value)) {
       const elementSchema = getArrayElementSchema(fieldSchema)
-      processed[key] = value.map((item, index) =>
-        item && typeof item === 'object'
-          ? processPropsForRender(
-              item as Record<string, unknown>,
-              elementSchema,
-              `${fieldPath}.${index}`,
-              renderRichText,
-            )
-          : item,
-      )
+      processed[key] = value.map((item, index) => {
+        if (!item || typeof item !== 'object') return item
+        const processedItem = processPropsForRender(
+          item as Record<string, unknown>,
+          elementSchema,
+          `${fieldPath}.${index}`,
+          renderRichText,
+        )
+        // Preserve the synthetic `__id` from the proxy/serializer when it
+        // exists (Yjs-backed runs); otherwise synthesise a stable per-path
+        // id so static / preview rendering can still use `__id` as a key.
+        if (typeof processedItem[ITEM_ID_KEY] !== 'string') {
+          processedItem[ITEM_ID_KEY] = `${fieldPath}.${index}`
+        }
+        return processedItem
+      })
     } else {
       processed[key] = value
     }

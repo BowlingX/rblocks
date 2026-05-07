@@ -19,7 +19,7 @@ import { NodeStaleIndicator } from '#ui/form/json-form/theme/fields/node-stale-i
 import { ErrorsPopoverTrigger } from '#ui/form/json-form/theme/templates/error-list'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { Panel } from '#ui/panel'
-import { FormPopover } from '#ui/popover'
+import { FormAnchorProvider } from '#ui/popover'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
@@ -133,8 +133,8 @@ function RootObjectComponent<
   const rootRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div ref={rootRef} className={styles['root']}>
-      <FormPopover.Root position={popoverPosition} formRef={rootRef}>
+    <FormAnchorProvider formRef={rootRef} position={popoverPosition}>
+      <div ref={rootRef} className={styles['root']}>
         <Panel>
           <Panel.Header
             title={title}
@@ -195,8 +195,8 @@ function RootObjectComponent<
             />
           </div>
         )}
-      </FormPopover.Root>
-    </div>
+      </div>
+    </FormAnchorProvider>
   )
 }
 

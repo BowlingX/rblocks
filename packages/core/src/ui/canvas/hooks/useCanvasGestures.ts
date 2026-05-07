@@ -8,7 +8,6 @@ import {
   clamp,
   computePinchTransform,
   computeWheelScale,
-  getTouchCenter,
   zoomAtPoint,
 } from '../geometry.js'
 
@@ -64,6 +63,14 @@ export function useCanvasGestures({
   const [isDragging, setIsDragging] = useState(false)
   const dragStartRef = useRef({ x: 0, y: 0, transformX: 0, transformY: 0 })
 
+  // Mirror dragging state into a ref so `setTransform` (and everything that
+  // depends on it via useCallback) stays referentially stable across drag
+  // transitions. Without this, every drag start/stop would re-run any effect
+  // that depends on setTransform — including the canvas's gesture-listener
+  // attachment effect, which would tear down + reattach 9 native listeners.
+  const isDraggingRef = useRef(isDragging)
+  isDraggingRef.current = isDragging
+
   const setTransform = useCallback(
     (newTransform: Transform | ((prev: Transform) => Transform)) => {
       if (typeof newTransform === 'function') {
@@ -71,9 +78,9 @@ export function useCanvasGestures({
       } else {
         transformStateRef.current = newTransform
       }
-      onChange(transformStateRef.current, isDragging)
+      onChange(transformStateRef.current, isDraggingRef.current)
     },
-    [onChange, isDragging],
+    [onChange],
   )
 
   const zoomToPoint = useCallback(
@@ -90,10 +97,287 @@ export function useCanvasGestures({
     [minZoom, maxZoom, setTransform],
   )
 
+  const applyWheel = useCallback(
+    (params: {
+      deltaX: number
+      deltaY: number
+      clientX: number
+      clientY: number
+      ctrlKey: boolean
+      metaKey: boolean
+      timeStamp: number
+    }) => {
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const rect = canvas.getBoundingClientRect()
+      if (params.ctrlKey || params.metaKey) {
+        const pointX = params.clientX - rect.left
+        const pointY = params.clientY - rect.top
+        const dt = params.timeStamp - wheelRef.current.lastTime
+        wheelRef.current.lastTime = params.timeStamp
+        const newScale = computeWheelScale(
+          params.deltaY,
+          dt,
+          transformStateRef.current.scale,
+        )
+        zoomToPoint(newScale, pointX, pointY)
+      } else {
+        setTransform((prev) => ({
+          ...prev,
+          x: prev.x - params.deltaX,
+          y: prev.y - params.deltaY,
+        }))
+      }
+    },
+    [canvasRef, setTransform, zoomToPoint],
+  )
+
   // Set initial transform on mount
   useEffect(() => {
     onChange(transformStateRef.current, false)
   }, [onChange])
+
+  /**
+   * Attaches the canvas's full gesture-capture suite (wheel, Safari gesture
+   * events, touch pinch/pan) to a target. Pass an optional `translateClient`
+   * to map the target's local viewport coordinates into the parent document's
+   * viewport — used when the target is an iframe `contentDocument` whose
+   * `clientX/Y` is in iframe-local space and needs `iframeRect.left + cx * scale`
+   * translation to align with the canvas's coordinate system.
+   *
+   * Returns a cleanup function that removes all listeners.
+   */
+  const attachGestureListeners = useCallback(
+    (
+      target: Document | HTMLElement,
+      translateClient?: (
+        clientX: number,
+        clientY: number,
+      ) => { x: number; y: number },
+    ) => {
+      const t = translateClient ?? ((x, y) => ({ x, y }))
+      const controller = new AbortController()
+      const { signal } = controller
+
+      // Per-attachment gesture state. Kept local so a gesture leaking past
+      // detachment (listener torn down before gestureend fires) cannot block
+      // future wheel events on a different attachment site.
+      let isInGesture = false
+      let lastTouchCenter: { x: number; y: number } | null = null
+
+      const twoFingerGeometry = (touches: TouchList) => {
+        const t1 = t(touches[0]!.clientX, touches[0]!.clientY)
+        const t2 = t(touches[1]!.clientX, touches[1]!.clientY)
+        return {
+          distance: Math.hypot(t2.x - t1.x, t2.y - t1.y),
+          centerX: (t1.x + t2.x) / 2,
+          centerY: (t1.y + t2.y) / 2,
+        }
+      }
+
+      // ----- Track touch center for Safari gesture focal point -----
+      target.addEventListener(
+        'touchstart',
+        (e) => {
+          const te = e as TouchEvent
+          if (te.touches.length !== 2) return
+          const canvas = canvasRef.current
+          if (!canvas) return
+          const rect = canvas.getBoundingClientRect()
+          const { centerX, centerY } = twoFingerGeometry(te.touches)
+          lastTouchCenter = {
+            x: centerX - rect.left,
+            y: centerY - rect.top,
+          }
+        },
+        { signal, capture: true, passive: true },
+      )
+
+      // ----- Safari gesture events -----
+      target.addEventListener(
+        'gesturestart',
+        (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          isInGesture = true
+          touchPanRef.current = null
+          const ge = e as unknown as {
+            scale: number
+            clientX: number
+            clientY: number
+          }
+          const translated = t(ge.clientX, ge.clientY)
+          const canvas = canvasRef.current
+          if (!canvas) return
+          const rect = canvas.getBoundingClientRect()
+          const centerPoint = lastTouchCenter || {
+            x: translated.x - rect.left,
+            y: translated.y - rect.top,
+          }
+          gestureRef.current = {
+            startScale: ge.scale,
+            startTransform: { ...transformStateRef.current },
+            centerPoint,
+          }
+        },
+        { signal },
+      )
+
+      target.addEventListener(
+        'gesturechange',
+        (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          if (!gestureRef.current) return
+          const ge = e as unknown as { scale: number }
+          const scaleDelta = ge.scale / gestureRef.current.startScale
+          const newScale = gestureRef.current.startTransform.scale * scaleDelta
+          zoomToPoint(
+            newScale,
+            gestureRef.current.centerPoint.x,
+            gestureRef.current.centerPoint.y,
+            gestureRef.current.startTransform,
+          )
+        },
+        { signal },
+      )
+
+      target.addEventListener(
+        'gestureend',
+        (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          isInGesture = false
+          gestureRef.current = null
+          lastTouchCenter = null
+        },
+        { signal },
+      )
+
+      // ----- Wheel: pan + zoom -----
+      target.addEventListener(
+        'wheel',
+        (e) => {
+          const we = e as WheelEvent
+          if (isInGesture) return
+          we.preventDefault()
+          we.stopPropagation()
+          const translated = t(we.clientX, we.clientY)
+          applyWheel({
+            deltaX: we.deltaX,
+            deltaY: we.deltaY,
+            clientX: translated.x,
+            clientY: translated.y,
+            ctrlKey: we.ctrlKey,
+            metaKey: we.metaKey,
+            timeStamp: we.timeStamp,
+          })
+        },
+        { signal, passive: false },
+      )
+
+      // ----- Touch pinch + pan -----
+      target.addEventListener(
+        'touchstart',
+        (e) => {
+          const te = e as TouchEvent
+          if (isInGesture) return
+          if (te.touches.length === 2) {
+            te.preventDefault()
+            touchPanRef.current = null
+            const { distance, centerX, centerY } = twoFingerGeometry(te.touches)
+            pinchRef.current = {
+              lastDistance: distance,
+              lastCenter: { x: centerX, y: centerY },
+            }
+          } else if (te.touches.length === 1) {
+            const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
+            touchPanRef.current = { lastX: tt.x, lastY: tt.y }
+          }
+        },
+        { signal, passive: false },
+      )
+
+      target.addEventListener(
+        'touchmove',
+        (e) => {
+          const te = e as TouchEvent
+          if (isInGesture) return
+          if (te.touches.length === 2 && pinchRef.current) {
+            te.preventDefault()
+            const canvas = canvasRef.current
+            if (!canvas) return
+            const { distance, centerX, centerY } = twoFingerGeometry(te.touches)
+            const rect = canvas.getBoundingClientRect()
+            setTransform(
+              computePinchTransform(
+                transformStateRef.current,
+                distance,
+                pinchRef.current.lastDistance,
+                {
+                  x: centerX - rect.left,
+                  y: centerY - rect.top,
+                },
+                {
+                  x: centerX - pinchRef.current.lastCenter.x,
+                  y: centerY - pinchRef.current.lastCenter.y,
+                },
+                minZoom,
+                maxZoom,
+              ),
+            )
+            pinchRef.current.lastDistance = distance
+            pinchRef.current.lastCenter = { x: centerX, y: centerY }
+          } else if (
+            te.touches.length === 1 &&
+            touchPanRef.current &&
+            !pinchRef.current
+          ) {
+            te.preventDefault()
+            const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
+            const dx = tt.x - touchPanRef.current.lastX
+            const dy = tt.y - touchPanRef.current.lastY
+            setTransform((prev) => ({
+              ...prev,
+              x: prev.x + dx,
+              y: prev.y + dy,
+            }))
+            touchPanRef.current.lastX = tt.x
+            touchPanRef.current.lastY = tt.y
+          }
+        },
+        { signal, passive: false },
+      )
+
+      target.addEventListener(
+        'touchend',
+        (e) => {
+          const te = e as TouchEvent
+          if (te.touches.length === 0) {
+            pinchRef.current = null
+            touchPanRef.current = null
+          } else if (te.touches.length === 1 && !isInGesture) {
+            pinchRef.current = null
+            const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
+            touchPanRef.current = { lastX: tt.x, lastY: tt.y }
+          }
+        },
+        { signal },
+      )
+
+      target.addEventListener(
+        'touchcancel',
+        () => {
+          pinchRef.current = null
+          touchPanRef.current = null
+        },
+        { signal },
+      )
+
+      return () => controller.abort()
+    },
+    [canvasRef, applyWheel, zoomToPoint, setTransform, minZoom, maxZoom],
+  )
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -126,253 +410,13 @@ export function useCanvasGestures({
       capture: true,
     })
 
-    let isInGesture = false
+    const detach = attachGestureListeners(canvas)
 
-    // Track the center point of the most recent touch gesture for Safari
-    let lastTouchCenter: { x: number; y: number } | null = null
-
-    canvas.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length === 2) {
-          const rect = canvas.getBoundingClientRect()
-          const t1 = e.touches[0]!
-          const t2 = e.touches[1]!
-          const centerX = (t1.clientX + t2.clientX) / 2
-          const centerY = (t1.clientY + t2.clientY) / 2
-          lastTouchCenter = {
-            x: centerX - rect.left,
-            y: centerY - rect.top,
-          }
-        }
-      },
-      { signal, capture: true, passive: true },
-    )
-
-    // ----- Safari gesture events on canvas -----
-    canvas.addEventListener(
-      'gesturestart',
-      (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        isInGesture = true
-        touchPanRef.current = null // Cancel any touch pan
-
-        const ge = e as unknown as {
-          scale: number
-          clientX: number
-          clientY: number
-        }
-
-        // Use the touch center if available, otherwise fall back to gesture event coords
-        const rect = canvas.getBoundingClientRect()
-        const centerPoint = lastTouchCenter || {
-          x: ge.clientX - rect.left,
-          y: ge.clientY - rect.top,
-        }
-
-        gestureRef.current = {
-          startScale: ge.scale,
-          startTransform: { ...transformStateRef.current },
-          centerPoint,
-        }
-      },
-      { signal },
-    )
-
-    canvas.addEventListener(
-      'gesturechange',
-      (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-
-        if (!gestureRef.current) return
-
-        const ge = e as unknown as {
-          scale: number
-          clientX: number
-          clientY: number
-        }
-
-        const scaleDelta = ge.scale / gestureRef.current.startScale
-        const newScale = gestureRef.current.startTransform.scale * scaleDelta
-
-        // Use the stored center point from gesture start
-        zoomToPoint(
-          newScale,
-          gestureRef.current.centerPoint.x,
-          gestureRef.current.centerPoint.y,
-          gestureRef.current.startTransform,
-        )
-      },
-      { signal },
-    )
-
-    canvas.addEventListener(
-      'gestureend',
-      (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        isInGesture = false
-        gestureRef.current = null
-        lastTouchCenter = null
-      },
-      { signal },
-    )
-
-    // ----- Wheel: pan + zoom -----
-    canvas.addEventListener(
-      'wheel',
-      (e) => {
-        if (isInGesture) return
-
-        e.preventDefault()
-        e.stopPropagation()
-
-        const rect = canvas.getBoundingClientRect()
-
-        if (e.ctrlKey || e.metaKey) {
-          const pointX = e.clientX - rect.left
-          const pointY = e.clientY - rect.top
-
-          const now = e.timeStamp
-          const dt = now - wheelRef.current.lastTime
-          wheelRef.current.lastTime = now
-
-          const newScale = computeWheelScale(
-            e.deltaY,
-            dt,
-            transformStateRef.current.scale,
-          )
-
-          zoomToPoint(newScale, pointX, pointY)
-        } else {
-          setTransform((prev) => ({
-            ...prev,
-            x: prev.x - e.deltaX,
-            y: prev.y - e.deltaY,
-          }))
-        }
-      },
-      { signal, passive: false },
-    )
-
-    // ----- Touch events for pinch and pan -----
-    canvas.addEventListener(
-      'touchstart',
-      (e) => {
-        // Skip pinch setup if Safari gesture is handling it
-        if (e.touches.length === 2 && !isInGesture) {
-          e.preventDefault()
-          touchPanRef.current = null
-
-          const { distance, centerX, centerY } = getTouchCenter(e.touches)
-
-          pinchRef.current = {
-            lastDistance: distance,
-            lastCenter: { x: centerX, y: centerY },
-          }
-        } else if (e.touches.length === 1 && !isInGesture) {
-          const touch = e.touches[0]!
-          touchPanRef.current = {
-            lastX: touch.clientX,
-            lastY: touch.clientY,
-          }
-        }
-      },
-      { signal, passive: false },
-    )
-
-    canvas.addEventListener(
-      'touchmove',
-      (e) => {
-        // Skip touch pinch if Safari gesture is handling zoom
-        if (e.touches.length === 2 && pinchRef.current && !isInGesture) {
-          e.preventDefault()
-
-          const { distance, centerX, centerY } = getTouchCenter(e.touches)
-
-          const rect = canvas.getBoundingClientRect()
-          const focalPoint = {
-            x: centerX - rect.left,
-            y: centerY - rect.top,
-          }
-          const pan = {
-            x: centerX - pinchRef.current.lastCenter.x,
-            y: centerY - pinchRef.current.lastCenter.y,
-          }
-
-          setTransform(
-            computePinchTransform(
-              transformStateRef.current,
-              distance,
-              pinchRef.current.lastDistance,
-              focalPoint,
-              pan,
-              minZoom,
-              maxZoom,
-            ),
-          )
-
-          pinchRef.current.lastDistance = distance
-          pinchRef.current.lastCenter = {
-            x: centerX,
-            y: centerY,
-          }
-        } else if (
-          e.touches.length === 1 &&
-          touchPanRef.current &&
-          !pinchRef.current &&
-          !isInGesture
-        ) {
-          e.preventDefault()
-
-          const touch = e.touches[0]!
-          const dx = touch.clientX - touchPanRef.current.lastX
-          const dy = touch.clientY - touchPanRef.current.lastY
-
-          setTransform((prev) => ({
-            ...prev,
-            x: prev.x + dx,
-            y: prev.y + dy,
-          }))
-
-          touchPanRef.current!.lastX = touch.clientX
-          touchPanRef.current!.lastY = touch.clientY
-        }
-      },
-      { signal, passive: false },
-    )
-
-    canvas.addEventListener(
-      'touchend',
-      (e) => {
-        if (e.touches.length === 0) {
-          pinchRef.current = null
-          touchPanRef.current = null
-        } else if (e.touches.length === 1 && !isInGesture) {
-          pinchRef.current = null
-          const touch = e.touches[0]!
-          touchPanRef.current = {
-            lastX: touch.clientX,
-            lastY: touch.clientY,
-          }
-        }
-      },
-      { signal },
-    )
-
-    canvas.addEventListener(
-      'touchcancel',
-      () => {
-        pinchRef.current = null
-        touchPanRef.current = null
-      },
-      { signal },
-    )
-
-    return () => controller.abort()
-  }, [canvasRef, setTransform, zoomToPoint, minZoom, maxZoom])
+    return () => {
+      controller.abort()
+      detach()
+    }
+  }, [canvasRef, attachGestureListeners])
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -432,6 +476,7 @@ export function useCanvasGestures({
       isDragging,
       setIsDragging,
       setTransform,
+      attachGestureListeners,
       dragModeEnabled,
       setDragModeEnabled,
       handlePointerDown,
@@ -444,6 +489,7 @@ export function useCanvasGestures({
       handlePointerMove,
       handlePointerUp,
       setTransform,
+      attachGestureListeners,
       isDragging,
     ],
   )

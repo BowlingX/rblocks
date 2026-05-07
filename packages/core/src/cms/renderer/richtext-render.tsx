@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
 
+import type { z } from 'zod'
+
 import { isRichText } from '#yjs'
 
-import {
-  type RichTextRenderFn,
-  getRichTextMetaFromSchema,
-} from '../richtext.js'
+import { getRichTextMetaFromSchema } from '../richtext.js'
 import { ReadonlyTiptapView } from './readonly-tiptap-view.js'
 
 const emptyRichTextStyle = {
@@ -14,15 +13,17 @@ const emptyRichTextStyle = {
   minHeight: '1em',
 } as const
 
-export const renderYjsRichText: RichTextRenderFn = (
-  value,
-  fieldPath,
-  fieldSchema,
-): ReactNode | undefined => {
+export function renderYjsRichText(
+  value: unknown,
+  fieldPath: string,
+  fieldSchema: z.ZodType | undefined,
+  nodeId: string,
+): ReactNode | undefined {
   if (!isRichText(value)) return
 
   const { fragment } = value
-  const { nodeClasses, singleBlock } = getRichTextMetaFromSchema(fieldSchema)
+  const { nodeClasses, singleBlock, toolbar } =
+    getRichTextMetaFromSchema(fieldSchema)
 
   if (fragment.length === 0) {
     return (
@@ -38,8 +39,10 @@ export const renderYjsRichText: RichTextRenderFn = (
     <ReadonlyTiptapView
       fragment={fragment}
       fieldPath={fieldPath}
+      nodeId={nodeId}
       nodeClasses={nodeClasses}
       singleBlock={singleBlock}
+      toolbar={toolbar}
     />
   )
 }

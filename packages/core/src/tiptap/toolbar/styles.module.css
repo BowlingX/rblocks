@@ -1,0 +1,10 @@
+@layer blocks-modifiers {
+  /**
+   * Constrains the Select used inside the bubble-menu toolbar so it
+   * doesn't expand to fill the row (its default `width: 100%` is meant
+   * for form layouts).
+   */
+  .headingSelectWrapper {
+    width: 8.5rem;
+  }
+}

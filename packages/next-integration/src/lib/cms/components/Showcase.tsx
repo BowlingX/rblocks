@@ -12,9 +12,8 @@ export function Showcase({ heading, items }: ShowcaseProps) {
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl lg:text-center">{heading}</div>
         <div className="mx-auto mt-16 grid max-w-2xl grid-cols-1 gap-8 sm:mt-20 lg:max-w-none lg:grid-cols-3">
-          {items?.map((item, index) => (
-            // oxlint-disable-next-line react/no-array-index-key
-            <div key={`${index}-${item.variant}`}>
+          {items?.map((item) => (
+            <div key={item.__id}>
               {item.variant === 'text' && (
                 <div
                   className={`rounded-xl border-2 p-6 ${calloutStyles[item.style] ?? calloutStyles.info}`}

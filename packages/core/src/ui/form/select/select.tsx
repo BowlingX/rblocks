@@ -47,6 +47,8 @@ interface Props<
   placeholder?: string
   options: readonly TOption[]
   triggerProps?: ComponentProps<typeof BaseSelect.Trigger>
+  /** Extra class on the trigger wrapper (composes with the default styling). */
+  triggerWrapperClassName?: string
   value?: Multiple extends true ? Value[] : Value | null
   defaultValue?: Multiple extends true ? Value[] : Value
   readOnly?: boolean
@@ -134,6 +136,7 @@ export function Select<
   value,
   defaultValue,
   triggerProps,
+  triggerWrapperClassName,
   multiple,
   readOnly,
   clearable,
@@ -198,7 +201,7 @@ export function Select<
       readOnly={readOnly}
       {...rest}
     >
-      <div className={styles['triggerWrapper']}>
+      <div className={clsx(styles['triggerWrapper'], triggerWrapperClassName)}>
         <BaseSelect.Trigger className={styles['trigger']} {...triggerProps}>
           <BaseSelect.Value className={styles['value']}>
             {valueRenderer}

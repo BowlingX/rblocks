@@ -61,12 +61,8 @@ export function ProductList({ title, products }: ProductListProps) {
     <div className="mx-auto max-w-4xl px-6 py-12">
       <h2 className="mb-8 text-2xl font-bold">{title}</h2>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {products.map((item, i) => (
-          <MemoProduct
-            // oxlint-disable-next-line react/no-array-index-key
-            key={`${i}-${item.product.input.productId}`}
-            product={item.product}
-          />
+        {products.map((item) => (
+          <MemoProduct key={item.__id} product={item.product} />
         ))}
       </div>
     </div>

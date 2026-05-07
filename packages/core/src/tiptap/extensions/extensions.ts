@@ -1,5 +1,7 @@
 import { Node as TiptapNode } from '@tiptap/core'
+import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
+import { TextAlign } from '@tiptap/extension-text-align'
 import { StarterKit } from '@tiptap/starter-kit'
 import { clsx } from 'clsx'
 
@@ -49,7 +51,14 @@ function createSingleBlockDocument(config: SingleBlockConfig) {
 export interface BuildExtensionsOptions {
   nodeClasses?: RichTextNodeClasses | null
   singleBlock?: SingleBlockConfig | null
-  /** Enable undo/redo. Default: false (disabled for collaborative editing). */
+  /**
+   * Enable Tiptap's built-in undo/redo. Default: false.
+   *
+   * The Yjs `Collaboration` extension provides its own history (and warns at
+   * runtime if Tiptap's undoRedo is also active), so any editor configured
+   * with collaboration should leave this off and use the document-level
+   * `Y.UndoManager` (exposed via `useUndoManager` and toolbar bindings).
+   */
   undoRedo?: false | Record<string, never>
 }
 
@@ -114,5 +123,10 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     Image.configure({
       HTMLAttributes: nodeClasses?.image ? { class: nodeClasses.image } : {},
     }),
+    TextAlign.configure({
+      types: ['heading', 'paragraph'],
+      alignments: ['left', 'center', 'right', 'justify'],
+    }),
+    Highlight,
   ]
 }

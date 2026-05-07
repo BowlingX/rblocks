@@ -115,13 +115,62 @@ export type SingleBlockConfig =
   | { tag: 'heading' }
   | { tag: 'inline' }
 
-export interface RichTextFieldMeta extends BaseFieldMeta {
+type RichTextMarkItem = 'bold' | 'italic' | 'strike' | 'code' | 'highlight'
+type RichTextAlignItem =
+  | 'alignLeft'
+  | 'alignCenter'
+  | 'alignRight'
+  | 'alignJustify'
+type RichTextListItem = 'bulletList' | 'orderedList'
+type RichTextBlockItem = 'blockquote' | 'codeBlock'
+type RichTextStructuralItem = 'heading'
+type RichTextSeparator = 'separator'
+
+/**
+ * Allowed bubble-menu toolbar items per `singleBlock` mode.
+ * - `inline`: marks only (no block, so no alignment or structural commands)
+ * - `paragraph`: marks + alignment
+ * - `heading`: marks + alignment + heading-level select
+ * - undefined (multi-block): everything
+ */
+export type RichTextToolbarItemFor<S extends SingleBlockConfig | undefined> =
+  S extends { tag: 'inline' }
+    ? RichTextMarkItem | RichTextSeparator
+    : S extends { tag: 'paragraph' }
+      ? RichTextMarkItem | RichTextAlignItem | RichTextSeparator
+      : S extends { tag: 'heading' }
+        ?
+            | RichTextMarkItem
+            | RichTextAlignItem
+            | RichTextStructuralItem
+            | RichTextSeparator
+        :
+            | RichTextMarkItem
+            | RichTextAlignItem
+            | RichTextListItem
+            | RichTextBlockItem
+            | RichTextStructuralItem
+            | RichTextSeparator
+
+export type RichTextToolbarItem = RichTextToolbarItemFor<
+  SingleBlockConfig | undefined
+>
+
+export interface RichTextFieldMeta<
+  S extends SingleBlockConfig | undefined = SingleBlockConfig | undefined,
+> extends BaseFieldMeta {
   widget: 'richtext'
-  toolbar?: ('bold' | 'italic' | 'link' | 'heading')[]
+  /**
+   * Bubble-menu toolbar config. Omit (or pass `'auto'`) to derive items from
+   * the editor's registered extensions and `singleBlock` mode. Pass a readonly
+   * array to pick exact items in order; the allowed item set narrows with
+   * `singleBlock` so invalid combinations fail at compile time.
+   */
+  toolbar?: 'auto' | readonly RichTextToolbarItemFor<S>[]
   /** Class names to apply to rendered nodes */
   nodeClasses?: RichTextNodeClasses
   /** Limit editor to a single block. Specify tag type and options. */
-  singleBlock?: SingleBlockConfig
+  singleBlock?: S
   /** Class name to apply to the editor wrapper element */
   wrapperClass?: string
 }

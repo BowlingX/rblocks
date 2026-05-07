@@ -6,21 +6,16 @@ import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { JSONContent } from '@tiptap/core'
 import type * as Y from 'yjs'
 
-import { Collaboration } from '@tiptap/extension-collaboration'
-import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { EditorContent, useEditor } from '@tiptap/react'
 
-import type { SingleBlockConfig } from '#schema'
+import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
 
-import { useOptionalHocuspocusProvider } from '#sync'
-import {
-  SESSION_COLOR,
-  buildExtensions,
-  renderCollabCaret,
-  renderCollabSelection,
-} from '#tiptap/extensions'
+import { RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import { useTiptapExtensions } from '#tiptap/extensions'
 import { FieldLabel } from '#ui/form/field'
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
+import { useFormPopupElement } from '#ui/popover'
+import { usePortalContainer } from '#ui/theme'
 import { isProseMirrorJson, isRichTextPlaceholder } from '#yjs'
 
 import styles from './richtext-field.module.css'
@@ -33,6 +28,7 @@ function idToFieldPath(id: string) {
 
 interface RichTextFieldOptions {
   singleBlock?: SingleBlockConfig
+  toolbar?: RichTextFieldMeta['toolbar']
 }
 
 /**
@@ -56,7 +52,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   const id = fieldPathId.$id
   const fieldPath = idToFieldPath(id)
   const yjsContext = useYjsFormContext()
-  const provider = useOptionalHocuspocusProvider()
 
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
@@ -64,6 +59,13 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   // Extract options from uiSchema
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions
   const singleBlock = options.singleBlock ?? null
+  const toolbarConfig = options.toolbar
+  const portalContainer = usePortalContainer()
+  // When the field is rendered inside a form popover popup, append the
+  // bubble menu to the popup itself so a click on the toolbar isn't treated
+  // as an outside-press by Base UI's dismiss logic.
+  const formPopupElement = useFormPopupElement()
+  const bubbleMenuAppendTo = formPopupElement ?? portalContainer
 
   // Detect current fragment - check on every render to catch transitions
   const currentFragment = useMemo(() => {
@@ -97,6 +99,10 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
 
   // Reference to the current editor for focus tracking
   const editorRef = useRef<ReturnType<typeof useEditor>>(null)
+  // Reference to the bubble menu's portal element so we can detect when
+  // focus is moving into the menu (clicking a toolbar button) and avoid
+  // hiding it prematurely.
+  const bubbleMenuRef = useRef<HTMLDivElement | null>(null)
 
   // Sync mode + fragment state when the underlying fragment changes
   // (same-field async load, or component reused for a different field)
@@ -120,29 +126,10 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     setFragment(currentFragment)
   }, [mode, fragment, currentFragment])
 
-  // Build extensions based on mode - stable reference
-  const extensions = useMemo(
-    () => [
-      ...buildExtensions({
-        singleBlock,
-        undoRedo: mode === 'collaborative' ? false : {},
-      }),
-      ...(mode === 'collaborative' && fragment
-        ? [Collaboration.configure({ fragment })]
-        : []),
-      ...(mode === 'collaborative' && fragment && provider
-        ? [
-            CollaborationCaret.configure({
-              provider,
-              user: { name: 'Anonymous', color: SESSION_COLOR },
-              render: renderCollabCaret,
-              selectionRender: renderCollabSelection,
-            }),
-          ]
-        : []),
-    ],
-    [singleBlock, mode, fragment, provider],
-  )
+  const extensions = useTiptapExtensions({
+    singleBlock,
+    fragment: mode === 'collaborative' ? fragment : null,
+  })
 
   // Stable onUpdate handler
   const handleUpdate = useCallback(
@@ -183,6 +170,28 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   useEffect(() => {
     editorRef.current = editor
   }, [editor])
+
+  // The bubble-menu plugin only re-evaluates `shouldShow` on editor state
+  // changes, so a blur to a sibling input (e.g. another field in the same
+  // popover) leaves the toolbar visible. Dispatch a `hide` meta on blur to
+  // close it explicitly — but skip when focus is moving INTO the bubble
+  // menu itself (clicking a toolbar button), otherwise the click target is
+  // removed before the click registers.
+  useEffect(() => {
+    if (!editor) return
+    const onBlur = ({ event }: { event: FocusEvent }) => {
+      if (editor.isDestroyed) return
+      const next = event.relatedTarget as Node | null
+      if (next && bubbleMenuRef.current?.contains(next)) return
+      editor.view.dispatch(
+        editor.state.tr.setMeta(`richtext-bubble-${id}`, 'hide'),
+      )
+    }
+    editor.on('blur', onBlur)
+    return () => {
+      editor.off('blur', onBlur)
+    }
+  }, [editor, id])
 
   // Restore focus after mode transition
   useEffect(() => {
@@ -234,6 +243,14 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         data-mode={mode}
       >
         <EditorContent editor={editor} />
+        <RichtextBubbleMenu
+          ref={bubbleMenuRef}
+          editor={editor}
+          singleBlock={singleBlock}
+          toolbar={toolbarConfig}
+          appendTo={bubbleMenuAppendTo}
+          pluginKey={`richtext-bubble-${id}`}
+        />
       </div>
     </div>
   )

@@ -57,11 +57,20 @@ function buildSlots(
 const rendererCache = createStructuredCache()
 
 function useProcessedProps(
+  nodeId: string,
   node: NodeData | null,
   entry: ComponentRegistryEntry | null | undefined,
   externalData: NodeExternalData | undefined,
   schemaWithExternal: SchemaWithExternal | undefined,
 ) {
+  const renderRichText = useCallback(
+    (
+      value: unknown,
+      fieldPath: string,
+      fieldSchema: Parameters<typeof renderYjsRichText>[2],
+    ) => renderYjsRichText(value, fieldPath, fieldSchema, nodeId),
+    [nodeId],
+  )
   return useMemo(() => {
     if (!node?.props) return null
     const rootTarget = getYTarget(node.props)
@@ -71,7 +80,7 @@ function useProcessedProps(
       node.props,
       entry?.schema.props,
       '',
-      renderYjsRichText,
+      renderRichText,
       rendererCache,
     ) as Record<string, unknown>
     return mergeExternalData(
@@ -79,7 +88,7 @@ function useProcessedProps(
       externalData,
       schemaWithExternal?.externalFields,
     )
-  }, [node, entry, externalData, schemaWithExternal])
+  }, [node, entry, externalData, schemaWithExternal, renderRichText])
 }
 
 // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
@@ -111,6 +120,7 @@ export const NodeRenderer = memo(function NodeRenderer({
   const schemaWithExternal = entry?.schema as SchemaWithExternal | undefined
   const refetch = useRefetchField(externalDataStore, nodeId)
   const processedProps = useProcessedProps(
+    nodeId,
     node,
     entry,
     externalData,

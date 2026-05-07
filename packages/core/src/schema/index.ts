@@ -54,7 +54,12 @@ export {
   resolveStructuralDefaults,
   unwrapZodSchema,
 } from './schema-utils.js'
-export type { PropsOf, ResolverType, ZodExternalField } from './type-utils.js'
+export type {
+  PropsOf,
+  ResolverType,
+  StableItemId,
+  ZodExternalField,
+} from './type-utils.js'
 export type {
   ArrayFieldMeta,
   BaseFieldMeta,
@@ -81,6 +86,8 @@ export type {
   ObjectFieldMeta,
   RichTextFieldMeta,
   RichTextNodeClasses,
+  RichTextToolbarItem,
+  RichTextToolbarItemFor,
   SingleBlockConfig,
   SwatchColor,
   TextFieldMeta,

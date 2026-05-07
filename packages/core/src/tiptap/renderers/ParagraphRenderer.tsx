@@ -6,6 +6,7 @@ import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
 import { clsx } from 'clsx'
 
 import styles from './prose.module.css'
+import { extractTextAlignStyle } from './text-align.js'
 import { shouldRenderTrailingBreak } from './trailing-break.js'
 
 /**
@@ -21,7 +22,8 @@ export function createParagraphRenderer(className?: string) {
     children?: ReactNode
     node: Node
   }) {
-    const { key: _key, ...attributes } = mapAttrsToHTMLAttributes(node.attrs)
+    const { key: _key, ...rest } = mapAttrsToHTMLAttributes(node.attrs)
+    const attributes = extractTextAlignStyle(rest)
     return (
       <p {...attributes} className={merged}>
         {children}

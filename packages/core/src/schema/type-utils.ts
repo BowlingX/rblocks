@@ -24,6 +24,45 @@ type TransformRichText<T> = T extends ProseMirrorNode
       ? { [K in keyof T]: TransformRichText<T[K]> }
       : T
 
+type UnwrapZodModifiers<T> =
+  T extends z.ZodOptional<infer U>
+    ? UnwrapZodModifiers<U>
+    : T extends z.ZodNullable<infer U>
+      ? UnwrapZodModifiers<U>
+      : T extends z.ZodDefault<infer U>
+        ? UnwrapZodModifiers<U>
+        : T
+
+export interface StableItemId {
+  /**
+   * Stable per-item id; use as the React key for array items.
+   *
+   *     items.map((item) => <Row key={item.__id} item={item} />)
+   */
+  readonly __id?: string
+}
+
+type AllZodObjects<T extends readonly unknown[]> = T extends readonly []
+  ? true
+  : T extends readonly [infer Head, ...infer Tail]
+    ? UnwrapZodModifiers<Head> extends z.ZodObject<z.ZodRawShape>
+      ? AllZodObjects<Tail>
+      : false
+    : false
+
+type AddStableIdToArrayItem<TItem, TInferred> =
+  UnwrapZodModifiers<TItem> extends z.ZodObject<z.ZodRawShape>
+    ? StableItemId & TInferred
+    : UnwrapZodModifiers<TItem> extends z.ZodDiscriminatedUnion<infer Opts>
+      ? AllZodObjects<Opts> extends true
+        ? StableItemId & TInferred
+        : TInferred
+      : UnwrapZodModifiers<TItem> extends z.ZodUnion<infer Opts>
+        ? AllZodObjects<Opts> extends true
+          ? StableItemId & TInferred
+          : TInferred
+        : TInferred
+
 type InferDiscriminatedUnionOptions<T extends readonly unknown[]> =
   T extends readonly [infer Head, ...infer Tail]
     ? InferFieldWithExternals<Head> | InferDiscriminatedUnionOptions<Tail>
@@ -42,7 +81,7 @@ type InferFieldWithExternals<T> =
       ? ExternalField<TData, z.infer<T>>
       : ExternalField<TData>
     : T extends z.ZodArray<infer TItem>
-      ? InferFieldWithExternals<TItem>[]
+      ? AddStableIdToArrayItem<TItem, InferFieldWithExternals<TItem>>[]
       : T extends z.ZodDiscriminatedUnion<infer Options>
         ? InferDiscriminatedUnionOptions<Options>
         : T extends z.ZodUnion<infer Options>

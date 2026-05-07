@@ -10,6 +10,10 @@
     position: absolute;
   }
 
+  .frame.interactive {
+    pointer-events: auto;
+  }
+
   /* Workaround for Safari: it captures events even with pointerEvents: none */
   .eventBlocker {
     position: absolute;

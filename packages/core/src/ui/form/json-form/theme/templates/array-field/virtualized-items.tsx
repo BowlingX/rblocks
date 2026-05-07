@@ -70,6 +70,62 @@ function VirtualizedRow({
   )
 }
 
+interface ComputeRenderedSlotsArgs {
+  /** True once the scroll-parent ref has been attached (state is set). */
+  hasScrollElement: boolean
+  /** True when the scroll-parent has a measurable height (real browser). */
+  hasLayout: boolean
+  virtualItems: { index: number; start: number }[]
+  scrollMargin: number
+  activeId: string | null
+  itemIds: string[]
+  itemCount: number
+  estimateSize: () => number
+}
+
+function pinActiveItem(
+  result: Map<number, number>,
+  activeId: string | null,
+  itemIds: string[],
+  estimateSize: () => number,
+) {
+  if (!activeId) return
+  const activeIndex = itemIds.indexOf(activeId)
+  if (activeIndex === -1) return
+  // The drag overlay needs the active item's DOM, so force-render it
+  // even if it has scrolled outside the virtualizer's window.
+  if (!result.has(activeIndex)) {
+    result.set(activeIndex, activeIndex * estimateSize())
+  }
+}
+
+function computeRenderedSlots({
+  hasScrollElement,
+  hasLayout,
+  virtualItems,
+  scrollMargin,
+  activeId,
+  itemIds,
+  itemCount,
+  estimateSize,
+}: ComputeRenderedSlotsArgs): Map<number, number> {
+  const result = new Map<number, number>()
+  if (!hasScrollElement) {
+    pinActiveItem(result, activeId, itemIds, estimateSize)
+    return result
+  }
+  if (!hasLayout) {
+    const size = estimateSize()
+    for (let i = 0; i < itemCount; i++) result.set(i, i * size)
+    return result
+  }
+  for (const v of virtualItems) {
+    result.set(v.index, v.start - scrollMargin)
+  }
+  pinActiveItem(result, activeId, itemIds, estimateSize)
+  return result
+}
+
 interface VirtualizedSortableItemsProps {
   items: ReactElement[]
   isUnion: boolean
@@ -147,27 +203,18 @@ export function VirtualizedSortableItems({
   const virtualItems = virtualizer.getVirtualItems()
   const totalSize = virtualizer.getTotalSize()
 
-  const hasLayout = scrollElement != null && scrollElement.clientHeight > 0
-
-  // Not memoized: getVirtualItems() returns a fresh array each render so the
-  // useMemo would never hit, and the work is bounded by the visible window.
-  const renderedSlots = new Map<number, number>()
-  if (hasLayout) {
-    for (const v of virtualItems) {
-      renderedSlots.set(v.index, v.start - scrollMargin)
-    }
-    if (activeId) {
-      const activeIndex = itemIds.indexOf(activeId)
-      if (activeIndex !== -1 && !renderedSlots.has(activeIndex)) {
-        renderedSlots.set(activeIndex, activeIndex * estimateSize())
-      }
-    }
-  } else {
-    const size = estimateSize()
-    for (let i = 0; i < items.length; i++) {
-      renderedSlots.set(i, i * size)
-    }
-  }
+  const hasScrollElement = scrollElement !== null
+  const hasLayout = hasScrollElement && scrollElement!.clientHeight > 0
+  const renderedSlots = computeRenderedSlots({
+    hasScrollElement,
+    hasLayout,
+    virtualItems,
+    scrollMargin,
+    activeId,
+    itemIds,
+    itemCount: items.length,
+    estimateSize,
+  })
 
   const containerStyle = useMemo<CSSProperties>(
     () => ({ height: totalSize }),

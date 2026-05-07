@@ -44,6 +44,7 @@ test('should serialize RichText values to full ProseMirror JSON', () => {
     content: [
       {
         type: 'paragraph',
+        attrs: { textAlign: null },
         content: [{ type: 'text', text: 'Test content' }],
       },
     ],
@@ -76,7 +77,11 @@ test('should serialize nested RichText in arrays', () => {
   expect(serialized['content']).toEqual({
     type: 'doc',
     content: [
-      { type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] },
+      {
+        type: 'paragraph',
+        attrs: { textAlign: null },
+        content: [{ type: 'text', text: 'Hello' }],
+      },
     ],
   })
 })
@@ -132,4 +137,34 @@ test('should handle serializeWithFragments for arrays', () => {
   expect(arr[1]).toBe('plain')
   expect(arr[0]).toHaveProperty('type', 'doc')
   expect(arr[0]).toHaveProperty('content')
+})
+
+test('preserves __id when serialising array-of-object items', () => {
+  const ymap = doc.getMap('serialize-id')
+  const proxy = createYMapProxy<{ items: { name: string }[] }>(ymap, config)
+  proxy.items = [{ name: 'a' }, { name: 'b' }]
+
+  const liveIds = proxy.items.map(
+    (item) => (item as unknown as { __id?: string }).__id,
+  )
+  expect(liveIds.every((id) => /^\d+:\d+$/.test(id ?? ''))).toBe(true)
+
+  const serialized = serializeWithFragments(proxy.items) as {
+    __id?: string
+    name: string
+  }[]
+
+  expect(serialized).toHaveLength(2)
+  expect(serialized[0]!.__id).toBe(liveIds[0])
+  expect(serialized[1]!.__id).toBe(liveIds[1])
+  expect(serialized[0]!.name).toBe('a')
+})
+
+test('does not add __id to plain non-proxy objects', () => {
+  const result = serializeWithFragments({ name: 'plain' }) as Record<
+    string,
+    unknown
+  >
+  expect(result).toEqual({ name: 'plain' })
+  expect(result).not.toHaveProperty('__id')
 })

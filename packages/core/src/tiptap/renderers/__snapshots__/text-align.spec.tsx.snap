@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`static renderer + TextAlign extension > omits style attribute entirely when textAlign is null/default 1`] = `"<span style="display:contents"><p class="_prose_925d18">plain</p></span>"`;
+
+exports[`static renderer + TextAlign extension > renders a heading with textAlign attribute as inline style 1`] = `"<span style="display:contents"><h2 style="text-align:right" class="_prose_925d18">right-aligned</h2></span>"`;
+
+exports[`static renderer + TextAlign extension > renders a paragraph with textAlign attribute as inline style, not as DOM prop 1`] = `"<span style="display:contents"><p style="text-align:center" class="_prose_925d18">centered</p></span>"`;

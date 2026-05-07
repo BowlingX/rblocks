@@ -10,6 +10,7 @@ import {
   isRichText,
 } from '#yjs'
 import { PLACEHOLDER_REF_KEY_NAME } from '#yjs/proxy/richtext.js'
+import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type VersionedY = Y.AbstractType<any>
@@ -174,6 +175,13 @@ function structuredObject(
   cache: StructuredCache,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {}
+  // The proxy already decides whether a Y.Map carries a synthetic `__id`
+  // (only for Y.Map children of a Y.Array). Mirror it into the structured
+  // snapshot so consumers reading materialised props see the same field.
+  const id = (proxy as Record<string, unknown>)[ITEM_ID_KEY]
+  if (typeof id === 'string') {
+    result[ITEM_ID_KEY] = id
+  }
   for (const key of target.keys()) {
     const fieldSchema = schema ? getFieldSchemaAtPath(schema, [key]) : undefined
     const fieldPath = parentPath ? `${parentPath}.${key}` : key

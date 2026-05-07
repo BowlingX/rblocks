@@ -3,6 +3,7 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { clsx } from 'clsx'
 import { createPortal } from 'react-dom'
 
 import { mergeRefs } from '#utils/merge-refs.js'
@@ -16,62 +17,103 @@ interface IFrameProps extends React.PropsWithChildren<
   /** Called when the iframe document body is ready for content */
   onLoad?: () => void
   ref?: React.Ref<HTMLIFrameElement>
+  /**
+   * When true, the iframe accepts native pointer events (used for in-iframe
+   * editing). When false (default), the iframe is `inert` and events fall
+   * through to the parent canvas via the event blocker overlay.
+   */
+  interactive?: boolean
 }
 
-export function IFrame({ children, onLoad, ref, ...props }: IFrameProps) {
-  const frameRef = useRef<HTMLIFrameElement>(null)
+function inheritParentLang(target: Document) {
+  const lang = document.documentElement.lang
+  if (lang) target.documentElement.lang = lang
+}
+
+function useIframeMountNode(
+  frameRef: React.RefObject<HTMLIFrameElement | null>,
+  onLoad: (() => void) | undefined,
+) {
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
-  useSyncWindowHeadNodes(frameRef, 'style, link[rel="stylesheet"]')
 
   useEffect(() => {
     const iframe = frameRef.current
     if (!iframe) return
-
     const controller = new AbortController()
-    const signal = controller.signal
 
-    const updateMountNode = () => {
-      const frameDocument = iframe.contentWindow?.document
-      if (frameDocument?.body) {
-        // Inherit lang from parent so Safari uses the same line-breaking rules
-        const lang = document.documentElement.lang
-        if (lang) {
-          frameDocument.documentElement.lang = lang
-        }
-        setMountNode(frameDocument.body)
-        onLoad?.()
-      }
+    const sync = () => {
+      const body = iframe.contentDocument?.body
+      if (!body) return
+      inheritParentLang(body.ownerDocument)
+      setMountNode(body)
+      onLoad?.()
     }
 
-    // Try immediately
-    updateMountNode()
-
-    // Also listen for load events in case srcDoc triggers a reload
-    iframe.addEventListener('load', updateMountNode, { signal })
-
+    sync()
+    iframe.addEventListener('load', sync, { signal: controller.signal })
     return () => controller.abort()
-  }, [onLoad])
+  }, [frameRef, onLoad])
 
-  const contentWindow = frameRef?.current?.contentWindow
+  return mountNode
+}
+
+interface IFramePortalProps {
+  mountNode: HTMLElement | null
+  contentWindow: Window | null | undefined
+  children: React.ReactNode
+}
+
+function IFramePortal({
+  mountNode,
+  contentWindow,
+  children,
+}: IFramePortalProps) {
+  if (!mountNode || !contentWindow) return null
+  return createPortal(children, mountNode)
+}
+
+function EventBlocker({ visible }: { visible: boolean }) {
+  if (!visible) return null
+  return <div className={styles['eventBlocker']} aria-hidden="true" />
+}
+
+export function IFrame({
+  children,
+  onLoad,
+  ref,
+  interactive = false,
+  className,
+  ...props
+}: IFrameProps) {
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  useSyncWindowHeadNodes(frameRef, 'style, link[rel="stylesheet"]')
+  const mountNode = useIframeMountNode(frameRef, onLoad)
+  const contentWindow = frameRef.current?.contentWindow
 
   return (
     <div className={styles['root']}>
       {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
       <iframe
-        inert
+        inert={!interactive}
         title="document preview"
-        className={styles['frame']}
         srcDoc="<!DOCTYPE html>"
         {...props}
+        className={clsx(
+          styles['frame'],
+          interactive && styles['interactive'],
+          className,
+        )}
         // This prop is deprecated, but the only way to remove potential scroll bars currently
         /* e.g., scrollbar-width: none; has no effect */
         scrolling="no"
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >
-        {mountNode && contentWindow && createPortal(children, mountNode)}
+        <IFramePortal mountNode={mountNode} contentWindow={contentWindow}>
+          {children}
+        </IFramePortal>
       </iframe>
-      <div className={styles['eventBlocker']} aria-hidden="true" />
+      <EventBlocker visible={!interactive} />
     </div>
   )
 }

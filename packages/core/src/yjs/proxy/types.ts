@@ -4,6 +4,14 @@ import type * as Y from 'yjs'
 import type { FragmentSnapshot } from './fragment-registry.js'
 import type { RichTextRenderer } from './richtext.js'
 
+/**
+ * Synthetic property exposed on every non-root Y.Map proxy that returns a
+ * stable per-item id (the Yjs `clientID:clock` of the underlying Y.Item).
+ * Consumers can use it as a stable React key for array items so editing a
+ * field does not force a remount of the item subtree.
+ */
+export const ITEM_ID_KEY = '__id' as const
+
 export interface ProxyConfig {
   doc: Y.Doc
   richTextRenderer?: RichTextRenderer

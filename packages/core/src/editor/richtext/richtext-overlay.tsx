@@ -1,222 +1,118 @@
 'use client'
 
-import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo } from 'react'
 
-import { clsx } from 'clsx'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { PageDocument, SchemaRegistry } from '#cms'
+import { usePortalContainer } from '#ui/theme'
 
-import * as iframeLayoutObserver from '../iframe-observer.js'
-import { useEditorStore } from '../store.js'
-import { getElementRect, getScale, scheduleAfterDomUpdate } from '../utils.js'
-import { RichtextEditorContent } from './richtext-editor-content.js'
-import { RichtextEditorProvider } from './richtext-editor-context.js'
-import { RichtextEditorStyles } from './richtext-editor-styles.js'
 import styles from './richtext-overlay.module.css'
 import { useRichTextEditingStore } from './richtext-store.js'
 
-function handleStopPropagation(e: React.MouseEvent) {
-  e.stopPropagation()
-}
-
-interface RichTextEditorOverlayProps {
-  doc?: PageDocument<SchemaRegistry> | null
-}
-
-export const RichTextEditorOverlay = memo(function RichTextEditorOverlay({
-  doc,
-}: RichTextEditorOverlayProps) {
-  const {
-    isEditing,
-    canvasPosition,
-    dimensions,
-    wrapperClass,
-    iframeId,
-    nodeId,
-    fieldPath,
-  } = useRichTextEditingStore(
-    useShallow((s) => ({
-      isEditing: s.isEditing,
-      canvasPosition: s.canvasPosition,
-      dimensions: s.dimensions,
-      wrapperClass: s.wrapperClass,
-      iframeId: s.iframeId,
-      nodeId: s.nodeId,
-      fieldPath: s.fieldPath,
-    })),
-  )
-
+export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
+  const isEditing = useRichTextEditingStore((s) => s.isEditing)
   const stopEditing = useRichTextEditingStore((s) => s.stopEditing)
-  const updatePosition = useRichTextEditingStore((s) => s.updatePosition)
-  const iframes = useEditorStore((s) => s.iframes)
-  const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
-
-  const editorRef = useRef<HTMLDivElement>(null)
-  const editorId = useId()
-
-  const handleClickOutside = useCallback(
-    (e: MouseEvent) => {
-      if (editorRef.current && !editorRef.current.contains(e.target as Node)) {
-        stopEditing()
-      }
-    },
-    [stopEditing],
-  )
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        stopEditing()
-      }
-    },
-    [stopEditing],
-  )
-
-  const className = useMemo(
-    () => clsx(styles['root'], wrapperClass),
-    [wrapperClass],
-  )
-
-  const positionStyle = useMemo(
-    () => ({
-      left: canvasPosition?.x,
-      top: canvasPosition?.y,
-      width: dimensions?.width,
-    }),
-    [canvasPosition?.x, canvasPosition?.y, dimensions?.width],
-  )
+  const portalContainer = usePortalContainer()
 
   useEffect(() => {
     if (!isEditing) return
-
     const controller = new AbortController()
-    const signal = controller.signal
-
-    document.addEventListener('mousedown', handleClickOutside, {
-      capture: true,
-      signal,
-    })
-    document.addEventListener('keydown', handleKeyDown, { signal })
-
-    return () => {
-      controller.abort()
-    }
-  }, [isEditing, handleClickOutside, handleKeyDown])
-
-  useEffect(() => {
-    if (!isEditing || !iframeId || !nodeId || !fieldPath) return
-
-    const iframe = iframes.get(iframeId)
-    const iframeEl = iframe?.iframeRef.current
-    const iframeDoc = iframeEl?.contentWindow?.document
-    if (!iframeDoc || !iframeEl) return
-
-    const selector = `[data-node-id="${nodeId}"] [data-richtext-field="${fieldPath}"]`
-    const element = iframeDoc.querySelector(selector) as HTMLElement | null
-
-    if (!element) return
-
-    const originalVisibility = element.style.visibility
-    element.style.visibility = 'hidden'
-
-    const recalculate = () => {
-      const el = iframeDoc.querySelector(selector)
-
-      if (!el) {
-        stopEditing()
-        return
-      }
-
-      const localRect = getElementRect(el)
-
-      let marginOffset = { top: 0, left: 0 }
-      const iframeWin = iframeEl.contentWindow
-      const firstChild = el.firstElementChild
-      if (firstChild && iframeWin) {
-        const computed = iframeWin.getComputedStyle(firstChild)
-        marginOffset = {
-          top: Number.parseFloat(computed.marginTop) || 0,
-          left: Number.parseFloat(computed.marginLeft) || 0,
+    document.addEventListener(
+      'click',
+      (e) => {
+        const target = e.target
+        if (
+          target instanceof Node &&
+          portalContainer &&
+          portalContainer.contains(target)
+        ) {
+          return
         }
-      }
+        stopEditing()
+      },
+      { signal: controller.signal },
+    )
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          stopEditing()
+        }
+      },
+      { signal: controller.signal },
+    )
+    return () => controller.abort()
+  }, [isEditing, stopEditing, portalContainer])
 
-      if (!transformedElementRef) return
-      const canvasRect = transformedElementRef.current?.getBoundingClientRect()
-      const iframeRect = iframeEl.getBoundingClientRect()
-      if (!canvasRect) return
+  if (!isEditing) return null
+  return <Mask />
+})
 
-      const scale = getScale(transformedElementRef)
-      const canvasX =
-        (iframeRect.left - canvasRect.left) / scale +
-        localRect.left -
-        marginOffset.left
-      const canvasY =
-        (iframeRect.top - canvasRect.top) / scale +
-        localRect.top -
-        marginOffset.top
+const Mask = memo(function Mask() {
+  const { canvasPosition, dimensions } = useRichTextEditingStore(
+    useShallow((s) => ({
+      canvasPosition: s.canvasPosition,
+      dimensions: s.dimensions,
+    })),
+  )
+  if (!canvasPosition || !dimensions) return null
+  return (
+    <MaskRects
+      top={canvasPosition.y}
+      left={canvasPosition.x}
+      width={dimensions.width}
+      height={dimensions.height}
+    />
+  )
+})
 
-      updatePosition(
-        { x: canvasX, y: canvasY },
-        { width: localRect.width, height: localRect.height },
-      )
-    }
+interface MaskRectsProps {
+  top: number
+  left: number
+  width: number
+  height: number
+}
 
-    recalculate()
+const MaskRects = memo(function MaskRects({
+  top,
+  left,
+  width,
+  height,
+}: MaskRectsProps) {
+  const right = left + width
+  const bottom = top + height
 
-    iframeLayoutObserver.subscribe(iframeId, recalculate)
-
-    const mutationObserver = new MutationObserver(() => {
-      recalculate()
-    })
-    mutationObserver.observe(element, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    })
-
-    let cancelScheduled: (() => void) | null = null
-    const handleStructureChange = () => {
-      cancelScheduled?.()
-      cancelScheduled = scheduleAfterDomUpdate(recalculate)
-    }
-    doc?.tree.observe(handleStructureChange)
-
-    return () => {
-      element.style.visibility = originalVisibility
-      iframeLayoutObserver.unsubscribe(iframeId, recalculate)
-      mutationObserver.disconnect()
-      doc?.tree.unobserve(handleStructureChange)
-      cancelScheduled?.()
-    }
-  }, [
-    isEditing,
-    iframeId,
-    nodeId,
-    fieldPath,
-    iframes,
-    transformedElementRef,
-    updatePosition,
-    stopEditing,
-    doc,
-  ])
-
-  if (!isEditing || !canvasPosition || !dimensions) return null
+  const gutterStyles = useMemo(
+    () => [
+      { top: 0, left: 0, right: 0, height: top },
+      { top: bottom, left: 0, right: 0, bottom: 0 },
+      { top, left: 0, width: left, height },
+      { top, left: right, right: 0, height },
+    ],
+    [top, bottom, left, right, height],
+  )
+  const outlineStyle = useMemo(
+    () => ({ top, left, width, height }),
+    [top, left, width, height],
+  )
 
   return (
-    <RichtextEditorProvider>
-      <RichtextEditorStyles editorId={editorId} />
+    <>
+      {gutterStyles.map((style, i) => (
+        <div
+          // oxlint-disable-next-line eslint-plugin-react/no-array-index-key
+          key={i}
+          className={styles['gutter']}
+          style={style}
+          role="presentation"
+        />
+      ))}
       <div
-        role="presentation"
-        ref={editorRef}
-        id={editorId}
-        className={className}
-        style={positionStyle}
-        onMouseDown={handleStopPropagation}
-        onClick={handleStopPropagation}
-      >
-        <RichtextEditorContent />
-      </div>
-    </RichtextEditorProvider>
+        className={styles['outline']}
+        style={outlineStyle}
+        aria-hidden="true"
+      />
+    </>
   )
 })

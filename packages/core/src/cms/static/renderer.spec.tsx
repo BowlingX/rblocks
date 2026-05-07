@@ -5,10 +5,12 @@ import React, { type ReactNode, cloneElement, isValidElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
 import { z } from 'zod'
 
 import type { ComponentRegistry, ExternalResolver, SchemaRegistry } from '#cms'
 
+import { createPageDocument } from '#cms'
 import {
   type PropsOf,
   defineComponent,
@@ -20,6 +22,7 @@ import type { StaticDocument } from './types.js'
 
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
 import { StaticPageRenderer } from './renderer.js'
+import { serializeDocument } from './serialize.js'
 
 // Note: As we test RSC here, we have to resolve the tree first.
 // When a function component is unwrapped, the original element's `key` is on
@@ -785,5 +788,76 @@ describe('StaticPageRenderer', () => {
 
     expect(screen.getByTestId('product-name')).toHaveTextContent('Nested')
     expect(screen.getByTestId('product-price')).toHaveTextContent('99 GBP')
+  })
+})
+
+describe('StaticPageRenderer __id propagation', () => {
+  afterEach(cleanup)
+
+  // A minimal schema with an array of objects so we can verify the
+  // `__id` synthesised by the proxy survives the
+  // serializeDocument → StaticPageRenderer pipeline.
+  const itemListSchema = defineComponent({
+    type: 'itemList',
+    props: field.object({
+      items: field.array(field.object({ label: field.string() })),
+    }),
+  })
+
+  type ItemListProps = PropsOf<typeof itemListSchema>
+
+  it('passes __id through serializeDocument to the rendered component', async () => {
+    const ItemListComponent = vi.fn(({ items }: ItemListProps) => (
+      <ul data-testid="itemlist">
+        {items?.map((item) => (
+          <li key={item.__id} data-testid={`item-${item.label}`}>
+            {item.label}
+          </li>
+        ))}
+      </ul>
+    ))
+
+    const registry: ComponentRegistry<{ itemList: typeof itemListSchema }> = {
+      itemList: { schema: itemListSchema, component: ItemListComponent },
+    }
+
+    const ydoc = new Y.Doc()
+    const pageDoc = createPageDocument({
+      ydoc,
+      registry: { itemList: itemListSchema },
+    })
+    pageDoc.addNode('root', 'itemList', {
+      items: [{ label: 'a' }, { label: 'b' }, { label: 'c' }],
+    })
+
+    const staticDoc = serializeDocument(pageDoc)
+
+    // The serialized props should already carry __id strings.
+    const node = staticDoc.root[0]!
+    const items = (node.props as { items: { __id?: string }[] }).items
+    for (const item of items) {
+      expect(item.__id).toMatch(/^\d+:\d+$/)
+    }
+    const ids = items.map((i) => i.__id)
+    expect(new Set(ids).size).toBe(3)
+
+    const jsx = await StaticPageRenderer({
+      document: staticDoc,
+      registry,
+    })
+    await renderAsync(jsx)
+
+    expect(screen.getByTestId('itemlist')).toBeInTheDocument()
+    expect(screen.getByTestId('item-a')).toBeInTheDocument()
+    expect(screen.getByTestId('item-b')).toBeInTheDocument()
+    expect(screen.getByTestId('item-c')).toBeInTheDocument()
+
+    // The component received items with __id populated (this is the bit
+    // that consumers rely on for stable React keys in canvas / preview).
+    expect(ItemListComponent).toHaveBeenCalled()
+    const props = ItemListComponent.mock.calls[0]![0] as ItemListProps
+    for (const item of props.items ?? []) {
+      expect(item.__id).toMatch(/^\d+:\d+$/)
+    }
   })
 })

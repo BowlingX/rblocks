@@ -5,26 +5,13 @@ export function ContentBlock({ heading, blocks }: ContentBlockProps) {
     <section className="mx-auto max-w-4xl px-6 py-12">
       <h2 className="mb-8 text-2xl font-bold text-gray-900">{heading}</h2>
       <div className="space-y-6">
-        {blocks.map((block, i) => {
+        {blocks.map((block) => {
           if ('text' in block && block.text)
-            // oxlint-disable-next-line react/no-array-index-key
-            return <TextBlock key={`text-${i}-${block.text}`} {...block} />
+            return <TextBlock key={block.__id} {...block} />
           if ('image' in block && block.image)
-            return (
-              <ImageBlock
-                // oxlint-disable-next-line react/no-array-index-key
-                key={`image-${i}-${block.image.input.url}`}
-                {...block}
-              />
-            )
+            return <ImageBlock key={block.__id} {...block} />
           if ('product' in block && block.product)
-            return (
-              <ProductBlock
-                // oxlint-disable-next-line react/no-array-index-key
-                key={`product-${i}-${block.product.input.productId}`}
-                {...block}
-              />
-            )
+            return <ProductBlock key={block.__id} {...block} />
           return null
         })}
       </div>

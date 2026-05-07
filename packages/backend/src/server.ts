@@ -19,7 +19,7 @@ await ready
 
 const runner = await startWorker(process.env['OWNER_DATABASE_URL']!)
 
-const server = serve({ fetch: app.fetch, port: 9000 }, (info) => {
+const server = serve({ fetch: app.fetch, port: 9005 }, (info) => {
   console.log(`Listening on http://[${info.address}]:${info.port}`)
 })
 

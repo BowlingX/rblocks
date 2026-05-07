@@ -10,7 +10,7 @@ import { Tree } from '#ui/tree'
 
 import { type DocumentTreeNode, useDocumentTree } from './use-document-tree.js'
 
-const API_URL = 'http://localhost:9000'
+const API_URL = 'http://localhost:9005'
 
 async function ensureAuthSession() {
   const email = 'storybook-dev@example.com'

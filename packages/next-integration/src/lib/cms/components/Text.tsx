@@ -8,6 +8,7 @@ const FooRender = memo(function Inner({ foo }: { foo: string[] }) {
   return (
     <ul>
       {foo?.map((f, index) => (
+        // Primitive array — no `__id` available; fall back to value+index.
         // oxlint-disable-next-line react/no-array-index-key
         <li key={`${f}-${index}`}>{f}</li>
       ))}

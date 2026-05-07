@@ -23,10 +23,23 @@ import {
   isRichText,
   isRichTextPlaceholder,
 } from './richtext.js'
+import { ITEM_ID_KEY } from './types.js'
 import { registerProxyTarget } from './unwrap.js'
 import { isPlainObject } from './utils.js'
 
 const proxyCache = new WeakMap<Y.Map<unknown>, object>()
+
+/**
+ * The synthetic `__id` is only meaningful for `Y.Map`s that live inside a
+ * `Y.Array` — that's the case where consumers want a stable React key. For
+ * the document root, or for `Y.Map`s nested under another `Y.Map` key, we
+ * return `undefined` so the property doesn't pollute non-array shapes.
+ */
+function getItemId(ymap: Y.Map<unknown>): string | undefined {
+  const item = ymap._item
+  if (!item || !(item.parent instanceof Y.Array)) return
+  return `${item.id.client}:${item.id.clock}`
+}
 
 export function createYMap<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
@@ -46,6 +59,9 @@ export function createYMap<T extends Record<string, unknown>>(
       if (prop === 'toJSON') {
         return () => yMapToJSON(ymap)
       }
+      if (prop === ITEM_ID_KEY) {
+        return getItemId(ymap)
+      }
 
       if (typeof prop !== 'string') {
         return
@@ -56,6 +72,11 @@ export function createYMap<T extends Record<string, unknown>>(
     },
 
     set(_, prop: string, value: unknown) {
+      // `__id` is computed from the underlying `Y.Item`; ignore writes so
+      // consumers can spread items (`{ ...item, name: 'x' }`) without
+      // polluting the Y.Map with a stale id.
+      if (prop === ITEM_ID_KEY) return true
+
       const existingValue = ymap.get(prop)
 
       if (existingValue instanceof Y.XmlFragment) {
@@ -87,6 +108,9 @@ export function createYMap<T extends Record<string, unknown>>(
     has(_, prop) {
       if (prop === 'toJSON') {
         return true
+      }
+      if (prop === ITEM_ID_KEY) {
+        return getItemId(ymap) !== undefined
       }
       if (typeof prop === 'symbol') {
         return prop === Symbol.toStringTag || prop === Symbol.toPrimitive

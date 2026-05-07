@@ -10,14 +10,42 @@ import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
 
+import { useRichTextEditingStore } from './richtext/richtext-store.js'
 import { getSelectionInfo } from './selection.js'
 import { useEditorStore } from './store.js'
 import { useUndoManager } from './undo-context.js'
 import { getElementAtPoint } from './utils.js'
 
+type EditorStoreState = ReturnType<typeof useEditorStore.getState>
+type PointResult = ReturnType<typeof getElementAtPoint>
+
 interface CanvasContextMenuProps {
   doc: PageDocument<SchemaRegistry>
   children: ReactNode
+}
+
+interface ContextMenuTarget {
+  state: EditorStoreState
+  transformedElementRef: NonNullable<EditorStoreState['transformedElementRef']>
+  lastPointerPosition: NonNullable<EditorStoreState['lastPointerPosition']>
+}
+
+function readMenuTarget(): ContextMenuTarget | null {
+  const state = useEditorStore.getState()
+  const { transformedElementRef, lastPointerPosition } = state
+  if (!transformedElementRef || !lastPointerPosition) return null
+  return { state, transformedElementRef, lastPointerPosition }
+}
+
+function selectAtPoint(target: ContextMenuTarget, result: PointResult) {
+  if (!result?.nodeId) return
+  const info = getSelectionInfo(
+    target.transformedElementRef,
+    target.state.iframes,
+    result.iframeId,
+    result.nodeId,
+  )
+  if (info) target.state.setSelected(info)
 }
 
 export const CanvasContextMenu = memo(function CanvasContextMenu({
@@ -26,49 +54,44 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
 }: CanvasContextMenuProps) {
   const [contextNodeId, setContextNodeId] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const isRichtextEditing = useRichTextEditingStore((s) => s.isEditing)
+
+  const reset = useCallback(() => {
+    setContextNodeId(null)
+    setVersion((v) => v + 1)
+  }, [])
+
+  const applyResult = useCallback(
+    (target: ContextMenuTarget, result: PointResult) => {
+      setContextNodeId(result?.nodeId ?? null)
+      setVersion((v) => v + 1)
+      selectAtPoint(target, result)
+    },
+    [],
+  )
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open) return
-
-      const state = useEditorStore.getState()
-      const { transformedElementRef, iframes, lastPointerPosition } = state
-
-      if (!transformedElementRef || !lastPointerPosition) {
-        setContextNodeId(null)
-        setVersion((v) => v + 1)
-        return
-      }
-
+      const target = readMenuTarget()
+      if (!target) return reset()
       const result = getElementAtPoint(
-        transformedElementRef,
-        iframes,
-        lastPointerPosition.x,
-        lastPointerPosition.y,
+        target.transformedElementRef,
+        target.state.iframes,
+        target.lastPointerPosition.x,
+        target.lastPointerPosition.y,
         doc.ydoc.guid,
       )
-
-      const targetNodeId = result?.nodeId ?? null
-      setContextNodeId(targetNodeId)
-      setVersion((v) => v + 1)
-
-      if (targetNodeId && result) {
-        const info = getSelectionInfo(
-          transformedElementRef,
-          iframes,
-          result.iframeId,
-          targetNodeId,
-        )
-        if (info) {
-          state.setSelected(info)
-        }
-      }
+      applyResult(target, result)
     },
-    [doc],
+    [doc, reset, applyResult],
   )
 
   return (
-    <ContextMenu.Root onOpenChange={handleOpenChange}>
+    <ContextMenu.Root
+      disabled={isRichtextEditing}
+      onOpenChange={handleOpenChange}
+    >
       <ContextMenu.Trigger data-testid="canvas-context-menu">
         {children}
       </ContextMenu.Trigger>

@@ -6,6 +6,7 @@ import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
 import { clsx } from 'clsx'
 
 import styles from './prose.module.css'
+import { extractTextAlignStyle } from './text-align.js'
 import { shouldRenderTrailingBreak } from './trailing-break.js'
 
 /**
@@ -21,7 +22,8 @@ export function createHeadingRenderer(className?: string) {
     children?: ReactNode
     node: Node
   }) {
-    const { key, level, ...attributes } = mapAttrsToHTMLAttributes(node.attrs)
+    const { key, level, ...rest } = mapAttrsToHTMLAttributes(node.attrs)
+    const attributes = extractTextAlignStyle(rest)
     const Tag = `h${level || 1}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
     return (

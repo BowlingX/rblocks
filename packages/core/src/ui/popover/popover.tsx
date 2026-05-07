@@ -1,11 +1,12 @@
 import type * as React from 'react'
-import { type PropsWithChildren, type ReactNode, memo } from 'react'
+import { type PropsWithChildren, type ReactNode, memo, useState } from 'react'
 
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import { clsx } from 'clsx'
 
 import { usePortalContainer } from '#ui/theme'
 
+import { PopupElementProvider } from './form-popover.js'
 import {
   PopoverArrow,
   PopoverDescription,
@@ -63,6 +64,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     ...rest
   } = props
   const portalContainer = usePortalContainer()
+  const [popupElement, setPopupElement] = useState<HTMLElement | null>(null)
 
   return (
     <BasePopover.Root {...rest}>
@@ -82,13 +84,16 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           className={styles['positioner']}
         >
           <BasePopover.Popup
+            ref={setPopupElement}
             aria-label={ariaLabel}
             className={clsx(styles['popup'], popupClassName)}
           >
             {arrow && <PopoverArrow />}
             <PopoverTitle>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
-            <div className={styles['content']}>{children}</div>
+            <PopupElementProvider element={popupElement}>
+              <div className={styles['content']}>{children}</div>
+            </PopupElementProvider>
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
