@@ -5,14 +5,20 @@ import { Fragment, type ReactNode, memo, useMemo } from 'react'
 import type { Editor } from '@tiptap/core'
 
 import type {
+  RichTextAlignItem,
   RichTextFieldMeta,
+  RichTextListItem,
   RichTextToolbarItem,
   SingleBlockConfig,
 } from '#schema'
 
 import { Toolbar } from '#ui/toolbar'
 
-import { getRichtextCapabilities } from './capabilities.js'
+import {
+  type ResolvedEntry,
+  type ResolvedGroup,
+  getRichtextCapabilities,
+} from './capabilities.js'
 import { HeadingSelect } from './heading-select.js'
 import { ListToggleGroup } from './list-toggle-group.js'
 import {
@@ -39,10 +45,14 @@ interface RenderContext {
   singleBlock: SingleBlockConfig | null | undefined
 }
 
-type Renderer = (ctx: RenderContext) => ReactNode
+type AtomRenderer = (ctx: RenderContext) => ReactNode
 
-const ITEM_RENDERERS: Readonly<Record<RichTextToolbarItem, Renderer>> = {
-  separator: () => null,
+type AtomKey = Exclude<
+  RichTextToolbarItem,
+  RichTextAlignItem | RichTextListItem | 'separator'
+>
+
+const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
   heading: ({ editor, singleBlock }) => (
     <HeadingSelect editor={editor} singleBlock={singleBlock} />
   ),
@@ -53,45 +63,75 @@ const ITEM_RENDERERS: Readonly<Record<RichTextToolbarItem, Renderer>> = {
   highlight: ({ editor }) => <HighlightButton editor={editor} />,
   blockquote: ({ editor }) => <BlockquoteButton editor={editor} />,
   codeBlock: ({ editor }) => <CodeBlockButton editor={editor} />,
-  bulletList: ({ editor }) => <ListToggleGroup editor={editor} />,
-  orderedList: ({ editor }) => <ListToggleGroup editor={editor} />,
-  alignLeft: ({ editor }) => <TextAlignToggleGroup editor={editor} />,
-  alignCenter: ({ editor }) => <TextAlignToggleGroup editor={editor} />,
-  alignRight: ({ editor }) => <TextAlignToggleGroup editor={editor} />,
-  alignJustify: ({ editor }) => <TextAlignToggleGroup editor={editor} />,
 }
 
-const ITEM_GROUP: Partial<Record<RichTextToolbarItem, string>> = {
-  bulletList: 'lists',
-  orderedList: 'lists',
-  alignLeft: 'align',
-  alignCenter: 'align',
-  alignRight: 'align',
-  alignJustify: 'align',
+function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {
+  const first = items[0]
+  if (
+    first === 'alignLeft' ||
+    first === 'alignCenter' ||
+    first === 'alignRight' ||
+    first === 'alignJustify'
+  ) {
+    return (
+      <TextAlignToggleGroup
+        key={key}
+        editor={ctx.editor}
+        items={items as readonly RichTextAlignItem[]}
+      />
+    )
+  }
+  return (
+    <ListToggleGroup
+      key={key}
+      editor={ctx.editor}
+      items={items as readonly RichTextListItem[]}
+    />
+  )
 }
 
-function renderItems(
-  items: readonly RichTextToolbarItem[],
+function needsImplicitSeparator(
+  prev: ResolvedEntry | undefined,
+  entry: ResolvedEntry,
+): boolean {
+  if (prev === undefined || prev === 'separator' || entry === 'separator') {
+    return false
+  }
+  return Array.isArray(prev) || Array.isArray(entry)
+}
+
+function groupKey(items: ResolvedGroup): string {
+  return `group-${items.join('-')}`
+}
+
+function renderEntry(
+  entry: ResolvedEntry,
+  ctx: RenderContext,
+  separatorKey: string,
+): ReactNode {
+  if (entry === 'separator') {
+    return <Toolbar.Separator key={separatorKey} />
+  }
+  if (Array.isArray(entry)) {
+    return renderGroup(entry, ctx, groupKey(entry))
+  }
+  const atom = entry as AtomKey
+  return <Fragment key={atom}>{ATOM_RENDERERS[atom](ctx)}</Fragment>
+}
+
+function renderEntries(
+  entries: readonly ResolvedEntry[],
   ctx: RenderContext,
 ): ReactNode[] {
   const out: ReactNode[] = []
-  const groupsRendered = new Set<string>()
-  let separatorIndex = 0
-
-  for (const item of items) {
-    if (item === 'separator') {
-      separatorIndex += 1
-      out.push(<Toolbar.Separator key={`sep-${separatorIndex}`} />)
-      continue
+  let prev: ResolvedEntry | undefined
+  let sepCount = 0
+  for (const entry of entries) {
+    if (needsImplicitSeparator(prev, entry)) {
+      out.push(<Toolbar.Separator key={`auto-sep-${++sepCount}`} />)
     }
-    const group = ITEM_GROUP[item]
-    if (group) {
-      if (groupsRendered.has(group)) continue
-      groupsRendered.add(group)
-      out.push(<Fragment key={group}>{ITEM_RENDERERS[item](ctx)}</Fragment>)
-      continue
-    }
-    out.push(<Fragment key={item}>{ITEM_RENDERERS[item](ctx)}</Fragment>)
+    out.push(renderEntry(entry, ctx, `sep-${++sepCount}`))
+    prev = entry
   }
   return out
 }
@@ -103,16 +143,16 @@ export const RichtextToolbar = memo(function RichtextToolbar({
   'aria-label': ariaLabel = 'Text formatting',
   className,
 }: RichtextToolbarProps) {
-  const items = useMemo(
+  const entries = useMemo(
     () => getRichtextCapabilities(editor, { singleBlock, toolbar }),
     [editor, singleBlock, toolbar],
   )
 
-  if (!editor || items.length === 0) return null
+  if (!editor || entries.length === 0) return null
 
   return (
     <Toolbar.Root aria-label={ariaLabel} className={className}>
-      {renderItems(items, { editor, singleBlock })}
+      {renderEntries(entries, { editor, singleBlock })}
     </Toolbar.Root>
   )
 })

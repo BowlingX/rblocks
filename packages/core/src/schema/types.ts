@@ -115,25 +115,36 @@ export type SingleBlockConfig =
   | { tag: 'heading' }
   | { tag: 'inline' }
 
-type RichTextMarkItem = 'bold' | 'italic' | 'strike' | 'code' | 'highlight'
-type RichTextAlignItem =
+export type RichTextMarkItem =
+  | 'bold'
+  | 'italic'
+  | 'strike'
+  | 'code'
+  | 'highlight'
+export type RichTextAlignItem =
   | 'alignLeft'
   | 'alignCenter'
   | 'alignRight'
   | 'alignJustify'
-type RichTextListItem = 'bulletList' | 'orderedList'
-type RichTextBlockItem = 'blockquote' | 'codeBlock'
-type RichTextStructuralItem = 'heading'
-type RichTextSeparator = 'separator'
+export type RichTextListItem = 'bulletList' | 'orderedList'
+export type RichTextBlockItem = 'blockquote' | 'codeBlock'
+export type RichTextStructuralItem = 'heading'
+export type RichTextSeparator = 'separator'
 
-/**
- * Allowed bubble-menu toolbar items per `singleBlock` mode.
- * - `inline`: marks only (no block, so no alignment or structural commands)
- * - `paragraph`: marks + alignment
- * - `heading`: marks + alignment + heading-level select
- * - undefined (multi-block): everything
- */
-export type RichTextToolbarItemFor<S extends SingleBlockConfig | undefined> =
+type GroupableFamily = 'align' | 'list'
+
+type GroupableFamilyOf<I> = I extends RichTextAlignItem
+  ? 'align'
+  : I extends RichTextListItem
+    ? 'list'
+    : 'none'
+
+type FamilyForEntry<H> = H extends readonly (infer Item)[]
+  ? GroupableFamilyOf<Item>
+  : GroupableFamilyOf<H>
+
+/** Atomic toolbar items allowed per `singleBlock` mode. */
+export type RichTextToolbarAtomFor<S extends SingleBlockConfig | undefined> =
   S extends { tag: 'inline' }
     ? RichTextMarkItem | RichTextSeparator
     : S extends { tag: 'paragraph' }
@@ -152,21 +163,60 @@ export type RichTextToolbarItemFor<S extends SingleBlockConfig | undefined> =
             | RichTextStructuralItem
             | RichTextSeparator
 
-export type RichTextToolbarItem = RichTextToolbarItemFor<
+export type RichTextToolbarItem = RichTextToolbarAtomFor<
   SingleBlockConfig | undefined
 >
+
+/** Homogeneous align- or list-item group rendered as one radio ToggleGroup. */
+export type RichTextToolbarGroupFor<S extends SingleBlockConfig | undefined> =
+  | readonly [
+      RichTextAlignItem & RichTextToolbarAtomFor<S>,
+      ...(RichTextAlignItem & RichTextToolbarAtomFor<S>)[],
+    ]
+  | readonly [
+      RichTextListItem & RichTextToolbarAtomFor<S>,
+      ...(RichTextListItem & RichTextToolbarAtomFor<S>)[],
+    ]
+
+export type RichTextToolbarEntryFor<S extends SingleBlockConfig | undefined> =
+  | RichTextToolbarAtomFor<S>
+  | RichTextToolbarGroupFor<S>
+
+/** Rejects multiple top-level same-family atoms; same family must group. */
+export type ValidateRichTextToolbar<
+  T extends readonly unknown[],
+  Original extends readonly unknown[] = T,
+  Used extends GroupableFamily = never,
+> = T extends readonly [infer Head, ...infer Tail extends readonly unknown[]]
+  ? FamilyForEntry<Head> extends 'none'
+    ? ValidateRichTextToolbar<Tail, Original, Used>
+    : FamilyForEntry<Head> extends Used
+      ? readonly [
+          'Error: multiple top-level items of family must be inside one group',
+          FamilyForEntry<Head>,
+        ]
+      : ValidateRichTextToolbar<
+          Tail,
+          Original,
+          Used | (FamilyForEntry<Head> & GroupableFamily)
+        >
+  : Original
+
+export type RichTextToolbarConfig<S extends SingleBlockConfig | undefined> =
+  | 'auto'
+  | readonly RichTextToolbarEntryFor<S>[]
 
 export interface RichTextFieldMeta<
   S extends SingleBlockConfig | undefined = SingleBlockConfig | undefined,
 > extends BaseFieldMeta {
   widget: 'richtext'
   /**
-   * Bubble-menu toolbar config. Omit (or pass `'auto'`) to derive items from
-   * the editor's registered extensions and `singleBlock` mode. Pass a readonly
-   * array to pick exact items in order; the allowed item set narrows with
-   * `singleBlock` so invalid combinations fail at compile time.
+   * Toolbar items in render order. `'auto'` (or omit) derives from the
+   * editor's extensions. Group multiple align/list items via a nested
+   * array: `['bold', ['alignLeft', 'alignRight']]`. Use
+   * `defineRichTextToolbar` for the duplicate-family compile-time check.
    */
-  toolbar?: 'auto' | readonly RichTextToolbarItemFor<S>[]
+  toolbar?: RichTextToolbarConfig<S>
   /** Class names to apply to rendered nodes */
   nodeClasses?: RichTextNodeClasses
   /** Limit editor to a single block. Specify tag type and options. */

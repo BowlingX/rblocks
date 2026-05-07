@@ -21,9 +21,12 @@ import type {
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextFieldMeta,
+  RichTextToolbarConfig,
+  RichTextToolbarEntryFor,
   SingleBlockConfig,
   TextFieldMeta,
   UnionFieldMeta,
+  ValidateRichTextToolbar,
 } from './types.js'
 
 import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror.js'
@@ -122,6 +125,20 @@ function externalField<TInput extends z.ZodType, TData>(
   return schema as TInput & ZodExternalField<TData>
 }
 
+/** Tuple-typed toolbar with a compile-time duplicate-family check. */
+export function defineRichTextToolbar<
+  S extends SingleBlockConfig | undefined = undefined,
+  const T extends readonly RichTextToolbarEntryFor<S>[] =
+    readonly RichTextToolbarEntryFor<S>[],
+>(
+  toolbar: T,
+  ..._guard: ValidateRichTextToolbar<T> extends T
+    ? []
+    : [error: ValidateRichTextToolbar<T>]
+): T {
+  return toolbar
+}
+
 function formatField<T extends z.ZodType<string>>(create: () => T) {
   return (meta?: TextFieldMeta) => {
     const schema = create()
@@ -163,8 +180,18 @@ export const field = {
   array: <T extends z.ZodType>(item: T, meta?: ArrayFieldMeta) =>
     meta ? registerField(z.array(item), meta) : z.array(item),
 
-  richtext: <S extends SingleBlockConfig | undefined = undefined>(
-    meta?: Omit<RichTextFieldMeta<S>, 'widget' | 'yjs'>,
+  richtext: <
+    S extends SingleBlockConfig | undefined = undefined,
+    const TB extends RichTextToolbarConfig<S> = 'auto',
+  >(
+    meta?: Omit<RichTextFieldMeta<S>, 'widget' | 'yjs' | 'toolbar'> & {
+      toolbar?: TB
+    },
+    ..._guard: TB extends readonly unknown[]
+      ? ValidateRichTextToolbar<TB> extends TB
+        ? []
+        : [error: ValidateRichTextToolbar<TB>]
+      : []
   ) =>
     registerField(
       z.lazy(() => proseMirrorNodeSchema).default({ type: 'doc' }),

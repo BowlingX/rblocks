@@ -7,16 +7,28 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { List, ListOrdered } from 'lucide-react'
 
+import type { RichTextListItem } from '#schema'
+
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 
 type ListValue = 'bullet' | 'ordered'
 
+const DEFAULT_LIST_ITEMS: readonly RichTextListItem[] = [
+  'bulletList',
+  'orderedList',
+]
+
 interface ListToggleGroupProps {
   editor: Editor | null
+  /** Buttons to render in order. Defaults to both list types. */
+  items?: readonly RichTextListItem[]
 }
 
-export function ListToggleGroup({ editor }: ListToggleGroupProps) {
+export function ListToggleGroup({
+  editor,
+  items = DEFAULT_LIST_ITEMS,
+}: ListToggleGroupProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }): { value: readonly ListValue[] } => {
@@ -48,24 +60,31 @@ export function ListToggleGroup({ editor }: ListToggleGroupProps) {
       value={state?.value as string[] | undefined}
       onValueChange={handleValueChange}
     >
-      <Toolbar.Button
-        render={
-          <ToggleGroup.Item
-            value="bullet"
-            icon={<List />}
-            aria-label="Bullet list"
+      {items.map((item) =>
+        item === 'bulletList' ? (
+          <Toolbar.Button
+            key="bullet"
+            render={
+              <ToggleGroup.Item
+                value="bullet"
+                icon={<List />}
+                aria-label="Bullet list"
+              />
+            }
           />
-        }
-      />
-      <Toolbar.Button
-        render={
-          <ToggleGroup.Item
-            value="ordered"
-            icon={<ListOrdered />}
-            aria-label="Ordered list"
+        ) : (
+          <Toolbar.Button
+            key="ordered"
+            render={
+              <ToggleGroup.Item
+                value="ordered"
+                icon={<ListOrdered />}
+                aria-label="Ordered list"
+              />
+            }
           />
-        }
-      />
+        ),
+      )}
     </ToggleGroup>
   )
 }

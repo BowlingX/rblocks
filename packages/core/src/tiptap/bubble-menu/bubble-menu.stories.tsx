@@ -182,6 +182,67 @@ export const ExplicitToolbar: Story = {
 }
 
 /**
+ * Single list item: only `bulletList` is requested. Renders as a one-button
+ * toggle group; `orderedList` does not appear.
+ */
+export const SingleListItem: Story = {
+  args: {
+    toolbar: ['bold', ['bulletList']] as const,
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/i)
+    await expectMenuButton(/^bold$/i)
+    await expectMenuButton(/bullet list/i)
+    expectNoMenuButton(/ordered list/i)
+  },
+}
+
+/**
+ * Partial alignment: only the requested align buttons render, in order.
+ */
+export const PartialAlignment: Story = {
+  args: {
+    toolbar: [['alignLeft', 'alignCenter']] as const,
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/i)
+    await expectMenuButton(/align left/i)
+    await expectMenuButton(/align center/i)
+    expectNoMenuButton(/align right/i)
+    expectNoMenuButton(/justify/i)
+  },
+}
+
+/**
+ * Mixed: marks + explicit groups + heading. Implicit separators appear
+ * around each group.
+ */
+export const GroupedToolbar: Story = {
+  args: {
+    toolbar: [
+      'bold',
+      'italic',
+      ['alignLeft', 'alignRight'],
+      ['bulletList', 'orderedList'],
+      'heading',
+    ] as const,
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/i)
+    await expectMenuButton(/^bold$/i)
+    await expectMenuButton(/italic/i)
+    await expectMenuButton(/align left/i)
+    await expectMenuButton(/align right/i)
+    expectNoMenuButton(/align center/i)
+    await expectMenuButton(/bullet list/i)
+    await expectMenuButton(/ordered list/i)
+    await expectMenuCombobox(/block type/i)
+    const separators = inMenu().queryAllByRole('separator')
+    expect(separators.length).toBeGreaterThanOrEqual(2)
+  },
+}
+
+/**
  * Bullet list toggle wraps the selected block in a `<ul><li>` structure.
  */
 export const TogglesBulletList: Story = {

@@ -1,7 +1,9 @@
 import type { Editor } from '@tiptap/core'
 
 import type {
+  RichTextAlignItem,
   RichTextFieldMeta,
+  RichTextListItem,
   RichTextToolbarItem,
   SingleBlockConfig,
 } from '#schema'
@@ -15,15 +17,20 @@ const MARK_ITEMS: readonly RichTextToolbarItem[] = [
   'code',
   'highlight',
 ]
-const ALIGN_ITEMS: readonly RichTextToolbarItem[] = [
+const ALIGN_ITEMS: readonly RichTextAlignItem[] = [
   'alignLeft',
   'alignCenter',
   'alignRight',
   'alignJustify',
 ]
-const LIST_ITEMS: readonly RichTextToolbarItem[] = ['bulletList', 'orderedList']
-const BLOCK_ITEMS: readonly RichTextToolbarItem[] = ['blockquote', 'codeBlock']
-const STRUCTURAL_ITEMS: readonly RichTextToolbarItem[] = ['heading']
+const LIST_ITEMS: readonly RichTextListItem[] = ['bulletList', 'orderedList']
+
+const ALIGN_SET = new Set<string>(ALIGN_ITEMS)
+const LIST_SET = new Set<string>(LIST_ITEMS)
+
+export type ResolvedAtom = RichTextToolbarItem
+export type ResolvedGroup = readonly RichTextToolbarItem[]
+export type ResolvedEntry = ResolvedAtom | ResolvedGroup
 
 interface CapabilityProbe {
   hasMark: (name: string) => boolean
@@ -76,31 +83,23 @@ function isItemAvailable(
 
 function autoItemsFor(
   singleBlock: SingleBlockConfig | null | undefined,
-): RichTextToolbarItem[] {
+): ResolvedEntry[] {
   if (singleBlock?.tag === 'inline') {
     return [...MARK_ITEMS]
   }
   if (singleBlock?.tag === 'paragraph') {
-    return [...MARK_ITEMS, 'separator', ...ALIGN_ITEMS]
+    return [...MARK_ITEMS, ALIGN_ITEMS]
   }
   if (singleBlock?.tag === 'heading') {
-    return [
-      ...STRUCTURAL_ITEMS,
-      'separator',
-      ...MARK_ITEMS,
-      'separator',
-      ...ALIGN_ITEMS,
-    ]
+    return ['heading', ...MARK_ITEMS, ALIGN_ITEMS]
   }
   return [
-    ...STRUCTURAL_ITEMS,
-    'separator',
+    'heading',
     ...MARK_ITEMS,
-    'separator',
-    ...ALIGN_ITEMS,
-    'separator',
-    ...LIST_ITEMS,
-    ...BLOCK_ITEMS,
+    ALIGN_ITEMS,
+    LIST_ITEMS,
+    'blockquote',
+    'codeBlock',
   ]
 }
 
@@ -109,36 +108,51 @@ interface CapabilitiesParams {
   toolbar?: ToolbarConfig
 }
 
-/**
- * Computes the ordered list of toolbar items to render for the given editor
- * and config. Falls back to a sensible default ("auto") when no toolbar is
- * specified and applies `singleBlock` constraints; explicit arrays are honored
- * in order. Items whose extension isn't registered on the editor are dropped.
- */
+function isAlignAtom(item: RichTextToolbarItem): item is RichTextAlignItem {
+  return ALIGN_SET.has(item)
+}
+
+function isListAtom(item: RichTextToolbarItem): item is RichTextListItem {
+  return LIST_SET.has(item)
+}
+
 export function getRichtextCapabilities(
   editor: Editor | null,
   { singleBlock, toolbar }: CapabilitiesParams,
-): RichTextToolbarItem[] {
+): ResolvedEntry[] {
   const probe = probeEditor(editor)
-  const requested =
+  const requested: readonly ResolvedEntry[] =
     toolbar === undefined || toolbar === 'auto'
       ? autoItemsFor(singleBlock)
-      : [...toolbar]
+      : (toolbar as readonly ResolvedEntry[])
 
-  const filtered = requested.filter((item) => isItemAvailable(item, probe))
+  const filtered: ResolvedEntry[] = []
+  for (const entry of requested) {
+    if (Array.isArray(entry)) {
+      const kept = entry.filter((i) => isItemAvailable(i, probe))
+      if (kept.length > 0) filtered.push(kept)
+      continue
+    }
+    const atom = entry as ResolvedAtom
+    if (!isItemAvailable(atom, probe)) continue
+    if (isAlignAtom(atom) || isListAtom(atom)) {
+      filtered.push([atom])
+      continue
+    }
+    filtered.push(atom)
+  }
+
   return collapseSeparators(filtered)
 }
 
-function collapseSeparators(
-  items: RichTextToolbarItem[],
-): RichTextToolbarItem[] {
-  const out: RichTextToolbarItem[] = []
-  for (const item of items) {
-    if (item === 'separator') {
+function collapseSeparators(items: ResolvedEntry[]): ResolvedEntry[] {
+  const out: ResolvedEntry[] = []
+  for (const entry of items) {
+    if (entry === 'separator') {
       const prev = out.at(-1)
       if (!prev || prev === 'separator') continue
     }
-    out.push(item)
+    out.push(entry)
   }
   while (out.at(-1) === 'separator') out.pop()
   return out

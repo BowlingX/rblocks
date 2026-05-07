@@ -18,7 +18,7 @@ export type {
   InferRegistryType,
 } from './custom-field.js'
 export { createCustomField } from './custom-field.js'
-export { field } from './fields.js'
+export { defineRichTextToolbar, field } from './fields.js'
 export type {
   ImageField,
   ProseMirrorJSON,
@@ -84,11 +84,21 @@ export type {
   ImageFieldMeta,
   NumberFieldMeta,
   ObjectFieldMeta,
+  RichTextAlignItem,
+  RichTextBlockItem,
   RichTextFieldMeta,
+  RichTextListItem,
+  RichTextMarkItem,
   RichTextNodeClasses,
+  RichTextSeparator,
+  RichTextStructuralItem,
+  RichTextToolbarAtomFor,
+  RichTextToolbarConfig,
+  RichTextToolbarEntryFor,
+  RichTextToolbarGroupFor,
   RichTextToolbarItem,
-  RichTextToolbarItemFor,
   SingleBlockConfig,
+  ValidateRichTextToolbar,
   SwatchColor,
   TextFieldMeta,
   YjsFieldHandler,
