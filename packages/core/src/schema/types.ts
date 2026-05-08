@@ -213,8 +213,8 @@ export interface RichTextFieldMeta<
   /**
    * Toolbar items in render order. `'auto'` (or omit) derives from the
    * editor's extensions. Group multiple align/list items via a nested
-   * array: `['bold', ['alignLeft', 'alignRight']]`. Use
-   * `defineRichTextToolbar` for the duplicate-family compile-time check.
+   * array: `['bold', ['alignLeft', 'alignRight']]`. Multiple top-level
+   * same-family atoms are rejected at compile time.
    */
   toolbar?: RichTextToolbarConfig<S>
   /** Class names to apply to rendered nodes */

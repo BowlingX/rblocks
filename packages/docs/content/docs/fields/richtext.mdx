@@ -13,7 +13,7 @@ import { field } from '@rblocks/core/schema'
 
 field.richtext({
   label: 'Body',
-  toolbar: ['bold', 'italic', 'link', 'heading'],
+  toolbar: ['bold', 'italic'],
 })
 ```
 
@@ -22,7 +22,7 @@ field.richtext({
     field.object({
       value: field.richtext({
         label: 'Body',
-        toolbar: ['bold', 'italic', 'link', 'heading'],
+        toolbar: ['bold', 'italic'],
       }),
     }),
   )}

@@ -22,7 +22,6 @@ import type {
   ObjectFieldMeta,
   RichTextFieldMeta,
   RichTextToolbarConfig,
-  RichTextToolbarEntryFor,
   SingleBlockConfig,
   TextFieldMeta,
   UnionFieldMeta,
@@ -123,20 +122,6 @@ function externalField<TInput extends z.ZodType, TData>(
     resolver: input.name,
   })
   return schema as TInput & ZodExternalField<TData>
-}
-
-/** Tuple-typed toolbar with a compile-time duplicate-family check. */
-export function defineRichTextToolbar<
-  S extends SingleBlockConfig | undefined = undefined,
-  const T extends readonly RichTextToolbarEntryFor<S>[] =
-    readonly RichTextToolbarEntryFor<S>[],
->(
-  toolbar: T,
-  ..._guard: ValidateRichTextToolbar<T> extends T
-    ? []
-    : [error: ValidateRichTextToolbar<T>]
-): T {
-  return toolbar
 }
 
 function formatField<T extends z.ZodType<string>>(create: () => T) {

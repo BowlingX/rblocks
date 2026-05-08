@@ -18,7 +18,7 @@ export type {
   InferRegistryType,
 } from './custom-field.js'
 export { createCustomField } from './custom-field.js'
-export { defineRichTextToolbar, field } from './fields.js'
+export { field } from './fields.js'
 export type {
   ImageField,
   ProseMirrorJSON,

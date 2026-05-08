@@ -1,4 +1,4 @@
-import { describe, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type {
   RichTextToolbarAtomFor,
@@ -7,7 +7,7 @@ import type {
   ValidateRichTextToolbar,
 } from './types.js'
 
-import { defineRichTextToolbar } from './fields.js'
+import { field } from './fields.js'
 
 type IsValid<T extends readonly unknown[]> =
   ValidateRichTextToolbar<T> extends T ? true : false
@@ -165,43 +165,59 @@ describe('ValidateRichTextToolbar', () => {
   })
 })
 
-describe('defineRichTextToolbar', () => {
-  it('preserves literal tuple type at the value level', () => {
-    const toolbar = defineRichTextToolbar([
-      'bold',
-      'italic',
-      ['alignLeft', 'alignRight'],
-      'heading',
-    ])
-    expectTypeOf(toolbar).toEqualTypeOf<
-      readonly [
-        'bold',
-        'italic',
-        readonly ['alignLeft', 'alignRight'],
-        'heading',
-      ]
-    >()
+describe('field.richtext toolbar', () => {
+  it('accepts a valid mixed toolbar', () => {
+    const schema = field.richtext({
+      toolbar: ['bold', 'italic', ['alignLeft', 'alignRight'], 'heading'],
+    })
+    expect(schema).toBeDefined()
   })
 
-  it('accepts a single atom', () => {
-    const toolbar = defineRichTextToolbar(['alignLeft'])
-    expectTypeOf(toolbar).toEqualTypeOf<readonly ['alignLeft']>()
+  it('accepts a single align atom', () => {
+    const schema = field.richtext({ toolbar: ['alignLeft'] })
+    expect(schema).toBeDefined()
   })
 
-  it('accepts mixed atoms, groups, and explicit separators', () => {
-    const toolbar = defineRichTextToolbar([
-      'bold',
-      'separator',
-      ['alignLeft', 'alignRight'],
-      ['bulletList', 'orderedList'],
-    ])
-    expectTypeOf(toolbar).toEqualTypeOf<
-      readonly [
+  it('accepts atoms, groups, and explicit separators', () => {
+    const schema = field.richtext({
+      toolbar: [
         'bold',
         'separator',
-        readonly ['alignLeft', 'alignRight'],
-        readonly ['bulletList', 'orderedList'],
-      ]
-    >()
+        ['alignLeft', 'alignRight'],
+        ['bulletList', 'orderedList'],
+      ],
+    })
+    expect(schema).toBeDefined()
+  })
+
+  it('rejects multiple top-level same-family atoms', () => {
+    // @ts-expect-error duplicate align at top level (validator guard)
+    const a = field.richtext({ toolbar: ['alignLeft', 'alignRight'] })
+    // @ts-expect-error duplicate list at top level (validator guard)
+    const b = field.richtext({ toolbar: ['bulletList', 'orderedList'] })
+    expect(a).toBeDefined()
+    expect(b).toBeDefined()
+  })
+
+  it('rejects mark and mixed-family groups', () => {
+    const a = field.richtext({
+      // @ts-expect-error marks cannot be grouped
+      toolbar: [['bold', 'italic']],
+    })
+    const b = field.richtext({
+      // @ts-expect-error mixed-family group
+      toolbar: [['bold', 'bulletList']],
+    })
+    expect(a).toBeDefined()
+    expect(b).toBeDefined()
+  })
+
+  it('rejects out-of-mode atoms', () => {
+    const schema = field.richtext({
+      singleBlock: { tag: 'paragraph' },
+      // @ts-expect-error list group not allowed in paragraph mode
+      toolbar: [['bulletList']],
+    })
+    expect(schema).toBeDefined()
   })
 })

@@ -23,6 +23,7 @@
     },
     "#*.css": {
       "development": "./src/*.css",
+      "css": "./src/*.css",
       "default": "./dist/*.css"
     },
     "#*.jsx": {

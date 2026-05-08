@@ -53,11 +53,17 @@ export default defineConfig({
     cssMinify: 'lightningcss',
     sourcemap: true,
     rollupOptions: {
-      external: (id) => !id.startsWith('.') && !id.startsWith('/'),
+      external: (id) =>
+        !id.startsWith('.') &&
+        !id.startsWith('/') &&
+        !(id.startsWith('#') && id.endsWith('css')),
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '_shared/[name]-[hash].js',
         assetFileNames: 'style.css',
+      },
+      resolve: {
+        conditionNames: ['css', 'production'],
       },
     },
     outDir: 'dist',
