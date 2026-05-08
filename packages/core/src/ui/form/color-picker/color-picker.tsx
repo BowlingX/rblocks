@@ -11,7 +11,7 @@ import {
 import { Combobox } from '@base-ui/react/combobox'
 import { clsx } from 'clsx'
 import { ChevronDown, X } from 'lucide-react'
-import { parseColor } from 'react-aria-components'
+import { parseColor } from 'react-aria-components/ColorPicker'
 
 import { OptionItem } from '#ui/form/combobox'
 import { Input } from '#ui/form/input'

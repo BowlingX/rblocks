@@ -2,13 +2,10 @@
 
 import { memo } from 'react'
 
-import {
-  type Color,
-  ColorArea,
-  ColorSlider,
-  ColorThumb,
-  SliderTrack,
-} from 'react-aria-components'
+import { ColorArea, type Color } from 'react-aria-components/ColorArea'
+import { ColorSlider } from 'react-aria-components/ColorSlider'
+import { ColorThumb } from 'react-aria-components/ColorThumb'
+import { SliderTrack } from 'react-aria-components/Slider'
 
 import styles from './color-picker-editor.module.css'
 

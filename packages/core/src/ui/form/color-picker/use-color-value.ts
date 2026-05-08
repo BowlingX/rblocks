@@ -10,7 +10,7 @@ import {
 } from 'react'
 
 import { formatRgb, parse } from 'culori'
-import { type Color, parseColor } from 'react-aria-components'
+import { type Color, parseColor } from 'react-aria-components/ColorPicker'
 
 import { TRANSPARENT_HEX } from './preset-colors.js'
 
