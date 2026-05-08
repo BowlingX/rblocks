@@ -1,0 +1,25 @@
+@layer blocks-modifiers {
+  /** The Input is readonly, so hover/active styles are reapplied here. */
+  .previewInput {
+    cursor: pointer;
+    text-overflow: ellipsis;
+    white-space: pre;
+    caret-color: transparent;
+    text-align: start;
+    color: var(--blocks-secondary-foreground);
+
+    @media (hover: hover) {
+      &:hover:not([data-disabled]) {
+        background-color: var(--blocks-accent);
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
+    }
+  }
+}

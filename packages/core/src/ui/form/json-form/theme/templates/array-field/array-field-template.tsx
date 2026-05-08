@@ -37,6 +37,7 @@ import { FormContextType } from '#ui/form/json-form/theme/templates/form-context
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
+import { LazyArrayItemContext } from './lazy-item-context.js'
 import styles from './styles.module.css'
 import {
   type ArrayVirtualizer,
@@ -216,7 +217,7 @@ export function ArrayFieldTemplate<
   } = registry.templates
 
   const arrayItems = (
-    <>
+    <LazyArrayItemContext value={depth >= 1}>
       {items.length === 0 ? (
         <div className={styles['emptyState']}>No items</div>
       ) : (
@@ -235,7 +236,7 @@ export function ArrayFieldTemplate<
           />
         </DndContext>
       )}
-    </>
+    </LazyArrayItemContext>
   )
 
   // Array content with add button (for popover mode)

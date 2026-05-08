@@ -1,7 +1,8 @@
-import { type ReactElement, memo } from 'react'
+import { type ReactElement, isValidElement, memo } from 'react'
 
 import {
   type ArrayFieldItemTemplateProps,
+  type FieldPathId,
   type RJSFSchema,
   type StrictRJSFSchema,
   getTemplate,
@@ -11,7 +12,29 @@ import { isEqual } from 'es-toolkit/compat'
 
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
+import { LazyArrayItem } from './lazy-array-item.js'
+import { useLazyArrayItem } from './lazy-item-context.js'
 import { SortableItem } from './sortable-item.js'
+
+interface ChildFieldProps {
+  schema?: RJSFSchema
+  fieldPathId?: FieldPathId
+  formData?: unknown
+  title?: string
+  uiSchema?: { 'ui:field'?: string }
+}
+
+function getChildProps(children: unknown): ChildFieldProps | null {
+  if (!isValidElement(children)) return null
+  return (children as ReactElement<ChildFieldProps>).props
+}
+
+function shouldLazyMount(childProps: ChildFieldProps | null) {
+  if (!childProps) return false
+  if (childProps.schema?.type !== 'object') return false
+  if (childProps.uiSchema?.['ui:field']) return false
+  return true
+}
 
 function ArrayFieldItemTemplateImpl<
   T = unknown,
@@ -28,21 +51,34 @@ function ArrayFieldItemTemplateImpl<
     F
   >('ArrayFieldItemButtonsTemplate', registry, uiOptions)
 
+  const lazyMount = useLazyArrayItem()
+  const childProps = getChildProps(children)
+  const useLazy = lazyMount && shouldLazyMount(childProps)
+
   return (
     <SortableItem
       id={itemKey}
       disabled={disabled}
       actions={<ArrayFieldItemButtonsTemplate {...buttonsProps} />}
     >
-      {children}
+      {useLazy ? (
+        <LazyArrayItem
+          fieldId={childProps?.fieldPathId?.$id ?? itemKey}
+          title={childProps?.title}
+          description={childProps?.schema?.description}
+          formData={childProps?.formData}
+        >
+          {children}
+        </LazyArrayItem>
+      ) : (
+        children
+      )}
     </SortableItem>
   )
 }
 
 function getChildFormData(children: unknown): unknown {
-  if (!children || typeof children !== 'object') return undefined
-  const props = (children as ReactElement<{ formData?: unknown }>).props
-  return props?.formData
+  return getChildProps(children)?.formData
 }
 
 const TOP_LEVEL_KEYS = [
@@ -73,11 +109,6 @@ function shallowEqualKeys<T extends object>(
   return true
 }
 
-// schema / uiSchema / registry are intentionally not compared — RJSF rebuilds
-// those each render but they are structurally stable for an array's items.
-// `children`'s formData is checked deeply because RJSF deep-clones the form
-// state on every change, so its reference always differs even when nothing
-// in this item actually changed.
 function arePropsEqual<
   T,
   S extends StrictRJSFSchema,

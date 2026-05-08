@@ -4,12 +4,12 @@ import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import { Field as BaseField } from '@base-ui/react/field'
 
-import { Input } from '#ui/form/input'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
+import { PreviewInput } from '../preview-input.js'
 import styles from './styles.module.css'
 
 type ObjectPreviewProps<
@@ -29,7 +29,7 @@ type ObjectPreviewProps<
   preview?: string | ((data: unknown) => string)
 }
 
-function stringifyPreview(data: unknown): string {
+export function stringifyPreview(data: unknown): string {
   if (!data || typeof data !== 'object') {
     return ''
   }
@@ -86,12 +86,7 @@ export function ObjectPreview({
           description={description}
           nativeButton={false}
           renderTrigger={
-            <Input
-              type="button"
-              readOnly
-              value={preview || '(empty)'}
-              className={styles['previewInput']}
-            />
+            <PreviewInput value={preview} className={styles['previewInput']} />
           }
         >
           {children}

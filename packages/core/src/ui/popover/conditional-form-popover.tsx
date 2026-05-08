@@ -1,6 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 
@@ -46,8 +58,29 @@ function NavigablePopover({
   const effectiveFormAnchor = insidePopup ? null : formAnchor
 
   const [open, setOpen] = useState(false)
+  const [hasOpened, setHasOpened] = useState(false)
+  const pendingInitialOpenRef = useRef(false)
 
-  const expand = useCallback(() => setOpen(true), [])
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen)
+    if (nextOpen) setHasOpened(true)
+  }, [])
+
+  const requestLazyOpen = useCallback(() => {
+    pendingInitialOpenRef.current = true
+    setHasOpened(true)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!hasOpened || !pendingInitialOpenRef.current) return
+    pendingInitialOpenRef.current = false
+    setOpen(true)
+  }, [hasOpened])
+
+  const expand = useCallback(() => {
+    if (hasOpened) setOpen(true)
+    else requestLazyOpen()
+  }, [hasOpened, requestLazyOpen])
   const isExpanded = useCallback(() => open, [open])
 
   useEffect(() => {
@@ -88,11 +121,44 @@ function NavigablePopover({
     }
   }, [effectiveFormAnchor])
 
+  if (!hasOpened && isValidElement(rest.renderTrigger)) {
+    const triggerElement = rest.renderTrigger as ReactElement<{
+      id?: string
+      ref?: React.Ref<HTMLElement>
+      onClick?: (event: MouseEvent<HTMLElement>) => void
+      onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
+      'aria-haspopup'?: 'dialog' | 'true' | 'false'
+      'aria-expanded'?: boolean
+    }>
+    const originalOnClick = triggerElement.props.onClick
+    const originalOnKeyDown = triggerElement.props.onKeyDown
+    return cloneElement(triggerElement, {
+      id: fieldId,
+      ref: triggerRef as unknown as React.Ref<HTMLElement>,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': false,
+      onClick: (event: MouseEvent<HTMLElement>) => {
+        originalOnClick?.(event)
+        if (!event.defaultPrevented) requestLazyOpen()
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+        originalOnKeyDown?.(event)
+        if (
+          !event.defaultPrevented &&
+          (event.key === 'Enter' || event.key === ' ')
+        ) {
+          event.preventDefault()
+          requestLazyOpen()
+        }
+      },
+    })
+  }
+
   return (
     <Popover
       {...rest}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       triggerProps={triggerProps}
       positionerProps={positionerProps}
     >

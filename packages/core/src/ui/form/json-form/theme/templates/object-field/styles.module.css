@@ -108,32 +108,11 @@
 }
 
 @layer blocks-modifiers {
-  /** Note: The Input is readonly, so we add hover styles again  */
-
+  /* Layout overrides for the shared PreviewInput inside the preview grid. */
   .previewInput {
     width: 0;
     min-width: 0;
     flex: 1 1 0;
-    cursor: pointer;
-    text-overflow: ellipsis;
-    white-space: pre;
-    caret-color: transparent;
-    text-align: start;
-    color: var(--blocks-secondary-foreground);
-
-    @media (hover: hover) {
-      &:hover:not([data-disabled]) {
-        background-color: var(--blocks-accent);
-      }
-    }
-
-    &:active:not([data-disabled]) {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-accent),
-        black var(--blocks-hover-mix)
-      );
-    }
 
     &[data-invalid] {
       padding-inline-end: 2rem;
