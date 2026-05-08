@@ -3,6 +3,8 @@
 // fallow-ignore-file code-duplication
 // docs example must stay self-contained
 
+import { useMemo } from 'react'
+
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -24,8 +26,9 @@ const schema = defineComponent({
     }),
 })
 
-const form = componentSchemaToFormSchemaProps(schema)
-
 export function CrossFieldExample() {
+  // Build the validator inside the client component so the function
+  // methods on `validator` never cross the server→client RSC boundary.
+  const form = useMemo(() => componentSchemaToFormSchemaProps(schema), [])
   return <PreviewCard {...form} />
 }

@@ -3,8 +3,7 @@ title: boolean
 description: A true/false toggle.
 ---
 
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
+import { ShowCtaExample } from '@/components/examples/fields/boolean-examples'
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -16,16 +15,6 @@ field.boolean({
 })
 ```
 
-<PreviewCard
-  {...createPreview(
-    field.object({
-      value: field.boolean({
-        label: 'Show CTA',
-        description: 'Some description',
-        placeholder: 'Check to enable',
-      }),
-    }),
-  )}
-/>
+<ShowCtaExample />
 
 <AutoTypeTable path="./src/types/schema.ts" name="BooleanFieldMeta" />

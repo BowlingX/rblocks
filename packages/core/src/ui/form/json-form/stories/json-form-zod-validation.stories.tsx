@@ -41,7 +41,7 @@ export const StringFormatValidation: Story = {
   args: {
     schema: minLengthForm.jsonSchema,
     uiSchema: minLengthForm.uiSchema,
-    customValidate: minLengthForm.validate,
+    validator: minLengthForm.validator,
     formData: {},
   },
   play: async ({ canvasElement }) => {
@@ -110,7 +110,7 @@ export const CrossFieldValidation: Story = {
   args: {
     schema: crossFieldForm.jsonSchema,
     uiSchema: crossFieldForm.uiSchema,
-    customValidate: crossFieldForm.validate,
+    validator: crossFieldForm.validator,
     formData: { min: 10, max: 20 },
   },
   play: async ({ canvasElement }) => {

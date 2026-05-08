@@ -3,9 +3,7 @@ title: discriminatedUnion
 description: A union type that switches between variants based on a discriminator field.
 ---
 
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
-import { z } from 'zod'
+import { MediaUnionExample } from '@/components/examples/fields/discriminated-union-examples'
 
 The editor shows different fields depending on the selected variant:
 
@@ -35,32 +33,7 @@ field.discriminatedUnion(
 )
 ```
 
-<PreviewCard
-  {...createPreview(
-    field.object({
-      media: field.discriminatedUnion(
-        'type',
-        [
-          field.object({
-            type: z.literal('image'),
-            src: field.string({ label: 'Image URL' }),
-            alt: field.string({ label: 'Alt Text' }),
-          }),
-          field.object({
-            type: z.literal('video'),
-            src: field.string({ label: 'Video URL' }),
-            autoplay: field.boolean({ label: 'Autoplay' }),
-          }),
-        ],
-        {
-          label: 'Media',
-          discriminatorLabel: 'Media Type',
-          optionLabels: { image: 'Image', video: 'Video' },
-        },
-      ),
-    }),
-  )}
-/>
+<MediaUnionExample />
 
 The first argument is the discriminator key. The editor renders a selector for the discriminator value and shows only the fields matching the active variant.
 

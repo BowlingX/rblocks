@@ -65,6 +65,7 @@ export const NullishEnum: Story = {
   args: {
     schema: nullishEnumForm.jsonSchema,
     uiSchema: nullishEnumForm.uiSchema,
+    validator: nullishEnumForm.validator,
     formData: { color: 'red', size: null },
     onChange: fn(),
   },
@@ -106,6 +107,7 @@ export const NullishString: Story = {
   args: {
     schema: nullishStringForm.jsonSchema,
     uiSchema: nullishStringForm.uiSchema,
+    validator: nullishStringForm.validator,
     formData: { title: 'Hello', subtitle: 'World', caption: null },
     onChange: fn(),
   },
@@ -134,6 +136,7 @@ export const NullishNumber: Story = {
   args: {
     schema: nullishNumberForm.jsonSchema,
     uiSchema: nullishNumberForm.uiSchema,
+    validator: nullishNumberForm.validator,
     formData: { width: 100, height: null, opacity: 0.5 },
     onChange: fn(),
   },
@@ -185,6 +188,7 @@ export const MixedNullish: Story = {
   args: {
     schema: mixedNullishForm.jsonSchema,
     uiSchema: mixedNullishForm.uiSchema,
+    validator: mixedNullishForm.validator,
     formData: {
       name: 'Jane',
       role: 'editor',
@@ -230,6 +234,7 @@ export const ZodUnion: Story = {
   args: {
     schema: unionForm.jsonSchema,
     uiSchema: unionForm.uiSchema,
+    validator: unionForm.validator,
     formData: { value: 'hello', label: null, setting: 'auto' },
     onChange: fn(),
   },
@@ -274,6 +279,7 @@ export const ObjectUnion: Story = {
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
+    validator: objectUnionForm.validator,
     formData: { block: { heading: 'Hello', level: 1 } },
     onChange: fn(),
   },
@@ -356,6 +362,7 @@ export const UnionArrayWithExternalFields: Story = {
   args: {
     schema: unionArrayExternalForm.jsonSchema,
     uiSchema: unionArrayExternalForm.uiSchema,
+    validator: unionArrayExternalForm.validator,
     formData: {
       heading: 'Mixed Content',
       blocks: [
@@ -441,6 +448,14 @@ const optionalObjectUnionForm = componentSchemaToFormSchemaProps(
   }),
 )
 
+async function waitForBlockHeading(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  await waitFor(() => {
+    expect(canvas.getByText('Block')).toBeInTheDocument()
+  })
+  return canvas
+}
+
 /**
  * Optional union — the selector should be clearable and show the placeholder when cleared.
  */
@@ -448,15 +463,12 @@ export const OptionalUnionClearable: Story = {
   args: {
     schema: optionalObjectUnionForm.jsonSchema,
     uiSchema: optionalObjectUnionForm.uiSchema,
+    validator: optionalObjectUnionForm.validator,
     formData: { block: { heading: 'Hello' } },
     onChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Block')).toBeInTheDocument()
-    })
+    const canvas = await waitForBlockHeading(canvasElement)
 
     const clearButton = canvas.getByRole('button', { name: 'Clear' })
     expect(clearButton).toBeInTheDocument()
@@ -476,15 +488,12 @@ export const RequiredUnionNotClearable: Story = {
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
+    validator: objectUnionForm.validator,
     formData: { block: { heading: 'Hello', level: 1 } },
     onChange: fn(),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Block')).toBeInTheDocument()
-    })
+    const canvas = await waitForBlockHeading(canvasElement)
 
     const clearButtons = canvas.queryAllByRole('button', { name: 'Clear' })
     expect(clearButtons).toHaveLength(0)
@@ -499,6 +508,7 @@ export const UnionWithErrors: Story = {
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
+    validator: objectUnionForm.validator,
     formData: { block: { heading: 'Hello', level: 1 } },
     extraErrors: {
       block: { __errors: ['Must select a valid block type'] },

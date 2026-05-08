@@ -1,4 +1,4 @@
-import type { CustomValidator, RJSFSchema, UiSchema } from '@rjsf/utils'
+import type { RJSFSchema, UiSchema, ValidatorType } from '@rjsf/utils'
 
 import { z } from 'zod'
 
@@ -16,12 +16,12 @@ import {
   walkZodWrappers,
 } from '#schema/schema-utils.js'
 
-import { createZodValidator } from './validator/zod-validator.js'
+import { createZodRjsfValidator } from './validator/zod-rjsf-validator.js'
 
 export interface ConvertedSchema {
   jsonSchema: RJSFSchema
   uiSchema: UiSchema
-  validate: CustomValidator
+  validator: ValidatorType
 }
 
 export function componentSchemaToFormSchemaProps(
@@ -41,9 +41,9 @@ export function createFormSchemaProps(props: z.ZodType) {
   transformJsonSchema(props, jsonSchema, defs)
 
   const uiSchema = buildUiSchema(props, jsonSchema)
-  const validate = createZodValidator(props)
+  const validator = createZodRjsfValidator(props)
 
-  return { jsonSchema, uiSchema, validate }
+  return { jsonSchema, uiSchema, validator }
 }
 
 function getRefTarget(

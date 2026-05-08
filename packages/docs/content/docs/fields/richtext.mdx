@@ -3,8 +3,7 @@ title: richtext
 description: A collaborative rich text editor powered by ProseMirror.
 ---
 
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
+import { RichtextBodyExample } from '@/components/examples/fields/richtext-examples'
 
 Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
 
@@ -17,16 +16,7 @@ field.richtext({
 })
 ```
 
-<PreviewCard
-  {...createPreview(
-    field.object({
-      value: field.richtext({
-        label: 'Body',
-        toolbar: ['bold', 'italic'],
-      }),
-    }),
-  )}
-/>
+<RichtextBodyExample />
 
 Single-line and inline variants:
 

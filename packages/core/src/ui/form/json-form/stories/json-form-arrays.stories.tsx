@@ -54,6 +54,7 @@ export const WithArray: Story = {
   args: {
     schema: arrayForm.jsonSchema,
     uiSchema: arrayForm.uiSchema,
+    validator: arrayForm.validator,
     formData: {
       tasks: [
         { title: 'First task', priority: 'high', completed: false },
@@ -84,6 +85,7 @@ export const WithSimpleArray: Story = {
   args: {
     schema: simpleArrayForm.jsonSchema,
     uiSchema: simpleArrayForm.uiSchema,
+    validator: simpleArrayForm.validator,
     formData: { tags: ['react', 'typescript', 'design-system'] },
     onChange: fn(),
   },
@@ -114,6 +116,7 @@ export const WithEmptyArray: Story = {
   args: {
     schema: emptyArrayForm.jsonSchema,
     uiSchema: emptyArrayForm.uiSchema,
+    validator: emptyArrayForm.validator,
     formData: { bookmarks: [] },
     onChange: fn(),
   },
@@ -156,6 +159,7 @@ export const VirtualizedNavigationToFarItemError: Story = {
   args: {
     schema: virtualizedNavForm.jsonSchema,
     uiSchema: virtualizedNavForm.uiSchema,
+    validator: virtualizedNavForm.validator,
     formData: { tasks: longTaskList },
     extraErrors: {
       tasks: {

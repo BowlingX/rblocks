@@ -216,6 +216,7 @@ export const ComplexNested: Story = {
   args: {
     schema: complexNestedForm.jsonSchema,
     uiSchema: complexNestedForm.uiSchema,
+    validator: complexNestedForm.validator,
     formData: {
       title: 'Welcome to Our Platform',
       slug: 'welcome',
@@ -330,6 +331,7 @@ export const NestedArrays: Story = {
   args: {
     schema: nestedArraysForm.jsonSchema,
     uiSchema: nestedArraysForm.uiSchema,
+    validator: nestedArraysForm.validator,
     formData: {
       quizTitle: 'JavaScript Fundamentals',
       questions: [

@@ -66,6 +66,7 @@ export const WithRadioEnums: Story = {
   args: {
     schema: radioEnumForm.jsonSchema,
     uiSchema: radioEnumForm.uiSchema,
+    validator: radioEnumForm.validator,
     formData: { viewMode: 'list', sortOrder: 'asc', timeRange: 'week' },
     onChange: fn(),
   },
@@ -117,6 +118,7 @@ export const WithNullableRadioEnums: Story = {
   args: {
     schema: nullableRadioEnumForm.jsonSchema,
     uiSchema: nullableRadioEnumForm.uiSchema,
+    validator: nullableRadioEnumForm.validator,
     formData: { viewMode: null, sortOrder: 'asc', timeRange: 'week' },
     onChange: fn(),
   },
@@ -149,6 +151,7 @@ export const WithIconLabels: Story = {
   args: {
     schema: radiuEnumsWithIcons.jsonSchema,
     uiSchema: radiuEnumsWithIcons.uiSchema,
+    validator: radiuEnumsWithIcons.validator,
     formData: {},
     onChange: fn(),
   },

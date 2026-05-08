@@ -1,28 +1,25 @@
 import type { ComponentProps } from 'react'
 
-import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+import type { RJSFSchema, UiSchema, ValidatorType } from '@rjsf/utils'
 
 import { Form as BaseUiForm } from '@base-ui/react/form'
-import validator from '@rjsf/validator-ajv8'
+import ajvValidator from '@rjsf/validator-ajv8'
 
 import { ErrorsProvider } from './theme/errors-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
 import { Form } from './theme/form.js'
 
-// Re-export custom control context for custom field control support
 export {
   type CustomControlProps,
   CustomControlProvider,
   defineCustomControls,
   useCustomControlContext,
 } from './theme/custom-control-context.js'
-// Re-export external data context for external field support
 export {
   type ExternalDataContextValue,
   ExternalDataProvider,
   useExternalDataContext,
 } from './theme/external-data-context.js'
-// Re-export Y.js form context for richtext widget support
 export {
   useYjsFormContext,
   type YjsFormContextValue,
@@ -41,12 +38,14 @@ interface JsonFormProps extends Omit<
 > {
   schema: RJSFSchema
   uiSchema?: UiSchema
+  validator?: ValidatorType
 }
 
 export function JsonForm({
   schema,
   uiSchema,
   formData,
+  validator,
   ...rest
 }: JsonFormProps) {
   return (
@@ -58,7 +57,7 @@ export function JsonForm({
           formData={formData}
           noHtml5Validate
           tagName={BaseUiForm}
-          validator={validator}
+          validator={validator ?? ajvValidator}
           liveValidate="onChange"
           showErrorList="top"
           {...rest}

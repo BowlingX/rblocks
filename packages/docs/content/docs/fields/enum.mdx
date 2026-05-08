@@ -3,10 +3,14 @@ title: enum
 description: A selection from a fixed set of options.
 ---
 
-import { PreviewCard } from '@/components/mdx/preview-card'
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
-import { TextAlignCenter, TextAlignEnd, TextAlignStart } from 'lucide-react'
+import {
+  CountryComboboxExample,
+  OptionalSizeEnumExample,
+  PositionRadioWithIconsExample,
+  SizeEnumExample,
+  SizeRadioExample,
+  TagsMultiselectExample,
+} from '@/components/examples/fields/enum-examples'
 
 Accepts plain strings or objects with `value` and `label` for display names:
 
@@ -19,16 +23,7 @@ field.enum({
 })
 ```
 
-<PreviewCard
-  {...createPreview(
-    field.object({
-      value: field.enum({
-        label: 'Size',
-        options: ['small', 'medium', 'large'],
-      }),
-    }),
-  )}
-/>
+<SizeEnumExample />
 
 The resulting Zod type is a `z.ZodEnum` narrowed to the literal values.
 
@@ -76,19 +71,7 @@ If a schema type is e.g. `optional()`, the value can be cleared.
         ```
     </Tab>
     <Tab value="Preview">
-        <PreviewCard
-            {...createPreview(
-                field.object({
-                    optionalValue: field
-                        .enum({
-                            label: 'Size',
-                            placeholder: 'Pick a size',
-                            options: ['small', 'medium', 'large'],
-                        })
-                        .optional(),
-                }),
-            )}
-        />
+        <OptionalSizeEnumExample />
     </Tab>
 
 </Tabs>
@@ -122,25 +105,7 @@ For larger sets of options, will let you search and select from a list.
         ```
     </Tab>
     <Tab value="Preview">
-        <PreviewCard
-            {...createPreview(
-                field.object({
-                    countries: field
-                        .enum({
-                            label: 'Country',
-                            widget: 'combobox',
-                            placeholder: 'Pick a country',
-                            options: [
-                                { value: 'us', label: 'United States' },
-                                { value: 'ca', label: 'Canada' },
-                                { value: 'de', label: 'Germany' },
-                            ],
-                        })
-                        .default('us')
-                        .nullable(),
-                }),
-            )}
-        />
+        <CountryComboboxExample />
     </Tab>
 
 </Tabs>
@@ -168,24 +133,7 @@ Use when you have a small set of options.
         ```
     </Tab>
     <Tab value="Preview">
-        <PreviewCard
-            {...createPreview(
-                field.object({
-                    size: field
-                        .enum({
-                            label: 'Size',
-                            description: 'A description',
-                            widget: 'radio',
-                            options: [
-                                { value: 'tiny', label: 'Tiny' },
-                                { value: 'small', label: 'Small' },
-                                { value: 'large', label: 'Large' },
-                            ],
-                        })
-                        .default('small'),
-                }),
-            )}
-        />
+        <SizeRadioExample />
     </Tab>
 </Tabs>
 
@@ -221,32 +169,7 @@ You can also use icons within labels. Make sure you add `aria-label` for accessi
         ```
     </Tab>
     <Tab value="Preview">
-        <PreviewCard
-            {...createPreview(
-                field.object({
-                    position: field
-                        .enum({
-                            label: 'Position',
-                            widget: 'radio',
-                            options: [
-                                {
-                                    value: 'start',
-                                    label: <TextAlignStart key="start" aria-label="small" />,
-                                },
-                                {
-                                    value: 'center',
-                                    label: <TextAlignCenter key="center" aria-label="center" />,
-                                },
-                                {
-                                    value: 'end',
-                                    label: <TextAlignEnd key="end" aria-label="end" />,
-                                },
-                            ],
-                        })
-                        .default('start'),
-                }),
-            )}
-        />
+        <PositionRadioWithIconsExample />
     </Tab>
 
 </Tabs>
@@ -280,29 +203,6 @@ You can combine `field.array()`, using `{ uniqueItems: true }` with `field.enum(
         ```
     </Tab>
     <Tab value="Preview">
-        <PreviewCard
-            {...createPreview(
-                field.object({
-                    tags: field
-                        .array(
-                            field.enum({
-                                widget: 'combobox',
-                                options: [
-                                    { value: 'tag1', label: 'Tag 1' },
-                                    { value: 'tag2', label: 'Tag 2' },
-                                    { value: 'tag3', label: 'Tag 3' },
-                                ],
-                            }),
-                            {
-                                uniqueItems: true,
-                                placeholder: 'Pick some tags',
-                                description: 'A description',
-                                label: 'Tags',
-                            },
-                        )
-                        .default(['tag1']),
-                }),
-            )}
-        />
+        <TagsMultiselectExample />
     </Tab>
 </Tabs>

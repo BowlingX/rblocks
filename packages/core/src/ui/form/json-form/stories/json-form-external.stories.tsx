@@ -64,6 +64,7 @@ export const StringInput: Story = {
         <JsonForm
           schema={stringExternalForm.jsonSchema}
           uiSchema={stringExternalForm.uiSchema}
+          validator={stringExternalForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
@@ -115,6 +116,7 @@ export const ObjectInput: Story = {
         <JsonForm
           schema={objectExternalForm.jsonSchema}
           uiSchema={objectExternalForm.uiSchema}
+          validator={objectExternalForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />

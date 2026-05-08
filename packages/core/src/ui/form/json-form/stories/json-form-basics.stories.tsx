@@ -67,6 +67,7 @@ export const Simple: Story = {
   args: {
     schema: simpleForm.jsonSchema,
     uiSchema: simpleForm.uiSchema,
+    validator: simpleForm.validator,
     formData: { firstName: '', lastName: '' },
     onChange: fn(),
     onError: fn(),
@@ -104,6 +105,7 @@ export const WithValidation: Story = {
   args: {
     schema: validationForm.jsonSchema,
     uiSchema: validationForm.uiSchema,
+    validator: validationForm.validator,
     formData: { email: '', username: '' },
     onChange: fn(),
     onError: fn(),
@@ -131,6 +133,7 @@ function ControlledJsonForm() {
     <JsonForm
       schema={controlledForm.jsonSchema}
       uiSchema={controlledForm.uiSchema}
+      validator={controlledForm.validator}
       formData={formData}
       onChange={handleChange}
     />

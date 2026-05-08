@@ -53,6 +53,7 @@ export const WithBooleans: Story = {
   args: {
     schema: booleanForm.jsonSchema,
     uiSchema: booleanForm.uiSchema,
+    validator: booleanForm.validator,
     formData: {
       emailNotifications: true,
       pushNotifications: true,

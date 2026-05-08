@@ -4,7 +4,6 @@
 import { useMemo, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
-import type { RJSFSchema } from '@rjsf/utils'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { File, Folder, X } from 'lucide-react'
@@ -17,7 +16,11 @@ import {
   type PageDocument,
   createPageDocument,
 } from '#cms'
-import { defineComponent, field } from '#schema'
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
@@ -127,204 +130,147 @@ function getNodeIcon(node: PageDocumentTreeNode) {
   return getNodeIconFromData(node.data)
 }
 
-const heroSchema: RJSFSchema = {
-  type: 'object',
-  properties: {
-    headline: {
-      type: 'string',
-      title: 'Headline',
-      default: 'Welcome to our site',
-    },
-    subheadline: {
-      type: 'string',
-      title: 'Subheadline',
-      default: 'The best solution for your needs',
-    },
-    ctaText: {
-      type: 'string',
-      title: 'CTA Text',
-      default: 'Get Started',
-    },
-    alignment: {
-      type: 'string',
-      title: 'Alignment',
-      enum: ['left', 'center', 'right'],
-      default: 'center',
-    },
-    backgroundColor: {
-      type: 'string',
-      title: 'Background',
-      enum: ['white', 'gray', 'gradient', 'image'],
-      default: 'gradient',
-    },
-  },
-}
+const heroForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'hero',
+    props: field.object({
+      headline: field.string({ label: 'Headline' }),
+      subheadline: field.string({ label: 'Subheadline' }),
+      ctaText: field.string({ label: 'CTA Text' }),
+      alignment: field.enum({
+        label: 'Alignment',
+        options: [
+          { value: 'left', label: 'Left' },
+          { value: 'center', label: 'Center' },
+          { value: 'right', label: 'Right' },
+        ],
+      }),
+      backgroundColor: field.enum({
+        label: 'Background',
+        options: [
+          { value: 'white', label: 'White' },
+          { value: 'gray', label: 'Gray' },
+          { value: 'gradient', label: 'Gradient' },
+          { value: 'image', label: 'Image' },
+        ],
+      }),
+    }),
+  }),
+)
 
-// Complex schema for component properties with nested structures
-const complexComponentSchema: RJSFSchema = {
-  type: 'object',
-  properties: {
-    // Root-level primitives
-    name: {
-      type: 'string',
-      title: 'Component Name',
-    },
-    visible: {
-      type: 'boolean',
-      title: 'Visible',
-    },
-    // Nested object
-    content: {
-      type: 'object',
-      title: 'Content',
-      properties: {
-        headline: {
-          type: 'string',
-          title: 'Headline',
-        },
-        subheadline: {
-          type: 'string',
-          title: 'Subheadline',
-        },
-        // Deeply nested object
-        cta: {
-          type: 'object',
-          title: 'Call to Action',
-          properties: {
-            text: {
-              type: 'string',
-              title: 'Button Text',
+const ctaStyleField = field.enum({
+  label: 'Style',
+  options: [
+    { value: 'primary', label: 'Primary' },
+    { value: 'secondary', label: 'Secondary' },
+    { value: 'outline', label: 'Outline' },
+  ],
+})
+
+const iconField = field.enum({
+  label: 'Icon',
+  options: [
+    { value: 'star', label: 'Star' },
+    { value: 'heart', label: 'Heart' },
+    { value: 'check', label: 'Check' },
+    { value: 'bolt', label: 'Bolt' },
+  ],
+})
+
+const colorField = field.enum({
+  label: 'Color',
+  options: [
+    { value: 'default', label: 'Default' },
+    { value: 'accent', label: 'Accent' },
+    { value: 'muted', label: 'Muted' },
+  ],
+})
+
+const sizeField = field.enum({
+  label: 'Size',
+  options: [
+    { value: 'sm', label: 'Small' },
+    { value: 'md', label: 'Medium' },
+    { value: 'lg', label: 'Large' },
+  ],
+})
+
+const backgroundField = field.enum({
+  label: 'Background',
+  options: [
+    { value: 'white', label: 'White' },
+    { value: 'gray', label: 'Gray' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'gradient', label: 'Gradient' },
+  ],
+})
+
+const paddingField = field.enum({
+  label: 'Padding',
+  options: [
+    { value: 'none', label: 'None' },
+    { value: 'sm', label: 'Small' },
+    { value: 'md', label: 'Medium' },
+    { value: 'lg', label: 'Large' },
+  ],
+})
+
+const complexComponentForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'complex-component',
+    props: field.object({
+      name: field.string({ label: 'Component Name' }),
+      visible: field.boolean({ label: 'Visible' }),
+      content: field.object(
+        {
+          headline: field.string({ label: 'Headline' }),
+          subheadline: field.string({ label: 'Subheadline' }),
+          cta: field.object(
+            {
+              text: field.string({ label: 'Button Text' }),
+              url: field.string({ label: 'URL' }),
+              style: ctaStyleField,
             },
-            url: {
-              type: 'string',
-              title: 'URL',
-            },
-            style: {
-              type: 'string',
-              title: 'Style',
-              oneOf: [
-                { const: 'primary', title: 'Primary' },
-                { const: 'secondary', title: 'Secondary' },
-                { const: 'outline', title: 'Outline' },
-              ],
-            },
-          },
+            { label: 'Call to Action' },
+          ),
         },
-      },
-    },
-    // Array of items with nested objects
-    features: {
-      type: 'array',
-      title: 'Features',
-      description: 'List of features to display',
-      items: {
-        type: 'object',
-        properties: {
-          title: {
-            type: 'string',
-            title: 'Title',
-          },
-          description: {
-            type: 'string',
-            title: 'Description',
-          },
-          icon: {
-            type: 'string',
-            title: 'Icon',
-            oneOf: [
-              { const: 'star', title: 'Star' },
-              { const: 'heart', title: 'Heart' },
-              { const: 'check', title: 'Check' },
-              { const: 'bolt', title: 'Bolt' },
-            ],
-          },
-          // Nested object in array item
-          styling: {
-            type: 'object',
-            title: 'Styling',
-            properties: {
-              color: {
-                type: 'string',
-                title: 'Color',
-                oneOf: [
-                  { const: 'default', title: 'Default' },
-                  { const: 'accent', title: 'Accent' },
-                  { const: 'muted', title: 'Muted' },
-                ],
+        { label: 'Content' },
+      ),
+      features: field.array(
+        field.object({
+          title: field.string({ label: 'Title' }),
+          description: field.string({ label: 'Description' }).optional(),
+          icon: iconField.optional(),
+          styling: field
+            .object(
+              {
+                color: colorField,
+                size: sizeField,
               },
-              size: {
-                type: 'string',
-                title: 'Size',
-                oneOf: [
-                  { const: 'sm', title: 'Small' },
-                  { const: 'md', title: 'Medium' },
-                  { const: 'lg', title: 'Large' },
-                ],
-              },
+              { label: 'Styling' },
+            )
+            .optional(),
+        }),
+        { label: 'Features', description: 'List of features to display' },
+      ),
+      styling: field.object(
+        {
+          backgroundColor: backgroundField,
+          padding: paddingField,
+          spacing: field.object(
+            {
+              top: field.number({ label: 'Top' }),
+              bottom: field.number({ label: 'Bottom' }),
             },
-          },
+            { label: 'Spacing' },
+          ),
         },
-        required: ['title'],
-      },
-    },
-    // Another nested object
-    styling: {
-      type: 'object',
-      title: 'Styling',
-      properties: {
-        backgroundColor: {
-          type: 'string',
-          title: 'Background',
-          oneOf: [
-            { const: 'white', title: 'White' },
-            { const: 'gray', title: 'Gray' },
-            { const: 'dark', title: 'Dark' },
-            { const: 'gradient', title: 'Gradient' },
-          ],
-        },
-        padding: {
-          type: 'string',
-          title: 'Padding',
-          oneOf: [
-            { const: 'none', title: 'None' },
-            { const: 'sm', title: 'Small' },
-            { const: 'md', title: 'Medium' },
-            { const: 'lg', title: 'Large' },
-          ],
-        },
-        // Nested spacing object
-        spacing: {
-          type: 'object',
-          title: 'Spacing',
-          properties: {
-            top: {
-              type: 'integer',
-              title: 'Top',
-              minimum: 0,
-              maximum: 200,
-            },
-            bottom: {
-              type: 'integer',
-              title: 'Bottom',
-              minimum: 0,
-              maximum: 200,
-            },
-          },
-        },
-      },
-    },
-    // Simple array
-    tags: {
-      type: 'array',
-      title: 'Tags',
-      items: {
-        type: 'string',
-        title: 'Tag',
-      },
-    },
-  },
-  required: ['name'],
-}
+        { label: 'Styling' },
+      ),
+      tags: field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
+    }),
+  }),
+)
 
 const complexComponentData = {
   name: 'Hero Section',
@@ -588,7 +534,9 @@ export const FullFeatures: Story = {
           }
         >
           <JsonForm
-            schema={heroSchema}
+            schema={heroForm.jsonSchema}
+            uiSchema={heroForm.uiSchema}
+            validator={heroForm.validator}
             formData={formData}
             onChange={(data: IChangeEvent) => setFormData(data.formData)}
           />
@@ -742,7 +690,9 @@ export const ComplexNestedForm: Story = {
           }
         >
           <JsonForm
-            schema={complexComponentSchema}
+            schema={complexComponentForm.jsonSchema}
+            uiSchema={complexComponentForm.uiSchema}
+            validator={complexComponentForm.validator}
             formData={formData}
             onChange={(data: IChangeEvent) => setFormData(data.formData)}
           />

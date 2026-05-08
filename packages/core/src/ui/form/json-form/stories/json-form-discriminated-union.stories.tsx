@@ -49,7 +49,7 @@ const mediaUnionSchema = defineComponent({
   }),
 })
 
-const { jsonSchema, uiSchema } =
+const { jsonSchema, uiSchema, validator } =
   componentSchemaToFormSchemaProps(mediaUnionSchema)
 
 /**
@@ -61,24 +61,32 @@ const { jsonSchema, uiSchema } =
  * 2. Fill in the required Video URL field
  * 3. Assert: no validation errors should remain (the boolean was auto-initialized)
  */
+async function selectMediaType(
+  canvasElement: HTMLElement,
+  optionName: 'Video' | 'Image',
+) {
+  const canvas = within(canvasElement)
+  const body = within(canvasElement.ownerDocument.body)
+  await waitFor(() => {
+    expect(canvas.getByText('Media Type')).toBeInTheDocument()
+  })
+  const typeSelect = canvas.getByRole('combobox')
+  await userEvent.click(typeSelect)
+  const option = await body.findByRole('option', { name: optionName })
+  await userEvent.click(option)
+  return typeSelect
+}
+
 export const BooleanFieldInitializedOnBranchSwitch: Story = {
   args: {
     schema: jsonSchema,
     uiSchema,
+    validator,
     formData: {},
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Media Type')).toBeInTheDocument()
-    })
-
-    const typeSelect = canvas.getByRole('combobox')
-    await userEvent.click(typeSelect)
-    const videoOption = await body.findByRole('option', { name: 'Video' })
-    await userEvent.click(videoOption)
+    await selectMediaType(canvasElement, 'Video')
 
     await waitFor(() => {
       expect(canvas.getByText('Autoplay')).toBeInTheDocument()
@@ -137,6 +145,7 @@ export const BooleanDiscriminator: Story = {
   args: {
     schema: booleanDiscForm.jsonSchema,
     uiSchema: booleanDiscForm.uiSchema,
+    validator: booleanDiscForm.validator,
     formData: { notifications: { enabled: false } },
   },
   play: async ({ canvasElement }) => {
@@ -166,30 +175,19 @@ export const SharedFieldNameLabelUpdate: Story = {
   args: {
     schema: jsonSchema,
     uiSchema,
+    validator,
     formData: {},
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-
-    await waitFor(() => {
-      expect(canvas.getByText('Media Type')).toBeInTheDocument()
-    })
-
-    const typeSelect = canvas.getByRole('combobox')
-
-    await userEvent.click(typeSelect)
-    const imageOption = await body.findByRole('option', { name: 'Image' })
-    await userEvent.click(imageOption)
+    await selectMediaType(canvasElement, 'Image')
 
     await waitFor(() => {
       expect(canvas.getByText('Image URL')).toBeInTheDocument()
       expect(canvas.getByText('Alt Text')).toBeInTheDocument()
     })
 
-    await userEvent.click(typeSelect)
-    const videoOption = await body.findByRole('option', { name: 'Video' })
-    await userEvent.click(videoOption)
+    await selectMediaType(canvasElement, 'Video')
 
     await waitFor(() => {
       expect(canvas.getByText('Video URL')).toBeInTheDocument()

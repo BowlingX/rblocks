@@ -19,6 +19,7 @@ import {
   defineCustomControls,
 } from '../json-form.js'
 import { ExternalDataProvider } from '../theme/external-data-context.js'
+import { allCountries } from './__fixtures__/countries.js'
 
 /**
  * Demonstrates custom controls for JSON forms.
@@ -36,23 +37,6 @@ const meta: Meta<typeof JsonForm> = {
 export default meta
 
 type Story = StoryObj<typeof JsonForm>
-
-const allCountries = [
-  { value: 'us', label: 'United States' },
-  { value: 'gb', label: 'United Kingdom' },
-  { value: 'de', label: 'Germany' },
-  { value: 'fr', label: 'France' },
-  { value: 'es', label: 'Spain' },
-  { value: 'it', label: 'Italy' },
-  { value: 'jp', label: 'Japan' },
-  { value: 'kr', label: 'South Korea' },
-  { value: 'br', label: 'Brazil' },
-  { value: 'au', label: 'Australia' },
-  { value: 'ca', label: 'Canada' },
-  { value: 'mx', label: 'Mexico' },
-  { value: 'in', label: 'India' },
-  { value: 'cn', label: 'China' },
-]
 
 async function searchCountries(query: string) {
   await new Promise((r) => setTimeout(r, 200))
@@ -153,6 +137,7 @@ export const SingleSelect: Story = {
         <JsonForm
           schema={singleSelectForm.jsonSchema}
           uiSchema={singleSelectForm.uiSchema}
+          validator={singleSelectForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
@@ -187,6 +172,7 @@ export const MultiSelect: Story = {
         <JsonForm
           schema={multiSelectForm.jsonSchema}
           uiSchema={multiSelectForm.uiSchema}
+          validator={multiSelectForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
@@ -232,6 +218,7 @@ export const MixedWithStandardFields: Story = {
         <JsonForm
           schema={combinedForm.jsonSchema}
           uiSchema={combinedForm.uiSchema}
+          validator={combinedForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
@@ -298,6 +285,7 @@ export const ExternalPlainInput: Story = {
         <JsonForm
           schema={externalPlainForm.jsonSchema}
           uiSchema={externalPlainForm.uiSchema}
+          validator={externalPlainForm.validator}
           formData={formData}
           onChange={(data) => setFormData(data.formData as typeof formData)}
         />
@@ -360,6 +348,7 @@ export const ExternalWithCustomControls: Story = {
           <JsonForm
             schema={externalWithCustomControlForm.jsonSchema}
             uiSchema={externalWithCustomControlForm.uiSchema}
+            validator={externalWithCustomControlForm.validator}
             formData={formData}
             onChange={(data) => setFormData(data.formData as typeof formData)}
           />

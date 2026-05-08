@@ -87,6 +87,7 @@ export const ProfileForm: Story = {
   args: {
     schema: profileForm.jsonSchema,
     uiSchema: profileForm.uiSchema,
+    validator: profileForm.validator,
     formData: {
       firstName: 'سارة',
       lastName: 'المنصوري',
@@ -112,6 +113,7 @@ export const WithValidationErrors: Story = {
   args: {
     schema: profileForm.jsonSchema,
     uiSchema: profileForm.uiSchema,
+    validator: profileForm.validator,
     formData: {
       firstName: '',
       lastName: '',

@@ -52,7 +52,8 @@ const unionSchema = defineComponent({
   }),
 })
 
-const { jsonSchema, uiSchema } = componentSchemaToFormSchemaProps(unionSchema)
+const { jsonSchema, uiSchema, validator } =
+  componentSchemaToFormSchemaProps(unionSchema)
 
 /**
  * Validates that error indicators clear immediately when rawErrors changes,
@@ -68,6 +69,7 @@ export const DiscriminatedUnionValidation: Story = {
   args: {
     schema: jsonSchema,
     uiSchema,
+    validator,
     formData: {},
   },
   play: async ({ canvasElement }) => {

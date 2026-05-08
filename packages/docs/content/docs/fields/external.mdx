@@ -3,10 +3,10 @@ title: external
 description: Declares a dependency on data from an external resolver.
 ---
 
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
-import { WeatherExample } from '@/components/examples/external/external-field-example'
-import { weatherInput } from '@/components/examples/external/input-examples'
+import {
+  WeatherSimpleExample,
+  WeatherStaleExample,
+} from '@/components/examples/fields/external-examples'
 
 Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
@@ -26,15 +26,7 @@ const weatherInput = defineResolverInput<WeatherData>()({
 field.external(weatherInput)
 ```
 
-<WeatherExample>
-  <PreviewCard
-    {...createPreview(
-      field.object({
-        weather: field.external(weatherInput),
-      }),
-    )}
-  />
-</WeatherExample>
+<WeatherSimpleExample />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 
@@ -43,14 +35,6 @@ field.external(weatherInput)
 You can refetch external fields by clicking the refresh button in the form.
 A `stale` indicator will appear on the field in case the input is out of sync.
 
-<WeatherExample staleFields={['weatherTwo']}>
-  <PreviewCard
-    {...createPreview(
-      field.object({
-        weatherTwo: field.external(weatherInput),
-      }),
-    )}
-  />
-</WeatherExample>
+<WeatherStaleExample />
 
 In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.

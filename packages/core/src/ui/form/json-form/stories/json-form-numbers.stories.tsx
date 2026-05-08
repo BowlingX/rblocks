@@ -65,6 +65,7 @@ export const WithNumbers: Story = {
   args: {
     schema: numberForm.jsonSchema,
     uiSchema: numberForm.uiSchema,
+    validator: numberForm.validator,
     formData: { quantity: 1, price: 29.99, discount: 0, rating: 4.5 },
     onChange: fn(),
   },

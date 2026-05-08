@@ -3,8 +3,7 @@ title: array
 description: A repeatable list of items.
 ---
 
-import { createPreview } from '@/components/mdx/create-preview'
-import { field } from '@rblocks/core/schema'
+import { LinksArrayExample } from '@/components/examples/fields/array-examples'
 
 You can use the `array` field to create a repeatable list of items.
 Array fields are sortable by default.
@@ -29,20 +28,6 @@ field.array(
 )
 ```
 
-<PreviewCard
-  {...createPreview(
-    field.object({
-      links: field
-        .array(
-          field.object({
-            label: field.string({ label: 'Label' }),
-            url: field.string({ label: 'URL' }),
-          }),
-          { label: 'Links' },
-        )
-        .default([{ label: 'Example', url: 'https://example.com' }]),
-    }),
-  )}
-/>
+<LinksArrayExample />
 
 <AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

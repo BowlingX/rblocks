@@ -9,6 +9,7 @@ import {
 } from '#schema'
 
 import { JsonForm } from '../json-form.js'
+import { popularCountries } from './__fixtures__/countries.js'
 
 const meta: Meta<typeof JsonForm> = {
   title: 'UI/Form/JSONForm/Combobox',
@@ -72,6 +73,7 @@ export const WithMultiSelect: Story = {
   args: {
     schema: multiSelectForm.jsonSchema,
     uiSchema: multiSelectForm.uiSchema,
+    validator: multiSelectForm.validator,
     formData: { frameworks: ['react', 'svelte'], colors: [] },
     onChange: fn(),
   },
@@ -110,18 +112,7 @@ const comboboxEnumForm = componentSchemaToFormSchemaProps(
         description: 'Select your country',
         widget: 'combobox',
         placeholder: 'Search countries…',
-        options: [
-          { value: 'us', label: 'United States' },
-          { value: 'gb', label: 'United Kingdom' },
-          { value: 'de', label: 'Germany' },
-          { value: 'fr', label: 'France' },
-          { value: 'es', label: 'Spain' },
-          { value: 'it', label: 'Italy' },
-          { value: 'jp', label: 'Japan' },
-          { value: 'kr', label: 'South Korea' },
-          { value: 'br', label: 'Brazil' },
-          { value: 'au', label: 'Australia' },
-        ],
+        options: popularCountries,
       }),
       language: field
         .enum({
@@ -149,6 +140,7 @@ export const WithCombobox: Story = {
   args: {
     schema: comboboxEnumForm.jsonSchema,
     uiSchema: comboboxEnumForm.uiSchema,
+    validator: comboboxEnumForm.validator,
     formData: { country: 'de' },
     onChange: fn(),
   },

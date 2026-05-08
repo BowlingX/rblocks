@@ -15,9 +15,9 @@ const formContext = { popoverPosition: 'bottom' } as const
 export function PreviewCard({
   jsonSchema,
   uiSchema,
-  validate,
+  validator,
 }: Pick<ConvertedSchema, 'uiSchema' | 'jsonSchema'> &
-  Partial<Pick<ConvertedSchema, 'validate'>>) {
+  Partial<Pick<ConvertedSchema, 'validator'>>) {
   const [formData, setFormData] = useState<Record<string, unknown>>({})
   const { resolvedTheme } = useTheme()
   const [theme, setTheme] = useState<BlocksTheme>('system')
@@ -36,7 +36,7 @@ export function PreviewCard({
         formContext={formContext}
         schema={jsonSchema}
         uiSchema={uiSchema}
-        customValidate={validate}
+        validator={validator}
         formData={formData}
         onChange={handleChange}
       />
