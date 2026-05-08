@@ -9,7 +9,7 @@ import type {
 import {
   processPendingFragments,
   snapshotPlaceholderRefs,
-  toYjs,
+  toYjsArrayItem,
 } from './conversion.js'
 import { yArrayToJSON } from './json.js'
 import { mergeIntoYMap } from './merge.js'
@@ -54,7 +54,7 @@ function replaceAtIndex(
     return
   }
   yarray.delete(index, 1)
-  yarray.insert(index, [toYjs(value, ctx, snapshots)])
+  yarray.insert(index, [toYjsArrayItem(value, ctx, snapshots)])
 }
 
 function appendAtIndex(
@@ -68,7 +68,7 @@ function appendAtIndex(
   if (gap > 0) {
     yarray.push(Array.from({ length: gap }, () => null))
   }
-  yarray.push([toYjs(value, ctx, snapshots)])
+  yarray.push([toYjsArrayItem(value, ctx, snapshots)])
 }
 
 function setLength(
@@ -199,7 +199,7 @@ function arrayMutators(
       config.doc.transact(() => {
         const ctx: ConversionContext = { pendingFragments: [] }
         const snapshots = snapshotPlaceholderRefs(items)
-        yarray.push(items.map((i) => toYjs(i, ctx, snapshots)))
+        yarray.push(items.map((i) => toYjsArrayItem(i, ctx, snapshots)))
         processPendingFragments(ctx)
       })
       return yarray.length
@@ -227,7 +227,7 @@ function arrayMutators(
         const snapshots = snapshotPlaceholderRefs(items)
         yarray.insert(
           0,
-          items.map((i) => toYjs(i, ctx, snapshots)),
+          items.map((i) => toYjsArrayItem(i, ctx, snapshots)),
         )
         processPendingFragments(ctx)
       })
@@ -254,7 +254,7 @@ function arrayMutators(
           const ctx: ConversionContext = { pendingFragments: [] }
           yarray.insert(
             start,
-            items.map((i) => toYjs(i, ctx, snapshots)),
+            items.map((i) => toYjsArrayItem(i, ctx, snapshots)),
           )
           processPendingFragments(ctx)
         }

@@ -100,7 +100,7 @@ export function toYjs(
   ctx?: ConversionContext,
   snapshots?: Map<string, FragmentSnapshot>,
 ): unknown {
-  if (value === null || value === undefined) return null
+  if (value === null || value === undefined) return value
   if (typeof value !== 'object') return value
 
   if (isRichText(value)) {
@@ -142,7 +142,7 @@ export function toYjs(
   }
 
   if (Array.isArray(value)) {
-    const converted = value.map((v) => toYjs(v, ctx, snapshots))
+    const converted = value.map((v) => toYjsArrayItem(v, ctx, snapshots))
     return Y.Array.from(converted as Y.ContentType[])
   }
 
@@ -152,4 +152,19 @@ export function toYjs(
     entries.push([k, toYjs(v, ctx, snapshots)])
   }
   return new Y.Map(entries)
+}
+
+/**
+ * Y.Array's contract is `Array<JSON | Uint8Array | Y.AbstractType>` (see
+ * https://docs.yjs.dev/api/shared-types/y.array) — `undefined` is not JSON
+ * and yjs throws on insert. Coerce to `null` only at the Y.Array boundary;
+ * Y.Map values keep `undefined` so reorders don't silently null fields.
+ */
+export function toYjsArrayItem(
+  value: unknown,
+  ctx?: ConversionContext,
+  snapshots?: Map<string, FragmentSnapshot>,
+): unknown {
+  const converted = toYjs(value, ctx, snapshots)
+  return converted === undefined ? null : converted
 }

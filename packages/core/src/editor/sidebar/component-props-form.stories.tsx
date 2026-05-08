@@ -821,9 +821,9 @@ export const UnionSwitch: Story = {
         expect(block).toMatchObject({
           src: 'https://example.com/photo.jpg',
           alt: 'A photo',
-          code: null,
-          text: null,
-          language: null,
+          code: undefined,
+          text: undefined,
+          language: undefined,
         })
       },
       { timeout: 3000 },

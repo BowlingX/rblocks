@@ -8,6 +8,7 @@ import {
   collectPlaceholderRefs,
   populateFragment,
   toYjs,
+  toYjsArrayItem,
 } from './conversion.js'
 import {
   type FragmentSnapshot,
@@ -104,7 +105,7 @@ export function mergeIntoYArray(
   if (newLength > existingLength) {
     const newItems = newValue
       .slice(existingLength)
-      .map((item) => toYjs(item, ctx, snapshots))
+      .map((item) => toYjsArrayItem(item, ctx, snapshots))
     existingArray.push(newItems as Y.ContentType[])
   }
 }
@@ -141,7 +142,9 @@ function mergeIndex(
   }
 
   existingArray.delete(index, 1)
-  existingArray.insert(index, [toYjs(newItem, merge.ctx, merge.snapshots)])
+  existingArray.insert(index, [
+    toYjsArrayItem(newItem, merge.ctx, merge.snapshots),
+  ])
 }
 
 /**
