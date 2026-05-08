@@ -56,14 +56,12 @@ export default defineConfig({
       external: (id) =>
         !id.startsWith('.') &&
         !id.startsWith('/') &&
-        !(id.startsWith('#') && id.endsWith('css')),
+        // include local `.module.scss` files
+        !(id.startsWith('#') && id.endsWith('.module.css')),
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '_shared/[name]-[hash].js',
         assetFileNames: 'style.css',
-      },
-      resolve: {
-        conditionNames: ['css', 'production'],
       },
     },
     outDir: 'dist',

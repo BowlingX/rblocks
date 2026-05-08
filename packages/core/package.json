@@ -22,9 +22,7 @@
       "default": "./dist/style.css"
     },
     "#*.css": {
-      "development": "./src/*.css",
-      "css": "./src/*.css",
-      "default": "./dist/*.css"
+      "default": "./src/*.css"
     },
     "#*.jsx": {
       "development": "./src/*.tsx",
