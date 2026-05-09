@@ -18,8 +18,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.14)
       fallow:
-        specifier: ^2.66.1
-        version: 2.66.1
+        specifier: ^2.68.0
+        version: 2.68.0
       oxfmt:
         specifier: ^0.47.0
         version: 0.47.0
@@ -30,8 +30,8 @@ importers:
         specifier: ^1.59.1
         version: 1.59.1
       super-release:
-        specifier: ^1.7.0
-        version: 1.7.0
+        specifier: ^1.7.1
+        version: 1.7.1
       turbo:
         specifier: ^2.8.12
         version: 2.8.12
@@ -43,7 +43,7 @@ importers:
     dependencies:
       '@better-auth/passkey':
         specifier: ^1.6.1
-        version: 1.6.1(@better-auth/core@1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0))(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4))(better-call@1.3.5(zod@4.3.6))(nanostores@1.2.0)
+        version: 1.6.1(@better-auth/core@1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0))(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4))(better-call@1.3.5(zod@4.3.6))(nanostores@1.2.0)
       '@dotenvx/dotenvx':
         specifier: ^1.51.2
         version: 1.51.2
@@ -70,7 +70,7 @@ importers:
         version: link:../core
       better-auth:
         specifier: ^1.6.5
-        version: 1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4)
+        version: 1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4)
       graphile-migrate:
         specifier: ^2.0.0-rc.2
         version: 2.0.0-rc.2
@@ -1319,43 +1319,43 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fallow-cli/darwin-arm64@2.66.1':
-    resolution: {integrity: sha512-0It/zPVIXptAWCEYzNvuqh9S5sELdo6gMqdzk+eBgUmVas+lRzaXDmvqthLeyyYGT0hCSLtG294tA8gSIPgKig==}
+  '@fallow-cli/darwin-arm64@2.68.0':
+    resolution: {integrity: sha512-ejtvmiRhvMtkuFLOAc65dYMt6BUTBedssziIrhhM5S+qDZaEQ8vfCaTGhg7ILZrkGPgeAY7SO9+KHJqx1J0rwA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@fallow-cli/darwin-x64@2.66.1':
-    resolution: {integrity: sha512-FvUKG1DRAYiPJlfmyWkgfBZ79EGZ2jaPeJO0qBsL+3SWoR6wVH/iHzptk9X8ZOJ+MEypXmnL68mXE1Tt+XWvfg==}
+  '@fallow-cli/darwin-x64@2.68.0':
+    resolution: {integrity: sha512-r2oBnHoLOvdHhj9xob4cet96XkmR2g7K5thq9yCRcRR9NWX4ztHbG2cmlaQCFZTZUEUgH56qboRsRQraRcJszA==}
     cpu: [x64]
     os: [darwin]
 
-  '@fallow-cli/linux-arm64-gnu@2.66.1':
-    resolution: {integrity: sha512-EVe4xAMAyXWObrOVVdrP570aCmQZldfLAoA9lXKb/gTSUH8rGwp7eM9odcLrCXY1MY6l1Lcz23IsQQvWJW3A6Q==}
+  '@fallow-cli/linux-arm64-gnu@2.68.0':
+    resolution: {integrity: sha512-4oqUoDZLeOIBxCkk5xc8XeegpXu/rww6HUnHcA7VmraztbRuyEJJeCm2d2Il0D8jUE3G8kT7qGK8nQY5cizs5Q==}
     cpu: [arm64]
     os: [linux]
 
-  '@fallow-cli/linux-arm64-musl@2.66.1':
-    resolution: {integrity: sha512-90xdhYgUXjdMtoT2XJIYYN/Xfs/hlg6regJFvQoG1ze2Xpn79Sj0vYk+Tm4jFhHA8dYF0K5rsd7Sxm6nb69LeQ==}
+  '@fallow-cli/linux-arm64-musl@2.68.0':
+    resolution: {integrity: sha512-foX9+k9+nQ2dvktvSb2ceotJYZQhpk5hvsv+u24YB3bSGastz+D/kMFqWe7SiDDBQH8qkIkwVAR6Lvd5GkmkWA==}
     cpu: [arm64]
     os: [linux]
 
-  '@fallow-cli/linux-x64-gnu@2.66.1':
-    resolution: {integrity: sha512-acHWIt5ZWexJWnqyrc51b84f4/76cvSYPt4NZvWr55q5wrY8HKYPZnf1c1ZfFkNIb3SLrsx0pOQFErplXkO/Vg==}
+  '@fallow-cli/linux-x64-gnu@2.68.0':
+    resolution: {integrity: sha512-zo9i0bkFbyzLqIjK02F514/xcPJ85U916F/c9U5Y6rGw+JnuPmT1JWigzovS44ChzVg2n0CmjPW2vvud6jvMog==}
     cpu: [x64]
     os: [linux]
 
-  '@fallow-cli/linux-x64-musl@2.66.1':
-    resolution: {integrity: sha512-mABU9QfXmBzeM5pcvp5pNXTl7hBrsbrPD99yw5NurEru2EdaSgqcPQpgZvtELx5RttVapzojOc+L2RF3g+nM+A==}
+  '@fallow-cli/linux-x64-musl@2.68.0':
+    resolution: {integrity: sha512-9Qp5TV7ikrvEbXI01pAkpHzl93v+YGi5fKgA25l3TGWxZAOZ86BBSKErbFmMDKHnYF2hwNUhC8dX3+XyU6bTFw==}
     cpu: [x64]
     os: [linux]
 
-  '@fallow-cli/win32-arm64-msvc@2.66.1':
-    resolution: {integrity: sha512-U3LJWcoRtcndYZT1ZAnMCQ9mBIGsfMUyimFrzsCKiZZvXLaA6nFmu3FW1kdHzFjrohcmqwKj0IPVH0nZjsRfAQ==}
+  '@fallow-cli/win32-arm64-msvc@2.68.0':
+    resolution: {integrity: sha512-Iv8mblC0Eosh12ipMMNIE14tdIHb29loLP94M51I6TNBk9zowTvrjvoiS2jMawgkyUhs7Z0X0X71KFmL2JbqQw==}
     cpu: [arm64]
     os: [win32]
 
-  '@fallow-cli/win32-x64-msvc@2.66.1':
-    resolution: {integrity: sha512-yTP+xa4wDl2yhqCwDxLbHRG4U/fP4ldenIGbcribr2WHXU0ZTdih3iDWY5yyD2nPEqOR1h3t5SOVeDoTH4tSow==}
+  '@fallow-cli/win32-x64-msvc@2.68.0':
+    resolution: {integrity: sha512-jbckVdCDg8uG7xxIaS8HzFYvpIYXEkJHnI2MMhwk9BmRlu5O6cYCVGCp9ajK8TLoOc1rf3TuuvIY0im+1a26Pw==}
     cpu: [x64]
     os: [win32]
 
@@ -5154,8 +5154,8 @@ packages:
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
 
-  fallow@2.66.1:
-    resolution: {integrity: sha512-lpWpMQbn+m+9n3jZzD1Z8I4UadEWHJiwB4LkakzPdVjg5kjsDiS9cq/faS/jfvAaToG1oxpfZHwW+h06JEAmiw==}
+  fallow@2.68.0:
+    resolution: {integrity: sha512-onsgFD/CdeHsegl7zJGuB99x9EzFJv60nuy0zFl6/7wt4BGN+E5t4LtTqBw6Fv6OlXLVhpe4T5MGwn++1N5Dlw==}
     engines: {node: '>=16'}
     hasBin: true
 
@@ -7635,38 +7635,38 @@ packages:
     resolution: {integrity: sha512-v3YCf31atbwJQIMtPNX8hcQ+okD4NQaTuKGUWfII8eaqn+3otrbttGL1zSMZAAtiPsBztQnujVBugg/cXFUpyg==}
     hasBin: true
 
-  super-release-darwin-arm64@1.5.0:
-    resolution: {integrity: sha512-cPWZ0WIR4p+OfJc6gUT7XRSLfEnVL1axAKvO/UdrEB9lEjNOsiOay+V/q7WbpcamCYwV90XDMROtzsKvcu32FQ==}
+  super-release-darwin-arm64@1.5.1:
+    resolution: {integrity: sha512-F2k/eE63+6F9szU6Qm+30dmjftHyJjNSb/0P1OkelhsFG+98x4I9Hiq1zWmZfaeaI1Yy6ADiFyUYnQhZDR3LFw==}
     cpu: [arm64]
     os: [darwin]
     hasBin: true
 
-  super-release-darwin-x64@1.5.0:
-    resolution: {integrity: sha512-EwgLFRFo+wdMJItQbS71JKUHGERg8kU/7/IDU9e7pn1A02AKzZaYOD/Tg7ay2ysnRslL5m7E+BhxeoFSyxe1qg==}
+  super-release-darwin-x64@1.5.1:
+    resolution: {integrity: sha512-XXo1R9aO1UaknFmsXX/osXYS4i+/dt+oQ/FZeu+QU9hhUSZSt87QupyLq9SxnEBumHWzv/U5IB2G9+SLyTWX+g==}
     cpu: [x64]
     os: [darwin]
     hasBin: true
 
-  super-release-linux-arm64@1.5.0:
-    resolution: {integrity: sha512-dZz+FrwjXc6UAEFnRwWkrd1jIQHAvxJdBA5O/y3KtN9cBx0vEprqyCNtoH5GZs5nK0hNKSbbLRpVXFUGBZvyvw==}
+  super-release-linux-arm64@1.5.1:
+    resolution: {integrity: sha512-AyNPZe18qX7nr682iCe1EaTEmx5PO59LAyM8PGGmHKQzS7iRVg8DxWx/9/gkTBXCoNgEUox2NZJWEwyr0pRNgw==}
     cpu: [arm64]
     os: [linux]
     hasBin: true
 
-  super-release-linux-x64@1.5.0:
-    resolution: {integrity: sha512-KHgkNeA81z4kgCsE96dWfP7zTqg9zBdjarVWYN/iPtL6jjkcHhRcIbUkGzU9EitfPKwZTZMmtghLXI/SgcgDbg==}
+  super-release-linux-x64@1.5.1:
+    resolution: {integrity: sha512-1Q5F5lQUpHmIvSoEQCwrl4JyTx3Q9YfVhS6wYBs1C/ofbo16Nm6R9yGCYH/hNnNSozXKerdfuPdLpndxG4P0yA==}
     cpu: [x64]
     os: [linux]
     hasBin: true
 
-  super-release-windows-x64@1.5.0:
-    resolution: {integrity: sha512-D68WD9j7+ag0eWmYNM9UloCMUm1xBb4xie9fBZHeMOOev+3pWdLlR7KZkcBntUZ2BJ57Aulgn9vPCn8Nhw1j3A==}
+  super-release-windows-x64@1.5.1:
+    resolution: {integrity: sha512-U6dL1XTEhlppZvU1ALCP4gZYnmCjtzOzv32Qb2lsMbpDmaSM62ZKCkhCltx0eVDlKo2VbiEQgOBZloTN2jxukQ==}
     cpu: [x64]
     os: [win32]
     hasBin: true
 
-  super-release@1.7.0:
-    resolution: {integrity: sha512-9sgpkjbE5re/F2BtegouDbvjJyfaRQHu0IqbrCBcTCvpPLELYBu4n32FRudtZJBrS/ffvw5RLvfOWOoa8steiw==}
+  super-release@1.7.1:
+    resolution: {integrity: sha512-JeI2hmaN8oVcD8jyNtwbkxIr2aZ8TFc8V1RpDp/cJNWm9BayGfUrdzeJtIuHEyfF8A6ioaiB02s0xImTQcG6sw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -8659,14 +8659,14 @@ snapshots:
       '@better-auth/core': 1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0)
       '@better-auth/utils': 0.4.0
 
-  '@better-auth/passkey@1.6.1(@better-auth/core@1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0))(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4))(better-call@1.3.5(zod@4.3.6))(nanostores@1.2.0)':
+  '@better-auth/passkey@1.6.1(@better-auth/core@1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0))(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4))(better-call@1.3.5(zod@4.3.6))(nanostores@1.2.0)':
     dependencies:
       '@better-auth/core': 1.6.9(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0)
       '@better-auth/utils': 0.4.0
       '@better-fetch/fetch': 1.1.21
       '@simplewebauthn/browser': 13.3.0
       '@simplewebauthn/server': 13.3.0
-      better-auth: 1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4)
+      better-auth: 1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4)
       better-call: 1.3.5(zod@4.3.6)
       nanostores: 1.2.0
       zod: 4.3.6
@@ -9023,28 +9023,28 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.0.1
 
-  '@fallow-cli/darwin-arm64@2.66.1':
+  '@fallow-cli/darwin-arm64@2.68.0':
     optional: true
 
-  '@fallow-cli/darwin-x64@2.66.1':
+  '@fallow-cli/darwin-x64@2.68.0':
     optional: true
 
-  '@fallow-cli/linux-arm64-gnu@2.66.1':
+  '@fallow-cli/linux-arm64-gnu@2.68.0':
     optional: true
 
-  '@fallow-cli/linux-arm64-musl@2.66.1':
+  '@fallow-cli/linux-arm64-musl@2.68.0':
     optional: true
 
-  '@fallow-cli/linux-x64-gnu@2.66.1':
+  '@fallow-cli/linux-x64-gnu@2.68.0':
     optional: true
 
-  '@fallow-cli/linux-x64-musl@2.66.1':
+  '@fallow-cli/linux-x64-musl@2.68.0':
     optional: true
 
-  '@fallow-cli/win32-arm64-msvc@2.66.1':
+  '@fallow-cli/win32-arm64-msvc@2.68.0':
     optional: true
 
-  '@fallow-cli/win32-x64-msvc@2.66.1':
+  '@fallow-cli/win32-x64-msvc@2.68.0':
     optional: true
 
   '@fastify/busboy@3.2.0': {}
@@ -12056,7 +12056,7 @@ snapshots:
 
   baseline-browser-mapping@2.10.9: {}
 
-  better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4):
+  better-auth@1.6.5(@opentelemetry/api@1.9.0)(next@16.2.4(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(sass@1.97.3))(pg@8.20.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(vitest@4.1.4):
     dependencies:
       '@better-auth/core': 1.6.5(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0)
       '@better-auth/drizzle-adapter': 1.6.5(@better-auth/core@1.6.5(@better-auth/utils@0.4.0)(@better-fetch/fetch@1.1.21)(@opentelemetry/api@1.9.0)(better-call@1.3.5(zod@4.3.6))(jose@6.2.2)(kysely@0.28.15)(nanostores@1.2.0))(@better-auth/utils@0.4.0)
@@ -12903,18 +12903,18 @@ snapshots:
 
   extend@3.0.2: {}
 
-  fallow@2.66.1:
+  fallow@2.68.0:
     dependencies:
       detect-libc: 2.1.2
     optionalDependencies:
-      '@fallow-cli/darwin-arm64': 2.66.1
-      '@fallow-cli/darwin-x64': 2.66.1
-      '@fallow-cli/linux-arm64-gnu': 2.66.1
-      '@fallow-cli/linux-arm64-musl': 2.66.1
-      '@fallow-cli/linux-x64-gnu': 2.66.1
-      '@fallow-cli/linux-x64-musl': 2.66.1
-      '@fallow-cli/win32-arm64-msvc': 2.66.1
-      '@fallow-cli/win32-x64-msvc': 2.66.1
+      '@fallow-cli/darwin-arm64': 2.68.0
+      '@fallow-cli/darwin-x64': 2.68.0
+      '@fallow-cli/linux-arm64-gnu': 2.68.0
+      '@fallow-cli/linux-arm64-musl': 2.68.0
+      '@fallow-cli/linux-x64-gnu': 2.68.0
+      '@fallow-cli/linux-x64-musl': 2.68.0
+      '@fallow-cli/win32-arm64-msvc': 2.68.0
+      '@fallow-cli/win32-x64-msvc': 2.68.0
 
   fast-deep-equal@3.1.3: {}
 
@@ -15881,28 +15881,28 @@ snapshots:
       - supports-color
     optional: true
 
-  super-release-darwin-arm64@1.5.0:
+  super-release-darwin-arm64@1.5.1:
     optional: true
 
-  super-release-darwin-x64@1.5.0:
+  super-release-darwin-x64@1.5.1:
     optional: true
 
-  super-release-linux-arm64@1.5.0:
+  super-release-linux-arm64@1.5.1:
     optional: true
 
-  super-release-linux-x64@1.5.0:
+  super-release-linux-x64@1.5.1:
     optional: true
 
-  super-release-windows-x64@1.5.0:
+  super-release-windows-x64@1.5.1:
     optional: true
 
-  super-release@1.7.0:
+  super-release@1.7.1:
     optionalDependencies:
-      super-release-darwin-arm64: 1.5.0
-      super-release-darwin-x64: 1.5.0
-      super-release-linux-arm64: 1.5.0
-      super-release-linux-x64: 1.5.0
-      super-release-windows-x64: 1.5.0
+      super-release-darwin-arm64: 1.5.1
+      super-release-darwin-x64: 1.5.1
+      super-release-linux-arm64: 1.5.1
+      super-release-linux-x64: 1.5.1
+      super-release-windows-x64: 1.5.1
 
   supports-color@7.2.0:
     dependencies:
