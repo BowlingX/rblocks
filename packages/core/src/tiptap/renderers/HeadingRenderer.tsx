@@ -3,9 +3,7 @@ import type { ReactNode } from 'react'
 import type { Node } from '@tiptap/pm/model'
 
 import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
-import { clsx } from 'clsx'
 
-import styles from './prose.module.css'
 import { extractTextAlignStyle } from './text-align.js'
 import { shouldRenderTrailingBreak } from './trailing-break.js'
 
@@ -14,7 +12,6 @@ import { shouldRenderTrailingBreak } from './trailing-break.js'
  * Base prose normalization styles are always included.
  */
 export function createHeadingRenderer(className?: string) {
-  const merged = clsx(styles['prose'], className)
   return function HeadingRendererWithClass({
     children,
     node,
@@ -27,7 +24,7 @@ export function createHeadingRenderer(className?: string) {
     const Tag = `h${level || 1}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
     return (
-      <Tag key={key} {...attributes} className={merged}>
+      <Tag key={key} {...attributes} className={className}>
         {children}
         {shouldRenderTrailingBreak(children) && (
           <br className="ProseMirror-trailingBreak" />

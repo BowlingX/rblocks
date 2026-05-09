@@ -91,7 +91,7 @@ export function renderRichTextJsonToReact(
 export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
   nodeClasses?: RichTextNodeClasses
   singleBlock?: SingleBlockConfig
-  toolbar?: import('#schema').RichTextFieldMeta['toolbar']
+  features?: import('#schema').RichTextFieldMeta['features']
 } {
   if (!schema) return {}
   const meta = getFieldMeta(schema)
@@ -99,7 +99,7 @@ export function getRichTextMetaFromSchema(schema: z.ZodType | undefined): {
     return {
       nodeClasses: meta.nodeClasses,
       singleBlock: meta.singleBlock,
-      toolbar: meta.toolbar,
+      features: meta.features,
     }
   }
   return {}

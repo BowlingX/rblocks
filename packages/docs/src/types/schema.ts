@@ -18,6 +18,7 @@ export type {
   RichTextNodeClasses,
   SlotDef,
   TextFieldMeta,
+  UnionFieldMeta,
 } from '@rblocks/core/schema'
 
 export type EnumFieldOptions<T extends string> = EnumBaseOptions & {

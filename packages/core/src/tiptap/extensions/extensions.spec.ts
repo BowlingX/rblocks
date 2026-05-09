@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+
+import { resolveEnabledFeatures } from './extensions.js'
+
+const ALL_KEYS = [
+  'bold',
+  'italic',
+  'strike',
+  'code',
+  'highlight',
+  'blockquote',
+  'codeBlock',
+  'bulletList',
+  'orderedList',
+  'heading',
+  'textAlign',
+] as const
+
+describe('resolveEnabledFeatures', () => {
+  it('enables every feature for "auto"', () => {
+    const f = resolveEnabledFeatures('auto')
+    for (const key of ALL_KEYS) expect(f[key]).toBe(true)
+  })
+
+  it('enables every feature when no value is provided', () => {
+    const f = resolveEnabledFeatures()
+    for (const key of ALL_KEYS) expect(f[key]).toBe(true)
+  })
+
+  it('disables every feature for an empty array', () => {
+    const f = resolveEnabledFeatures([])
+    for (const key of ALL_KEYS) expect(f[key]).toBe(false)
+  })
+
+  it('only enables explicitly listed mark atoms', () => {
+    const f = resolveEnabledFeatures(['bold', 'italic'])
+    expect(f.bold).toBe(true)
+    expect(f.italic).toBe(true)
+    expect(f.strike).toBe(false)
+    expect(f.code).toBe(false)
+    expect(f.heading).toBe(false)
+    expect(f.textAlign).toBe(false)
+  })
+
+  it('maps any align atom to textAlign', () => {
+    expect(resolveEnabledFeatures(['alignLeft']).textAlign).toBe(true)
+    expect(resolveEnabledFeatures(['alignJustify']).textAlign).toBe(true)
+  })
+
+  it('maps "tags" to heading', () => {
+    const f = resolveEnabledFeatures(['tags'])
+    expect(f.heading).toBe(true)
+    expect(f.bold).toBe(false)
+  })
+
+  it('flattens grouped entries', () => {
+    const f = resolveEnabledFeatures([['alignLeft', 'alignCenter']])
+    expect(f.textAlign).toBe(true)
+  })
+
+  it('ignores separators', () => {
+    const f = resolveEnabledFeatures(['separator', 'bold'])
+    expect(f.bold).toBe(true)
+    expect(f.italic).toBe(false)
+  })
+
+  it('enables list nodes from list-group atoms', () => {
+    const f = resolveEnabledFeatures([['bulletList', 'orderedList']])
+    expect(f.bulletList).toBe(true)
+    expect(f.orderedList).toBe(true)
+    expect(f.heading).toBe(false)
+  })
+})

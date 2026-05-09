@@ -1,41 +1,75 @@
 ---
 title: richtext
-description: A collaborative rich text editor powered by ProseMirror.
+description: Rich text editor field type
 ---
 
-import { RichtextBodyExample } from '@/components/examples/fields/richtext-examples'
-
-Synced via `Y.XmlFragment`. The Yjs handler is configured automatically.
+import {
+  RichtextBodyExample,
+  RichtextSingleLineExample,
+} from '@/components/examples/fields/richtext-examples'
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
 
 field.richtext({
   label: 'Body',
-  toolbar: ['bold', 'italic'],
+  features: ['bold', 'italic'],
 })
 ```
 
 <RichtextBodyExample />
 
-Single-line and inline variants:
+Our richtext field type is powered by [Tiptap](https://tiptap.dev/).
+
+The `features` prop is an allowlist that drives **both** the toolbar and the
+editor's underlying schema.
+
+You can further configure multiple `singleBlock` versions:
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
 
-// Single heading line
+// Single headline
 field.richtext({
   label: 'Headline',
   singleBlock: { tag: 'heading' },
   nodeClasses: { heading: 'text-5xl font-bold' },
 })
 
-// Inline text only (no block elements)
+// Single paragraph
+field.richtext({
+  label: 'Button Label',
+  singleBlock: { tag: 'paragraph' },
+})
+
+// Inline text (renders a `span`), e.g. for Buttons, links etc.
 field.richtext({
   label: 'Button Label',
   singleBlock: { tag: 'inline' },
 })
 ```
+
+Single block `headline` example:
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
+
+        field.richtext({
+          label: 'Headline',
+          singleBlock: {
+            tag: 'heading',
+          },
+          features: ['tags', 'separator', 'bold', 'highlight'],
+        })
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <RichtextSingleLineExample />
+    </Tab>
+
+</Tabs>
 
 In `PropsOf`, richtext fields become `ReactNode`.
 

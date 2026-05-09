@@ -8,7 +8,7 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-type ToolbarConfig = RichTextFieldMeta['toolbar']
+type FeaturesConfig = RichTextFieldMeta['features']
 
 const MARK_ITEMS: readonly RichTextToolbarItem[] = [
   'bold',
@@ -66,7 +66,7 @@ const ITEM_AVAILABILITY: Readonly<Record<RichTextToolbarItem, Availability>> = {
   orderedList: (p) => p.hasNode('orderedList'),
   blockquote: (p) => p.hasNode('blockquote'),
   codeBlock: (p) => p.hasNode('codeBlock'),
-  heading: (p) => p.hasNode('heading'),
+  tags: (p) => p.hasNode('heading') || p.hasNode('paragraph'),
   alignLeft: (p) => p.hasExtension('textAlign'),
   alignCenter: (p) => p.hasExtension('textAlign'),
   alignRight: (p) => p.hasExtension('textAlign'),
@@ -91,10 +91,10 @@ function autoItemsFor(
     return [...MARK_ITEMS, ALIGN_ITEMS]
   }
   if (singleBlock?.tag === 'heading') {
-    return ['heading', ...MARK_ITEMS, ALIGN_ITEMS]
+    return ['tags', ...MARK_ITEMS, ALIGN_ITEMS]
   }
   return [
-    'heading',
+    'tags',
     ...MARK_ITEMS,
     ALIGN_ITEMS,
     LIST_ITEMS,
@@ -105,7 +105,7 @@ function autoItemsFor(
 
 interface CapabilitiesParams {
   singleBlock?: SingleBlockConfig | null
-  toolbar?: ToolbarConfig
+  features?: FeaturesConfig
 }
 
 function isAlignAtom(item: RichTextToolbarItem): item is RichTextAlignItem {
@@ -118,13 +118,13 @@ function isListAtom(item: RichTextToolbarItem): item is RichTextListItem {
 
 export function getRichtextCapabilities(
   editor: Editor | null,
-  { singleBlock, toolbar }: CapabilitiesParams,
+  { singleBlock, features }: CapabilitiesParams,
 ): ResolvedEntry[] {
   const probe = probeEditor(editor)
   const requested: readonly ResolvedEntry[] =
-    toolbar === undefined || toolbar === 'auto'
+    features === undefined || features === 'auto'
       ? autoItemsFor(singleBlock)
-      : (toolbar as readonly ResolvedEntry[])
+      : (features as readonly ResolvedEntry[])
 
   const filtered: ResolvedEntry[] = []
   for (const entry of requested) {

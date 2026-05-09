@@ -4,38 +4,84 @@ description: A union type that switches between variants based on a discriminato
 ---
 
 import { MediaUnionExample } from '@/components/examples/fields/discriminated-union-examples'
+import { PriceOverrideExample } from '@/components/examples/fields/union-examples'
 
 The editor shows different fields depending on the selected variant:
 
-```ts twoslash
-import { field } from '@rblocks/core/schema'
-import { z } from 'zod'
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
+        import { z } from 'zod'
 
-field.discriminatedUnion(
-  'type',
-  [
-    field.object({
-      type: z.literal('image'),
-      src: field.string({ label: 'Image URL' }),
-      alt: field.string({ label: 'Alt Text' }),
-    }),
-    field.object({
-      type: z.literal('video'),
-      src: field.string({ label: 'Video URL' }),
-      autoplay: field.boolean({ label: 'Autoplay' }),
-    }),
-  ],
-  {
-    label: 'Media',
-    discriminatorLabel: 'Media Type',
-    optionLabels: { image: 'Image', video: 'Video' },
-  },
-)
-```
+        field.discriminatedUnion(
+          'type',
+          [
+            field.object({
+              type: z.literal('image'),
+              src: field.string({ label: 'Image URL' }),
+              alt: field.string({ label: 'Alt Text' }),
+            }),
+            field.object({
+              type: z.literal('video'),
+              src: field.string({ label: 'Video URL' }),
+              autoplay: field.boolean({ label: 'Autoplay' }),
+            }),
+          ],
+          {
+            label: 'Media',
+            discriminatorLabel: 'Media Type',
+            optionLabels: { image: 'Image', video: 'Video' },
+          },
+        )
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <MediaUnionExample />
+    </Tab>
 
-<MediaUnionExample />
+</Tabs>
 
 The first argument is the discriminator key. The editor renders a selector for the discriminator value and shows only the fields matching the active variant.
+
+## Branch on a boolean
+
+You can also use a boolean literal as the discriminator to gate a whole
+sub-form. The first branch keeps the field disabled, the second unlocks the
+override fields. The editor renders a toggle for the discriminator instead of a
+selector. This pattern is handy whenever editors should opt into extra
+configuration.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
+        import { z } from 'zod'
+
+        field.discriminatedUnion(
+          'custom',
+          [
+            field.object({
+              custom: z.literal(false),
+            }),
+            field.object({
+              custom: z.literal(true),
+              amount: field.number({ label: 'Amount' }).min(0),
+              currency: field.string({ label: 'Currency' }),
+            }),
+          ],
+          {
+            label: 'Price',
+            discriminatorLabel: 'Override catalog price',
+          },
+        )
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <PriceOverrideExample />
+    </Tab>
+
+</Tabs>
 
 <AutoTypeTable
   path="./src/types/schema.ts"

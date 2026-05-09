@@ -22,6 +22,7 @@ import {
   RichtextBubbleMenu,
 } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
+import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useTiptapExtensions } from '#tiptap/extensions'
 import { usePortalContainer } from '#ui/theme'
 
@@ -31,7 +32,7 @@ interface ReadonlyTiptapViewProps {
   nodeId: string
   nodeClasses?: RichTextNodeClasses | null
   singleBlock?: SingleBlockConfig | null
-  toolbar?: RichTextFieldMeta['toolbar']
+  features?: RichTextFieldMeta['features']
 }
 
 const wrapperStyleInactive = { display: 'contents' } as const
@@ -39,7 +40,10 @@ const wrapperStyleActive = {
   display: 'contents',
   pointerEvents: 'auto',
 } as const
-const editorAttributes = { style: 'outline: none;' }
+const editorAttributes = {
+  class: editorResetStyles['editor']!,
+  style: 'outline: none;',
+}
 
 function rectChanged(
   prevPos: { x: number; y: number } | null,
@@ -63,9 +67,14 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
   nodeId,
   nodeClasses,
   singleBlock,
-  toolbar,
+  features,
 }: ReadonlyTiptapViewProps) {
-  const extensions = useTiptapExtensions({ nodeClasses, singleBlock, fragment })
+  const extensions = useTiptapExtensions({
+    nodeClasses,
+    singleBlock,
+    fragment,
+    features,
+  })
   const portalContainer = usePortalContainer()
 
   const editor = useEditor(
@@ -234,7 +243,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
         <RichtextBubbleMenu
           editor={editor}
           singleBlock={singleBlock}
-          toolbar={toolbar}
+          features={features}
           appendTo={portalContainer}
           getReferencedVirtualElement={getReferencedVirtualElement}
           pluginKey={bubblePluginKey}

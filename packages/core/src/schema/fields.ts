@@ -139,6 +139,7 @@ export const field = {
 
   email: formatField(() => z.email()),
   url: formatField(() => z.url()),
+  httpUrl: formatField(() => z.httpUrl()),
   uuid: formatField(() => z.uuid()),
   ipv4: formatField(() => z.ipv4()),
   ipv6: formatField(() => z.ipv6()),
@@ -147,6 +148,7 @@ export const field = {
   cuid2: formatField(() => z.cuid2()),
   ulid: formatField(() => z.ulid()),
   base64: formatField(() => z.base64()),
+  base64url: formatField(() => z.base64url()),
   nanoid: formatField(() => z.nanoid()),
 
   number: (meta?: NumberFieldMeta) =>
@@ -167,15 +169,15 @@ export const field = {
 
   richtext: <
     S extends SingleBlockConfig | undefined = undefined,
-    const TB extends RichTextToolbarConfig<S> = 'auto',
+    const TF extends RichTextToolbarConfig<S> = 'auto',
   >(
-    meta?: Omit<RichTextFieldMeta<S>, 'widget' | 'yjs' | 'toolbar'> & {
-      toolbar?: TB
+    meta?: Omit<RichTextFieldMeta<S>, 'widget' | 'yjs' | 'features'> & {
+      features?: TF
     },
-    ..._guard: TB extends readonly unknown[]
-      ? ValidateRichTextToolbar<TB> extends TB
+    ..._guard: TF extends readonly unknown[]
+      ? ValidateRichTextToolbar<TF> extends TF
         ? []
-        : [error: ValidateRichTextToolbar<TB>]
+        : [error: ValidateRichTextToolbar<TF>]
       : []
   ) =>
     registerField(
@@ -201,14 +203,14 @@ export const field = {
 
   // TODO: Not yet used, needs widgets and implementation examples
   date: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    registerField(z.string(), {
+    registerField(z.iso.date(), {
       ...meta,
       widget: 'date' as const,
     }),
 
   // TODO: Not yet used, needs widgets and implementation examples
   datetime: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    registerField(z.string(), {
+    registerField(z.iso.datetime(), {
       ...meta,
       widget: 'datetime' as const,
     }),

@@ -13,14 +13,14 @@ import { Toolbar } from '#ui/toolbar'
 
 import styles from './styles.module.css'
 
-type HeadingValue = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+type TagValue = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
-interface HeadingSelectProps {
+interface TagSelectProps {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
 }
 
-const ALL_OPTIONS: readonly SelectOption<HeadingValue>[] = [
+const ALL_OPTIONS: readonly SelectOption<TagValue>[] = [
   { value: 'paragraph', label: 'Paragraph' },
   { value: 'h1', label: 'Heading 1' },
   { value: 'h2', label: 'Heading 2' },
@@ -34,7 +34,7 @@ const HEADING_ONLY_OPTIONS = ALL_OPTIONS.filter((o) => o.value !== 'paragraph')
 
 const TRIGGER_PROPS = { 'aria-label': 'Block type' } as const
 
-export function HeadingSelect({ editor, singleBlock }: HeadingSelectProps) {
+export function TagSelection({ editor, singleBlock }: TagSelectProps) {
   const options = useMemo(
     () => (singleBlock?.tag === 'heading' ? HEADING_ONLY_OPTIONS : ALL_OPTIONS),
     [singleBlock],
@@ -42,11 +42,11 @@ export function HeadingSelect({ editor, singleBlock }: HeadingSelectProps) {
 
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }): { value: HeadingValue } => {
+    selector: ({ editor: ed }): { value: TagValue } => {
       if (!ed) return { value: 'paragraph' }
       for (const level of [1, 2, 3, 4, 5, 6] as const) {
         if (ed.isActive('heading', { level })) {
-          return { value: `h${level}` as HeadingValue }
+          return { value: `h${level}` as TagValue }
         }
       }
       return { value: 'paragraph' }
@@ -54,7 +54,7 @@ export function HeadingSelect({ editor, singleBlock }: HeadingSelectProps) {
   })
 
   const handleChange = useCallback(
-    (value: HeadingValue | null) => {
+    (value: TagValue | null) => {
       if (!editor || !value) return
       if (value === 'paragraph') {
         editor.chain().focus().setParagraph().run()
@@ -69,7 +69,7 @@ export function HeadingSelect({ editor, singleBlock }: HeadingSelectProps) {
   return (
     <Toolbar.Button
       render={
-        <Select<SelectOption<HeadingValue>>
+        <Select<SelectOption<TagValue>>
           options={options}
           value={state?.value ?? 'paragraph'}
           onValueChange={handleChange}

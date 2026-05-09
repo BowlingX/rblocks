@@ -7,10 +7,12 @@ import type { JSONContent } from '@tiptap/core'
 import type * as Y from 'yjs'
 
 import { EditorContent, useEditor } from '@tiptap/react'
+import { clsx } from 'clsx'
 
 import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
 
 import { RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useTiptapExtensions } from '#tiptap/extensions'
 import { FieldLabel } from '#ui/form/field'
 import { useYjsFormContext } from '#ui/form/json-form/theme/yjs-form-context.jsx'
@@ -28,7 +30,7 @@ function idToFieldPath(id: string) {
 
 interface RichTextFieldOptions {
   singleBlock?: SingleBlockConfig
-  toolbar?: RichTextFieldMeta['toolbar']
+  features?: RichTextFieldMeta['features']
 }
 
 /**
@@ -59,7 +61,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   // Extract options from uiSchema
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions
   const singleBlock = options.singleBlock ?? null
-  const toolbarConfig = options.toolbar
+  const featuresConfig = options.features
   const portalContainer = usePortalContainer()
   // When the field is rendered inside a form popover popup, append the
   // bubble menu to the popup itself so a click on the toolbar isn't treated
@@ -128,6 +130,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
 
   const extensions = useTiptapExtensions({
     singleBlock,
+    features: featuresConfig,
     fragment: mode === 'collaborative' ? fragment : null,
   })
 
@@ -156,7 +159,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       editable: !disabled && !readonly,
       editorProps: {
         attributes: {
-          class: styles['editor']!,
+          class: clsx(styles['editor'], editorResetStyles['editor']),
           role: 'textbox',
           'aria-multiline': 'true',
           'aria-labelledby': labelId,
@@ -247,7 +250,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           ref={bubbleMenuRef}
           editor={editor}
           singleBlock={singleBlock}
-          toolbar={toolbarConfig}
+          features={featuresConfig}
           appendTo={bubbleMenuAppendTo}
           pluginKey={`richtext-bubble-${id}`}
         />

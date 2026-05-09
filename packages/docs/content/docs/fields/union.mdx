@@ -1,0 +1,49 @@
+---
+title: union
+description: A field that can hold one of several shapes, picked by the editor.
+---
+
+import { LinkUnionExample } from '@/components/examples/fields/union-examples'
+
+Use `union` when the same field can take more than one shape and there is no
+shared discriminator key. The editor renders a selector with `optionLabels` and
+shows the fields of the active branch.
+
+If your variants share a key like `type`, prefer
+[`discriminatedUnion`](./discriminated-union) — it is friendlier to typing and
+validation.
+
+## Internal or external link
+
+A typical CMS case: a link points either to an internal page or to an external
+URL with its own options.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
+
+        field.union(
+          [
+            field.object({
+              page: field.string({ label: 'Page ID' }),
+            }),
+            field.object({
+              url: field.url({ label: 'URL' }),
+              openInNewTab: field.boolean({ label: 'Open in new tab' }),
+            }),
+          ],
+          {
+            label: 'Link',
+            optionLabels: ['Internal page', 'External URL'],
+          },
+        )
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <LinkUnionExample />
+    </Tab>
+
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="UnionFieldMeta" />

@@ -21,11 +21,10 @@ export function shouldRenderTrailingBreak(children: ReactNode) {
   }
 
   const lastChild = childArray.at(-1)
-  const lastChildIsHardBreak =
+  return (
     lastChild &&
     typeof lastChild === 'object' &&
     'props' in lastChild &&
     lastChild.props?.node?.type?.name === 'hardBreak'
-
-  return lastChildIsHardBreak
+  )
 }

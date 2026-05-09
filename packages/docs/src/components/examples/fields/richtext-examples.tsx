@@ -14,8 +14,37 @@ export function RichtextBodyExample() {
         field.object({
           value: field.richtext({
             label: 'Body',
-            toolbar: ['bold', 'italic'],
           }),
+        }),
+      ),
+    [],
+  )
+  return <PreviewCard {...form} />
+}
+
+export function RichtextSingleLineExample() {
+  const form = useMemo(
+    () =>
+      buildPreviewProps(
+        field.object({
+          value: field
+            .richtext({
+              label: 'Headline',
+              singleBlock: {
+                tag: 'heading',
+              },
+              features: ['tags', 'separator', 'bold', 'highlight'],
+            })
+            .default({
+              type: 'doc',
+              content: [
+                {
+                  type: 'heading',
+                  attrs: { level: 1 },
+                  content: [{ type: 'text', text: 'Only headlines allowed.' }],
+                },
+              ],
+            }),
         }),
       ),
     [],

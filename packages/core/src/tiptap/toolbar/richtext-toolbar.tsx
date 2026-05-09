@@ -19,7 +19,6 @@ import {
   type ResolvedGroup,
   getRichtextCapabilities,
 } from './capabilities.js'
-import { HeadingSelect } from './heading-select.js'
 import { ListToggleGroup } from './list-toggle-group.js'
 import {
   BoldButton,
@@ -29,12 +28,13 @@ import {
   StrikeButton,
 } from './mark-button.js'
 import { BlockquoteButton, CodeBlockButton } from './node-button.js'
+import { TagSelection } from './tag-selection.js'
 import { TextAlignToggleGroup } from './text-align-toggle-group.js'
 
 interface RichtextToolbarProps {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
-  toolbar?: RichTextFieldMeta['toolbar']
+  features?: RichTextFieldMeta['features']
   /** Aria label for the toolbar root. */
   'aria-label'?: string
   className?: string
@@ -53,8 +53,8 @@ type AtomKey = Exclude<
 >
 
 const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
-  heading: ({ editor, singleBlock }) => (
-    <HeadingSelect editor={editor} singleBlock={singleBlock} />
+  tags: ({ editor, singleBlock }) => (
+    <TagSelection editor={editor} singleBlock={singleBlock} />
   ),
   bold: ({ editor }) => <BoldButton editor={editor} />,
   italic: ({ editor }) => <ItalicButton editor={editor} />,
@@ -139,13 +139,13 @@ function renderEntries(
 export const RichtextToolbar = memo(function RichtextToolbar({
   editor,
   singleBlock,
-  toolbar,
+  features,
   'aria-label': ariaLabel = 'Text formatting',
   className,
 }: RichtextToolbarProps) {
   const entries = useMemo(
-    () => getRichtextCapabilities(editor, { singleBlock, toolbar }),
-    [editor, singleBlock, toolbar],
+    () => getRichtextCapabilities(editor, { singleBlock, features }),
+    [editor, singleBlock, features],
   )
 
   if (!editor || entries.length === 0) return null

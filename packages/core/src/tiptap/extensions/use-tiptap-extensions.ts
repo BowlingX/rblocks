@@ -2,12 +2,15 @@
 
 import { useMemo } from 'react'
 
-import type { Extensions } from '@tiptap/core'
 import type * as Y from 'yjs'
 
 import { Collaboration } from '@tiptap/extension-collaboration'
 
-import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
+import type {
+  RichTextFieldMeta,
+  RichTextNodeClasses,
+  SingleBlockConfig,
+} from '#schema'
 
 import { useOptionalHocuspocusProvider } from '#sync'
 
@@ -16,19 +19,18 @@ import {
   renderCollabSelection,
   SESSION_COLOR,
 } from './collaboration-caret.js'
-import { type BuildExtensionsOptions, buildExtensions } from './extensions.js'
+import {
+  type BuildExtensionsOptions,
+  buildExtensions,
+  resolveEnabledFeatures,
+} from './extensions.js'
 import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
 
 interface UseTiptapExtensionsParams {
   nodeClasses?: RichTextNodeClasses | null
   singleBlock?: SingleBlockConfig | null
   fragment?: Y.XmlFragment | null
-  /**
-   * Override the default undoRedo behavior. By default, Tiptap's built-in
-   * undoRedo is enabled when there is no fragment (standalone editing) and
-   * disabled when a fragment is present (collaborative editing uses the
-   * shared Y.UndoManager instead).
-   */
+  features?: RichTextFieldMeta['features']
   undoRedo?: BuildExtensionsOptions['undoRedo']
 }
 
@@ -36,14 +38,16 @@ export function useTiptapExtensions({
   nodeClasses,
   singleBlock,
   fragment,
+  features,
   undoRedo,
-}: UseTiptapExtensionsParams): Extensions {
+}: UseTiptapExtensionsParams) {
   const provider = useOptionalHocuspocusProvider()
 
   return useMemo(() => {
-    const exts: Extensions = buildExtensions({
+    const exts = buildExtensions({
       nodeClasses,
       singleBlock,
+      features: resolveEnabledFeatures(features),
       undoRedo: undoRedo ?? (fragment ? false : {}),
     })
     if (!fragment) return exts
@@ -52,6 +56,7 @@ export function useTiptapExtensions({
       exts.push(
         ScopedCollaborationCaret.configure({
           provider,
+          // FIXME: Needs to be replaced with the actual user
           user: { name: 'Anonymous', color: SESSION_COLOR },
           render: renderCollabCaret,
           selectionRender: renderCollabSelection,
@@ -59,5 +64,5 @@ export function useTiptapExtensions({
       )
     }
     return exts
-  }, [nodeClasses, singleBlock, fragment, undoRedo, provider])
+  }, [nodeClasses, singleBlock, fragment, features, undoRedo, provider])
 }

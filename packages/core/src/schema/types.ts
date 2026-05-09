@@ -128,7 +128,7 @@ export type RichTextAlignItem =
   | 'alignJustify'
 export type RichTextListItem = 'bulletList' | 'orderedList'
 export type RichTextBlockItem = 'blockquote' | 'codeBlock'
-export type RichTextStructuralItem = 'heading'
+export type RichTextStructuralItem = 'tags'
 export type RichTextSeparator = 'separator'
 
 type GroupableFamily = 'align' | 'list'
@@ -211,18 +211,18 @@ export interface RichTextFieldMeta<
 > extends BaseFieldMeta {
   widget: 'richtext'
   /**
-   * Toolbar items in render order. `'auto'` (or omit) derives from the
-   * editor's extensions. Group multiple align/list items via a nested
-   * array: `['bold', ['alignLeft', 'alignRight']]`. Multiple top-level
-   * same-family atoms are rejected at compile time.
+   * Allowed editor features in toolbar render order. Drives **both** the
+   * toolbar and the editor's Tiptap schema (in combination with `singleBlock` configuration).
+   *
+   * `'auto'` (or omit) enables every feature. Group multiple align/list items
+   * via a nested array: `['bold', ['alignLeft', 'alignRight']]`. Pass an empty
+   * array (`[]`) to disable both the toolbar and all optional features.
    */
-  toolbar?: RichTextToolbarConfig<S>
+  features?: RichTextToolbarConfig<S>
   /** Class names to apply to rendered nodes */
   nodeClasses?: RichTextNodeClasses
   /** Limit editor to a single block. Specify tag type and options. */
   singleBlock?: S
-  /** Class name to apply to the editor wrapper element */
-  wrapperClass?: string
 }
 
 export interface ImageFieldMeta extends BaseFieldMeta {

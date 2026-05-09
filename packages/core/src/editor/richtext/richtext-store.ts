@@ -28,11 +28,9 @@ export interface RichTextEditingState {
   nodeClasses: RichTextNodeClasses | null
   // Single block configuration (null = multi-block allowed)
   singleBlock: SingleBlockConfig | null
-  // Class name for the editor wrapper element
-  wrapperClass: string | null
 }
 
-export interface RichTextEditingActions {
+interface RichTextEditingActions {
   setRichTextHovered: (hover: RichTextHoverState | null) => void
   startEditing: (params: {
     iframeId: string
@@ -41,7 +39,6 @@ export interface RichTextEditingActions {
     fragment: Y.XmlFragment
     nodeClasses?: RichTextNodeClasses
     singleBlock?: SingleBlockConfig
-    wrapperClass?: string
   }) => void
   stopEditing: () => void
   updatePosition: (
@@ -70,7 +67,6 @@ const initialState: RichTextEditingState = {
   fragment: null,
   nodeClasses: null,
   singleBlock: null,
-  wrapperClass: null,
 }
 
 export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
@@ -90,7 +86,6 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       fragment: params.fragment,
       nodeClasses: params.nodeClasses ?? null,
       singleBlock: params.singleBlock ?? null,
-      wrapperClass: params.wrapperClass ?? null,
       // Clear hover when editing starts
       hoveredRichText: initialHoverState,
     }),

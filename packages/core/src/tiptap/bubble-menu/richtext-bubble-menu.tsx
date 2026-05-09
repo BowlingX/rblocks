@@ -22,7 +22,7 @@ interface RichtextBubbleMenuProps extends Pick<
 > {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
-  toolbar?: RichTextFieldMeta['toolbar']
+  features?: RichTextFieldMeta['features']
   /**
    * DOM element (or factory) the menu is appended to. Pass
    * `usePortalContainer()` so the toolbar inherits theme scope and
@@ -48,7 +48,7 @@ export const RichtextBubbleMenu = forwardRef<
   {
     editor,
     singleBlock,
-    toolbar,
+    features,
     appendTo,
     getReferencedVirtualElement,
     shouldShow,
@@ -74,7 +74,7 @@ export const RichtextBubbleMenu = forwardRef<
       <RichtextToolbar
         editor={editor}
         singleBlock={singleBlock}
-        toolbar={toolbar}
+        features={features}
       />
     </BubbleMenu>
   )

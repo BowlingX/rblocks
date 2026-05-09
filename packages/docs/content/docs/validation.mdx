@@ -9,16 +9,9 @@ import { CrossFieldExample } from '@/components/examples/validation/cross-field-
 
 Since fields are built on Zod, you can chain any Zod validation method directly onto a field definition.
 
-Validation runs in two phases. First, the schema is converted to JSON Schema and validated using
-[ajv8](https://ajv.js.org/) — this covers structural rules like `required`, `type`, `pattern`, `minimum`, and `maximum`.
-Only when all JSON Schema errors are cleared, Zod validation kicks in for anything that can't be expressed
-in JSON Schema alone, such as `.refine()` or custom `.check()` logic.
-
 ## Format Validation
 
-All common string formats are available as dedicated fields.
-Zod [translates these into JSON Schema `format` and `pattern`](https://zod.dev/json-schema#string-formats) values,
-so they are validated by ajv8 in the first phase via the emitted regex pattern.
+All common string formats (e.g. `.uuid()`) are available as dedicated fields.
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Typescript">

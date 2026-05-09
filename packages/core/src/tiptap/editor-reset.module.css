@@ -1,0 +1,64 @@
+/** see https://code.haverbeke.berlin/prosemirror/prosemirror-view/src/branch/main/style/prosemirror.css */
+
+@layer blocks-components {
+  .editor {
+    position: relative;
+    word-wrap: break-word;
+    white-space: break-spaces;
+    -webkit-font-variant-ligatures: none;
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0;
+
+    /** this fixes an issue with the colab cursor causing letter jumping / wobbling */
+    font-kerning: none;
+  }
+
+  .editor pre {
+    white-space: pre-wrap;
+  }
+
+  .editor li {
+    position: relative;
+  }
+
+  .editor [draggable][contenteditable='false'] {
+    user-select: text;
+  }
+
+  .editor[class~='ProseMirror-hideselection'] *::selection {
+    background: transparent;
+  }
+
+  .editor[class~='ProseMirror-hideselection'] *::-moz-selection {
+    background: transparent;
+  }
+
+  .editor[class~='ProseMirror-hideselection'] {
+    caret-color: transparent;
+  }
+
+  .editor [class~='ProseMirror-selectednode'] {
+    outline: 2px solid #8cf;
+  }
+
+  .editor li[class~='ProseMirror-selectednode'] {
+    outline: none;
+  }
+
+  .editor li[class~='ProseMirror-selectednode']::after {
+    content: '';
+    position: absolute;
+    left: -32px;
+    right: -2px;
+    top: -2px;
+    bottom: -2px;
+    border: 2px solid #8cf;
+    pointer-events: none;
+  }
+
+  .editor img[class~='ProseMirror-separator'] {
+    display: inline !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+}

@@ -16,11 +16,11 @@ import { RichtextBubbleMenu } from './richtext-bubble-menu.js'
 interface HarnessProps {
   initialHtml?: string
   singleBlock?: SingleBlockConfig | null
-  toolbar?: RichTextFieldMeta['toolbar']
+  features?: RichTextFieldMeta['features']
 }
 
-function Harness({ initialHtml, singleBlock = null, toolbar }: HarnessProps) {
-  const editor = useTestEditor({ initialHtml, singleBlock })
+function Harness({ initialHtml, singleBlock = null, features }: HarnessProps) {
+  const editor = useTestEditor({ initialHtml, singleBlock, features })
   const portalContainer = usePortalContainer()
   return (
     <div style={{ padding: 16 }}>
@@ -28,7 +28,7 @@ function Harness({ initialHtml, singleBlock = null, toolbar }: HarnessProps) {
       <RichtextBubbleMenu
         editor={editor}
         singleBlock={singleBlock}
-        toolbar={toolbar}
+        features={features}
         appendTo={portalContainer}
         pluginKey="story-bubble"
       />
@@ -164,11 +164,13 @@ export const HeadingSingleBlock: Story = {
 }
 
 /**
- * Explicit toolbar whitelist — only the requested items appear, in order.
+ * Explicit features whitelist — only the requested items appear in the
+ * toolbar (in order) **and** other features are removed from the editor
+ * schema, so e.g. `Cmd+I` is inert.
  */
 export const ExplicitToolbar: Story = {
   args: {
-    toolbar: ['bold', 'italic', 'separator', 'heading'],
+    features: ['bold', 'italic', 'separator', 'tags'],
   },
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/i)
@@ -187,7 +189,7 @@ export const ExplicitToolbar: Story = {
  */
 export const SingleListItem: Story = {
   args: {
-    toolbar: ['bold', ['bulletList']] as const,
+    features: ['bold', ['bulletList']] as const,
   },
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/i)
@@ -202,7 +204,7 @@ export const SingleListItem: Story = {
  */
 export const PartialAlignment: Story = {
   args: {
-    toolbar: [['alignLeft', 'alignCenter']] as const,
+    features: [['alignLeft', 'alignCenter']] as const,
   },
   play: async ({ canvasElement }) => {
     await selectEditorLine(canvasElement, /lorem ipsum/i)
@@ -219,12 +221,12 @@ export const PartialAlignment: Story = {
  */
 export const GroupedToolbar: Story = {
   args: {
-    toolbar: [
+    features: [
       'bold',
       'italic',
       ['alignLeft', 'alignRight'],
       ['bulletList', 'orderedList'],
-      'heading',
+      'tags',
     ] as const,
   },
   play: async ({ canvasElement }) => {

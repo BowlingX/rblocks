@@ -16,7 +16,7 @@ describe('RichTextToolbarAtomFor', () => {
   it('narrows by singleBlock mode', () => {
     expectTypeOf<'bold'>().toExtend<RichTextToolbarAtomFor<undefined>>()
     expectTypeOf<'bulletList'>().toExtend<RichTextToolbarAtomFor<undefined>>()
-    expectTypeOf<'heading'>().toExtend<RichTextToolbarAtomFor<undefined>>()
+    expectTypeOf<'tags'>().toExtend<RichTextToolbarAtomFor<undefined>>()
     expectTypeOf<'separator'>().toExtend<RichTextToolbarAtomFor<undefined>>()
 
     expectTypeOf<'bold'>().toExtend<RichTextToolbarAtomFor<{ tag: 'inline' }>>()
@@ -29,7 +29,7 @@ describe('RichTextToolbarAtomFor', () => {
     expectTypeOf<'bulletList'>().not.toExtend<
       RichTextToolbarAtomFor<{ tag: 'inline' }>
     >()
-    expectTypeOf<'heading'>().not.toExtend<
+    expectTypeOf<'tags'>().not.toExtend<
       RichTextToolbarAtomFor<{ tag: 'inline' }>
     >()
 
@@ -39,11 +39,11 @@ describe('RichTextToolbarAtomFor', () => {
     expectTypeOf<'bulletList'>().not.toExtend<
       RichTextToolbarAtomFor<{ tag: 'paragraph' }>
     >()
-    expectTypeOf<'heading'>().not.toExtend<
+    expectTypeOf<'tags'>().not.toExtend<
       RichTextToolbarAtomFor<{ tag: 'paragraph' }>
     >()
 
-    expectTypeOf<'heading'>().toExtend<
+    expectTypeOf<'tags'>().toExtend<
       RichTextToolbarAtomFor<{ tag: 'heading' }>
     >()
     expectTypeOf<'alignLeft'>().toExtend<
@@ -103,7 +103,7 @@ describe('RichTextToolbarEntryFor', () => {
 describe('ValidateRichTextToolbar', () => {
   it('passes through valid configurations', () => {
     expectTypeOf<
-      IsValid<readonly ['bold', 'italic', 'separator', 'heading']>
+      IsValid<readonly ['bold', 'italic', 'separator', 'tags']>
     >().toEqualTypeOf<true>()
     expectTypeOf<IsValid<readonly ['alignLeft']>>().toEqualTypeOf<true>()
     expectTypeOf<
@@ -115,7 +115,7 @@ describe('ValidateRichTextToolbar', () => {
           'bold',
           readonly ['alignLeft', 'alignRight'],
           readonly ['bulletList', 'orderedList'],
-          'heading',
+          'tags',
         ]
       >
     >().toEqualTypeOf<true>()
@@ -165,22 +165,22 @@ describe('ValidateRichTextToolbar', () => {
   })
 })
 
-describe('field.richtext toolbar', () => {
-  it('accepts a valid mixed toolbar', () => {
+describe('field.richtext features', () => {
+  it('accepts a valid mixed features list', () => {
     const schema = field.richtext({
-      toolbar: ['bold', 'italic', ['alignLeft', 'alignRight'], 'heading'],
+      features: ['bold', 'italic', ['alignLeft', 'alignRight'], 'tags'],
     })
     expect(schema).toBeDefined()
   })
 
   it('accepts a single align atom', () => {
-    const schema = field.richtext({ toolbar: ['alignLeft'] })
+    const schema = field.richtext({ features: ['alignLeft'] })
     expect(schema).toBeDefined()
   })
 
   it('accepts atoms, groups, and explicit separators', () => {
     const schema = field.richtext({
-      toolbar: [
+      features: [
         'bold',
         'separator',
         ['alignLeft', 'alignRight'],
@@ -192,9 +192,9 @@ describe('field.richtext toolbar', () => {
 
   it('rejects multiple top-level same-family atoms', () => {
     // @ts-expect-error duplicate align at top level (validator guard)
-    const a = field.richtext({ toolbar: ['alignLeft', 'alignRight'] })
+    const a = field.richtext({ features: ['alignLeft', 'alignRight'] })
     // @ts-expect-error duplicate list at top level (validator guard)
-    const b = field.richtext({ toolbar: ['bulletList', 'orderedList'] })
+    const b = field.richtext({ features: ['bulletList', 'orderedList'] })
     expect(a).toBeDefined()
     expect(b).toBeDefined()
   })
@@ -202,11 +202,11 @@ describe('field.richtext toolbar', () => {
   it('rejects mark and mixed-family groups', () => {
     const a = field.richtext({
       // @ts-expect-error marks cannot be grouped
-      toolbar: [['bold', 'italic']],
+      features: [['bold', 'italic']],
     })
     const b = field.richtext({
       // @ts-expect-error mixed-family group
-      toolbar: [['bold', 'bulletList']],
+      features: [['bold', 'bulletList']],
     })
     expect(a).toBeDefined()
     expect(b).toBeDefined()
@@ -216,7 +216,7 @@ describe('field.richtext toolbar', () => {
     const schema = field.richtext({
       singleBlock: { tag: 'paragraph' },
       // @ts-expect-error list group not allowed in paragraph mode
-      toolbar: [['bulletList']],
+      features: [['bulletList']],
     })
     expect(schema).toBeDefined()
   })

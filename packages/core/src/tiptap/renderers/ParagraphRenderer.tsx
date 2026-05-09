@@ -3,9 +3,7 @@ import type { ReactNode } from 'react'
 import type { Node } from '@tiptap/pm/model'
 
 import { mapAttrsToHTMLAttributes } from '@tiptap/static-renderer/pm/react'
-import { clsx } from 'clsx'
 
-import styles from './prose.module.css'
 import { extractTextAlignStyle } from './text-align.js'
 import { shouldRenderTrailingBreak } from './trailing-break.js'
 
@@ -14,7 +12,6 @@ import { shouldRenderTrailingBreak } from './trailing-break.js'
  * Base prose normalization styles are always included.
  */
 export function createParagraphRenderer(className?: string) {
-  const merged = clsx(styles['prose'], className)
   return function ParagraphRendererWithClass({
     children,
     node,
@@ -25,7 +22,7 @@ export function createParagraphRenderer(className?: string) {
     const { key: _key, ...rest } = mapAttrsToHTMLAttributes(node.attrs)
     const attributes = extractTextAlignStyle(rest)
     return (
-      <p {...attributes} className={merged}>
+      <p {...attributes} className={className}>
         {children}
         {shouldRenderTrailingBreak(children) && (
           <br className="ProseMirror-trailingBreak" />

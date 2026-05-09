@@ -209,7 +209,9 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
     uiSchema['ui:options'] = { emptyValue }
   }
 
-  if (zodField instanceof z.ZodArray) {
+  const unwrapped = unwrapZodSchema(zodField)
+
+  if (unwrapped instanceof z.ZodArray) {
     uiSchema['ui:options'] = {
       ...uiSchema['ui:options'],
       // TODO: Should we make this configurable?
@@ -306,8 +308,8 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
         if ('singleBlock' in meta && meta.singleBlock) {
           options['singleBlock'] = meta.singleBlock
         }
-        if ('toolbar' in meta && meta.toolbar) {
-          options['toolbar'] = meta.toolbar
+        if ('features' in meta && meta.features) {
+          options['features'] = meta.features
         }
 
         if (Object.keys(options).length > 0) {
@@ -318,8 +320,6 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
       }
     }
   }
-
-  const unwrapped = unwrapZodSchema(zodField)
 
   if (unwrapped instanceof z.ZodDiscriminatedUnion) {
     buildDiscriminatedUnionUiSchema(

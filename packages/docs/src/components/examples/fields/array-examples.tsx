@@ -16,7 +16,7 @@ export function LinksArrayExample() {
             .array(
               field.object({
                 label: field.string({ label: 'Label' }),
-                url: field.string({ label: 'URL' }),
+                url: field.url({ label: 'URL' }),
               }),
               { label: 'Links' },
             )

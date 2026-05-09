@@ -170,7 +170,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       )
       if (!fragment) return
 
-      // Get field metadata for nodeClasses, singleBlock, and wrapperClass
       const fieldMeta = doc.getNodeFieldMeta(
         richText.nodeId,
         richText.fieldPath,
@@ -179,15 +178,10 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         fieldMeta?.widget === 'richtext' ? fieldMeta.nodeClasses : undefined
       const singleBlock =
         fieldMeta?.widget === 'richtext' ? fieldMeta.singleBlock : undefined
-      const wrapperClass =
-        fieldMeta?.widget === 'richtext' ? fieldMeta.wrapperClass : undefined
 
-      // Clear selection when entering richtext editing mode
       setSelected(null)
       setHovered(null)
 
-      // Start editing — the overlay's recalculate() effect handles
-      // position and dimensions from the iframe element directly
       startEditing({
         iframeId: result.iframeId,
         nodeId: richText.nodeId,
@@ -195,7 +189,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         fragment,
         nodeClasses,
         singleBlock,
-        wrapperClass,
       })
     },
     [

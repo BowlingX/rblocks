@@ -101,5 +101,6 @@ export type {
   ValidateRichTextToolbar,
   SwatchColor,
   TextFieldMeta,
+  UnionFieldMeta,
   YjsFieldHandler,
 } from './types.js'

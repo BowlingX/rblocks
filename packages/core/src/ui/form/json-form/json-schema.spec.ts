@@ -276,6 +276,37 @@ describe('componentSchemaToFormSchemaProps', () => {
       })
     })
 
+    it('sets copyable on arrays even when wrapped with default()', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          links: field
+            .array(
+              field.object({
+                label: field.string({ label: 'Label' }),
+                url: field.string({ label: 'URL' }),
+              }),
+              { label: 'Links' },
+            )
+            .default([{ label: 'Example', url: 'https://example.com' }]),
+          tags: field.array(field.string({ label: 'Tag' }), { label: 'Tags' }),
+          optionalList: field.array(field.string({ label: 'Item' })).optional(),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['links']?.['ui:options']).toEqual(
+        expect.objectContaining({ copyable: true }),
+      )
+      expect(uiSchema['tags']?.['ui:options']).toEqual(
+        expect.objectContaining({ copyable: true }),
+      )
+      expect(uiSchema['optionalList']?.['ui:options']).toEqual(
+        expect.objectContaining({ copyable: true }),
+      )
+    })
+
     it('generates ExternalField uiSchema inside union options', () => {
       const testInput = defineResolverInput<{ name: string }>()({
         name: 'testResolver',
