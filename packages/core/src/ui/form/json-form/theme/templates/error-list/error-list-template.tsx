@@ -10,6 +10,8 @@ import {
 } from '@rjsf/utils'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 
+import type { UnionBranchInfo } from '#ui/form/json-form/validator/zod-rjsf-validator.js'
+
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
@@ -52,107 +54,184 @@ function parsePropertyPath(property: string | undefined) {
   return normalized.split('.').filter(Boolean)
 }
 
-/**
- * Gets the title for a path segment from the schema
- */
+type Defs = Record<string, RJSFSchema>
+
+function resolveRef(
+  schema: RJSFSchema | undefined,
+  defs: Defs,
+): RJSFSchema | undefined {
+  if (!schema?.$ref || typeof schema.$ref !== 'string') return schema
+  const key = schema.$ref.replace('#/$defs/', '')
+  const target = defs[key]
+  if (!target) return schema
+  return { ...target, ...schema, $ref: undefined as unknown as string }
+}
+
+function findInBranches(
+  branches: RJSFSchema[] | undefined,
+  segment: string,
+  defs: Defs,
+): RJSFSchema | undefined {
+  if (!branches) return undefined
+  for (const raw of branches) {
+    const resolved = resolveRef(raw as RJSFSchema, defs)
+    const properties = resolved?.properties as
+      | Record<string, RJSFSchema>
+      | undefined
+    if (properties?.[segment]) return properties[segment]
+  }
+  return undefined
+}
+
+function findInDependencies(
+  dependencies: Record<string, RJSFSchema> | undefined,
+  segment: string,
+  defs: Defs,
+): RJSFSchema | undefined {
+  if (!dependencies) return undefined
+  for (const dep of Object.values(dependencies)) {
+    const found = findInBranches(
+      dep.oneOf as RJSFSchema[] | undefined,
+      segment,
+      defs,
+    )
+    if (found) return found
+  }
+  return undefined
+}
+
+function pickActiveBranch(
+  schema: RJSFSchema,
+  branch: UnionBranchInfo | undefined,
+  depth: number,
+  defs: Defs,
+): RJSFSchema {
+  if (!branch || depth !== branch.unionPath.length) return schema
+  const branches = (schema.anyOf ?? schema.oneOf) as RJSFSchema[] | undefined
+  return resolveRef(branches?.[branch.branchIndex], defs) ?? schema
+}
+
+function descendSchema(
+  schema: RJSFSchema | undefined,
+  segment: string,
+  branch: UnionBranchInfo | undefined,
+  depth: number,
+  defs: Defs,
+): RJSFSchema | undefined {
+  const resolved = resolveRef(schema, defs)
+  if (!resolved) return undefined
+
+  if (/^\d+$/.test(segment)) {
+    return resolveRef(resolved.items as RJSFSchema | undefined, defs)
+  }
+
+  const current = pickActiveBranch(resolved, branch, depth, defs)
+  const properties = current.properties as
+    | Record<string, RJSFSchema>
+    | undefined
+
+  return (
+    properties?.[segment] ??
+    findInDependencies(
+      current.dependencies as Record<string, RJSFSchema> | undefined,
+      segment,
+      defs,
+    ) ??
+    findInBranches(
+      (current.anyOf ?? current.oneOf) as RJSFSchema[] | undefined,
+      segment,
+      defs,
+    )
+  )
+}
+
 function getTitleFromSchema(
   schema: RJSFSchema | null,
   pathSegments: string[],
   segmentIndex: number,
+  branch?: UnionBranchInfo,
 ) {
   if (!schema) return null
+  const defs = (schema.$defs as Defs | undefined) ?? {}
 
   let currentSchema: RJSFSchema | undefined = schema
 
   for (let i = 0; i <= segmentIndex; i++) {
-    const segment = pathSegments[i]!
-    if (!currentSchema) break
-
-    if (/^\d+$/.test(segment)) {
-      currentSchema = currentSchema.items as RJSFSchema | undefined
-      continue
-    }
-
-    const properties = currentSchema.properties as
-      | Record<string, RJSFSchema>
-      | undefined
-    if (properties?.[segment]) {
-      currentSchema = properties[segment]
-      if (i === segmentIndex) {
-        return currentSchema?.title || null
-      }
-    } else {
-      break
-    }
+    currentSchema = descendSchema(
+      currentSchema,
+      pathSegments[i]!,
+      branch,
+      i,
+      defs,
+    )
+    if (!currentSchema) return null
+    if (i === segmentIndex) return currentSchema.title || null
   }
 
   return null
 }
 
+interface Breadcrumb {
+  key: string
+  label: string
+  isEllipsis?: boolean
+  isBranch?: boolean
+}
+
 /**
  * Builds breadcrumb segments from an error property path
  */
-function buildBreadcrumbs(
+export function buildBreadcrumbs(
   property: string | undefined,
   schema: RJSFSchema | null,
+  branch?: UnionBranchInfo,
   maxSegments = 4,
-) {
+): Breadcrumb[] {
   const segments = parsePropertyPath(property)
   if (segments.length === 0) return [{ key: 'root', label: 'Form' }]
 
-  const breadcrumbs: { key: string; label: string; isEllipsis?: boolean }[] = []
+  const all: Breadcrumb[] = []
 
-  // If too many segments, show first, ellipsis, and last few
-  if (segments.length > maxSegments) {
-    // First segment
-    const firstTitle = getTitleFromSchema(schema, segments, 0)
-    breadcrumbs.push({
-      key: `0:${segments[0]!}`,
-      label: firstTitle || segments[0]!,
-    })
-
-    breadcrumbs.push({ key: 'ellipsis', label: '…', isEllipsis: true })
-
-    const startIndex = segments.length - (maxSegments - 2)
-    for (let i = startIndex; i < segments.length; i++) {
-      const segment = segments[i]!
-      if (/^\d+$/.test(segment)) {
-        breadcrumbs.push({
-          key: `${i}:${segment}`,
-          label: `#${Number.parseInt(segment, 10) + 1}`,
-        })
-      } else {
-        const title = getTitleFromSchema(schema, segments, i)
-        breadcrumbs.push({ key: `${i}:${segment}`, label: title || segment })
-      }
+  for (let i = 0; i < segments.length; i++) {
+    if (branch && i === branch.unionPath.length) {
+      all.push({
+        key: `branch:${branch.unionPath.length}:${branch.branchIndex}`,
+        label: branch.branchLabel ?? `Option ${branch.branchIndex + 1}`,
+        isBranch: true,
+      })
     }
-  } else {
-    for (let i = 0; i < segments.length; i++) {
-      const segment = segments[i]!
-      if (/^\d+$/.test(segment)) {
-        breadcrumbs.push({
-          key: `${i}:${segment}`,
-          label: `#${Number.parseInt(segment, 10) + 1}`,
-        })
-      } else {
-        const title = getTitleFromSchema(schema, segments, i)
-        breadcrumbs.push({ key: `${i}:${segment}`, label: title || segment })
-      }
+
+    const segment = segments[i]!
+    if (/^\d+$/.test(segment)) {
+      all.push({
+        key: `${i}:${segment}`,
+        label: `#${Number.parseInt(segment, 10) + 1}`,
+      })
+    } else {
+      const title = getTitleFromSchema(schema, segments, i, branch)
+      all.push({ key: `${i}:${segment}`, label: title || segment })
     }
   }
 
-  return breadcrumbs
+  if (all.length <= maxSegments) return all
+
+  return [
+    all[0]!,
+    { key: 'ellipsis', label: '…', isEllipsis: true },
+    ...all.slice(all.length - (maxSegments - 2)),
+  ]
 }
 
 interface ErrorBreadcrumbsProps {
   property: string | undefined
   schema: RJSFSchema | null
+  branch?: UnionBranchInfo
 }
 
-function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
+function ErrorBreadcrumbs({ property, schema, branch }: ErrorBreadcrumbsProps) {
   const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(property, schema),
-    [property, schema],
+    () => buildBreadcrumbs(property, schema, branch),
+    [property, schema, branch],
   )
 
   return (
@@ -166,7 +245,9 @@ function ErrorBreadcrumbs({ property, schema }: ErrorBreadcrumbsProps) {
             className={
               crumb.isEllipsis
                 ? styles['breadcrumbEllipsis']
-                : styles['breadcrumbLabel']
+                : crumb.isBranch
+                  ? styles['breadcrumbBranch']
+                  : styles['breadcrumbLabel']
             }
           >
             {crumb.label}
@@ -186,18 +267,38 @@ interface ErrorItemProps {
 
 function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
   const navigation = useFormNavigationOptional()
+  const branch = (error.params as { union?: UnionBranchInfo } | undefined)
+    ?.union
 
   const handleClick = useCallback(() => {
-    const fieldId = propertyToFieldId(error.property, idPrefix)
-    navigation?.navigateToField(fieldId)
+    const innerFieldId = propertyToFieldId(error.property, idPrefix)
+
+    if (branch) {
+      const innerExists = !!document.querySelector(
+        `#${CSS.escape(innerFieldId)}`,
+      )
+      if (innerExists) {
+        navigation?.navigateToField(innerFieldId)
+      } else {
+        const unionProperty = `.${branch.unionPath.map(String).join('.')}`
+        const pickerId = `${propertyToFieldId(unionProperty, idPrefix)}__anyof_select`
+        navigation?.navigateToField(pickerId)
+      }
+    } else {
+      navigation?.navigateToField(innerFieldId)
+    }
     onNavigate()
-  }, [error.property, idPrefix, navigation, onNavigate])
+  }, [error.property, idPrefix, navigation, onNavigate, branch])
 
   return (
     <button type="button" className={styles['errorItem']} onClick={handleClick}>
       <CircleAlert className={styles['errorIcon']} />
       <span className={styles['errorMessage']}>
-        <ErrorBreadcrumbs property={error.property} schema={schema} />
+        <ErrorBreadcrumbs
+          property={error.property}
+          schema={schema}
+          branch={branch}
+        />
         <span className={styles['errorText']}>
           {error.message || 'Invalid value'}
         </span>

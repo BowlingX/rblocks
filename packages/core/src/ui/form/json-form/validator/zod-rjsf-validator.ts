@@ -7,7 +7,6 @@ import type {
   ValidationData,
   ValidatorType,
 } from '@rjsf/utils'
-import type { z } from 'zod'
 
 import {
   ErrorSchemaBuilder,
@@ -15,15 +14,102 @@ import {
   unwrapErrorHandler,
 } from '@rjsf/utils'
 import ajvValidator from '@rjsf/validator-ajv8'
+import { z } from 'zod'
+
+import type { UnionFieldMeta } from '#schema/types.js'
+
+import { getFieldMeta, getSchemaAtPath } from '#schema/schema-utils.js'
 
 type ZodSafeParseResult = ReturnType<z.ZodType['safeParse']>
 
-function applyZodIssues<T>(
+export interface UnionBranchInfo {
+  unionPath: (string | number)[]
+  branchIndex: number
+  branchLabel?: string
+}
+
+interface FlatIssue {
+  code: string | undefined
+  message: string
+  path: (string | number)[]
+  branch?: UnionBranchInfo
+}
+
+function normalizePath(path: readonly PropertyKey[]): (string | number)[] {
+  const out: (string | number)[] = []
+  for (const segment of path) {
+    if (typeof segment === 'symbol') continue
+    out.push(segment)
+  }
+  return out
+}
+
+function getBranchLabel(zodSchema: z.ZodType, unionPath: (string | number)[]) {
+  const target = getSchemaAtPath(zodSchema, unionPath.map(String))
+  if (!target) return
+  const meta = getFieldMeta(target) as UnionFieldMeta | undefined
+  return meta?.optionLabels
+}
+
+function flattenZodIssues(
+  issues: readonly z.core.$ZodIssue[],
+  zodSchema: z.ZodType,
+  inheritedBranch: UnionBranchInfo | undefined,
+  pathPrefix: (string | number)[],
+): FlatIssue[] {
+  const flat: FlatIssue[] = []
+
+  for (const issue of issues) {
+    const branches = (issue as { errors?: z.core.$ZodIssue[][] }).errors
+    const issuePath = normalizePath(issue.path)
+    const absolutePath =
+      pathPrefix.length > 0 ? [...pathPrefix, ...issuePath] : issuePath
+
+    if (issue.code === 'invalid_union' && branches?.length) {
+      const labels = getBranchLabel(zodSchema, absolutePath)
+
+      for (let i = 0; i < branches.length; i++) {
+        const branchInfo: UnionBranchInfo = {
+          unionPath: absolutePath,
+          branchIndex: i,
+          branchLabel: labels?.[i],
+        }
+        flat.push(
+          ...flattenZodIssues(
+            branches[i]!,
+            zodSchema,
+            branchInfo,
+            absolutePath,
+          ),
+        )
+      }
+      continue
+    }
+
+    flat.push({
+      code: issue.code,
+      message: issue.message,
+      path: absolutePath,
+      branch: inheritedBranch,
+    })
+  }
+
+  return flat
+}
+
+function getIssues(
   result: ZodSafeParseResult,
+  zodSchema: z.ZodType,
+): FlatIssue[] {
+  if (result.success) return []
+  return flattenZodIssues(result.error.issues, zodSchema, undefined, [])
+}
+
+function applyZodIssues<T>(
+  issues: FlatIssue[],
   errorHandler: FormValidation<T>,
 ) {
-  if (result.success) return
-  for (const issue of result.error.issues) {
+  for (const issue of issues) {
     let node: FormValidation = errorHandler
     for (const segment of issue.path) {
       const child = (node as FormValidation & Record<string, unknown>)[
@@ -36,18 +122,16 @@ function applyZodIssues<T>(
   }
 }
 
-function buildErrorSchema<T>(result: ZodSafeParseResult): ErrorSchema<T> {
+function buildErrorSchema<T>(issues: FlatIssue[]): ErrorSchema<T> {
   const builder = new ErrorSchemaBuilder<T>()
-  if (result.success) return builder.ErrorSchema
-  for (const issue of result.error.issues) {
+  for (const issue of issues) {
     builder.addErrors(issue.message, issue.path.map(String))
   }
   return builder.ErrorSchema
 }
 
-function zodIssuesToErrors(result: ZodSafeParseResult): RJSFValidationError[] {
-  if (result.success) return []
-  return result.error.issues.map((issue) => {
+function issuesToRjsfErrors(issues: FlatIssue[]): RJSFValidationError[] {
+  return issues.map((issue) => {
     const propertyPath = issue.path.map(String).join('.')
     const property = propertyPath ? `.${propertyPath}` : ''
     return {
@@ -55,6 +139,7 @@ function zodIssuesToErrors(result: ZodSafeParseResult): RJSFValidationError[] {
       property,
       message: issue.message,
       stack: `${property} ${issue.message}`.trim(),
+      ...(issue.branch && { params: { union: issue.branch } }),
     }
   })
 }
@@ -72,16 +157,17 @@ export function createZodRjsfValidator<
       uiSchema,
     ) {
       const result = zodSchema.safeParse(formData)
-      let errors = zodIssuesToErrors(result)
+      const issues = getIssues(result, zodSchema)
+      let errors = issuesToRjsfErrors(issues)
 
       if (!customValidate) {
-        const errorSchema = buildErrorSchema<T>(result)
+        const errorSchema = buildErrorSchema<T>(issues)
         if (transformErrors) errors = transformErrors(errors, uiSchema)
         return { errors, errorSchema } satisfies ValidationData<T>
       }
 
       const errorHandler = createErrorHandler<T>(formData as T)
-      applyZodIssues<T>(result, errorHandler)
+      applyZodIssues<T>(issues, errorHandler)
       const intermediate = unwrapErrorHandler<T>(errorHandler)
       customValidate(formData as T, errorHandler, uiSchema, intermediate)
       const errorSchema = unwrapErrorHandler<T>(errorHandler)

@@ -16,18 +16,24 @@ Array fields are sortable by default.
 
 </Callout>
 
-```ts twoslash
-import { field } from '@rblocks/core/schema'
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
 
-field.array(
-  field.object({
-    label: field.string({ label: 'Label' }),
-    url: field.string({ label: 'URL' }),
-  }),
-  { label: 'Links' },
-)
-```
+        field.array(
+          field.object({
+            label: field.string({ label: 'Label' }),
+            url: field.string({ label: 'URL' }),
+          }),
+          { label: 'Links' },
+        )
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <LinksArrayExample />
+    </Tab>
 
-<LinksArrayExample />
+</Tabs>
 
 <AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

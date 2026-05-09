@@ -9,13 +9,19 @@ import {
   TitleStringExample,
 } from '@/components/examples/fields/string-examples'
 
-```ts twoslash
-import { field } from '@rblocks/core/schema'
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
 
-field.string({ label: 'Title', placeholder: 'Enter a title...' })
-```
+        field.string({ label: 'Title', placeholder: 'Enter a title...' })
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <TitleStringExample />
+    </Tab>
 
-<TitleStringExample />
+</Tabs>
 
 <AutoTypeTable path="./src/types/schema.ts" name="TextFieldMeta" />
 
@@ -63,13 +69,14 @@ a value is always present, for example allowing empty strings instead of `undefi
 
 ### Format Variants
 
-String fields with built-in format validation. See [Validation](/docs/validation) for details.
+String fields with built-in format validation.
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
 
 field.email({ label: 'Email' })
 field.url({ label: 'Website' })
+field.httpUrl({ label: 'HTTP(S) URL' })
 field.uuid({ label: 'ID' })
 field.ipv4({ label: 'IP Address' })
 field.ipv6({ label: 'IPv6 Address' })
@@ -78,5 +85,8 @@ field.cuid({ label: 'CUID' })
 field.cuid2({ label: 'CUID2' })
 field.ulid({ label: 'ULID' })
 field.base64({ label: 'Base64' })
+field.base64url({ label: 'Base64 URL' })
 field.nanoid({ label: 'Nano ID' })
 ```
+
+<Callout>See [Validation](/docs/validation) for details.</Callout>

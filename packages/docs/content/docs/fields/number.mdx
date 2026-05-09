@@ -5,16 +5,22 @@ description: A numeric input with optional range constraints.
 
 import { OpacityExample } from '@/components/examples/fields/number-examples'
 
-```ts twoslash
-import { field } from '@rblocks/core/schema'
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { field } from '@rblocks/core/schema'
 
-field
-  .number({ label: 'Opacity', placeholder: 'Enter a number' })
-  .min(0)
-  .max(1)
-  .multipleOf(0.1)
-```
+        field
+          .number({ label: 'Opacity', placeholder: 'Enter a number' })
+          .min(0)
+          .max(1)
+          .multipleOf(0.1)
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <OpacityExample />
+    </Tab>
 
-<OpacityExample />
+</Tabs>
 
 <AutoTypeTable path="./src/types/schema.ts" name="NumberFieldMeta" />

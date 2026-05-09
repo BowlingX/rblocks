@@ -125,6 +125,12 @@
     color: var(--blocks-secondary-foreground);
   }
 
+  .breadcrumbBranch {
+    font-weight: 500;
+    font-style: italic;
+    color: var(--blocks-muted-foreground);
+  }
+
   .breadcrumbEllipsis {
     color: var(--blocks-muted-foreground);
   }

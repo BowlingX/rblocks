@@ -10,23 +10,29 @@ import {
 
 Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
 
-```ts twoslash
-import { defineResolverInput, field } from '@rblocks/core/schema'
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        ```ts twoslash
+        import { defineResolverInput, field } from '@rblocks/core/schema'
 
-interface WeatherData {
-  temperature: number
-  condition: string
-}
+        interface WeatherData {
+          temperature: number
+          condition: string
+        }
 
-const weatherInput = defineResolverInput<WeatherData>()({
-  name: 'weather',
-  input: field.object({ city: field.string({ label: 'City' }) }),
-})
+        const weatherInput = defineResolverInput<WeatherData>()({
+          name: 'weather',
+          input: field.object({ city: field.string({ label: 'City' }) }),
+        })
 
-field.external(weatherInput)
-```
+        field.external(weatherInput)
+        ```
+    </Tab>
+    <Tab value="Preview">
+        <WeatherSimpleExample />
+    </Tab>
 
-<WeatherSimpleExample />
+</Tabs>
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 
@@ -37,4 +43,6 @@ A `stale` indicator will appear on the field in case the input is out of sync.
 
 <WeatherStaleExample />
 
-In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.
+<Callout>
+  In `PropsOf`, external fields become `{ status, data, error, input }`. See [External Data](/docs/external-data) for details on implementing resolvers.
+</Callout>
