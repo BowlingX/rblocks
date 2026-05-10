@@ -128,11 +128,9 @@ export function ArrayFieldTemplate<
     [fieldId],
   )
 
-  // Register this array with the navigation context.
-  // - At depth 0/1 it owns its own collapsible expansion.
-  // - At depth ≥ 2 it lives inside an ObjectPreview popover that handles
-  //   expansion, but we still need to register so that scrollToField can
-  //   unroll the virtualizer when navigating to a contained field.
+  // At depth 0/1 the array owns its collapsible. At depth ≥ 2 the surrounding
+  // ObjectPreview popover handles expansion; this entry only contributes
+  // `scrollToField` so the virtualizer can unroll while navigating.
   useEffect(() => {
     if (!navigation) return
 

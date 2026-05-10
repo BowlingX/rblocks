@@ -60,10 +60,16 @@ function NavigablePopover({
   const [open, setOpen] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
   const pendingInitialOpenRef = useRef(false)
+  // Set when the navigation walker opens the popover so Base UI's default
+  // `initialFocus` is suppressed — the walker focuses the navigation target
+  // itself, and we don't want the popup container or its first tabbable
+  // child stealing focus first.
+  const navigationExpandRef = useRef(false)
 
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     setOpen(nextOpen)
     if (nextOpen) setHasOpened(true)
+    if (!nextOpen) navigationExpandRef.current = false
   }, [])
 
   const requestLazyOpen = useCallback(() => {
@@ -78,10 +84,19 @@ function NavigablePopover({
   }, [hasOpened])
 
   const expand = useCallback(() => {
+    navigationExpandRef.current = true
     if (hasOpened) setOpen(true)
     else requestLazyOpen()
   }, [hasOpened, requestLazyOpen])
   const isExpanded = useCallback(() => open, [open])
+
+  const initialFocus = useCallback(() => {
+    if (navigationExpandRef.current) {
+      navigationExpandRef.current = false
+      return false
+    }
+    return true
+  }, [])
 
   useEffect(() => {
     if (!navigation) return
@@ -161,6 +176,7 @@ function NavigablePopover({
       onOpenChange={handleOpenChange}
       triggerProps={triggerProps}
       positionerProps={positionerProps}
+      initialFocus={initialFocus}
     >
       {children}
     </Popover>

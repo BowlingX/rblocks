@@ -68,8 +68,12 @@ export function SelectWidget<
       onFocus: _onFocus,
       onBlur: _onBlur,
       autoFocus: autofocus,
+      'data-value':
+        singleSelectedIndex !== null && singleSelectedIndex !== undefined
+          ? String(singleSelectedIndex)
+          : undefined,
     }),
-    [_onFocus, _onBlur, autofocus, id],
+    [_onFocus, _onBlur, autofocus, id, singleSelectedIndex],
   )
 
   return (

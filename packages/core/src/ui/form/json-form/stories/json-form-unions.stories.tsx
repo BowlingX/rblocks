@@ -500,6 +500,275 @@ export const RequiredUnionNotClearable: Story = {
   },
 }
 
+async function openPopover(ownerDoc: Document, fieldId: string) {
+  const trigger = await waitFor(() => {
+    const el = ownerDoc.querySelector<HTMLElement>(`#${fieldId}`)
+    if (!el) throw new Error(`popover trigger #${fieldId} not visible`)
+    return el
+  })
+  await userEvent.click(trigger)
+}
+
+async function clickErrorForField(
+  ownerDoc: Document,
+  fieldId: string,
+  branchIndex?: number,
+) {
+  const selector =
+    branchIndex === undefined
+      ? `[data-error-field="${fieldId}"]`
+      : `[data-error-field="${fieldId}"][data-error-branch="${branchIndex}"]`
+  const button = await waitFor(() => {
+    const el = ownerDoc.body.querySelector<HTMLButtonElement>(selector)
+    if (!el) throw new Error(`error item for ${selector} not yet rendered`)
+    return el
+  })
+  await userEvent.click(button)
+}
+
+/**
+ * Walks into the variant popover (and any wrapping popovers), clears the
+ * text input to surface a real validation error, escapes back out, and
+ * opens the errors popover ready to click. Returns once the inner field
+ * has been removed from the DOM and the errors trigger is visible.
+ */
+async function setupClosedUnionWithError({
+  canvasElement,
+  popoverFieldIds,
+  textFieldId,
+}: {
+  canvasElement: HTMLElement
+  popoverFieldIds: string[]
+  textFieldId: string
+}) {
+  const canvas = within(canvasElement)
+  const ownerDoc = canvasElement.ownerDocument
+
+  for (const id of popoverFieldIds) {
+    // oxlint-disable-next-line no-await-in-loop
+    await openPopover(ownerDoc, id)
+  }
+
+  const textInput = await waitFor(() => {
+    const el = ownerDoc.querySelector(`#${textFieldId}`)
+    if (!(el instanceof HTMLInputElement)) {
+      throw new Error('text input not yet mounted')
+    }
+    return el
+  })
+  await userEvent.clear(textInput)
+
+  const errorTrigger = await waitFor(() =>
+    canvas.getByRole('button', { name: /errors/i }),
+  )
+
+  for (let i = 0; i < popoverFieldIds.length; i++) {
+    // oxlint-disable-next-line no-await-in-loop
+    await userEvent.keyboard('{Escape}')
+  }
+
+  await waitFor(() => {
+    expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
+  })
+
+  await userEvent.click(errorTrigger)
+}
+
+async function expectFieldMountedAndFocused(
+  ownerDoc: Document,
+  fieldId: string,
+) {
+  await waitFor(
+    () => {
+      expect(ownerDoc.querySelector(`#${fieldId}`)).toBeInTheDocument()
+    },
+    { timeout: 3000 },
+  )
+  await waitFor(
+    () => {
+      expect(ownerDoc.activeElement?.id).toBe(fieldId)
+    },
+    { timeout: 3000 },
+  )
+}
+
+const blockUnion = field.union(
+  [
+    field.object({
+      text: field.string({ label: 'Text' }),
+    }),
+    field.object({
+      quote: field.string({ label: 'Quote' }),
+      author: field.string({ label: 'Author' }),
+    }),
+  ],
+  {
+    label: 'Block Type',
+    optionLabels: ['Text', 'Quote'],
+  },
+)
+
+const unionArrayNavForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'unionArrayNav',
+    props: field.object({
+      page: field.object({
+        blocks: field.array(blockUnion, { label: 'Blocks' }),
+      }),
+    }),
+  }),
+)
+
+const nestedArgs = {
+  schema: unionArrayNavForm.jsonSchema,
+  uiSchema: unionArrayNavForm.uiSchema,
+  validator: unionArrayNavForm.validator,
+  formData: { page: { blocks: [{ text: 'x' }] } },
+  onChange: fn(),
+}
+
+/**
+ * Navigating to an active-branch field keeps focus on that field — focus
+ * isn't restored back to the picker when the errors popover closes.
+ */
+export const UnionNavigationKeepsFieldFocused: Story = {
+  args: nestedArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const ownerDoc = canvasElement.ownerDocument
+    const textFieldId = 'root_page_blocks_0_text'
+
+    await waitFor(() => {
+      expect(canvas.getByText('page')).toBeInTheDocument()
+    })
+
+    await setupClosedUnionWithError({
+      canvasElement,
+      popoverFieldIds: ['root_page_blocks', 'root_page_blocks_0'],
+      textFieldId,
+    })
+
+    await clickErrorForField(ownerDoc, textFieldId, 0)
+    await expectFieldMountedAndFocused(ownerDoc, textFieldId)
+  },
+}
+
+const unionArrayTopLevelNavForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'unionArrayTopLevelNav',
+    props: field.object({
+      blocks: field.array(blockUnion, { label: 'Blocks' }),
+    }),
+  }),
+)
+
+const topLevelArgs = {
+  schema: unionArrayTopLevelNavForm.jsonSchema,
+  uiSchema: unionArrayTopLevelNavForm.uiSchema,
+  validator: unionArrayTopLevelNavForm.validator,
+  formData: { blocks: [{ text: 'x' }] },
+  onChange: fn(),
+}
+
+/**
+ * Same as above, but with the array at the top level. The variant content
+ * still renders inside an `ObjectPreview` popover, so navigation must
+ * expand it before focusing the inner field.
+ */
+export const UnionArrayTopLevelNavigation: Story = {
+  args: topLevelArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const ownerDoc = canvasElement.ownerDocument
+    const textFieldId = 'root_blocks_0_text'
+
+    await waitFor(() => {
+      expect(canvas.getByText('Blocks')).toBeInTheDocument()
+    })
+
+    await setupClosedUnionWithError({
+      canvasElement,
+      popoverFieldIds: ['root_blocks_0'],
+      textFieldId,
+    })
+
+    await clickErrorForField(ownerDoc, textFieldId, 0)
+    await expectFieldMountedAndFocused(ownerDoc, textFieldId)
+  },
+}
+
+/**
+ * Inactive-branch errors focus the picker (so the editor can switch
+ * branches) instead of opening the variant for the wrong branch.
+ */
+export const UnionInactiveBranchNavigatesToPicker: Story = {
+  args: topLevelArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const ownerDoc = canvasElement.ownerDocument
+    const textFieldId = 'root_blocks_0_text'
+    const quoteFieldId = 'root_blocks_0_quote'
+    const pickerId = 'root_blocks_0__anyof_select'
+
+    await waitFor(() => {
+      expect(canvas.getByText('Blocks')).toBeInTheDocument()
+    })
+
+    await setupClosedUnionWithError({
+      canvasElement,
+      popoverFieldIds: ['root_blocks_0'],
+      textFieldId,
+    })
+
+    await clickErrorForField(ownerDoc, quoteFieldId, 1)
+
+    await waitFor(
+      () => {
+        expect(ownerDoc.activeElement?.id).toBe(pickerId)
+      },
+      { timeout: 3000 },
+    )
+
+    expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
+  },
+}
+
+/**
+ * Same as above, but in the nested case where the picker is itself inside
+ * a popover at click time. The variant popover must stay closed.
+ */
+export const UnionInactiveBranchKeepsVariantClosed: Story = {
+  args: nestedArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const ownerDoc = canvasElement.ownerDocument
+    const textFieldId = 'root_page_blocks_0_text'
+    const quoteFieldId = 'root_page_blocks_0_quote'
+    const pickerId = 'root_page_blocks_0__anyof_select'
+
+    await waitFor(() => {
+      expect(canvas.getByText('page')).toBeInTheDocument()
+    })
+
+    await setupClosedUnionWithError({
+      canvasElement,
+      popoverFieldIds: ['root_page_blocks', 'root_page_blocks_0'],
+      textFieldId,
+    })
+
+    await clickErrorForField(ownerDoc, quoteFieldId, 1)
+
+    await waitFor(
+      () => {
+        expect(ownerDoc.activeElement?.id).toBe(pickerId)
+      },
+      { timeout: 3000 },
+    )
+
+    expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
+  },
+}
+
 /**
  * Union with validation errors — errors should render on the selector.
  * Uses `extraErrors` to inject an error on the union field.

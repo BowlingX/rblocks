@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   type ErrorListProps,
@@ -258,6 +258,16 @@ function ErrorBreadcrumbs({ property, schema, branch }: ErrorBreadcrumbsProps) {
   )
 }
 
+function getUnionPickerId(unionFieldId: string) {
+  return `${unionFieldId}__anyof_select`
+}
+
+function readActiveBranchIndex(pickerId: string) {
+  const picker = document.querySelector<HTMLElement>(`#${CSS.escape(pickerId)}`)
+  const value = picker?.dataset['value']
+  return value == null ? null : Number(value)
+}
+
 interface ErrorItemProps {
   error: RJSFValidationError
   idPrefix: string
@@ -269,29 +279,51 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
   const navigation = useFormNavigationOptional()
   const branch = (error.params as { union?: UnionBranchInfo } | undefined)
     ?.union
+  const errorFieldId = propertyToFieldId(error.property, idPrefix)
+  const errorBranchIndex = branch?.branchIndex
 
   const handleClick = useCallback(() => {
-    const innerFieldId = propertyToFieldId(error.property, idPrefix)
-
-    if (branch) {
-      const innerExists = !!document.querySelector(
-        `#${CSS.escape(innerFieldId)}`,
-      )
-      if (innerExists) {
-        navigation?.navigateToField(innerFieldId)
-      } else {
-        const unionProperty = `.${branch.unionPath.map(String).join('.')}`
-        const pickerId = `${propertyToFieldId(unionProperty, idPrefix)}__anyof_select`
-        navigation?.navigateToField(pickerId)
-      }
-    } else {
-      navigation?.navigateToField(innerFieldId)
-    }
     onNavigate()
-  }, [error.property, idPrefix, navigation, onNavigate, branch])
+
+    if (!navigation) return
+    if (!branch) {
+      void navigation.navigateToField(errorFieldId)
+      return
+    }
+
+    const unionFieldId = propertyToFieldId(
+      `.${branch.unionPath.map(String).join('.')}`,
+      idPrefix,
+    )
+    const pickerId = getUnionPickerId(unionFieldId)
+
+    if (errorFieldId === unionFieldId) {
+      void navigation.navigateToField(pickerId)
+      return
+    }
+
+    // The picker may not be in the DOM yet (it can live inside a wrapping
+    // popover). Navigate to it first — that only expands ancestors of the
+    // picker, leaving the variant popover closed. Then check `data-value`:
+    // if it matches the error's branch the inner field is reachable, so
+    // descend into it; otherwise focus stays on the picker.
+    const descendIntoActiveBranch = async () => {
+      await navigation.navigateToField(pickerId)
+      if (readActiveBranchIndex(pickerId) === branch.branchIndex) {
+        await navigation.navigateToField(errorFieldId)
+      }
+    }
+    void descendIntoActiveBranch()
+  }, [errorFieldId, idPrefix, navigation, onNavigate, branch])
 
   return (
-    <button type="button" className={styles['errorItem']} onClick={handleClick}>
+    <button
+      type="button"
+      className={styles['errorItem']}
+      onClick={handleClick}
+      data-error-field={errorFieldId}
+      data-error-branch={errorBranchIndex}
+    >
       <CircleAlert className={styles['errorIcon']} />
       <span className={styles['errorMessage']}>
         <ErrorBreadcrumbs
@@ -357,10 +389,21 @@ export function ErrorsPopoverTrigger<
 >({ registry }: ErrorsPopoverProps<T, S, F>) {
   const errorsContext = useErrorsOptional()
   const [open, setOpen] = useState(false)
+  const navigatingRef = useRef(false)
 
   const handleNavigate = useCallback(() => {
+    navigatingRef.current = true
     setOpen(false)
   }, [])
+
+  const finalFocus = useCallback(() => {
+    if (navigatingRef.current) {
+      navigatingRef.current = false
+      return false
+    }
+    return true
+  }, [])
+
   const { translateString } = registry
 
   const triggerProps = useMemo(
@@ -384,6 +427,7 @@ export function ErrorsPopoverTrigger<
       triggerProps={triggerProps}
       trigger={<TriangleAlert className={styles['triggerIcon']} />}
       title={translateString(TranslatableString.ErrorsLabel)}
+      finalFocus={finalFocus}
     >
       <ErrorsPopoverContent
         errors={errors}

@@ -32,7 +32,10 @@ type BaseProps = PropsWithChildren<{
   portalProps?: React.ComponentProps<typeof BasePopover.Portal>
 }> &
   BasePopover.Root.Props &
-  Pick<React.ComponentProps<typeof BasePopover.Popup>, 'aria-label'>
+  Pick<
+    React.ComponentProps<typeof BasePopover.Popup>,
+    'aria-label' | 'initialFocus' | 'finalFocus'
+  >
 
 type WithTrigger = BaseProps & {
   /** Content to render inside the default button trigger */
@@ -61,6 +64,8 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     positionerProps,
     portalProps,
     'aria-label': ariaLabel,
+    initialFocus,
+    finalFocus,
     ...rest
   } = props
   const portalContainer = usePortalContainer()
@@ -86,6 +91,8 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           <BasePopover.Popup
             ref={setPopupElement}
             aria-label={ariaLabel}
+            initialFocus={initialFocus}
+            finalFocus={finalFocus}
             className={clsx(styles['popup'], popupClassName)}
           >
             {arrow && <PopoverArrow />}
