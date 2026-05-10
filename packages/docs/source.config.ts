@@ -5,6 +5,7 @@ import {
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { transformerTwoslash } from 'fumadocs-twoslash'
+import { JsxEmit, ModuleResolutionKind } from 'typescript'
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections
@@ -37,8 +38,9 @@ export default defineConfig({
             fsCache: true,
             compilerOptions: {
               // Twoslash ignores tsconfig.json — these must be set explicitly
-              moduleResolution: 100, // ModuleResolutionKind.Bundler
+              moduleResolution: ModuleResolutionKind.Bundler,
               customConditions: ['development'],
+              jsx: JsxEmit.ReactJSX,
             },
           },
         }),

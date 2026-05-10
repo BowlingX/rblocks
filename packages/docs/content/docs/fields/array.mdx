@@ -18,17 +18,7 @@ Array fields are sortable by default.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.array(
-          field.object({
-            label: field.string({ label: 'Label' }),
-            url: field.string({ label: 'URL' }),
-          }),
-          { label: 'Links' },
-        )
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <LinksArrayExample />

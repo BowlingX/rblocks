@@ -3,18 +3,12 @@ title: color
 description: A color picker with optional preset swatches.
 ---
 
-import {
-  BackgroundColorExample,
-  ThemeColorPresetsExample,
-} from '@/components/examples/fields/color-examples'
+import { BackgroundColorExample } from '@/components/examples/fields/color-background'
+import { ThemeColorPresetsExample } from '@/components/examples/fields/color-theme-presets'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.color({ label: 'Background Color' })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/color-background-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <BackgroundColorExample />
@@ -26,29 +20,7 @@ Preset swatches can restrict or suggest values:
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        // Preset-only (restricts to these values)
-        field.color({
-          label: 'Theme Color',
-          presets: [
-            { value: '#000000', label: 'Black' },
-            { value: '#FFFFFF', label: 'White' },
-          ],
-          presetsOnly: true,
-        })
-
-        // Presets with custom input allowed
-        field.color({
-          label: 'Accent',
-          presets: [
-            { value: '#3B82F6', label: 'Blue' },
-            { value: '#EF4444', label: 'Red' },
-          ],
-          presetsOnly: false,
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/color-theme-presets-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <ThemeColorPresetsExample />

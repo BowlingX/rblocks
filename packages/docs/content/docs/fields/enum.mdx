@@ -3,27 +3,18 @@ title: enum
 description: A selection from a fixed set of options.
 ---
 
-import {
-  CountryComboboxExample,
-  OptionalSizeEnumExample,
-  PositionRadioWithIconsExample,
-  SizeEnumExample,
-  SizeRadioExample,
-  TagsMultiselectExample,
-} from '@/components/examples/fields/enum-examples'
+import { SizeEnumExample } from '@/components/examples/fields/enum-size'
+import { OptionalSizeEnumExample } from '@/components/examples/fields/enum-optional-size'
+import { CountryComboboxExample } from '@/components/examples/fields/enum-country-combobox'
+import { SizeRadioExample } from '@/components/examples/fields/enum-size-radio'
+import { PositionRadioWithIconsExample } from '@/components/examples/fields/enum-position-radio'
+import { TagsMultiselectExample } from '@/components/examples/fields/enum-tags-multiselect'
 
 Accepts plain strings or objects with `value` and `label` for display names:
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.enum({
-          label: 'Size',
-          options: ['small', 'medium', 'large'],
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-size-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <SizeEnumExample />
@@ -64,19 +55,7 @@ If a schema type is e.g. `optional()`, the value can be cleared.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.object({
-            optionalValue: field
-            .enum({
-                label: 'Size',
-                placeholder: 'Pick a size',
-                options: ['small', 'medium', 'large'],
-            })
-            .optional(),
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-optional-size-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <OptionalSizeEnumExample />
@@ -92,25 +71,7 @@ For larger sets of options, will let you search and select from a list.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.object({
-            countries: field
-            .enum({
-                label: 'Country',
-                widget: 'combobox',
-                placeholder: 'Pick a country',
-                options: [
-                    { value: 'us', label: 'United States' },
-                    { value: 'ca', label: 'Canada' },
-                    { value: 'de', label: 'Germany' },
-                ],
-            })
-            .default('us')
-            .nullable(),
-    })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-country-combobox-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <CountryComboboxExample />
@@ -123,58 +84,21 @@ For larger sets of options, will let you search and select from a list.
 Use when you have a small set of options.
 
 <Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-        field
-           .enum({
-               label: 'Size',
-               description: 'A description',
-               widget: 'radio',
-               options: [
-                   { value: 'tiny', label: 'Tiny' },
-                   { value: 'small', label: 'Small' },
-                   { value: 'large', label: 'Large' },
-               ],
-           })
-           .default('small')
-        ```
-    </Tab>
-    <Tab value="Preview">
-        <SizeRadioExample />
-    </Tab>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/enum-size-radio-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <SizeRadioExample />
+  </Tab>
 </Tabs>
 
 You can also use icons within labels. Make sure you add `aria-label` for accessibility.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```tsx twoslash
-        import React from 'react'
-        import { field } from '@rblocks/core/schema'
-        import { TextAlignCenter, TextAlignEnd, TextAlignStart } from 'lucide-react'
-
-        field
-          .enum({
-              label: 'Position',
-              widget: 'radio',
-              options: [
-                  {
-                      value: 'start',
-                      label: <TextAlignStart key="start" aria-label="small" />,
-                  },
-                  {
-                      value: 'center',
-                      label: <TextAlignCenter key="center" aria-label="center" />,
-                  },
-                  {
-                      value: 'end',
-                      label: <TextAlignEnd key="end" aria-label="end" />,
-                  },
-              ],
-          })
-          .default('start')
-        ```
+        <include lang="tsx" cwd meta="twoslash">src/components/examples/fields/enum-position-radio-snippet.tsx</include>
     </Tab>
     <Tab value="Preview">
         <PositionRadioWithIconsExample />
@@ -187,30 +111,12 @@ You can also use icons within labels. Make sure you add `aria-label` for accessi
 You can combine `field.array()`, using `{ uniqueItems: true }` with `field.enum()` to create a multiselect.
 
 <Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-        field
-         .array(
-             field.enum({
-                 widget: 'combobox',
-                 options: [
-                     { value: 'tag1', label: 'Tag 1' },
-                     { value: 'tag2', label: 'Tag 2' },
-                     { value: 'tag3', label: 'Tag 3' },
-                 ],
-             }),
-             {
-                 uniqueItems: true,
-                 placeholder: 'Pick some tags',
-                 description: 'A description',
-                 label: 'Tags',
-             },
-         )
-         .default(['tag1'])
-        ```
-    </Tab>
-    <Tab value="Preview">
-        <TagsMultiselectExample />
-    </Tab>
+  <Tab value="Typescript">
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/enum-tags-multiselect-snippet.ts
+    </include>
+  </Tab>
+  <Tab value="Preview">
+    <TagsMultiselectExample />
+  </Tab>
 </Tabs>

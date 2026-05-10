@@ -14,7 +14,9 @@ export interface CustomControlProps<
   onFocus: () => void
   /** Call when the control loses focus */
   onBlur: () => void
-  /** The RJSF field id — place on a focusable element for navigation support */
+  /**
+   * The field id. **Place this on a focusable element** (`input` etc.)
+   */
   id: string
   disabled?: boolean
   readOnly?: boolean

@@ -16,7 +16,7 @@ import {
 
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 
-import { useFormAnchor, useInsideFormPopover } from './form-popover.js'
+import { useFormAnchorPositioner } from './form-popover.js'
 import { Popover, type PopoverProps } from './popover.js'
 
 export interface ConditionalFormPopoverProps extends Pick<
@@ -50,12 +50,6 @@ function NavigablePopover({
 }: ConditionalFormPopoverProps &
   Required<Pick<ConditionalFormPopoverProps, 'renderTrigger'>>) {
   const navigation = useFormNavigationOptional()
-  const insidePopup = useInsideFormPopover()
-  // Only apply the form-bounds anchor at the top level. A popover triggered
-  // from inside an already-open popover is nested and should anchor to its
-  // own trigger (default Popover positioning).
-  const formAnchor = useFormAnchor()
-  const effectiveFormAnchor = insidePopup ? null : formAnchor
 
   const [open, setOpen] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
@@ -110,31 +104,7 @@ function NavigablePopover({
     [nativeButton, fieldId],
   )
 
-  // When inside a form (root object), anchor the popup to the form's
-  // bounds at the trigger's vertical position so it flies out the side of
-  // the form instead of next to the trigger button.
-  const positionerProps = useMemo(() => {
-    if (!effectiveFormAnchor) return
-    const { formRef, position } = effectiveFormAnchor
-    return {
-      side: position,
-      sideOffset: 16,
-      anchor: {
-        getBoundingClientRect() {
-          const formRect = formRef.current?.getBoundingClientRect()
-          const triggerRect = triggerRef.current?.getBoundingClientRect()
-          if (!formRect || !triggerRect) return new DOMRect()
-          return new DOMRect(
-            formRect.x,
-            triggerRect.y,
-            formRect.width,
-            triggerRect.height,
-          )
-        },
-      },
-      collisionAvoidance: { side: 'flip', align: 'shift' } as const,
-    }
-  }, [effectiveFormAnchor])
+  const positionerProps = useFormAnchorPositioner(triggerRef)
 
   if (!hasOpened && isValidElement(rest.renderTrigger)) {
     const triggerElement = rest.renderTrigger as ReactElement<{

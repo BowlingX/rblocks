@@ -3,7 +3,7 @@ title: union
 description: A field that can hold one of several shapes, picked by the editor.
 ---
 
-import { LinkUnionExample } from '@/components/examples/fields/union-examples'
+import { LinkUnionExample } from '@/components/examples/fields/union-link'
 
 Use `union` when the same field can take more than one shape and there is no
 shared discriminator key. The editor renders a selector with `optionLabels` and
@@ -19,25 +19,7 @@ shows the fields of the active branch.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.union(
-          [
-            field.object({
-              page: field.string({ label: 'Page ID' }),
-            }),
-            field.object({
-              url: field.url({ label: 'URL' }),
-              openInNewTab: field.boolean({ label: 'Open in new tab' }),
-            }),
-          ],
-          {
-            label: 'Link',
-            optionLabels: ['Internal page', 'External URL'],
-          },
-        )
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/union-link-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <LinkUnionExample />

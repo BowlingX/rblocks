@@ -3,19 +3,13 @@ title: string
 description: A text input field.
 ---
 
-import {
-  DefaultValueStringExample,
-  OptionalSubtitleExample,
-  TitleStringExample,
-} from '@/components/examples/fields/string-examples'
+import { TitleStringExample } from '@/components/examples/fields/string-title'
+import { OptionalSubtitleExample } from '@/components/examples/fields/string-optional-subtitle'
+import { DefaultValueStringExample } from '@/components/examples/fields/string-default-value'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.string({ label: 'Title', placeholder: 'Enter a title...' })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/string-title-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <TitleStringExample />
@@ -34,12 +28,9 @@ A string field can be made `optional`, `nullable` or `nullish` in this case the 
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Typescript">
-    ```ts twoslash
-    import { field } from '@rblocks/core/schema'
-
-    field.string({ label: 'Subtitle', placeholder: 'Enter a subtitle...' }).optional()
-    ```
-
+    <include lang="ts" cwd meta="twoslash">
+      src/components/examples/fields/string-optional-subtitle-snippet.ts
+    </include>
   </Tab>
   <Tab value="Preview">
     <OptionalSubtitleExample />
@@ -54,12 +45,7 @@ a value is always present, for example allowing empty strings instead of `undefi
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.string({ label: 'A field' }).default('')
-        ```
-
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/string-default-value-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <DefaultValueStringExample />

@@ -7,15 +7,7 @@ import { ShowCtaExample } from '@/components/examples/fields/boolean-examples'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.boolean({
-          label: 'Show CTA',
-          description: 'Some description',
-          placeholder: 'Check to enable',
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/boolean-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <ShowCtaExample />

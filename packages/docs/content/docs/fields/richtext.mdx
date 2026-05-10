@@ -3,21 +3,12 @@ title: richtext
 description: Rich text editor field type
 ---
 
-import {
-  RichtextBodyExample,
-  RichtextSingleLineExample,
-} from '@/components/examples/fields/richtext-examples'
+import { RichtextBodyExample } from '@/components/examples/fields/richtext-body'
+import { RichtextSingleLineExample } from '@/components/examples/fields/richtext-headline'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.richtext({
-          label: 'Body',
-          features: ['bold', 'italic'],
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-body-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <RichtextBodyExample />
@@ -61,17 +52,7 @@ Single block `headline` example:
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field.richtext({
-          label: 'Headline',
-          singleBlock: {
-            tag: 'heading',
-          },
-          features: ['tags', 'separator', 'bold', 'highlight'],
-        })
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-headline-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <RichtextSingleLineExample />

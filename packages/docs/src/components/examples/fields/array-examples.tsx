@@ -7,23 +7,9 @@ import { field } from '@rblocks/core/schema'
 import { buildPreviewProps } from '@/components/examples/preview-helper'
 import { PreviewCard } from '@/components/mdx/preview-card'
 
+import { links } from './array-snippet'
+
 export function LinksArrayExample() {
-  const form = useMemo(
-    () =>
-      buildPreviewProps(
-        field.object({
-          links: field
-            .array(
-              field.object({
-                label: field.string({ label: 'Label' }),
-                url: field.url({ label: 'URL' }),
-              }),
-              { label: 'Links' },
-            )
-            .default([{ label: 'Example', url: 'https://example.com' }]),
-        }),
-      ),
-    [],
-  )
+  const form = useMemo(() => buildPreviewProps(field.object({ links })), [])
   return <PreviewCard {...form} />
 }

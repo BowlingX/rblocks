@@ -61,6 +61,7 @@ export function FieldTemplate<
   }
 
   const isExternalField = !!(uiOptions as Record<string, unknown>)['external']
+  const isCustomControl = uiOptions.widget === 'CustomControlWidget'
 
   return (
     <WrapIfAdditionalTemplate
@@ -85,7 +86,7 @@ export function FieldTemplate<
       uiOptions.widget === 'RadioWidget' ||
       ((schema.type === 'object' ||
         (schema.type === 'array' && !schema.uniqueItems)) &&
-        uiOptions.widget !== 'CustomControlWidget') ? (
+        !isCustomControl) ? (
         <FieldRawErrorsProvider value={rawErrors}>
           {children}
         </FieldRawErrorsProvider>
@@ -94,6 +95,8 @@ export function FieldTemplate<
           error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
           label={label}
           helperText={rawDescription}
+          // NOTE: Potentially revisit this
+          controlId={isCustomControl ? id : undefined}
           onBlur={handleBlur}
           suffix={
             isExternalField ? (

@@ -7,15 +7,7 @@ import { OpacityExample } from '@/components/examples/fields/number-examples'
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { field } from '@rblocks/core/schema'
-
-        field
-          .number({ label: 'Opacity', placeholder: 'Enter a number' })
-          .min(0)
-          .max(1)
-          .multipleOf(0.1)
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/number-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
         <OpacityExample />

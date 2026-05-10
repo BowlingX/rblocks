@@ -5,22 +5,17 @@ import { useMemo } from 'react'
 import { field } from '@rblocks/core/schema'
 
 import { WeatherExample } from '@/components/examples/external/external-field-example'
-import { weatherInput } from '@/components/examples/external/input-examples'
+import {
+  weather,
+  weatherInput,
+} from '@/components/examples/external/input-examples'
 import { buildPreviewProps } from '@/components/examples/preview-helper'
 import { PreviewCard } from '@/components/mdx/preview-card'
 
 const STALE_WEATHER_TWO = ['weatherTwo']
 
 export function WeatherSimpleExample() {
-  const form = useMemo(
-    () =>
-      buildPreviewProps(
-        field.object({
-          weather: field.external(weatherInput),
-        }),
-      ),
-    [],
-  )
+  const form = useMemo(() => buildPreviewProps(field.object({ weather })), [])
   return (
     <WeatherExample>
       <PreviewCard {...form} />

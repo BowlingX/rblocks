@@ -23,52 +23,57 @@ export default meta
 
 type Story = StoryObj<typeof JsonForm>
 
-const mediaUnionSchema = defineComponent({
+const shapeUnionSchema = defineComponent({
   type: 'test',
   props: field.object({
-    media: field.discriminatedUnion(
-      'type',
+    shape: field.discriminatedUnion(
+      'kind',
       [
         field.object({
-          type: z.literal('image'),
-          src: field.string({ label: 'Image URL' }),
-          alt: field.string({ label: 'Alt Text' }),
+          kind: z.literal('circle'),
+          size: field.string({ label: 'Diameter (px)' }),
+          filled: field.boolean({ label: 'Filled' }),
         }),
         field.object({
-          type: z.literal('video'),
-          src: field.string({ label: 'Video URL' }),
-          autoplay: field.boolean({ label: 'Autoplay' }),
+          kind: z.literal('square'),
+          size: field.string({ label: 'Side (px)' }),
+          caption: field.string({ label: 'Caption' }),
         }),
       ],
       {
-        label: 'Media',
-        discriminatorLabel: 'Media Type',
-        optionLabels: { image: 'Image', video: 'Video' },
+        label: 'Shape',
+        discriminatorLabel: 'Shape Kind',
+        optionLabels: { circle: 'Circle', square: 'Square' },
       },
     ),
   }),
 })
 
-const { jsonSchema, uiSchema, validator } =
-  componentSchemaToFormSchemaProps(mediaUnionSchema)
+const shapeForm = componentSchemaToFormSchemaProps(shapeUnionSchema)
+const shapeArgs = {
+  schema: shapeForm.jsonSchema,
+  uiSchema: shapeForm.uiSchema,
+  validator: shapeForm.validator,
+  formData: {},
+}
 
 /**
  * When switching to a variant that has a boolean field, the boolean should be
  * initialized with a default value so the form is immediately valid without
  * requiring the user to toggle it first.
  *
- * 1. Select "Video" — the Autoplay boolean field appears
- * 2. Fill in the required Video URL field
+ * 1. Select "Circle" — the Filled boolean field appears
+ * 2. Fill in the required Diameter (px) field
  * 3. Assert: no validation errors should remain (the boolean was auto-initialized)
  */
-async function selectMediaType(
+async function selectShapeKind(
   canvasElement: HTMLElement,
-  optionName: 'Video' | 'Image',
+  optionName: 'Circle' | 'Square',
 ) {
   const canvas = within(canvasElement)
   const body = within(canvasElement.ownerDocument.body)
   await waitFor(() => {
-    expect(canvas.getByText('Media Type')).toBeInTheDocument()
+    expect(canvas.getByText('Shape Kind')).toBeInTheDocument()
   })
   const typeSelect = canvas.getByRole('combobox')
   await userEvent.click(typeSelect)
@@ -78,23 +83,20 @@ async function selectMediaType(
 }
 
 export const BooleanFieldInitializedOnBranchSwitch: Story = {
-  args: {
-    schema: jsonSchema,
-    uiSchema,
-    validator,
-    formData: {},
-  },
+  args: shapeArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await selectMediaType(canvasElement, 'Video')
+    await selectShapeKind(canvasElement, 'Circle')
 
     await waitFor(() => {
-      expect(canvas.getByText('Autoplay')).toBeInTheDocument()
+      expect(canvas.getByText('Filled')).toBeInTheDocument()
     })
 
-    const srcInput = await canvas.findByRole('textbox', { name: 'Video URL' })
-    await userEvent.click(srcInput)
-    await userEvent.type(srcInput, 'https://example.com/video.mp4')
+    const sizeInput = await canvas.findByRole('textbox', {
+      name: 'Diameter (px)',
+    })
+    await userEvent.click(sizeInput)
+    await userEvent.type(sizeInput, '128')
     await userEvent.tab()
 
     await waitFor(() => {
@@ -168,33 +170,28 @@ export const BooleanDiscriminator: Story = {
 }
 
 /**
- * When variants share a field name (e.g. both have `src`), switching variants
- * must update the label. "Image URL" should become "Video URL" and vice versa.
+ * When variants share a field name (e.g. both have `size`), switching variants
+ * must update the label. "Diameter (px)" should become "Side (px)" and vice versa.
  */
 export const SharedFieldNameLabelUpdate: Story = {
-  args: {
-    schema: jsonSchema,
-    uiSchema,
-    validator,
-    formData: {},
-  },
+  args: shapeArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await selectMediaType(canvasElement, 'Image')
+    await selectShapeKind(canvasElement, 'Circle')
 
     await waitFor(() => {
-      expect(canvas.getByText('Image URL')).toBeInTheDocument()
-      expect(canvas.getByText('Alt Text')).toBeInTheDocument()
+      expect(canvas.getByText('Diameter (px)')).toBeInTheDocument()
+      expect(canvas.getByText('Filled')).toBeInTheDocument()
     })
 
-    await selectMediaType(canvasElement, 'Video')
+    await selectShapeKind(canvasElement, 'Square')
 
     await waitFor(() => {
-      expect(canvas.getByText('Video URL')).toBeInTheDocument()
-      expect(canvas.getByText('Autoplay')).toBeInTheDocument()
+      expect(canvas.getByText('Side (px)')).toBeInTheDocument()
+      expect(canvas.getByText('Caption')).toBeInTheDocument()
     })
 
-    expect(canvas.queryByText('Image URL')).not.toBeInTheDocument()
-    expect(canvas.queryByText('Alt Text')).not.toBeInTheDocument()
+    expect(canvas.queryByText('Diameter (px)')).not.toBeInTheDocument()
+    expect(canvas.queryByText('Filled')).not.toBeInTheDocument()
   },
 }

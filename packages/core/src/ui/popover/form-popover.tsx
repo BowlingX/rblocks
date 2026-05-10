@@ -19,7 +19,7 @@ export function useFormPopupElement() {
 }
 
 /** True when the caller is rendered inside any popover popup. */
-export function useInsideFormPopover() {
+function useInsideFormPopover() {
   return useContext(PopupElementContext) !== null
 }
 
@@ -46,12 +46,12 @@ interface FormAnchorContextValue {
 const FormAnchorContext = createContext<FormAnchorContextValue | null>(null)
 
 /**
- * Returns the form-anchor context when the caller is rendered inside a
- * `<FormAnchorProvider>`. Per-trigger popovers in the form use it to
- * position their popup against the form's bounds (e.g. flying out to the
- * left of the inspector sidebar) instead of against the trigger element.
+ * Per-trigger popovers in the form read this context to position their
+ * popup against the form's bounds (e.g. flying out to the side of the
+ * inspector sidebar) instead of against the trigger element. Prefer the
+ * `useFormAnchorPositioner` hook below for the public API.
  */
-export function useFormAnchor() {
+function useFormAnchor() {
   return useContext(FormAnchorContext)
 }
 
@@ -71,4 +71,49 @@ export function FormAnchorProvider({
     [formRef, position],
   )
   return <FormAnchorContext value={value}>{children}</FormAnchorContext>
+}
+
+interface FormAnchorPositionerProps {
+  side: 'left' | 'bottom'
+  sideOffset: number
+  anchor: { getBoundingClientRect: () => DOMRect }
+  collisionAvoidance: { side: 'flip'; align: 'shift' }
+}
+
+/**
+ * Returns `positionerProps` that anchor a popover against the form's bounds
+ * at the trigger's vertical position — so the popup flies out the side of
+ * the form column instead of next to the trigger. Returns `undefined` when
+ * outside a `<FormAnchorProvider>` or when already nested inside another
+ * form popover (those should anchor to their trigger normally).
+ */
+export function useFormAnchorPositioner(
+  triggerRef: RefObject<HTMLElement | null>,
+): FormAnchorPositionerProps | undefined {
+  const insidePopup = useInsideFormPopover()
+  const formAnchor = useFormAnchor()
+  const effectiveFormAnchor = insidePopup ? null : formAnchor
+
+  return useMemo(() => {
+    if (!effectiveFormAnchor) return
+    const { formRef, position } = effectiveFormAnchor
+    return {
+      side: position,
+      sideOffset: 16,
+      anchor: {
+        getBoundingClientRect() {
+          const formRect = formRef.current?.getBoundingClientRect()
+          const triggerRect = triggerRef.current?.getBoundingClientRect()
+          if (!formRect || !triggerRect) return new DOMRect()
+          return new DOMRect(
+            formRect.x,
+            triggerRect.y,
+            formRect.width,
+            triggerRect.height,
+          )
+        },
+      },
+      collisionAvoidance: { side: 'flip', align: 'shift' },
+    }
+  }, [effectiveFormAnchor, triggerRef])
 }

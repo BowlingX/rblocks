@@ -25,11 +25,11 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   render?: BaseField.Control.Props['render']
   controlProps?: Omit<BaseField.Control.Props, 'render'>
   labelProps?: Omit<BaseField.Label.Props, 'render'>
-  /** Externally controlled error message. When provided (including null),
-   * bypasses base-ui's validation lifecycle and displays the error directly. */
+  /** Id of the focusable control — sets `htmlFor` on the label. */
+  controlId?: string
+  /** Externally controlled error message. Bypasses base-ui validation. */
   error?: string | null
   suffix?: ReactNode
-  /** The control you want to render */
   children?: ReactNode
 }
 
@@ -39,7 +39,7 @@ const FieldContext = createContext<{ focused: boolean }>({
 
 const triggerProps = { tabIndex: -1, 'aria-label': 'Error message' } as const
 
-// for screenreaders to find the error messages, we should keep the tooltip mounted
+// Keep mounted so screen readers can find error messages.
 const portalProps = { keepMounted: true } as const
 
 const FieldError = () => {
@@ -159,6 +159,7 @@ export function Field({
   controlProps,
   className,
   labelProps,
+  controlId,
   render = <Input type="text" />,
   children,
   error,
@@ -166,6 +167,8 @@ export function Field({
   ...rest
 }: Props) {
   const hasControlledError = error !== undefined
+  const mergedLabelProps =
+    controlId === undefined ? labelProps : { htmlFor: controlId, ...labelProps }
 
   return (
     <BaseField.Root
@@ -176,7 +179,7 @@ export function Field({
     >
       <BaseField.Label
         render={<FieldLabel helperText={helperText} suffix={suffix} />}
-        {...labelProps}
+        {...mergedLabelProps}
       >
         {label}
       </BaseField.Label>

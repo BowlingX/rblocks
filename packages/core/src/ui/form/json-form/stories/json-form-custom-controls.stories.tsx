@@ -11,6 +11,7 @@ import {
   defineResolverInput,
   field,
 } from '#schema'
+import { Button } from '#ui/button'
 import { AsyncCombobox } from '#ui/form/combobox'
 
 import type { CustomControlProps } from '../json-form.js'
@@ -106,9 +107,37 @@ function CountryMultiPicker({
   )
 }
 
+function ToggleControl({
+  id,
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+  disabled,
+}: CustomControlProps<boolean>) {
+  const pressed = value ?? false
+  return (
+    <Button
+      id={id}
+      role="switch"
+      aria-checked={pressed}
+      aria-label="Subscribed"
+      variant={pressed ? 'primary' : 'secondary'}
+      size="sm"
+      disabled={disabled}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onClick={() => onChange(!pressed)}
+    >
+      {pressed ? 'On' : 'Off'}
+    </Button>
+  )
+}
+
 const customControls = defineCustomControls({
   countryPicker: CountryPicker,
   countryMultiPicker: CountryMultiPicker,
+  subscribed: ToggleControl,
 })
 
 const customField = createCustomField<typeof customControls>()
@@ -164,6 +193,65 @@ export const SingleSelect: Story = {
       expect(
         body.getByText('Pick a country using async search'),
       ).toBeInTheDocument()
+    })
+  },
+}
+
+const minimalForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'minimalAccessibleControl',
+    props: field.object({
+      subscribed: customField(field.boolean(), {
+        label: 'Subscribed',
+        control: { name: 'subscribed' },
+      }),
+    }),
+  }),
+)
+
+/**
+ * Minimal custom control (a single focusable `<button role="switch">`).
+ * Verifies that the field's `<label htmlFor>` aligns with the control's `id`
+ * — clicking the label focuses the control — and that the rendered tree
+ * passes the axe accessibility scan.
+ */
+export const MinimalAccessibleControl: Story = {
+  parameters: {
+    a11y: { test: 'error' },
+  },
+  render: function Render() {
+    const [formData, setFormData] = useState({ subscribed: false })
+    return (
+      <CustomControlProvider controls={customControls}>
+        <JsonForm
+          schema={minimalForm.jsonSchema}
+          uiSchema={minimalForm.uiSchema}
+          validator={minimalForm.validator}
+          formData={formData}
+          onChange={(data) => setFormData(data.formData as typeof formData)}
+        />
+      </CustomControlProvider>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const ownerDoc = canvasElement.ownerDocument
+
+    const labelText = await waitFor(() => canvas.getByText('Subscribed'))
+    const labelEl = labelText.closest('label')
+    expect(labelEl).not.toBeNull()
+
+    const toggle = canvas.getByRole('switch', { name: 'Subscribed' })
+    expect(toggle.id).toBeTruthy()
+    expect(labelEl!.getAttribute('for')).toBe(toggle.id)
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+
+    // Clicking the label proves the association is wired: focus lands on
+    // the toggle and the click is forwarded to it (aria-checked flips).
+    await userEvent.click(labelEl!)
+    expect(ownerDoc.activeElement).toBe(toggle)
+    await waitFor(() => {
+      expect(toggle.getAttribute('aria-checked')).toBe('true')
     })
   },
 }

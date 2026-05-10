@@ -1,3 +1,4 @@
+// #region snippet
 import { defineResolverInput, field } from '@rblocks/core/schema'
 
 interface WeatherData {
@@ -12,3 +13,6 @@ export const weatherInput = defineResolverInput<WeatherData>()({
     { label: 'Weather' },
   ),
 })
+
+export const weather = field.external(weatherInput)
+// #endregion snippet

@@ -4,8 +4,8 @@ export {
 } from './conditional-form-popover.js'
 export {
   FormAnchorProvider,
+  useFormAnchorPositioner,
   useFormPopupElement,
-  useInsideFormPopover,
 } from './form-popover.js'
 export { Popover, type PopoverProps } from './popover.js'
 export {

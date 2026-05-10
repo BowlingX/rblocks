@@ -12,21 +12,7 @@ Declares a dependency on data from an external resolver. See [External Data](/do
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
-        ```ts twoslash
-        import { defineResolverInput, field } from '@rblocks/core/schema'
-
-        interface WeatherData {
-          temperature: number
-          condition: string
-        }
-
-        const weatherInput = defineResolverInput<WeatherData>()({
-          name: 'weather',
-          input: field.object({ city: field.string({ label: 'City' }) }),
-        })
-
-        field.external(weatherInput)
-        ```
+        <include lang="ts" cwd meta="twoslash">src/components/examples/external/input-examples.ts#snippet</include>
     </Tab>
     <Tab value="Preview">
         <WeatherSimpleExample />
