@@ -2,7 +2,7 @@ import type { z } from 'zod'
 
 import type { BaseFieldMeta, CustomControlMeta } from './types.js'
 
-import { cms } from './registry.js'
+import { registerCmsMeta } from './registry.js'
 
 export type ControlRegistry = Record<
   string,
@@ -79,7 +79,5 @@ export function createCustomField<
   return ((
     schema: z.ZodType,
     meta: BaseFieldMeta & { control: CustomControlMeta },
-  ) => {
-    return schema.register(cms, meta)
-  }) as CustomFieldBuilder<ControlRegistry>
+  ) => registerCmsMeta(schema, meta)) as CustomFieldBuilder<ControlRegistry>
 }

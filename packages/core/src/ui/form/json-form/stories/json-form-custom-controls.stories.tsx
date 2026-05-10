@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import {
   componentSchemaToFormSchemaProps,
   createCustomField,
@@ -143,6 +145,26 @@ export const SingleSelect: Story = {
         />
       </CustomControlProvider>
     )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Country')).toBeInTheDocument()
+    })
+
+    const countryLabel = canvas.getByText('Country').closest('label')!
+    const helperTrigger = within(countryLabel).getByRole('button', {
+      name: /helper text/i,
+    })
+    await userEvent.hover(helperTrigger)
+
+    await waitFor(() => {
+      expect(
+        body.getByText('Pick a country using async search'),
+      ).toBeInTheDocument()
+    })
   },
 }
 
@@ -355,5 +377,26 @@ export const ExternalWithCustomControls: Story = {
         </CustomControlProvider>
       </ExternalDataProvider>
     )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    await waitFor(() => {
+      expect(canvas.getByText('Author')).toBeInTheDocument()
+    })
+
+    const authorLabel = canvas.getByText('Author').closest('label')
+    expect(authorLabel).not.toBeNull()
+    const helperTrigger = within(authorLabel!).getByRole('button', {
+      name: /helper text/i,
+    })
+    await userEvent.hover(helperTrigger)
+
+    await waitFor(() => {
+      expect(
+        body.getByText('Search for an author by country'),
+      ).toBeInTheDocument()
+    })
   },
 }

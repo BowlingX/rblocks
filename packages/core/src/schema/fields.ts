@@ -29,20 +29,13 @@ import type {
 } from './types.js'
 
 import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror.js'
-import { cms } from './registry.js'
+import { cms, registerCmsMeta } from './registry.js'
 
 function registerField<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   schema: T,
   meta: M,
 ): T {
-  const { label, description, ...registryMeta } = meta
-  ;(schema as z.ZodType).register(cms, registryMeta)
-
-  if (!label && !description) return schema
-  const jsonMeta: Record<string, string> = {}
-  if (label) jsonMeta['title'] = label
-  if (description) jsonMeta['description'] = description
-  return schema.meta(jsonMeta) as T
+  return registerCmsMeta(schema, meta)
 }
 
 function colorField<const T extends ColorPreset>(

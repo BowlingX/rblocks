@@ -11,6 +11,7 @@
     "array",
     "union",
     "discriminated-union",
-    "external"
+    "external",
+    "custom"
   ]
 }

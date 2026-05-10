@@ -1,4 +1,7 @@
 export {
+  type CustomControlProps,
+  CustomControlProvider,
+  defineCustomControls,
   type ExternalDataContextValue,
   ExternalDataProvider,
   JsonForm,
