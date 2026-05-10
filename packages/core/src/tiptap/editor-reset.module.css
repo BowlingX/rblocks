@@ -5,7 +5,6 @@
     position: relative;
     word-wrap: break-word;
     white-space: break-spaces;
-    -webkit-font-variant-ligatures: none;
     font-variant-ligatures: none;
     font-feature-settings: 'liga' 0;
 
@@ -26,10 +25,6 @@
   }
 
   .editor[class~='ProseMirror-hideselection'] *::selection {
-    background: transparent;
-  }
-
-  .editor[class~='ProseMirror-hideselection'] *::-moz-selection {
     background: transparent;
   }
 
