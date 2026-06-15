@@ -8,18 +8,13 @@ import { useIntl } from 'react-intl'
 
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
-import {
-  Tree,
-  type TreeNode,
-  type TreeProps,
-  useTreeCheckSelection,
-} from '#ui/tree'
+import { Tree, type TreeNode, type TreeProps } from '#ui/tree'
 
 import { LeadingCheckbox } from './leading-checkbox.js'
 import styles from './styles.module.css'
 import { TreeSelectField } from './tree-select-trigger.js'
 import { messages } from './tree-select.lang.js'
-import { useSingleSelect } from './use-single-select.js'
+import { useTreeSelectState } from './use-tree-select-state.js'
 
 interface TreeSelectBaseProps<TNode extends TreeNode> extends Pick<
   TreeProps<TNode>,
@@ -69,8 +64,6 @@ export type TreeSelectProps<TNode extends TreeNode = TreeNode> =
   | SingleTreeSelectProps<TNode>
   | MultiTreeSelectProps<TNode>
 
-const NO_IDS: string[] = []
-
 // Keep the popover on the top/bottom axis; never flip to left/right.
 const COLLISION_AVOIDANCE = { fallbackAxisSide: 'none' } as const
 
@@ -104,41 +97,20 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLDivElement>(null)
 
-  const multiple = props.multiple === true
-  const singleProps = props as SingleTreeSelectProps<TNode>
-  const multiProps = props as MultiTreeSelectProps<TNode>
-
-  const single = useSingleSelect(
+  const {
     multiple,
-    singleProps.value,
-    singleProps.defaultValue,
-    singleProps.onValueChange,
-  )
-
-  const selection = useTreeCheckSelection(
-    dataSource,
-    multiple
-      ? {
-          rootId,
-          value: multiProps.value,
-          defaultValue: multiProps.defaultValue,
-          onValueChange: multiProps.onValueChange,
-        }
-      : { rootId },
-  )
-
-  const resolveLabel = useCallback(
-    (nodeId: string) => {
-      const node = dataSource.getNode(nodeId)
-      return node ? getNodeLabel(node) : nodeId
-    },
-    [dataSource, getNodeLabel],
-  )
+    singleValue,
+    singleLabel,
+    selectedIds,
+    resolveLabel,
+    selectSingle,
+    toggle,
+    getState,
+    clear,
+  } = useTreeSelectState(props, rootId)
 
   const placeholderText =
     placeholder ?? intl.formatMessage(messages.placeholder)
-  const singleValue = single.value
-  const singleLabel = singleValue === null ? null : resolveLabel(singleValue)
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -154,30 +126,22 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
 
   const handleSingleSelect = useCallback(
     (nodeId: string | null) => {
-      single.select(nodeId)
+      selectSingle(nodeId)
       setOpen(false)
     },
-    [single],
+    [selectSingle],
   )
-
-  const handleClear = useCallback(() => {
-    if (multiple) {
-      selection.clear()
-    } else {
-      single.select(null)
-    }
-  }, [multiple, selection, single])
 
   const renderNodeLeading = useCallback(
     (nodeId: string) => (
       <LeadingCheckbox
         nodeId={nodeId}
         label={resolveLabel(nodeId)}
-        state={selection.getState(nodeId)}
-        onToggle={selection.toggle}
+        state={getState(nodeId)}
+        onToggle={toggle}
       />
     ),
-    [resolveLabel, selection],
+    [resolveLabel, getState, toggle],
   )
 
   return (
@@ -192,11 +156,11 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
         clearable={clearable}
         disabled={disabled}
         readOnly={readOnly}
-        selectedIds={multiple ? selection.value : NO_IDS}
+        selectedIds={selectedIds}
         singleLabel={singleLabel}
         resolveLabel={resolveLabel}
-        onRemove={selection.toggle}
-        onClear={handleClear}
+        onRemove={toggle}
+        onClear={clear}
         onOpen={handleOpen}
         className={className}
         triggerRef={triggerRef}
@@ -223,7 +187,7 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
               showSearch={showSearch}
               defaultExpandedIds={defaultExpandedIds}
               {...(multiple
-                ? { renderNodeLeading, onNodeActivate: selection.toggle }
+                ? { renderNodeLeading, onNodeActivate: toggle }
                 : {
                     selectedId: singleValue,
                     onSelectChange: handleSingleSelect,

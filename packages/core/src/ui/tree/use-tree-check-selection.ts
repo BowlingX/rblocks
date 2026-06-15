@@ -10,7 +10,15 @@ import {
 
 import type { TreeDataSource } from './tree-data-source.js'
 
-export type CheckState = 'checked' | 'unchecked' | 'indeterminate'
+import {
+  type CheckState,
+  computeStateMap,
+  deriveLeafSet,
+  getLeafDescendants,
+  toCompactValue,
+} from './check-selection-math.js'
+
+export type { CheckState }
 
 export interface UseTreeCheckSelectionOptions {
   /** Root node id of the tree (defaults to `'root'`). */
@@ -35,107 +43,6 @@ export interface TreeCheckSelection {
   value: string[]
   /** Clear the entire selection. */
   clear: () => void
-}
-
-function getLeafDescendants(
-  dataSource: TreeDataSource,
-  nodeId: string,
-): string[] {
-  const children = dataSource.getChildren(nodeId)
-  if (children.length === 0) {
-    return [nodeId]
-  }
-  const leaves: string[] = []
-  const seen = new Set<string>()
-  const stack = [...children]
-  while (stack.length > 0) {
-    const current = stack.pop()
-    if (current === undefined || seen.has(current)) continue
-    seen.add(current)
-    const currentChildren = dataSource.getChildren(current)
-    if (currentChildren.length === 0) {
-      leaves.push(current)
-    } else {
-      stack.push(...currentChildren)
-    }
-  }
-  return leaves
-}
-
-function combineChildStates(states: readonly CheckState[]): CheckState {
-  let allChecked = true
-  let anyActive = false
-  for (const state of states) {
-    if (state !== 'checked') allChecked = false
-    if (state !== 'unchecked') anyActive = true
-  }
-  if (allChecked) return 'checked'
-  return anyActive ? 'indeterminate' : 'unchecked'
-}
-
-function computeStateMap(
-  dataSource: TreeDataSource,
-  rootId: string,
-  checkedLeaves: ReadonlySet<string>,
-): Map<string, CheckState> {
-  const map = new Map<string, CheckState>()
-  const seen = new Set<string>()
-
-  function visit(nodeId: string): CheckState {
-    if (seen.has(nodeId)) {
-      return map.get(nodeId) ?? 'unchecked'
-    }
-    seen.add(nodeId)
-
-    const children = dataSource.getChildren(nodeId)
-    const state: CheckState =
-      children.length === 0
-        ? checkedLeaves.has(nodeId)
-          ? 'checked'
-          : 'unchecked'
-        : combineChildStates(children.map((childId) => visit(childId)))
-
-    map.set(nodeId, state)
-    return state
-  }
-
-  for (const childId of dataSource.getChildren(rootId)) {
-    visit(childId)
-  }
-  return map
-}
-
-function toCompactValue(
-  stateMap: Map<string, CheckState>,
-  dataSource: TreeDataSource,
-  rootId: string,
-): string[] {
-  const result: string[] = []
-  for (const [nodeId, state] of stateMap) {
-    if (state !== 'checked') continue
-    const parentId = dataSource.getParent(nodeId)
-    const parentChecked =
-      parentId !== null &&
-      parentId !== rootId &&
-      stateMap.get(parentId) === 'checked'
-    if (!parentChecked) {
-      result.push(nodeId)
-    }
-  }
-  return result
-}
-
-function deriveLeafSet(
-  dataSource: TreeDataSource,
-  ids: readonly string[],
-): Set<string> {
-  const leaves = new Set<string>()
-  for (const id of ids) {
-    for (const leaf of getLeafDescendants(dataSource, id)) {
-      leaves.add(leaf)
-    }
-  }
-  return leaves
 }
 
 interface DerivedCache {
@@ -216,8 +123,6 @@ export function useTreeCheckSelection(
 
   const leafSetRef = useRef(leafSet)
   leafSetRef.current = leafSet
-  const stateMapRef = useRef(stateMap)
-  stateMapRef.current = stateMap
 
   const commit = useCallback(
     (nextLeaves: Set<string>) => {
@@ -233,9 +138,8 @@ export function useTreeCheckSelection(
   )
 
   const getState = useCallback(
-    (nodeId: string): CheckState =>
-      stateMapRef.current.get(nodeId) ?? 'unchecked',
-    [],
+    (nodeId: string): CheckState => stateMap.get(nodeId) ?? 'unchecked',
+    [stateMap],
   )
 
   const toggle = useCallback(

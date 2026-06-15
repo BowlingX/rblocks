@@ -2,6 +2,12 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 
 import type { TreeDataSource, TreeNode } from './tree-data-source.js'
 
+import {
+  EMPTY_FILTER_MATCHES,
+  computeFilterMatches,
+  isNodeVisibleUnderFilter,
+} from './flat-tree-filter.js'
+
 export interface FlatTreeNode {
   /** Unique node ID */
   id: string
@@ -150,30 +156,18 @@ export function buildFlatTree<TNode extends TreeNode>(
 } {
   const nodes: FlatTreeNode[] = []
   const nodeIndex = new Map<string, number>()
-  const filterExpandedIds = new Set<string>()
   const normalizedFilter = filterText.toLowerCase().trim()
   const hasFilter = normalizedFilter.length > 0
 
-  // Pre-compute filter matches and track which nodes need auto-expansion
-  const matchingNodes = new Set<string>()
-  const nodesWithMatchingDescendants = new Set<string>()
+  const matches = hasFilter
+    ? computeFilterMatches(dataSource, rootId, normalizedFilter, getNodeLabel)
+    : EMPTY_FILTER_MATCHES
 
-  if (hasFilter) {
-    // First pass: find all matching nodes
-    const allNodeIds = collectAllNodeIds(dataSource, rootId)
-    for (const nodeId of allNodeIds) {
-      const label = getNodeLabel(nodeId).toLowerCase()
-      if (label.includes(normalizedFilter)) {
-        matchingNodes.add(nodeId)
-        // Mark all ancestors as having matching descendants
-        let parent = dataSource.getParent(nodeId)
-        while (parent && parent !== rootId) {
-          nodesWithMatchingDescendants.add(parent)
-          filterExpandedIds.add(parent)
-          parent = dataSource.getParent(parent)
-        }
-      }
-    }
+  function visibleChildrenOf(nodeId: string) {
+    const children = dataSource.getChildren(nodeId)
+    return hasFilter
+      ? children.filter((childId) => isNodeVisibleUnderFilter(childId, matches))
+      : children
   }
 
   function traverse(
@@ -186,23 +180,22 @@ export function buildFlatTree<TNode extends TreeNode>(
     const children = dataSource.getChildren(nodeId)
     const hasChildren = children.length > 0
 
-    // Determine if expanded - either explicitly or forced by filter
     const isExpanded =
       expandedIds.has(nodeId) ||
-      (hasFilter && nodesWithMatchingDescendants.has(nodeId))
+      (hasFilter && matches.nodesWithMatchingDescendants.has(nodeId))
 
-    const matchesFilter = hasFilter ? matchingNodes.has(nodeId) : true
+    const matchesFilter = hasFilter ? matches.matchingNodes.has(nodeId) : true
 
-    // If filtering and this node doesn't match and has no matching descendants, skip
     if (
       hasFilter &&
       !matchesFilter &&
-      !nodesWithMatchingDescendants.has(nodeId)
+      !isNodeVisibleUnderFilter(nodeId, matches)
     ) {
       return
     }
 
-    const flatNode: FlatTreeNode = {
+    nodeIndex.set(nodeId, nodes.length)
+    nodes.push({
       id: nodeId,
       depth,
       hasChildren,
@@ -211,64 +204,20 @@ export function buildFlatTree<TNode extends TreeNode>(
       matchesFilter,
       index,
       siblingCount,
-    }
+    })
 
-    nodeIndex.set(nodeId, nodes.length)
-    nodes.push(flatNode)
-
-    // Traverse children if expanded
     if (hasChildren && isExpanded) {
-      const visibleChildren = hasFilter
-        ? children.filter(
-            (childId) =>
-              matchingNodes.has(childId) ||
-              nodesWithMatchingDescendants.has(childId),
-          )
-        : children
-
+      const visibleChildren = visibleChildrenOf(nodeId)
       visibleChildren.forEach((childId, idx) => {
         traverse(childId, depth + 1, nodeId, idx, visibleChildren.length)
       })
     }
   }
 
-  const rootChildren = dataSource.getChildren(rootId)
-  const visibleRootChildren = hasFilter
-    ? rootChildren.filter(
-        (childId) =>
-          matchingNodes.has(childId) ||
-          nodesWithMatchingDescendants.has(childId),
-      )
-    : rootChildren
-
+  const visibleRootChildren = visibleChildrenOf(rootId)
   visibleRootChildren.forEach((childId, index) => {
     traverse(childId, 0, null, index, visibleRootChildren.length)
   })
 
-  return { nodes, nodeIndex, filterExpandedIds }
-}
-
-/**
- * Collect all node IDs in the tree for filtering.
- */
-function collectAllNodeIds<TNode extends TreeNode>(
-  dataSource: TreeDataSource<TNode>,
-  rootId: string,
-): string[] {
-  const result: string[] = []
-
-  function traverse(nodeId: string) {
-    result.push(nodeId)
-    const children = dataSource.getChildren(nodeId)
-    for (const childId of children) {
-      traverse(childId)
-    }
-  }
-
-  const rootChildren = dataSource.getChildren(rootId)
-  for (const childId of rootChildren) {
-    traverse(childId)
-  }
-
-  return result
+  return { nodes, nodeIndex, filterExpandedIds: matches.filterExpandedIds }
 }

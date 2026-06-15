@@ -5,47 +5,29 @@
  *
  * On Positioner/Popup:
  *   --anchor-width        Width of the trigger element (for min-width matching)
- *   --anchor-height       Height of the trigger element
- *   --available-width     Available width in viewport for positioning
  *   --available-height    Available height in viewport (useful for max-height)
- *   --transform-origin    Computed transform origin based on placement (e.g., "top center")
+ *   --transform-origin    Computed transform origin based on placement
  *
  * Data attributes for state:
- *   [data-side]           Placement side: "top" | "bottom" | "left" | "right" | "none"
- *                         "none" is used when alignItemWithTrigger is true
  *   [data-popup-open]     Present on trigger when popup is open
- *   [data-focused]        Present on trigger when focused
  *   [data-disabled]       Present when the select is disabled
- *   [data-starting-style] Present during enter animation (element just mounted)
- *   [data-ending-style]   Present during exit animation (element about to unmount)
+ *   [data-readonly]       Present on the trigger when read-only
  *   [data-highlighted]    Present on currently highlighted/focused item
  *   [data-selected]       Present on selected item(s)
- *   [data-direction]      On scroll arrows: "up" | "down"
+ *
+ * The bordered wrapper / focus ring / clear button / chevron chrome is shared
+ * with Combobox + TreeSelect via `form/field-trigger.ts`; the popup surface via
+ * `form/popup-surface.ts`. Only Select-specific layout lives here.
  */
 
 @layer blocks.components {
-  .triggerWrapper {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    width: 100%;
-
-    &:has(.trigger[data-disabled]) {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    &:has(.trigger[data-readonly]) {
-      cursor: default;
-    }
-  }
-
   .trigger {
     grid-column: 1 / -1;
     grid-row: 1;
     display: flex;
     align-items: center;
     gap: var(--blocks-spacing-sm);
+    width: 100%;
     height: 2rem;
     padding-inline-start: 0.625rem;
     padding-inline-end: calc(
@@ -53,78 +35,33 @@
     );
     margin: 0;
     outline: 0;
-    border: 1px solid var(--blocks-input);
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-input-bg);
+    border: none;
+    background: transparent;
     font-family: inherit;
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height-tight);
     color: var(--blocks-foreground);
     user-select: none;
     cursor: pointer;
-    width: 100%;
-
-    @media (hover: hover) {
-      &:hover:not([data-disabled]):not([data-readonly]) {
-        background-color: var(--blocks-accent);
-      }
-    }
-
-    &:active:not([data-disabled]):not([data-readonly]) {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-accent),
-        black var(--blocks-hover-mix)
-      );
-    }
-
-    &[data-popup-open] {
-      background-color: var(--blocks-accent);
-    }
-
-    &[data-focused],
-    &:focus-visible {
-      outline: 2px solid var(--blocks-ring);
-      outline-offset: -1px;
-    }
-
-    &[data-disabled] {
-      cursor: not-allowed;
-    }
-
-    &[data-readonly] {
-      background-color: var(--blocks-muted);
-      cursor: default;
-    }
+    text-align: start;
   }
 
-  .triggerWrapper:has(.clearButton) .trigger {
+  .hasClear .trigger {
     padding-inline-end: 3.5rem;
-  }
-
-  [data-invalid] .clearButton {
-    margin-inline-end: var(--blocks-spacing-md);
-  }
-
-  .clearButton {
-    grid-column: 2;
-    grid-row: 1;
-    z-index: 1;
   }
 
   .triggerIcon {
     grid-column: 3;
     grid-row: 1;
     display: flex;
+    align-self: center;
     pointer-events: none;
     margin-inline-end: var(--blocks-spacing-sm);
     color: var(--blocks-foreground);
   }
 
-  .icon {
-    display: block;
-    width: 1rem;
-    height: 1rem;
+  [data-invalid] .clear {
+    margin-inline-end: var(--blocks-spacing-md);
   }
 
   .iconSmall {
@@ -133,42 +70,16 @@
     height: var(--blocks-font-size-sm);
   }
 
-  /* Positioner */
   .positioner {
     outline: none;
     z-index: 1;
     user-select: none;
   }
 
-  /* Popup */
   .popup {
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-popover);
-    background-clip: padding-box;
-    color: var(--blocks-popover-foreground);
     min-width: var(--anchor-width);
-    transform-origin: var(--transform-origin);
-    transition:
-      transform var(--blocks-transition-fast),
-      opacity var(--blocks-transition-fast);
-    outline: 1px solid var(--blocks-border);
-    box-shadow: var(--blocks-shadow-popup);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-
-    &[data-side='none'] {
-      transition: none;
-      transform: none;
-      opacity: 1;
-      min-width: calc(var(--anchor-width) + 1rem);
-    }
   }
 
-  /* List inside popup */
   .list {
     position: relative;
     padding-block: var(--blocks-spacing-xs);
@@ -177,7 +88,6 @@
     scroll-padding-block: 1.5rem;
   }
 
-  /* Item */
   .item {
     outline: 0;
     font-size: var(--blocks-font-size-sm);
@@ -191,11 +101,6 @@
     grid-template-columns: var(--blocks-font-size-sm) 1fr;
     cursor: default;
     user-select: none;
-
-    [data-side='none'] & {
-      font-size: var(--blocks-font-size-sm);
-      padding-inline-end: 1.5rem;
-    }
 
     &[data-highlighted] {
       z-index: 0;
@@ -230,7 +135,6 @@
     grid-column-start: 2;
   }
 
-  /* Scroll arrows */
   .scrollArrow {
     width: 100%;
     background: var(--blocks-popover);
@@ -257,21 +161,12 @@
     &::before {
       top: -100%;
     }
-
-    &[data-side='none']::before {
-      top: -100%;
-    }
   }
 
   .scrollDownArrow {
     bottom: 0;
-
-    &[data-side='none']::before {
-      bottom: -100%;
-    }
   }
 
-  /* Group label */
   .groupLabel {
     display: flex;
     height: 1.5rem;
@@ -283,16 +178,5 @@
     text-transform: uppercase;
     letter-spacing: 0.025em;
     color: var(--blocks-muted-foreground);
-  }
-
-  /* Placeholder text */
-  .placeholder {
-    color: var(--blocks-muted-foreground);
-  }
-
-  .value {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }

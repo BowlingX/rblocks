@@ -11,32 +11,35 @@ import { cx } from 'cva'
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import {
+  fieldClear,
+  fieldIcon,
+  fieldPlaceholderClass,
+  fieldRoot,
+  fieldValueTextClass,
+} from '#ui/form/field-trigger.js'
+import {
+  type ExtractOptionValue,
+  type Option,
+  type OptionGroup,
+  type Options,
+  findOptionByValue,
+  findOptionsByValues,
+} from '#ui/form/options.js'
+import { popupSurface } from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './select.lang.js'
 import styles from './styles.module.css'
 
-export type SelectOption<Value> = {
-  readonly value: Value
-  readonly label: ReactNode
-}
+export type SelectOption<Value> = Option<Value, ReactNode>
 
-export type SelectOptionGroup<Value> = {
-  readonly groupLabel: string
-  readonly options: readonly SelectOption<Value>[]
-}
+export type SelectOptionGroup<Value> = OptionGroup<Value, ReactNode>
 
-export type SelectOptions<Value> =
-  | SelectOption<Value>
-  | SelectOptionGroup<Value>
+export type SelectOptions<Value> = Options<Value, ReactNode>
 
-export type ExtractSelectValue<T> =
-  T extends SelectOption<infer V>
-    ? V
-    : T extends SelectOptionGroup<infer V>
-      ? V
-      : never
+export type ExtractSelectValue<T> = ExtractOptionValue<T>
 
 interface Props<
   TOption extends SelectOptions<unknown>,
@@ -86,42 +89,6 @@ const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   </BaseSelect.Item>
 )
 
-function flattenSelectOptions<T>(
-  options: readonly SelectOptions<T>[],
-): SelectOption<T>[] {
-  const result: SelectOption<T>[] = []
-  for (const opt of options) {
-    if ('groupLabel' in opt) {
-      result.push(...opt.options)
-    } else {
-      result.push(opt)
-    }
-  }
-  return result
-}
-
-const getSelectedOption = <T,>(
-  value: T | undefined | null,
-  options: readonly SelectOptions<T>[],
-): SelectOption<T> | undefined => {
-  if (value === undefined) {
-    return undefined
-  }
-  return flattenSelectOptions(options).find((opt) => opt.value === value)
-}
-
-const getSelectedOptions = <T,>(
-  value: T[] | undefined | null,
-  options: readonly SelectOptions<T>[],
-): SelectOption<T>[] | undefined => {
-  if (value === undefined) {
-    return undefined
-  }
-  return flattenSelectOptions(options).filter((opt) =>
-    value?.includes(opt.value),
-  )
-}
-
 const emptyMultipleValue = [] as const
 
 const stopPointerDown: NonNullable<
@@ -166,21 +133,21 @@ export function Select<
     (val: Value) => {
       if (multiple) {
         if ((val as Value[])?.length === 0) {
-          return <span className={styles['placeholder']}>{placeholder}</span>
+          return <span className={fieldPlaceholderClass}>{placeholder}</span>
         }
-        const selectedOptions = getSelectedOptions(
+        const selectedOptions = findOptionsByValues(
           (val || defaultValue) as Value[],
-          options as readonly SelectOptions<Value>[],
+          options as readonly Options<Value>[],
         )
-        return selectedOptions?.map((option) => option.label).join(', ')
+        return selectedOptions.map((option) => option.label).join(', ')
       }
 
-      const label = getSelectedOption(
+      const label = findOptionByValue(
         (val || defaultValue || null) as Value,
-        options as readonly SelectOptions<Value>[],
+        options as readonly Options<Value>[],
       )?.label
       return val === EMPTY_STR_VALUE ? (
-        <span className={styles['placeholder']}>{label || placeholder}</span>
+        <span className={fieldPlaceholderClass}>{label || placeholder}</span>
       ) : (
         label
       )
@@ -204,15 +171,19 @@ export function Select<
       readOnly={readOnly}
       {...rest}
     >
-      <div className={cx(styles['triggerWrapper'], triggerWrapperClassName)}>
+      <div
+        className={fieldRoot({
+          class: cx(triggerWrapperClassName, showClear && styles['hasClear']),
+        })}
+      >
         <BaseSelect.Trigger className={styles['trigger']} {...triggerProps}>
-          <BaseSelect.Value className={styles['value']}>
+          <BaseSelect.Value className={fieldValueTextClass}>
             {valueRenderer}
           </BaseSelect.Value>
         </BaseSelect.Trigger>
         {showClear && (
           <IconButton
-            className={styles['clearButton']}
+            className={fieldClear({ class: styles['clear'] })}
             aria-label={intl.formatMessage(messages.clear)}
             tabIndex={-1}
             variant="muted"
@@ -224,7 +195,7 @@ export function Select<
           </IconButton>
         )}
         <BaseSelect.Icon className={styles['triggerIcon']}>
-          <ChevronDown className={styles['icon']} />
+          <ChevronDown className={fieldIcon()} />
         </BaseSelect.Icon>
       </div>
       <BaseSelect.Portal container={portalContainer}>
@@ -233,14 +204,16 @@ export function Select<
           className={styles['positioner']}
           sideOffset={8}
         >
-          <BaseSelect.Popup className={styles['popup']}>
+          <BaseSelect.Popup
+            className={popupSurface({ class: styles['popup'] })}
+          >
             <BaseSelect.ScrollUpArrow
               className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
             >
               <ChevronUp className={styles['iconSmall']} />
             </BaseSelect.ScrollUpArrow>
             <BaseSelect.List className={styles['list']}>
-              {(options as readonly SelectOptions<Value>[]).map((option) => {
+              {(options as readonly Options<Value>[]).map((option) => {
                 if ('groupLabel' in option) {
                   return (
                     <BaseSelect.Group key={option.groupLabel}>

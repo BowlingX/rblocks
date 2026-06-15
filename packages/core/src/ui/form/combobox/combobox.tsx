@@ -11,12 +11,25 @@ import {
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { useIntl } from 'react-intl'
 
+import {
+  type ExtractOptionValue,
+  type Option,
+  type OptionGroup,
+  type Options,
+  flattenOptions,
+  isOptionGroup,
+} from '#ui/form/options.js'
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './combobox.lang.js'
 import { Chips, Clear, Field, Input, Trigger } from './field.js'
 import { OptionItem } from './option-item.js'
+import {
+  type BaseUIGroup,
+  toBaseUIGroups,
+  valuesToItems,
+} from './option-utils.js'
 import { Chip, ChipLabel, ChipRemove } from './parts.js'
 import styles from './styles.module.css'
 
@@ -25,27 +38,13 @@ const isItemEqualToValue = <V,>(a: ComboboxOption<V>, b: ComboboxOption<V>) =>
 
 const itemToStringLabel = <V,>(item: ComboboxOption<V>) => item.label
 
-export type ComboboxOption<Value = string> = {
-  readonly value: Value
-  readonly label: string
-  readonly disabled?: boolean
-}
+export type ComboboxOption<Value = string> = Option<Value, string>
 
-export type ComboboxOptionGroup<Value = string> = {
-  readonly groupLabel: string
-  readonly options: readonly ComboboxOption<Value>[]
-}
+export type ComboboxOptionGroup<Value = string> = OptionGroup<Value, string>
 
-export type ComboboxOptions<Value = string> =
-  | ComboboxOption<Value>
-  | ComboboxOptionGroup<Value>
+export type ComboboxOptions<Value = string> = Options<Value, string>
 
-export type ExtractComboboxValue<T> =
-  T extends ComboboxOption<infer V>
-    ? V
-    : T extends ComboboxOptionGroup<infer V>
-      ? V
-      : never
+export type ExtractComboboxValue<T> = ExtractOptionValue<T>
 
 export interface CommonComboboxProps<
   Value,
@@ -80,57 +79,6 @@ interface ComboboxProps<
   statusMessage?: ReactNode
   /** Message shown when no options match. Defaults to the `noResults` UI string. Set to `null` to hide. */
   emptyMessage?: ReactNode
-}
-
-interface BaseUIGroup<V> {
-  value: string
-  items: ComboboxOption<V>[]
-}
-
-function isGroup<V>(opt: ComboboxOptions<V>): opt is ComboboxOptionGroup<V> {
-  return 'groupLabel' in opt
-}
-
-function flattenOptions<V>(
-  options: readonly ComboboxOptions<V>[],
-): ComboboxOption<V>[] {
-  const result: ComboboxOption<V>[] = []
-  for (const opt of options) {
-    if (isGroup(opt)) {
-      result.push(...opt.options)
-    } else {
-      result.push(opt)
-    }
-  }
-  return result
-}
-
-function toBaseUIGroups<V>(
-  options: readonly ComboboxOptions<V>[],
-): BaseUIGroup<V>[] {
-  const result: BaseUIGroup<V>[] = []
-  for (const opt of options) {
-    if (isGroup(opt)) {
-      result.push({ value: opt.groupLabel, items: [...opt.options] })
-    } else {
-      const last = result.at(-1)
-      if (last && last.value === '') {
-        last.items.push(opt)
-      } else {
-        result.push({ value: '', items: [opt] })
-      }
-    }
-  }
-  return result
-}
-
-function valuesToItems<V>(
-  values: V[],
-  flatItems: ComboboxOption<V>[],
-): ComboboxOption<V>[] {
-  return values
-    .map((v) => flatItems.find((item) => item.value === v))
-    .filter((item): item is ComboboxOption<V> => item != null)
 }
 
 export function Combobox<
@@ -169,7 +117,9 @@ export function Combobox<
 
   const hasGroups = useMemo(
     () =>
-      (options as readonly ComboboxOptions<Value>[]).some((o) => isGroup(o)),
+      (options as readonly ComboboxOptions<Value>[]).some((o) =>
+        isOptionGroup(o),
+      ),
     [options],
   )
 

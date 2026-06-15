@@ -262,6 +262,13 @@ export const MultiSelection = meta.story({
       expect(canvas.getByText('Pages')).toBeInTheDocument()
     })
 
+    // The cascade must re-render every descendant row's checkbox immediately,
+    // with no further interaction (regression guard for stale derived state).
+    await waitFor(() => {
+      expect(body.getByRole('checkbox', { name: 'Home' })).toBeChecked()
+      expect(body.getByRole('checkbox', { name: 'First post' })).toBeChecked()
+    })
+
     // Removing the chip unchecks the subtree.
     await userEvent.click(canvas.getByRole('button', { name: /remove/iu }))
     await waitFor(() => {

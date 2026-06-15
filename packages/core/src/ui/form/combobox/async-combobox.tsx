@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from 'react'
+import { type ChangeEvent, type ReactNode, useCallback, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
@@ -16,21 +8,15 @@ import { Spinner } from '#ui/spinner'
 
 import {
   Combobox,
-  type ComboboxOption,
   type ComboboxOptions,
   type CommonComboboxProps,
 } from './combobox.js'
 import { messages } from './combobox.lang.js'
+import { mergeComboboxOptions } from './option-utils.js'
+import { type AsyncResolveFn, useAsyncResolve } from './use-async-resolve.js'
+import { type AsyncSearchFn, useAsyncSearch } from './use-async-search.js'
 
-export type AsyncSearchFn<Value> = (
-  query: string,
-  signal: AbortSignal,
-) => Promise<readonly ComboboxOptions<Value>[]>
-
-export type AsyncResolveFn<Value> = (
-  values: Value[],
-  signal: AbortSignal,
-) => Promise<readonly ComboboxOption<Value>[]>
+export type { AsyncResolveFn, AsyncSearchFn }
 
 interface AsyncComboboxProps<
   Value,
@@ -67,102 +53,24 @@ export function AsyncCombobox<
   minChars = 0,
   inputProps,
 }: AsyncComboboxProps<Value, Multiple>) {
-  const [options, setOptions] = useState<readonly ComboboxOptions<Value>[]>([])
-  const [resolvedOptions, setResolvedOptions] = useState<
-    readonly ComboboxOption<Value>[]
-  >([])
-  const [isPending, startTransition] = useTransition()
-  const [isSearching, setIsSearching] = useState(false)
-  const [hasSearched, setHasSearched] = useState(false)
-  const [resolveFailed, setResolveFailed] = useState(false)
-  const [searchFailed, setSearchFailed] = useState(false)
   const intl = useIntl()
-  const abortRef = useRef<AbortController | null>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const resolveAbortRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    const values: Value[] = multiple
-      ? (value as Value[]) || []
-      : value == null
-        ? []
-        : [value as Value]
-
-    if (values.length === 0 || !resolve) return
-
-    resolveAbortRef.current?.abort()
-    const controller = new AbortController()
-    resolveAbortRef.current = controller
-    setResolveFailed(false)
-
-    resolve(values, controller.signal)
-      .then((resolved) => {
-        if (!controller.signal.aborted) {
-          setResolvedOptions(resolved)
-        }
-        return resolved
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResolveFailed(true)
-      })
-
-    return () => controller.abort()
-  }, [resolve, value, multiple])
-
-  const handleInputChange = useCallback(
-    (query: string) => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current)
-      }
-
-      if (query.length < minChars) {
-        setOptions([])
-        setIsSearching(false)
-        setHasSearched(false)
-        setSearchFailed(false)
-        abortRef.current?.abort()
-        return
-      }
-
-      setIsSearching(true)
-      setSearchFailed(false)
-
-      debounceRef.current = setTimeout(() => {
-        abortRef.current?.abort()
-        const controller = new AbortController()
-        abortRef.current = controller
-
-        startTransition(async () => {
-          try {
-            const results = await search(query, controller.signal)
-            if (!controller.signal.aborted) {
-              setOptions(results)
-              setHasSearched(true)
-            }
-          } catch {
-            if (!controller.signal.aborted) setSearchFailed(true)
-          } finally {
-            if (!controller.signal.aborted) {
-              setIsSearching(false)
-            }
-          }
-        })
-      }, debounce)
-    },
-    [search, debounce, minChars],
+  const {
+    options,
+    isPending,
+    isSearching,
+    hasSearched,
+    failed: searchFailed,
+    handleInputChange,
+  } = useAsyncSearch(search, debounce, minChars)
+  const { resolved, failed: resolveFailed } = useAsyncResolve(
+    resolve,
+    value,
+    multiple,
   )
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort()
-      resolveAbortRef.current?.abort()
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-    }
-  }, [])
-
-  const mergedOptions = mergeOptions(options, resolvedOptions)
+  const mergedOptions = mergeComboboxOptions(options, resolved)
   const loading = isPending || isSearching
-
   const hasItems = mergedOptions.length > 0
 
   const statusMessage: ReactNode = loading ? (
@@ -177,7 +85,7 @@ export function AsyncCombobox<
   ) : null
 
   const handleInputOnChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: ChangeEvent<HTMLInputElement>) =>
       handleInputChange(e.currentTarget.value),
     [handleInputChange],
   )
@@ -208,26 +116,4 @@ export function AsyncCombobox<
       className={className}
     />
   )
-}
-
-function mergeOptions<Value>(
-  searchResults: readonly ComboboxOptions<Value>[],
-  resolved: readonly ComboboxOption<Value>[],
-): readonly ComboboxOptions<Value>[] {
-  if (resolved.length === 0) return searchResults
-  if (searchResults.length === 0) return resolved
-
-  const searchValues = new Set<Value>()
-  for (const opt of searchResults) {
-    if ('groupLabel' in opt) {
-      for (const o of opt.options) searchValues.add(o.value)
-    } else {
-      searchValues.add(opt.value)
-    }
-  }
-
-  const missing = resolved.filter((r) => !searchValues.has(r.value))
-  if (missing.length === 0) return searchResults
-
-  return [...missing, ...searchResults]
 }

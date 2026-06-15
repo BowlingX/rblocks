@@ -15,7 +15,7 @@ import { useIntl } from 'react-intl'
 import { Input } from '#ui/form/input'
 
 import styles from './styles.module.css'
-import { useTreeActions, useTreeStore } from './tree-context.js'
+import { useTreeActions, useTreeStore } from './tree-hooks.js'
 import { messages } from './tree-search.lang.js'
 
 interface TreeSearchProps {

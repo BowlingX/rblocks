@@ -4,7 +4,6 @@ import {
   type ReactNode,
   memo,
   useCallback,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -31,7 +30,11 @@ import { TreeItem } from './tree-item.js'
 import { TreeSearch } from './tree-search.js'
 import { type TreeStoreApi, createTreeStore } from './tree-store.js'
 import { messages } from './tree.lang.js'
+import { useControlledTreeSync } from './use-controlled-tree-sync.js'
+import { useFilterAutoExpand } from './use-filter-auto-expand.js'
 import { useFlatTree } from './use-flat-tree.js'
+import { useNodeResolvers } from './use-node-resolvers.js'
+import { useScrollToSelection } from './use-scroll-to-selection.js'
 import { useTreeDnd } from './use-tree-dnd.js'
 import { useTreeKeyboard } from './use-tree-keyboard.js'
 
@@ -198,7 +201,6 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
 
   // Track internal selections to avoid scrolling when user clicks within tree
   const internalSelectionRef = useRef<string | null>(null)
-  const initialScrollDoneRef = useRef(false)
 
   const handleSelectChange = useCallback(
     (id: string | null) => {
@@ -216,70 +218,30 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     [onHoverChange, setHoveredId],
   )
 
-  useEffect(() => {
-    if (controlledSelectedId !== undefined) {
-      setSelectedId(controlledSelectedId)
-    }
-  }, [controlledSelectedId, setSelectedId])
+  useControlledTreeSync({
+    controlledSelectedId,
+    controlledHoveredId,
+    controlledExpandedIds,
+    controlledEditingId,
+    editingId,
+    expandedIds,
+    setSelectedId,
+    setHoveredId,
+    setExpanded,
+    setEditingId,
+    onEditingIdChange,
+    onExpandedChange,
+  })
 
-  useEffect(() => {
-    if (controlledHoveredId !== undefined) {
-      setHoveredId(controlledHoveredId)
-    }
-  }, [controlledHoveredId, setHoveredId])
-
-  useEffect(() => {
-    if (controlledExpandedIds !== undefined) {
-      setExpanded(Array.from(controlledExpandedIds))
-    }
-  }, [controlledExpandedIds, setExpanded])
-
-  useEffect(() => {
-    if (controlledEditingId !== undefined) {
-      setEditingId(controlledEditingId)
-    }
-  }, [controlledEditingId, setEditingId])
-
-  // Notify parent of editing-id changes (uncontrolled)
-  useEffect(() => {
-    if (onEditingIdChange && controlledEditingId === undefined) {
-      onEditingIdChange(editingId)
-    }
-  }, [editingId, onEditingIdChange, controlledEditingId])
-
-  useEffect(() => {
-    if (onExpandedChange && !controlledExpandedIds) {
-      onExpandedChange(expandedIds)
-    }
-  }, [expandedIds, onExpandedChange, controlledExpandedIds])
-
-  const getNodeLabel = useCallback(
-    (nodeId: string): string => {
-      const node = dataSource.getNode(nodeId)
-      if (!node) return nodeId
-      return getNodeLabelFromNode(node)
+  const { getNodeLabel, getNodeIcon, canRenameById } = useNodeResolvers(
+    dataSource,
+    {
+      getNodeLabel: getNodeLabelFromNode,
+      getNodeIcon: getNodeIconFromNode,
+      canRename,
+      onRename,
     },
-    [dataSource, getNodeLabelFromNode],
   )
-
-  const getNodeIcon = useMemo(() => {
-    if (!getNodeIconFromNode) return
-    return (nodeId: string): ReactNode => {
-      const node = dataSource.getNode(nodeId)
-      if (!node) return null
-      return getNodeIconFromNode(node)
-    }
-  }, [dataSource, getNodeIconFromNode])
-
-  // Wrap canRename to look up the node by id
-  const canRenameById = useMemo(() => {
-    if (!onRename) return
-    if (!canRename) return () => true
-    return (nodeId: string): boolean => {
-      const node = dataSource.getNode(nodeId)
-      return node ? canRename(node) : false
-    }
-  }, [canRename, dataSource, onRename])
 
   const {
     nodes,
@@ -294,28 +256,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     getNodeLabel,
   })
 
-  // Auto-expand nodes when filter matches - only expand if not already expanded
-  // This prevents infinite loops when the filter causes ancestors to be expanded
-  const filterExpandedIdsRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    if (filterExpandedIds.size > 0) {
-      // Only expand IDs that are not already expanded
-      const needsExpansion = Array.from(filterExpandedIds).filter(
-        (id) => !expandedIds.has(id) && !filterExpandedIdsRef.current.has(id),
-      )
-
-      if (needsExpansion.length > 0) {
-        // Track what we're about to expand to prevent re-expansion
-        for (const id of needsExpansion) {
-          filterExpandedIdsRef.current.add(id)
-        }
-        expandAncestors(needsExpansion)
-      }
-    } else {
-      // Clear tracking when filter is cleared
-      filterExpandedIdsRef.current.clear()
-    }
-  }, [filterExpandedIds, expandedIds, expandAncestors])
+  useFilterAutoExpand({ filterExpandedIds, expandedIds, expandAncestors })
 
   const virtualizer = useVirtualizer({
     count: nodes.length,
@@ -335,62 +276,16 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     [virtualizer],
   )
 
-  // Scroll to selected node when controlled selection changes from parent (not from internal click)
-  const lastScrolledToIdRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (
-      controlledSelectedId &&
-      controlledSelectedId !== lastScrolledToIdRef.current
-    ) {
-      const wasInternalSelection =
-        internalSelectionRef.current === controlledSelectedId
-
-      // Clear the internal selection tracker
-      internalSelectionRef.current = null
-
-      // Skip processing for internal selections
-      if (wasInternalSelection) {
-        lastScrolledToIdRef.current = controlledSelectedId
-        return
-      }
-
-      const index = getNodeIndex(controlledSelectedId)
-
-      // If node is not visible, expand its ancestors first
-      if (index === -1) {
-        const ancestors = getAncestorIds(controlledSelectedId)
-        if (ancestors.length > 0) {
-          expandAncestors(ancestors)
-        }
-        // Don't update lastScrolledToIdRef yet - let the next render handle scrolling
-        return
-      }
-
-      lastScrolledToIdRef.current = controlledSelectedId
-      // Use requestAnimationFrame to ensure virtualizer is ready
-      requestAnimationFrame(() => {
-        // Use 'center' for external/initial selection to place node in middle of viewport
-        virtualizer.scrollToIndex(index, {
-          align: 'center',
-          behavior: 'auto',
-        })
-      })
-      // Also set focus on initial scroll
-      if (!initialScrollDoneRef.current) {
-        setFocusedId(controlledSelectedId)
-        initialScrollDoneRef.current = true
-      }
-    }
-  }, [
+  useScrollToSelection({
     controlledSelectedId,
+    internalSelectionRef,
     getNodeIndex,
     getAncestorIds,
     expandAncestors,
     virtualizer,
     setFocusedId,
-  ])
+  })
 
-  // Keyboard navigation
   const { handleKeyDown, handleSearchKeyDown, handleFocus } = useTreeKeyboard({
     flatNodes: nodes,
     focusedId,
