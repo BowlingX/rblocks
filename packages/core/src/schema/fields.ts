@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-import type { ImageField } from './prosemirror.js'
 import type { ResolverInput } from './resolvers.js'
 import type { ZodExternalField } from './type-utils.js'
 import type {
@@ -28,7 +27,11 @@ import type {
   ValidateRichTextToolbar,
 } from './types.js'
 
-import { proseMirrorNodeSchema, yjsRichTextHandler } from './prosemirror.js'
+import {
+  proseMirrorNodeSchema,
+  yjsRichTextHandler,
+  type ImageField,
+} from './prosemirror.js'
 import { cms, registerCmsMeta } from './registry.js'
 
 function registerField<T extends z.ZodType, M extends JsonSchemaAnnotations>(
@@ -130,6 +133,9 @@ export const field = {
   string: (meta?: TextFieldMeta) =>
     meta ? registerField(z.string(), meta) : z.string(),
 
+  password: (meta: Omit<TextFieldMeta, 'widget'> = {}) =>
+    registerField(z.string(), { ...meta, widget: 'password' as const }),
+
   email: formatField(() => z.email()),
   url: formatField(() => z.url()),
   httpUrl: formatField(() => z.httpUrl()),
@@ -201,9 +207,10 @@ export const field = {
       widget: 'date' as const,
     }),
 
-  // TODO: Not yet used, needs widgets and implementation examples
+  // Accept both `Z` UTC and `+HH:MM` offset forms — Postgraphile's Datetime
+  // scalar serialises `timestamptz` with an offset, not a trailing Z.
   datetime: (meta?: Omit<DateFieldMeta, 'widget'>) =>
-    registerField(z.iso.datetime(), {
+    registerField(z.iso.datetime({ offset: true }), {
       ...meta,
       widget: 'datetime' as const,
     }),

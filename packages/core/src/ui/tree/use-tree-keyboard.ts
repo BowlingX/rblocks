@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useRef } from 'react'
+import { type FocusEvent, type KeyboardEvent, useCallback, useRef } from 'react'
 
 import type { FlatTreeNode } from './use-flat-tree.js'
 
@@ -9,10 +9,16 @@ interface UseTreeKeyboardOptions {
   focusedId: string | null
   /** Currently selected node ID */
   selectedId: string | null
+  /** Whether a row is being inline-renamed (suppresses navigation keys). */
+  isEditing?: boolean
   /** Set focused node */
   setFocusedId: (id: string | null) => void
   /** Set selected node */
   setSelectedId: (id: string | null) => void
+  /** Start inline-editing a node */
+  setEditingId?: (id: string | null) => void
+  /** Resolve whether a node is allowed to enter inline-rename mode. */
+  canRenameById?: (id: string) => boolean
   /** Expand a node */
   expand: (id: string) => void
   /** Collapse a node */
@@ -21,6 +27,12 @@ interface UseTreeKeyboardOptions {
   scrollToIndex: (index: number) => void
   /** Callback when selection changes */
   onSelectChange?: (id: string | null) => void
+  /**
+   * Custom action for Enter/Space on the focused node. When provided it
+   * replaces the default select behaviour (used e.g. by checkable trees to
+   * toggle the row's checkbox instead of selecting it).
+   */
+  onNodeActivate?: (id: string) => void
   /** Get node by ID */
   getNodeById: (id: string) => FlatTreeNode | undefined
   /** Get node index */
@@ -35,17 +47,21 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
   const {
     flatNodes,
     focusedId,
+    selectedId,
+    isEditing,
     setFocusedId,
     setSelectedId,
+    setEditingId,
+    canRenameById,
     expand,
     collapse,
     scrollToIndex,
     onSelectChange,
+    onNodeActivate,
     getNodeById,
     getNodeIndex,
   } = options
 
-  // Type-ahead search state
   const typeAheadRef = useRef({
     query: '',
     timeout: null as ReturnType<typeof setTimeout> | null,
@@ -63,17 +79,75 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
     [flatNodes, setFocusedId, scrollToIndex],
   )
 
-  const selectFocusedNode = useCallback(() => {
-    if (focusedId) {
-      setSelectedId(focusedId)
-      onSelectChange?.(focusedId)
+  const focusNext = useCallback(() => {
+    const currentIndex = focusedId ? getNodeIndex(focusedId) : -1
+    if (currentIndex < flatNodes.length - 1) {
+      focusNodeAtIndex(currentIndex + 1)
     }
-  }, [focusedId, setSelectedId, onSelectChange])
+  }, [focusedId, getNodeIndex, flatNodes.length, focusNodeAtIndex])
+
+  const focusPrev = useCallback(() => {
+    const currentIndex = focusedId ? getNodeIndex(focusedId) : -1
+    if (currentIndex > 0) {
+      focusNodeAtIndex(currentIndex - 1)
+    }
+  }, [focusedId, getNodeIndex, focusNodeAtIndex])
+
+  const activateFocusedNode = useCallback(() => {
+    if (!focusedId) return
+    if (onNodeActivate) {
+      onNodeActivate(focusedId)
+      return
+    }
+    setSelectedId(focusedId)
+    onSelectChange?.(focusedId)
+  }, [focusedId, onNodeActivate, setSelectedId, onSelectChange])
+
+  const expandFocused = useCallback(() => {
+    const currentNode = focusedId ? getNodeById(focusedId) : null
+    if (!currentNode?.hasChildren) return
+    if (!currentNode.isExpanded) {
+      expand(currentNode.id)
+      return
+    }
+    const nextIndex = getNodeIndex(currentNode.id) + 1
+    const nextNode = flatNodes[nextIndex]
+    if (nextNode && nextNode.depth > currentNode.depth) {
+      focusNodeAtIndex(nextIndex)
+    }
+  }, [
+    focusedId,
+    getNodeById,
+    getNodeIndex,
+    expand,
+    flatNodes,
+    focusNodeAtIndex,
+  ])
+
+  const collapseFocused = useCallback(() => {
+    const currentNode = focusedId ? getNodeById(focusedId) : null
+    if (!currentNode) return
+    if (currentNode.hasChildren && currentNode.isExpanded) {
+      collapse(currentNode.id)
+    } else if (currentNode.parentId) {
+      const parentIndex = getNodeIndex(currentNode.parentId)
+      if (parentIndex >= 0) focusNodeAtIndex(parentIndex)
+    }
+  }, [focusedId, getNodeById, getNodeIndex, collapse, focusNodeAtIndex])
+
+  const handleFocus = useCallback(
+    (event: FocusEvent) => {
+      if (event.target !== event.currentTarget) return
+      if (focusedId !== null || flatNodes.length === 0) return
+      const selectedIndex = selectedId ? getNodeIndex(selectedId) : -1
+      focusNodeAtIndex(Math.max(selectedIndex, 0))
+    },
+    [focusedId, selectedId, flatNodes.length, getNodeIndex, focusNodeAtIndex],
+  )
 
   const findFirstMatchingNode = useCallback(
     (query: string): number => {
       const normalizedQuery = query.toLowerCase()
-      // Start search from current focused index + 1, wrap around
       const currentIndex = focusedId ? getNodeIndex(focusedId) : -1
 
       for (let i = 0; i < flatNodes.length; i++) {
@@ -91,15 +165,12 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
 
   const handleTypeAhead = useCallback(
     (char: string) => {
-      // Clear existing timeout
       if (typeAheadRef.current.timeout) {
         clearTimeout(typeAheadRef.current.timeout)
       }
 
-      // Append character to query
       typeAheadRef.current.query += char
 
-      // Find matching node
       const matchIndex = findFirstMatchingNode(typeAheadRef.current.query)
       if (matchIndex >= 0) {
         focusNodeAtIndex(matchIndex)
@@ -115,80 +186,57 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      const currentIndex = focusedId ? getNodeIndex(focusedId) : -1
+      if (isEditing) return
       const currentNode = focusedId ? getNodeById(focusedId) : null
 
       switch (event.key) {
+        case 'F2': {
+          if (focusedId && setEditingId) {
+            const allowed = canRenameById ? canRenameById(focusedId) : true
+            if (allowed) {
+              event.preventDefault()
+              setEditingId(focusedId)
+            }
+          }
+          break
+        }
+
         case 'ArrowDown': {
           event.preventDefault()
           event.stopPropagation() // Prevent any parent scroll handling
-          // Move to next visible node
-          if (currentIndex < flatNodes.length - 1) {
-            focusNodeAtIndex(currentIndex + 1)
-          }
+          focusNext()
           break
         }
 
         case 'ArrowUp': {
           event.preventDefault()
           event.stopPropagation() // Prevent any parent scroll handling
-          // Move to previous visible node
-          if (currentIndex > 0) {
-            focusNodeAtIndex(currentIndex - 1)
-          }
+          focusPrev()
           break
         }
 
         case 'ArrowRight': {
           event.preventDefault()
-          if (currentNode) {
-            if (currentNode.hasChildren && !currentNode.isExpanded) {
-              // Expand if collapsed
-              expand(currentNode.id)
-            } else if (currentNode.hasChildren && currentNode.isExpanded) {
-              // Move to first child if expanded
-              const nextIndex = currentIndex + 1
-              const nextNode = flatNodes[nextIndex]
-              if (
-                nextIndex < flatNodes.length &&
-                nextNode &&
-                nextNode.depth > currentNode.depth
-              ) {
-                focusNodeAtIndex(nextIndex)
-              }
-            }
-          }
+          expandFocused()
           break
         }
 
         case 'ArrowLeft': {
           event.preventDefault()
-          if (currentNode) {
-            if (currentNode.hasChildren && currentNode.isExpanded) {
-              // Collapse if expanded
-              collapse(currentNode.id)
-            } else if (currentNode.parentId) {
-              // Move to parent if collapsed or no children
-              const parentIndex = getNodeIndex(currentNode.parentId)
-              if (parentIndex >= 0) {
-                focusNodeAtIndex(parentIndex)
-              }
-            }
-          }
+          collapseFocused()
           break
         }
 
         case 'Enter':
         case ' ': {
           event.preventDefault()
-          selectFocusedNode()
+          activateFocusedNode()
           break
         }
 
         case 'Home': {
           event.preventDefault()
           event.stopPropagation() // Prevent any parent scroll handling
-          // Move to first node
           if (flatNodes.length > 0) {
             focusNodeAtIndex(0)
           }
@@ -198,7 +246,6 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
         case 'End': {
           event.preventDefault()
           event.stopPropagation() // Prevent any parent scroll handling
-          // Move to last visible node
           if (flatNodes.length > 0) {
             focusNodeAtIndex(flatNodes.length - 1)
           }
@@ -241,16 +288,74 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
     },
     [
       focusedId,
-      getNodeIndex,
+      isEditing,
+      setEditingId,
+      canRenameById,
       getNodeById,
       flatNodes,
       focusNodeAtIndex,
+      focusNext,
+      focusPrev,
       expand,
-      collapse,
-      selectFocusedNode,
+      expandFocused,
+      collapseFocused,
+      activateFocusedNode,
       handleTypeAhead,
     ],
   )
 
-  return { handleKeyDown }
+  const handleSearchKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (isEditing) return
+
+      switch (event.key) {
+        case 'ArrowDown': {
+          event.preventDefault()
+          focusNext()
+          break
+        }
+
+        case 'ArrowUp': {
+          event.preventDefault()
+          focusPrev()
+          break
+        }
+
+        case 'ArrowRight': {
+          event.preventDefault()
+          expandFocused()
+          break
+        }
+
+        case 'ArrowLeft': {
+          event.preventDefault()
+          collapseFocused()
+          break
+        }
+
+        case 'Enter': {
+          if (focusedId) {
+            event.preventDefault()
+            activateFocusedNode()
+          }
+          break
+        }
+
+        default: {
+          break
+        }
+      }
+    },
+    [
+      isEditing,
+      focusedId,
+      focusNext,
+      focusPrev,
+      expandFocused,
+      collapseFocused,
+      activateFocusedNode,
+    ],
+  )
+
+  return { handleKeyDown, handleSearchKeyDown, handleFocus }
 }

@@ -15,14 +15,14 @@ exports[`symbol_tree GraphQL > fetchSymbolSubtree > returns polymorphic nodes 1`
     "parentId": "[uuid]",
     "rowId": "[uuid]",
     "slug": "footer",
-    "slugPath": "layout.footer",
+    "slugPath": "layout/footer",
   },
 ]
 `;
 
 exports[`symbol_tree GraphQL > polymorphic types > creates a folder node 1`] = `
 {
-  "metadata": {},
+  "name": "",
   "nodeType": "folder",
   "parentId": null,
   "rowId": "[uuid]",
@@ -34,12 +34,12 @@ exports[`symbol_tree GraphQL > polymorphic types > creates a folder node 1`] = `
 exports[`symbol_tree GraphQL > polymorphic types > creates a symbol node with document 1`] = `
 {
   "documentId": "[uuid]",
-  "metadata": {},
+  "name": "",
   "nodeType": "symbol",
   "parentId": "[uuid]",
   "rowId": "[uuid]",
   "slug": "header",
-  "slugPath": "components.header",
+  "slugPath": "components/header",
 }
 `;
 

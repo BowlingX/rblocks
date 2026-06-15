@@ -1,12 +1,11 @@
 'use client'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { EditorContent } from '@tiptap/react'
 import { expect, userEvent, within } from 'storybook/test'
 
 import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
 
+import preview from '#.storybook/preview'
 import { selectEditorLine } from '#tiptap/__fixtures__/select-editor-line.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
 import { usePortalContainer } from '#ui/theme'
@@ -36,13 +35,10 @@ function Harness({ initialHtml, singleBlock = null, features }: HarnessProps) {
   )
 }
 
-const meta: Meta<typeof Harness> = {
+const meta = preview.meta({
   title: 'TipTap/RichtextBubbleMenu',
   component: Harness,
-}
-export default meta
-type Story = StoryObj<typeof Harness>
-
+})
 const inMenu = () => within(document.body)
 
 async function expectMenuButton(name: RegExp) {
@@ -66,160 +62,160 @@ function expectNoMenuCombobox(name: RegExp) {
  * has a non-empty text selection, and toggling Bold from the menu applies
  * the mark.
  */
-export const SelectionOpensMenuAndTogglesBold: Story = {
+export const SelectionOpensMenuAndTogglesBold = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/i)
+    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
 
-    const bold = await inMenu().findByRole('button', { name: /^bold$/i })
+    const bold = await inMenu().findByRole('button', { name: /^bold$/iu })
     await user.click(bold)
     await expect(editor.querySelector('strong')).not.toBeNull()
 
-    const italic = await inMenu().findByRole('button', { name: /italic/i })
+    const italic = await inMenu().findByRole('button', { name: /italic/iu })
     await user.click(italic)
     await expect(editor.querySelector('em')).not.toBeNull()
   },
-}
+})
 
 /**
  * Multi-block (no `singleBlock`): every group is available — heading select,
  * marks, alignment, lists, blockquote, code-block.
  */
-export const MultiBlock: Story = {
+export const MultiBlock = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/^bold$/i)
-    await expectMenuButton(/italic/i)
-    await expectMenuButton(/bullet list/i)
-    await expectMenuButton(/blockquote/i)
-    await expectMenuButton(/align left/i)
-    await expectMenuCombobox(/block type/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    await expectMenuButton(/italic/iu)
+    await expectMenuButton(/bullet list/iu)
+    await expectMenuButton(/blockquote/iu)
+    await expectMenuButton(/align left/iu)
+    await expectMenuCombobox(/block type/iu)
   },
-}
+})
 
 /**
  * `singleBlock: { tag: 'inline' }` — the menu shows mark toggles only
  * (no heading select, no alignment, no list toggles).
  */
-export const InlineSingleBlock: Story = {
+export const InlineSingleBlock = meta.story({
   args: {
     singleBlock: { tag: 'inline' },
     initialHtml: '<span>Inline only content</span>',
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /inline only/i)
-    await expectMenuButton(/^bold$/i)
-    expectNoMenuCombobox(/block type/i)
-    expectNoMenuButton(/bullet list/i)
-    expectNoMenuButton(/align left/i)
-    expectNoMenuButton(/blockquote/i)
+    await selectEditorLine(canvasElement, /inline only/iu)
+    await expectMenuButton(/^bold$/iu)
+    expectNoMenuCombobox(/block type/iu)
+    expectNoMenuButton(/bullet list/iu)
+    expectNoMenuButton(/align left/iu)
+    expectNoMenuButton(/blockquote/iu)
   },
-}
+})
 
 /**
  * `singleBlock: { tag: 'paragraph' }` — marks + alignment, no structural
  * changes.
  */
-export const ParagraphSingleBlock: Story = {
+export const ParagraphSingleBlock = meta.story({
   args: {
     singleBlock: { tag: 'paragraph' },
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/^bold$/i)
-    await expectMenuButton(/align center/i)
-    expectNoMenuCombobox(/block type/i)
-    expectNoMenuButton(/bullet list/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    await expectMenuButton(/align center/iu)
+    expectNoMenuCombobox(/block type/iu)
+    expectNoMenuButton(/bullet list/iu)
   },
-}
+})
 
 /**
  * `singleBlock: { tag: 'heading' }` — heading-level select + marks +
  * alignment. Selecting H2 from the dropdown rewrites the active block.
  */
-export const HeadingSingleBlock: Story = {
+export const HeadingSingleBlock = meta.story({
   args: {
     singleBlock: { tag: 'heading' },
     initialHtml: '<h1>Heading text</h1>',
   },
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /heading text/i)
+    const editor = await selectEditorLine(canvasElement, /heading text/iu)
 
     const blockTypeTrigger = await inMenu().findByRole('combobox', {
-      name: /block type/i,
+      name: /block type/iu,
     })
-    await expectMenuButton(/^bold$/i)
-    expectNoMenuButton(/bullet list/i)
+    await expectMenuButton(/^bold$/iu)
+    expectNoMenuButton(/bullet list/iu)
 
     await user.click(blockTypeTrigger)
     const h2Option = await inMenu().findByRole('option', {
-      name: /heading 2/i,
+      name: /heading 2/iu,
     })
     await user.click(h2Option)
     await expect(editor.querySelector('h2')).not.toBeNull()
   },
-}
+})
 
 /**
  * Explicit features whitelist — only the requested items appear in the
  * toolbar (in order) **and** other features are removed from the editor
  * schema, so e.g. `Cmd+I` is inert.
  */
-export const ExplicitToolbar: Story = {
+export const ExplicitToolbar = meta.story({
   args: {
     features: ['bold', 'italic', 'separator', 'tags'],
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/^bold$/i)
-    await expectMenuButton(/italic/i)
-    await expectMenuCombobox(/block type/i)
-    expectNoMenuButton(/strikethrough/i)
-    expectNoMenuButton(/align left/i)
-    expectNoMenuButton(/bullet list/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    await expectMenuButton(/italic/iu)
+    await expectMenuCombobox(/block type/iu)
+    expectNoMenuButton(/strikethrough/iu)
+    expectNoMenuButton(/align left/iu)
+    expectNoMenuButton(/bullet list/iu)
   },
-}
+})
 
 /**
  * Single list item: only `bulletList` is requested. Renders as a one-button
  * toggle group; `orderedList` does not appear.
  */
-export const SingleListItem: Story = {
+export const SingleListItem = meta.story({
   args: {
     features: ['bold', ['bulletList']] as const,
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/^bold$/i)
-    await expectMenuButton(/bullet list/i)
-    expectNoMenuButton(/ordered list/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    await expectMenuButton(/bullet list/iu)
+    expectNoMenuButton(/ordered list/iu)
   },
-}
+})
 
 /**
  * Partial alignment: only the requested align buttons render, in order.
  */
-export const PartialAlignment: Story = {
+export const PartialAlignment = meta.story({
   args: {
     features: [['alignLeft', 'alignCenter']] as const,
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/align left/i)
-    await expectMenuButton(/align center/i)
-    expectNoMenuButton(/align right/i)
-    expectNoMenuButton(/justify/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/align left/iu)
+    await expectMenuButton(/align center/iu)
+    expectNoMenuButton(/align right/iu)
+    expectNoMenuButton(/justify/iu)
   },
-}
+})
 
 /**
  * Mixed: marks + explicit groups + heading. Implicit separators appear
  * around each group.
  */
-export const GroupedToolbar: Story = {
+export const GroupedToolbar = meta.story({
   args: {
     features: [
       'bold',
@@ -230,46 +226,48 @@ export const GroupedToolbar: Story = {
     ] as const,
   },
   play: async ({ canvasElement }) => {
-    await selectEditorLine(canvasElement, /lorem ipsum/i)
-    await expectMenuButton(/^bold$/i)
-    await expectMenuButton(/italic/i)
-    await expectMenuButton(/align left/i)
-    await expectMenuButton(/align right/i)
-    expectNoMenuButton(/align center/i)
-    await expectMenuButton(/bullet list/i)
-    await expectMenuButton(/ordered list/i)
-    await expectMenuCombobox(/block type/i)
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    await expectMenuButton(/italic/iu)
+    await expectMenuButton(/align left/iu)
+    await expectMenuButton(/align right/iu)
+    expectNoMenuButton(/align center/iu)
+    await expectMenuButton(/bullet list/iu)
+    await expectMenuButton(/ordered list/iu)
+    await expectMenuCombobox(/block type/iu)
     const separators = inMenu().queryAllByRole('separator')
     expect(separators.length).toBeGreaterThanOrEqual(2)
   },
-}
+})
 
 /**
  * Bullet list toggle wraps the selected block in a `<ul><li>` structure.
  */
-export const TogglesBulletList: Story = {
+export const TogglesBulletList = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/i)
+    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
 
-    const bullet = await inMenu().findByRole('button', { name: /bullet list/i })
+    const bullet = await inMenu().findByRole('button', {
+      name: /bullet list/iu,
+    })
     await user.click(bullet)
     await expect(editor.querySelector('ul li')).not.toBeNull()
   },
-}
+})
 
 /**
  * Alignment toggle adds the matching `text-align` style to the active block.
  */
-export const TogglesAlignment: Story = {
+export const TogglesAlignment = meta.story({
   args: {},
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
-    const editor = await selectEditorLine(canvasElement, /lorem ipsum/i)
+    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
 
     const center = await inMenu().findByRole('button', {
-      name: /align center/i,
+      name: /align center/iu,
     })
     await user.click(center)
 
@@ -277,4 +275,4 @@ export const TogglesAlignment: Story = {
     await expect(aligned).not.toBeNull()
     await expect((aligned as HTMLElement).style.textAlign).toBe('center')
   },
-}
+})

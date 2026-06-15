@@ -1,17 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { AppSkeleton } from './app-skeleton.js'
 
-const meta: Meta<typeof AppSkeleton> = {
+const meta = preview.meta({
   title: 'App/AppSkeleton',
   component: AppSkeleton,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-
-type Story = StoryObj<typeof AppSkeleton>
-
-export const Default: Story = {}
+export const Default = meta.story({})

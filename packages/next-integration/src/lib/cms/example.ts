@@ -676,7 +676,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     return {}
   }
 
-  // Only create example when not initialized yet
   if (ydoc.getMap('structure').has('root')) {
     const doc = createPageDocument({ ydoc, registry: schemaRegistry })
     return { ydoc, doc }
@@ -684,9 +683,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
 
   const doc = createPageDocument({ ydoc, registry: schemaRegistry })
 
-  // ==========================================================================
-  // Hero Section
-  // ==========================================================================
   doc.addNode('root', 'banner', {
     text: richText('New: Introducing real-time collaboration for teams'),
     backgroundColor: 'var(--banner-bg-accent, #7c3aed)',
@@ -705,16 +701,10 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     imageAlt: 'Team collaborating on a project',
   })
 
-  // ==========================================================================
-  // Article Section (for testing richtext with various elements)
-  // ==========================================================================
   doc.addNode('root', 'article', {
     content: proseContent(),
   })
 
-  // ==========================================================================
-  // Features Section
-  // ==========================================================================
   doc.addNode('root', 'features', {
     eyebrow: 'Everything you need',
     title: heading('Powerful features for modern teams', 2),
@@ -743,16 +733,12 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
-  // ==========================================================================
-  // Section with Two-Column Layout
-  // ==========================================================================
   const sectionId = doc.addNode('root', 'section', {
     background: 'gray',
     padding: 'large',
     maxWidth: 'wide',
   })
 
-  // Add a two-column layout inside the section
   const twoColId = doc.addNode(`${sectionId}:children`, 'twoColumns', {
     gap: 'large',
     leftWidth: '1/2',
@@ -760,7 +746,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     reverseOnMobile: true,
   })
 
-  // Add image to the left column
   doc.addNode(`${twoColId}:left`, 'imageSection', {
     imageUrl:
       'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80',
@@ -769,7 +754,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     fullWidth: false,
   })
 
-  // Add stats to the right column
   doc.addNode(`${twoColId}:right`, 'stats', {
     eyebrow: 'Trusted by thousands',
     title: heading('Used by teams worldwide', 2),
@@ -784,9 +768,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
     ],
   })
 
-  // ==========================================================================
-  // Testimonial Section
-  // ==========================================================================
   doc.addNode('root', 'testimonial', {
     quote: richText(
       "This editor has transformed how our team creates content. The real-time collaboration features are incredible, and the visual editing experience is unmatched. We've cut our page creation time in half.",
@@ -799,9 +780,6 @@ export function createExampleDocument(ydoc?: Y.Doc | null) {
       'https://tailwindui.com/plus-assets/img/logos/tuple-logo-gray-900.svg',
   })
 
-  // ==========================================================================
-  // More Features Section
-  // ==========================================================================
   doc.addNode('root', 'features', {
     eyebrow: 'Built for scale',
     title: heading('Everything else you need', 2),

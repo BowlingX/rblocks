@@ -6,9 +6,12 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { Code2, Quote } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
+
+import { messages } from './node-button.lang.js'
 
 type NodeButtonCommand = 'toggleBlockquote' | 'toggleCodeBlock'
 
@@ -58,11 +61,12 @@ const QUOTE_ICON = <Quote />
 const CODE_BLOCK_ICON = <Code2 />
 
 export function BlockquoteButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <NodeButton
       editor={editor}
       node="blockquote"
-      label="Blockquote"
+      label={intl.formatMessage(messages.blockquote)}
       icon={QUOTE_ICON}
       command="toggleBlockquote"
     />
@@ -70,11 +74,12 @@ export function BlockquoteButton({ editor }: { editor: Editor | null }) {
 }
 
 export function CodeBlockButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <NodeButton
       editor={editor}
       node="codeBlock"
-      label="Code block"
+      label={intl.formatMessage(messages.codeBlock)}
       icon={CODE_BLOCK_ICON}
       command="toggleCodeBlock"
     />

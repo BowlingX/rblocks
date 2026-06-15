@@ -1,0 +1,15 @@
+@layer blocks.components {
+  .positioner {
+    outline: none;
+    z-index: 1;
+  }
+
+  .popup {
+    display: flex;
+    flex-direction: column;
+    width: max(var(--anchor-width, 16rem), 16rem);
+    height: 20rem;
+    max-height: min(20rem, var(--available-height));
+    overflow: hidden;
+  }
+}

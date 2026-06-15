@@ -1,6 +1,4 @@
-import type { Extensions } from '@tiptap/core'
-
-import { Node as TiptapNode } from '@tiptap/core'
+import { Node as TiptapNode, type Extensions } from '@tiptap/core'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
 import { TextAlign } from '@tiptap/extension-text-align'

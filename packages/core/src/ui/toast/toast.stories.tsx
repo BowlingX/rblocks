@@ -1,0 +1,87 @@
+import preview from '#.storybook/preview'
+import { Button } from '#ui/button'
+
+import { Toast, Toaster, useToast } from './index.js'
+
+/**
+ * Notification toasts built on Base UI Toast. Mount a `Toast.Provider` with a
+ * `Toaster` once (e.g. at the app root) and trigger notifications anywhere
+ * via the `useToast()` manager.
+ */
+const meta = preview.meta({
+  title: 'UI/Toast',
+  component: Toaster,
+  parameters: {
+    layout: 'padded',
+  },
+  decorators: [
+    (Story) => (
+      <Toast.Provider>
+        <Story />
+        <Toaster />
+      </Toast.Provider>
+    ),
+  ],
+})
+
+function AddToastButton({
+  label,
+  type,
+}: {
+  label: string
+  type?: 'success' | 'error'
+}) {
+  const toast = useToast()
+  return (
+    <Button
+      onClick={() =>
+        toast.add({
+          title: label,
+          description: 'Something happened that you should know about.',
+          type,
+        })
+      }
+    >
+      {label}
+    </Button>
+  )
+}
+
+/**
+ * Default toast with title and description.
+ */
+export const Default = meta.story({
+  render: () => <AddToastButton label="Show toast" />,
+})
+
+/**
+ * Success and error variants, styled via the toast `type`.
+ */
+export const Types = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <AddToastButton label="Success" type="success" />
+      <AddToastButton label="Error" type="error" />
+    </div>
+  ),
+})
+
+/**
+ * Multiple toasts stack in the viewport.
+ */
+export const Stacking = meta.story({
+  render: function StackingStory() {
+    const toast = useToast()
+    return (
+      <Button
+        onClick={() => {
+          toast.add({ title: 'First toast' })
+          toast.add({ title: 'Second toast' })
+          toast.add({ title: 'Third toast' })
+        }}
+      >
+        Show three toasts
+      </Button>
+    )
+  },
+})

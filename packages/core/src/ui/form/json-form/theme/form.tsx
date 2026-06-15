@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactElement } from 'react'
 
 import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
@@ -15,4 +15,8 @@ export function generateForm<
   return withTheme<T, S, F>(generateTheme<T, S, F>())
 }
 
-export const Form = generateForm()
+export type FormComponent = <T = unknown>(
+  props: FormProps<T, RJSFSchema, FormContextType>,
+) => ReactElement | null
+
+export const Form = generateForm() as unknown as FormComponent

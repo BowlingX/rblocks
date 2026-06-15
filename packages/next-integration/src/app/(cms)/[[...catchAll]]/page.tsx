@@ -1,20 +1,122 @@
 import '@rblocks/core/style.css'
-import { ThemeProvider } from '@rblocks/core/ui/theme'
+import { Suspense } from 'react'
 
-import { TestHocuspocus } from '@/components/cms/TestHocuspocus'
+import type { Metadata } from 'next'
 
-import { resolve } from '../preview/actions'
-import { CmsEditor } from './cms-editor'
+import {
+  StaticPageRenderer,
+  createDocumentMetaResolver,
+  documentCacheTag,
+  fetchDocumentBySlug,
+  pageCacheTag,
+  secondsUntilNextWindowFlip,
+  symbolCacheTag,
+  variantCacheTag,
+} from '@rblocks/core/cms/static'
+import { cacheLife, cacheTag } from 'next/cache'
+import { notFound } from 'next/navigation'
 
-export default async function Home({ params }: PageProps<'/[[...catchAll]]'>) {
-  const t = await params
-  const id = t.catchAll?.[0] ?? ''
+import { documentTypeRegistry } from '@/lib/cms/document-types'
+import { componentRegistry } from '@/lib/cms/registry'
+import { resolve } from '@/lib/cms/resolve'
+import { getServiceToken } from '@/lib/service-token'
 
+import { documentMetaToMetadata } from './metadata'
+
+const resolveDocumentMeta = createDocumentMetaResolver({
+  registry: documentTypeRegistry,
+  resolve,
+})
+
+export default function PublicPage({ params }: PageProps<'/[[...catchAll]]'>) {
   return (
-    <ThemeProvider>
-      <TestHocuspocus id={id}>
-        <CmsEditor resolve={resolve} />
-      </TestHocuspocus>
-    </ThemeProvider>
+    <Suspense fallback={null}>
+      <PublishedPageContent params={params} />
+    </Suspense>
   )
+}
+
+async function resolvePageMetadata(slug: string): Promise<Metadata> {
+  'use cache'
+  cacheTag(pageCacheTag(slug))
+  const resolved = await resolvePublishedPage(slug)
+  if (resolved.kind === 'notfound') return {}
+  return documentMetaToMetadata(
+    await resolveDocumentMeta(resolved.data.metadata),
+    resolved.data.variant.displayName,
+  )
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<'/[[...catchAll]]'>): Promise<Metadata> {
+  const t = await params
+  const slug = `/${(t.catchAll ?? []).join('/')}`
+  return resolvePageMetadata(slug)
+}
+
+async function PublishedPageContent({
+  params,
+}: {
+  params: PageProps<'/[[...catchAll]]'>['params']
+}) {
+  const t = await params
+  const slug = `/${(t.catchAll ?? []).join('/')}`
+  const resolved = await resolvePublishedPage(slug)
+  if (resolved.kind === 'notfound') notFound()
+  return (
+    <StaticPageRenderer
+      document={resolved.data.staticDoc}
+      registry={componentRegistry}
+      resolve={resolve}
+    />
+  )
+}
+
+type ResolvedPage =
+  | { kind: 'notfound' }
+  | {
+      kind: 'found'
+      data: NonNullable<Awaited<ReturnType<typeof fetchDocumentBySlug>>>
+    }
+
+async function resolvePublishedPage(slug: string): Promise<ResolvedPage> {
+  'use cache'
+  cacheTag(pageCacheTag(slug))
+
+  let authToken: string
+  try {
+    authToken = await getServiceToken()
+  } catch (err) {
+    console.error('[blocks] failed to acquire service token for render:', err)
+    cacheLife({ revalidate: 5 })
+    return { kind: 'notfound' }
+  }
+
+  const fetched = await fetchDocumentBySlug(slug, {
+    authToken,
+    fetchInit: { next: { tags: [pageCacheTag(slug)] } },
+  })
+  if (!fetched) {
+    cacheLife({ revalidate: 60 })
+    return { kind: 'notfound' }
+  }
+
+  // FIXME: We can probably move that out to a helper function that can be called from the core package
+  cacheTag(variantCacheTag(fetched.variant.rowId))
+  cacheTag(documentCacheTag(fetched.variant.documentId))
+
+  for (const symbolId of fetched.inlinedSymbolIds) {
+    cacheTag(symbolCacheTag(symbolId))
+  }
+
+  for (const ancestorSlug of fetched.breadcrumbSlugs) {
+    cacheTag(pageCacheTag(ancestorSlug))
+  }
+
+  const seconds = secondsUntilNextWindowFlip(fetched.variant, new Date())
+  if (seconds === null) cacheLife('max')
+  else cacheLife({ revalidate: seconds })
+
+  return { kind: 'found', data: fetched }
 }

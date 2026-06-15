@@ -1,22 +1,34 @@
 import type { ComponentProps } from 'react'
 
-import { clsx } from 'clsx'
+import { cva, cx, type VariantProps } from 'cva'
 import { LoaderCircle } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
+import { messages } from './spinner.lang.js'
 import styles from './styles.module.css'
 
-type Size = 'sm' | 'md'
+const spinner = cva({
+  base: styles['root'],
+  variants: {
+    size: {
+      sm: styles['sm'],
+      md: styles['md'],
+    },
+  },
+  defaultVariants: { size: 'sm' },
+})
 
-interface SpinnerProps extends Omit<ComponentProps<'output'>, 'children'> {
-  /** @default 'sm' */
-  size?: Size
-}
+type SpinnerVariants = VariantProps<typeof spinner>
 
-export function Spinner({ size = 'sm', className, ...rest }: SpinnerProps) {
+interface SpinnerProps
+  extends Omit<ComponentProps<'output'>, 'children'>, SpinnerVariants {}
+
+export function Spinner({ size, className, ...rest }: SpinnerProps) {
+  const intl = useIntl()
   return (
     <output
-      aria-label="Loading"
-      className={clsx(styles['root'], styles[size], className)}
+      aria-label={intl.formatMessage(messages.loading)}
+      className={cx(spinner({ size }), className)}
       {...rest}
     >
       <LoaderCircle className={styles['icon']} />

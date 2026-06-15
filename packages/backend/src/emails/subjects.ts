@@ -1,0 +1,21 @@
+import type { IntlShape } from 'react-intl'
+
+import type { EmailJob } from './registry.js'
+
+export function subjectFor(job: EmailJob, intl: IntlShape) {
+  switch (job.template) {
+    case 'changeEmailConfirmation':
+      return intl.formatMessage(
+        { defaultMessage: 'Confirm your email change to {newEmail}' },
+        { newEmail: job.props.newEmail },
+      )
+    case 'verifyEmail':
+      return intl.formatMessage({
+        defaultMessage: 'Verify your email address',
+      })
+    case 'resetPassword':
+      return intl.formatMessage({
+        defaultMessage: 'Reset your password',
+      })
+  }
+}

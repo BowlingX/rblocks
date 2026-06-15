@@ -34,9 +34,6 @@ function rubberBand(overdrag: number, scale: number, coefficient: number) {
 /**
  * Apply rubber band resistance when dragging below minWidth (closing).
  */
-/**
- * Apply rubber band resistance when dragging below minWidth (closing).
- */
 function applyCloseResistance(
   rawWidth: number,
   minWidth: number,
@@ -175,7 +172,6 @@ export function useResize({
         const delta = moveEvent.clientX - startXRef.current
         const absDelta = Math.abs(delta)
 
-        // Determine if this counts as a drag
         if (absDelta > CLICK_THRESHOLD && !hasDragged) {
           hasDragged = true
           setIsResizing(true)
@@ -195,7 +191,6 @@ export function useResize({
             ? startWidthRef.current + delta
             : startWidthRef.current - delta
 
-        // Store raw width for snap decision on release
         rawWidthRef.current = rawWidth
 
         let displayWidth: number
@@ -212,7 +207,6 @@ export function useResize({
             displayWidth = applyExpandResistance(rawWidth, maxWidth)
           }
         } else if (rawWidth < minWidth) {
-          // Below minWidth: rubber band resistance (closing)
           displayWidth = applyCloseResistance(
             rawWidth,
             minWidth,
@@ -286,9 +280,9 @@ export function useResize({
     if (width === maxWidth) {
       // If at max, restore to previous width or default
       setWidth(
-        previousWidthRef.current !== maxWidth
-          ? previousWidthRef.current
-          : defaultWidth,
+        previousWidthRef.current === maxWidth
+          ? defaultWidth
+          : previousWidthRef.current,
       )
     } else {
       // Store current width and expand to max
@@ -297,7 +291,6 @@ export function useResize({
     }
   }, [width, maxWidth, defaultWidth, setWidth, isCollapsed, setCollapsed])
 
-  // Actual display width: collapsed width if collapsed, otherwise normal width
   const displayWidth = isCollapsed ? COLLAPSED_WIDTH : width
 
   return {

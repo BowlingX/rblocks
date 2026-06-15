@@ -5,6 +5,8 @@ import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()
 
+const UUID = /^[0-9a-f-]{36}$/iu
+
 interface Item {
   __id?: string
   name: string
@@ -13,16 +15,15 @@ interface Item {
 function createItemsProxy(initial: Omit<Item, '__id'>[] = []) {
   const ymap = doc.getMap('wrapper')
   const proxy = createYMapProxy<{ items: Item[] }>(ymap, config)
-  // Use the proxy's own array setter so each item is materialised as a Y.Map.
   proxy.items = initial
   return proxy
 }
 
-test('exposes __id on each array object item', () => {
+test('exposes a UUID __id on each array object item', () => {
   const proxy = createItemsProxy([{ name: 'a' }, { name: 'b' }])
 
-  expect(proxy.items[0]!.__id).toMatch(/^\d+:\d+$/)
-  expect(proxy.items[1]!.__id).toMatch(/^\d+:\d+$/)
+  expect(proxy.items[0]!.__id).toMatch(UUID)
+  expect(proxy.items[1]!.__id).toMatch(UUID)
 })
 
 test('different items have different __ids', () => {
@@ -35,9 +36,7 @@ test('different items have different __ids', () => {
 test('__id is stable across multiple reads of the same item', () => {
   const proxy = createItemsProxy([{ name: 'a' }])
 
-  const idA = proxy.items[0]!.__id
-  const idB = proxy.items[0]!.__id
-  expect(idA).toBe(idB)
+  expect(proxy.items[0]!.__id).toBe(proxy.items[0]!.__id)
 })
 
 test('__id stays the same after mutating sibling fields', () => {
@@ -66,19 +65,17 @@ test('a freshly-spliced replacement gets a new __id', () => {
 
   proxy.items.splice(1, 1, { name: 'B' })
 
-  // surrounding items keep their identity, the replaced one gets a new id.
   expect(proxy.items[0]!.__id).toBe(originals[0])
   expect(proxy.items[2]!.__id).toBe(originals[2])
   expect(proxy.items[1]!.__id).not.toBe(originals[1])
 })
 
-test('__id is not enumerable (does not appear in Object.keys / spread / JSON)', () => {
+test('__id is not enumerable (absent from Object.keys / spread / JSON.stringify)', () => {
   const proxy = createItemsProxy([{ name: 'a' }])
   const item = proxy.items[0]!
 
   expect(Object.keys(item)).toEqual(['name'])
-  const spread = { ...item }
-  expect(spread).not.toHaveProperty('__id')
+  expect({ ...item }).not.toHaveProperty('__id')
   expect(JSON.stringify(item)).toBe('{"name":"a"}')
 })
 
@@ -90,22 +87,36 @@ test('writing to __id is a no-op', () => {
   item.__id = 'mutated'
 
   expect(item.__id).toBe(original)
-  // and the Y.Map is not polluted
   expect(JSON.stringify(item)).toBe('{"name":"a"}')
 })
 
-test('spreading an item back through the proxy preserves identity', () => {
+test('assigning a plain object at an index reuses the entry, preserving __id', () => {
   const proxy = createItemsProxy([{ name: 'original' }])
   const original = proxy.items[0]!.__id
 
-  // common pattern: read item, transform, assign back via spread
-  const next = { ...proxy.items[0]!, name: 'updated' }
-  proxy.items[0] = next
+  proxy.items[0] = { name: 'updated' }
 
-  // because in-place merge is used and __id is filtered out of writes, the
-  // underlying Y.Map stays the same and __id is preserved.
   expect(proxy.items[0]!.__id).toBe(original)
   expect(proxy.items[0]!.name).toBe('updated')
+})
+
+test('reordering via toJSON preserves each items __id', () => {
+  const proxy = createItemsProxy([{ name: 'a' }, { name: 'b' }])
+  const json = proxy.toJSON()
+
+  proxy.items = [json.items[1]!, json.items[0]!]
+
+  expect(proxy.items[0]!.__id).toBe(json.items[1]!.__id)
+  expect(proxy.items[1]!.__id).toBe(json.items[0]!.__id)
+  expect(proxy.items[0]!.name).toBe('b')
+})
+
+test('toJSON carries each items __id', () => {
+  const proxy = createItemsProxy([{ name: 'a' }])
+  const json = proxy.toJSON()
+
+  expect(json.items[0]!.__id).toMatch(UUID)
+  expect(json.items[0]!.name).toBe('a')
 })
 
 test('root proxy has no __id', () => {
@@ -125,13 +136,4 @@ test('nested Y.Map under another Y.Map (not an array item) has no __id', () => {
 
   expect(proxy.details.__id).toBeUndefined()
   expect('__id' in proxy.details).toBe(false)
-})
-
-test('an explicit __id in the source object is dropped on write', () => {
-  const proxy = createItemsProxy()
-  proxy.items.push({ __id: 'forged', name: 'x' })
-
-  const real = proxy.items[0]!.__id
-  expect(real).not.toBe('forged')
-  expect(real).toMatch(/^\d+:\d+$/)
 })

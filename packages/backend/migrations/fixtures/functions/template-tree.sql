@@ -1,26 +1,29 @@
+drop function if exists app_public.add_template_node(uuid, text, text, uuid, text, jsonb);
+drop function if exists app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, jsonb);
+
 create or replace function app_public.add_template_node(
   p_parent_id uuid,
   p_slug text,
-  p_node_type text default 'folder',
+  p_node_type app_public.template_tree_node_type default 'folder',
   p_document_id uuid default null,
   p_order_index text default 'a0',
-  p_metadata jsonb default '{}'
+  p_name text default ''
 ) returns app_public.template_tree as $$
 declare
   result_id uuid;
   result app_public.template_tree;
 begin
   result_id := app_private.add_tree_node_impl(
-    'app_public.template_tree', p_parent_id, p_slug, p_document_id, p_order_index, p_node_type, p_metadata
+    'app_public.template_tree', p_parent_id, p_slug, p_document_id, p_order_index, p_node_type::text, p_name
   );
   select * into result from app_public.template_tree where id = result_id;
   return result;
 end;
 $$ language plpgsql volatile;
 
-comment on function app_public.add_template_node(uuid, text, text, uuid, text, jsonb) is 'Creates a new template tree node (folder or template) under the given parent.';
+comment on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) is 'Creates a new template tree node (folder or template) under the given parent.';
 
-grant execute on function app_public.add_template_node(uuid, text, text, uuid, text, jsonb) to ":DB_ROLE_USER";
+grant execute on function app_public.add_template_node(uuid, text, app_public.template_tree_node_type, uuid, text, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.move_template_node(
@@ -80,11 +83,35 @@ begin
   select * into result from app_public.template_tree where id = result_id;
   return result;
 end;
-$$ language plpgsql volatile;
+$$ language plpgsql volatile strict;
 
 comment on function app_public.rename_template_node_slug(uuid, text) is 'Renames the slug of a template tree node. Updates the `slugPath` for the node and all its descendants.';
 
 grant execute on function app_public.rename_template_node_slug(uuid, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.rename_template_node_name(
+  p_node_id uuid,
+  p_new_name text
+) returns app_public.template_tree as $$
+declare
+  user_id text := current_setting('jwt.claims.user_id', true);
+  result app_public.template_tree;
+begin
+  perform app_private.assert_content_write();
+
+  update app_public.template_tree
+  set name = p_new_name, updated_by = user_id, updated_at = now()
+  where id = p_node_id;
+
+  select * into result from app_public.template_tree where id = p_node_id;
+  return result;
+end;
+$$ language plpgsql volatile strict security definer;
+
+comment on function app_public.rename_template_node_name(uuid, text) is 'Updates the display name of a template tree node (folder or template) without affecting its slug.';
+
+grant execute on function app_public.rename_template_node_name(uuid, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.delete_template_node(
@@ -111,7 +138,7 @@ end;
 
 comment on function app_public.template_children(uuid) is 'Returns the direct children of a template tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.';
 
-grant execute on function app_public.template_children(uuid) to ":DB_ROLE_ANON";
+grant execute on function app_public.template_children(uuid) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.fetch_template_subtree(
@@ -145,7 +172,7 @@ $$ language plpgsql stable parallel safe rows 100;
 
 comment on function app_public.fetch_template_subtree(uuid, int) is 'Returns all template tree nodes in a subtree as a flat list, ordered for depth-first traversal.';
 
-grant execute on function app_public.fetch_template_subtree(uuid, int) to ":DB_ROLE_ANON";
+grant execute on function app_public.fetch_template_subtree(uuid, int) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.resolve_template_path(
@@ -155,9 +182,9 @@ stable parallel safe strict
 begin atomic
   select dt.*
   from app_public.template_tree dt
-  where dt.slug_path = replace(replace(p_url_path, '/', '.'), '-', '_')::ltree;
+  where dt.slug_path = trim(both '/' from p_url_path);
 end;
 
 comment on function app_public.resolve_template_path(text) is 'Resolves a slash-separated path (e.g. `navigation/header`) to a template tree node.';
 
-grant execute on function app_public.resolve_template_path(text) to ":DB_ROLE_ANON";
+grant execute on function app_public.resolve_template_path(text) to ":DB_ROLE_USER";

@@ -152,3 +152,10 @@ export type PropsOf<T> = T extends {
         : { refetch: RefetchFn<TShape> }) &
       ([S[keyof S]] extends [never] ? object : { slots: InferSlots<S> })
   : never
+
+export type MetaPropsOf<TMeta> =
+  TMeta extends z.ZodObject<infer TShape extends z.ZodRawShape>
+    ? TransformRichText<{
+        [K in keyof TShape]: InferFieldWithExternals<TShape[K]>
+      }>
+    : never

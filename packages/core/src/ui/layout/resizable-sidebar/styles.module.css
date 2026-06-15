@@ -4,7 +4,7 @@
  * Uses Panel with render={<aside />} for semantic markup
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .handle {
     position: absolute;
     top: 0;
@@ -63,9 +63,9 @@
 
 /**
  * Modifier classes - override Panel component styles when used within ResizableSidebar
- * These are in the blocks-modifiers layer to ensure they take precedence regardless of load order
+ * These are in the blocks.modifiers layer to ensure they take precedence regardless of load order
  */
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   /* Wrapper - positioned container for sidebar and handle */
   .wrapper {
     position: fixed;

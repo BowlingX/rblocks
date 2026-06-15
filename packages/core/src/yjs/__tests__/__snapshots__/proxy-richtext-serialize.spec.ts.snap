@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`should serialize RichText values to full ProseMirror JSON 1`] = `
+{
+  "content": [
+    {
+      "attrs": {
+        "textAlign": null,
+      },
+      "content": [
+        {
+          "text": "Test content",
+          "type": "text",
+        },
+      ],
+      "type": "paragraph",
+    },
+  ],
+  "type": "doc",
+}
+`;
+
+exports[`should serialize nested RichText in arrays 1`] = `
+{
+  "content": [
+    {
+      "attrs": {
+        "textAlign": null,
+      },
+      "content": [
+        {
+          "text": "Hello",
+          "type": "text",
+        },
+      ],
+      "type": "paragraph",
+    },
+  ],
+  "type": "doc",
+}
+`;

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
 import type { ColorLikeValue, ColorPreset } from './preset-colors.js'
@@ -12,7 +11,7 @@ import { ColorPickerInput } from './color-picker-input.js'
 import { ColorPicker } from './color-picker.js'
 
 /** A color picker with visual area, hex input, and preset search. */
-const meta: Meta<typeof ColorPicker> = {
+const meta = preview.meta({
   title: 'UI/Form/ColorPicker',
   component: ColorPicker,
   decorators: [
@@ -22,25 +21,21 @@ const meta: Meta<typeof ColorPicker> = {
       </div>
     ),
   ],
-}
+})
 
-export default meta
-
-type Story = StoryObj<typeof ColorPicker>
-
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     defaultValue: '#3b82f6',
   },
-}
+})
 
-export const WithCssVariable: Story = {
+export const WithCssVariable = meta.story({
   args: {
     defaultValue: 'var(--blocks-primary)',
   },
-}
+})
 
-export const CustomPresets: Story = {
+export const CustomPresets = meta.story({
   args: {
     defaultValue: '#1e40af',
     presets: [
@@ -52,10 +47,10 @@ export const CustomPresets: Story = {
       { value: '#1c1917', label: 'Foreground' },
     ],
   },
-}
+})
 
 /** Presets can include CSS custom properties. onChange returns the var() string. */
-export const CssVariablePresets: Story = {
+export const CssVariablePresets = meta.story({
   args: {
     defaultValue: 'var(--blocks-primary)',
     presets: [
@@ -66,7 +61,7 @@ export const CssVariablePresets: Story = {
       { value: '#ffffff', label: 'White' },
     ],
   },
-}
+})
 
 const controlledPresets: ColorPreset[] = [
   { value: 'var(--blocks-primary)', label: 'Accent' },
@@ -88,12 +83,12 @@ const ControlledExample = () => {
   )
 }
 
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: () => <ControlledExample />,
-}
+})
 
 /** Colors with transparency. The alpha slider and hexa output are wired up. */
-export const WithTransparency: Story = {
+export const WithTransparency = meta.story({
   args: {
     defaultValue: '#3b82f680',
     presets: [
@@ -116,10 +111,10 @@ export const WithTransparency: Story = {
       </div>
     ),
   ],
-}
+})
 
 /** Only the preset list is shown — no color area, sliders, or hex input. */
-export const PresetsOnly: Story = {
+export const PresetsOnly = meta.story({
   args: {
     defaultValue: '#1e40af',
     presetsOnly: true,
@@ -132,24 +127,24 @@ export const PresetsOnly: Story = {
       { value: '#1c1917', label: 'Foreground' },
     ],
   },
-}
+})
 
-export const Clearable: Story = {
+export const Clearable = meta.story({
   args: {
     defaultValue: '#3b82f6',
     clearable: true,
   },
-}
+})
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     defaultValue: '#3b82f6',
     disabled: true,
   },
-}
+})
 
 /** ColorPickerInput inside a Field with required validation. */
-export const WithField: Story = {
+export const WithField = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 400 }}>
@@ -171,7 +166,7 @@ export const WithField: Story = {
       />
     </Field>
   ),
-}
+})
 
 const fieldPresets = [
   { value: '#1e40af', label: 'Brand Primary' },
@@ -179,7 +174,7 @@ const fieldPresets = [
 ] as const
 
 /** Validates on change: selecting a preset then clearing marks the field invalid. */
-export const ValidationOnChange: Story = {
+export const ValidationOnChange = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 400 }}>
@@ -221,10 +216,10 @@ export const ValidationOnChange: Story = {
       expect(field).toHaveAttribute('data-invalid', '')
     })
   },
-}
+})
 
 /** Validates on blur: opening the popover while invalid must not reset validation. */
-export const ValidationOnBlur: Story = {
+export const ValidationOnBlur = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 400 }}>
@@ -275,14 +270,14 @@ export const ValidationOnBlur: Story = {
       expect(field).toHaveAttribute('data-invalid', '')
     })
   },
-}
+})
 
 /**
  * Readonly color picker — shows the selected color but prevents changes
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     value: '#3b82f6',
     readOnly: true,
   },
-}
+})

@@ -1,8 +1,10 @@
 'use client'
 
-import React, {
+import {
   type ComponentProps,
+  type CSSProperties,
   type DragEvent,
+  type Ref,
   memo,
   useCallback,
   useMemo,
@@ -28,83 +30,80 @@ export interface ComponentListItemProps extends Pick<
   entry: ComponentListEntry
   index: number
   totalCount: number
-  onDragStart?: () => void
+  onDragStart?: (type: string) => void
+  onDragEnd?: () => void
   virtualStart: number
+  ref?: Ref<HTMLDivElement>
 }
 
-export const ComponentListItem = memo(
-  React.forwardRef<HTMLDivElement, ComponentListItemProps>(
-    function ComponentListItem(
-      {
-        entry,
-        index,
-        totalCount,
-        viewportWidth,
-        colorScheme,
-        onDragStart,
-        virtualStart,
-      },
-      ref,
-    ) {
-      const label = entry.displayLabel || entry.type
+export const ComponentListItem = memo(function ComponentListItem({
+  entry,
+  index,
+  totalCount,
+  viewportWidth,
+  colorScheme,
+  onDragStart,
+  onDragEnd,
+  virtualStart,
+  ref,
+}: ComponentListItemProps) {
+  const label = entry.displayLabel || entry.type
 
-      const handlePreventBaseUI = useCallback((e: WithPreventBaseUI) => {
-        e.preventBaseUIHandler?.()
-      }, [])
+  const handlePreventBaseUI = useCallback((e: WithPreventBaseUI) => {
+    e.preventBaseUIHandler?.()
+  }, [])
 
-      const handleDragStart = useCallback(
-        (e: DragEvent) => {
-          e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
-          e.dataTransfer.setData('text/plain', entry.type)
-          e.dataTransfer.effectAllowed = 'copyMove'
+  const handleDragStart = useCallback(
+    (e: DragEvent) => {
+      e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
+      e.dataTransfer.setData('text/plain', entry.type)
+      e.dataTransfer.effectAllowed = 'copyMove'
 
-          const preview = createDragPreview(label)
-          e.dataTransfer.setDragImage(preview, 0, 0)
-          requestAnimationFrame(() => preview.remove())
+      const preview = createDragPreview(label)
+      e.dataTransfer.setDragImage(preview, 0, 0)
+      requestAnimationFrame(() => preview.remove())
 
-          onDragStart?.()
-        },
-        [entry.type, label, onDragStart],
-      )
-
-      const itemStyle = useMemo(
-        () =>
-          ({ '--virtual-start': `${virtualStart}px` }) as React.CSSProperties,
-        [virtualStart],
-      )
-
-      return (
-        <Autocomplete.Item
-          ref={ref}
-          value={entry}
-          index={index}
-          data-index={index}
-          className={styles['itemOuter']}
-          style={itemStyle}
-          onPointerDownCapture={handlePreventBaseUI}
-          onMouseDown={handlePreventBaseUI}
-          draggable
-          onDragStart={handleDragStart}
-          aria-setsize={totalCount}
-          aria-posinset={index + 1}
-        >
-          <div className={styles['item']}>
-            <ComponentPreview
-              component={entry.component}
-              data={entry.data}
-              viewportWidth={viewportWidth}
-              colorScheme={colorScheme}
-              className={styles['preview']}
-            />
-            <div className={styles['tag']}>
-              {entry.treeIcon && (
-                <span className={styles['tagIcon']}>{entry.treeIcon}</span>
-              )}
-              <span className={styles['tagText']}>{label}</span>
-            </div>
-          </div>
-        </Autocomplete.Item>
-      )
+      onDragStart?.(entry.type)
     },
-  ),
-)
+    [entry.type, label, onDragStart],
+  )
+
+  const itemStyle = useMemo(
+    () => ({ '--virtual-start': `${virtualStart}px` }) as CSSProperties,
+    [virtualStart],
+  )
+
+  return (
+    <Autocomplete.Item
+      ref={ref}
+      value={entry}
+      index={index}
+      data-index={index}
+      className={styles['itemOuter']}
+      style={itemStyle}
+      onPointerDownCapture={handlePreventBaseUI}
+      onMouseDown={handlePreventBaseUI}
+      draggable
+      onDragStart={handleDragStart}
+      onDragEnd={onDragEnd}
+      aria-setsize={totalCount}
+      aria-posinset={index + 1}
+    >
+      <div className={styles['item']}>
+        <ComponentPreview
+          component={entry.component}
+          data={entry.data}
+          viewportWidth={viewportWidth}
+          colorScheme={colorScheme}
+          className={styles['preview']}
+        />
+        <div className={styles['tag']}>
+          {entry.treeIcon && (
+            <span className={styles['tagIcon']}>{entry.treeIcon}</span>
+          )}
+          <span className={styles['tagText']}>{label}</span>
+        </div>
+      </div>
+    </Autocomplete.Item>
+  )
+})

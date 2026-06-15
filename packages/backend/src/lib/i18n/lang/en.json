@@ -1,0 +1,44 @@
+{
+  "+ouI5u": {
+    "defaultMessage": "You requested to change your account email to <strong>{newEmail}</strong>. Click the button below to approve this change."
+  },
+  "4aG21d": {
+    "defaultMessage": "Hi {userName},"
+  },
+  "QTtE06": {
+    "defaultMessage": "Confirm your email change to {newEmail}"
+  },
+  "UCzEkw": {
+    "defaultMessage": "If you didn’t request a password reset, you can safely ignore this email — your password stays unchanged."
+  },
+  "XZGh6y": {
+    "defaultMessage": "If you didn’t request this, you can safely ignore this email."
+  },
+  "Yy/yDL": {
+    "defaultMessage": "Reset password"
+  },
+  "aojsBi": {
+    "defaultMessage": "Approve email change"
+  },
+  "bzob3U": {
+    "defaultMessage": "Click the button below to verify this email address for your account."
+  },
+  "h0iLxp": {
+    "defaultMessage": "Approve changing your email to {newEmail}"
+  },
+  "lGmzun": {
+    "defaultMessage": "If you didn’t request this change, you can safely ignore this email."
+  },
+  "p+kmJg": {
+    "defaultMessage": "Reset your password"
+  },
+  "rEdUqQ": {
+    "defaultMessage": "Verify your email address"
+  },
+  "tlKrHG": {
+    "defaultMessage": "Verify email address"
+  },
+  "ytaFlx": {
+    "defaultMessage": "Click the button below to choose a new password. This link expires in one hour."
+  }
+}

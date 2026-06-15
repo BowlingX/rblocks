@@ -1,37 +1,35 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, userEvent, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
+import { Panel } from '#ui/panel'
 
 import { Popover } from './popover.js'
 
 /**
  * A popover component for displaying interactive content in a floating panel.
  */
-const meta: Meta<typeof Popover> = {
+const meta = preview.meta({
   title: 'UI/Popover',
   component: Popover,
-}
-
-export default meta
-
-type Story = StoryObj<typeof Popover>
+})
 
 /**
  * Basic popover with a button trigger, title, and description.
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     renderTrigger: <Button>Open Popover</Button>,
     title: 'Settings',
     description: 'Configure your preferences',
     children: <p>Popover content goes here.</p>,
   },
-}
+})
 
 /**
  * Popover without title or description, showing only content.
  */
-export const ContentOnly: Story = {
+export const ContentOnly = meta.story({
   args: {
     renderTrigger: <Button>Click me</Button>,
     children: (
@@ -42,4 +40,55 @@ export const ContentOnly: Story = {
       </>
     ),
   },
-}
+})
+
+/**
+ * Popover hosting a Panel — the popup drops its own padding so the Panel
+ * (with its own header/body/footer) sits flush against the popup chrome.
+ * The popup gets an `aria-label` so the dialog has an accessible name even
+ * though the visible title lives inside `Panel.Header` (no `PopoverTitle`).
+ */
+export const PanelInside = meta.story({
+  args: {
+    renderTrigger: <Button>Open panel</Button>,
+    popupProps: {
+      'aria-label': 'Document settings',
+      style: { padding: 0, minWidth: 0, maxWidth: 'none' },
+    },
+    children: (
+      <Panel.Root style={{ border: 'none' }}>
+        <Panel.Header title="Document settings" />
+        <Panel.Body>
+          <p style={{ margin: 0 }}>
+            Panel body content goes here. The popup chrome (border, radius,
+            shadow) wraps this Panel without producing a double border.
+          </p>
+        </Panel.Body>
+        <Panel.Footer>
+          <Button variant="ghost" size="sm">
+            Cancel
+          </Button>
+          <Button variant="primary" size="sm">
+            Save
+          </Button>
+        </Panel.Footer>
+      </Panel.Root>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const trigger = await canvas.findByRole('button', { name: /open panel/iu })
+    await userEvent.click(trigger)
+
+    const dialog = await within(document.body).findByRole('dialog', {
+      name: /document settings/iu,
+    })
+    expect(dialog).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Document settings'),
+    ).toBeInTheDocument()
+    expect(
+      await within(dialog).findByRole('button', { name: /save/iu }),
+    ).toBeInTheDocument()
+  },
+})

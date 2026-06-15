@@ -5,13 +5,17 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type SyntheticEvent,
   memo,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
 } from 'react'
 
 import { ChevronRight } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 
@@ -19,11 +23,14 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 
 import styles from './styles.module.css'
 import {
+  getTreeOptionId,
   useTreeActions,
   useTreeContext,
   useTreeNodeData,
   useTreeStore,
 } from './tree-context.js'
+import { TreeItemRenameInput } from './tree-item-rename-input.js'
+import { messages } from './tree-item.lang.js'
 
 interface TreeItemProps {
   node: FlatTreeNode
@@ -41,29 +48,39 @@ export const TreeItem = memo(function TreeItem({
   offsetY,
   onDragEnd,
 }: TreeItemProps) {
+  const intl = useIntl()
   const {
+    treeId,
     getNodeLabel,
     getNodeIcon,
     renderNodeActions,
+    renderNodeLeading,
     enableDragDrop,
     readOnly,
     onSelectChange,
     onHoverChange,
+    onRename,
+    canRenameById,
     handleDragStart,
     treeRef,
   } = useTreeContext()
 
-  // Use granular selectors - only re-render when THIS node's state changes
   const isSelected = useTreeStore((s) => s.selectedId === node.id)
   const isHovered = useTreeStore((s) => s.hoveredId === node.id)
   const isFocused = useTreeStore((s) => s.focusedId === node.id)
+  const isEditing = useTreeStore((s) => s.editingId === node.id)
   const isBeingDragged = useTreeStore(
     (s) => s.isDragging && s.draggedId === node.id,
   )
   const filterText = useTreeStore((s) => s.filterText)
 
-  const { toggleExpanded, setSelectedId, setHoveredId, setFocusedId } =
-    useTreeActions()
+  const {
+    toggleExpanded,
+    setSelectedId,
+    setHoveredId,
+    setFocusedId,
+    setEditingId,
+  } = useTreeActions()
 
   // Subscribe to node data changes to trigger re-renders when props change
   // The return value is not used directly - we use getNodeLabel/getNodeIcon from context
@@ -72,9 +89,35 @@ export const TreeItem = memo(function TreeItem({
   const label = getNodeLabel(node.id)
   const icon = getNodeIcon?.(node.id)
 
+  const pendingRenameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  )
+
+  const cancelPendingRename = useCallback(() => {
+    if (pendingRenameTimerRef.current) {
+      clearTimeout(pendingRenameTimerRef.current)
+      pendingRenameTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => cancelPendingRename, [cancelPendingRename])
+
   const handleClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation()
+      // Second click on an already-selected node enters inline-rename mode
+      // (matches Finder/Explorer's two-click rename pattern). A double-click
+      // arriving within the timer window cancels this and toggles expansion.
+      const renameAllowed =
+        Boolean(onRename) && (canRenameById?.(node.id) ?? true)
+      if (isSelected && !isEditing && renameAllowed) {
+        cancelPendingRename()
+        pendingRenameTimerRef.current = setTimeout(() => {
+          pendingRenameTimerRef.current = null
+          setEditingId(node.id)
+        }, 250)
+        return
+      }
       setSelectedId(node.id)
       setFocusedId(node.id)
       onSelectChange?.(node.id)
@@ -82,19 +125,32 @@ export const TreeItem = memo(function TreeItem({
       // This is crucial for virtualized trees where items can be removed from DOM
       treeRef.current?.focus()
     },
-    [node.id, setSelectedId, setFocusedId, onSelectChange, treeRef],
+    [
+      cancelPendingRename,
+      canRenameById,
+      isEditing,
+      isSelected,
+      node.id,
+      onRename,
+      onSelectChange,
+      setEditingId,
+      setFocusedId,
+      setSelectedId,
+      treeRef,
+    ],
   )
 
   const handleDoubleClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation()
+      cancelPendingRename()
       if (node.hasChildren) {
         toggleExpanded(node.id)
       }
       // Keep focus on tree container
       treeRef.current?.focus()
     },
-    [node.id, node.hasChildren, toggleExpanded, treeRef],
+    [cancelPendingRename, node.id, node.hasChildren, toggleExpanded, treeRef],
   )
 
   const handleExpandClick = useCallback(
@@ -109,8 +165,6 @@ export const TreeItem = memo(function TreeItem({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      // Allow Enter/Space to select - handled by parent tree keyboard handler
-      // This handler is just to satisfy accessibility requirements
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         setSelectedId(node.id)
@@ -121,7 +175,6 @@ export const TreeItem = memo(function TreeItem({
     [node.id, setSelectedId, setFocusedId, onSelectChange],
   )
 
-  // Native drag start handler
   const onNativeDragStart = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
       if (enableDragDrop && !readOnly && handleDragStart) {
@@ -131,12 +184,10 @@ export const TreeItem = memo(function TreeItem({
     [enableDragDrop, readOnly, handleDragStart, node.id],
   )
 
-  // Native drag end handler
   const onNativeDragEnd = useCallback(() => {
     onDragEnd?.()
   }, [onDragEnd])
 
-  // Hover handlers
   const handleMouseEnter = useCallback(() => {
     setHoveredId(node.id)
     onHoverChange?.(node.id)
@@ -152,6 +203,33 @@ export const TreeItem = memo(function TreeItem({
     [],
   )
 
+  const handleLeadingPointerDown = useCallback((e: PointerEvent) => {
+    e.preventDefault()
+  }, [])
+
+  const handleLeadingClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation()
+      setFocusedId(node.id)
+      treeRef.current?.focus()
+    },
+    [node.id, setFocusedId, treeRef],
+  )
+
+  const handleRenameCommit = useCallback(
+    (newLabel: string) => {
+      onRename?.(node.id, newLabel)
+      setEditingId(null)
+      treeRef.current?.focus()
+    },
+    [node.id, onRename, setEditingId, treeRef],
+  )
+
+  const handleRenameCancel = useCallback(() => {
+    setEditingId(null)
+    treeRef.current?.focus()
+  }, [setEditingId, treeRef])
+
   const indentWidth = node.depth * INDENT_PER_LEVEL
   const isDraggable = enableDragDrop && !readOnly
 
@@ -160,7 +238,6 @@ export const TreeItem = memo(function TreeItem({
     [indentWidth],
   )
 
-  // Memoize style to prevent unnecessary re-renders
   const style = useMemo<CSSProperties>(
     () => ({
       position: 'absolute',
@@ -175,6 +252,7 @@ export const TreeItem = memo(function TreeItem({
 
   return (
     <div
+      id={getTreeOptionId(treeId, node.id)}
       className={styles['item']}
       style={style}
       data-selected={isSelected || undefined}
@@ -220,20 +298,41 @@ export const TreeItem = memo(function TreeItem({
         <div className={styles['expandPlaceholder']} />
       )}
 
+      {renderNodeLeading && (
+        <div
+          className={styles['leading']}
+          role="presentation"
+          onPointerDown={handleLeadingPointerDown}
+          onClick={handleLeadingClick}
+          onKeyDown={stopPropagation}
+        >
+          {renderNodeLeading(node.id)}
+        </div>
+      )}
+
       {/* Node icon */}
       {icon && <div className={styles['nodeIcon']}>{icon}</div>}
 
-      {/* Node label with optional highlight */}
-      <span className={styles['label']}>
-        <HighlightedText text={label} highlight={filterText} />
-      </span>
+      {/* Node label or inline-rename input */}
+      {isEditing ? (
+        <TreeItemRenameInput
+          initialLabel={label}
+          onCommit={handleRenameCommit}
+          onCancel={handleRenameCancel}
+          ariaLabel={`Rename ${label}`}
+        />
+      ) : (
+        <span className={styles['label']}>
+          <HighlightedText text={label} highlight={filterText} />
+        </span>
+      )}
 
-      {/* Action area for buttons */}
       {renderNodeActions && (
         <div
           className={styles['actions']}
+          tabIndex={-1}
           role="toolbar"
-          aria-label="Actions"
+          aria-label={intl.formatMessage(messages.actions)}
           onClick={stopPropagation}
           onKeyDown={stopPropagation}
         >

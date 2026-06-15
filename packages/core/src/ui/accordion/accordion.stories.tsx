@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import { Text } from '#ui/text'
 
 import { Accordion } from './accordion.js'
@@ -7,14 +6,10 @@ import { Accordion } from './accordion.js'
 /**
  * An accordion component for collapsible content sections
  */
-const meta: Meta<typeof Accordion> = {
+const meta = preview.meta({
   title: 'UI/Accordion',
   component: Accordion,
-}
-
-export default meta
-
-type Story = StoryObj<typeof Accordion>
+})
 
 const defaultItems = [
   {
@@ -37,36 +32,36 @@ const defaultItems = [
 /**
  * Default accordion with multiple items
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     items: defaultItems,
   },
-}
+})
 
 /**
  * Accordion with first item open by default
  */
-export const WithDefaultOpen: Story = {
+export const WithDefaultOpen = meta.story({
   args: {
     items: defaultItems,
     defaultValue: ['item-1'],
   },
-}
+})
 
 /**
  * Accordion with multiple items open by default
  */
-export const MultipleOpen: Story = {
+export const MultipleOpen = meta.story({
   args: {
     items: defaultItems,
     defaultValue: ['item-1', 'item-3'],
   },
-}
+})
 
 /**
  * Accordion with a disabled item
  */
-export const WithDisabledItem: Story = {
+export const WithDisabledItem = meta.story({
   args: {
     items: [
       defaultItems[0]!,
@@ -74,4 +69,4 @@ export const WithDisabledItem: Story = {
       defaultItems[2]!,
     ],
   },
-}
+})

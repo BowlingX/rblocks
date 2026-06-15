@@ -6,6 +6,7 @@ import {
 } from '@rjsf/utils'
 import { Copy, Plus, Trash2, X } from 'lucide-react'
 
+import { useArrayRemovalLocked } from '#ui/form/json-form/theme/templates/array-field/removal-lock-context.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { IconButton } from '#ui/icon-button'
 
@@ -34,6 +35,7 @@ export function RemoveButton<
   F extends FormContextType = FormContextType,
 >({ uiSchema: _uiSchema, registry, ...props }: IconButtonProps<T, S, F>) {
   const { translateString } = registry
+  const removalLocked = useArrayRemovalLocked()
 
   return (
     <IconButton
@@ -41,6 +43,7 @@ export function RemoveButton<
       variant="muted"
       aria-label={translateString(TranslatableString.RemoveButton)}
       {...props}
+      disabled={props.disabled || removalLocked}
     >
       <Trash2 />
     </IconButton>

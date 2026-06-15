@@ -9,15 +9,17 @@ import {
 } from 'react'
 
 import { RefreshCw } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 import { Tooltip } from '#ui/tooltip'
 
+import { messages } from './refresh-button.lang.js'
 import styles from './refresh-button.module.css'
 
 interface RefreshButtonProps extends Pick<
   ComponentProps<typeof IconButton>,
-  'onClick' | 'size' | 'ref'
+  'onClick' | 'size' | 'ref' | 'disabled'
 > {
   /** Whether an external data request is in progress. */
   loading?: boolean
@@ -30,8 +32,10 @@ export function RefreshButton({
   stale,
   size = 'sm',
   ref,
+  disabled,
   ...rest
 }: RefreshButtonProps) {
+  const intl = useIntl()
   const [spinning, setSpinning] = useState(false)
 
   useEffect(() => {
@@ -50,15 +54,15 @@ export function RefreshButton({
         <IconButton
           ref={ref}
           className={styles['root']}
-          aria-label="Refresh external data"
+          aria-label={intl.formatMessage(messages.refreshExternalData)}
           size={size}
           variant="ghost"
-          disabled={loading}
+          disabled={loading || disabled}
           {...rest}
         />
       ),
     }),
-    [ref, size, loading, rest],
+    [ref, size, loading, rest, disabled, intl],
   )
 
   return (

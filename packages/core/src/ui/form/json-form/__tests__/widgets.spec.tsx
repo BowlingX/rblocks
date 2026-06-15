@@ -499,7 +499,7 @@ describe('JsonForm Widgets', () => {
       renderJsonForm({ schema: objectSchema })
 
       // Should have a collapsible trigger for the Person object
-      const trigger = screen.getByRole('button', { name: /person/i })
+      const trigger = screen.getByRole('button', { name: /person/iu })
       expect(trigger).toBeInTheDocument()
 
       // Click to collapse
@@ -546,6 +546,28 @@ describe('JsonForm Widgets', () => {
 
       // Deep nested objects should render as popovers with preview
       expect(screen.getByText('Outer')).toBeInTheDocument()
+    })
+  })
+  describe('Password Widget', () => {
+    const passwordSchema: RJSFSchema = {
+      type: 'object',
+      properties: {
+        password: { type: 'string', title: 'Password' },
+      },
+    }
+    const passwordUiSchema: UiSchema = {
+      password: {
+        'ui:widget': 'password',
+        'ui:autocomplete': 'new-password',
+      },
+    }
+
+    it('should render a password input with autocomplete', () => {
+      renderJsonForm({ schema: passwordSchema, uiSchema: passwordUiSchema })
+
+      const input = screen.getByLabelText('Password')
+      expect(input).toHaveAttribute('type', 'password')
+      expect(input).toHaveAttribute('autocomplete', 'new-password')
     })
   })
 })

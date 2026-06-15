@@ -30,25 +30,32 @@ import {
   getTemplate,
   getUiOptions,
 } from '@rjsf/utils'
+import { useIntl } from 'react-intl'
 
 import { Collapsible } from '#ui/collapsible'
+import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/object-preview.jsx'
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import { LazyArrayItemContext } from './lazy-item-context.js'
+import { ArrayRemovalLockedContext } from './removal-lock-context.js'
 import styles from './styles.module.css'
 import {
   type ArrayVirtualizer,
   VirtualizedSortableItems,
 } from './virtualized-items.js'
 
-function arrayPreview(data: unknown) {
+function arrayPreview(
+  data: unknown,
+  emptyLabel: string,
+  itemCountLabel: (count: number) => string,
+) {
   const arr = Array.isArray(data) ? data : []
   const count = arr.length
-  if (count === 0) return '(empty)'
-  return `${count} item${count === 1 ? '' : 's'}`
+  if (count === 0) return emptyLabel
+  return itemCountLabel(count)
 }
 
 const POINTER_SENSOR_OPTIONS = {
@@ -89,6 +96,7 @@ export function ArrayFieldTemplate<
     formData,
   } = props
 
+  const intl = useIntl()
   const navigation = useFormNavigationOptional()
   const [isOpen, setIsOpen] = useState(true)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -102,7 +110,6 @@ export function ArrayFieldTemplate<
   )
   const showOptionalDataControlInTitle = !readonly && !disabled
 
-  // Get the field ID and depth for this array
   const fieldId = fieldPathId.$id
   const depth = getDepth(fieldId)
 
@@ -197,6 +204,14 @@ export function ArrayFieldTemplate<
     [items],
   )
 
+  const preview = useCallback(
+    (data: unknown) =>
+      arrayPreview(data, intl.formatMessage(messages.empty), (count: number) =>
+        intl.formatMessage(messages.itemCount, { count }),
+      ),
+    [intl],
+  )
+
   const isUnion = useMemo(() => {
     const itemSchema = schema.items
     if (
@@ -214,38 +229,46 @@ export function ArrayFieldTemplate<
     ButtonTemplates: { AddButton },
   } = registry.templates
 
+  const addable = uiOptions.addable !== false
+
+  const minItems = typeof schema.minItems === 'number' ? schema.minItems : 0
+  const removalLocked = items.length <= minItems
+
   const arrayItems = (
-    <LazyArrayItemContext value={depth >= 1}>
-      {items.length === 0 ? (
-        <div className={styles['emptyState']}>No items</div>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
-          onDragCancel={handleDragCancel}
-          onDragEnd={handleDragEnd}
-        >
-          <VirtualizedSortableItems
-            items={items}
-            isUnion={isUnion}
-            activeId={activeId}
-            virtualizerRef={virtualizerRef}
-          />
-        </DndContext>
-      )}
-    </LazyArrayItemContext>
+    <ArrayRemovalLockedContext value={removalLocked}>
+      <LazyArrayItemContext value={depth >= 1}>
+        {items.length === 0 ? (
+          <div className={styles['emptyState']}>
+            {intl.formatMessage(messages.noItems)}
+          </div>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragCancel={handleDragCancel}
+            onDragEnd={handleDragEnd}
+          >
+            <VirtualizedSortableItems
+              items={items}
+              isUnion={isUnion}
+              activeId={activeId}
+              virtualizerRef={virtualizerRef}
+            />
+          </DndContext>
+        )}
+      </LazyArrayItemContext>
+    </ArrayRemovalLockedContext>
   )
 
-  // Array content with add button (for popover mode)
   const arrayContentWithAddButton = (
     <>
       {arrayItems}
-      {canAdd && (
+      {addable && (
         <AddButton
           id={buttonId(fieldPathId, 'add')}
           onClick={onAddClick}
-          disabled={disabled || readonly}
+          disabled={disabled || readonly || !canAdd}
           uiSchema={uiSchema}
           registry={registry}
         />
@@ -272,7 +295,7 @@ export function ArrayFieldTemplate<
         }
         formData={formData}
         fieldId={fieldId}
-        preview={arrayPreview}
+        preview={preview}
       >
         <div className={styles['popoverContent']}>
           {arrayContentWithAddButton}
@@ -282,12 +305,12 @@ export function ArrayFieldTemplate<
   }
 
   // At depth 0-1, render as collapsible
-  const suffix = canAdd && (
+  const suffix = addable && (
     <div className={styles['suffix']}>
       <AddButton
         id={buttonId(fieldPathId, 'add')}
         onClick={onAddClick}
-        disabled={disabled || readonly}
+        disabled={disabled || readonly || !canAdd}
         uiSchema={uiSchema}
         registry={registry}
       />

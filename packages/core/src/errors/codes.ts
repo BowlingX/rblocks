@@ -1,0 +1,137 @@
+import type { GraphQLFormattedError } from 'graphql'
+
+/**
+ * Shared, well-known error codes surfaced from the backend GraphQL API to the
+ * client. Both the backend's `maskError` and the client's error handling
+ * import from here so they cannot drift.
+ *
+ * To add a new code:
+ *  1. Add an entry to the `ErrorCode` map below.
+ *  2. Append a `KNOWN_PG_ERRORS` row if it should map from a PG SQLSTATE +
+ *     constraint pair. (Other surfaces — e.g. application-level
+ *     `SafeError`s — can use any code without an entry.)
+ *  3. The client reads the code via `getErrorCode(graphqlError)`.
+ */
+
+export const ErrorCode = {
+  SlugConflict: 'SLUG_CONFLICT',
+  FolderNameConflict: 'FOLDER_NAME_CONFLICT',
+  InvalidTreeParent: 'INVALID_TREE_PARENT',
+  PublishedUrlConflict: 'PUBLISHED_URL_CONFLICT',
+  PublishOpConflict: 'PUBLISH_OP_CONFLICT',
+} as const
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
+
+const ERROR_CODE_VALUES = new Set<string>(Object.values(ErrorCode))
+
+interface PgErrorMapping {
+  sqlstate: string
+  /** When provided, must also match the `constraint` on the original PG error. */
+  constraint?: string
+  /** When provided, must also match a substring of the original PG message. */
+  messageIncludes?: string
+  code: ErrorCode
+  /** User-facing message that ships in the masked error. */
+  message: string
+}
+
+export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
+  {
+    sqlstate: '23505',
+    constraint: 'document_tree_document_slug_unique_per_parent',
+    code: ErrorCode.SlugConflict,
+    message:
+      "A document with this slug already exists at this level. Folders don't create separate namespaces — only documents do.",
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'document_tree_slug_path_unique',
+    code: ErrorCode.SlugConflict,
+    message:
+      "A document with this slug already exists at this level. Folders don't create separate namespaces — only documents do.",
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'symbol_tree_slug_path_unique',
+    code: ErrorCode.SlugConflict,
+    message: 'A symbol with this path already exists.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'template_tree_slug_path_unique',
+    code: ErrorCode.SlugConflict,
+    message: 'A template with this path already exists.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'published_tree_slug_path_unique',
+    code: ErrorCode.PublishedUrlConflict,
+    message:
+      'Publishing this document would create a duplicate URL on the live site.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'document_tree_folder_name_unique_per_parent',
+    code: ErrorCode.FolderNameConflict,
+    message: 'A folder with this name already exists at this level.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'symbol_tree_slug_unique_per_parent',
+    code: ErrorCode.SlugConflict,
+    message: 'A symbol with this slug already exists at this level.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'template_tree_slug_unique_per_parent',
+    code: ErrorCode.SlugConflict,
+    message: 'A template with this slug already exists at this level.',
+  },
+  {
+    sqlstate: 'P0001',
+    messageIncludes: 'can only live inside folders or at the root',
+    code: ErrorCode.InvalidTreeParent,
+    message:
+      'This item can only be placed inside a folder or at the top level.',
+  },
+] as const
+
+export function findKnownPgError(
+  sqlstate: string | undefined | null,
+  constraint?: string | undefined | null,
+  message?: string | undefined | null,
+): PgErrorMapping | null {
+  if (!sqlstate) return null
+  for (const entry of KNOWN_PG_ERRORS) {
+    if (entry.sqlstate !== sqlstate) continue
+    if (entry.constraint && entry.constraint !== constraint) continue
+    if (entry.messageIncludes && !message?.includes(entry.messageIncludes))
+      continue
+    return entry
+  }
+  return null
+}
+
+export type AuthzErrorKind = 'unauthenticated' | 'forbidden'
+
+export function classifyAuthzPgError(
+  sqlstate: string | undefined | null,
+  message?: string | undefined | null,
+): AuthzErrorKind | null {
+  if (!sqlstate) return null
+  if (sqlstate === '28000') return 'unauthenticated'
+  if (sqlstate === '42501') {
+    return message?.includes('permission denied for')
+      ? 'unauthenticated'
+      : 'forbidden'
+  }
+  return null
+}
+
+/** Reads the typed error code from a masked GraphQL error, if present. */
+export function getErrorCode(error: GraphQLFormattedError): ErrorCode | null {
+  const code = error.extensions?.['code']
+  if (typeof code !== 'string') return null
+  return ERROR_CODE_VALUES.has(code) ? (code as ErrorCode) : null
+}

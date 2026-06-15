@@ -10,7 +10,14 @@ import { afterAll, beforeAll } from 'vitest'
 import { createApp } from '#app.js'
 import { config } from '#config.js'
 import { createAuth } from '#lib/auth.js'
+import { permissionsForRole } from '#lib/permissions.js'
 import { createPreset } from '#pg/graphile-config.js'
+
+import {
+  bearerHeaders,
+  createTestOAuthClient,
+  fetchClientCredentialsToken,
+} from './oauth.js'
 
 const DB_ROLE_ANON = config.DB_ROLE_ANON
 const DB_ROLE_USER = config.DB_ROLE_USER
@@ -65,6 +72,21 @@ function getCtx() {
   return ctx
 }
 
+export function getTestApp() {
+  return getCtx().app
+}
+
+export function authedPost(headers: Headers, path: string, body: unknown) {
+  return getTestApp().request(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...Object.fromEntries(headers.entries()),
+    },
+    body: JSON.stringify(body),
+  })
+}
+
 export async function createTestUser(
   email = 'test@example.com',
   password = 'test-password-123',
@@ -88,6 +110,11 @@ export async function setUserRole(userId: string, role: string) {
 export function loginTestUser(userId: string) {
   const { testHelpers } = getCtx()
   return testHelpers.login({ userId })
+}
+
+export async function revokeUserSessions(userId: string) {
+  const { authPool } = getCtx()
+  await authPool.query(`delete from "session" where "userId" = $1`, [userId])
 }
 
 export async function runGraphQLQuery<TData, TVariables>(args: {
@@ -150,6 +177,18 @@ export function runAnonymousGraphQLQuery<TData, TVariables>(
   return runGraphQLQuery({ query, variables })
 }
 
+/**
+ * Headers carrying an OAuth client_credentials bearer for the service identity
+ * (scopes default to OAUTH_SCOPES → content:read_published + publish:read).
+ * This is how the public renderer reads published content after the anon
+ * lockdown.
+ */
+export async function serviceBearerHeaders(): Promise<Record<string, string>> {
+  const client = await createTestOAuthClient()
+  const token = await fetchClientCredentialsToken(getTestApp(), client)
+  return bearerHeaders(token.access_token)
+}
+
 export async function becomeUser(
   client: PoolClient,
   userId = 'test-user-id-000',
@@ -168,9 +207,27 @@ export async function becomeUser(
             set_config('jwt.claims.user_id', $2::text, true),
             set_config('jwt.claims.email', $3::text, true),
             set_config('jwt.claims.name', $4::text, true),
-            set_config('jwt.claims.role', $5::text, true)`,
-    [DB_ROLE_USER, userId, email, name, role],
+            set_config('jwt.claims.role', $5::text, true),
+            set_config('jwt.claims.permissions', $6::text, true)`,
+    [
+      DB_ROLE_USER,
+      userId,
+      email,
+      name,
+      role,
+      permissionsForRole(role).join(' '),
+    ],
   )
+}
+
+/**
+ * Drops the active session role/claims and elevates to the schema owner.
+ * Used by tests that need to bypass RLS (e.g. reading audit_log, simulating
+ * worker-driven mutations) or fabricate state out-of-band.
+ */
+export async function becomeOwner(client: PoolClient) {
+  await client.query('RESET ALL')
+  await client.query('SET ROLE TO rblocks_backend_owner')
 }
 
 export async function becomeAnonymous(client: PoolClient) {
@@ -179,19 +236,56 @@ export async function becomeAnonymous(client: PoolClient) {
   ])
 }
 
+export interface TestClient extends AsyncDisposable {
+  client: PoolClient
+}
+
+export async function openTestClient(): Promise<TestClient> {
+  const client = await getDbPool().connect()
+  return {
+    client,
+    async [Symbol.asyncDispose]() {
+      try {
+        await client.query('reset all')
+      } finally {
+        client.release()
+      }
+    },
+  }
+}
+
+export async function openOwnerClient(): Promise<TestClient> {
+  const handle = await openTestClient()
+  try {
+    await becomeOwner(handle.client)
+  } catch (e) {
+    await handle[Symbol.asyncDispose]()
+    throw e
+  }
+  return handle
+}
+
+async function openTestTxn(): Promise<TestClient> {
+  const client = await getDbPool().connect()
+  await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE;')
+  return {
+    client,
+    async [Symbol.asyncDispose]() {
+      try {
+        await client.query('ROLLBACK;')
+        await client.query('RESET ALL;')
+      } finally {
+        client.release()
+      }
+    },
+  }
+}
+
 export async function withRootDb<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
-  const pool = getDbPool()
-  const client = await pool.connect()
-  await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE;')
-  try {
-    return await fn(client)
-  } finally {
-    await client.query('ROLLBACK;')
-    await client.query('RESET ALL;')
-    client.release()
-  }
+  await using handle = await openTestTxn()
+  return await fn(handle.client)
 }
 
 export async function withUser<T>(
@@ -212,11 +306,11 @@ export async function withAnonymous<T>(fn: (client: PoolClient) => Promise<T>) {
 }
 
 const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 const EMBEDDED_UUID_RE =
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/giu
 const LTREE_ID_SEGMENT_RE =
-  /[0-9a-f]{8}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{12}/g
+  /[0-9a-f]{8}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{12}/gu
 
 export function sanitize<T>(data: T): T {
   if (Array.isArray(data)) {

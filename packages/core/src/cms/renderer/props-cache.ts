@@ -5,11 +5,11 @@ import * as Y from 'yjs'
 import { getArrayElementSchema, getFieldSchemaAtPath } from '#schema'
 import {
   type RichTextPlaceholder,
-  getFragmentId,
   getYTarget,
+  isListContainer,
   isRichText,
+  RICH_TEXT_PLACEHOLDER_KEY,
 } from '#yjs'
-import { PLACEHOLDER_REF_KEY_NAME } from '#yjs/proxy/richtext.js'
 import { ITEM_ID_KEY } from '#yjs/proxy/types.js'
 
 // oxlint-disable-next-line typescript/no-explicit-any
@@ -136,9 +136,8 @@ function materializeChild(
   return rawValue
 }
 
-function structuredArray(
+function structuredList(
   proxy: unknown[],
-  target: Y.Array<unknown>,
   schema: z.ZodType | undefined,
   parentPath: string,
   oldEntry: CacheEntry | undefined,
@@ -147,13 +146,19 @@ function structuredArray(
   cache: StructuredCache,
 ): unknown[] {
   const elementSchema = getArrayElementSchema(schema)
-  const len = target.length
+  const len = proxy.length
   const result: unknown[] = Array.from({ length: len })
   for (let i = 0; i < len; i++) {
+    const item = proxy[i]
+    const itemId =
+      item && typeof item === 'object'
+        ? (item as Record<string, unknown>)[ITEM_ID_KEY]
+        : undefined
+    const segment = typeof itemId === 'string' ? itemId : i
     result[i] = materializeChild(
-      proxy[i],
+      item,
       elementSchema,
-      `${parentPath}.${i}`,
+      `${parentPath}.${segment}`,
       i,
       oldEntry,
       childVersions,
@@ -175,9 +180,6 @@ function structuredObject(
   cache: StructuredCache,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {}
-  // The proxy already decides whether a Y.Map carries a synthetic `__id`
-  // (only for Y.Map children of a Y.Array). Mirror it into the structured
-  // snapshot so consumers reading materialised props see the same field.
   const id = (proxy as Record<string, unknown>)[ITEM_ID_KEY]
   if (typeof id === 'string') {
     result[ITEM_ID_KEY] = id
@@ -214,28 +216,29 @@ export function getStructured(
   if (oldEntry && isCacheValid(oldEntry, target)) return oldEntry.result
 
   const childVersions = new Map<string | number, ChildVersion>()
-  const result =
-    target instanceof Y.Array
-      ? structuredArray(
-          proxy as unknown[],
-          target,
-          schema,
-          parentPath,
-          oldEntry,
-          childVersions,
-          renderRichText,
-          cache,
-        )
-      : structuredObject(
-          proxy as Record<string, unknown>,
-          target,
-          schema,
-          parentPath,
-          oldEntry,
-          childVersions,
-          renderRichText,
-          cache,
-        )
+  let result: Record<string, unknown> | unknown[]
+  if (isListContainer(target)) {
+    result = structuredList(
+      proxy as unknown[],
+      schema,
+      parentPath,
+      oldEntry,
+      childVersions,
+      renderRichText,
+      cache,
+    )
+  } else {
+    result = structuredObject(
+      proxy as Record<string, unknown>,
+      target,
+      schema,
+      parentPath,
+      oldEntry,
+      childVersions,
+      renderRichText,
+      cache,
+    )
+  }
 
   cache.entries.set(target, { ownVersion, childVersions, result })
   return result
@@ -247,7 +250,7 @@ const formRichTextRenderer: MaterializerFn = (value) => {
   if (!isRichText(value)) return
   const placeholder: RichTextPlaceholder = {
     type: 'doc',
-    [PLACEHOLDER_REF_KEY_NAME]: getFragmentId(value.fragment),
+    [RICH_TEXT_PLACEHOLDER_KEY]: true,
   }
   return placeholder
 }

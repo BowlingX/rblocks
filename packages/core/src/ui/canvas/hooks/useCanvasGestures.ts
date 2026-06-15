@@ -175,7 +175,6 @@ export function useCanvasGestures({
         }
       }
 
-      // ----- Track touch center for Safari gesture focal point -----
       target.addEventListener(
         'touchstart',
         (e) => {
@@ -193,7 +192,6 @@ export function useCanvasGestures({
         { signal, capture: true, passive: true },
       )
 
-      // ----- Safari gesture events -----
       target.addEventListener(
         'gesturestart',
         (e) => {
@@ -254,7 +252,6 @@ export function useCanvasGestures({
         { signal },
       )
 
-      // ----- Wheel: pan + zoom -----
       target.addEventListener(
         'wheel',
         (e) => {
@@ -276,7 +273,6 @@ export function useCanvasGestures({
         { signal, passive: false },
       )
 
-      // ----- Touch pinch + pan -----
       target.addEventListener(
         'touchstart',
         (e) => {
@@ -386,7 +382,6 @@ export function useCanvasGestures({
     const controller = new AbortController()
     const { signal } = controller
 
-    // ----- Prevent browser zoom at document level -----
     document.addEventListener(
       'wheel',
       (e) => {

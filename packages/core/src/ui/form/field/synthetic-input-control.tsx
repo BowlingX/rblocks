@@ -8,10 +8,8 @@ import {
   useRef,
 } from 'react'
 
-import type { ComponentRenderFn } from '@base-ui/react/use-render'
-
 import { Field as BaseField } from '@base-ui/react/field'
-import { useRender } from '@base-ui/react/use-render'
+import { useRender, type ComponentRenderFn } from '@base-ui/react/use-render'
 
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import { mergeRefs } from '#utils/merge-refs.js'

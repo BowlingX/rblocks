@@ -1,6 +1,1 @@
-export {
-  Button,
-  type ButtonProps,
-  type ButtonSize,
-  type ButtonVariant,
-} from './button.js'
+export { Button, type ButtonProps } from './button.js'

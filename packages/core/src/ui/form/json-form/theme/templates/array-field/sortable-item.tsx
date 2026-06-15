@@ -3,7 +3,9 @@ import { type ReactNode, useMemo } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
+import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { IconButton } from '#ui/icon-button'
 
 import styles from './styles.module.css'
@@ -21,6 +23,7 @@ export function SortableItem({
   children,
   actions,
 }: SortableItemProps) {
+  const intl = useIntl()
   const {
     attributes,
     listeners,
@@ -59,7 +62,7 @@ export function SortableItem({
         disabled={disabled}
         {...attributes}
         {...listeners}
-        aria-label="Drag to reorder"
+        aria-label={intl.formatMessage(messages.dragToReorder)}
       >
         <GripVertical />
       </IconButton>

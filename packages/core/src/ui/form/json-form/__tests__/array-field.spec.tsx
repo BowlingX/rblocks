@@ -53,7 +53,7 @@ describe('JsonForm Array Field', () => {
       })
 
       // Find and click add button
-      const addButton = screen.getByRole('button', { name: /add/i })
+      const addButton = screen.getByRole('button', { name: /add/iu })
       await userEvent.click(addButton)
 
       // Should have called onChange with new item
@@ -73,7 +73,7 @@ describe('JsonForm Array Field', () => {
       })
 
       // Find and click remove button for first item
-      const removeButtons = screen.getAllByRole('button', { name: /remove/i })
+      const removeButtons = screen.getAllByRole('button', { name: /remove/iu })
       await userEvent.click(removeButtons[0]!)
 
       // Should have called onChange with item removed
@@ -136,7 +136,7 @@ describe('JsonForm Array Field', () => {
       // Object array items are rendered with popovers showing previews
       // Each item has a preview button that triggers a popover
       const previewButtons = screen.getAllByRole('button', {
-        name: /Tasks-\d/,
+        name: /Tasks-\d/u,
       })
       expect(previewButtons).toHaveLength(2)
 
@@ -159,7 +159,7 @@ describe('JsonForm Array Field', () => {
         onChange,
       })
 
-      const addButton = screen.getByRole('button', { name: /add/i })
+      const addButton = screen.getByRole('button', { name: /add/iu })
       await userEvent.click(addButton)
 
       await waitFor(() => {
@@ -192,7 +192,7 @@ describe('JsonForm Array Field', () => {
       expect(screen.getByRole('textbox')).toBeInTheDocument()
 
       // Click to close
-      const trigger = screen.getByRole('button', { name: /items/i })
+      const trigger = screen.getByRole('button', { name: /items/iu })
       await userEvent.click(trigger)
 
       // Should hide the input
@@ -293,7 +293,7 @@ describe('JsonForm Array Field', () => {
 
       // Object array items are rendered with popovers
       // Find and click on the first group's popover trigger to open it
-      const groupButtons = screen.getAllByRole('button', { name: /Groups-\d/ })
+      const groupButtons = screen.getAllByRole('button', { name: /Groups-\d/u })
       expect(groupButtons).toHaveLength(2)
 
       // Open first group's popover
@@ -317,7 +317,7 @@ describe('JsonForm Array Field', () => {
       })
 
       // Open the group's popover first
-      const groupButton = screen.getByRole('button', { name: /Groups-1/ })
+      const groupButton = screen.getByRole('button', { name: /Groups-1/u })
       await userEvent.click(groupButton)
 
       // Wait for popover to open
@@ -326,7 +326,7 @@ describe('JsonForm Array Field', () => {
       })
 
       // Find the add button for the nested array (Members)
-      const addButtons = screen.getAllByRole('button', { name: /add/i })
+      const addButtons = screen.getAllByRole('button', { name: /add/iu })
       // Click the add button for members (last one in popover)
       const membersAddButton = addButtons.at(-1)!
       await userEvent.click(membersAddButton)
@@ -355,22 +355,33 @@ describe('JsonForm Array Field', () => {
       required: ['items'],
     }
 
-    it('should validate minimum items', async () => {
-      const onChange = vi.fn()
+    it('disables the remove button at minItems', () => {
       renderJsonForm({
         schema: validatedArraySchema,
         formData: { items: ['Item 1'] },
-        onChange,
       })
 
-      // Remove the only item
-      const removeButton = screen.getByRole('button', { name: /remove/i })
-      await userEvent.click(removeButton)
+      expect(screen.getByRole('button', { name: /remove/iu })).toBeDisabled()
+    })
 
-      // Should show validation error or prevent removal
-      await waitFor(() => {
-        expect(onChange).toHaveBeenCalled()
+    it('enables the remove button above minItems', () => {
+      renderJsonForm({
+        schema: validatedArraySchema,
+        formData: { items: ['Item 1', 'Item 2'] },
       })
+
+      const removeButtons = screen.getAllByRole('button', { name: /remove/iu })
+      expect(removeButtons).toHaveLength(2)
+      for (const button of removeButtons) expect(button).toBeEnabled()
+    })
+
+    it('disables the add button at maxItems', () => {
+      renderJsonForm({
+        schema: validatedArraySchema,
+        formData: { items: ['Item 1', 'Item 2', 'Item 3'] },
+      })
+
+      expect(screen.getByRole('button', { name: /add/iu })).toBeDisabled()
     })
   })
 })

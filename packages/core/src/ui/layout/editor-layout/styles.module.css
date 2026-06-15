@@ -3,7 +3,7 @@
  * Full CMS editor layout composition
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     position: relative;
     width: 100%;

@@ -4,7 +4,7 @@
  * See https://base-ui.com/react/components/menu
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .positioner {
     outline: 0;
     z-index: var(--blocks-z-popup);

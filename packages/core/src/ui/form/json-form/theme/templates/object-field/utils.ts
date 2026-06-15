@@ -15,7 +15,6 @@ export function getDepth(fieldPathId: string) {
 export function hasErrors<T>(errorSchema: ErrorSchema<T> | undefined) {
   if (!errorSchema) return false
 
-  // Check for direct errors on this field
   if (
     errorSchema.__errors &&
     Array.isArray(errorSchema.__errors) &&
@@ -24,7 +23,6 @@ export function hasErrors<T>(errorSchema: ErrorSchema<T> | undefined) {
     return true
   }
 
-  // Check nested properties for errors
   for (const key of Object.keys(errorSchema)) {
     if (key === '__errors') continue
     const nested = errorSchema[key as keyof typeof errorSchema]
@@ -48,7 +46,6 @@ export function getFirstError<T>(
 ): string | undefined {
   if (!errorSchema) return undefined
 
-  // Check for direct errors on this field
   if (
     errorSchema.__errors &&
     Array.isArray(errorSchema.__errors) &&
@@ -57,7 +54,6 @@ export function getFirstError<T>(
     return errorSchema.__errors[0]
   }
 
-  // Check nested properties for errors
   for (const key of Object.keys(errorSchema)) {
     if (key === '__errors') continue
     const nested = errorSchema[key as keyof typeof errorSchema]

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 import { Collapsible } from '#ui/collapsible'
 import { Field } from '#ui/form/field'
@@ -13,24 +12,21 @@ import { ResizableSidebar } from './resizable-sidebar.js'
 /**
  * ResizableSidebar component for floating panels with resize handles.
  */
-const meta: Meta<typeof ResizableSidebar> = {
+const meta = preview.meta({
   title: 'UI/Layout/ResizableSidebar',
   component: ResizableSidebar,
   parameters: {
     layout: 'fullscreen',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof ResizableSidebar>
+})
 
 /**
  * Left sidebar (default position)
  */
-export const Left: Story = {
+export const Left = meta.story({
   args: {
     position: 'left',
+    title: 'Layers',
     header: 'Layers',
     children: (
       <Collapsible title="Layer 1" defaultOpen>
@@ -46,14 +42,15 @@ export const Left: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Right sidebar
  */
-export const Right: Story = {
+export const Right = meta.story({
   args: {
     position: 'right',
+    title: 'Properties',
     header: 'Properties',
     children: (
       <Collapsible title="Transform" defaultOpen>
@@ -69,14 +66,15 @@ export const Right: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Sidebar with multiple nested collapsible panels
  */
-export const WithNestedPanels: Story = {
+export const WithNestedPanels = meta.story({
   args: {
     position: 'right',
+    title: 'Properties',
     header: 'Properties',
     children: (
       <>
@@ -104,14 +102,15 @@ export const WithNestedPanels: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Sidebar with tabs
  */
-export const WithTabs: Story = {
+export const WithTabs = meta.story({
   args: {
     position: 'left',
+    title: 'Sidebar with tabs',
     children: (
       <Tabs.Root>
         <Tabs.Item value="layers" label="Layers">
@@ -134,12 +133,12 @@ export const WithTabs: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Controlled width example
  */
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: function Render() {
     const [width, setWidth] = useState(300)
     const [open, setOpen] = useState(true)
@@ -191,12 +190,12 @@ export const Controlled: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Both sidebars open
  */
-export const BothSides: Story = {
+export const BothSides = meta.story({
   render: () => (
     <div style={{ height: '100vh', paddingTop: '3rem' }}>
       <ResizableSidebar title="Left" position="left" header="Left">
@@ -212,4 +211,4 @@ export const BothSides: Story = {
       </ResizableSidebar>
     </div>
   ),
-}
+})

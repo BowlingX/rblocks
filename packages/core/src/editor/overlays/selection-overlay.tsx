@@ -1,7 +1,10 @@
 import { memo, useMemo } from 'react'
 
+import { FormattedMessage, useIntl } from 'react-intl'
+
 import type { OverlayRect } from '../store.js'
 
+import { messages } from './selection-overlay.lang.js'
 import styles from './selection-overlay.module.css'
 
 interface SelectionOverlayProps {
@@ -23,6 +26,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   onSelectParent,
   isDotted = false,
 }: SelectionOverlayProps) {
+  const intl = useIntl()
   const rootStyle = useMemo(
     () => ({
       top: rect.top,
@@ -52,14 +56,13 @@ export const SelectionOverlay = memo(function SelectionOverlay({
       {/* Toolbar - always render but hide visually during drag to keep DOM stable */}
       {showToolbar && (
         <div className={styles['toolbar']} style={toolbarStyle}>
-          {/* Select Parent Button */}
           {onSelectParent && (
             <button
               type="button"
               onClick={onSelectParent}
               className={styles['toolbarButton']}
               style={labelStyle}
-              title="Select parent node"
+              title={intl.formatMessage(messages.selectParentNode)}
             >
               <svg
                 width="12"
@@ -68,24 +71,28 @@ export const SelectionOverlay = memo(function SelectionOverlay({
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
+                aria-hidden="true"
               >
-                <title>Button</title>
                 <path d="M6 9 L6 3 M3 6 L6 3 L9 6" />
               </svg>
-              Parent
+              <FormattedMessage defaultMessage="Parent" />
             </button>
           )}
 
-          {/* Drag Handle */}
           <div
             draggable
             data-toolbar-drag-handle="true"
             className={styles['dragHandle']}
             style={labelStyle}
-            title="Drag node"
+            title={intl.formatMessage(messages.dragNode)}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-              <title>Drag</title>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               <circle cx="3" cy="3" r="1.5" />
               <circle cx="9" cy="3" r="1.5" />
               <circle cx="3" cy="6" r="1.5" />
@@ -93,7 +100,7 @@ export const SelectionOverlay = memo(function SelectionOverlay({
               <circle cx="3" cy="9" r="1.5" />
               <circle cx="9" cy="9" r="1.5" />
             </svg>
-            Drag
+            <FormattedMessage defaultMessage="Drag" />
           </div>
         </div>
       )}

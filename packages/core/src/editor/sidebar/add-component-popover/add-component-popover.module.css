@@ -1,0 +1,16 @@
+@layer blocks.modifiers {
+  .popup {
+    min-width: unset;
+    max-width: unset;
+    padding: 0;
+    gap: 0;
+  }
+
+  /* Popup's `overflow: clip` rounds the panel to the chrome — the panel
+     just drops its own border. */
+  .list {
+    width: 20rem;
+    height: 26.25rem;
+    border: none;
+  }
+}

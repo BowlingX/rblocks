@@ -4,23 +4,23 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
-  type RefObject,
   memo,
   useEffect,
   useRef,
 } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { IFrame } from '#frame'
-import { useCanvasControls } from '#ui/canvas'
 
-import * as iframeLayoutObserver from '../iframe-observer.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
 import { useEditorStore } from '../store.js'
-import { getScale } from '../utils.js'
+import { useActiveDocument } from '../use-active-document.js'
 import cssStyles from './editor-iframe.module.css'
 import { IframeIdProvider } from './iframe-id-context.js'
+import { useAutoResize } from './use-auto-resize.js'
+import { useGestureForwarding } from './use-gesture-forwarding.js'
+import { useIframeReveal } from './use-iframe-reveal.js'
 
 interface EditorIframeProps extends Omit<
   HTMLAttributes<HTMLIFrameElement>,
@@ -30,67 +30,6 @@ interface EditorIframeProps extends Omit<
   children: ReactNode
   style?: CSSProperties
   className?: string
-}
-
-function useGestureForwarding(
-  iframeRef: RefObject<HTMLIFrameElement | null>,
-  interactive: boolean,
-) {
-  const { attachGestureListeners } = useCanvasControls()
-  useEffect(() => {
-    if (!interactive) return
-    const iframe = iframeRef.current
-    const iframeDoc = iframe?.contentDocument
-    if (!iframe || !iframeDoc) return
-
-    const translateClient = (clientX: number, clientY: number) => {
-      const iframeRect = iframe.getBoundingClientRect()
-      const transformedElementRef =
-        useEditorStore.getState().transformedElementRef
-      const scale = transformedElementRef ? getScale(transformedElementRef) : 1
-      return {
-        x: iframeRect.left + clientX * scale,
-        y: iframeRect.top + clientY * scale,
-      }
-    }
-    return attachGestureListeners(iframeDoc, translateClient)
-  }, [iframeRef, interactive, attachGestureListeners])
-}
-
-function useAutoResize(
-  id: string,
-  iframeRef: RefObject<HTMLIFrameElement | null>,
-  containerRef: RefObject<HTMLDivElement | null>,
-) {
-  useEffect(() => {
-    const iframe = iframeRef.current
-    if (!iframe) return
-
-    const syncHeight = () => {
-      const body = iframe.contentDocument?.body
-      const container = containerRef.current
-      if (!body || !container) return
-      const height = `${body.scrollHeight}px`
-      iframe.style.height = height
-      container.style.height = height
-    }
-
-    const setup = () => {
-      iframeLayoutObserver.startObserving(id, iframe)
-      iframeLayoutObserver.subscribe(id, syncHeight)
-      syncHeight()
-    }
-
-    const controller = new AbortController()
-    setup()
-    iframe.addEventListener('load', setup, { signal: controller.signal })
-
-    return () => {
-      controller.abort()
-      iframeLayoutObserver.unsubscribe(id, syncHeight)
-      iframeLayoutObserver.stopObserving(id)
-    }
-  }, [id, iframeRef, containerRef])
 }
 
 export const EditorIframe = memo(function EditorIframe({
@@ -105,9 +44,12 @@ export const EditorIframe = memo(function EditorIframe({
   const interactive = useRichTextEditingStore(
     (s) => s.isEditing && s.iframeId === id,
   )
+  const { doc, loading } = useActiveDocument()
 
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const revealed = useIframeReveal(iframeRef, doc?.ydoc.guid ?? null, loading)
 
   useEffect(() => {
     registerIframe({ id, iframeRef })
@@ -120,8 +62,9 @@ export const EditorIframe = memo(function EditorIframe({
   return (
     <div
       ref={containerRef}
-      className={clsx(cssStyles['container'], className)}
+      className={cx(cssStyles['container'], className)}
       style={style}
+      data-ready={revealed}
     >
       <IFrame
         ref={iframeRef}

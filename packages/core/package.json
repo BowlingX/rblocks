@@ -7,6 +7,9 @@
     "**/*.css"
   ],
   "imports": {
+    "#.storybook/preview": {
+      "default": "./.storybook/preview.tsx"
+    },
     "#*": {
       "development": "./src/*/index.ts",
       "types": "./dist/*/index.d.ts",
@@ -47,6 +50,8 @@
   },
   "scripts": {
     "build-lib": "concurrently \"vite build\" \"tsc -p tsconfig.build.json\"",
+    "intl:extract": "formatjs extract 'src/{app,cms,editor,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
+    "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json",
     "lint-ts": "tsc --noEmit",
     "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm lint-ts",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
@@ -57,14 +62,15 @@
     "storybook:build": "storybook build"
   },
   "dependencies": {
-    "@apollo/client": "^4.1.7",
-    "@base-ui/react": "^1.4.1",
-    "@base-ui/utils": "^0.2.7",
+    "@apollo/client": "^4.2.0",
+    "@base-ui/react": "^1.5.0",
+    "@base-ui/utils": "^0.2.9",
+    "@better-auth/passkey": "^1.6.11",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@hocuspocus/provider": "^4.0.0",
-    "@hocuspocus/provider-react": "^4.0.0",
+    "@hocuspocus/provider": "^4.2.0",
+    "@hocuspocus/provider-react": "^4.2.0",
     "@rjsf/core": "^6.5.2",
     "@rjsf/utils": "^6.5.2",
     "@rjsf/validator-ajv8": "^6.5.2",
@@ -79,30 +85,38 @@
     "@tiptap/starter-kit": "^3.22.5",
     "@tiptap/static-renderer": "^3.22.5",
     "@tiptap/y-tiptap": "^3.0.3",
-    "better-auth": "^1.6.9",
-    "clsx": "^2.1.1",
+    "better-auth": "^1.6.11",
     "culori": "^4.0.2",
-    "es-toolkit": "^1.43.0",
+    "cva": "1.0.0-beta.4",
+    "date-fns": "^4.2.1",
+    "es-toolkit": "^1.47.0",
     "fractional-indexing": "^3.2.0",
     "graphql": "^16.13.2",
-    "lucide-react": "^1.14.0",
-    "react-aria-components": "^1.17.0",
+    "graphql-ws": "^6.0.8",
+    "lucide-react": "^1.17.0",
+    "react-aria-components": "^1.18.0",
+    "react-intl": "^10.1.13",
+    "react-qr-code": "^2.2.0",
     "react-router": "^7.14.0",
+    "ws": "^8.21.0",
     "y-prosemirror": "^1.3.7",
     "yjs": "^13.6.30",
-    "zod": "^4.3.6",
+    "zod": "^4.4.3",
     "zustand": "^5.0.11"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.1.2",
+    "@formatjs/cli": "^6.16.11",
     "@github-ui/storybook-addon-performance-panel": "^1.1.4",
     "@graphql-codegen/cli": "^6.2.1",
     "@graphql-codegen/client-preset": "^5.2.4",
+    "@graphql-codegen/typescript-msw": "^4.0.1",
     "@graphql-typed-document-node/core": "^3.2.0",
-    "@storybook/addon-a11y": "^10.3.5",
-    "@storybook/addon-docs": "^10.3.5",
-    "@storybook/addon-vitest": "^10.3.5",
-    "@storybook/react-vite": "^10.3.5",
+    "@storybook/addon-a11y": "^10.4.0",
+    "@storybook/addon-docs": "^10.4.0",
+    "@storybook/addon-vitest": "^10.4.0",
+    "@storybook/react-vite": "^10.4.0",
+    "@swc/plugin-formatjs": "9.12.1",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -111,21 +125,30 @@
     "@types/node": "^25.6.0",
     "@types/react": "*",
     "@types/react-dom": "*",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react-swc": "^4.3.1",
     "@vitest/browser": "^4.1.4",
     "@vitest/browser-playwright": "^4.1.4",
     "@vitest/coverage-v8": "^4.1.4",
     "concurrently": "^9.2.1",
-    "playwright": "^1.59.1",
+    "msw": "^2.14.6",
+    "msw-storybook-addon": "^2.0.7",
+    "playwright": "^1.60.0",
     "rollup-preserve-directives": "^1.1.3",
-    "storybook": "^10.3.5",
-    "storybook-addon-rtl": "^3.0.1",
+    "storybook": "^10.4.0",
+    "storybook-addon-rtl": "^3.0.2",
     "type-fest": "^5.4.4",
     "typescript": "^6.0.2",
     "vite": "^8.0.8",
     "vitest": "^4.1.4"
   },
   "peerDependencies": {
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

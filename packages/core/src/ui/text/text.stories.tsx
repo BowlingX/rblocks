@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { Text } from './text.js'
 
@@ -6,22 +6,18 @@ import { Text } from './text.js'
  * Typography component for rendering text with consistent styling.
  * Automatically selects the appropriate HTML element based on variant.
  */
-const meta: Meta<typeof Text> = {
+const meta = preview.meta({
   title: 'UI/Text',
   component: Text,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Text>
+})
 
 /**
  * All text variants from heading to monospace
  */
-export const AllVariants: Story = {
+export const AllVariants = meta.story({
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <Text variant="heading1">Heading 1 — Page Title</Text>
@@ -49,8 +45,8 @@ export const AllVariants: Story = {
         <Text variant="body" size="sm">
           Body Small — 14px
         </Text>
-        <Text variant="body" size="base">
-          Body Base — 16px
+        <Text variant="body" size="md">
+          Body Medium — 16px
         </Text>
         <Text variant="body" size="lg">
           Body Large — 18px
@@ -66,4 +62,4 @@ export const AllVariants: Story = {
       </div>
     </div>
   ),
-}
+})

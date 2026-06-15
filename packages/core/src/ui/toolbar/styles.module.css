@@ -4,7 +4,7 @@
  * Wraps @base-ui/react Toolbar with default styling.
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: flex;
     align-items: center;

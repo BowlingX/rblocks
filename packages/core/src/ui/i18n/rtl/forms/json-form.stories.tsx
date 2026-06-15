@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -9,7 +8,7 @@ import {
 } from '#schema'
 import { JsonForm } from '#ui/form/json-form'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'I18n/RTL/Forms',
   component: JsonForm,
   parameters: {
@@ -18,11 +17,7 @@ const meta: Meta<typeof JsonForm> = {
   globals: {
     addonRtl: 'rtl',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const profileForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -83,7 +78,7 @@ const profileForm = componentSchemaToFormSchemaProps(
  * - Field error badge renders on the inline-end edge
  * - Array item dividers and action buttons
  */
-export const ProfileForm: Story = {
+export const ProfileForm = meta.story({
   args: {
     schema: profileForm.jsonSchema,
     uiSchema: profileForm.uiSchema,
@@ -102,14 +97,14 @@ export const ProfileForm: Story = {
     onChange: fn(),
     onError: fn(),
   },
-}
+})
 
 /**
  * Same form rendered against a deliberately strict schema to surface
  * validation errors. Useful for inspecting the RTL placement of the
  * error icon in `Field.error` (should sit on the inline-end edge).
  */
-export const WithValidationErrors: Story = {
+export const WithValidationErrors = meta.story({
   args: {
     schema: profileForm.jsonSchema,
     uiSchema: profileForm.uiSchema,
@@ -128,4 +123,4 @@ export const WithValidationErrors: Story = {
     onChange: fn(),
     onError: fn(),
   },
-}
+})

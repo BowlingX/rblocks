@@ -5,13 +5,13 @@ import { memo, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { useEditorStore } from '../store.js'
+import { useEditorStore, type OverlayRect } from '../store.js'
 import { DropIndicator } from './drop-indicator.js'
 import { SelectionOverlay } from './selection-overlay.js'
 import styles from './visual-overlay.module.css'
 
 interface RichTextHoverOverlayProps {
-  rect: { top: number; left: number; width: number; height: number }
+  rect: OverlayRect
 }
 
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
@@ -79,12 +79,10 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
 
   return (
     <>
-      {/* Richtext hover overlay */}
       {showOverlays && hoveredNodeId && hoveredRichText.rect && !isDragging && (
         <RichTextHoverOverlay rect={hoveredRichText.rect} />
       )}
 
-      {/* Node hover overlay */}
       {showOverlays &&
         hoveredRect &&
         (hoveredNodeId !== selectedNodeId ||
@@ -97,7 +95,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
           />
         )}
 
-      {/* Parent overlay (dotted outline) */}
       {showOverlays && selectedParentRect && (
         <SelectionOverlay
           rect={selectedParentRect}
@@ -108,7 +105,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
         />
       )}
 
-      {/* Selection overlay */}
       {showOverlays && selectedRect && (
         <SelectionOverlay
           rect={selectedRect}
@@ -120,7 +116,6 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
         />
       )}
 
-      {/* Drop indicator */}
       {showOverlays && dropTarget && <DropIndicator target={dropTarget} />}
     </>
   )

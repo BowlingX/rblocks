@@ -1,7 +1,6 @@
 'use client'
 
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
-import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
@@ -9,11 +8,11 @@ import { expect, userEvent, within } from 'storybook/test'
 import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import { type ProxyConfig, createYMapProxy } from '#yjs'
 
 import { JsonForm, YjsFormProvider } from '../json-form.js'
 
-// Create ProseMirror schema for fragment conversion
 const pmSchema = getSchema([StarterKit])
 
 // Augment Window interface for test utilities
@@ -79,15 +78,12 @@ function createNestedTestSetup() {
   return { doc, fragment, proxy }
 }
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/RichTextField',
   parameters: {
     layout: 'centered',
   },
-}
-
-export default meta
-type Story = StoryObj
+})
 
 const basicSchema: RJSFSchema = {
   type: 'object',
@@ -107,7 +103,7 @@ const basicUiSchema: UiSchema = {
   },
 }
 
-export const Default: Story = {
+export const Default = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -131,15 +127,15 @@ export const Default: Story = {
     const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Hello world/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Hello world/u)).toBeInTheDocument()
 
     // Verify editor is editable
     const editor = canvasElement.querySelector('[contenteditable="true"]')
     await expect(editor).toBeInTheDocument()
   },
-}
+})
 
-export const WithMultipleParagraphs: Story = {
+export const WithMultipleParagraphs = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -170,13 +166,13 @@ export const WithMultipleParagraphs: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/First paragraph/)).toBeInTheDocument()
-    await expect(canvas.getByText(/Second paragraph/)).toBeInTheDocument()
-    await expect(canvas.getByText(/Third paragraph/)).toBeInTheDocument()
+    await expect(canvas.getByText(/First paragraph/u)).toBeInTheDocument()
+    await expect(canvas.getByText(/Second paragraph/u)).toBeInTheDocument()
+    await expect(canvas.getByText(/Third paragraph/u)).toBeInTheDocument()
   },
-}
+})
 
-export const EmptyContent: Story = {
+export const EmptyContent = meta.story({
   render: () => {
     const doc = new Y.Doc()
     const rootMap = doc.getMap('root')
@@ -199,9 +195,9 @@ export const EmptyContent: Story = {
     const editor = canvasElement.querySelector('[contenteditable="true"]')
     await expect(editor).toBeInTheDocument()
   },
-}
+})
 
-export const EditableInteraction: Story = {
+export const EditableInteraction = meta.story({
   render: () => {
     const { proxy, fragment } = createTestSetup({
       type: 'doc',
@@ -238,9 +234,9 @@ export const EditableInteraction: Story = {
     const content = fragment.toString()
     await expect(content).toContain('Added text')
   },
-}
+})
 
-export const NestedFieldPath: Story = {
+export const NestedFieldPath = meta.story({
   render: () => {
     const { proxy } = createNestedTestSetup()
 
@@ -283,11 +279,11 @@ export const NestedFieldPath: Story = {
     const canvas = within(canvasElement)
 
     // Verify nested content renders
-    await expect(canvas.getByText(/Nested content/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Nested content/u)).toBeInTheDocument()
   },
-}
+})
 
-export const StandaloneMode: Story = {
+export const StandaloneMode = meta.story({
   render: () => {
     // No YjsFormProvider - field should work in standalone mode
     return (
@@ -303,9 +299,9 @@ export const StandaloneMode: Story = {
     const container = canvasElement.querySelector('[data-mode="standalone"]')
     await expect(container).toBeInTheDocument()
   },
-}
+})
 
-export const WithFormattedText: Story = {
+export const WithFormattedText = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -340,9 +336,8 @@ export const WithFormattedText: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(canvas.getByText(/Normal text/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Normal text/u)).toBeInTheDocument()
 
-    // Check for bold and italic elements
     const boldElement = canvasElement.querySelector('strong')
     await expect(boldElement).toBeInTheDocument()
     await expect(boldElement?.textContent).toBe('bold text')
@@ -351,9 +346,9 @@ export const WithFormattedText: Story = {
     await expect(italicElement).toBeInTheDocument()
     await expect(italicElement?.textContent).toBe('italic text')
   },
-}
+})
 
-export const WithUiSchemaOptions: Story = {
+export const WithUiSchemaOptions = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -393,16 +388,16 @@ export const WithUiSchemaOptions: Story = {
     const canvas = within(canvasElement)
 
     // Verify content renders correctly
-    await expect(canvas.getByText(/Text content/)).toBeInTheDocument()
-    await expect(canvas.getByText(/Heading content/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Text content/u)).toBeInTheDocument()
+    await expect(canvas.getByText(/Heading content/u)).toBeInTheDocument()
 
     // Verify editor is present and functional
     const editor = canvasElement.querySelector('[contenteditable="true"]')
     await expect(editor).toBeInTheDocument()
   },
-}
+})
 
-export const WithSingleBlockMode: Story = {
+export const WithSingleBlockMode = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -437,7 +432,7 @@ export const WithSingleBlockMode: Story = {
     const canvas = within(canvasElement)
 
     // Verify content renders
-    await expect(canvas.getByText(/Single paragraph only/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Single paragraph only/u)).toBeInTheDocument()
 
     // Verify editor is present and functional
     const editor = canvasElement.querySelector('[contenteditable="true"]')
@@ -448,7 +443,7 @@ export const WithSingleBlockMode: Story = {
     const paragraphs = canvasElement.querySelectorAll('.ProseMirror > p')
     await expect(paragraphs.length).toBe(1)
   },
-}
+})
 
 // TODO: WithComponentSchema story requires featuresSchema from next-integration.
 // Skipped until the schema can be provided from core or injected.
@@ -457,7 +452,7 @@ export const WithSingleBlockMode: Story = {
 /**
  * Test RichTextField custom field directly with explicit ui:field configuration.
  */
-export const WithCustomField: Story = {
+export const WithCustomField = meta.story({
   render: () => {
     const { proxy } = createTestSetup({
       type: 'doc',
@@ -496,6 +491,6 @@ export const WithCustomField: Story = {
 
     // Verify content renders
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/Testing custom field/)).toBeInTheDocument()
+    await expect(canvas.getByText(/Testing custom field/u)).toBeInTheDocument()
   },
-}
+})

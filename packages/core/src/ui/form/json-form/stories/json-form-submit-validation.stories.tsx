@@ -1,0 +1,207 @@
+import { useCallback, useState } from 'react'
+
+import type { IChangeEvent } from '@rjsf/core'
+
+import { ErrorSchemaBuilder, type ErrorSchema } from '@rjsf/utils'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import {
+  componentSchemaToFormSchemaProps,
+  defineComponent,
+  field,
+} from '#schema'
+import { Button } from '#ui/button'
+import { Panel } from '#ui/panel'
+
+import { JsonForm } from '../json-form.js'
+
+const singleFieldSchema = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'singleField',
+    props: field.object({
+      title: field.string({ label: 'Title' }).min(3),
+    }),
+  }),
+)
+
+const meta = preview.meta({
+  title: 'UI/Form/JSONForm/SubmitValidation',
+  component: JsonForm,
+  parameters: { layout: 'padded' },
+})
+
+/**
+ * Pinned regression for the "validation must surface on submit, not only after
+ * touching a field" bug.
+ *
+ * Pre-filled with an invalid value ("A", fails `min(3)`). After clicking Save:
+ *
+ * 1. `onSubmit` is NOT called (validation blocks it).
+ * 2. Focus moves to the first invalid field so the user can correct it.
+ * 3. The form-level errors-popover trigger appears in the panel header.
+ * 4. The inline per-field error indicator renders next to the input.
+ * 5. Clicking the trigger opens the error list with the actual message.
+ */
+export const SubmitValidatesAndFocuses = meta.story({
+  args: {
+    title: 'Submit validation',
+    schema: singleFieldSchema.jsonSchema,
+    uiSchema: singleFieldSchema.uiSchema,
+    validator: singleFieldSchema.validator,
+    // Pre-fill with an invalid value so `liveValidate` produces errors before
+    // any user interaction; isolates the test from RJSF's submit-side
+    // validation timing.
+    formData: { title: 'A' },
+    onSubmit: fn(),
+    children: (
+      <Panel.Footer>
+        <Button type="submit" variant="primary" size="sm">
+          Save
+        </Button>
+      </Panel.Footer>
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const titleInput = canvas.getByRole('textbox', { name: 'Title' })
+
+    expect(args.onSubmit).not.toHaveBeenCalled()
+
+    const submit = canvas.getByRole('button', { name: 'Save' })
+    await userEvent.click(submit)
+
+    // 1. onSubmit must NOT fire while the form is invalid.
+    await waitFor(() => expect(args.onSubmit).not.toHaveBeenCalled())
+
+    // 2. The first invalid field gains focus on submit.
+    await waitFor(() => expect(titleInput).toHaveFocus())
+
+    // 3. The form-level errors-popover trigger appears in the panel header.
+    const errorsTrigger = await waitFor(() =>
+      canvas.getByRole('button', { name: /errors/iu }),
+    )
+    expect(errorsTrigger).toBeInTheDocument()
+
+    // 4. Per-field inline error indicator is rendered (the actual message is
+    //    inside a tooltip surfaced on hover).
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('button', { name: 'Error message' }),
+      ).toBeInTheDocument(),
+    )
+
+    // 5. Clicking the panel-header trigger opens the full error list.
+    await userEvent.click(errorsTrigger)
+    await waitFor(() => {
+      const popoverList = document.body.querySelector(
+        '[aria-label="Form errors"]',
+      )
+      expect(popoverList).toBeTruthy()
+      expect(popoverList!.textContent ?? '').toMatch(/too small|min/iu)
+    })
+  },
+})
+
+function ServerErrorForm() {
+  const [formData, setFormData] = useState({ title: 'Valid title' })
+  const [extraErrors, setExtraErrors] = useState<ErrorSchema>()
+
+  const handleChange = useCallback((event: IChangeEvent) => {
+    setFormData(event.formData)
+    setExtraErrors(undefined)
+  }, [])
+
+  const handleSubmit = useCallback(() => {
+    setExtraErrors(
+      new ErrorSchemaBuilder().addErrors(
+        'Server rejected this title (reserved).',
+        'title',
+      ).ErrorSchema,
+    )
+  }, [])
+
+  return (
+    <JsonForm
+      title="Server error focus"
+      schema={singleFieldSchema.jsonSchema}
+      uiSchema={singleFieldSchema.uiSchema}
+      validator={singleFieldSchema.validator}
+      formData={formData}
+      extraErrors={extraErrors}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    >
+      <Panel.Footer>
+        <Button type="submit" variant="primary" size="sm">
+          Save
+        </Button>
+      </Panel.Footer>
+    </JsonForm>
+  )
+}
+
+/**
+ * Regression for server-side errors injected via `extraErrors` after a
+ * successful submit. RJSF only runs `focusOnFirstError` during its own submit
+ * validation, so an async error surfaced afterwards never moved focus on its
+ * own — `JsonForm` adds that focus. Submitting a valid value injects an
+ * `extraErrors` entry on `title`; focus must move to that field.
+ */
+export const ExtraErrorsFocusField = meta.story({
+  render: () => <ServerErrorForm />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const titleInput = canvas.getByRole('textbox', { name: 'Title' })
+    const submit = canvas.getByRole('button', { name: 'Save' })
+
+    expect(titleInput).not.toHaveFocus()
+
+    await userEvent.click(submit)
+
+    await waitFor(() => expect(titleInput).toHaveFocus())
+  },
+})
+
+/**
+ * `extraErrors` lets callers inject server-side / cross-field errors that
+ * surface in the same place as schema validation — no `customValidate`
+ * function required.
+ */
+export const ExtraErrorsRendered = meta.story({
+  args: {
+    title: 'Extra errors',
+    schema: singleFieldSchema.jsonSchema,
+    uiSchema: singleFieldSchema.uiSchema,
+    validator: singleFieldSchema.validator,
+    formData: { title: 'Looks fine' },
+    extraErrors: {
+      title: { __errors: ['Server rejected this title (reserved).'] },
+    },
+    onSubmit: fn(),
+    children: (
+      <Panel.Footer>
+        <Button type="submit" variant="primary" size="sm">
+          Save
+        </Button>
+      </Panel.Footer>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    // The errors-popover trigger appears immediately from extraErrors, even
+    // without a submit attempt.
+    const errorsTrigger = await waitFor(() =>
+      canvas.getByRole('button', { name: /errors/iu }),
+    )
+    await userEvent.click(errorsTrigger)
+    await waitFor(() => {
+      const popoverList = document.body.querySelector(
+        '[aria-label="Form errors"]',
+      )
+      expect(popoverList).toBeTruthy()
+      expect(popoverList!.textContent ?? '').toMatch(/reserved/u)
+    })
+  },
+})

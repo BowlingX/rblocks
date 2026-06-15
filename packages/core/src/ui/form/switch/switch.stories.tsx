@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
 import { Switch } from './switch.js'
@@ -9,19 +8,15 @@ import { Switch } from './switch.js'
 /**
  * A toggle switch component for boolean inputs.
  */
-const meta: Meta<typeof Switch> = {
+const meta = preview.meta({
   title: 'UI/Form/Switch',
   component: Switch,
-}
-
-export default meta
-
-type Story = StoryObj<typeof Switch>
+})
 
 /**
  * Basic switch nested within `Field`.
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   render: (args) => (
     <Field label="Simple switch">
       <Switch {...args} />
@@ -30,76 +25,76 @@ export const Simple: Story = {
   args: {
     defaultChecked: false,
   },
-}
+})
 
 /**
  * Switch with a label
  */
-export const WithLabel: Story = {
+export const WithLabel = meta.story({
   args: {
     label: 'Enable notifications',
     defaultChecked: false,
   },
-}
+})
 
 /**
  * Switch in checked state
  */
-export const Checked: Story = {
+export const Checked = meta.story({
   args: {
     label: 'Feature enabled',
     defaultChecked: true,
   },
-}
+})
 
 /**
  * Disabled switch
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     label: 'Cannot be changed',
     disabled: true,
     defaultChecked: false,
   },
-}
+})
 
 /**
  * Disabled and checked switch
  */
-export const DisabledChecked: Story = {
+export const DisabledChecked = meta.story({
   args: {
     label: 'Always on',
     disabled: true,
     defaultChecked: true,
   },
-}
+})
 
 /**
  * Readonly switch — visible but not interactive
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     label: 'Read-only off',
     readOnly: true,
     defaultChecked: false,
   },
-}
+})
 
 /**
  * Readonly and checked switch
  */
-export const ReadonlyChecked: Story = {
+export const ReadonlyChecked = meta.story({
   args: {
     label: 'Read-only on',
     readOnly: true,
     defaultChecked: true,
   },
-}
+})
 
 /**
  * Controlled switch with external state
  */
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: function Render() {
     const [checked, setChecked] = useState(false)
     return (
@@ -120,12 +115,12 @@ export const Controlled: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Multiple switches in a group
  */
-export const SwitchGroup: Story = {
+export const SwitchGroup = meta.story({
   render: () => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -136,4 +131,4 @@ export const SwitchGroup: Story = {
       </div>
     )
   },
-}
+})

@@ -1,3 +1,5 @@
+-- Adapted from `@better-auth/cli generate` output (run `pnpm auth:generate-schema`)
+
 create table app_auth."user"
 (
     "id"               text                                  not null primary key,
@@ -11,7 +13,9 @@ create table app_auth."user"
     "role"             text    default 'user',
     "banned"           boolean default false,
     "banReason"        text,
-    "banExpires"       timestamptz
+    "banExpires"       timestamptz,
+    "locale"           text,
+    "timezone"         text
 );
 
 create table app_auth."session"
@@ -23,7 +27,8 @@ create table app_auth."session"
     "updatedAt" timestamptz                           not null,
     "ipAddress" text,
     "userAgent" text,
-    "userId"    text                                  not null references app_auth."user" ("id") on delete cascade
+    "userId"    text                                  not null references app_auth."user" ("id") on delete cascade,
+    "impersonatedBy" text
 );
 
 create table app_auth."account"
@@ -58,7 +63,8 @@ create table app_auth."twoFactor"
     "id"          text not null primary key,
     "secret"      text not null,
     "backupCodes" text not null,
-    "userId"      text not null references app_auth."user" ("id") on delete cascade
+    "userId"      text not null references app_auth."user" ("id") on delete cascade,
+    "verified"    boolean default true
 );
 
 create table app_auth."passkey"

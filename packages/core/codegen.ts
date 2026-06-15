@@ -1,8 +1,23 @@
 import type { CodegenConfig } from '@graphql-codegen/cli'
 
+const scalars = {
+  UUID: 'string',
+  Datetime: 'string',
+  Cursor: 'string',
+  Base64EncodedBinary: 'string',
+  LTree: 'string',
+  JSON: 'unknown',
+}
+
 const config: CodegenConfig = {
   schema: '../backend/schema.graphql',
-  documents: ['src/cms/document-tree/operations.ts'],
+  documents: [
+    'src/cms/document-tree/operations.ts',
+    'src/cms/document-variants/operations.ts',
+    'src/cms/publish/operations.ts',
+    'src/cms/static/operations.ts',
+    'src/cms/symbol-tree/operations.ts',
+  ],
   ignoreNoDocuments: true,
   generates: {
     './src/gql/': {
@@ -10,14 +25,15 @@ const config: CodegenConfig = {
       config: {
         useTypeImports: true,
         emitLegacyCommonJSImports: false,
-        scalars: {
-          UUID: 'string',
-          Datetime: 'string',
-          Cursor: 'string',
-          Base64EncodedBinary: 'string',
-          LTree: 'string',
-          JSON: 'unknown',
-        },
+        enumsAsTypes: true,
+        scalars,
+      },
+    },
+    './src/cms/static/__mocks__/msw.ts': {
+      plugins: ['typescript', 'typescript-operations', 'typescript-msw'],
+      config: {
+        link: { name: 'blocks', endpoint: '/api/graphql' },
+        scalars,
       },
     },
   },

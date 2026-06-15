@@ -1,0 +1,484 @@
+import type { PoolClient } from 'pg'
+
+import { makeYDoc } from '@rblocks/core/yjs'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import * as Y from 'yjs'
+
+import { config } from '#config.js'
+import { permissionsForRole } from '#lib/permissions.js'
+import { applyPublish } from '#worker/tasks/apply-publish.js'
+
+import {
+  createDocumentWithContent,
+  primeDefaultVariantCache,
+} from '../helpers/tree.js'
+import { becomeOwner, openTestClient } from '../helpers/utils.js'
+import { buildPoolHelpers } from '../helpers/worker-helpers.js'
+
+const TEST_USER_ID = 'apply-publish-user'
+
+const cleanup: { table: string; id: string }[] = []
+function track(table: string, id: string) {
+  cleanup.push({ table, id })
+}
+
+beforeAll(async () => {
+  const pool = getDbPool()
+  await pool.query(
+    `insert into app_auth."user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
+     values ($1, $2, $3, true, 'publisher', now(), now())
+     on conflict (id) do update set role = 'publisher'`,
+    [TEST_USER_ID, 'Apply Publish User', `${TEST_USER_ID}@test.com`],
+  )
+})
+
+afterAll(async () => {
+  const reversed = [...cleanup].reverse()
+  await using handle = await openTestClient()
+  const { client } = handle
+  await client.query(
+    `select set_config('role', $1, false),
+            set_config('jwt.claims.user_id', $2, false),
+            set_config('jwt.claims.role', 'publisher', false),
+            set_config('jwt.claims.permissions', $3, false)`,
+    [
+      config.DB_ROLE_USER,
+      TEST_USER_ID,
+      permissionsForRole('publisher').join(' '),
+    ],
+  )
+  for (const { table, id } of reversed) {
+    if (table === 'publish') {
+      await client.query(
+        `select app_public.cancel_publish($1) where exists
+           (select 1 from app_public.publish where id = $1 and status = 'failed')`,
+        [id],
+      )
+    }
+  }
+  await client.query('reset all')
+  await client.query('set role to rblocks_backend_owner')
+  for (const { table, id } of reversed) {
+    if (table !== 'publish') {
+      await client.query(`delete from app_public.${table} where id = $1`, [id])
+    }
+  }
+  await client.query(`delete from app_auth."user" where id = $1`, [
+    TEST_USER_ID,
+  ])
+})
+
+function buildYdocBinary(slug: string, name?: string): Buffer {
+  using ydoc = makeYDoc()
+  const meta = ydoc.getMap('meta')
+  meta.set('slug', slug)
+  if (name) meta.set('name', name)
+  return Buffer.from(Y.encodeStateAsUpdate(ydoc))
+}
+
+async function insertReadyDocument(
+  client: PoolClient,
+  slug: string,
+  name?: string,
+): Promise<string> {
+  const meta: Record<string, string> = { slug }
+  if (name) meta['name'] = name
+  const documentId = await createDocumentWithContent(
+    client,
+    buildYdocBinary(slug, name),
+  )
+  await primeDefaultVariantCache(client, documentId, {
+    metadata: meta,
+    hash: `hash-${slug}`,
+  })
+  return documentId
+}
+
+async function asPublisher(client: PoolClient) {
+  await client.query(
+    `select set_config('role', $1, false),
+            set_config('jwt.claims.user_id', $2, false),
+            set_config('jwt.claims.role', 'publisher', false),
+            set_config('jwt.claims.permissions', $3, false)`,
+    [
+      config.DB_ROLE_USER,
+      TEST_USER_ID,
+      permissionsForRole('publisher').join(' '),
+    ],
+  )
+}
+
+async function countAuditRowsForPublish(
+  client: PoolClient,
+  publishId: string,
+): Promise<number> {
+  await becomeOwner(client)
+  const { rows } = await client.query<{ n: number }>(
+    `select count(*)::int as n from app_public.audit_publish_detail
+     where publish_id = $1`,
+    [publishId],
+  )
+  return rows[0]!.n
+}
+
+async function fetchLatestPublishHistory(
+  client: PoolClient,
+  docId: string,
+): Promise<{ content: unknown; metadata: unknown; data: Buffer }> {
+  const { rows } = await client.query<{
+    content: unknown
+    metadata: unknown
+    data: Buffer
+  }>(
+    `select content, metadata, data from app_public.document_publish_history
+     where document_id = $1 and action = 'publish'
+     order by created_at desc limit 1`,
+    [docId],
+  )
+  return rows[0]!
+}
+
+/**
+ * Seeds a publishable document: cache-primed Yjs doc + tree row + queued
+ * publish_content op. Tracks all three for afterAll cleanup.
+ */
+async function seedPublishableDoc(
+  client: PoolClient,
+  slug: string,
+  name: string,
+): Promise<{ docId: string; treeRowId: string; draftId: string }> {
+  const docId = await insertReadyDocument(client, slug, name)
+  track('document', docId)
+  const treeRowId = (
+    await client.query<{ id: string }>(
+      `select id from app_public.add_tree_node(null, $1, $2, 'a0', $3, null, 'document')`,
+      [slug, docId, name],
+    )
+  ).rows[0]!.id
+  track('document_tree', treeRowId)
+  await client.query(`select app_public.queue_publish_content($1)`, [docId])
+  const {
+    rows: [draft],
+  } = await client.query<{ id: string }>(
+    `select * from app_public.current_draft_publish()`,
+  )
+  track('publish', draft!.id)
+  return { docId, treeRowId, draftId: draft!.id }
+}
+
+describe('applyPublish worker', () => {
+  test('end-to-end: tree-add + publish_content → mirror + published_data', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const docId = await insertReadyDocument(client, 'hero', 'Hero Page')
+    track('document', docId)
+
+    const treeRowId = (
+      await client.query<{ id: string }>(
+        `select id from app_public.add_tree_node(null, 'hero', $1, 'a0', $2, null, 'document')`,
+        [docId, 'Hero Page'],
+      )
+    ).rows[0]!.id
+    track('document_tree', treeRowId)
+
+    await client.query(`select app_public.queue_publish_content($1)`, [docId])
+
+    const {
+      rows: [draft],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    const publishId = draft.id as string
+    track('publish', publishId)
+
+    await client.query(
+      `select app_public.submit_publish($1, 'first publish')`,
+      [publishId],
+    )
+
+    await applyPublish({ publishId }, buildPoolHelpers(pool))
+
+    const {
+      rows: [publishRow],
+    } = await client.query(
+      `select status, error_reason from app_public.publish where id = $1`,
+      [publishId],
+    )
+    expect(publishRow.status).toBe('applied')
+    expect(publishRow.error_reason).toBeNull()
+
+    const { rows: ops } = await client.query(
+      `select operation, status from app_public.publish_operation
+       where publish_id = $1`,
+      [publishId],
+    )
+    for (const op of ops) {
+      expect(op.status).toBe('applied')
+    }
+
+    const {
+      rows: [doc],
+    } = await client.query(
+      `select status, published_data, published_metadata
+       from app_public.document_variant
+       where id = app_private.baseline_variant_id($1)`,
+      [docId],
+    )
+    expect(doc.status).toBe('published')
+    expect(doc.published_data).not.toBeNull()
+    expect(doc.published_metadata).toMatchObject({
+      slug: 'hero',
+      name: 'Hero Page',
+    })
+
+    const { rows: history } = await client.query(
+      `select metadata from app_public.document_publish_history
+       where document_id = $1`,
+      [docId],
+    )
+    expect(history).toHaveLength(1)
+    expect(history[0].metadata).toMatchObject({
+      slug: 'hero',
+      name: 'Hero Page',
+    })
+
+    const {
+      rows: [pubTree],
+    } = await client.query(
+      `select slug, slug_path from app_public.published_tree where id = $1`,
+      [treeRowId],
+    )
+    expect(pubTree.slug).toBe('hero')
+    expect(pubTree.slug_path).toBe('hero')
+  })
+
+  test('cross-publish conflict: delete then republish_content — delete wins, content op applies but URL is gone', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const docId = await insertReadyDocument(client, 'doomed')
+    track('document', docId)
+
+    const treeRowId = (
+      await client.query<{ id: string }>(
+        `select id from app_public.add_tree_node(null, 'doomed', $1, 'a0', $2, null, 'document')`,
+        [docId, 'Doomed'],
+      )
+    ).rows[0]!.id
+    track('document_tree', treeRowId)
+
+    await client.query(`select app_public.queue_publish_content($1)`, [docId])
+    const {
+      rows: [initial],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    track('publish', initial.id)
+    await client.query(`select app_public.submit_publish($1, 'initial')`, [
+      initial.id,
+    ])
+
+    await applyPublish({ publishId: initial.id }, buildPoolHelpers(pool))
+
+    await client.query(`select app_public.delete_tree_node($1)`, [treeRowId])
+    const {
+      rows: [delDraft],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    track('publish', delDraft.id)
+    await client.query(`select app_public.submit_publish($1, 'delete')`, [
+      delDraft.id,
+    ])
+
+    await client.query(`select app_public.queue_publish_content($1)`, [docId])
+    const {
+      rows: [contentDraft],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    track('publish', contentDraft.id)
+    await client.query(`select app_public.submit_publish($1, 'republish')`, [
+      contentDraft.id,
+    ])
+
+    await applyPublish({ publishId: delDraft.id }, buildPoolHelpers(pool))
+    await applyPublish({ publishId: contentDraft.id }, buildPoolHelpers(pool))
+
+    const {
+      rows: [publishADel],
+    } = await client.query(
+      `select status from app_public.publish where id = $1`,
+      [delDraft.id],
+    )
+    expect(publishADel.status).toBe('applied')
+
+    const { rows: pubRows } = await client.query(
+      `select id from app_public.published_tree where document_id = $1`,
+      [docId],
+    )
+    expect(pubRows).toHaveLength(0)
+
+    const {
+      rows: [publishBContent],
+    } = await client.query(
+      `select status from app_public.publish where id = $1`,
+      [contentDraft.id],
+    )
+    expect(['applied', 'failed']).toContain(publishBContent.status)
+  })
+
+  test('history binary round-trips to the same static state as history.content', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const { docId, draftId } = await seedPublishableDoc(
+      client,
+      'round-trip',
+      'Round Trip',
+    )
+    await client.query(`select app_public.submit_publish($1, null)`, [draftId])
+
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+
+    const history = await fetchLatestPublishHistory(client, docId)
+    expect(history.data).toBeInstanceOf(Buffer)
+    expect(history.data.length).toBeGreaterThan(0)
+
+    // Replay the binary into a fresh Y.Doc and verify the rebuilt static
+    // state matches what we stored as content/metadata.
+    using replay = makeYDoc()
+    Y.applyUpdate(replay, new Uint8Array(history.data))
+    const replayedMeta = replay.getMap('meta').toJSON()
+    expect(replayedMeta).toMatchObject({
+      slug: 'round-trip',
+      name: 'Round Trip',
+    })
+    expect(replayedMeta).toEqual(history.metadata)
+  })
+
+  test('restarting applyPublish on a stuck applying publish resumes from the next pending op', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const { draftId } = await seedPublishableDoc(client, 'resume', 'Resume')
+    await client.query(`select app_public.submit_publish($1, null)`, [draftId])
+
+    // Simulate a crash mid-apply: flip publish to 'applying', mark the
+    // tree-add op as applied (one of the two ops), leave publish_content pending.
+    await becomeOwner(client)
+    await client.query(
+      `update app_public.publish set status = 'applying' where id = $1`,
+      [draftId],
+    )
+    await client.query(
+      `update app_public.publish_operation
+       set status = 'applied', applied_at = now()
+       where publish_id = $1 and operation = 'add'`,
+      [draftId],
+    )
+    await client.query('reset role')
+
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+
+    // After resume: publish 'applied', all ops 'applied', exactly one audit row.
+    const {
+      rows: [publishRow],
+    } = await client.query(
+      `select status from app_public.publish where id = $1`,
+      [draftId],
+    )
+    expect(publishRow.status).toBe('applied')
+
+    const { rows: ops } = await client.query(
+      `select operation, status from app_public.publish_operation
+       where publish_id = $1`,
+      [draftId],
+    )
+    for (const op of ops) expect(op.status).toBe('applied')
+
+    expect(await countAuditRowsForPublish(client, draftId)).toBe(1)
+  })
+
+  test('audit is written exactly once across retries', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const { draftId } = await seedPublishableDoc(
+      client,
+      'audit-once',
+      'AuditOnce',
+    )
+    await client.query(`select app_public.submit_publish($1, null)`, [draftId])
+
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+    // Re-invoke — start_applying_publish doesn't allow re-entry on 'applied',
+    // so this is a true no-op. If the worker had crashed mid-audit, the
+    // write_publish_audit helper's idempotency check would handle that path.
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+
+    expect(await countAuditRowsForPublish(client, draftId)).toBe(1)
+  })
+
+  test('one corrupt history binary does not block the audit (per-row compaction)', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    const { docId, draftId } = await seedPublishableDoc(
+      client,
+      'corrupt-history',
+      'Corrupt History',
+    )
+    await client.query(`select app_public.submit_publish($1, null)`, [draftId])
+
+    // Run apply once to populate document_publish_history.
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+    expect(await countAuditRowsForPublish(client, draftId)).toBe(1)
+
+    // Corrupt the freshly-written history row's data. The bytes here are
+    // not a valid Yjs update — compactYjsBinary will throw on this row.
+    await becomeOwner(client)
+    await client.query(
+      `update app_public.document_publish_history
+       set data = $2::bytea
+       where document_id = $1`,
+      [docId, Buffer.from([0xff, 0xff, 0xff, 0xff])],
+    )
+
+    // Restore publisher identity so the content-edit trigger fires and
+    // queues a new publish op (the publish-op triggers early-return when
+    // current_user_id() is null).
+    await asPublisher(client)
+
+    // Force a second publish round so applyPublish re-enters with a new
+    // pending publish and runs compactHistoryBinaries over rows that now
+    // include the corrupted one. Trigger via a content edit.
+    await client.query(
+      `update app_public.document_variant
+       set current_content = '{"root":[{"type":"edit"}]}'::jsonb,
+           content_hash = 'h-corrupt-history-edit'
+       where id = app_private.baseline_variant_id($1)`,
+      [docId],
+    )
+    const { rows: drafts } = await client.query<{ id: string }>(
+      `select id from app_public.publish where status = 'draft'`,
+    )
+    const nextDraftId = drafts[0]!.id
+    await client.query(`select app_public.submit_publish($1, null)`, [
+      nextDraftId,
+    ])
+
+    // Should NOT throw despite the prior corrupt row; the per-row catch
+    // skips it and the rest of the flow completes.
+    await applyPublish({ publishId: nextDraftId }, buildPoolHelpers(pool))
+
+    // Audit row for the second publish was written — proves the rest of
+    // the in-txn work survived the corrupt-binary case.
+    expect(await countAuditRowsForPublish(client, nextDraftId)).toBe(1)
+  })
+})

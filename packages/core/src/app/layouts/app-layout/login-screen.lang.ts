@@ -1,0 +1,15 @@
+import { defineMessages } from 'react-intl'
+
+export const messages = defineMessages({
+  invalidCredentials: { defaultMessage: 'Invalid credentials' },
+  passkeyFailed: {
+    defaultMessage: 'Passkey sign-in failed. Please try again.',
+  },
+  totpFailed: { defaultMessage: 'That code didn’t work. Please try again.' },
+  backupCodeFailed: {
+    defaultMessage: 'That backup code didn’t work. Please try again.',
+  },
+  resetRequestFailed: {
+    defaultMessage: 'Could not send the reset email. Please try again.',
+  },
+})

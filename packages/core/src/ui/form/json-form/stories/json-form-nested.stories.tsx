@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -10,17 +9,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Nested',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const complexNestedForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -212,7 +207,7 @@ const complexNestedForm = componentSchemaToFormSchemaProps(
  * - Arrays of objects (sections) with nested objects (styling) and nested arrays (items)
  * - Simple string arrays (tags)
  */
-export const ComplexNested: Story = {
+export const ComplexNested = meta.story({
   args: {
     schema: complexNestedForm.jsonSchema,
     uiSchema: complexNestedForm.uiSchema,
@@ -282,7 +277,7 @@ export const ComplexNested: Story = {
     },
     onChange: fn(),
   },
-}
+})
 
 const nestedArraysForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -327,7 +322,7 @@ const nestedArraysForm = componentSchemaToFormSchemaProps(
 /**
  * Schema focused on nested arrays - arrays containing objects with their own arrays.
  */
-export const NestedArrays: Story = {
+export const NestedArrays = meta.story({
   args: {
     schema: nestedArraysForm.jsonSchema,
     uiSchema: nestedArraysForm.uiSchema,
@@ -361,4 +356,4 @@ export const NestedArrays: Story = {
     },
     onChange: fn(),
   },
-}
+})

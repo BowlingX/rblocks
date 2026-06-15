@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, forwardRef } from 'react'
+import type { ComponentProps, Ref } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -30,6 +30,7 @@ interface RichtextBubbleMenuProps extends Pick<
    * to make the common `usePortalContainer()` value pass through cleanly.
    */
   appendTo?: ReactBubbleMenuProps['appendTo'] | null
+  ref?: Ref<HTMLDivElement>
 }
 
 /**
@@ -41,23 +42,18 @@ interface RichtextBubbleMenuProps extends Pick<
  * props exist so the in-canvas editor can render the menu in the parent
  * document with translated coordinates.
  */
-export const RichtextBubbleMenu = forwardRef<
-  HTMLDivElement,
-  RichtextBubbleMenuProps
->(function RichtextBubbleMenu(
-  {
-    editor,
-    singleBlock,
-    features,
-    appendTo,
-    getReferencedVirtualElement,
-    shouldShow,
-    pluginKey,
-    options,
-    className,
-  },
+export function RichtextBubbleMenu({
+  editor,
+  singleBlock,
+  features,
+  appendTo,
+  getReferencedVirtualElement,
+  shouldShow,
+  pluginKey,
+  options,
+  className,
   ref,
-) {
+}: RichtextBubbleMenuProps) {
   if (!editor) return null
 
   return (
@@ -78,4 +74,4 @@ export const RichtextBubbleMenu = forwardRef<
       />
     </BubbleMenu>
   )
-})
+}

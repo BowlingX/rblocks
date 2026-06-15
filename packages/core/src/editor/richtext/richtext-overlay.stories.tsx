@@ -2,10 +2,9 @@
 
 import type { ReactNode } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
 import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
 import { defineComponent, field } from '#schema'
@@ -168,7 +167,6 @@ function createRichTextDocument() {
   return { ydoc, doc }
 }
 
-// Create document once at module level for stable reference
 const { doc: storyDoc } = createRichTextDocument()
 
 function createStyledRichTextDocument() {
@@ -371,21 +369,18 @@ function SingleBlockStoryWrapper({ children }: { children?: ReactNode }) {
   )
 }
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/RichText',
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-type Story = StoryObj
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => <StoryWrapper />,
-}
+})
 
-export const WithInstructions: Story = {
+export const WithInstructions = meta.story({
   render: () => (
     <StoryWrapper>
       <div
@@ -417,9 +412,9 @@ export const WithInstructions: Story = {
       </div>
     </StoryWrapper>
   ),
-}
+})
 
-export const WithStyledParagraphs: Story = {
+export const WithStyledParagraphs = meta.story({
   render: () => (
     <StyledStoryWrapper>
       <div
@@ -451,9 +446,9 @@ export const WithStyledParagraphs: Story = {
       </div>
     </StyledStoryWrapper>
   ),
-}
+})
 
-export const WithSingleBlockMode: Story = {
+export const WithSingleBlockMode = meta.story({
   render: () => (
     <SingleBlockStoryWrapper>
       <div
@@ -492,4 +487,4 @@ export const WithSingleBlockMode: Story = {
       </div>
     </SingleBlockStoryWrapper>
   ),
-}
+})

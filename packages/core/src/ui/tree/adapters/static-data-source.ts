@@ -60,7 +60,6 @@ export function createStaticDataSource(
   nodes: StaticTreeNode[],
   rootId = 'root',
 ): TreeDataSource<StaticDataSourceNode> {
-  // Build lookup maps for efficient access
   const nodeLookup = new Map<string, NodeLookup>()
   const rootChildrenIds: string[] = []
 
@@ -80,7 +79,6 @@ export function createStaticDataSource(
     }
   }
 
-  // Process all root-level nodes
   for (const node of nodes) {
     rootChildrenIds.push(node.id)
     processNode(node, null)

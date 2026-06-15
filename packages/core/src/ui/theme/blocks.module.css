@@ -2,13 +2,15 @@
  * Blocks Editor Styles
  *
  * Cascade layer order (lowest to highest priority):
- * 1. blocks-reset      - Scoped CSS reset within .blocks-root (based on Tailwind preflight)
- * 2. blocks-tokens     - Design tokens (CSS custom properties)
- * 3. blocks-components - Component-specific styles
- * 4. blocks-modifiers  - Modifier classes that override component styles (e.g., when composing components)
+ * 1. blocks.reset      - Scoped CSS reset within .blocks-root (based on Tailwind preflight)
+ * 2. blocks.tokens     - Design tokens (CSS custom properties)
+ * 3. blocks.components - Component-specific styles
+ * 4. blocks.modifiers  - Modifier classes that override component styles (e.g., when composing components)
+ *
  */
 
-@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
+@layer blocks;
+@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
 @import './tokens.css';
 /**
  * Scoped reset - based on Tailwind CSS preflight
@@ -16,7 +18,7 @@
  * Uses :where() for zero specificity on descendants, making it easily overridable
  * .root is outside :where() to satisfy CSS modules purity requirements
  */
-@layer blocks-reset {
+@layer blocks.reset {
   /* Box sizing and border reset */
   .root,
   .root :where(*, *::before, *::after) {
@@ -250,7 +252,7 @@
 /**
  * Design tokens - scoped to .blocks-root
  */
-@layer blocks-tokens {
+@layer blocks.tokens {
   .root {
     isolation: isolate;
   }

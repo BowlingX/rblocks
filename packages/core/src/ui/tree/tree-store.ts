@@ -9,6 +9,8 @@ export interface TreeState {
   hoveredId: string | null
   /** Currently focused node ID (keyboard navigation) */
   focusedId: string | null
+  /** Node currently being renamed inline, if any */
+  editingId: string | null
   /** Search/filter text */
   filterText: string
   /** Whether user is currently dragging */
@@ -34,6 +36,8 @@ export interface TreeActions {
   setHoveredId: (nodeId: string | null) => void
   /** Set focused node */
   setFocusedId: (nodeId: string | null) => void
+  /** Start inline-renaming a node (or clear with null) */
+  setEditingId: (nodeId: string | null) => void
   /** Set filter text */
   setFilterText: (text: string) => void
   /** Set dragging state */
@@ -49,6 +53,7 @@ const initialState: TreeState = {
   selectedId: null,
   hoveredId: null,
   focusedId: null,
+  editingId: null,
   filterText: '',
   isDragging: false,
   draggedId: null,
@@ -112,6 +117,11 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
     setFocusedId: (nodeId) =>
       set(() => ({
         focusedId: nodeId,
+      })),
+
+    setEditingId: (nodeId) =>
+      set(() => ({
+        editingId: nodeId,
       })),
 
     setFilterText: (text) =>

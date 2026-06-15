@@ -276,6 +276,56 @@ describe('componentSchemaToFormSchemaProps', () => {
       })
     })
 
+    it('emits ui:readonly when meta.readonly is true', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          identifier: field.string({ label: 'ID', readonly: true }),
+          plain: field.string({ label: 'Plain' }),
+          scheduledAt: field.datetime({
+            label: 'Scheduled at',
+            readonly: true,
+          }),
+          tags: field.array(field.string({ label: 'Tag' }), {
+            label: 'Tags',
+            readonly: true,
+          }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['identifier']?.['ui:readonly']).toBe(true)
+      expect(uiSchema['plain']?.['ui:readonly']).toBeUndefined()
+      expect(uiSchema['scheduledAt']?.['ui:readonly']).toBe(true)
+      expect(uiSchema['scheduledAt']?.['ui:widget']).toBe('DatetimeWidget')
+      expect(uiSchema['tags']?.['ui:readonly']).toBe(true)
+    })
+
+    it('respects copyable:false on ArrayFieldMeta', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          locked: field.array(field.string({ label: 'Item' }), {
+            label: 'Locked',
+            copyable: false,
+          }),
+          defaulted: field.array(field.string({ label: 'Item' }), {
+            label: 'Defaulted',
+          }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['locked']?.['ui:options']).toEqual(
+        expect.objectContaining({ copyable: false }),
+      )
+      expect(uiSchema['defaulted']?.['ui:options']).toEqual(
+        expect.objectContaining({ copyable: true }),
+      )
+    })
+
     it('sets copyable on arrays even when wrapped with default()', () => {
       const schema = defineComponent({
         type: 'test',
@@ -348,6 +398,33 @@ describe('componentSchemaToFormSchemaProps', () => {
           'ui:field': 'ExternalField',
         }),
       )
+    })
+  })
+  describe('password fields', () => {
+    it('maps field.password to the password widget with autocomplete', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          currentPassword: field.password({
+            label: 'Current password',
+            autocomplete: 'current-password',
+          }),
+          name: field.string({ label: 'Name', autocomplete: 'username' }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['currentPassword']).toEqual(
+        expect.objectContaining({
+          'ui:widget': 'password',
+          'ui:autocomplete': 'current-password',
+        }),
+      )
+      expect(uiSchema['name']).toEqual(
+        expect.objectContaining({ 'ui:autocomplete': 'username' }),
+      )
+      expect(uiSchema['name']?.['ui:widget']).toBeUndefined()
     })
   })
 })

@@ -1,33 +1,29 @@
 // fallow-ignore-file code-duplication
 // story demo menus kept inline for readability
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
+
+import preview from '#.storybook/preview'
 
 import { Menubar } from './menubar.js'
 
 /**
  * Menubar component for application menus with keyboard navigation.
  */
-const meta: Meta<typeof Menubar> = {
+const meta = preview.meta({
   title: 'UI/Layout/Menubar',
   component: Menubar,
   parameters: {
     layout: 'centered',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Menubar>
+})
 
 const handleClick = fn()
 
 /**
  * Default menubar with basic items
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     menus: [
       {
@@ -51,12 +47,12 @@ export const Default: Story = {
       },
     ],
   },
-}
+})
 
 /**
  * Menubar with keyboard shortcuts displayed
  */
-export const WithShortcuts: Story = {
+export const WithShortcuts = meta.story({
   args: {
     menus: [
       {
@@ -97,12 +93,12 @@ export const WithShortcuts: Story = {
       },
     ],
   },
-}
+})
 
 /**
  * Menubar with nested submenus
  */
-export const WithSubmenus: Story = {
+export const WithSubmenus = meta.story({
   args: {
     menus: [
       {
@@ -151,12 +147,12 @@ export const WithSubmenus: Story = {
       },
     ],
   },
-}
+})
 
 /**
  * Full example with disabled items
  */
-export const FullExample: Story = {
+export const FullExample = meta.story({
   args: {
     menus: [
       {
@@ -288,4 +284,4 @@ export const FullExample: Story = {
       },
     ],
   },
-}
+})

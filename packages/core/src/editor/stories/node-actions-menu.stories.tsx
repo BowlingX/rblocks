@@ -3,10 +3,9 @@
 // fallow-ignore-file code-duplication
 // story demo shares node setup with document.spec.ts by coincidence
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import { createPageDocument } from '#cms'
 import { defineComponent, field } from '#schema'
 import { Menu } from '#ui/menu'
@@ -88,17 +87,14 @@ function MenuForNode({ nodeId, label }: { nodeId: string; label: string }) {
   )
 }
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/Node Actions Menu',
   parameters: {
     layout: 'centered',
   },
-}
+})
 
-export default meta
-type Story = StoryObj
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => {
     const rootChildren = doc.getChildren('root')
     const [textId, stackId, symbolRefId] = rootChildren
@@ -119,4 +115,4 @@ export const Default: Story = {
       </DocumentNavigation>
     )
   },
-}
+})

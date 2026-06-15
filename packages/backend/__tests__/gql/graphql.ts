@@ -1,36 +1,23 @@
 /* eslint-disable */
-import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core'
-export type Maybe<T> = T | null
-export type InputMaybe<T> = T | null | undefined
-export type Exact<T extends { [key: string]: unknown }> = {
-  [K in keyof T]: T[K]
-}
-export type MakeOptional<T, K extends keyof T> = Omit<T, K> & {
-  [SubKey in K]?: Maybe<T[SubKey]>
-}
-export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & {
-  [SubKey in K]: Maybe<T[SubKey]>
-}
-export type MakeEmpty<
-  T extends { [key: string]: unknown },
-  K extends keyof T,
-> = { [_ in K]?: never }
-export type Incremental<T> =
-  | T
-  | {
-      [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never
-    }
+import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type Maybe<T> = T | null;
+export type InputMaybe<T> = T | null | undefined;
+export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+export type MakeOptional<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]?: Maybe<T[SubKey]> };
+export type MakeMaybe<T, K extends keyof T> = Omit<T, K> & { [SubKey in K]: Maybe<T[SubKey]> };
+export type MakeEmpty<T extends { [key: string]: unknown }, K extends keyof T> = { [_ in K]?: never };
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string }
-  String: { input: string; output: string }
-  Boolean: { input: boolean; output: boolean }
-  Int: { input: number; output: number }
-  Float: { input: number; output: number }
+  ID: { input: string; output: string; }
+  String: { input: string; output: string; }
+  Boolean: { input: boolean; output: boolean; }
+  Int: { input: number; output: number; }
+  Float: { input: number; output: number; }
   /** Binary data encoded using Base64 */
-  Base64EncodedBinary: { input: string; output: string }
+  Base64EncodedBinary: { input: string; output: string; }
   /** A location in a connection that can be used for resuming pagination. */
-  Cursor: { input: string; output: string }
+  Cursor: { input: string; output: string; }
   /**
    * A point in time as described by the [ISO
    * 8601](https://en.wikipedia.org/wiki/ISO_8601) and, if it has a timezone, [RFC
@@ -38,14 +25,14 @@ export type Scalars = {
    * that do not conform to both ISO 8601 and RFC 3339 may be coerced, which may lead
    * to unexpected results.
    */
-  Datetime: { input: string; output: string }
+  Datetime: { input: string; output: string; }
   /** Represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
-  JSON: { input: any; output: any }
+  JSON: { input: any; output: any; }
   /** Represents an `ltree` hierarchical label tree as outlined in https://www.postgresql.org/docs/current/ltree.html */
-  LTree: { input: any; output: any }
+  LTree: { input: any; output: any; }
   /** A universally unique identifier as defined by [RFC 4122](https://tools.ietf.org/html/rfc4122). */
-  UUID: { input: string; output: string }
-}
+  UUID: { input: string; output: string; }
+};
 
 /** All input for the `addSymbolNode` mutation. */
 export type AddSymbolNodeInput = {
@@ -53,34 +40,35 @@ export type AddSymbolNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-  pMetadata?: InputMaybe<Scalars['JSON']['input']>
-  pNodeType?: InputMaybe<Scalars['String']['input']>
-  pOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-  pSlug?: InputMaybe<Scalars['String']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeType?: InputMaybe<SymbolTreeNodeType>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** The output of our `addSymbolNode` mutation. */
 export type AddSymbolNodePayload = {
-  __typename?: 'AddSymbolNodePayload'
+  __typename?: 'AddSymbolNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<SymbolTree>
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
   /** An edge for our `SymbolTree`. May be used by Relay 1. */
-  symbolTreeEdge?: Maybe<SymbolTreeEdge>
-}
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
 
 /** The output of our `addSymbolNode` mutation. */
 export type AddSymbolNodePayloadSymbolTreeEdgeArgs = {
-  orderBy?: Array<SymbolTreeOrderBy>
-}
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
 
 /** All input for the `addTemplateNode` mutation. */
 export type AddTemplateNodeInput = {
@@ -88,34 +76,35 @@ export type AddTemplateNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-  pMetadata?: InputMaybe<Scalars['JSON']['input']>
-  pNodeType?: InputMaybe<Scalars['String']['input']>
-  pOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-  pSlug?: InputMaybe<Scalars['String']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeType?: InputMaybe<TemplateTreeNodeType>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** The output of our `addTemplateNode` mutation. */
 export type AddTemplateNodePayload = {
-  __typename?: 'AddTemplateNodePayload'
+  __typename?: 'AddTemplateNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<TemplateTree>
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
   /** An edge for our `TemplateTree`. May be used by Relay 1. */
-  templateTreeEdge?: Maybe<TemplateTreeEdge>
-}
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
 
 /** The output of our `addTemplateNode` mutation. */
 export type AddTemplateNodePayloadTemplateTreeEdgeArgs = {
-  orderBy?: Array<TemplateTreeOrderBy>
-}
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
 
 /** All input for the `addTreeNode` mutation. */
 export type AddTreeNodeInput = {
@@ -123,149 +112,79 @@ export type AddTreeNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-  pMetadata?: InputMaybe<Scalars['JSON']['input']>
-  pOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-  pSlug?: InputMaybe<Scalars['String']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeType?: InputMaybe<DocumentTreeNodeType>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+  pType?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** The output of our `addTreeNode` mutation. */
 export type AddTreeNodePayload = {
-  __typename?: 'AddTreeNodePayload'
+  __typename?: 'AddTreeNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<DocumentTree>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
 
 /** The output of our `addTreeNode` mutation. */
 export type AddTreeNodePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
-export enum AuditAction {
-  DocumentPublished = 'DOCUMENT_PUBLISHED',
-  DocumentScheduled = 'DOCUMENT_SCHEDULED',
-  DocumentUnpublished = 'DOCUMENT_UNPUBLISHED',
-  PageCreated = 'PAGE_CREATED',
-  PageDeleted = 'PAGE_DELETED',
-  PageMoved = 'PAGE_MOVED',
-  PageUpdated = 'PAGE_UPDATED',
-  SymbolCreated = 'SYMBOL_CREATED',
-  SymbolDeleted = 'SYMBOL_DELETED',
-  SymbolMoved = 'SYMBOL_MOVED',
-  SymbolUpdated = 'SYMBOL_UPDATED',
-  TemplateCreated = 'TEMPLATE_CREATED',
-  TemplateDeleted = 'TEMPLATE_DELETED',
-  TemplateMoved = 'TEMPLATE_MOVED',
-  TemplateUpdated = 'TEMPLATE_UPDATED',
-}
-
-/** Detail data for document publish audit entries. */
-export type AuditDocumentDetail = AuditLog &
-  Node & {
-    __typename?: 'AuditDocumentDetail'
-    /** The action that was performed. */
-    action: AuditAction
-    createdAt: Scalars['Datetime']['output']
-    documentId?: Maybe<Scalars['UUID']['output']>
-    /** The ID of the affected entity. */
-    entityId: Scalars['UUID']['output']
-    /** The type of entity that was affected. */
-    entityType: AuditEntityType
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    publishAction?: Maybe<Scalars['String']['output']>
-    rowId: Scalars['UUID']['output']
-    status?: Maybe<Scalars['String']['output']>
-    /** The user who performed the action. Null for system actions. */
-    userId?: Maybe<Scalars['String']['output']>
-  }
+export type AuditAction =
+  | 'PUBLISH_APPLIED'
+  | 'PUBLISH_CANCELLED'
+  | 'PUBLISH_FAILED'
+  | 'TEMPLATE_CREATED'
+  | 'TEMPLATE_DELETED'
+  | 'TEMPLATE_MOVED'
+  | 'TEMPLATE_UPDATED';
 
 /**
- * A condition to be used against `AuditDocumentDetail` object types. All fields
- * are tested for equality and combined with a logical ‘and.’
+ * Per-document content + metadata diff captured at publish-apply time.
+ * The before-fields hold the previously-published values (null on a
+ * doc's first publish); the after-fields are what went live.
  */
-export type AuditDocumentDetailCondition = {
-  /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** Checks for equality with the object’s `entityId` field. */
-  entityId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `entityType` field. */
-  entityType?: InputMaybe<AuditEntityType>
-  /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `userId` field. */
-  userId?: InputMaybe<Scalars['String']['input']>
-}
+export type AuditContentDiff = {
+  __typename?: 'AuditContentDiff';
+  after?: Maybe<Scalars['JSON']['output']>;
+  afterMetadata?: Maybe<Scalars['JSON']['output']>;
+  before?: Maybe<Scalars['JSON']['output']>;
+  beforeMetadata?: Maybe<Scalars['JSON']['output']>;
+  documentId: Scalars['UUID']['output'];
+};
 
-/** A connection to a list of `AuditDocumentDetail` values. */
-export type AuditDocumentDetailConnection = {
-  __typename?: 'AuditDocumentDetailConnection'
-  /** A list of edges which contains the `AuditDocumentDetail` and cursor to aid in pagination. */
-  edges: Array<Maybe<AuditDocumentDetailEdge>>
-  /** A list of `AuditDocumentDetail` objects. */
-  nodes: Array<Maybe<AuditDocumentDetail>>
-  /** Information to aid in pagination. */
-  pageInfo: PageInfo
-  /** The count of *all* `AuditDocumentDetail` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+export type AuditEntityType =
+  | 'publish'
+  | 'template';
 
-/** A `AuditDocumentDetail` edge in the connection. */
-export type AuditDocumentDetailEdge = {
-  __typename?: 'AuditDocumentDetailEdge'
-  /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
-  /** The `AuditDocumentDetail` at the end of the edge. */
-  node?: Maybe<AuditDocumentDetail>
-}
-
-/** Methods to use when ordering `AuditDocumentDetail`. */
-export enum AuditDocumentDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC',
-}
-
-export enum AuditEntityType {
-  Document = 'document',
-  Page = 'page',
-  Symbol = 'symbol',
-  Template = 'template',
-}
-
-/** Audit trail for all content management operations. */
+/** Audit trail for content management operations. Append-only; rows are written only by app_private.write_publish_audit (SECURITY DEFINER). Documents/symbols are audited at publish-apply time via the `publish` entity type. Templates are audited on direct edits. */
 export type AuditLog = {
   /** The action that was performed. */
-  action: AuditAction
-  createdAt: Scalars['Datetime']['output']
-  /** The ID of the affected entity. */
-  entityId: Scalars['UUID']['output']
+  action: AuditAction;
+  createdAt: Scalars['Datetime']['output'];
+  /** For publish-entity rows: the publish.id. For template rows: the template_tree.id. */
+  entityId: Scalars['UUID']['output'];
   /** The type of entity that was affected. */
-  entityType: AuditEntityType
+  entityType: AuditEntityType;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  rowId: Scalars['UUID']['output']
+  id: Scalars['ID']['output'];
+  rowId: Scalars['UUID']['output'];
   /** The user who performed the action. Null for system actions. */
-  userId?: Maybe<Scalars['String']['output']>
-}
+  userId?: Maybe<Scalars['String']['output']>;
+};
 
 /**
  * A condition to be used against `AuditLog` object types. All fields are tested
@@ -273,240 +192,162 @@ export type AuditLog = {
  */
 export type AuditLogCondition = {
   /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `entityId` field. */
-  entityId?: InputMaybe<Scalars['UUID']['input']>
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `entityType` field. */
-  entityType?: InputMaybe<AuditEntityType>
+  entityType?: InputMaybe<AuditEntityType>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `userId` field. */
-  userId?: InputMaybe<Scalars['String']['input']>
-}
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** A connection to a list of `AuditLog` values. */
 export type AuditLogConnection = {
-  __typename?: 'AuditLogConnection'
+  __typename?: 'AuditLogConnection';
   /** A list of edges which contains the `AuditLog` and cursor to aid in pagination. */
-  edges: Array<Maybe<AuditLogEdge>>
+  edges: Array<Maybe<AuditLogEdge>>;
   /** A list of `AuditLog` objects. */
-  nodes: Array<Maybe<AuditLog>>
+  nodes: Array<Maybe<AuditLog>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `AuditLog` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `AuditLog` edge in the connection. */
 export type AuditLogEdge = {
-  __typename?: 'AuditLogEdge'
+  __typename?: 'AuditLogEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `AuditLog` at the end of the edge. */
-  node?: Maybe<AuditLog>
-}
+  node?: Maybe<AuditLog>;
+};
 
 /** Methods to use when ordering `AuditLog`. */
-export enum AuditLogOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC',
-}
+export type AuditLogOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
-/** Detail data for page audit entries. */
-export type AuditPageDetail = AuditLog &
-  Node & {
-    __typename?: 'AuditPageDetail'
-    /** The action that was performed. */
-    action: AuditAction
-    createdAt: Scalars['Datetime']['output']
-    /** The ID of the affected entity. */
-    entityId: Scalars['UUID']['output']
-    /** The type of entity that was affected. */
-    entityType: AuditEntityType
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    metadata?: Maybe<Scalars['JSON']['output']>
-    oldParentId?: Maybe<Scalars['UUID']['output']>
-    oldSlug?: Maybe<Scalars['String']['output']>
-    oldSlugPath?: Maybe<Scalars['String']['output']>
-    parentId?: Maybe<Scalars['UUID']['output']>
-    rowId: Scalars['UUID']['output']
-    slug?: Maybe<Scalars['String']['output']>
-    slugPath?: Maybe<Scalars['String']['output']>
-    /** The user who performed the action. Null for system actions. */
-    userId?: Maybe<Scalars['String']['output']>
-  }
-
-/**
- * A condition to be used against `AuditPageDetail` object types. All fields are
- * tested for equality and combined with a logical ‘and.’
- */
-export type AuditPageDetailCondition = {
-  /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** Checks for equality with the object’s `entityId` field. */
-  entityId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `entityType` field. */
-  entityType?: InputMaybe<AuditEntityType>
-  /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `userId` field. */
-  userId?: InputMaybe<Scalars['String']['input']>
-}
-
-/** A connection to a list of `AuditPageDetail` values. */
-export type AuditPageDetailConnection = {
-  __typename?: 'AuditPageDetailConnection'
-  /** A list of edges which contains the `AuditPageDetail` and cursor to aid in pagination. */
-  edges: Array<Maybe<AuditPageDetailEdge>>
-  /** A list of `AuditPageDetail` objects. */
-  nodes: Array<Maybe<AuditPageDetail>>
-  /** Information to aid in pagination. */
-  pageInfo: PageInfo
-  /** The count of *all* `AuditPageDetail` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
-
-/** A `AuditPageDetail` edge in the connection. */
-export type AuditPageDetailEdge = {
-  __typename?: 'AuditPageDetailEdge'
-  /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
-  /** The `AuditPageDetail` at the end of the edge. */
-  node?: Maybe<AuditPageDetail>
-}
-
-/** Methods to use when ordering `AuditPageDetail`. */
-export enum AuditPageDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC',
-}
-
-/** Detail data for symbol audit entries. */
-export type AuditSymbolDetail = AuditLog &
-  Node & {
-    __typename?: 'AuditSymbolDetail'
-    /** The action that was performed. */
-    action: AuditAction
-    createdAt: Scalars['Datetime']['output']
-    documentId?: Maybe<Scalars['UUID']['output']>
-    /** The ID of the affected entity. */
-    entityId: Scalars['UUID']['output']
-    /** The type of entity that was affected. */
-    entityType: AuditEntityType
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    metadata?: Maybe<Scalars['JSON']['output']>
-    nodeType?: Maybe<Scalars['String']['output']>
-    oldParentId?: Maybe<Scalars['UUID']['output']>
-    oldSlug?: Maybe<Scalars['String']['output']>
-    oldSlugPath?: Maybe<Scalars['String']['output']>
-    parentId?: Maybe<Scalars['UUID']['output']>
-    rowId: Scalars['UUID']['output']
-    slug?: Maybe<Scalars['String']['output']>
-    slugPath?: Maybe<Scalars['String']['output']>
-    /** The user who performed the action. Null for system actions. */
-    userId?: Maybe<Scalars['String']['output']>
-  }
+/** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
+export type AuditPublishDetail = AuditLog & Node & {
+  __typename?: 'AuditPublishDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  affectedDocs: Array<Maybe<Scalars['UUID']['output']>>;
+  appliedCount: Scalars['Int']['output'];
+  /** Snapshot of `publish.comment` at audit-write time. Denormalised here (rather than joined on `publish_id`) so the audit row survives deletion of the publish. */
+  comment?: Maybe<Scalars['String']['output']>;
+  /** Per-document content + metadata diffs that landed in this publish. */
+  contentDiffsList: Array<AuditContentDiff>;
+  /** All editors who appended at least one op to this publish (preserved across dedup overrides). Denormalised from `publish.contributors` so the audit row survives deletion of the publish. */
+  contributors: Array<Maybe<Scalars['String']['output']>>;
+  createdAt: Scalars['Datetime']['output'];
+  /** For publish-entity rows: the publish.id. For template rows: the template_tree.id. */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  failedCount: Scalars['Int']['output'];
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  opCount: Scalars['Int']['output'];
+  publishId?: Maybe<Scalars['UUID']['output']>;
+  rowId: Scalars['UUID']['output'];
+  skippedCount: Scalars['Int']['output'];
+  /** Per-op breakdown of tree changes that landed in this publish. */
+  treeChangesDetail?: Maybe<AuditTreeChanges>;
+  /** The user who performed the action. Null for system actions. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
 
 /**
- * A condition to be used against `AuditSymbolDetail` object types. All fields are
+ * A condition to be used against `AuditPublishDetail` object types. All fields are
  * tested for equality and combined with a logical ‘and.’
  */
-export type AuditSymbolDetailCondition = {
+export type AuditPublishDetailCondition = {
   /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `entityId` field. */
-  entityId?: InputMaybe<Scalars['UUID']['input']>
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `entityType` field. */
-  entityType?: InputMaybe<AuditEntityType>
+  entityType?: InputMaybe<AuditEntityType>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `userId` field. */
-  userId?: InputMaybe<Scalars['String']['input']>
-}
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
 
-/** A connection to a list of `AuditSymbolDetail` values. */
-export type AuditSymbolDetailConnection = {
-  __typename?: 'AuditSymbolDetailConnection'
-  /** A list of edges which contains the `AuditSymbolDetail` and cursor to aid in pagination. */
-  edges: Array<Maybe<AuditSymbolDetailEdge>>
-  /** A list of `AuditSymbolDetail` objects. */
-  nodes: Array<Maybe<AuditSymbolDetail>>
+/** A connection to a list of `AuditPublishDetail` values. */
+export type AuditPublishDetailConnection = {
+  __typename?: 'AuditPublishDetailConnection';
+  /** A list of edges which contains the `AuditPublishDetail` and cursor to aid in pagination. */
+  edges: Array<Maybe<AuditPublishDetailEdge>>;
+  /** A list of `AuditPublishDetail` objects. */
+  nodes: Array<Maybe<AuditPublishDetail>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
-  /** The count of *all* `AuditSymbolDetail` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  pageInfo: PageInfo;
+  /** The count of *all* `AuditPublishDetail` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
 
-/** A `AuditSymbolDetail` edge in the connection. */
-export type AuditSymbolDetailEdge = {
-  __typename?: 'AuditSymbolDetailEdge'
+/** A `AuditPublishDetail` edge in the connection. */
+export type AuditPublishDetailEdge = {
+  __typename?: 'AuditPublishDetailEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
-  /** The `AuditSymbolDetail` at the end of the edge. */
-  node?: Maybe<AuditSymbolDetail>
-}
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AuditPublishDetail` at the end of the edge. */
+  node?: Maybe<AuditPublishDetail>;
+};
 
-/** Methods to use when ordering `AuditSymbolDetail`. */
-export enum AuditSymbolDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC',
-}
+/** Methods to use when ordering `AuditPublishDetail`. */
+export type AuditPublishDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
-/** Detail data for template audit entries. */
-export type AuditTemplateDetail = AuditLog &
-  Node & {
-    __typename?: 'AuditTemplateDetail'
-    /** The action that was performed. */
-    action: AuditAction
-    createdAt: Scalars['Datetime']['output']
-    documentId?: Maybe<Scalars['UUID']['output']>
-    /** The ID of the affected entity. */
-    entityId: Scalars['UUID']['output']
-    /** The type of entity that was affected. */
-    entityType: AuditEntityType
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    metadata?: Maybe<Scalars['JSON']['output']>
-    nodeType?: Maybe<Scalars['String']['output']>
-    oldParentId?: Maybe<Scalars['UUID']['output']>
-    oldSlug?: Maybe<Scalars['String']['output']>
-    oldSlugPath?: Maybe<Scalars['String']['output']>
-    parentId?: Maybe<Scalars['UUID']['output']>
-    rowId: Scalars['UUID']['output']
-    slug?: Maybe<Scalars['String']['output']>
-    slugPath?: Maybe<Scalars['String']['output']>
-    /** The user who performed the action. Null for system actions. */
-    userId?: Maybe<Scalars['String']['output']>
-  }
+/** Detail data for template direct-edit audit entries. */
+export type AuditTemplateDetail = AuditLog & Node & {
+  __typename?: 'AuditTemplateDetail';
+  /** The action that was performed. */
+  action: AuditAction;
+  createdAt: Scalars['Datetime']['output'];
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** For publish-entity rows: the publish.id. For template rows: the template_tree.id. */
+  entityId: Scalars['UUID']['output'];
+  /** The type of entity that was affected. */
+  entityType: AuditEntityType;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  nodeType?: Maybe<Scalars['String']['output']>;
+  oldParentId?: Maybe<Scalars['UUID']['output']>;
+  oldSlug?: Maybe<Scalars['String']['output']>;
+  oldSlugPath?: Maybe<Scalars['String']['output']>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  rowId: Scalars['UUID']['output'];
+  slug?: Maybe<Scalars['String']['output']>;
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** The user who performed the action. Null for system actions. */
+  userId?: Maybe<Scalars['String']['output']>;
+};
 
 /**
  * A condition to be used against `AuditTemplateDetail` object types. All fields
@@ -514,53 +355,101 @@ export type AuditTemplateDetail = AuditLog &
  */
 export type AuditTemplateDetailCondition = {
   /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `entityId` field. */
-  entityId?: InputMaybe<Scalars['UUID']['input']>
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `entityType` field. */
-  entityType?: InputMaybe<AuditEntityType>
+  entityType?: InputMaybe<AuditEntityType>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `userId` field. */
-  userId?: InputMaybe<Scalars['String']['input']>
-}
+  userId?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** A connection to a list of `AuditTemplateDetail` values. */
 export type AuditTemplateDetailConnection = {
-  __typename?: 'AuditTemplateDetailConnection'
+  __typename?: 'AuditTemplateDetailConnection';
   /** A list of edges which contains the `AuditTemplateDetail` and cursor to aid in pagination. */
-  edges: Array<Maybe<AuditTemplateDetailEdge>>
+  edges: Array<Maybe<AuditTemplateDetailEdge>>;
   /** A list of `AuditTemplateDetail` objects. */
-  nodes: Array<Maybe<AuditTemplateDetail>>
+  nodes: Array<Maybe<AuditTemplateDetail>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `AuditTemplateDetail` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `AuditTemplateDetail` edge in the connection. */
 export type AuditTemplateDetailEdge = {
-  __typename?: 'AuditTemplateDetailEdge'
+  __typename?: 'AuditTemplateDetailEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `AuditTemplateDetail` at the end of the edge. */
-  node?: Maybe<AuditTemplateDetail>
-}
+  node?: Maybe<AuditTemplateDetail>;
+};
 
 /** Methods to use when ordering `AuditTemplateDetail`. */
-export enum AuditTemplateDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC',
-}
+export type AuditTemplateDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
+
+/** A single tree-shape change captured in a publish (rename, move, etc). */
+export type AuditTreeChange = {
+  __typename?: 'AuditTreeChange';
+  newSlug?: Maybe<Scalars['String']['output']>;
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+};
+
+/** Per-op breakdown of tree changes that landed in a publish. */
+export type AuditTreeChanges = {
+  __typename?: 'AuditTreeChanges';
+  add: Array<AuditTreeChange>;
+  delete: Array<AuditTreeChange>;
+  move: Array<AuditTreeChange>;
+  renameSlug: Array<AuditTreeChange>;
+  updateMetadata: Array<AuditTreeChange>;
+};
+
+/** All input for the `cancelPublish` mutation. */
+export type CancelPublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pPublishId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `cancelPublish` mutation. */
+export type CancelPublishPayload = {
+  __typename?: 'CancelPublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `Publish`. May be used by Relay 1. */
+  publishEdge?: Maybe<PublishEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Publish>;
+};
+
+
+/** The output of our `cancelPublish` mutation. */
+export type CancelPublishPayloadPublishEdgeArgs = {
+  orderBy?: Array<PublishOrderBy>;
+};
 
 /** All input for the create `Document` mutation. */
 export type CreateDocumentInput = {
@@ -568,95 +457,165 @@ export type CreateDocumentInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
   /** The `Document` to be created by this mutation. */
-  document: DocumentInput
-}
-
-/** All input for the create `DocumentLink` mutation. */
-export type CreateDocumentLinkInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The `DocumentLink` to be created by this mutation. */
-  documentLink: DocumentLinkInput
-}
-
-/** The output of our create `DocumentLink` mutation. */
-export type CreateDocumentLinkPayload = {
-  __typename?: 'CreateDocumentLinkPayload'
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  /** The `DocumentLink` that was created by this mutation. */
-  documentLink?: Maybe<DocumentLink>
-  /** An edge for our `DocumentLink`. May be used by Relay 1. */
-  documentLinkEdge?: Maybe<DocumentLinkEdge>
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
-
-/** The output of our create `DocumentLink` mutation. */
-export type CreateDocumentLinkPayloadDocumentLinkEdgeArgs = {
-  orderBy?: Array<DocumentLinkOrderBy>
-}
+  document: DocumentInput;
+};
 
 /** The output of our create `Document` mutation. */
 export type CreateDocumentPayload = {
-  __typename?: 'CreateDocumentPayload'
+  __typename?: 'CreateDocumentPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** The `Document` that was created by this mutation. */
-  document?: Maybe<Document>
+  document?: Maybe<Document>;
   /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
+  documentEdge?: Maybe<DocumentEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
+  query?: Maybe<Query>;
+};
+
 
 /** The output of our create `Document` mutation. */
 export type CreateDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+  orderBy?: Array<DocumentOrderBy>;
+};
 
-/** All input for the create `DocumentTree` mutation. */
-export type CreateDocumentTreeInput = {
+/** All input for the `createDocumentVariant` mutation. */
+export type CreateDocumentVariantInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The `DocumentTree` to be created by this mutation. */
-  documentTree: DocumentTreeInput
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDisplayName?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pEndAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pStartAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
-/** The output of our create `DocumentTree` mutation. */
-export type CreateDocumentTreePayload = {
-  __typename?: 'CreateDocumentTreePayload'
+/** The output of our `createDocumentVariant` mutation. */
+export type CreateDocumentVariantPayload = {
+  __typename?: 'CreateDocumentVariantPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  /** The `DocumentTree` that was created by this mutation. */
-  documentTree?: Maybe<DocumentTree>
-  /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentVariant`. May be used by Relay 1. */
+  documentVariantEdge?: Maybe<DocumentVariantEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentVariant>;
+};
 
-/** The output of our create `DocumentTree` mutation. */
-export type CreateDocumentTreePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+
+/** The output of our `createDocumentVariant` mutation. */
+export type CreateDocumentVariantPayloadDocumentVariantEdgeArgs = {
+  orderBy?: Array<DocumentVariantOrderBy>;
+};
+
+/** All input for the `createDocumentWithContent` mutation. */
+export type CreateDocumentWithContentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pRowId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `createDocumentWithContent` mutation. */
+export type CreateDocumentWithContentPayload = {
+  __typename?: 'CreateDocumentWithContentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentVariant`. May be used by Relay 1. */
+  documentVariantEdge?: Maybe<DocumentVariantEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentVariant>;
+};
+
+
+/** The output of our `createDocumentWithContent` mutation. */
+export type CreateDocumentWithContentPayloadDocumentVariantEdgeArgs = {
+  orderBy?: Array<DocumentVariantOrderBy>;
+};
+
+/** All input for the `createSymbolWithDocument` mutation. */
+export type CreateSymbolWithDocumentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+  pSymbolId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `createSymbolWithDocument` mutation. */
+export type CreateSymbolWithDocumentPayload = {
+  __typename?: 'CreateSymbolWithDocumentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `createSymbolWithDocument` mutation. */
+export type CreateSymbolWithDocumentPayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `currentDraftPublish` mutation. */
+export type CurrentDraftPublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `currentDraftPublish` mutation. */
+export type CurrentDraftPublishPayload = {
+  __typename?: 'CurrentDraftPublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `Publish`. May be used by Relay 1. */
+  publishEdge?: Maybe<PublishEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Publish>;
+};
+
+
+/** The output of our `currentDraftPublish` mutation. */
+export type CurrentDraftPublishPayloadPublishEdgeArgs = {
+  orderBy?: Array<PublishOrderBy>;
+};
 
 /** All input for the `deleteDocumentById` mutation. */
 export type DeleteDocumentByIdInput = {
@@ -664,10 +623,10 @@ export type DeleteDocumentByIdInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
   /** The globally unique `ID` which will identify a single `Document` to be deleted. */
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
 
 /** All input for the `deleteDocument` mutation. */
 export type DeleteDocumentInput = {
@@ -675,134 +634,54 @@ export type DeleteDocumentInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  rowId: Scalars['UUID']['input']
-}
-
-/** All input for the `deleteDocumentLinkById` mutation. */
-export type DeleteDocumentLinkByIdInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The globally unique `ID` which will identify a single `DocumentLink` to be deleted. */
-  id: Scalars['ID']['input']
-}
-
-/** All input for the `deleteDocumentLink` mutation. */
-export type DeleteDocumentLinkInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The document containing the $symbol-ref. */
-  documentId: Scalars['UUID']['input']
-  /** The referenced symbol document. */
-  linkedId: Scalars['UUID']['input']
-}
-
-/** The output of our delete `DocumentLink` mutation. */
-export type DeleteDocumentLinkPayload = {
-  __typename?: 'DeleteDocumentLinkPayload'
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  deletedDocumentLinkId?: Maybe<Scalars['ID']['output']>
-  /** The `DocumentLink` that was deleted by this mutation. */
-  documentLink?: Maybe<DocumentLink>
-  /** An edge for our `DocumentLink`. May be used by Relay 1. */
-  documentLinkEdge?: Maybe<DocumentLinkEdge>
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
-
-/** The output of our delete `DocumentLink` mutation. */
-export type DeleteDocumentLinkPayloadDocumentLinkEdgeArgs = {
-  orderBy?: Array<DocumentLinkOrderBy>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  rowId: Scalars['UUID']['input'];
+};
 
 /** The output of our delete `Document` mutation. */
 export type DeleteDocumentPayload = {
-  __typename?: 'DeleteDocumentPayload'
+  __typename?: 'DeleteDocumentPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  deletedDocumentId?: Maybe<Scalars['ID']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  deletedDocumentId?: Maybe<Scalars['ID']['output']>;
   /** The `Document` that was deleted by this mutation. */
-  document?: Maybe<Document>
+  document?: Maybe<Document>;
   /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
+  documentEdge?: Maybe<DocumentEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
+  query?: Maybe<Query>;
+};
+
 
 /** The output of our delete `Document` mutation. */
 export type DeleteDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+  orderBy?: Array<DocumentOrderBy>;
+};
 
-/** All input for the `deleteDocumentTreeById` mutation. */
-export type DeleteDocumentTreeByIdInput = {
+/** All input for the `deleteDocumentVariant` mutation. */
+export type DeleteDocumentVariantInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The globally unique `ID` which will identify a single `DocumentTree` to be deleted. */
-  id: Scalars['ID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
-/** All input for the `deleteDocumentTreeByParentIdAndSlug` mutation. */
-export type DeleteDocumentTreeByParentIdAndSlugInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** Reference to the parent node. Null for root-level nodes. */
-  parentId: Scalars['UUID']['input']
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`). */
-  slug: Scalars['String']['input']
-}
-
-/** All input for the `deleteDocumentTree` mutation. */
-export type DeleteDocumentTreeInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** Unique identifier for the tree node. */
-  rowId: Scalars['UUID']['input']
-}
-
-/** The output of our delete `DocumentTree` mutation. */
-export type DeleteDocumentTreePayload = {
-  __typename?: 'DeleteDocumentTreePayload'
+/** The output of our `deleteDocumentVariant` mutation. */
+export type DeleteDocumentVariantPayload = {
+  __typename?: 'DeleteDocumentVariantPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  deletedDocumentTreeId?: Maybe<Scalars['ID']['output']>
-  /** The `DocumentTree` that was deleted by this mutation. */
-  documentTree?: Maybe<DocumentTree>
-  /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
-
-/** The output of our delete `DocumentTree` mutation. */
-export type DeleteDocumentTreePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+  query?: Maybe<Query>;
+};
 
 /** All input for the `deleteSymbolNode` mutation. */
 export type DeleteSymbolNodeInput = {
@@ -810,22 +689,22 @@ export type DeleteSymbolNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `deleteSymbolNode` mutation. */
 export type DeleteSymbolNodePayload = {
-  __typename?: 'DeleteSymbolNodePayload'
+  __typename?: 'DeleteSymbolNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Scalars['UUID']['output']>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['UUID']['output']>;
+};
 
 /** All input for the `deleteTemplateNode` mutation. */
 export type DeleteTemplateNodeInput = {
@@ -833,22 +712,22 @@ export type DeleteTemplateNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `deleteTemplateNode` mutation. */
 export type DeleteTemplateNodePayload = {
-  __typename?: 'DeleteTemplateNodePayload'
+  __typename?: 'DeleteTemplateNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Scalars['UUID']['output']>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['UUID']['output']>;
+};
 
 /** All input for the `deleteTreeNode` mutation. */
 export type DeleteTreeNodeInput = {
@@ -856,122 +735,102 @@ export type DeleteTreeNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `deleteTreeNode` mutation. */
 export type DeleteTreeNodePayload = {
-  __typename?: 'DeleteTreeNodePayload'
+  __typename?: 'DeleteTreeNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Scalars['UUID']['output']>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['UUID']['output']>;
+};
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
 export type Document = Node & {
-  __typename?: 'Document'
-  createdAt: Scalars['Datetime']['output']
-  /** Binary Yjs document state, synced via Hocuspocus. */
-  data: Scalars['Base64EncodedBinary']['output']
-  /** Reads and enables pagination through a set of `DocumentLink`. */
-  documentLinks: DocumentLinkConnection
-  /** Reads and enables pagination through a set of `DocumentLink`. */
-  documentLinksByLinkedId: DocumentLinkConnection
+  __typename?: 'Document';
+  createdAt: Scalars['Datetime']['output'];
   /** Reads and enables pagination through a set of `DocumentPublishHistory`. */
-  documentPublishHistories: DocumentPublishHistoryConnection
+  documentPublishHistories: DocumentPublishHistoryConnection;
   /** Reads and enables pagination through a set of `DocumentTree`. */
-  documentTrees: DocumentTreeConnection
+  documentTrees: DocumentTreeConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  /** When the document was last published. */
-  publishedAt?: Maybe<Scalars['Datetime']['output']>
-  /** The user who last published this document. */
-  publishedBy?: Maybe<Scalars['String']['output']>
-  /** Serialized JSON of the last published version. Produced asynchronously by the publish worker. */
-  publishedData?: Maybe<Scalars['JSON']['output']>
-  rowId: Scalars['UUID']['output']
-  /** Scheduled publish time. The worker will publish at this time. */
-  scheduledAt?: Maybe<Scalars['Datetime']['output']>
-  /** Publishing status: draft, pending, published, changed, or error. */
-  status: Scalars['String']['output']
+  id: Scalars['ID']['output'];
+  /** Reads and enables pagination through a set of `PublishedTree`. */
+  publishedTrees: PublishedTreeConnection;
+  rowId: Scalars['UUID']['output'];
   /** Reads and enables pagination through a set of `SymbolTree`. */
-  symbolTrees: SymbolTreeConnection
+  symbolTrees: SymbolTreeConnection;
   /** Reads and enables pagination through a set of `TemplateTree`. */
-  templateTrees: TemplateTreeConnection
-  updatedAt: Scalars['Datetime']['output']
-}
+  templateTrees: TemplateTreeConnection;
+  updatedAt: Scalars['Datetime']['output'];
+};
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
-export type DocumentDocumentLinksArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentLinkCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentLinkOrderBy>>
-}
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
-export type DocumentDocumentLinksByLinkedIdArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentLinkCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentLinkOrderBy>>
-}
-
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
 export type DocumentDocumentPublishHistoriesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentPublishHistoryCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentPublishHistoryOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentPublishHistoryCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentPublishHistoryOrderBy>>;
+};
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
+
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
 export type DocumentDocumentTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>;
+};
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
+
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+export type DocumentPublishedTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedTreeOrderBy>>;
+};
+
+
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
 export type DocumentSymbolTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<SymbolTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<SymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>;
+};
 
-/** A collaborative document storing its state as a binary Yjs CRDT snapshot with publishing support. */
+
+/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
 export type DocumentTemplateTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<TemplateTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<TemplateTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>;
+};
 
 /**
  * A condition to be used against `Document` object types. All fields are tested
@@ -979,156 +838,135 @@ export type DocumentTemplateTreesArgs = {
  */
 export type DocumentCondition = {
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `status` field. */
-  status?: InputMaybe<Scalars['String']['input']>
-}
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** A connection to a list of `Document` values. */
 export type DocumentConnection = {
-  __typename?: 'DocumentConnection'
+  __typename?: 'DocumentConnection';
   /** A list of edges which contains the `Document` and cursor to aid in pagination. */
-  edges: Array<Maybe<DocumentEdge>>
+  edges: Array<Maybe<DocumentEdge>>;
   /** A list of `Document` objects. */
-  nodes: Array<Maybe<Document>>
+  nodes: Array<Maybe<Document>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `Document` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `Document` edge in the connection. */
 export type DocumentEdge = {
-  __typename?: 'DocumentEdge'
+  __typename?: 'DocumentEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `Document` at the end of the edge. */
-  node?: Maybe<Document>
-}
+  node?: Maybe<Document>;
+};
+
+/** A hierarchical page tree for organizing the site structure. */
+export type DocumentFolder = DocumentTree & Node & {
+  __typename?: 'DocumentFolder';
+  /** The variant for this page at a given moment. With `variantId`, returns that variant if it belongs to the page, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches. */
+  activeVariant?: Maybe<DocumentVariant>;
+  /** Reads and enables pagination through a set of `DocumentTree`. */
+  childDocumentTrees: DocumentTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the document. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`. */
+  nodeType: DocumentTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `DocumentTree` that is related to this `DocumentTree`. */
+  parent?: Maybe<DocumentTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug?: Maybe<Scalars['String']['output']>;
+  /** Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  /** Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured. */
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type DocumentFolderActiveVariantArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type DocumentFolderChildDocumentTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>;
+};
 
 /** An input for mutations affecting `Document` */
 export type DocumentInput = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** Binary Yjs document state, synced via Hocuspocus. */
-  data: Scalars['Base64EncodedBinary']['input']
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-}
-
-/** Tracks which documents reference other documents via $symbol-ref nodes. Populated during publishing. */
-export type DocumentLink = Node & {
-  __typename?: 'DocumentLink'
-  /** Reads a single `Document` that is related to this `DocumentLink`. */
-  document?: Maybe<Document>
-  /** The document containing the $symbol-ref. */
-  documentId: Scalars['UUID']['output']
-  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  /** Reads a single `Document` that is related to this `DocumentLink`. */
-  linked?: Maybe<Document>
-  /** The referenced symbol document. */
-  linkedId: Scalars['UUID']['output']
-}
-
-/**
- * A condition to be used against `DocumentLink` object types. All fields are
- * tested for equality and combined with a logical ‘and.’
- */
-export type DocumentLinkCondition = {
-  /** Checks for equality with the object’s `documentId` field. */
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `linkedId` field. */
-  linkedId?: InputMaybe<Scalars['UUID']['input']>
-}
-
-/** A connection to a list of `DocumentLink` values. */
-export type DocumentLinkConnection = {
-  __typename?: 'DocumentLinkConnection'
-  /** A list of edges which contains the `DocumentLink` and cursor to aid in pagination. */
-  edges: Array<Maybe<DocumentLinkEdge>>
-  /** A list of `DocumentLink` objects. */
-  nodes: Array<Maybe<DocumentLink>>
-  /** Information to aid in pagination. */
-  pageInfo: PageInfo
-  /** The count of *all* `DocumentLink` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
-
-/** A `DocumentLink` edge in the connection. */
-export type DocumentLinkEdge = {
-  __typename?: 'DocumentLinkEdge'
-  /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
-  /** The `DocumentLink` at the end of the edge. */
-  node?: Maybe<DocumentLink>
-}
-
-/** An input for mutations affecting `DocumentLink` */
-export type DocumentLinkInput = {
-  /** The document containing the $symbol-ref. */
-  documentId: Scalars['UUID']['input']
-  /** The referenced symbol document. */
-  linkedId: Scalars['UUID']['input']
-}
-
-/** Methods to use when ordering `DocumentLink`. */
-export enum DocumentLinkOrderBy {
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  LinkedIdAsc = 'LINKED_ID_ASC',
-  LinkedIdDesc = 'LINKED_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-}
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** Methods to use when ordering `Document`. */
-export enum DocumentOrderBy {
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  StatusAsc = 'STATUS_ASC',
-  StatusDesc = 'STATUS_DESC',
-}
+export type DocumentOrderBy =
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
 /** Represents an update to a `Document`. Fields that are set will be updated. */
 export type DocumentPatch = {
-  /** Binary Yjs document state, synced via Hocuspocus. */
-  data?: InputMaybe<Scalars['Base64EncodedBinary']['input']>
-  /** When the document was last published. */
-  publishedAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** The user who last published this document. */
-  publishedBy?: InputMaybe<Scalars['String']['input']>
-  /** Serialized JSON of the last published version. Produced asynchronously by the publish worker. */
-  publishedData?: InputMaybe<Scalars['JSON']['input']>
-  /** Scheduled publish time. The worker will publish at this time. */
-  scheduledAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** Publishing status: draft, pending, published, changed, or error. */
-  status?: InputMaybe<Scalars['String']['input']>
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>
-}
+  updatedAt?: InputMaybe<Scalars['Datetime']['input']>;
+};
 
-/** History of publish operations for documents. Each row stores a snapshot of the document at publish time. */
+/** History of publish operations for documents. Stores the published content/metadata snapshot per publish plus an optional GC-compacted Yjs binary snapshot for editor-state rollback. */
 export type DocumentPublishHistory = Node & {
-  __typename?: 'DocumentPublishHistory'
-  action: Scalars['String']['output']
-  createdAt: Scalars['Datetime']['output']
-  /** Full Yjs binary snapshot at time of publish. */
-  data: Scalars['Base64EncodedBinary']['output']
+  __typename?: 'DocumentPublishHistory';
+  action: PublishHistoryAction;
+  /** The static content (root tree + props) that was published in this entry. */
+  content?: Maybe<Scalars['JSON']['output']>;
+  createdAt: Scalars['Datetime']['output'];
+  /** GC-compacted Yjs binary snapshot of the document at publish time. Use to restore the editor to this exact state. Null for unpublish entries (no live state to capture). */
+  data?: Maybe<Scalars['Base64EncodedBinary']['output']>;
   /** Reads a single `Document` that is related to this `DocumentPublishHistory`. */
-  document?: Maybe<Document>
-  documentId: Scalars['UUID']['output']
-  errorReason?: Maybe<Scalars['String']['output']>
+  document?: Maybe<Document>;
+  documentId: Scalars['UUID']['output'];
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  publishedBy: Scalars['String']['output']
-  /** Serialized JSON produced by the publish worker. */
-  publishedData?: Maybe<Scalars['JSON']['output']>
-  rowId: Scalars['UUID']['output']
-  /** Processing status: pending, processing, done, or error. */
-  status: Scalars['String']['output']
-}
+  id: Scalars['ID']['output'];
+  /** Snapshot of the Yjs `meta` map (name, type, custom fields) at the moment of publish. */
+  metadata?: Maybe<Scalars['JSON']['output']>;
+  /** The publish (if any) that produced this history row. Null for unpublish entries. */
+  publishId?: Maybe<Scalars['UUID']['output']>;
+  publishedBy: Scalars['String']['output'];
+  rowId: Scalars['UUID']['output'];
+  /** Reads a single `DocumentVariant` that is related to this `DocumentPublishHistory`. */
+  variant?: Maybe<DocumentVariant>;
+  /** The specific variant this history entry covers. Nullable for unpublish rows that don't target a specific variant. */
+  variantId?: Maybe<Scalars['UUID']['output']>;
+};
 
 /**
  * A condition to be used against `DocumentPublishHistory` object types. All fields
@@ -1136,213 +974,238 @@ export type DocumentPublishHistory = Node & {
  */
 export type DocumentPublishHistoryCondition = {
   /** Checks for equality with the object’s `createdAt` field. */
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
   /** Checks for equality with the object’s `documentId` field. */
-  documentId?: InputMaybe<Scalars['UUID']['input']>
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-}
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** A connection to a list of `DocumentPublishHistory` values. */
 export type DocumentPublishHistoryConnection = {
-  __typename?: 'DocumentPublishHistoryConnection'
+  __typename?: 'DocumentPublishHistoryConnection';
   /** A list of edges which contains the `DocumentPublishHistory` and cursor to aid in pagination. */
-  edges: Array<Maybe<DocumentPublishHistoryEdge>>
+  edges: Array<Maybe<DocumentPublishHistoryEdge>>;
   /** A list of `DocumentPublishHistory` objects. */
-  nodes: Array<Maybe<DocumentPublishHistory>>
+  nodes: Array<Maybe<DocumentPublishHistory>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `DocumentPublishHistory` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `DocumentPublishHistory` edge in the connection. */
 export type DocumentPublishHistoryEdge = {
-  __typename?: 'DocumentPublishHistoryEdge'
+  __typename?: 'DocumentPublishHistoryEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `DocumentPublishHistory` at the end of the edge. */
-  node?: Maybe<DocumentPublishHistory>
-}
+  node?: Maybe<DocumentPublishHistory>;
+};
 
 /** Methods to use when ordering `DocumentPublishHistory`. */
-export enum DocumentPublishHistoryOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-}
+export type DocumentPublishHistoryOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
+
+export type DocumentStatus =
+  | 'changed'
+  | 'draft'
+  | 'published';
 
 /** A hierarchical page tree for organizing the site structure. */
-export type DocumentTree = Node & {
-  __typename?: 'DocumentTree'
+export type DocumentTree = {
   /** Reads and enables pagination through a set of `DocumentTree`. */
-  childDocumentTrees: DocumentTreeConnection
-  createdAt: Scalars['Datetime']['output']
+  childDocumentTrees: DocumentTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
-  createdBy?: Maybe<Scalars['String']['output']>
-  /** Reads a single `Document` that is related to this `DocumentTree`. */
-  document?: Maybe<Document>
-  /** Optional reference to an associated document. */
-  documentId?: Maybe<Scalars['UUID']['output']>
+  createdBy?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  /** Arbitrary JSON metadata for the node. */
-  metadata: Scalars['JSON']['output']
+  id: Scalars['ID']['output'];
+  /** Display name of the document. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`. */
+  nodeType: DocumentTreeNodeType;
   /** Fractional index string for sibling ordering, computed client-side. */
-  orderIndex: Scalars['String']['output']
+  orderIndex: Scalars['String']['output'];
   /** Reads a single `DocumentTree` that is related to this `DocumentTree`. */
-  parent?: Maybe<DocumentTree>
+  parent?: Maybe<DocumentTree>;
   /** Reference to the parent node. Null for root-level nodes. */
-  parentId?: Maybe<Scalars['UUID']['output']>
+  parentId?: Maybe<Scalars['UUID']['output']>;
   /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-  path: Scalars['LTree']['output']
-  /**
-   * The fully resolved document content as JSON. All `$symbol-ref` nodes are
-   * replaced inline with the referenced symbol's content, recursively.
-   * For published pages, uses published symbol content. Only computed when requested.
-   */
-  resolvedDocument?: Maybe<Scalars['JSON']['output']>
+  path: Scalars['LTree']['output'];
   /** Unique identifier for the tree node. */
-  rowId: Scalars['UUID']['output']
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`). */
-  slug: Scalars['String']['output']
-  /** Materialized slug path for URL resolution (e.g. `products.about_us`). Managed automatically by tree operations. */
-  slugPath: Scalars['LTree']['output']
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug?: Maybe<Scalars['String']['output']>;
+  /** Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations. */
+  slugPath?: Maybe<Scalars['String']['output']>;
   /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-  sortPath: Scalars['String']['output']
-  updatedAt: Scalars['Datetime']['output']
+  sortPath: Scalars['String']['output'];
+  /** Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured. */
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
   /** User who last modified this node. */
-  updatedBy?: Maybe<Scalars['String']['output']>
-}
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
 
 /** A hierarchical page tree for organizing the site structure. */
 export type DocumentTreeChildDocumentTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type DocumentTreeChangedPayload = {
+  __typename?: 'DocumentTreeChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  row?: Maybe<DocumentTree>;
+};
 
 /**
  * A condition to be used against `DocumentTree` object types. All fields are
  * tested for equality and combined with a logical ‘and.’
  */
 export type DocumentTreeCondition = {
-  /** Checks for equality with the object’s `documentId` field. */
-  documentId?: InputMaybe<Scalars['UUID']['input']>
   /** Checks for equality with the object’s `orderIndex` field. */
-  orderIndex?: InputMaybe<Scalars['String']['input']>
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `parentId` field. */
-  parentId?: InputMaybe<Scalars['UUID']['input']>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `path` field. */
-  path?: InputMaybe<Scalars['LTree']['input']>
+  path?: InputMaybe<Scalars['LTree']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** Checks for equality with the object’s `slug` field. */
-  slug?: InputMaybe<Scalars['String']['input']>
-  /** Checks for equality with the object’s `slugPath` field. */
-  slugPath?: InputMaybe<Scalars['LTree']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `sortPath` field. */
-  sortPath?: InputMaybe<Scalars['String']['input']>
-}
+  sortPath?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** A connection to a list of `DocumentTree` values. */
 export type DocumentTreeConnection = {
-  __typename?: 'DocumentTreeConnection'
+  __typename?: 'DocumentTreeConnection';
   /** A list of edges which contains the `DocumentTree` and cursor to aid in pagination. */
-  edges: Array<Maybe<DocumentTreeEdge>>
+  edges: Array<Maybe<DocumentTreeEdge>>;
   /** A list of `DocumentTree` objects. */
-  nodes: Array<Maybe<DocumentTree>>
+  nodes: Array<Maybe<DocumentTree>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `DocumentTree` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `DocumentTree` edge in the connection. */
 export type DocumentTreeEdge = {
-  __typename?: 'DocumentTreeEdge'
+  __typename?: 'DocumentTreeEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `DocumentTree` at the end of the edge. */
-  node?: Maybe<DocumentTree>
-}
+  node?: Maybe<DocumentTree>;
+};
 
-/** An input for mutations affecting `DocumentTree` */
-export type DocumentTreeInput = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** User who created this node. */
-  createdBy?: InputMaybe<Scalars['String']['input']>
-  /** Optional reference to an associated document. */
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-  /** Arbitrary JSON metadata for the node. */
-  metadata?: InputMaybe<Scalars['JSON']['input']>
-  /** Fractional index string for sibling ordering, computed client-side. */
-  orderIndex?: InputMaybe<Scalars['String']['input']>
-  /** Reference to the parent node. Null for root-level nodes. */
-  parentId?: InputMaybe<Scalars['UUID']['input']>
-  /** Unique identifier for the tree node. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`). */
-  slug: Scalars['String']['input']
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** User who last modified this node. */
-  updatedBy?: InputMaybe<Scalars['String']['input']>
-}
+export type DocumentTreeNodeType =
+  | 'document'
+  | 'folder';
 
 /** Methods to use when ordering `DocumentTree`. */
-export enum DocumentTreeOrderBy {
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SlugAsc = 'SLUG_ASC',
-  SlugDesc = 'SLUG_DESC',
-  SlugPathAsc = 'SLUG_PATH_ASC',
-  SlugPathDesc = 'SLUG_PATH_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC',
-}
+export type DocumentTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
-/** Represents an update to a `DocumentTree`. Fields that are set will be updated. */
-export type DocumentTreePatch = {
-  createdAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** User who created this node. */
-  createdBy?: InputMaybe<Scalars['String']['input']>
-  /** Optional reference to an associated document. */
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-  /** Arbitrary JSON metadata for the node. */
-  metadata?: InputMaybe<Scalars['JSON']['input']>
-  /** Fractional index string for sibling ordering, computed client-side. */
-  orderIndex?: InputMaybe<Scalars['String']['input']>
-  /** Reference to the parent node. Null for root-level nodes. */
-  parentId?: InputMaybe<Scalars['UUID']['input']>
-  /** Unique identifier for the tree node. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`). */
-  slug?: InputMaybe<Scalars['String']['input']>
-  updatedAt?: InputMaybe<Scalars['Datetime']['input']>
-  /** User who last modified this node. */
-  updatedBy?: InputMaybe<Scalars['String']['input']>
-}
+/** A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index. */
+export type DocumentVariant = Node & {
+  __typename?: 'DocumentVariant';
+  createdAt: Scalars['Datetime']['output'];
+  displayName: Scalars['String']['output'];
+  /** Reads a single `Document` that is related to this `DocumentVariant`. */
+  document?: Maybe<Document>;
+  documentId: Scalars['UUID']['output'];
+  endAt?: Maybe<Scalars['Datetime']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Fractional index string (generated client-side with `fractional-indexing`) — sibling ordering, mirrors the document_tree pattern. Higher key = higher priority at resolution time. The lowest-order_index row is treated as the "baseline" by code that needs a deterministic single variant per document. */
+  orderIndex: Scalars['String']['output'];
+  publishedAt?: Maybe<Scalars['Datetime']['output']>;
+  publishedBy?: Maybe<Scalars['String']['output']>;
+  publishedData?: Maybe<Scalars['JSON']['output']>;
+  publishedMetadata?: Maybe<Scalars['JSON']['output']>;
+  /** Symbols this variant's PUBLISHED content references. Frozen at publish time by apply_publish_content from current_symbol_refs. Per-variant — superseded the legacy app_public.document_link table. */
+  publishedSymbolRefs: Array<Maybe<Scalars['UUID']['output']>>;
+  rowId: Scalars['UUID']['output'];
+  startAt?: Maybe<Scalars['Datetime']['output']>;
+  status: DocumentStatus;
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+export type DocumentVariantChangedPayload = {
+  __typename?: 'DocumentVariantChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  variant?: Maybe<DocumentVariant>;
+};
+
+/**
+ * A condition to be used against `DocumentVariant` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type DocumentVariantCondition = {
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A connection to a list of `DocumentVariant` values. */
+export type DocumentVariantConnection = {
+  __typename?: 'DocumentVariantConnection';
+  /** A list of edges which contains the `DocumentVariant` and cursor to aid in pagination. */
+  edges: Array<Maybe<DocumentVariantEdge>>;
+  /** A list of `DocumentVariant` objects. */
+  nodes: Array<Maybe<DocumentVariant>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `DocumentVariant` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `DocumentVariant` edge in the connection. */
+export type DocumentVariantEdge = {
+  __typename?: 'DocumentVariantEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `DocumentVariant` at the end of the edge. */
+  node?: Maybe<DocumentVariant>;
+};
+
+/** Methods to use when ordering `DocumentVariant`. */
+export type DocumentVariantOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
 /** All input for the `moveSymbolNode` mutation. */
 export type MoveSymbolNodeInput = {
@@ -1350,31 +1213,32 @@ export type MoveSymbolNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pNewParentId?: InputMaybe<Scalars['UUID']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pNewParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** The output of our `moveSymbolNode` mutation. */
 export type MoveSymbolNodePayload = {
-  __typename?: 'MoveSymbolNodePayload'
+  __typename?: 'MoveSymbolNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<SymbolTree>
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
   /** An edge for our `SymbolTree`. May be used by Relay 1. */
-  symbolTreeEdge?: Maybe<SymbolTreeEdge>
-}
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
 
 /** The output of our `moveSymbolNode` mutation. */
 export type MoveSymbolNodePayloadSymbolTreeEdgeArgs = {
-  orderBy?: Array<SymbolTreeOrderBy>
-}
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
 
 /** All input for the `moveTemplateNode` mutation. */
 export type MoveTemplateNodeInput = {
@@ -1382,31 +1246,32 @@ export type MoveTemplateNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pNewParentId?: InputMaybe<Scalars['UUID']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pNewParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** The output of our `moveTemplateNode` mutation. */
 export type MoveTemplateNodePayload = {
-  __typename?: 'MoveTemplateNodePayload'
+  __typename?: 'MoveTemplateNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<TemplateTree>
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
   /** An edge for our `TemplateTree`. May be used by Relay 1. */
-  templateTreeEdge?: Maybe<TemplateTreeEdge>
-}
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
 
 /** The output of our `moveTemplateNode` mutation. */
 export type MoveTemplateNodePayloadTemplateTreeEdgeArgs = {
-  orderBy?: Array<TemplateTreeOrderBy>
-}
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
 
 /** All input for the `moveTreeNode` mutation. */
 export type MoveTreeNodeInput = {
@@ -1414,286 +1279,507 @@ export type MoveTreeNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>
-  pNewParentId?: InputMaybe<Scalars['UUID']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pNewParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** The output of our `moveTreeNode` mutation. */
 export type MoveTreeNodePayload = {
-  __typename?: 'MoveTreeNodePayload'
+  __typename?: 'MoveTreeNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<DocumentTree>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
 
 /** The output of our `moveTreeNode` mutation. */
 export type MoveTreeNodePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type Mutation = {
-  __typename?: 'Mutation'
+  __typename?: 'Mutation';
   /** Creates a new symbol tree node (folder or symbol) under the given parent. */
-  addSymbolNode?: Maybe<AddSymbolNodePayload>
+  addSymbolNode?: Maybe<AddSymbolNodePayload>;
   /** Creates a new template tree node (folder or template) under the given parent. */
-  addTemplateNode?: Maybe<AddTemplateNodePayload>
-  /** Creates a new page node under the given parent. Automatically computes the materialized `path` and `slugPath`. Pass `null` as parent to create a root-level node. */
-  addTreeNode?: Maybe<AddTreeNodePayload>
+  addTemplateNode?: Maybe<AddTemplateNodePayload>;
+  /** Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `p_node_type` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s. */
+  addTreeNode?: Maybe<AddTreeNodePayload>;
+  /** Cancels a failed publish. Ops are kept for audit but never applied. Drafts cannot be cancelled — they accumulate until submitted. */
+  cancelPublish?: Maybe<CancelPublishPayload>;
   /** Creates a single `Document`. */
-  createDocument?: Maybe<CreateDocumentPayload>
-  /** Creates a single `DocumentLink`. */
-  createDocumentLink?: Maybe<CreateDocumentLinkPayload>
-  /** Creates a single `DocumentTree`. */
-  createDocumentTree?: Maybe<CreateDocumentTreePayload>
+  createDocument?: Maybe<CreateDocumentPayload>;
+  /** Creates a new variant of a document, seeded with the baseline variant's Yjs binary. Pass `p_variant_id` to pre-allocate the rowId client-side (used by optimistic-UI flows). */
+  createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
+  /** Creates a document + its baseline variant in one call, seeding the variant's Yjs binary. Use this from the editor when minting a new page. */
+  createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
+  /** Creates a document + baseline variant + symbol_tree row atomically. Used by the editor when promoting an inline Y.Doc subdoc to a persisted symbol. */
+  createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
+  /** Returns the caller's open draft publish, creating one if none exists. */
+  currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes a single `Document` using a unique key. */
-  deleteDocument?: Maybe<DeleteDocumentPayload>
+  deleteDocument?: Maybe<DeleteDocumentPayload>;
   /** Deletes a single `Document` using its globally unique id. */
-  deleteDocumentById?: Maybe<DeleteDocumentPayload>
-  /** Deletes a single `DocumentLink` using a unique key. */
-  deleteDocumentLink?: Maybe<DeleteDocumentLinkPayload>
-  /** Deletes a single `DocumentLink` using its globally unique id. */
-  deleteDocumentLinkById?: Maybe<DeleteDocumentLinkPayload>
-  /** Deletes a single `DocumentTree` using a unique key. */
-  deleteDocumentTree?: Maybe<DeleteDocumentTreePayload>
-  /** Deletes a single `DocumentTree` using its globally unique id. */
-  deleteDocumentTreeById?: Maybe<DeleteDocumentTreePayload>
-  /** Deletes a single `DocumentTree` using a unique key. */
-  deleteDocumentTreeByParentIdAndSlug?: Maybe<DeleteDocumentTreePayload>
+  deleteDocumentById?: Maybe<DeleteDocumentPayload>;
+  /** Deletes a variant; refuses to remove a document's last remaining variant. */
+  deleteDocumentVariant?: Maybe<DeleteDocumentVariantPayload>;
   /** Deletes a symbol tree node. All descendant nodes are removed via cascade. */
-  deleteSymbolNode?: Maybe<DeleteSymbolNodePayload>
+  deleteSymbolNode?: Maybe<DeleteSymbolNodePayload>;
   /** Deletes a template tree node. All descendant nodes are removed via cascade. */
-  deleteTemplateNode?: Maybe<DeleteTemplateNodePayload>
+  deleteTemplateNode?: Maybe<DeleteTemplateNodePayload>;
   /** Deletes a page node. All descendant nodes are removed via cascade. */
-  deleteTreeNode?: Maybe<DeleteTreeNodePayload>
+  deleteTreeNode?: Maybe<DeleteTreeNodePayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
-  moveSymbolNode?: Maybe<MoveSymbolNodePayload>
+  moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
   /** Moves a template tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
-  moveTemplateNode?: Maybe<MoveTemplateNodePayload>
-  /** Moves a page node to a new parent (or to root level if `null`). Updates `path` and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
-  moveTreeNode?: Maybe<MoveTreeNodePayload>
-  /** Initiates publishing of a document. Requires publisher or admin role. Creates a pending publish job that will be processed asynchronously by the worker. */
-  publishDocument?: Maybe<PublishDocumentPayload>
+  moveTemplateNode?: Maybe<MoveTemplateNodePayload>;
+  /** Moves a page node to a new parent (or to root level if `null`). Updates `path`, `sortPath`, and `slugPath` for the node and all its descendants. Optionally sets a new order index. Raises an error if the move would create a cycle. */
+  moveTreeNode?: Maybe<MoveTreeNodePayload>;
+  /** Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant (lowest order_index). Wraps the op-log infrastructure for backward compatibility. */
+  publishDocument?: Maybe<PublishDocumentPayload>;
+  /** Adds a publish_content op for the document's default variant. Convenience wrapper around queue_variant_publish_content. */
+  queuePublishContent?: Maybe<QueuePublishContentPayload>;
+  /** Adds a publish_content op for the given document variant to the caller's draft publish. */
+  queueVariantPublishContent?: Maybe<QueueVariantPublishContentPayload>;
+  /** Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant (see Rule D in append_to_current_publish). */
+  queueVariantUnpublish?: Maybe<QueueVariantUnpublishPayload>;
+  /** Updates the display name of a symbol tree node (folder or symbol) without affecting its slug. */
+  renameSymbolNodeName?: Maybe<RenameSymbolNodeNamePayload>;
   /** Renames the slug of a symbol tree node. Updates the `slugPath` for the node and all its descendants. */
-  renameSymbolNodeSlug?: Maybe<RenameSymbolNodeSlugPayload>
+  renameSymbolNodeSlug?: Maybe<RenameSymbolNodeSlugPayload>;
+  /** Updates the display name of a template tree node (folder or template) without affecting its slug. */
+  renameTemplateNodeName?: Maybe<RenameTemplateNodeNamePayload>;
   /** Renames the slug of a template tree node. Updates the `slugPath` for the node and all its descendants. */
-  renameTemplateNodeSlug?: Maybe<RenameTemplateNodeSlugPayload>
+  renameTemplateNodeSlug?: Maybe<RenameTemplateNodeSlugPayload>;
+  /** Updates the display name of a tree node (folder or document) without affecting its slug. */
+  renameTreeNodeName?: Maybe<RenameTreeNodeNamePayload>;
   /** Renames the slug of a page node. Updates the `slugPath` for the node and all its descendants. */
-  renameTreeNodeSlug?: Maybe<RenameTreeNodeSlugPayload>
+  renameTreeNodeSlug?: Maybe<RenameTreeNodeSlugPayload>;
   /** Updates the order index of a symbol tree node to change its position among siblings. */
-  reorderSymbolNode?: Maybe<ReorderSymbolNodePayload>
+  reorderSymbolNode?: Maybe<ReorderSymbolNodePayload>;
   /** Updates the order index of a template tree node to change its position among siblings. */
-  reorderTemplateNode?: Maybe<ReorderTemplateNodePayload>
+  reorderTemplateNode?: Maybe<ReorderTemplateNodePayload>;
   /** Updates the order index of a page node to change its position among siblings. */
-  reorderTreeNode?: Maybe<ReorderTreeNodePayload>
-  /** Schedules a document for future publishing. Requires publisher or admin role. */
-  scheduleDocument?: Maybe<ScheduleDocumentPayload>
-  /** Unpublishes a document, removing it from the public site. Requires publisher or admin role. */
-  unpublishDocument?: Maybe<UnpublishDocumentPayload>
+  reorderTreeNode?: Maybe<ReorderTreeNodePayload>;
+  /** Submits a draft publish for immediate apply. Enqueues the applyPublish worker job. */
+  submitPublish?: Maybe<SubmitPublishPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
-  updateDocument?: Maybe<UpdateDocumentPayload>
+  updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
-  updateDocumentById?: Maybe<UpdateDocumentPayload>
-  /** Updates a single `DocumentTree` using a unique key and a patch. */
-  updateDocumentTree?: Maybe<UpdateDocumentTreePayload>
-  /** Updates a single `DocumentTree` using its globally unique id and a patch. */
-  updateDocumentTreeById?: Maybe<UpdateDocumentTreePayload>
-  /** Updates a single `DocumentTree` using a unique key and a patch. */
-  updateDocumentTreeByParentIdAndSlug?: Maybe<UpdateDocumentTreePayload>
-}
+  updateDocumentById?: Maybe<UpdateDocumentPayload>;
+  /** Updates display_name / start_at / end_at / order_index for a variant. Use p_clear_start / p_clear_end to set null (omitting the field keeps the existing value). p_order_index null means "leave unchanged". */
+  updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationAddSymbolNodeArgs = {
-  input: AddSymbolNodeInput
-}
+  input: AddSymbolNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationAddTemplateNodeArgs = {
-  input: AddTemplateNodeInput
-}
+  input: AddTemplateNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationAddTreeNodeArgs = {
-  input: AddTreeNodeInput
-}
+  input: AddTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCancelPublishArgs = {
+  input: CancelPublishInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
-  input: CreateDocumentInput
-}
+  input: CreateDocumentInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateDocumentLinkArgs = {
-  input: CreateDocumentLinkInput
-}
+export type MutationCreateDocumentVariantArgs = {
+  input: CreateDocumentVariantInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateDocumentTreeArgs = {
-  input: CreateDocumentTreeInput
-}
+export type MutationCreateDocumentWithContentArgs = {
+  input: CreateDocumentWithContentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateSymbolWithDocumentArgs = {
+  input: CreateSymbolWithDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCurrentDraftPublishArgs = {
+  input: CurrentDraftPublishInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteDocumentArgs = {
-  input: DeleteDocumentInput
-}
+  input: DeleteDocumentInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteDocumentByIdArgs = {
-  input: DeleteDocumentByIdInput
-}
+  input: DeleteDocumentByIdInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentLinkArgs = {
-  input: DeleteDocumentLinkInput
-}
+export type MutationDeleteDocumentVariantArgs = {
+  input: DeleteDocumentVariantInput;
+};
 
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentLinkByIdArgs = {
-  input: DeleteDocumentLinkByIdInput
-}
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentTreeArgs = {
-  input: DeleteDocumentTreeInput
-}
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentTreeByIdArgs = {
-  input: DeleteDocumentTreeByIdInput
-}
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationDeleteDocumentTreeByParentIdAndSlugArgs = {
-  input: DeleteDocumentTreeByParentIdAndSlugInput
-}
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteSymbolNodeArgs = {
-  input: DeleteSymbolNodeInput
-}
+  input: DeleteSymbolNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteTemplateNodeArgs = {
-  input: DeleteTemplateNodeInput
-}
+  input: DeleteTemplateNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteTreeNodeArgs = {
-  input: DeleteTreeNodeInput
-}
+  input: DeleteTreeNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveSymbolNodeArgs = {
-  input: MoveSymbolNodeInput
-}
+  input: MoveSymbolNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTemplateNodeArgs = {
-  input: MoveTemplateNodeInput
-}
+  input: MoveTemplateNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveTreeNodeArgs = {
-  input: MoveTreeNodeInput
-}
+  input: MoveTreeNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationPublishDocumentArgs = {
-  input: PublishDocumentInput
-}
+  input: PublishDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueuePublishContentArgs = {
+  input: QueuePublishContentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueueVariantPublishContentArgs = {
+  input: QueueVariantPublishContentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationQueueVariantUnpublishArgs = {
+  input: QueueVariantUnpublishInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRenameSymbolNodeNameArgs = {
+  input: RenameSymbolNodeNameInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRenameSymbolNodeSlugArgs = {
-  input: RenameSymbolNodeSlugInput
-}
+  input: RenameSymbolNodeSlugInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRenameTemplateNodeNameArgs = {
+  input: RenameTemplateNodeNameInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRenameTemplateNodeSlugArgs = {
-  input: RenameTemplateNodeSlugInput
-}
+  input: RenameTemplateNodeSlugInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRenameTreeNodeNameArgs = {
+  input: RenameTreeNodeNameInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRenameTreeNodeSlugArgs = {
-  input: RenameTreeNodeSlugInput
-}
+  input: RenameTreeNodeSlugInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationReorderSymbolNodeArgs = {
-  input: ReorderSymbolNodeInput
-}
+  input: ReorderSymbolNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationReorderTemplateNodeArgs = {
-  input: ReorderTemplateNodeInput
-}
+  input: ReorderTemplateNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationReorderTreeNodeArgs = {
-  input: ReorderTreeNodeInput
-}
+  input: ReorderTreeNodeInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationScheduleDocumentArgs = {
-  input: ScheduleDocumentInput
-}
+export type MutationSubmitPublishArgs = {
+  input: SubmitPublishInput;
+};
 
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUnpublishDocumentArgs = {
-  input: UnpublishDocumentInput
-}
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateDocumentArgs = {
-  input: UpdateDocumentInput
-}
+  input: UpdateDocumentInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationUpdateDocumentByIdArgs = {
-  input: UpdateDocumentByIdInput
-}
+  input: UpdateDocumentByIdInput;
+};
+
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentTreeArgs = {
-  input: UpdateDocumentTreeInput
-}
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentTreeByIdArgs = {
-  input: UpdateDocumentTreeByIdInput
-}
-
-/** The root mutation type which contains root level fields which mutate data. */
-export type MutationUpdateDocumentTreeByParentIdAndSlugArgs = {
-  input: UpdateDocumentTreeByParentIdAndSlugInput
-}
+export type MutationUpdateDocumentVariantSettingsArgs = {
+  input: UpdateDocumentVariantSettingsInput;
+};
 
 /** An object with a globally unique `ID`. */
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-}
+  id: Scalars['ID']['output'];
+};
 
 /** Information about pagination in a connection. */
 export type PageInfo = {
-  __typename?: 'PageInfo'
+  __typename?: 'PageInfo';
   /** When paginating forwards, the cursor to continue. */
-  endCursor?: Maybe<Scalars['Cursor']['output']>
+  endCursor?: Maybe<Scalars['Cursor']['output']>;
   /** When paginating forwards, are there more items? */
-  hasNextPage: Scalars['Boolean']['output']
+  hasNextPage: Scalars['Boolean']['output'];
   /** When paginating backwards, are there more items? */
-  hasPreviousPage: Scalars['Boolean']['output']
+  hasPreviousPage: Scalars['Boolean']['output'];
   /** When paginating backwards, the cursor to continue. */
-  startCursor?: Maybe<Scalars['Cursor']['output']>
-}
+  startCursor?: Maybe<Scalars['Cursor']['output']>;
+};
+
+/** A hierarchical page tree for organizing the site structure. */
+export type PageNode = DocumentTree & Node & {
+  __typename?: 'PageNode';
+  /** The variant for this page at a given moment. With `variantId`, returns that variant if it belongs to the page, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches. */
+  activeVariant?: Maybe<DocumentVariant>;
+  /** Reads and enables pagination through a set of `DocumentTree`. */
+  childDocumentTrees: DocumentTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
+  /** Reads a single `Document` that is related to this `DocumentTree`. */
+  document?: Maybe<Document>;
+  /** Reference to the associated document. Required for document nodes, null for folders. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded in this page's resolved
+   * document, transitively. Use as Next.js cache tags so symbol
+   * republishes invalidate embedding pages automatically.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  /** Display name of the document. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`. */
+  nodeType: DocumentTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `DocumentTree` that is related to this `DocumentTree`. */
+  parent?: Maybe<DocumentTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /**
+   * The fully resolved document content as JSON. All `$symbol-ref` nodes are
+   * replaced inline with the referenced symbol's content, recursively. The same
+   * variant-selection `at` (or `variantId` for draft) is propagated into
+   * nested symbols. Only computed when requested.
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
+  /** Unique identifier for the tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug?: Maybe<Scalars['String']['output']>;
+  /** Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  /** Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured. */
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type PageNodeActiveVariantArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type PageNodeChildDocumentTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type PageNodeInlinedSymbolIdsArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A hierarchical page tree for organizing the site structure. */
+export type PageNodeResolvedDocumentArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/**
+ * Catalogue of application permissions enforced by RLS policies and SQL functions.
+ * The single source of truth — exposed through GraphQL so the frontend consumes it
+ * from the generated schema. Underscore-separated (resource_action) to satisfy
+ * GraphQL enum naming.
+ */
+export type Permission =
+  | 'audit_read'
+  | 'content_read'
+  | 'content_read_published'
+  | 'content_write'
+  | 'document_publish'
+  | 'publish_read';
+
+/** A publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish / cancel_publish RPCs. */
+export type Publish = Node & {
+  __typename?: 'Publish';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Optional human description ("Q3 release", "Fix typo on /about"). */
+  comment?: Maybe<Scalars['String']['output']>;
+  contributors: Array<Maybe<Scalars['String']['output']>>;
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Reads and enables pagination through a set of `PublishOperation`. */
+  publishOperations: PublishOperationConnection;
+  rowId: Scalars['UUID']['output'];
+  /** Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. Or draft → cancelled. */
+  status: PublishStatus;
+  submittedAt?: Maybe<Scalars['Datetime']['output']>;
+  submittedBy?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+
+/** A publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish / cancel_publish RPCs. */
+export type PublishPublishOperationsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishOperationCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishOperationOrderBy>>;
+};
+
+export type PublishChangedPayload = {
+  __typename?: 'PublishChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  publish?: Maybe<Publish>;
+};
+
+/** A condition to be used against `Publish` object types. All fields are tested for equality and combined with a logical ‘and.’ */
+export type PublishCondition = {
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `createdBy` field. */
+  createdBy?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `status` field. */
+  status?: InputMaybe<PublishStatus>;
+};
+
+/** A connection to a list of `Publish` values. */
+export type PublishConnection = {
+  __typename?: 'PublishConnection';
+  /** A list of edges which contains the `Publish` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublishEdge>>;
+  /** A list of `Publish` objects. */
+  nodes: Array<Maybe<Publish>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `Publish` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
 
 /** All input for the `publishDocument` mutation. */
 export type PublishDocumentInput = {
@@ -1701,475 +1787,1258 @@ export type PublishDocumentInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 /** The output of our `publishDocument` mutation. */
 export type PublishDocumentPayload = {
-  __typename?: 'PublishDocumentPayload'
+  __typename?: 'PublishDocumentPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
+  documentEdge?: Maybe<DocumentEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Document>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<Document>;
+};
+
 
 /** The output of our `publishDocument` mutation. */
 export type PublishDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+  orderBy?: Array<DocumentOrderBy>;
+};
+
+/** A `Publish` edge in the connection. */
+export type PublishEdge = {
+  __typename?: 'PublishEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `Publish` at the end of the edge. */
+  node?: Maybe<Publish>;
+};
+
+export type PublishHistoryAction =
+  | 'publish'
+  | 'unpublish';
+
+export type PublishOpKind =
+  | 'add'
+  | 'delete'
+  | 'move'
+  | 'publish_content'
+  | 'rename_slug'
+  | 'unpublish'
+  | 'update_metadata';
+
+export type PublishOpStatus =
+  | 'applied'
+  | 'failed'
+  | 'pending'
+  | 'skipped';
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperation = {
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  operation: PublishOpKind;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationAdd = Node & PublishOperation & {
+  __typename?: 'PublishOperationAdd';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  nodeType: Scalars['String']['output'];
+  operation: PublishOpKind;
+  orderIndex: Scalars['String']['output'];
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  slug?: Maybe<Scalars['String']['output']>;
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+export type PublishOperationChangedPayload = {
+  __typename?: 'PublishOperationChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  operation?: Maybe<PublishOperation>;
+};
+
+/**
+ * A condition to be used against `PublishOperation` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type PublishOperationCondition = {
+  /** Checks for equality with the object’s `operation` field. */
+  operation?: InputMaybe<PublishOpKind>;
+  /** Checks for equality with the object’s `publishId` field. */
+  publishId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `status` field. */
+  status?: InputMaybe<PublishOpStatus>;
+  /** Checks for equality with the object’s `targetId` field. */
+  targetId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `tree` field. */
+  tree?: InputMaybe<PublishTreeKind>;
+};
+
+/** A connection to a list of `PublishOperation` values. */
+export type PublishOperationConnection = {
+  __typename?: 'PublishOperationConnection';
+  /** A list of edges which contains the `PublishOperation` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublishOperationEdge>>;
+  /** A list of `PublishOperation` objects. */
+  nodes: Array<Maybe<PublishOperation>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `PublishOperation` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationDelete = Node & PublishOperation & {
+  __typename?: 'PublishOperationDelete';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** A `PublishOperation` edge in the connection. */
+export type PublishOperationEdge = {
+  __typename?: 'PublishOperationEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `PublishOperation` at the end of the edge. */
+  node?: Maybe<PublishOperation>;
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationMove = Node & PublishOperation & {
+  __typename?: 'PublishOperationMove';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  newOrderIndex: Scalars['String']['output'];
+  newParentId?: Maybe<Scalars['UUID']['output']>;
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** Methods to use when ordering `PublishOperation`. */
+export type PublishOperationOrderBy =
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'PUBLISH_ID_ASC'
+  | 'PUBLISH_ID_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'TARGET_ID_ASC'
+  | 'TARGET_ID_DESC';
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationPublishContent = Node & PublishOperation & {
+  __typename?: 'PublishOperationPublishContent';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationRenameSlug = Node & PublishOperation & {
+  __typename?: 'PublishOperationRenameSlug';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  newSlug: Scalars['String']['output'];
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationUnpublish = Node & PublishOperation & {
+  __typename?: 'PublishOperationUnpublish';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation. */
+export type PublishOperationUpdateMetadata = Node & PublishOperation & {
+  __typename?: 'PublishOperationUpdateMetadata';
+  appliedAt?: Maybe<Scalars['Datetime']['output']>;
+  attemptCount: Scalars['Int']['output'];
+  createdAt: Scalars['Datetime']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve. */
+  deletedNode?: Maybe<PublishedTree>;
+  documentSource?: Maybe<DocumentTree>;
+  errorReason?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  operation: PublishOpKind;
+  /** Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops). */
+  previousSlugPath?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Publish` that is related to this `PublishOperation`. */
+  publish?: Maybe<Publish>;
+  publishId: Scalars['UUID']['output'];
+  rowId: Scalars['UUID']['output'];
+  status: PublishOpStatus;
+  symbolSource?: Maybe<SymbolTree>;
+  /** For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id. */
+  targetId: Scalars['UUID']['output'];
+  tree: PublishTreeKind;
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  variant?: Maybe<DocumentVariant>;
+};
+
+/** Methods to use when ordering `Publish`. */
+export type PublishOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'CREATED_BY_ASC'
+  | 'CREATED_BY_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
+
+export type PublishStatus =
+  | 'applied'
+  | 'applying'
+  | 'cancelled'
+  | 'draft'
+  | 'failed'
+  | 'pending';
+
+export type PublishTreeKind =
+  | 'document'
+  | 'symbol';
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTree = Node & {
+  __typename?: 'PublishedTree';
+  /** The variant for this published row's document at a given moment. With `variantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches. */
+  activeVariant?: Maybe<DocumentVariant>;
+  /** Ancestor chain for this row, ordered root → self. Pages tag themselves with `pageCacheTag(slugPath)` for each entry so invalidating any ancestor's slug cascades to every cached descendant. */
+  breadcrumb: PublishedTreeConnection;
+  /** Reads and enables pagination through a set of `PublishedTree`. */
+  childPublishedTrees: PublishedTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** Reads a single `Document` that is related to this `PublishedTree`. */
+  document?: Maybe<Document>;
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this row's
+   * resolved content. Empty for folder rows.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  name: Scalars['String']['output'];
+  nodeType: DocumentTreeNodeType;
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `PublishedTree` that is related to this `PublishedTree`. */
+  parent?: Maybe<PublishedTree>;
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  path: Scalars['LTree']['output'];
+  /** When this node was last applied to the mirror. */
+  publishedAt: Scalars['Datetime']['output'];
+  /** The user whose publish caused the last apply. */
+  publishedBy?: Maybe<Scalars['String']['output']>;
+  /**
+   * Resolved document content for the published row. Returns null for
+   * folder rows (no document_id).
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
+  /** Matches the corresponding `document_tree.id` (1:1). Not a FK so the mirror can outlive the draft row in transient states. */
+  rowId: Scalars['UUID']['output'];
+  slug?: Maybe<Scalars['String']['output']>;
+  /** Folders are URL-transparent, so folder rows have null slug_path. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+  sortPath: Scalars['String']['output'];
+  type?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+};
+
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTreeActiveVariantArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTreeBreadcrumbArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTreeChildPublishedTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedTreeOrderBy>>;
+};
+
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTreeInlinedSymbolIdsArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here. */
+export type PublishedTreeResolvedDocumentArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/**
+ * A condition to be used against `PublishedTree` object types. All fields are
+ * tested for equality and combined with a logical ‘and.’
+ */
+export type PublishedTreeCondition = {
+  /** Checks for equality with the object’s `documentId` field. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `orderIndex` field. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `parentId` field. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `path` field. */
+  path?: InputMaybe<Scalars['LTree']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `sortPath` field. */
+  sortPath?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `PublishedTree` values. */
+export type PublishedTreeConnection = {
+  __typename?: 'PublishedTreeConnection';
+  /** A list of edges which contains the `PublishedTree` and cursor to aid in pagination. */
+  edges: Array<Maybe<PublishedTreeEdge>>;
+  /** A list of `PublishedTree` objects. */
+  nodes: Array<Maybe<PublishedTree>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `PublishedTree` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `PublishedTree` edge in the connection. */
+export type PublishedTreeEdge = {
+  __typename?: 'PublishedTreeEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `PublishedTree` at the end of the edge. */
+  node?: Maybe<PublishedTree>;
+};
+
+/** Methods to use when ordering `PublishedTree`. */
+export type PublishedTreeOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** The root query type which gives access points into the data universe. */
 export type Query = Node & {
-  __typename?: 'Query'
-  /** Get a single `AuditDocumentDetail`. */
-  auditDocumentDetail?: Maybe<AuditDocumentDetail>
-  /** Reads a single `AuditDocumentDetail` using its globally unique `ID`. */
-  auditDocumentDetailById?: Maybe<AuditDocumentDetail>
-  /** Reads and enables pagination through a set of `AuditDocumentDetail`. */
-  auditDocumentDetails?: Maybe<AuditDocumentDetailConnection>
+  __typename?: 'Query';
   /** Reads and enables pagination through a set of `AuditLog`. */
-  auditLogs?: Maybe<AuditLogConnection>
-  /** Get a single `AuditPageDetail`. */
-  auditPageDetail?: Maybe<AuditPageDetail>
-  /** Reads a single `AuditPageDetail` using its globally unique `ID`. */
-  auditPageDetailById?: Maybe<AuditPageDetail>
-  /** Reads and enables pagination through a set of `AuditPageDetail`. */
-  auditPageDetails?: Maybe<AuditPageDetailConnection>
-  /** Get a single `AuditSymbolDetail`. */
-  auditSymbolDetail?: Maybe<AuditSymbolDetail>
-  /** Reads a single `AuditSymbolDetail` using its globally unique `ID`. */
-  auditSymbolDetailById?: Maybe<AuditSymbolDetail>
-  /** Reads and enables pagination through a set of `AuditSymbolDetail`. */
-  auditSymbolDetails?: Maybe<AuditSymbolDetailConnection>
+  auditLogs?: Maybe<AuditLogConnection>;
+  /** Get a single `AuditPublishDetail`. */
+  auditPublishDetail?: Maybe<AuditPublishDetail>;
+  /** Reads a single `AuditPublishDetail` using its globally unique `ID`. */
+  auditPublishDetailById?: Maybe<AuditPublishDetail>;
+  /** Reads and enables pagination through a set of `AuditPublishDetail`. */
+  auditPublishDetails?: Maybe<AuditPublishDetailConnection>;
   /** Get a single `AuditTemplateDetail`. */
-  auditTemplateDetail?: Maybe<AuditTemplateDetail>
+  auditTemplateDetail?: Maybe<AuditTemplateDetail>;
   /** Reads a single `AuditTemplateDetail` using its globally unique `ID`. */
-  auditTemplateDetailById?: Maybe<AuditTemplateDetail>
+  auditTemplateDetailById?: Maybe<AuditTemplateDetail>;
   /** Reads and enables pagination through a set of `AuditTemplateDetail`. */
-  auditTemplateDetails?: Maybe<AuditTemplateDetailConnection>
+  auditTemplateDetails?: Maybe<AuditTemplateDetailConnection>;
   /** Returns the email address of the currently authenticated user, or null if not authenticated. */
-  currentUserEmail?: Maybe<Scalars['String']['output']>
+  currentUserEmail?: Maybe<Scalars['String']['output']>;
   /** Returns the ID of the currently authenticated user, or null if not authenticated. */
-  currentUserId?: Maybe<Scalars['String']['output']>
+  currentUserId?: Maybe<Scalars['String']['output']>;
   /** Returns the display name of the currently authenticated user, or null if not authenticated. */
-  currentUserName?: Maybe<Scalars['String']['output']>
+  currentUserName?: Maybe<Scalars['String']['output']>;
+  /** Returns the effective application permission set of the current session (e.g. `{document_publish, publish_read}`), or empty if none. Non-application tokens carried in the session are filtered out. */
+  currentUserPermissions?: Maybe<Array<Maybe<Permission>>>;
   /** Returns the role of the currently authenticated user (e.g. `user`, `admin`), or null if not authenticated. */
-  currentUserRole?: Maybe<Scalars['String']['output']>
+  currentUserRole?: Maybe<Scalars['String']['output']>;
   /** Get a single `Document`. */
-  document?: Maybe<Document>
+  document?: Maybe<Document>;
   /** Reads a single `Document` using its globally unique `ID`. */
-  documentById?: Maybe<Document>
-  /** Get a single `DocumentLink`. */
-  documentLink?: Maybe<DocumentLink>
-  /** Reads a single `DocumentLink` using its globally unique `ID`. */
-  documentLinkById?: Maybe<DocumentLink>
-  /** Reads and enables pagination through a set of `DocumentLink`. */
-  documentLinks?: Maybe<DocumentLinkConnection>
+  documentById?: Maybe<Document>;
+  /** Reads a single `DocumentFolder` using its globally unique `ID`. */
+  documentFolderById?: Maybe<DocumentFolder>;
   /** Reads and enables pagination through a set of `DocumentPublishHistory`. */
-  documentPublishHistories?: Maybe<DocumentPublishHistoryConnection>
+  documentPublishHistories?: Maybe<DocumentPublishHistoryConnection>;
   /** Get a single `DocumentPublishHistory`. */
-  documentPublishHistory?: Maybe<DocumentPublishHistory>
+  documentPublishHistory?: Maybe<DocumentPublishHistory>;
   /** Reads a single `DocumentPublishHistory` using its globally unique `ID`. */
-  documentPublishHistoryById?: Maybe<DocumentPublishHistory>
-  /** Get a single `DocumentTree`. */
-  documentTree?: Maybe<DocumentTree>
-  /** Reads a single `DocumentTree` using its globally unique `ID`. */
-  documentTreeById?: Maybe<DocumentTree>
-  /** Get a single `DocumentTree`. */
-  documentTreeByParentIdAndSlug?: Maybe<DocumentTree>
+  documentPublishHistoryById?: Maybe<DocumentPublishHistory>;
   /** Reads and enables pagination through a set of `DocumentTree`. */
-  documentTrees?: Maybe<DocumentTreeConnection>
+  documentTrees?: Maybe<DocumentTreeConnection>;
+  /** Get a single `DocumentVariant`. */
+  documentVariant?: Maybe<DocumentVariant>;
+  /** Reads a single `DocumentVariant` using its globally unique `ID`. */
+  documentVariantById?: Maybe<DocumentVariant>;
+  /** Reads and enables pagination through a set of `DocumentVariant`. */
+  documentVariants?: Maybe<DocumentVariantConnection>;
   /** Reads and enables pagination through a set of `Document`. */
-  documents?: Maybe<DocumentConnection>
+  documents?: Maybe<DocumentConnection>;
+  /** Returns the current global draft publish, or null if none exists. Read-only; the draft is created lazily by the next tree-edit trigger or by the `currentDraftPublish` mutation. */
+  draftPublish?: Maybe<Publish>;
   /** Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `max_depth` to limit traversal depth. */
-  fetchSubtree?: Maybe<DocumentTreeConnection>
+  fetchSubtree?: Maybe<DocumentTreeConnection>;
   /** Returns all symbol tree nodes in a subtree as a flat list, ordered for depth-first traversal. */
-  fetchSymbolSubtree?: Maybe<SymbolTreeConnection>
+  fetchSymbolSubtree?: Maybe<SymbolTreeConnection>;
   /** Returns all template tree nodes in a subtree as a flat list, ordered for depth-first traversal. */
-  fetchTemplateSubtree?: Maybe<TemplateTreeConnection>
+  fetchTemplateSubtree?: Maybe<TemplateTreeConnection>;
+  /** Returns true if the current session holds the named permission (e.g. `document_publish`). */
+  hasPermission?: Maybe<Scalars['Boolean']['output']>;
   /** The root query type must be a `Node` to work well with Relay 1 mutations. This just resolves to `query`. */
-  id: Scalars['ID']['output']
+  id: Scalars['ID']['output'];
   /** Returns true if the current session has an authenticated user. */
-  isAuthenticated?: Maybe<Scalars['Boolean']['output']>
+  isAuthenticated?: Maybe<Scalars['Boolean']['output']>;
   /** Fetches an object given its globally unique `ID`. */
-  node?: Maybe<Node>
+  node?: Maybe<Node>;
+  /** Reads a single `PageNode` using its globally unique `ID`. */
+  pageNodeById?: Maybe<PageNode>;
+  /** Get a single `Publish`. */
+  publish?: Maybe<Publish>;
+  /** Reads a single `Publish` using its globally unique `ID`. */
+  publishById?: Maybe<Publish>;
+  /** Reads a single `PublishOperationAdd` using its globally unique `ID`. */
+  publishOperationAddById?: Maybe<PublishOperationAdd>;
+  /** Reads a single `PublishOperationDelete` using its globally unique `ID`. */
+  publishOperationDeleteById?: Maybe<PublishOperationDelete>;
+  /** Reads a single `PublishOperationMove` using its globally unique `ID`. */
+  publishOperationMoveById?: Maybe<PublishOperationMove>;
+  /** Reads a single `PublishOperationPublishContent` using its globally unique `ID`. */
+  publishOperationPublishContentById?: Maybe<PublishOperationPublishContent>;
+  /** Reads a single `PublishOperationRenameSlug` using its globally unique `ID`. */
+  publishOperationRenameSlugById?: Maybe<PublishOperationRenameSlug>;
+  /** Reads a single `PublishOperationUnpublish` using its globally unique `ID`. */
+  publishOperationUnpublishById?: Maybe<PublishOperationUnpublish>;
+  /** Reads a single `PublishOperationUpdateMetadata` using its globally unique `ID`. */
+  publishOperationUpdateMetadataById?: Maybe<PublishOperationUpdateMetadata>;
+  /** Reads and enables pagination through a set of `PublishOperation`. */
+  publishOperations?: Maybe<PublishOperationConnection>;
+  /** Get a single `PublishedTree`. */
+  publishedTree?: Maybe<PublishedTree>;
+  /** Reads a single `PublishedTree` using its globally unique `ID`. */
+  publishedTreeById?: Maybe<PublishedTree>;
+  /** Reads and enables pagination through a set of `PublishedTree`. */
+  publishedTrees?: Maybe<PublishedTreeConnection>;
+  /** Reads and enables pagination through a set of `Publish`. */
+  publishes?: Maybe<PublishConnection>;
   /**
    * Exposes the root query type nested one level down. This is helpful for Relay 1
    * which can only query top level fields if they are in a particular form.
    */
-  query: Query
+  query: Query;
+  /** Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches). */
+  resolveActiveOrDraftVariant?: Maybe<DocumentVariant>;
+  /** Returns the published variant for a document whose schedule window contains the given moment (defaults to now()). Null when no variant matches. */
+  resolveActiveVariant?: Maybe<DocumentVariant>;
+  /** Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants. */
+  resolveDefaultVariant?: Maybe<DocumentVariant>;
   /**
-   * Resolves a page by its URL slug path. Returns the current draft/live version.
-   * Requires authentication. Falls back to published content for symbols.
+   * Resolves a page by its URL slug path. Returns the current draft of the
+   * named variant (defaults to the baseline). Requires authentication.
+   * Falls back to published content for symbols.
    */
-  resolvePage?: Maybe<DocumentTree>
+  resolvePage?: Maybe<DocumentTree>;
   /**
    * Resolves a page by its URL slug path (e.g. `products/widgets`).
-   * Returns the published version of the page. Accessible by anonymous users.
-   * Use the `resolvedDocument` field to get the fully assembled page content with all symbols inlined.
+   * Returns the published mirror row at the given moment. Requires the
+   * `content_read_published` permission. Use the `resolvedDocument` field
+   * to get the fully assembled page content with all symbols inlined.
    */
-  resolvePublishedPage?: Maybe<DocumentTree>
+  resolvePublishedPage?: Maybe<PublishedTree>;
+  /** Resolves a URL path against the live (published) tree. The public renderer (service role, content_read_published) uses this; draft reads use resolve_tree_path. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text). */
+  resolvePublishedPath?: Maybe<PublishedTree>;
   /**
-   * Resolves a symbol by its path (e.g. `navigation/header`).
-   * Returns the published version. Accessible by anonymous users.
+   * Resolves a symbol by its path (e.g. `navigation/header`). Returns the
+   * symbol whose resolved content reflects the published version at the given
+   * moment. Symbols have no published tree mirror, so the row is read from the
+   * draft symbol tree and requires the `content_read` permission.
    */
-  resolvePublishedSymbol?: Maybe<SymbolTree>
+  resolvePublishedSymbol?: Maybe<SymbolTree>;
   /**
-   * Resolves a symbol by its path. Returns the current draft/live version.
-   * Requires authentication.
+   * Resolves a symbol by its path. Returns the current draft of the named variant
+   * (defaults to the baseline). Requires authentication.
    */
-  resolveSymbol?: Maybe<SymbolTree>
-  /** Resolves a slash-separated path (e.g. `navigation/header`) to a symbol tree node. */
-  resolveSymbolPath?: Maybe<SymbolTree>
+  resolveSymbol?: Maybe<SymbolTree>;
+  /** Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped. */
+  resolveSymbolPath?: Maybe<SymbolTree>;
   /** Resolves a slash-separated path (e.g. `navigation/header`) to a template tree node. */
-  resolveTemplatePath?: Maybe<TemplateTree>
-  /** Resolves a URL path (e.g. `products/widgets`) to a page node by converting it to the internal slug path format and looking it up. */
-  resolveTreePath?: Maybe<DocumentTree>
+  resolveTemplatePath?: Maybe<TemplateTree>;
+  /** Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slug_path` verbatim (URL-form text). */
+  resolveTreePath?: Maybe<DocumentTree>;
   /** Reads a single `Symbol` using its globally unique `ID`. */
-  symbolById?: Maybe<Symbol>
+  symbolById?: Maybe<Symbol>;
   /** Returns the direct children of a symbol tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
-  symbolChildren?: Maybe<SymbolTreeConnection>
+  symbolChildren?: Maybe<SymbolTreeConnection>;
   /** Reads a single `SymbolFolder` using its globally unique `ID`. */
-  symbolFolderById?: Maybe<SymbolFolder>
+  symbolFolderById?: Maybe<SymbolFolder>;
   /** Reads and enables pagination through a set of `SymbolTree`. */
-  symbolTrees?: Maybe<SymbolTreeConnection>
+  symbolTrees?: Maybe<SymbolTreeConnection>;
   /** Reads a single `Template` using its globally unique `ID`. */
-  templateById?: Maybe<Template>
+  templateById?: Maybe<Template>;
   /** Returns the direct children of a template tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
-  templateChildren?: Maybe<TemplateTreeConnection>
+  templateChildren?: Maybe<TemplateTreeConnection>;
   /** Reads a single `TemplateFolder` using its globally unique `ID`. */
-  templateFolderById?: Maybe<TemplateFolder>
+  templateFolderById?: Maybe<TemplateFolder>;
   /** Reads and enables pagination through a set of `TemplateTree`. */
-  templateTrees?: Maybe<TemplateTreeConnection>
+  templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
-  treeChildren?: Maybe<DocumentTreeConnection>
-}
+  treeChildren?: Maybe<DocumentTreeConnection>;
+};
 
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditDocumentDetailArgs = {
-  auditId: Scalars['UUID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditDocumentDetailByIdArgs = {
-  id: Scalars['ID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditDocumentDetailsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<AuditDocumentDetailCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<AuditDocumentDetailOrderBy>>
-}
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditLogsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<AuditLogCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<AuditLogOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditLogCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditLogOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
-export type QueryAuditPageDetailArgs = {
-  auditId: Scalars['UUID']['input']
-}
+export type QueryAuditPublishDetailArgs = {
+  auditId: Scalars['UUID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
-export type QueryAuditPageDetailByIdArgs = {
-  id: Scalars['ID']['input']
-}
+export type QueryAuditPublishDetailByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
-export type QueryAuditPageDetailsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<AuditPageDetailCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<AuditPageDetailOrderBy>>
-}
+export type QueryAuditPublishDetailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditPublishDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditPublishDetailOrderBy>>;
+};
 
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditSymbolDetailArgs = {
-  auditId: Scalars['UUID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditSymbolDetailByIdArgs = {
-  id: Scalars['ID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryAuditSymbolDetailsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<AuditSymbolDetailCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<AuditSymbolDetailOrderBy>>
-}
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditTemplateDetailArgs = {
-  auditId: Scalars['UUID']['input']
-}
+  auditId: Scalars['UUID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditTemplateDetailByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAuditTemplateDetailsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<AuditTemplateDetailCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<AuditTemplateDetailOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AuditTemplateDetailCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AuditTemplateDetailOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentArgs = {
-  rowId: Scalars['UUID']['input']
-}
+  rowId: Scalars['UUID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
-export type QueryDocumentLinkArgs = {
-  documentId: Scalars['UUID']['input']
-  linkedId: Scalars['UUID']['input']
-}
+export type QueryDocumentFolderByIdArgs = {
+  id: Scalars['ID']['input'];
+};
 
-/** The root query type which gives access points into the data universe. */
-export type QueryDocumentLinkByIdArgs = {
-  id: Scalars['ID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryDocumentLinksArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentLinkCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentLinkOrderBy>>
-}
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentPublishHistoriesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentPublishHistoryCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentPublishHistoryOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentPublishHistoryCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentPublishHistoryOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentPublishHistoryArgs = {
-  rowId: Scalars['UUID']['input']
-}
+  rowId: Scalars['UUID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentPublishHistoryByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
 
-/** The root query type which gives access points into the data universe. */
-export type QueryDocumentTreeArgs = {
-  rowId: Scalars['UUID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryDocumentTreeByIdArgs = {
-  id: Scalars['ID']['input']
-}
-
-/** The root query type which gives access points into the data universe. */
-export type QueryDocumentTreeByParentIdAndSlugArgs = {
-  parentId: Scalars['UUID']['input']
-  slug: Scalars['String']['input']
-}
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentTreeOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentVariantArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentVariantByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryDocumentVariantsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentVariantCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentVariantOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryDocumentsArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<DocumentCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<DocumentOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryFetchSubtreeArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pMaxDepth?: InputMaybe<Scalars['Int']['input']>
-  pRootId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryFetchSymbolSubtreeArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pMaxDepth?: InputMaybe<Scalars['Int']['input']>
-  pRootId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryFetchTemplateSubtreeArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pMaxDepth?: InputMaybe<Scalars['Int']['input']>
-  pRootId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryHasPermissionArgs = {
+  pPermission?: InputMaybe<Permission>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryNodeArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPageNodeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationAddByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationDeleteByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationMoveByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationPublishContentByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationRenameSlugByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationUnpublishByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationUpdateMetadataByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishOperationsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishOperationCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishOperationOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedTreeArgs = {
+  rowId: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedTreeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishedTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishedTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishedTreeOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublishesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<PublishCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<PublishOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolveActiveOrDraftVariantArgs = {
+  pAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolveActiveVariantArgs = {
+  pAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolveDefaultVariantArgs = {
+  pAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolvePageArgs = {
-  slugPath: Scalars['String']['input']
-}
+  slugPath: Scalars['String']['input'];
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolvePublishedPageArgs = {
-  slugPath: Scalars['String']['input']
-}
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  slugPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryResolvePublishedPathArgs = {
+  pUrlPath: Scalars['String']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolvePublishedSymbolArgs = {
-  slugPath: Scalars['String']['input']
-}
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  slugPath: Scalars['String']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveSymbolArgs = {
-  slugPath: Scalars['String']['input']
-}
+  slugPath: Scalars['String']['input'];
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveSymbolPathArgs = {
-  pUrlPath: Scalars['String']['input']
-}
+  pUrlPath: Scalars['String']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveTemplatePathArgs = {
-  pUrlPath: Scalars['String']['input']
-}
+  pUrlPath: Scalars['String']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryResolveTreePathArgs = {
-  pUrlPath: Scalars['String']['input']
-}
+  pUrlPath: Scalars['String']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QuerySymbolByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QuerySymbolChildrenArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QuerySymbolFolderByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QuerySymbolTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<SymbolTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<SymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryTemplateByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryTemplateChildrenArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryTemplateFolderByIdArgs = {
-  id: Scalars['ID']['input']
-}
+  id: Scalars['ID']['input'];
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryTemplateTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<TemplateTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<TemplateTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>;
+};
+
 
 /** The root query type which gives access points into the data universe. */
 export type QueryTreeChildrenArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  pParentId?: InputMaybe<Scalars['UUID']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** All input for the `queuePublishContent` mutation. */
+export type QueuePublishContentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queuePublishContent` mutation. */
+export type QueuePublishContentPayload = {
+  __typename?: 'QueuePublishContentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queuePublishContent` mutation. */
+export type QueuePublishContentPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
+};
+
+/** All input for the `queueVariantPublishContent` mutation. */
+export type QueueVariantPublishContentInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queueVariantPublishContent` mutation. */
+export type QueueVariantPublishContentPayload = {
+  __typename?: 'QueueVariantPublishContentPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queueVariantPublishContent` mutation. */
+export type QueueVariantPublishContentPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
+};
+
+/** All input for the `queueVariantUnpublish` mutation. */
+export type QueueVariantUnpublishInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `queueVariantUnpublish` mutation. */
+export type QueueVariantUnpublishPayload = {
+  __typename?: 'QueueVariantUnpublishPayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `PublishOperation`. May be used by Relay 1. */
+  publishOperationEdge?: Maybe<PublishOperationEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<PublishOperation>;
+};
+
+
+/** The output of our `queueVariantUnpublish` mutation. */
+export type QueueVariantUnpublishPayloadPublishOperationEdgeArgs = {
+  orderBy?: Array<PublishOperationOrderBy>;
+};
+
+/** All input for the `renameSymbolNodeName` mutation. */
+export type RenameSymbolNodeNameInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `renameSymbolNodeName` mutation. */
+export type RenameSymbolNodeNamePayload = {
+  __typename?: 'RenameSymbolNodeNamePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
+  /** An edge for our `SymbolTree`. May be used by Relay 1. */
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
+
+/** The output of our `renameSymbolNodeName` mutation. */
+export type RenameSymbolNodeNamePayloadSymbolTreeEdgeArgs = {
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
 
 /** All input for the `renameSymbolNodeSlug` mutation. */
 export type RenameSymbolNodeSlugInput = {
@@ -2177,30 +3046,63 @@ export type RenameSymbolNodeSlugInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewSlug?: InputMaybe<Scalars['String']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `renameSymbolNodeSlug` mutation. */
 export type RenameSymbolNodeSlugPayload = {
-  __typename?: 'RenameSymbolNodeSlugPayload'
+  __typename?: 'RenameSymbolNodeSlugPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<SymbolTree>
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
   /** An edge for our `SymbolTree`. May be used by Relay 1. */
-  symbolTreeEdge?: Maybe<SymbolTreeEdge>
-}
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
 
 /** The output of our `renameSymbolNodeSlug` mutation. */
 export type RenameSymbolNodeSlugPayloadSymbolTreeEdgeArgs = {
-  orderBy?: Array<SymbolTreeOrderBy>
-}
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
+
+/** All input for the `renameTemplateNodeName` mutation. */
+export type RenameTemplateNodeNameInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `renameTemplateNodeName` mutation. */
+export type RenameTemplateNodeNamePayload = {
+  __typename?: 'RenameTemplateNodeNamePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
+  /** An edge for our `TemplateTree`. May be used by Relay 1. */
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
+
+/** The output of our `renameTemplateNodeName` mutation. */
+export type RenameTemplateNodeNamePayloadTemplateTreeEdgeArgs = {
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
 
 /** All input for the `renameTemplateNodeSlug` mutation. */
 export type RenameTemplateNodeSlugInput = {
@@ -2208,30 +3110,63 @@ export type RenameTemplateNodeSlugInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewSlug?: InputMaybe<Scalars['String']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `renameTemplateNodeSlug` mutation. */
 export type RenameTemplateNodeSlugPayload = {
-  __typename?: 'RenameTemplateNodeSlugPayload'
+  __typename?: 'RenameTemplateNodeSlugPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<TemplateTree>
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
   /** An edge for our `TemplateTree`. May be used by Relay 1. */
-  templateTreeEdge?: Maybe<TemplateTreeEdge>
-}
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
 
 /** The output of our `renameTemplateNodeSlug` mutation. */
 export type RenameTemplateNodeSlugPayloadTemplateTreeEdgeArgs = {
-  orderBy?: Array<TemplateTreeOrderBy>
-}
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
+
+/** All input for the `renameTreeNodeName` mutation. */
+export type RenameTreeNodeNameInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `renameTreeNodeName` mutation. */
+export type RenameTreeNodeNamePayload = {
+  __typename?: 'RenameTreeNodeNamePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentTree`. May be used by Relay 1. */
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
+
+/** The output of our `renameTreeNodeName` mutation. */
+export type RenameTreeNodeNamePayloadDocumentTreeEdgeArgs = {
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
 /** All input for the `renameTreeNodeSlug` mutation. */
 export type RenameTreeNodeSlugInput = {
@@ -2239,30 +3174,31 @@ export type RenameTreeNodeSlugInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewSlug?: InputMaybe<Scalars['String']['input']>
-  pNodeId?: InputMaybe<Scalars['UUID']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `renameTreeNodeSlug` mutation. */
 export type RenameTreeNodeSlugPayload = {
-  __typename?: 'RenameTreeNodeSlugPayload'
+  __typename?: 'RenameTreeNodeSlugPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<DocumentTree>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
 
 /** The output of our `renameTreeNodeSlug` mutation. */
 export type RenameTreeNodeSlugPayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
 /** All input for the `reorderSymbolNode` mutation. */
 export type ReorderSymbolNodeInput = {
@@ -2270,30 +3206,31 @@ export type ReorderSymbolNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex: Scalars['String']['input']
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `reorderSymbolNode` mutation. */
 export type ReorderSymbolNodePayload = {
-  __typename?: 'ReorderSymbolNodePayload'
+  __typename?: 'ReorderSymbolNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<SymbolTree>
+  query?: Maybe<Query>;
+  result?: Maybe<SymbolTree>;
   /** An edge for our `SymbolTree`. May be used by Relay 1. */
-  symbolTreeEdge?: Maybe<SymbolTreeEdge>
-}
+  symbolTreeEdge?: Maybe<SymbolTreeEdge>;
+};
+
 
 /** The output of our `reorderSymbolNode` mutation. */
 export type ReorderSymbolNodePayloadSymbolTreeEdgeArgs = {
-  orderBy?: Array<SymbolTreeOrderBy>
-}
+  orderBy?: Array<SymbolTreeOrderBy>;
+};
 
 /** All input for the `reorderTemplateNode` mutation. */
 export type ReorderTemplateNodeInput = {
@@ -2301,30 +3238,31 @@ export type ReorderTemplateNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex: Scalars['String']['input']
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `reorderTemplateNode` mutation. */
 export type ReorderTemplateNodePayload = {
-  __typename?: 'ReorderTemplateNodePayload'
+  __typename?: 'ReorderTemplateNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<TemplateTree>
+  query?: Maybe<Query>;
+  result?: Maybe<TemplateTree>;
   /** An edge for our `TemplateTree`. May be used by Relay 1. */
-  templateTreeEdge?: Maybe<TemplateTreeEdge>
-}
+  templateTreeEdge?: Maybe<TemplateTreeEdge>;
+};
+
 
 /** The output of our `reorderTemplateNode` mutation. */
 export type ReorderTemplateNodePayloadTemplateTreeEdgeArgs = {
-  orderBy?: Array<TemplateTreeOrderBy>
-}
+  orderBy?: Array<TemplateTreeOrderBy>;
+};
 
 /** All input for the `reorderTreeNode` mutation. */
 export type ReorderTreeNodeInput = {
@@ -2332,207 +3270,289 @@ export type ReorderTreeNodeInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pNewOrderIndex: Scalars['String']['input']
-  pNodeId: Scalars['UUID']['input']
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
 
 /** The output of our `reorderTreeNode` mutation. */
 export type ReorderTreeNodePayload = {
-  __typename?: 'ReorderTreeNodePayload'
+  __typename?: 'ReorderTreeNodePayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  documentTreeEdge?: Maybe<DocumentTreeEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<DocumentTree>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentTree>;
+};
+
 
 /** The output of our `reorderTreeNode` mutation. */
 export type ReorderTreeNodePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
+  orderBy?: Array<DocumentTreeOrderBy>;
+};
 
-/** All input for the `scheduleDocument` mutation. */
-export type ScheduleDocumentInput = {
+/** All input for the `submitPublish` mutation. */
+export type SubmitPublishInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-  pScheduledAt?: InputMaybe<Scalars['Datetime']['input']>
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pComment?: InputMaybe<Scalars['String']['input']>;
+  pPublishId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
-/** The output of our `scheduleDocument` mutation. */
-export type ScheduleDocumentPayload = {
-  __typename?: 'ScheduleDocumentPayload'
+/** The output of our `submitPublish` mutation. */
+export type SubmitPublishPayload = {
+  __typename?: 'SubmitPublishPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `Publish`. May be used by Relay 1. */
+  publishEdge?: Maybe<PublishEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Document>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<Publish>;
+};
 
-/** The output of our `scheduleDocument` mutation. */
-export type ScheduleDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+
+/** The output of our `submitPublish` mutation. */
+export type SubmitPublishPayloadPublishEdgeArgs = {
+  orderBy?: Array<PublishOrderBy>;
+};
+
+/** The root subscription type: contains realtime events you can subscribe to with the `subscription` operation. */
+export type Subscription = {
+  __typename?: 'Subscription';
+  /** Event stream for document_tree rows (insert/update/delete). */
+  documentTreeChanged?: Maybe<DocumentTreeChangedPayload>;
+  /**
+   * Global event stream for document_variant lifecycle (create / update /
+   * delete).
+   */
+  documentVariantChanged?: Maybe<DocumentVariantChangedPayload>;
+  /**
+   * Event stream for document_variant lifecycle scoped to a single
+   * document.
+   */
+  documentVariantChangedForDocument?: Maybe<DocumentVariantChangedPayload>;
+  /** Event stream for publish status changes. */
+  publishChanged?: Maybe<PublishChangedPayload>;
+  /** Event stream for publish_operation rows. */
+  publishOperationChanged?: Maybe<PublishOperationChangedPayload>;
+  /** Event stream for symbol_tree rows (insert/update/delete). */
+  symbolTreeChanged?: Maybe<SymbolTreeChangedPayload>;
+  /** Event stream for template_tree rows (insert/update/delete). */
+  templateTreeChanged?: Maybe<TemplateTreeChangedPayload>;
+};
+
+
+/** The root subscription type: contains realtime events you can subscribe to with the `subscription` operation. */
+export type SubscriptionDocumentVariantChangedForDocumentArgs = {
+  documentId: Scalars['UUID']['input'];
+};
 
 /** A hierarchical tree for organizing reusable symbols. */
-export type Symbol = Node &
-  SymbolTree & {
-    __typename?: 'Symbol'
-    /** Reads and enables pagination through a set of `SymbolTree`. */
-    childSymbolTrees: SymbolTreeConnection
-    createdAt: Scalars['Datetime']['output']
-    /** User who created this node. */
-    createdBy?: Maybe<Scalars['String']['output']>
-    /** Reads a single `Document` that is related to this `SymbolTree`. */
-    document?: Maybe<Document>
-    /** Reference to the symbol document. Required for symbol nodes, null for folders. */
-    documentId?: Maybe<Scalars['UUID']['output']>
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    /** Arbitrary JSON metadata for the node. */
-    metadata: Scalars['JSON']['output']
-    /** Node type discriminator: `folder` or `symbol`. */
-    nodeType: Scalars['String']['output']
-    /** Fractional index string for sibling ordering, computed client-side. */
-    orderIndex: Scalars['String']['output']
-    /** Reads a single `SymbolTree` that is related to this `SymbolTree`. */
-    parent?: Maybe<SymbolTree>
-    /** Reference to the parent node. Null for root-level nodes. */
-    parentId?: Maybe<Scalars['UUID']['output']>
-    /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-    path: Scalars['LTree']['output']
-    /**
-     * The fully resolved symbol content as JSON. Nested symbol references are
-     * inlined recursively. Only computed when requested.
-     */
-    resolvedDocument?: Maybe<Scalars['JSON']['output']>
-    /** Unique identifier for the symbol tree node. */
-    rowId: Scalars['UUID']['output']
-    /** URL-friendly identifier, unique among siblings (e.g. `header`). */
-    slug: Scalars['String']['output']
-    /** Materialized slug path for symbol resolution (e.g. `navigation.header`). Managed automatically by tree operations. */
-    slugPath: Scalars['LTree']['output']
-    /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-    sortPath: Scalars['String']['output']
-    updatedAt: Scalars['Datetime']['output']
-    /** User who last modified this node. */
-    updatedBy?: Maybe<Scalars['String']['output']>
-  }
+export type Symbol = Node & SymbolTree & {
+  __typename?: 'Symbol';
+  /** The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches. */
+  activeVariant?: Maybe<DocumentVariant>;
+  /** Reads and enables pagination through a set of `SymbolTree`. */
+  childSymbolTrees: SymbolTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
+  /** Reads a single `Document` that is related to this `SymbolTree`. */
+  document?: Maybe<Document>;
+  /** Reference to the symbol document. Required for symbol nodes, null for folders. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /**
+   * Document IDs of every symbol embedded transitively in this symbol's
+   * resolved content. Tag-equivalent of PageNode.inlinedSymbolIds.
+   */
+  inlinedSymbolIds: Array<Scalars['UUID']['output']>;
+  /** Display name of the symbol or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `symbol`. */
+  nodeType: SymbolTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `SymbolTree` that is related to this `SymbolTree`. */
+  parent?: Maybe<SymbolTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /**
+   * The fully resolved symbol content as JSON. Nested symbol references are
+   * inlined recursively. Only computed when requested.
+   */
+  resolvedDocument?: Maybe<Scalars['JSON']['output']>;
+  /** Unique identifier for the symbol tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical tree for organizing reusable symbols. */
+export type SymbolActiveVariantArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolChildSymbolTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<SymbolTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<SymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>;
+};
+
 
 /** A hierarchical tree for organizing reusable symbols. */
-export type SymbolFolder = Node &
-  SymbolTree & {
-    __typename?: 'SymbolFolder'
-    /** Reads and enables pagination through a set of `SymbolTree`. */
-    childSymbolTrees: SymbolTreeConnection
-    createdAt: Scalars['Datetime']['output']
-    /** User who created this node. */
-    createdBy?: Maybe<Scalars['String']['output']>
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    /** Arbitrary JSON metadata for the node. */
-    metadata: Scalars['JSON']['output']
-    /** Node type discriminator: `folder` or `symbol`. */
-    nodeType: Scalars['String']['output']
-    /** Fractional index string for sibling ordering, computed client-side. */
-    orderIndex: Scalars['String']['output']
-    /** Reads a single `SymbolTree` that is related to this `SymbolTree`. */
-    parent?: Maybe<SymbolTree>
-    /** Reference to the parent node. Null for root-level nodes. */
-    parentId?: Maybe<Scalars['UUID']['output']>
-    /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-    path: Scalars['LTree']['output']
-    /** Unique identifier for the symbol tree node. */
-    rowId: Scalars['UUID']['output']
-    /** URL-friendly identifier, unique among siblings (e.g. `header`). */
-    slug: Scalars['String']['output']
-    /** Materialized slug path for symbol resolution (e.g. `navigation.header`). Managed automatically by tree operations. */
-    slugPath: Scalars['LTree']['output']
-    /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-    sortPath: Scalars['String']['output']
-    updatedAt: Scalars['Datetime']['output']
-    /** User who last modified this node. */
-    updatedBy?: Maybe<Scalars['String']['output']>
-  }
+export type SymbolInlinedSymbolIdsArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** A hierarchical tree for organizing reusable symbols. */
+export type SymbolResolvedDocumentArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A hierarchical tree for organizing reusable symbols. */
+export type SymbolFolder = Node & SymbolTree & {
+  __typename?: 'SymbolFolder';
+  /** The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches. */
+  activeVariant?: Maybe<DocumentVariant>;
+  /** Reads and enables pagination through a set of `SymbolTree`. */
+  childSymbolTrees: SymbolTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the symbol or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `symbol`. */
+  nodeType: SymbolTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `SymbolTree` that is related to this `SymbolTree`. */
+  parent?: Maybe<SymbolTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the symbol tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical tree for organizing reusable symbols. */
+export type SymbolFolderActiveVariantArgs = {
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolFolderChildSymbolTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<SymbolTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<SymbolTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<SymbolTreeOrderBy>>;
+};
 
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolTree = {
   /** Reads and enables pagination through a set of `SymbolTree`. */
-  childSymbolTrees: SymbolTreeConnection
-  createdAt: Scalars['Datetime']['output']
+  childSymbolTrees: SymbolTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
-  createdBy?: Maybe<Scalars['String']['output']>
+  createdBy?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  /** Arbitrary JSON metadata for the node. */
-  metadata: Scalars['JSON']['output']
+  id: Scalars['ID']['output'];
+  /** Display name of the symbol or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
   /** Node type discriminator: `folder` or `symbol`. */
-  nodeType: Scalars['String']['output']
+  nodeType: SymbolTreeNodeType;
   /** Fractional index string for sibling ordering, computed client-side. */
-  orderIndex: Scalars['String']['output']
+  orderIndex: Scalars['String']['output'];
   /** Reads a single `SymbolTree` that is related to this `SymbolTree`. */
-  parent?: Maybe<SymbolTree>
+  parent?: Maybe<SymbolTree>;
   /** Reference to the parent node. Null for root-level nodes. */
-  parentId?: Maybe<Scalars['UUID']['output']>
+  parentId?: Maybe<Scalars['UUID']['output']>;
   /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-  path: Scalars['LTree']['output']
+  path: Scalars['LTree']['output'];
   /** Unique identifier for the symbol tree node. */
-  rowId: Scalars['UUID']['output']
-  /** URL-friendly identifier, unique among siblings (e.g. `header`). */
-  slug: Scalars['String']['output']
-  /** Materialized slug path for symbol resolution (e.g. `navigation.header`). Managed automatically by tree operations. */
-  slugPath: Scalars['LTree']['output']
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings (e.g. `header`, `cta.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
   /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-  sortPath: Scalars['String']['output']
-  updatedAt: Scalars['Datetime']['output']
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
   /** User who last modified this node. */
-  updatedBy?: Maybe<Scalars['String']['output']>
-}
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
 
 /** A hierarchical tree for organizing reusable symbols. */
 export type SymbolTreeChildSymbolTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SymbolTreeChangedPayload = {
+  __typename?: 'SymbolTreeChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  row?: Maybe<SymbolTree>;
+};
 
 /**
  * A condition to be used against `SymbolTree` object types. All fields are tested
@@ -2540,204 +3560,215 @@ export type SymbolTreeChildSymbolTreesArgs = {
  */
 export type SymbolTreeCondition = {
   /** Checks for equality with the object’s `orderIndex` field. */
-  orderIndex?: InputMaybe<Scalars['String']['input']>
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `parentId` field. */
-  parentId?: InputMaybe<Scalars['UUID']['input']>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `path` field. */
-  path?: InputMaybe<Scalars['LTree']['input']>
+  path?: InputMaybe<Scalars['LTree']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `slug` field. */
-  slug?: InputMaybe<Scalars['String']['input']>
+  slug?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `slugPath` field. */
-  slugPath?: InputMaybe<Scalars['LTree']['input']>
+  slugPath?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `sortPath` field. */
-  sortPath?: InputMaybe<Scalars['String']['input']>
-}
+  sortPath?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** A connection to a list of `SymbolTree` values. */
 export type SymbolTreeConnection = {
-  __typename?: 'SymbolTreeConnection'
+  __typename?: 'SymbolTreeConnection';
   /** A list of edges which contains the `SymbolTree` and cursor to aid in pagination. */
-  edges: Array<Maybe<SymbolTreeEdge>>
+  edges: Array<Maybe<SymbolTreeEdge>>;
   /** A list of `SymbolTree` objects. */
-  nodes: Array<Maybe<SymbolTree>>
+  nodes: Array<Maybe<SymbolTree>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `SymbolTree` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `SymbolTree` edge in the connection. */
 export type SymbolTreeEdge = {
-  __typename?: 'SymbolTreeEdge'
+  __typename?: 'SymbolTreeEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `SymbolTree` at the end of the edge. */
-  node?: Maybe<SymbolTree>
-}
+  node?: Maybe<SymbolTree>;
+};
+
+export type SymbolTreeNodeType =
+  | 'folder'
+  | 'symbol';
 
 /** Methods to use when ordering `SymbolTree`. */
-export enum SymbolTreeOrderBy {
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SlugAsc = 'SLUG_ASC',
-  SlugDesc = 'SLUG_DESC',
-  SlugPathAsc = 'SLUG_PATH_ASC',
-  SlugPathDesc = 'SLUG_PATH_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC',
-}
+export type SymbolTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_ASC'
+  | 'SLUG_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** A hierarchical tree for organizing page templates. */
-export type Template = Node &
-  TemplateTree & {
-    __typename?: 'Template'
-    /** Reads and enables pagination through a set of `TemplateTree`. */
-    childTemplateTrees: TemplateTreeConnection
-    createdAt: Scalars['Datetime']['output']
-    /** User who created this node. */
-    createdBy?: Maybe<Scalars['String']['output']>
-    /** Reads a single `Document` that is related to this `TemplateTree`. */
-    document?: Maybe<Document>
-    /** Reference to the template document. Required for template nodes, null for folders. */
-    documentId?: Maybe<Scalars['UUID']['output']>
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    /** Arbitrary JSON metadata for the node. */
-    metadata: Scalars['JSON']['output']
-    /** Node type discriminator: `folder` or `template`. */
-    nodeType: Scalars['String']['output']
-    /** Fractional index string for sibling ordering, computed client-side. */
-    orderIndex: Scalars['String']['output']
-    /** Reads a single `TemplateTree` that is related to this `TemplateTree`. */
-    parent?: Maybe<TemplateTree>
-    /** Reference to the parent node. Null for root-level nodes. */
-    parentId?: Maybe<Scalars['UUID']['output']>
-    /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-    path: Scalars['LTree']['output']
-    /** Unique identifier for the template tree node. */
-    rowId: Scalars['UUID']['output']
-    /** URL-friendly identifier, unique among siblings. */
-    slug: Scalars['String']['output']
-    /** Materialized slug path for template resolution. Managed automatically by tree operations. */
-    slugPath: Scalars['LTree']['output']
-    /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-    sortPath: Scalars['String']['output']
-    updatedAt: Scalars['Datetime']['output']
-    /** User who last modified this node. */
-    updatedBy?: Maybe<Scalars['String']['output']>
-  }
+export type Template = Node & TemplateTree & {
+  __typename?: 'Template';
+  /** Reads and enables pagination through a set of `TemplateTree`. */
+  childTemplateTrees: TemplateTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** Reads a single `Document` that is related to this `TemplateTree`. */
+  document?: Maybe<Document>;
+  /** Reference to the template document. Required for template nodes, null for folders. */
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `template`. */
+  nodeType: TemplateTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `TemplateTree` that is related to this `TemplateTree`. */
+  parent?: Maybe<TemplateTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the template tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
 
 /** A hierarchical tree for organizing page templates. */
 export type TemplateChildTemplateTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<TemplateTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<TemplateTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>;
+};
 
 /** A hierarchical tree for organizing page templates. */
-export type TemplateFolder = Node &
-  TemplateTree & {
-    __typename?: 'TemplateFolder'
-    /** Reads and enables pagination through a set of `TemplateTree`. */
-    childTemplateTrees: TemplateTreeConnection
-    createdAt: Scalars['Datetime']['output']
-    /** User who created this node. */
-    createdBy?: Maybe<Scalars['String']['output']>
-    /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-    id: Scalars['ID']['output']
-    /** Arbitrary JSON metadata for the node. */
-    metadata: Scalars['JSON']['output']
-    /** Node type discriminator: `folder` or `template`. */
-    nodeType: Scalars['String']['output']
-    /** Fractional index string for sibling ordering, computed client-side. */
-    orderIndex: Scalars['String']['output']
-    /** Reads a single `TemplateTree` that is related to this `TemplateTree`. */
-    parent?: Maybe<TemplateTree>
-    /** Reference to the parent node. Null for root-level nodes. */
-    parentId?: Maybe<Scalars['UUID']['output']>
-    /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-    path: Scalars['LTree']['output']
-    /** Unique identifier for the template tree node. */
-    rowId: Scalars['UUID']['output']
-    /** URL-friendly identifier, unique among siblings. */
-    slug: Scalars['String']['output']
-    /** Materialized slug path for template resolution. Managed automatically by tree operations. */
-    slugPath: Scalars['LTree']['output']
-    /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-    sortPath: Scalars['String']['output']
-    updatedAt: Scalars['Datetime']['output']
-    /** User who last modified this node. */
-    updatedBy?: Maybe<Scalars['String']['output']>
-  }
+export type TemplateFolder = Node & TemplateTree & {
+  __typename?: 'TemplateFolder';
+  /** Reads and enables pagination through a set of `TemplateTree`. */
+  childTemplateTrees: TemplateTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `template`. */
+  nodeType: TemplateTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `TemplateTree` that is related to this `TemplateTree`. */
+  parent?: Maybe<TemplateTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the template tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
+  /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
 
 /** A hierarchical tree for organizing page templates. */
 export type TemplateFolderChildTemplateTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  condition?: InputMaybe<TemplateTreeCondition>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<TemplateTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<TemplateTreeOrderBy>>;
+};
 
 /** A hierarchical tree for organizing page templates. */
 export type TemplateTree = {
   /** Reads and enables pagination through a set of `TemplateTree`. */
-  childTemplateTrees: TemplateTreeConnection
-  createdAt: Scalars['Datetime']['output']
+  childTemplateTrees: TemplateTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
   /** User who created this node. */
-  createdBy?: Maybe<Scalars['String']['output']>
+  createdBy?: Maybe<Scalars['String']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
-  id: Scalars['ID']['output']
-  /** Arbitrary JSON metadata for the node. */
-  metadata: Scalars['JSON']['output']
+  id: Scalars['ID']['output'];
+  /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
   /** Node type discriminator: `folder` or `template`. */
-  nodeType: Scalars['String']['output']
+  nodeType: TemplateTreeNodeType;
   /** Fractional index string for sibling ordering, computed client-side. */
-  orderIndex: Scalars['String']['output']
+  orderIndex: Scalars['String']['output'];
   /** Reads a single `TemplateTree` that is related to this `TemplateTree`. */
-  parent?: Maybe<TemplateTree>
+  parent?: Maybe<TemplateTree>;
   /** Reference to the parent node. Null for root-level nodes. */
-  parentId?: Maybe<Scalars['UUID']['output']>
+  parentId?: Maybe<Scalars['UUID']['output']>;
   /** Materialized path using node IDs for fast ancestor/descendant queries (ltree). */
-  path: Scalars['LTree']['output']
+  path: Scalars['LTree']['output'];
   /** Unique identifier for the template tree node. */
-  rowId: Scalars['UUID']['output']
-  /** URL-friendly identifier, unique among siblings. */
-  slug: Scalars['String']['output']
-  /** Materialized slug path for template resolution. Managed automatically by tree operations. */
-  slugPath: Scalars['LTree']['output']
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations. */
+  slugPath: Scalars['String']['output'];
   /** Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations. */
-  sortPath: Scalars['String']['output']
-  updatedAt: Scalars['Datetime']['output']
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
   /** User who last modified this node. */
-  updatedBy?: Maybe<Scalars['String']['output']>
-}
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
 
 /** A hierarchical tree for organizing page templates. */
 export type TemplateTreeChildTemplateTreesArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>
-  before?: InputMaybe<Scalars['Cursor']['input']>
-  first?: InputMaybe<Scalars['Int']['input']>
-  last?: InputMaybe<Scalars['Int']['input']>
-  offset?: InputMaybe<Scalars['Int']['input']>
-}
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TemplateTreeChangedPayload = {
+  __typename?: 'TemplateTreeChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  row?: Maybe<TemplateTree>;
+};
 
 /**
  * A condition to be used against `TemplateTree` object types. All fields are
@@ -2745,93 +3776,66 @@ export type TemplateTreeChildTemplateTreesArgs = {
  */
 export type TemplateTreeCondition = {
   /** Checks for equality with the object’s `orderIndex` field. */
-  orderIndex?: InputMaybe<Scalars['String']['input']>
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `parentId` field. */
-  parentId?: InputMaybe<Scalars['UUID']['input']>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `path` field. */
-  path?: InputMaybe<Scalars['LTree']['input']>
+  path?: InputMaybe<Scalars['LTree']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
-  rowId?: InputMaybe<Scalars['UUID']['input']>
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
   /** Checks for equality with the object’s `slug` field. */
-  slug?: InputMaybe<Scalars['String']['input']>
+  slug?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `slugPath` field. */
-  slugPath?: InputMaybe<Scalars['LTree']['input']>
+  slugPath?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `sortPath` field. */
-  sortPath?: InputMaybe<Scalars['String']['input']>
-}
+  sortPath?: InputMaybe<Scalars['String']['input']>;
+};
 
 /** A connection to a list of `TemplateTree` values. */
 export type TemplateTreeConnection = {
-  __typename?: 'TemplateTreeConnection'
+  __typename?: 'TemplateTreeConnection';
   /** A list of edges which contains the `TemplateTree` and cursor to aid in pagination. */
-  edges: Array<Maybe<TemplateTreeEdge>>
+  edges: Array<Maybe<TemplateTreeEdge>>;
   /** A list of `TemplateTree` objects. */
-  nodes: Array<Maybe<TemplateTree>>
+  nodes: Array<Maybe<TemplateTree>>;
   /** Information to aid in pagination. */
-  pageInfo: PageInfo
+  pageInfo: PageInfo;
   /** The count of *all* `TemplateTree` you could get from the connection. */
-  totalCount: Scalars['Int']['output']
-}
+  totalCount: Scalars['Int']['output'];
+};
 
 /** A `TemplateTree` edge in the connection. */
 export type TemplateTreeEdge = {
-  __typename?: 'TemplateTreeEdge'
+  __typename?: 'TemplateTreeEdge';
   /** A cursor for use in pagination. */
-  cursor?: Maybe<Scalars['Cursor']['output']>
+  cursor?: Maybe<Scalars['Cursor']['output']>;
   /** The `TemplateTree` at the end of the edge. */
-  node?: Maybe<TemplateTree>
-}
+  node?: Maybe<TemplateTree>;
+};
+
+export type TemplateTreeNodeType =
+  | 'folder'
+  | 'template';
 
 /** Methods to use when ordering `TemplateTree`. */
-export enum TemplateTreeOrderBy {
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SlugAsc = 'SLUG_ASC',
-  SlugDesc = 'SLUG_DESC',
-  SlugPathAsc = 'SLUG_PATH_ASC',
-  SlugPathDesc = 'SLUG_PATH_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC',
-}
-
-/** All input for the `unpublishDocument` mutation. */
-export type UnpublishDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>
-}
-
-/** The output of our `unpublishDocument` mutation. */
-export type UnpublishDocumentPayload = {
-  __typename?: 'UnpublishDocumentPayload'
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-  result?: Maybe<Document>
-}
-
-/** The output of our `unpublishDocument` mutation. */
-export type UnpublishDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+export type TemplateTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_ASC'
+  | 'SLUG_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** All input for the `updateDocumentById` mutation. */
 export type UpdateDocumentByIdInput = {
@@ -2839,12 +3843,12 @@ export type UpdateDocumentByIdInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
   /** The globally unique `ID` which will identify a single `Document` to be updated. */
-  id: Scalars['ID']['input']
+  id: Scalars['ID']['input'];
   /** An object where the defined keys will be set on the `Document` being updated. */
-  patch: DocumentPatch
-}
+  patch: DocumentPatch;
+};
 
 /** All input for the `updateDocument` mutation. */
 export type UpdateDocumentInput = {
@@ -2852,3427 +3856,703 @@ export type UpdateDocumentInput = {
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
   /** An object where the defined keys will be set on the `Document` being updated. */
-  patch: DocumentPatch
-  rowId: Scalars['UUID']['input']
-}
+  patch: DocumentPatch;
+  rowId: Scalars['UUID']['input'];
+};
 
 /** The output of our update `Document` mutation. */
 export type UpdateDocumentPayload = {
-  __typename?: 'UpdateDocumentPayload'
+  __typename?: 'UpdateDocumentPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
   /** The `Document` that was updated by this mutation. */
-  document?: Maybe<Document>
+  document?: Maybe<Document>;
   /** An edge for our `Document`. May be used by Relay 1. */
-  documentEdge?: Maybe<DocumentEdge>
+  documentEdge?: Maybe<DocumentEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
+  query?: Maybe<Query>;
+};
+
 
 /** The output of our update `Document` mutation. */
 export type UpdateDocumentPayloadDocumentEdgeArgs = {
-  orderBy?: Array<DocumentOrderBy>
-}
+  orderBy?: Array<DocumentOrderBy>;
+};
 
-/** All input for the `updateDocumentTreeById` mutation. */
-export type UpdateDocumentTreeByIdInput = {
+/** All input for the `updateDocumentVariantSettings` mutation. */
+export type UpdateDocumentVariantSettingsInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
    */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** The globally unique `ID` which will identify a single `DocumentTree` to be updated. */
-  id: Scalars['ID']['input']
-  /** An object where the defined keys will be set on the `DocumentTree` being updated. */
-  patch: DocumentTreePatch
-}
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pClearEnd?: InputMaybe<Scalars['Boolean']['input']>;
+  pClearStart?: InputMaybe<Scalars['Boolean']['input']>;
+  pDisplayName?: InputMaybe<Scalars['String']['input']>;
+  pEndAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pStartAt?: InputMaybe<Scalars['Datetime']['input']>;
+  pVariantId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
-/** All input for the `updateDocumentTreeByParentIdAndSlug` mutation. */
-export type UpdateDocumentTreeByParentIdAndSlugInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** Reference to the parent node. Null for root-level nodes. */
-  parentId: Scalars['UUID']['input']
-  /** An object where the defined keys will be set on the `DocumentTree` being updated. */
-  patch: DocumentTreePatch
-  /** URL-friendly identifier, unique among siblings (e.g. `about-us`). */
-  slug: Scalars['String']['input']
-}
-
-/** All input for the `updateDocumentTree` mutation. */
-export type UpdateDocumentTreeInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>
-  /** An object where the defined keys will be set on the `DocumentTree` being updated. */
-  patch: DocumentTreePatch
-  /** Unique identifier for the tree node. */
-  rowId: Scalars['UUID']['input']
-}
-
-/** The output of our update `DocumentTree` mutation. */
-export type UpdateDocumentTreePayload = {
-  __typename?: 'UpdateDocumentTreePayload'
+/** The output of our `updateDocumentVariantSettings` mutation. */
+export type UpdateDocumentVariantSettingsPayload = {
+  __typename?: 'UpdateDocumentVariantSettingsPayload';
   /**
    * The exact same `clientMutationId` that was provided in the mutation input,
    * unchanged and unused. May be used by a client to track mutations.
    */
-  clientMutationId?: Maybe<Scalars['String']['output']>
-  /** The `DocumentTree` that was updated by this mutation. */
-  documentTree?: Maybe<DocumentTree>
-  /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `DocumentVariant`. May be used by Relay 1. */
+  documentVariantEdge?: Maybe<DocumentVariantEdge>;
   /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>
-}
+  query?: Maybe<Query>;
+  result?: Maybe<DocumentVariant>;
+};
 
-/** The output of our update `DocumentTree` mutation. */
-export type UpdateDocumentTreePayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>
-}
 
-export type FetchAuditLogsQueryVariables = Exact<{ [key: string]: never }>
+/** The output of our `updateDocumentVariantSettings` mutation. */
+export type UpdateDocumentVariantSettingsPayloadDocumentVariantEdgeArgs = {
+  orderBy?: Array<DocumentVariantOrderBy>;
+};
 
-export type FetchAuditLogsQuery = {
-  __typename?: 'Query'
-  auditLogs?: {
-    __typename?: 'AuditLogConnection'
-    nodes: Array<
-      | {
-          __typename?: 'AuditDocumentDetail'
-          rowId: string
-          action: AuditAction
-          entityType: AuditEntityType
-          entityId: string
-          userId?: string | null
-          documentId?: string | null
-          status?: string | null
-          publishAction?: string | null
-        }
-      | {
-          __typename?: 'AuditPageDetail'
-          rowId: string
-          action: AuditAction
-          entityType: AuditEntityType
-          entityId: string
-          userId?: string | null
-          slug?: string | null
-          slugPath?: string | null
-          oldSlug?: string | null
-          oldParentId?: string | null
-        }
-      | {
-          __typename?: 'AuditSymbolDetail'
-          rowId: string
-          action: AuditAction
-          entityType: AuditEntityType
-          entityId: string
-          userId?: string | null
-          slug?: string | null
-          nodeType?: string | null
-          documentId?: string | null
-        }
-      | {
-          __typename?: 'AuditTemplateDetail'
-          rowId: string
-          action: AuditAction
-          entityType: AuditEntityType
-          entityId: string
-          userId?: string | null
-          slug?: string | null
-          nodeType?: string | null
-        }
-      | null
-    >
-  } | null
-}
+export type FetchAuditLogsQueryVariables = Exact<{ [key: string]: never; }>;
 
-export type AuditAddTreeNodeMutationVariables = Exact<{
-  slug: Scalars['String']['input']
-}>
 
-export type AuditAddTreeNodeMutation = {
-  __typename?: 'Mutation'
-  addTreeNode?: {
-    __typename?: 'AddTreeNodePayload'
-    result?: { __typename?: 'DocumentTree'; rowId: string } | null
-  } | null
-}
+export type FetchAuditLogsQuery = { __typename?: 'Query', auditLogs?: { __typename?: 'AuditLogConnection', nodes: Array<
+      | { __typename?: 'AuditPublishDetail', rowId: string, action: AuditAction, entityType: AuditEntityType, entityId: string, userId?: string | null, publishId?: string | null, contributors: Array<string | null>, opCount: number, appliedCount: number, affectedDocs: Array<string | null>, treeChangesDetail?: { __typename?: 'AuditTreeChanges', add: Array<{ __typename?: 'AuditTreeChange', targetId: string, tree: PublishTreeKind }>, renameSlug: Array<{ __typename?: 'AuditTreeChange', targetId: string, newSlug?: string | null }> } | null, contentDiffsList: Array<{ __typename?: 'AuditContentDiff', documentId: string, before?: any | null, after?: any | null, beforeMetadata?: any | null, afterMetadata?: any | null }> }
+      | { __typename?: 'AuditTemplateDetail', rowId: string, action: AuditAction, entityType: AuditEntityType, entityId: string, userId?: string | null, slug?: string | null, nodeType?: string | null }
+     | null> } | null };
 
-export type AuditMoveTreeNodeMutationVariables = Exact<{
-  nodeId: Scalars['UUID']['input']
-  newParentId?: InputMaybe<Scalars['UUID']['input']>
-}>
+export type AuditCreateDocumentMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
 
-export type AuditMoveTreeNodeMutation = {
-  __typename?: 'Mutation'
-  moveTreeNode?: {
-    __typename?: 'MoveTreeNodePayload'
-    result?: { __typename?: 'DocumentTree'; rowId: string } | null
-  } | null
-}
 
-export type AuditDeleteTreeNodeMutationVariables = Exact<{
-  nodeId: Scalars['UUID']['input']
-}>
+export type AuditCreateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
-export type AuditDeleteTreeNodeMutation = {
-  __typename?: 'Mutation'
-  deleteTreeNode?: {
-    __typename?: 'DeleteTreeNodePayload'
-    result?: string | null
-  } | null
-}
+export type AuditPublishDocumentMutationVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+}>;
 
-export type IsAuthenticatedQueryVariables = Exact<{ [key: string]: never }>
 
-export type IsAuthenticatedQuery = {
-  __typename?: 'Query'
-  isAuthenticated?: boolean | null
-}
+export type AuditPublishDocumentMutation = { __typename?: 'Mutation', publishDocument?: { __typename?: 'PublishDocumentPayload', result?: { __typename?: 'Document', rowId: string } | null } | null };
 
-export type CurrentUserIdQueryVariables = Exact<{ [key: string]: never }>
+export type IsAuthenticatedQueryVariables = Exact<{ [key: string]: never; }>;
 
-export type CurrentUserIdQuery = {
-  __typename?: 'Query'
-  currentUserId?: string | null
-}
+
+export type IsAuthenticatedQuery = { __typename?: 'Query', isAuthenticated?: boolean | null };
+
+export type CurrentUserIdQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CurrentUserIdQuery = { __typename?: 'Query', currentUserId?: string | null };
 
 export type AddTreeNodeMutationVariables = Exact<{
-  parentId?: InputMaybe<Scalars['UUID']['input']>
-  slug: Scalars['String']['input']
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-  orderIndex?: InputMaybe<Scalars['String']['input']>
-  metadata?: InputMaybe<Scalars['JSON']['input']>
-}>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<Scalars['String']['input']>;
+  nodeType?: InputMaybe<DocumentTreeNodeType>;
+}>;
 
-export type AddTreeNodeMutation = {
-  __typename?: 'Mutation'
-  addTreeNode?: {
-    __typename?: 'AddTreeNodePayload'
-    result?: {
-      __typename?: 'DocumentTree'
-      rowId: string
-      parentId?: string | null
-      slug: string
-      slugPath: any
-      path: any
-      orderIndex: string
-      metadata: any
-      documentId?: string | null
-    } | null
-  } | null
-}
+
+export type AddTreeNodeMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, path: any, orderIndex: string, name: string, nodeType: DocumentTreeNodeType }
+      | { __typename: 'PageNode', slugPath?: string | null, documentId?: string | null, type?: string | null, rowId: string, parentId?: string | null, slug?: string | null, path: any, orderIndex: string, name: string, nodeType: DocumentTreeNodeType }
+     | null } | null };
+
+export type CreateDocumentMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
+
+
+export type CreateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
 export type MoveTreeNodeMutationVariables = Exact<{
-  nodeId: Scalars['UUID']['input']
-  newParentId?: InputMaybe<Scalars['UUID']['input']>
-  newOrderIndex?: InputMaybe<Scalars['String']['input']>
-}>
+  nodeId: Scalars['UUID']['input'];
+  newParentId?: InputMaybe<Scalars['UUID']['input']>;
+  newOrderIndex?: InputMaybe<Scalars['String']['input']>;
+}>;
 
-export type MoveTreeNodeMutation = {
-  __typename?: 'Mutation'
-  moveTreeNode?: {
-    __typename?: 'MoveTreeNodePayload'
-    result?: {
-      __typename?: 'DocumentTree'
-      rowId: string
-      parentId?: string | null
-      slug: string
-      slugPath: any
-      path: any
-    } | null
-  } | null
-}
+
+export type MoveTreeNodeMutation = { __typename?: 'Mutation', moveTreeNode?: { __typename?: 'MoveTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, path: any, nodeType: DocumentTreeNodeType }
+      | { __typename?: 'PageNode', slugPath?: string | null, rowId: string, parentId?: string | null, slug?: string | null, path: any, nodeType: DocumentTreeNodeType }
+     | null } | null };
 
 export type FetchSubtreeQueryVariables = Exact<{
-  rootId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  rootId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
 
-export type FetchSubtreeQuery = {
-  __typename?: 'Query'
-  fetchSubtree?: {
-    __typename?: 'DocumentTreeConnection'
-    nodes: Array<{
-      __typename?: 'DocumentTree'
-      rowId: string
-      parentId?: string | null
-      slug: string
-      slugPath: any
-      orderIndex: string
-      metadata: any
-      documentId?: string | null
-    } | null>
-  } | null
-}
+
+export type FetchSubtreeQuery = { __typename?: 'Query', fetchSubtree?: { __typename?: 'DocumentTreeConnection', nodes: Array<
+      | { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, name: string, nodeType: DocumentTreeNodeType }
+      | { __typename?: 'PageNode', slugPath?: string | null, documentId?: string | null, type?: string | null, rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, name: string, nodeType: DocumentTreeNodeType }
+     | null> } | null };
 
 export type ResolveTreePathQueryVariables = Exact<{
-  urlPath: Scalars['String']['input']
-}>
+  urlPath: Scalars['String']['input'];
+}>;
 
-export type ResolveTreePathQuery = {
-  __typename?: 'Query'
-  resolveTreePath?: {
-    __typename?: 'DocumentTree'
-    rowId: string
-    slug: string
-    slugPath: any
-    documentId?: string | null
-    metadata: any
-  } | null
-}
+
+export type ResolveTreePathQuery = { __typename?: 'Query', resolveTreePath?:
+    | { __typename?: 'DocumentFolder', rowId: string, slug?: string | null, name: string, nodeType: DocumentTreeNodeType }
+    | { __typename?: 'PageNode', slugPath?: string | null, documentId?: string | null, type?: string | null, rowId: string, slug?: string | null, name: string, nodeType: DocumentTreeNodeType }
+   | null };
+
+export type RenameTreeNodeMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  name: Scalars['String']['input'];
+}>;
+
+
+export type RenameTreeNodeMutation = { __typename?: 'Mutation', renameTreeNodeName?: { __typename?: 'RenameTreeNodeNamePayload', result?:
+      | { __typename: 'DocumentFolder', rowId: string, name: string, nodeType: DocumentTreeNodeType }
+      | { __typename: 'PageNode', type?: string | null, rowId: string, name: string, nodeType: DocumentTreeNodeType }
+     | null } | null };
+
+export type AddTreeNodeForErrorTestMutationVariables = Exact<{
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type AddTreeNodeForErrorTestMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string, slug?: string | null }
+      | { __typename?: 'PageNode', rowId: string, slug?: string | null }
+     | null } | null };
+
+export type AddDocumentForErrorTestMutationVariables = Exact<{
+  slug: Scalars['String']['input'];
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type AddDocumentForErrorTestMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
+
+export type CreateDocumentForErrorTestMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
+
+
+export type CreateDocumentForErrorTestMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
+
+export type FetchSubtreeForErrorTestQueryVariables = Exact<{
+  rootId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
+
+
+export type FetchSubtreeForErrorTestQuery = { __typename?: 'Query', fetchSubtree?: { __typename?: 'DocumentTreeConnection', nodes: Array<
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null> } | null };
+
+export type CurrentUserNameQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CurrentUserNameQuery = { __typename?: 'Query', currentUserName?: string | null };
+
+export type SvcHydrateCreateDocMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
+
+
+export type SvcHydrateCreateDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
+
+export type SvcHydrateAddPageMutationVariables = Exact<{
+  slug: Scalars['String']['input'];
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type SvcHydrateAddPageMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
+
+export type SvcHydrateQueueMutationVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type SvcHydrateQueueMutation = { __typename?: 'Mutation', queuePublishContent?: { __typename?: 'QueuePublishContentPayload', result?:
+      | { __typename?: 'PublishOperationAdd', rowId: string }
+      | { __typename?: 'PublishOperationDelete', rowId: string }
+      | { __typename?: 'PublishOperationMove', rowId: string }
+      | { __typename?: 'PublishOperationPublishContent', rowId: string }
+      | { __typename?: 'PublishOperationRenameSlug', rowId: string }
+      | { __typename?: 'PublishOperationUnpublish', rowId: string }
+      | { __typename?: 'PublishOperationUpdateMetadata', rowId: string }
+     | null } | null };
+
+export type SvcHydrateDraftMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SvcHydrateDraftMutation = { __typename?: 'Mutation', currentDraftPublish?: { __typename?: 'CurrentDraftPublishPayload', result?: { __typename?: 'Publish', rowId: string } | null } | null };
+
+export type SvcHydratePublishQueryVariables = Exact<{
+  publishId: Scalars['UUID']['input'];
+}>;
+
+
+export type SvcHydratePublishQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+        | { __typename: 'PublishOperationAdd', tree: PublishTreeKind }
+        | { __typename: 'PublishOperationDelete', tree: PublishTreeKind }
+        | { __typename: 'PublishOperationMove', tree: PublishTreeKind }
+        | { __typename: 'PublishOperationPublishContent', tree: PublishTreeKind, variant?: { __typename?: 'DocumentVariant', rowId: string, document?: { __typename?: 'Document', rowId: string, documentTrees: { __typename?: 'DocumentTreeConnection', nodes: Array<
+                  | { __typename?: 'DocumentFolder', slugPath?: string | null }
+                  | { __typename?: 'PageNode', slugPath?: string | null }
+                 | null> } } | null } | null }
+        | { __typename: 'PublishOperationRenameSlug', tree: PublishTreeKind }
+        | { __typename: 'PublishOperationUnpublish', tree: PublishTreeKind }
+        | { __typename: 'PublishOperationUpdateMetadata', tree: PublishTreeKind }
+       | null> } } | null };
+
+export type SvcHydrateDelCreateDocMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
+
+
+export type SvcHydrateDelCreateDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
+
+export type SvcHydrateDelAddPageMutationVariables = Exact<{
+  slug: Scalars['String']['input'];
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type SvcHydrateDelAddPageMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename: 'DocumentFolder' }
+      | { __typename: 'PageNode' }
+     | null } | null };
+
+export type SvcHydrateDelDraftMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SvcHydrateDelDraftMutation = { __typename?: 'Mutation', currentDraftPublish?: { __typename?: 'CurrentDraftPublishPayload', result?: { __typename?: 'Publish', rowId: string } | null } | null };
+
+export type SvcHydrateDeleteOpsQueryVariables = Exact<{
+  publishId: Scalars['UUID']['input'];
+}>;
+
+
+export type SvcHydrateDeleteOpsQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+        | { __typename: 'PublishOperationAdd' }
+        | { __typename: 'PublishOperationDelete', previousSlugPath?: string | null, deletedNode?: { __typename?: 'PublishedTree', slugPath?: string | null } | null }
+        | { __typename: 'PublishOperationMove', previousSlugPath?: string | null }
+        | { __typename: 'PublishOperationPublishContent' }
+        | { __typename: 'PublishOperationRenameSlug', previousSlugPath?: string | null }
+        | { __typename: 'PublishOperationUnpublish' }
+        | { __typename: 'PublishOperationUpdateMetadata', previousSlugPath?: string | null }
+       | null> } } | null };
+
+export type CurrentDraftPublishMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CurrentDraftPublishMutation = { __typename?: 'Mutation', currentDraftPublish?: { __typename?: 'CurrentDraftPublishPayload', result?: { __typename?: 'Publish', rowId: string, status: PublishStatus, createdBy?: string | null } | null } | null };
+
+export type QueuePublishContentMutationVariables = Exact<{
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type QueuePublishContentMutation = { __typename?: 'Mutation', queuePublishContent?: { __typename?: 'QueuePublishContentPayload', result?:
+      | { __typename?: 'PublishOperationAdd', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationDelete', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationMove', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationPublishContent', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationRenameSlug', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationUnpublish', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+      | { __typename?: 'PublishOperationUpdateMetadata', rowId: string, operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+     | null } | null };
+
+export type SubmitPublishMutationVariables = Exact<{
+  publishId: Scalars['UUID']['input'];
+  comment?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type SubmitPublishMutation = { __typename?: 'Mutation', submitPublish?: { __typename?: 'SubmitPublishPayload', result?: { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, submittedAt?: string | null } | null } | null };
+
+export type CancelPublishMutationVariables = Exact<{
+  publishId: Scalars['UUID']['input'];
+}>;
+
+
+export type CancelPublishMutation = { __typename?: 'Mutation', cancelPublish?: { __typename?: 'CancelPublishPayload', result?: { __typename?: 'Publish', rowId: string, status: PublishStatus } | null } | null };
+
+export type PublishGqlCreateDocumentMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
+
+
+export type PublishGqlCreateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
+
+export type PublishGqlAddTreeNodeMutationVariables = Exact<{
+  slug: Scalars['String']['input'];
+  documentId: Scalars['UUID']['input'];
+}>;
+
+
+export type PublishGqlAddTreeNodeMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
+
+export type FetchPublishWithOpsQueryVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+}>;
+
+
+export type FetchPublishWithOpsQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', rowId: string, status: PublishStatus, comment?: string | null, publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+        | { __typename?: 'PublishOperationAdd', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationDelete', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationMove', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationPublishContent', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationRenameSlug', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationUnpublish', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+        | { __typename?: 'PublishOperationUpdateMetadata', operation: PublishOpKind, targetId: string, status: PublishOpStatus }
+       | null> } } | null };
+
+export type FetchOpsWithSourceQueryVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+}>;
+
+
+export type FetchOpsWithSourceQuery = { __typename?: 'Query', publish?: { __typename?: 'Publish', publishOperations: { __typename?: 'PublishOperationConnection', nodes: Array<
+        | { __typename: 'PublishOperationAdd', operation: PublishOpKind, targetId: string, documentSource?:
+            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
+            | { __typename: 'PageNode', name: string, slug?: string | null, rowId: string }
+           | null }
+        | { __typename: 'PublishOperationDelete', operation: PublishOpKind, targetId: string }
+        | { __typename: 'PublishOperationMove', operation: PublishOpKind, targetId: string }
+        | { __typename: 'PublishOperationPublishContent', operation: PublishOpKind, targetId: string, documentSource?:
+            | { __typename: 'DocumentFolder', name: string, slug?: string | null, rowId: string }
+            | { __typename: 'PageNode', name: string, slug?: string | null, rowId: string }
+           | null }
+        | { __typename: 'PublishOperationRenameSlug', operation: PublishOpKind, targetId: string }
+        | { __typename: 'PublishOperationUnpublish', operation: PublishOpKind, targetId: string }
+        | { __typename: 'PublishOperationUpdateMetadata', operation: PublishOpKind, targetId: string }
+       | null> } } | null };
 
 export type CreateDocMutationVariables = Exact<{
-  data: Scalars['Base64EncodedBinary']['input']
-}>
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
 
-export type CreateDocMutation = {
-  __typename?: 'Mutation'
-  createDocument?: {
-    __typename?: 'CreateDocumentPayload'
-    document?: { __typename?: 'Document'; rowId: string; status: string } | null
-  } | null
-}
+
+export type CreateDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string, rowId: string, displayName: string } | null } | null };
 
 export type PublishDocMutationVariables = Exact<{
-  documentId: Scalars['UUID']['input']
-}>
+  documentId: Scalars['UUID']['input'];
+}>;
 
-export type PublishDocMutation = {
-  __typename?: 'Mutation'
-  publishDocument?: {
-    __typename?: 'PublishDocumentPayload'
-    result?: {
-      __typename?: 'Document'
-      rowId: string
-      status: string
-      publishedBy?: string | null
-    } | null
-  } | null
-}
 
-export type UnpublishDocMutationVariables = Exact<{
-  documentId: Scalars['UUID']['input']
-}>
-
-export type UnpublishDocMutation = {
-  __typename?: 'Mutation'
-  unpublishDocument?: {
-    __typename?: 'UnpublishDocumentPayload'
-    result?: {
-      __typename?: 'Document'
-      rowId: string
-      status: string
-      publishedData?: any | null
-      publishedAt?: string | null
-    } | null
-  } | null
-}
-
-export type ScheduleDocMutationVariables = Exact<{
-  documentId: Scalars['UUID']['input']
-  scheduledAt: Scalars['Datetime']['input']
-}>
-
-export type ScheduleDocMutation = {
-  __typename?: 'Mutation'
-  scheduleDocument?: {
-    __typename?: 'ScheduleDocumentPayload'
-    result?: {
-      __typename?: 'Document'
-      rowId: string
-      scheduledAt?: string | null
-    } | null
-  } | null
-}
+export type PublishDocMutation = { __typename?: 'Mutation', publishDocument?: { __typename?: 'PublishDocumentPayload', result?: { __typename?: 'Document', rowId: string } | null } | null };
 
 export type ResolvePublishedPageQueryVariables = Exact<{
-  slugPath: Scalars['String']['input']
-}>
+  slugPath: Scalars['String']['input'];
+}>;
 
-export type ResolvePublishedPageQuery = {
-  __typename?: 'Query'
-  resolvePublishedPage?: {
-    __typename?: 'DocumentTree'
-    rowId: string
-    slug: string
-    slugPath: any
-    resolvedDocument?: any | null
-  } | null
-}
+
+export type ResolvePublishedPageQuery = { __typename?: 'Query', resolvePublishedPage?: { __typename: 'PublishedTree', rowId: string, slug?: string | null, slugPath?: string | null, resolvedDocument?: any | null } | null };
 
 export type ResolvePageQueryVariables = Exact<{
-  slugPath: Scalars['String']['input']
-}>
+  slugPath: Scalars['String']['input'];
+}>;
 
-export type ResolvePageQuery = {
-  __typename?: 'Query'
-  resolvePage?: {
-    __typename?: 'DocumentTree'
-    rowId: string
-    slug: string
-    slugPath: any
-    resolvedDocument?: any | null
-  } | null
-}
+
+export type ResolvePageQuery = { __typename?: 'Query', resolvePage?:
+    | { __typename: 'DocumentFolder', rowId: string, slug?: string | null }
+    | { __typename: 'PageNode', slugPath?: string | null, resolvedDocument?: any | null, rowId: string, slug?: string | null }
+   | null };
 
 export type ResolveCreateDocMutationVariables = Exact<{
-  data: Scalars['Base64EncodedBinary']['input']
-}>
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
 
-export type ResolveCreateDocMutation = {
-  __typename?: 'Mutation'
-  createDocument?: {
-    __typename?: 'CreateDocumentPayload'
-    document?: { __typename?: 'Document'; rowId: string } | null
-  } | null
-}
+
+export type ResolveCreateDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
 export type ResolveAddPageMutationVariables = Exact<{
-  slug: Scalars['String']['input']
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  slug: Scalars['String']['input'];
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
 
-export type ResolveAddPageMutation = {
-  __typename?: 'Mutation'
-  addTreeNode?: {
-    __typename?: 'AddTreeNodePayload'
-    result?: { __typename?: 'DocumentTree'; rowId: string } | null
-  } | null
-}
+
+export type ResolveAddPageMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
 
 export type ResolvePublishMutationVariables = Exact<{
-  documentId: Scalars['UUID']['input']
-}>
+  documentId: Scalars['UUID']['input'];
+}>;
 
-export type ResolvePublishMutation = {
-  __typename?: 'Mutation'
-  publishDocument?: {
-    __typename?: 'PublishDocumentPayload'
-    result?: { __typename?: 'Document'; status: string } | null
-  } | null
-}
 
-export type AnonymousDocQueryQueryVariables = Exact<{ [key: string]: never }>
+export type ResolvePublishMutation = { __typename?: 'Mutation', publishDocument?: { __typename?: 'PublishDocumentPayload', result?: { __typename?: 'Document', rowId: string } | null } | null };
 
-export type AnonymousDocQueryQuery = {
-  __typename?: 'Query'
-  documents?: {
-    __typename?: 'DocumentConnection'
-    nodes: Array<{
-      __typename?: 'Document'
-      rowId: string
-      status: string
-    } | null>
-  } | null
-}
+export type ServiceVariantQueryQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ServiceVariantQueryQuery = { __typename?: 'Query', documentVariants?: { __typename?: 'DocumentVariantConnection', nodes: Array<{ __typename?: 'DocumentVariant', rowId: string, status: DocumentStatus } | null> } | null };
+
+export type ResolvePublishedPageAtQueryVariables = Exact<{
+  slugPath: Scalars['String']['input'];
+  at?: InputMaybe<Scalars['Datetime']['input']>;
+}>;
+
+
+export type ResolvePublishedPageAtQuery = { __typename?: 'Query', resolvePublishedPage?: { __typename: 'PublishedTree', slugPath?: string | null, resolvedDocument?: any | null, activeVariant?: { __typename?: 'DocumentVariant', rowId: string, displayName: string } | null } | null };
+
+export type ResolvePageWithVariantQueryVariables = Exact<{
+  slugPath: Scalars['String']['input'];
+  variantId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
+
+
+export type ResolvePageWithVariantQuery = { __typename?: 'Query', resolvePage?:
+    | { __typename: 'DocumentFolder' }
+    | { __typename: 'PageNode', resolvedDocument?: any | null }
+   | null };
 
 export type SymResCreateDocMutationVariables = Exact<{
-  data: Scalars['Base64EncodedBinary']['input']
-  rowId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
 
-export type SymResCreateDocMutation = {
-  __typename?: 'Mutation'
-  createDocument?: {
-    __typename?: 'CreateDocumentPayload'
-    document?: { __typename?: 'Document'; rowId: string } | null
-  } | null
-}
+
+export type SymResCreateDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
 export type SymResPublishMutationVariables = Exact<{
-  documentId: Scalars['UUID']['input']
-}>
+  documentId: Scalars['UUID']['input'];
+}>;
 
-export type SymResPublishMutation = {
-  __typename?: 'Mutation'
-  publishDocument?: {
-    __typename?: 'PublishDocumentPayload'
-    result?: { __typename?: 'Document'; status: string } | null
-  } | null
-}
+
+export type SymResPublishMutation = { __typename?: 'Mutation', publishDocument?: { __typename?: 'PublishDocumentPayload', result?: { __typename?: 'Document', rowId: string } | null } | null };
 
 export type SymResPublishedPageQueryVariables = Exact<{
-  slugPath: Scalars['String']['input']
-}>
+  slugPath: Scalars['String']['input'];
+}>;
 
-export type SymResPublishedPageQuery = {
-  __typename?: 'Query'
-  resolvePublishedPage?: {
-    __typename?: 'DocumentTree'
-    rowId: string
-    slug: string
-    resolvedDocument?: any | null
-  } | null
-}
+
+export type SymResPublishedPageQuery = { __typename?: 'Query', resolvePublishedPage?: { __typename: 'PublishedTree', rowId: string, slug?: string | null, resolvedDocument?: any | null } | null };
 
 export type SymResPublishedSymbolQueryVariables = Exact<{
-  slugPath: Scalars['String']['input']
-}>
+  slugPath: Scalars['String']['input'];
+}>;
 
-export type SymResPublishedSymbolQuery = {
-  __typename?: 'Query'
-  resolvePublishedSymbol?:
-    | {
-        __typename?: 'Symbol'
-        rowId: string
-        slug: string
-        resolvedDocument?: any | null
-      }
+
+export type SymResPublishedSymbolQuery = { __typename?: 'Query', resolvePublishedSymbol?:
+    | { __typename?: 'Symbol', rowId: string, slug: string, resolvedDocument?: any | null }
     | { __typename?: 'SymbolFolder' }
-    | null
-}
+   | null };
 
 export type SymResSymbolQueryVariables = Exact<{
-  slugPath: Scalars['String']['input']
-}>
+  slugPath: Scalars['String']['input'];
+}>;
 
-export type SymResSymbolQuery = {
-  __typename?: 'Query'
-  resolveSymbol?:
-    | {
-        __typename?: 'Symbol'
-        rowId: string
-        slug: string
-        resolvedDocument?: any | null
-      }
+
+export type SymResSymbolQuery = { __typename?: 'Query', resolveSymbol?:
+    | { __typename?: 'Symbol', rowId: string, slug: string, resolvedDocument?: any | null }
     | { __typename?: 'SymbolFolder' }
-    | null
-}
+   | null };
 
 export type SymResAddPageMutationVariables = Exact<{
-  slug: Scalars['String']['input']
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  slug: Scalars['String']['input'];
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
 
-export type SymResAddPageMutation = {
-  __typename?: 'Mutation'
-  addTreeNode?: {
-    __typename?: 'AddTreeNodePayload'
-    result?: { __typename?: 'DocumentTree'; rowId: string } | null
-  } | null
-}
+
+export type SymResAddPageMutation = { __typename?: 'Mutation', addTreeNode?: { __typename?: 'AddTreeNodePayload', result?:
+      | { __typename?: 'DocumentFolder', rowId: string }
+      | { __typename?: 'PageNode', rowId: string }
+     | null } | null };
 
 export type SymResAddSymbolMutationVariables = Exact<{
-  parentId?: InputMaybe<Scalars['UUID']['input']>
-  slug: Scalars['String']['input']
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug: Scalars['String']['input'];
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
 
-export type SymResAddSymbolMutation = {
-  __typename?: 'Mutation'
-  addSymbolNode?: {
-    __typename?: 'AddSymbolNodePayload'
-    result?:
-      | { __typename?: 'Symbol'; rowId: string; slugPath: any }
+
+export type SymResAddSymbolMutation = { __typename?: 'Mutation', addSymbolNode?: { __typename?: 'AddSymbolNodePayload', result?:
+      | { __typename?: 'Symbol', rowId: string, slugPath: string }
       | { __typename?: 'SymbolFolder' }
-      | null
-  } | null
-}
+     | null } | null };
 
 export type SymResAddFolderMutationVariables = Exact<{
-  slug: Scalars['String']['input']
-}>
+  slug: Scalars['String']['input'];
+}>;
 
-export type SymResAddFolderMutation = {
-  __typename?: 'Mutation'
-  addSymbolNode?: {
-    __typename?: 'AddSymbolNodePayload'
-    result?:
+
+export type SymResAddFolderMutation = { __typename?: 'Mutation', addSymbolNode?: { __typename?: 'AddSymbolNodePayload', result?:
       | { __typename?: 'Symbol' }
-      | { __typename?: 'SymbolFolder'; rowId: string }
-      | null
-  } | null
-}
+      | { __typename?: 'SymbolFolder', rowId: string }
+     | null } | null };
+
+export type EditorFlowCreateSymbolMutationVariables = Exact<{
+  symbolId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+  name: Scalars['String']['input'];
+  slug: Scalars['String']['input'];
+}>;
+
+
+export type EditorFlowCreateSymbolMutation = { __typename?: 'Mutation', createSymbolWithDocument?: { __typename?: 'CreateSymbolWithDocumentPayload', result?:
+      | { __typename?: 'Symbol', rowId: string }
+      | { __typename?: 'SymbolFolder', rowId: string }
+     | null } | null };
+
+export type EditorFlowQueueSymMutationVariables = Exact<{
+  variantId: Scalars['UUID']['input'];
+}>;
+
+
+export type EditorFlowQueueSymMutation = { __typename?: 'Mutation', queueVariantPublishContent?: { __typename?: 'QueueVariantPublishContentPayload', result?:
+      | { __typename?: 'PublishOperationAdd', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationDelete', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationMove', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationPublishContent', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationRenameSlug', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationUnpublish', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationUpdateMetadata', operation: PublishOpKind }
+     | null } | null };
+
+export type EditorFlowQueuePageMutationVariables = Exact<{
+  variantId: Scalars['UUID']['input'];
+}>;
+
+
+export type EditorFlowQueuePageMutation = { __typename?: 'Mutation', queueVariantPublishContent?: { __typename?: 'QueueVariantPublishContentPayload', result?:
+      | { __typename?: 'PublishOperationAdd', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationDelete', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationMove', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationPublishContent', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationRenameSlug', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationUnpublish', operation: PublishOpKind }
+      | { __typename?: 'PublishOperationUpdateMetadata', operation: PublishOpKind }
+     | null } | null };
 
 export type AddSymbolNodeMutationVariables = Exact<{
-  parentId?: InputMaybe<Scalars['UUID']['input']>
-  slug: Scalars['String']['input']
-  nodeType?: InputMaybe<Scalars['String']['input']>
-  documentId?: InputMaybe<Scalars['UUID']['input']>
-  orderIndex?: InputMaybe<Scalars['String']['input']>
-  metadata?: InputMaybe<Scalars['JSON']['input']>
-}>
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug: Scalars['String']['input'];
+  nodeType?: InputMaybe<SymbolTreeNodeType>;
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+}>;
 
-export type AddSymbolNodeMutation = {
-  __typename?: 'Mutation'
-  addSymbolNode?: {
-    __typename?: 'AddSymbolNodePayload'
-    result?:
-      | {
-          __typename?: 'Symbol'
-          rowId: string
-          parentId?: string | null
-          slug: string
-          slugPath: any
-          nodeType: string
-          documentId?: string | null
-          metadata: any
-        }
-      | {
-          __typename?: 'SymbolFolder'
-          rowId: string
-          parentId?: string | null
-          slug: string
-          slugPath: any
-          nodeType: string
-          metadata: any
-        }
-      | null
-  } | null
-}
+
+export type AddSymbolNodeMutation = { __typename?: 'Mutation', addSymbolNode?: { __typename?: 'AddSymbolNodePayload', result?:
+      | { __typename?: 'Symbol', rowId: string, parentId?: string | null, slug: string, slugPath: string, nodeType: SymbolTreeNodeType, documentId?: string | null, name: string }
+      | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, nodeType: SymbolTreeNodeType, name: string }
+     | null } | null };
 
 export type FetchSymbolSubtreeQueryVariables = Exact<{
-  rootId?: InputMaybe<Scalars['UUID']['input']>
-}>
+  rootId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
 
-export type FetchSymbolSubtreeQuery = {
-  __typename?: 'Query'
-  fetchSymbolSubtree?: {
-    __typename?: 'SymbolTreeConnection'
-    nodes: Array<
-      | {
-          __typename?: 'Symbol'
-          rowId: string
-          parentId?: string | null
-          slug: string
-          slugPath: any
-          nodeType: string
-          documentId?: string | null
-        }
-      | {
-          __typename?: 'SymbolFolder'
-          rowId: string
-          parentId?: string | null
-          slug: string
-          slugPath: any
-          nodeType: string
-        }
-      | null
-    >
-  } | null
-}
+
+export type FetchSymbolSubtreeQuery = { __typename?: 'Query', fetchSymbolSubtree?: { __typename?: 'SymbolTreeConnection', nodes: Array<
+      | { __typename?: 'Symbol', rowId: string, parentId?: string | null, slug: string, slugPath: string, nodeType: SymbolTreeNodeType, documentId?: string | null }
+      | { __typename?: 'SymbolFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, nodeType: SymbolTreeNodeType }
+     | null> } | null };
 
 export type ResolveSymbolPathQueryVariables = Exact<{
-  urlPath: Scalars['String']['input']
-}>
+  urlPath: Scalars['String']['input'];
+}>;
 
-export type ResolveSymbolPathQuery = {
-  __typename?: 'Query'
-  resolveSymbolPath?:
-    | {
-        __typename?: 'Symbol'
-        rowId: string
-        slug: string
-        nodeType: string
-        documentId?: string | null
-      }
-    | {
-        __typename?: 'SymbolFolder'
-        rowId: string
-        slug: string
-        nodeType: string
-      }
-    | null
-}
+
+export type ResolveSymbolPathQuery = { __typename?: 'Query', resolveSymbolPath?:
+    | { __typename?: 'Symbol', rowId: string, slug: string, nodeType: SymbolTreeNodeType, documentId?: string | null }
+    | { __typename?: 'SymbolFolder', rowId: string, slug: string, nodeType: SymbolTreeNodeType }
+   | null };
 
 export type CreateSymbolDocMutationVariables = Exact<{
-  data: Scalars['Base64EncodedBinary']['input']
-}>
+  rowId: Scalars['UUID']['input'];
+  data: Scalars['Base64EncodedBinary']['input'];
+}>;
 
-export type CreateSymbolDocMutation = {
-  __typename?: 'Mutation'
-  createDocument?: {
-    __typename?: 'CreateDocumentPayload'
-    document?: { __typename?: 'Document'; rowId: string } | null
-  } | null
-}
 
-export const FetchAuditLogsDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'FetchAuditLogs' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'auditLogs' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'orderBy' },
-                value: {
-                  kind: 'ListValue',
-                  values: [{ kind: 'EnumValue', value: 'CREATED_AT_DESC' }],
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'first' },
-                value: { kind: 'IntValue', value: '50' },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'nodes' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'AuditPageDetail' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'action' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'userId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'oldSlug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'oldParentId' },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'AuditSymbolDetail' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'action' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'userId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'documentId' },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'AuditTemplateDetail' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'action' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'userId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'AuditDocumentDetail' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'action' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'entityId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'userId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'documentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'status' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'publishAction' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<FetchAuditLogsQuery, FetchAuditLogsQueryVariables>
-export const AuditAddTreeNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'AuditAddTreeNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AuditAddTreeNodeMutation,
-  AuditAddTreeNodeMutationVariables
->
-export const AuditMoveTreeNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'AuditMoveTreeNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'nodeId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'newParentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'moveTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'nodeId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNewParentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'newParentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AuditMoveTreeNodeMutation,
-  AuditMoveTreeNodeMutationVariables
->
-export const AuditDeleteTreeNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'AuditDeleteTreeNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'nodeId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'deleteTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'nodeId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'result' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AuditDeleteTreeNodeMutation,
-  AuditDeleteTreeNodeMutationVariables
->
-export const IsAuthenticatedDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'IsAuthenticated' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'isAuthenticated' } },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  IsAuthenticatedQuery,
-  IsAuthenticatedQueryVariables
->
-export const CurrentUserIdDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'CurrentUserId' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'currentUserId' } },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<CurrentUserIdQuery, CurrentUserIdQueryVariables>
-export const AddTreeNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'AddTreeNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'parentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'orderIndex' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'metadata' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'JSON' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pParentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pOrderIndex' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'orderIndex' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pMetadata' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'metadata' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'slugPath' },
-                      },
-                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'orderIndex' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'metadata' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<AddTreeNodeMutation, AddTreeNodeMutationVariables>
-export const MoveTreeNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'MoveTreeNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'nodeId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'newParentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'newOrderIndex' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'moveTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'nodeId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNewParentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'newParentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNewOrderIndex' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'newOrderIndex' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'slugPath' },
-                      },
-                      { kind: 'Field', name: { kind: 'Name', value: 'path' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  MoveTreeNodeMutation,
-  MoveTreeNodeMutationVariables
->
-export const FetchSubtreeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'FetchSubtree' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'rootId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'fetchSubtree' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'pRootId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'rootId' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'nodes' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'slugPath' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'orderIndex' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'metadata' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<FetchSubtreeQuery, FetchSubtreeQueryVariables>
-export const ResolveTreePathDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ResolveTreePath' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'urlPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolveTreePath' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'pUrlPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'urlPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slugPath' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'documentId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'metadata' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolveTreePathQuery,
-  ResolveTreePathQueryVariables
->
-export const CreateDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'CreateDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'data' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Base64EncodedBinary' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'createDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'document' },
-                      value: {
-                        kind: 'ObjectValue',
-                        fields: [
-                          {
-                            kind: 'ObjectField',
-                            name: { kind: 'Name', value: 'data' },
-                            value: {
-                              kind: 'Variable',
-                              name: { kind: 'Name', value: 'data' },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'document' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<CreateDocMutation, CreateDocMutationVariables>
-export const PublishDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'PublishDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'publishDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'publishedBy' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<PublishDocMutation, PublishDocMutationVariables>
-export const UnpublishDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'UnpublishDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'unpublishDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'publishedData' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'publishedAt' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  UnpublishDocMutation,
-  UnpublishDocMutationVariables
->
-export const ScheduleDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'ScheduleDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'scheduledAt' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Datetime' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'scheduleDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pScheduledAt' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'scheduledAt' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'scheduledAt' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<ScheduleDocMutation, ScheduleDocMutationVariables>
-export const ResolvePublishedPageDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ResolvePublishedPage' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'slugPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolvePublishedPage' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'slugPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'slugPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slugPath' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'resolvedDocument' },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolvePublishedPageQuery,
-  ResolvePublishedPageQueryVariables
->
-export const ResolvePageDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ResolvePage' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'slugPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolvePage' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'slugPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'slugPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slugPath' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'resolvedDocument' },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<ResolvePageQuery, ResolvePageQueryVariables>
-export const ResolveCreateDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'ResolveCreateDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'data' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Base64EncodedBinary' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'createDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'document' },
-                      value: {
-                        kind: 'ObjectValue',
-                        fields: [
-                          {
-                            kind: 'ObjectField',
-                            name: { kind: 'Name', value: 'data' },
-                            value: {
-                              kind: 'Variable',
-                              name: { kind: 'Name', value: 'data' },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'document' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolveCreateDocMutation,
-  ResolveCreateDocMutationVariables
->
-export const ResolveAddPageDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'ResolveAddPage' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolveAddPageMutation,
-  ResolveAddPageMutationVariables
->
-export const ResolvePublishDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'ResolvePublish' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'publishDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolvePublishMutation,
-  ResolvePublishMutationVariables
->
-export const AnonymousDocQueryDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'AnonymousDocQuery' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'documents' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'nodes' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AnonymousDocQueryQuery,
-  AnonymousDocQueryQueryVariables
->
-export const SymResCreateDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SymResCreateDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'data' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Base64EncodedBinary' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'rowId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'createDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'document' },
-                      value: {
-                        kind: 'ObjectValue',
-                        fields: [
-                          {
-                            kind: 'ObjectField',
-                            name: { kind: 'Name', value: 'data' },
-                            value: {
-                              kind: 'Variable',
-                              name: { kind: 'Name', value: 'data' },
-                            },
-                          },
-                          {
-                            kind: 'ObjectField',
-                            name: { kind: 'Name', value: 'rowId' },
-                            value: {
-                              kind: 'Variable',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'document' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResCreateDocMutation,
-  SymResCreateDocMutationVariables
->
-export const SymResPublishDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SymResPublish' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'publishDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'status' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResPublishMutation,
-  SymResPublishMutationVariables
->
-export const SymResPublishedPageDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'SymResPublishedPage' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'slugPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolvePublishedPage' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'slugPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'slugPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'resolvedDocument' },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResPublishedPageQuery,
-  SymResPublishedPageQueryVariables
->
-export const SymResPublishedSymbolDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'SymResPublishedSymbol' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'slugPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolvePublishedSymbol' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'slugPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'slugPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'InlineFragment',
-                  typeCondition: {
-                    kind: 'NamedType',
-                    name: { kind: 'Name', value: 'Symbol' },
-                  },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'resolvedDocument' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResPublishedSymbolQuery,
-  SymResPublishedSymbolQueryVariables
->
-export const SymResSymbolDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'SymResSymbol' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'slugPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolveSymbol' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'slugPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'slugPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'InlineFragment',
-                  typeCondition: {
-                    kind: 'NamedType',
-                    name: { kind: 'Name', value: 'Symbol' },
-                  },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'resolvedDocument' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<SymResSymbolQuery, SymResSymbolQueryVariables>
-export const SymResAddPageDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SymResAddPage' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addTreeNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResAddPageMutation,
-  SymResAddPageMutationVariables
->
-export const SymResAddSymbolDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SymResAddSymbol' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'parentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addSymbolNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pParentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeType' },
-                      value: {
-                        kind: 'StringValue',
-                        value: 'symbol',
-                        block: false,
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'Symbol' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResAddSymbolMutation,
-  SymResAddSymbolMutationVariables
->
-export const SymResAddFolderDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SymResAddFolder' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addSymbolNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeType' },
-                      value: {
-                        kind: 'StringValue',
-                        value: 'folder',
-                        block: false,
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'SymbolFolder' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SymResAddFolderMutation,
-  SymResAddFolderMutationVariables
->
-export const AddSymbolNodeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'AddSymbolNode' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'parentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'nodeType' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'documentId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'orderIndex' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'metadata' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'JSON' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'addSymbolNode' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pParentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'parentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pSlug' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'slug' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pNodeType' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'nodeType' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pDocumentId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pOrderIndex' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'orderIndex' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'pMetadata' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'metadata' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'result' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'SymbolFolder' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'parentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'metadata' },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'Symbol' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'parentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'documentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'metadata' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AddSymbolNodeMutation,
-  AddSymbolNodeMutationVariables
->
-export const FetchSymbolSubtreeDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'FetchSymbolSubtree' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'rootId' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'fetchSymbolSubtree' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'pRootId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'rootId' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'nodes' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'SymbolFolder' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'parentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                          ],
-                        },
-                      },
-                      {
-                        kind: 'InlineFragment',
-                        typeCondition: {
-                          kind: 'NamedType',
-                          name: { kind: 'Name', value: 'Symbol' },
-                        },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'rowId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'parentId' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slug' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'slugPath' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'nodeType' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'documentId' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  FetchSymbolSubtreeQuery,
-  FetchSymbolSubtreeQueryVariables
->
-export const ResolveSymbolPathDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ResolveSymbolPath' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'urlPath' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'resolveSymbolPath' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'pUrlPath' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'urlPath' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'InlineFragment',
-                  typeCondition: {
-                    kind: 'NamedType',
-                    name: { kind: 'Name', value: 'SymbolFolder' },
-                  },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'nodeType' },
-                      },
-                    ],
-                  },
-                },
-                {
-                  kind: 'InlineFragment',
-                  typeCondition: {
-                    kind: 'NamedType',
-                    name: { kind: 'Name', value: 'Symbol' },
-                  },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'nodeType' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'documentId' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ResolveSymbolPathQuery,
-  ResolveSymbolPathQueryVariables
->
-export const CreateSymbolDocDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'CreateSymbolDoc' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'data' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Base64EncodedBinary' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'createDocument' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'document' },
-                      value: {
-                        kind: 'ObjectValue',
-                        fields: [
-                          {
-                            kind: 'ObjectField',
-                            name: { kind: 'Name', value: 'data' },
-                            value: {
-                              kind: 'Variable',
-                              name: { kind: 'Name', value: 'data' },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'document' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'rowId' } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  CreateSymbolDocMutation,
-  CreateSymbolDocMutationVariables
->
+export type CreateSymbolDocMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
+
+
+export const FetchAuditLogsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchAuditLogs"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"auditLogs"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ListValue","values":[{"kind":"EnumValue","value":"CREATED_AT_DESC"}]}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"50"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuditPublishDetail"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"action"}},{"kind":"Field","name":{"kind":"Name","value":"entityType"}},{"kind":"Field","name":{"kind":"Name","value":"entityId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"publishId"}},{"kind":"Field","name":{"kind":"Name","value":"contributors"}},{"kind":"Field","name":{"kind":"Name","value":"opCount"}},{"kind":"Field","name":{"kind":"Name","value":"appliedCount"}},{"kind":"Field","name":{"kind":"Name","value":"affectedDocs"}},{"kind":"Field","name":{"kind":"Name","value":"treeChangesDetail"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"add"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"tree"}}]}},{"kind":"Field","name":{"kind":"Name","value":"renameSlug"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"newSlug"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"contentDiffsList"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"before"}},{"kind":"Field","name":{"kind":"Name","value":"after"}},{"kind":"Field","name":{"kind":"Name","value":"beforeMetadata"}},{"kind":"Field","name":{"kind":"Name","value":"afterMetadata"}}]}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AuditTemplateDetail"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"action"}},{"kind":"Field","name":{"kind":"Name","value":"entityType"}},{"kind":"Field","name":{"kind":"Name","value":"entityId"}},{"kind":"Field","name":{"kind":"Name","value":"userId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}}]}}]}}]}}]}}]} as unknown as DocumentNode<FetchAuditLogsQuery, FetchAuditLogsQueryVariables>;
+export const AuditCreateDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AuditCreateDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<AuditCreateDocumentMutation, AuditCreateDocumentMutationVariables>;
+export const AuditPublishDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AuditPublishDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<AuditPublishDocumentMutation, AuditPublishDocumentMutationVariables>;
+export const IsAuthenticatedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"IsAuthenticated"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"isAuthenticated"}}]}}]} as unknown as DocumentNode<IsAuthenticatedQuery, IsAuthenticatedQueryVariables>;
+export const CurrentUserIdDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CurrentUserId"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentUserId"}}]}}]} as unknown as DocumentNode<CurrentUserIdQuery, CurrentUserIdQueryVariables>;
+export const AddTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"type"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentTreeNodeType"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"type"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"path"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"type"}}]}}]}}]}}]}}]} as unknown as DocumentNode<AddTreeNodeMutation, AddTreeNodeMutationVariables>;
+export const CreateDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocumentMutation, CreateDocumentMutationVariables>;
+export const MoveTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MoveTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"newParentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"newOrderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"newParentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"newOrderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"path"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<MoveTreeNodeMutation, MoveTreeNodeMutationVariables>;
+export const FetchSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"type"}}]}}]}}]}}]}}]} as unknown as DocumentNode<FetchSubtreeQuery, FetchSubtreeQueryVariables>;
+export const ResolveTreePathDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolveTreePath"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"urlPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveTreePath"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pUrlPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"urlPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"type"}}]}}]}}]}}]} as unknown as DocumentNode<ResolveTreePathQuery, ResolveTreePathQueryVariables>;
+export const RenameTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RenameTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"renameTreeNodeName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"type"}}]}}]}}]}}]}}]} as unknown as DocumentNode<RenameTreeNodeMutation, RenameTreeNodeMutationVariables>;
+export const AddTreeNodeForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddTreeNodeForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}}]} as unknown as DocumentNode<AddTreeNodeForErrorTestMutation, AddTreeNodeForErrorTestMutationVariables>;
+export const AddDocumentForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddDocumentForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"document"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<AddDocumentForErrorTestMutation, AddDocumentForErrorTestMutationVariables>;
+export const CreateDocumentForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDocumentForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocumentForErrorTestMutation, CreateDocumentForErrorTestMutationVariables>;
+export const FetchSubtreeForErrorTestDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchSubtreeForErrorTest"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<FetchSubtreeForErrorTestQuery, FetchSubtreeForErrorTestQueryVariables>;
+export const CurrentUserNameDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"CurrentUserName"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentUserName"}}]}}]} as unknown as DocumentNode<CurrentUserNameQuery, CurrentUserNameQueryVariables>;
+export const SvcHydrateCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateCreateDocMutation, SvcHydrateCreateDocMutationVariables>;
+export const SvcHydrateAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"document"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateAddPageMutation, SvcHydrateAddPageMutationVariables>;
+export const SvcHydrateQueueDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateQueue"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queuePublishContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateQueueMutation, SvcHydrateQueueMutationVariables>;
+export const SvcHydrateDraftDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateDraft"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentDraftPublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateDraftMutation, SvcHydrateDraftMutationVariables>;
+export const SvcHydratePublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SvcHydratePublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"publishOperations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"tree"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationPublishContent"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"document"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"documentTrees"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydratePublishQuery, SvcHydratePublishQueryVariables>;
+export const SvcHydrateDelCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateDelCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateDelCreateDocMutation, SvcHydrateDelCreateDocMutationVariables>;
+export const SvcHydrateDelAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateDelAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"document"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateDelAddPageMutation, SvcHydrateDelAddPageMutationVariables>;
+export const SvcHydrateDelDraftDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SvcHydrateDelDraft"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentDraftPublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateDelDraftMutation, SvcHydrateDelDraftMutationVariables>;
+export const SvcHydrateDeleteOpsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SvcHydrateDeleteOps"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"publishOperations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationDelete"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"previousSlugPath"}},{"kind":"Field","name":{"kind":"Name","value":"deletedNode"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationMove"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"previousSlugPath"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationRenameSlug"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"previousSlugPath"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationUpdateMetadata"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"previousSlugPath"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<SvcHydrateDeleteOpsQuery, SvcHydrateDeleteOpsQueryVariables>;
+export const CurrentDraftPublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CurrentDraftPublish"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"currentDraftPublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"createdBy"}}]}}]}}]}}]} as unknown as DocumentNode<CurrentDraftPublishMutation, CurrentDraftPublishMutationVariables>;
+export const QueuePublishContentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"QueuePublishContent"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queuePublishContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"operation"}},{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<QueuePublishContentMutation, QueuePublishContentMutationVariables>;
+export const SubmitPublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SubmitPublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"comment"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"submitPublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pPublishId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pComment"},"value":{"kind":"Variable","name":{"kind":"Name","value":"comment"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"comment"}},{"kind":"Field","name":{"kind":"Name","value":"submittedAt"}}]}}]}}]}}]} as unknown as DocumentNode<SubmitPublishMutation, SubmitPublishMutationVariables>;
+export const CancelPublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CancelPublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"cancelPublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pPublishId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"publishId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<CancelPublishMutation, CancelPublishMutationVariables>;
+export const PublishGqlCreateDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PublishGqlCreateDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<PublishGqlCreateDocumentMutation, PublishGqlCreateDocumentMutationVariables>;
+export const PublishGqlAddTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PublishGqlAddTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"document"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<PublishGqlAddTreeNodeMutation, PublishGqlAddTreeNodeMutationVariables>;
+export const FetchPublishWithOpsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchPublishWithOps"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"comment"}},{"kind":"Field","name":{"kind":"Name","value":"publishOperations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"operation"}},{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]}}]} as unknown as DocumentNode<FetchPublishWithOpsQuery, FetchPublishWithOpsQueryVariables>;
+export const FetchOpsWithSourceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchOpsWithSource"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishOperations"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"operation"}},{"kind":"Field","name":{"kind":"Name","value":"targetId"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationAdd"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentSource"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PublishOperationPublishContent"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentSource"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<FetchOpsWithSourceQuery, FetchOpsWithSourceQueryVariables>;
+export const CreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocMutation, CreateDocMutationVariables>;
+export const PublishDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PublishDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<PublishDocMutation, PublishDocMutationVariables>;
+export const ResolvePublishedPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolvePublishedPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]} as unknown as DocumentNode<ResolvePublishedPageQuery, ResolvePublishedPageQueryVariables>;
+export const ResolvePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolvePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<ResolvePageQuery, ResolvePageQueryVariables>;
+export const ResolveCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResolveCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<ResolveCreateDocMutation, ResolveCreateDocMutationVariables>;
+export const ResolveAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResolveAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<ResolveAddPageMutation, ResolveAddPageMutationVariables>;
+export const ResolvePublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ResolvePublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<ResolvePublishMutation, ResolvePublishMutationVariables>;
+export const ServiceVariantQueryDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ServiceVariantQuery"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentVariants"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<ServiceVariantQueryQuery, ServiceVariantQueryQueryVariables>;
+export const ResolvePublishedPageAtDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolvePublishedPageAt"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"at"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Datetime"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}},{"kind":"Argument","name":{"kind":"Name","value":"at"},"value":{"kind":"Variable","name":{"kind":"Name","value":"at"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"at"},"value":{"kind":"Variable","name":{"kind":"Name","value":"at"}}}]},{"kind":"Field","name":{"kind":"Name","value":"activeVariant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"at"},"value":{"kind":"Variable","name":{"kind":"Name","value":"at"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"displayName"}}]}}]}}]}}]} as unknown as DocumentNode<ResolvePublishedPageAtQuery, ResolvePublishedPageAtQueryVariables>;
+export const ResolvePageWithVariantDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolvePageWithVariant"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}},{"kind":"Argument","name":{"kind":"Name","value":"variantId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"variantId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}]}]}}]}}]}}]} as unknown as DocumentNode<ResolvePageWithVariantQuery, ResolvePageWithVariantQueryVariables>;
+export const SymResCreateDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResCreateDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResCreateDocMutation, SymResCreateDocMutationVariables>;
+export const SymResPublishDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResPublish"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"publishDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResPublishMutation, SymResPublishMutationVariables>;
+export const SymResPublishedPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]} as unknown as DocumentNode<SymResPublishedPageQuery, SymResPublishedPageQueryVariables>;
+export const SymResPublishedSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResPublishedSymbolQuery, SymResPublishedSymbolQueryVariables>;
+export const SymResSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResSymbolQuery, SymResSymbolQueryVariables>;
+export const SymResAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddPageMutation, SymResAddPageMutationVariables>;
+export const SymResAddSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"symbol"}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddSymbolMutation, SymResAddSymbolMutationVariables>;
+export const SymResAddFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddFolderMutation, SymResAddFolderMutationVariables>;
+export const EditorFlowCreateSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"EditorFlowCreateSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"symbolId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSymbolWithDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSymbolId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"symbolId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<EditorFlowCreateSymbolMutation, EditorFlowCreateSymbolMutationVariables>;
+export const EditorFlowQueueSymDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"EditorFlowQueueSym"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queueVariantPublishContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pVariantId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"operation"}}]}}]}}]}}]} as unknown as DocumentNode<EditorFlowQueueSymMutation, EditorFlowQueueSymMutationVariables>;
+export const EditorFlowQueuePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"EditorFlowQueuePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queueVariantPublishContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pVariantId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"operation"}}]}}]}}]}}]} as unknown as DocumentNode<EditorFlowQueuePageMutation, EditorFlowQueuePageMutationVariables>;
+export const AddSymbolNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddSymbolNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolTreeNodeType"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}}]} as unknown as DocumentNode<AddSymbolNodeMutation, AddSymbolNodeMutationVariables>;
+export const FetchSymbolSubtreeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"FetchSymbolSubtree"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"fetchSymbolSubtree"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pRootId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rootId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]}}]} as unknown as DocumentNode<FetchSymbolSubtreeQuery, FetchSymbolSubtreeQueryVariables>;
+export const ResolveSymbolPathDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"ResolveSymbolPath"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"urlPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbolPath"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pUrlPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"urlPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<ResolveSymbolPathQuery, ResolveSymbolPathQueryVariables>;
+export const CreateSymbolDocDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateSymbolDoc"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<CreateSymbolDocMutation, CreateSymbolDocMutationVariables>;

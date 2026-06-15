@@ -19,6 +19,11 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 
 export type DropPosition = 'before' | 'after' | 'inside'
 
+/** DOM id for a tree row, used for `aria-activedescendant` wiring. */
+export function getTreeOptionId(treeId: string, nodeId: string) {
+  return `${treeId}-option-${nodeId}`
+}
+
 export type TreeDropEvent =
   | {
       kind: 'move'
@@ -38,6 +43,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   dataSource: TreeDataSource<TNode>
   /** Zustand store API */
   store: TreeStoreApi
+  /** Stable id prefix for this tree instance (used for item DOM ids) */
+  treeId: string
   /** Flattened tree nodes */
   flatNodes: FlatTreeNode[]
   /** Get node by ID */
@@ -52,6 +59,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   getNodeIcon?: (nodeId: string) => ReactNode
   /** Render action buttons for a node */
   renderNodeActions?: (nodeId: string) => ReactNode
+  /** Render leading content for a node (e.g. a selection checkbox) */
+  renderNodeLeading?: (nodeId: string) => ReactNode
   /** Whether drag and drop is enabled */
   enableDragDrop: boolean
   /** Whether tree is read-only */
@@ -62,6 +71,10 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   onSelectChange?: (nodeId: string | null) => void
   /** Callback when hover changes */
   onHoverChange?: (nodeId: string | null) => void
+  /** Callback when an inline rename is committed */
+  onRename?: (nodeId: string, newLabel: string) => void
+  /** Resolve whether a given node id is allowed to enter inline-rename mode. */
+  canRenameById?: (nodeId: string) => boolean
   /** Virtualizer scroll to index function */
   scrollToIndex: (index: number) => void
   /** Ref to the tree container for focus management */
@@ -117,39 +130,23 @@ export function useTreeActions() {
       setSelectedId: s.setSelectedId,
       setHoveredId: s.setHoveredId,
       setFocusedId: s.setFocusedId,
+      setEditingId: s.setEditingId,
       setFilterText: s.setFilterText,
       setDragging: s.setDragging,
     })),
   )
 }
 
-interface TreeProviderProps<TNode extends TreeNode> {
-  dataSource: TreeDataSource<TNode>
-  store: TreeStoreApi
-  flatNodes: FlatTreeNode[]
-  getNodeById: (nodeId: string) => FlatTreeNode | undefined
-  getNodeIndex: (nodeId: string) => number
-  getAncestorIds: (nodeId: string) => string[]
-  getNodeLabel: (nodeId: string) => string
-  getNodeIcon?: (nodeId: string) => ReactNode
-  renderNodeActions?: (nodeId: string) => ReactNode
-  enableDragDrop: boolean
-  readOnly: boolean
-  onDrop?: (event: TreeDropEvent) => void
-  onSelectChange?: (nodeId: string | null) => void
-  onHoverChange?: (nodeId: string | null) => void
-  scrollToIndex: (index: number) => void
-  treeRef: React.RefObject<HTMLDivElement | null>
-  handleDragStart?: (
-    event: React.DragEvent<HTMLDivElement>,
-    nodeId: string,
-  ) => void
+interface TreeProviderProps<
+  TNode extends TreeNode,
+> extends TreeContextValue<TNode> {
   children: ReactNode
 }
 
 export function TreeProvider<TNode extends TreeNode>({
   dataSource,
   store,
+  treeId,
   flatNodes,
   getNodeById,
   getNodeIndex,
@@ -157,11 +154,13 @@ export function TreeProvider<TNode extends TreeNode>({
   getNodeLabel,
   getNodeIcon,
   renderNodeActions,
+  renderNodeLeading,
   enableDragDrop,
   readOnly,
   onDrop,
   onSelectChange,
   onHoverChange,
+  onRename,
   scrollToIndex,
   treeRef,
   handleDragStart,
@@ -171,6 +170,7 @@ export function TreeProvider<TNode extends TreeNode>({
     () => ({
       dataSource,
       store,
+      treeId,
       flatNodes,
       getNodeById,
       getNodeIndex,
@@ -178,11 +178,13 @@ export function TreeProvider<TNode extends TreeNode>({
       getNodeLabel,
       getNodeIcon,
       renderNodeActions,
+      renderNodeLeading,
       enableDragDrop,
       readOnly,
       onDrop,
       onSelectChange,
       onHoverChange,
+      onRename,
       scrollToIndex,
       treeRef,
       handleDragStart,
@@ -190,6 +192,7 @@ export function TreeProvider<TNode extends TreeNode>({
     [
       dataSource,
       store,
+      treeId,
       flatNodes,
       getNodeById,
       getNodeIndex,
@@ -197,11 +200,13 @@ export function TreeProvider<TNode extends TreeNode>({
       getNodeLabel,
       getNodeIcon,
       renderNodeActions,
+      renderNodeLeading,
       enableDragDrop,
       readOnly,
       onDrop,
       onSelectChange,
       onHoverChange,
+      onRename,
       scrollToIndex,
       treeRef,
       handleDragStart,
@@ -239,7 +244,6 @@ export function useTreeNavigation() {
       // Set selection
       state.setSelectedId(nodeId)
 
-      // Notify external handler
       onSelectChange?.(nodeId)
 
       // Need to wait for state update before getting index
@@ -298,12 +302,10 @@ export function useTreeNodeData<TNode extends TreeNode = TreeNode>(
       versionRef.current = 0
     }
 
-    // Return cached value if version hasn't changed
     if (cacheRef.current.version === versionRef.current) {
       return cacheRef.current.node
     }
 
-    // Fetch and cache the new value
     const node = dataSource.getNode(nodeId)
     cacheRef.current = { node, version: versionRef.current, nodeId }
     return node

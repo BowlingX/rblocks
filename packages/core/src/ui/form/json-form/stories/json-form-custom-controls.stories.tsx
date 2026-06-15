@@ -1,9 +1,8 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   createCustomField,
@@ -29,17 +28,13 @@ import { allCountries } from './__fixtures__/countries.js'
  * Custom controls allow fields to use application-specific widgets while
  * the form system handles labels, descriptions, and validation.
  */
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Custom Controls',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 async function searchCountries(query: string) {
   await new Promise((r) => setTimeout(r, 200))
@@ -160,7 +155,7 @@ const singleSelectForm = componentSchemaToFormSchemaProps(
  * Single-value custom control using an async combobox for country selection.
  * The field label and description are handled by the form system.
  */
-export const SingleSelect: Story = {
+export const SingleSelect = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({ country: 'de', name: '' })
     return (
@@ -185,7 +180,7 @@ export const SingleSelect: Story = {
 
     const countryLabel = canvas.getByText('Country').closest('label')!
     const helperTrigger = within(countryLabel).getByRole('button', {
-      name: /helper text/i,
+      name: /helper text/iu,
     })
     await userEvent.hover(helperTrigger)
 
@@ -195,7 +190,7 @@ export const SingleSelect: Story = {
       ).toBeInTheDocument()
     })
   },
-}
+})
 
 const minimalForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -215,7 +210,7 @@ const minimalForm = componentSchemaToFormSchemaProps(
  * — clicking the label focuses the control — and that the rendered tree
  * passes the axe accessibility scan.
  */
-export const MinimalAccessibleControl: Story = {
+export const MinimalAccessibleControl = meta.story({
   parameters: {
     a11y: { test: 'error' },
   },
@@ -254,7 +249,7 @@ export const MinimalAccessibleControl: Story = {
       expect(toggle.getAttribute('aria-checked')).toBe('true')
     })
   },
-}
+})
 
 const multiSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -272,7 +267,7 @@ const multiSelectForm = componentSchemaToFormSchemaProps(
 /**
  * Multi-value custom control using an async combobox with chips.
  */
-export const MultiSelect: Story = {
+export const MultiSelect = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       visitedCountries: ['us', 'jp'],
@@ -289,7 +284,7 @@ export const MultiSelect: Story = {
       </CustomControlProvider>
     )
   },
-}
+})
 
 const combinedForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -315,7 +310,7 @@ const combinedForm = componentSchemaToFormSchemaProps(
  * Mixed form combining standard fields with custom controls.
  * Shows that custom controls integrate seamlessly alongside native widgets.
  */
-export const MixedWithStandardFields: Story = {
+export const MixedWithStandardFields = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Trip',
@@ -335,7 +330,7 @@ export const MixedWithStandardFields: Story = {
       </CustomControlProvider>
     )
   },
-}
+})
 
 const testPlainAuthorInput = defineResolverInput<{
   name: string
@@ -369,7 +364,7 @@ const externalPlainForm = componentSchemaToFormSchemaProps(
 /**
  * External field with a plain text input for comparison.
  */
-export const ExternalPlainInput: Story = {
+export const ExternalPlainInput = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
@@ -402,7 +397,7 @@ export const ExternalPlainInput: Story = {
       </ExternalDataProvider>
     )
   },
-}
+})
 
 const testAuthorInput = defineResolverInput<{
   name: string
@@ -431,7 +426,7 @@ const externalWithCustomControlForm = componentSchemaToFormSchemaProps(
  * External field whose input uses a custom control.
  * The authorId input renders as a CountryPicker instead of a plain text field.
  */
-export const ExternalWithCustomControls: Story = {
+export const ExternalWithCustomControls = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
@@ -477,7 +472,7 @@ export const ExternalWithCustomControls: Story = {
     const authorLabel = canvas.getByText('Author').closest('label')
     expect(authorLabel).not.toBeNull()
     const helperTrigger = within(authorLabel!).getByRole('button', {
-      name: /helper text/i,
+      name: /helper text/iu,
     })
     await userEvent.hover(helperTrigger)
 
@@ -487,4 +482,4 @@ export const ExternalWithCustomControls: Story = {
       ).toBeInTheDocument()
     })
   },
-}
+})

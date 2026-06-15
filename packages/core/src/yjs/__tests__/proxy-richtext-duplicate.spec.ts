@@ -1,62 +1,52 @@
 import { expect, test } from 'vitest'
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-import * as Y from 'yjs'
 
-import { type RichText, createYMapProxy } from '../proxy/index.js'
 import {
-  config,
-  doc,
+  type NamedItem,
   expectItemFragment,
-  pmSchema,
-  pushItem,
+  fragmentText,
+  itemContentFragment,
   setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
 
+function nameOf(item: unknown): string {
+  return (item as { name: string }).name
+}
+
 test('should duplicate array item via same ref (copy)', () => {
-  const { ymap, fragments, proxy, json } = setupItemsProxy('duplicate-item', [
+  const { fragments, proxy, json } = setupItemsProxy('duplicate-item', [
     { name: 'Original', text: 'Hello' },
   ])
   const fragment0 = fragments[0]!
 
-  proxy.items = [json.items[0], { ...json.items[0], name: 'Copy' }] as {
-    name: string
-    content: RichText
-  }[]
+  proxy.items = [
+    json.items[0],
+    { ...json.items[0], name: 'Copy' },
+  ] as NamedItem[]
 
-  const updatedArr = ymap.get('items') as Y.Array<unknown>
-  expect(updatedArr.length).toBe(2)
+  expect(proxy.items.length).toBe(2)
 
-  expectItemFragment(updatedArr, 0, {
+  expectItemFragment(proxy, 0, {
     name: 'Original',
     fragment: fragment0,
     text: 'Hello',
   })
 
-  const u1 = updatedArr.get(1) as Y.Map<unknown>
-  expect(u1.get('name')).toBe('Copy')
-  const f1 = u1.get('content') as Y.XmlFragment
+  const item1 = proxy.items[1]!
+  expect(nameOf(item1)).toBe('Copy')
+  const f1 = itemContentFragment(item1)
   expect(f1).not.toBe(fragment0)
-  const n1 = yXmlFragmentToProseMirrorRootNode(f1, pmSchema)
-  expect(n1.textContent).toBe('Hello')
+  expect(fragmentText(f1)).toBe('Hello')
 })
 
 test('should not clone fragments when array items are updated without reordering', () => {
-  const ymap = doc.getMap('no-reorder')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
-
-  const fragments: Y.XmlFragment[] = []
-  for (let i = 0; i < 3; i++) {
-    const { fragment } = pushItem(arr, `Item ${i}`, `Content ${i}`)
-    fragments.push(fragment)
-  }
-
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
+  const { fragments, proxy, json } = setupItemsProxy('no-reorder', [
+    { name: 'Item 0', text: 'Content 0' },
+    { name: 'Item 1', text: 'Content 1' },
+    { name: 'Item 2', text: 'Content 2' },
+  ])
 
   const fragmentChanges: unknown[][] = []
   for (const fragment of fragments) {
@@ -65,19 +55,15 @@ test('should not clone fragments when array items are updated without reordering
     fragment.observeDeep((e) => events.push(...e))
   }
 
-  const json = proxy.toJSON()
-  proxy.items = [
-    { ...json.items[0], name: 'Updated 0' },
-    { ...json.items[1], name: 'Updated 1' },
-    { ...json.items[2], name: 'Updated 2' },
-  ] as { name: string; content: RichText }[]
+  proxy.items = json.items.map((item: Record<string, unknown>, i: number) =>
+    Object.assign({}, item, { name: `Updated ${i}` }),
+  ) as unknown as NamedItem[]
 
   for (let i = 0; i < 3; i++) {
-    const item = arr.get(i) as Y.Map<unknown>
-    expect(item.get('content')).toBe(fragments[i])
-    expect(item.get('name')).toBe(`Updated ${i}`)
-    const node = yXmlFragmentToProseMirrorRootNode(fragments[i]!, pmSchema)
-    expect(node.textContent).toBe(`Content ${i}`)
+    const item = proxy.items[i]!
+    expect(itemContentFragment(item)).toBe(fragments[i])
+    expect(nameOf(item)).toBe(`Updated ${i}`)
+    expect(fragmentText(fragments[i]!)).toBe(`Content ${i}`)
   }
 
   for (let i = 0; i < 3; i++) {
@@ -86,7 +72,7 @@ test('should not clone fragments when array items are updated without reordering
 })
 
 test('should create multiple clones from same ref when array grows with duplicates', () => {
-  const { ymap, fragments, proxy, json } = setupItemsProxy('multi-clone', [
+  const { fragments, proxy, json } = setupItemsProxy('multi-clone', [
     { name: 'Original', text: 'Hello' },
   ])
   const fragment0 = fragments[0]!
@@ -96,24 +82,17 @@ test('should create multiple clones from same ref when array grows with duplicat
     { ...json.items[0], name: 'Clone A' },
     { ...json.items[0], name: 'Clone B' },
     { ...json.items[0], name: 'Clone C' },
-  ] as { name: string; content: RichText }[]
+  ] as NamedItem[]
 
-  const updatedArr = ymap.get('items') as Y.Array<unknown>
-  expect(updatedArr.length).toBe(4)
+  expect(proxy.items.length).toBe(4)
 
   for (let i = 0; i < 4; i++) {
-    const item = updatedArr.get(i) as Y.Map<unknown>
-    const frag = item.get('content') as Y.XmlFragment
-    const node = yXmlFragmentToProseMirrorRootNode(frag, pmSchema)
-    expect(node.textContent).toBe('Hello')
+    expect(fragmentText(itemContentFragment(proxy.items[i]!))).toBe('Hello')
   }
 
-  const u0 = updatedArr.get(0) as Y.Map<unknown>
-  expect(u0.get('name')).toBe('Original')
-  expect(u0.get('content')).toBe(fragment0)
+  expect(nameOf(proxy.items[0]!)).toBe('Original')
+  expect(itemContentFragment(proxy.items[0]!)).toBe(fragment0)
 
-  const names = [1, 2, 3].map((i) =>
-    (updatedArr.get(i) as Y.Map<unknown>).get('name'),
-  )
+  const names = [1, 2, 3].map((i) => nameOf(proxy.items[i]!))
   expect(names).toEqual(['Clone A', 'Clone B', 'Clone C'])
 })

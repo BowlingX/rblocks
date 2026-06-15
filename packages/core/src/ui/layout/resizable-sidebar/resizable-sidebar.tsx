@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode, type Ref, useMemo } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { Panel } from '#ui/panel'
 
@@ -78,7 +78,7 @@ function ResizableSidebar({
 
   return (
     <div
-      className={clsx(
+      className={cx(
         styles['wrapper'],
         styles[position],
         !open && styles['closed'],
@@ -91,18 +91,19 @@ function ResizableSidebar({
       data-open={open}
       data-collapsed={isCollapsed || undefined}
     >
-      <Panel
+      <Panel.Root
         render={<aside aria-label={title} />}
         ref={ref as Ref<HTMLDivElement>}
         className={styles['panel']}
       >
         {header && <Panel.Header title={header} suffix={headerSuffix} />}
         <Panel.Body className={styles['content']}>{children}</Panel.Body>
-      </Panel>
+      </Panel.Root>
       <div
-        className={clsx(styles['handle'], styles[`handle-${position}`])}
+        className={cx(styles['handle'], styles[`handle-${position}`])}
         {...handleProps}
         tabIndex={0}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom pointer-driven resize handle; an <input type="range"> would not work here
         role="slider"
         aria-orientation="horizontal"
         aria-label={`Resize ${position} sidebar`}

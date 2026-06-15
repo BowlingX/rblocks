@@ -17,10 +17,10 @@ const AddSymbolNodeMutation = graphql(`
   mutation AddSymbolNode(
     $parentId: UUID
     $slug: String!
-    $nodeType: String
+    $nodeType: SymbolTreeNodeType
     $documentId: UUID
     $orderIndex: String
-    $metadata: JSON
+    $name: String
   ) {
     addSymbolNode(
       input: {
@@ -29,7 +29,7 @@ const AddSymbolNodeMutation = graphql(`
         pNodeType: $nodeType
         pDocumentId: $documentId
         pOrderIndex: $orderIndex
-        pMetadata: $metadata
+        pName: $name
       }
     ) {
       result {
@@ -39,7 +39,7 @@ const AddSymbolNodeMutation = graphql(`
           slug
           slugPath
           nodeType
-          metadata
+          name
         }
         ... on Symbol {
           rowId
@@ -48,7 +48,7 @@ const AddSymbolNodeMutation = graphql(`
           slugPath
           nodeType
           documentId
-          metadata
+          name
         }
       }
     }
@@ -106,24 +106,20 @@ describe('symbol_tree GraphQL', () => {
     const { headers } = await loginTestUser(user.id)
     authHeaders = headers
 
-    const createDoc = await runAuthenticatedGraphQLQuery(
+    docId = crypto.randomUUID()
+    await runAuthenticatedGraphQLQuery(
       graphql(`
-        mutation CreateSymbolDoc($data: Base64EncodedBinary!) {
-          createDocument(input: { document: { data: $data } }) {
-            document {
-              rowId
+        mutation CreateSymbolDoc($rowId: UUID!, $data: Base64EncodedBinary!) {
+          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+            result {
+              documentId
             }
           }
         }
       `),
       authHeaders,
-      { data: btoa('symbol-doc') },
+      { rowId: docId, data: btoa('symbol-doc') },
     )
-    docId = (
-      createDoc.data as Record<string, unknown> as {
-        createDocument: { document: { rowId: string } }
-      }
-    ).createDocument.document.rowId
   })
 
   describe('polymorphic types', () => {
@@ -222,9 +218,9 @@ describe('symbol_tree GraphQL', () => {
   })
 
   describe('anonymous access', () => {
-    test('can query symbols', async () => {
+    test('cannot query symbols', async () => {
       const result = await runAnonymousGraphQLQuery(FetchSymbolSubtreeQuery)
-      expect(result.errors).toBeUndefined()
+      expect(result.errors).toBeDefined()
     })
 
     test('cannot create symbols', async () => {

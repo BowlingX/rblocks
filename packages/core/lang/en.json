@@ -1,0 +1,938 @@
+{
+  "+1phjc": {
+    "defaultMessage": "Field path"
+  },
+  "+OgHbq": {
+    "defaultMessage": "Passkey removed"
+  },
+  "+PLmma": {
+    "defaultMessage": "Zoom to Fit"
+  },
+  "+RDJVD": {
+    "defaultMessage": "Blockquote"
+  },
+  "+U6ozc": {
+    "defaultMessage": "Type"
+  },
+  "+bGYBe": {
+    "defaultMessage": "Two-factor authentication enabled"
+  },
+  "+tUDPN": {
+    "defaultMessage": "Sign in with passkey"
+  },
+  "/0KH+2": {
+    "defaultMessage": "Could not create the document. Please try again."
+  },
+  "/3P9Mk": {
+    "defaultMessage": "Enter the six-digit code from your authenticator app."
+  },
+  "/GCoTA": {
+    "defaultMessage": "Clear"
+  },
+  "/Mzoqv": {
+    "defaultMessage": "Searching…"
+  },
+  "/seaK6": {
+    "defaultMessage": "Heading {level}"
+  },
+  "08d23j": {
+    "defaultMessage": "Text formatting"
+  },
+  "09EQPL": {
+    "defaultMessage": "Could not delete the document. Please try again."
+  },
+  "0BUTMv": {
+    "defaultMessage": "Search..."
+  },
+  "1DX5CO": {
+    "defaultMessage": "At least 8 characters."
+  },
+  "2FVKCi": {
+    "defaultMessage": "New email address"
+  },
+  "2en0jY": {
+    "defaultMessage": "Color picker"
+  },
+  "3HepmQ": {
+    "defaultMessage": "Symbol"
+  },
+  "3OGyhq": {
+    "defaultMessage": "Session expired"
+  },
+  "3XyF4d": {
+    "defaultMessage": "Redo"
+  },
+  "3kbIhS": {
+    "defaultMessage": "Untitled"
+  },
+  "4/aFfy": {
+    "defaultMessage": "Tree"
+  },
+  "42vyuV": {
+    "defaultMessage": "This reset link is invalid or has expired. Please request a new one."
+  },
+  "47FYwb": {
+    "defaultMessage": "Cancel"
+  },
+  "4BjjZV": {
+    "defaultMessage": "Passkey sign-in failed. Please try again."
+  },
+  "4PQ9vQ": {
+    "defaultMessage": "(empty)"
+  },
+  "4fHiNl": {
+    "defaultMessage": "Duplicate"
+  },
+  "4l6vz1": {
+    "defaultMessage": "Copy"
+  },
+  "4oxUT5": {
+    "defaultMessage": "Active until must be after active from."
+  },
+  "51ufy+": {
+    "defaultMessage": "Active until"
+  },
+  "53Qtq9": {
+    "defaultMessage": "That backup code didn’t work. Please try again."
+  },
+  "577R2r": {
+    "defaultMessage": "Invalid value"
+  },
+  "5UoW6K": {
+    "defaultMessage": "Highlight"
+  },
+  "5VICaF": {
+    "defaultMessage": "Republished content"
+  },
+  "5j/gIz": {
+    "defaultMessage": "Ordered list"
+  },
+  "5sg7KC": {
+    "defaultMessage": "Password"
+  },
+  "5uf7XW": {
+    "defaultMessage": "Could not add the document. Please try again."
+  },
+  "6LGOui": {
+    "defaultMessage": "Zoom to 100%"
+  },
+  "6YEa4Y": {
+    "defaultMessage": "What's in this publish?"
+  },
+  "7/ZrH1": {
+    "defaultMessage": "Language updated"
+  },
+  "7M8VZy": {
+    "defaultMessage": "Reset View"
+  },
+  "7TiA6s": {
+    "defaultMessage": "Please enter your current password."
+  },
+  "7UOvbT": {
+    "defaultMessage": "Offline"
+  },
+  "7jDgLV": {
+    "defaultMessage": "Copy codes"
+  },
+  "7nUCu9": {
+    "defaultMessage": "Timezone"
+  },
+  "7tSUe8": {
+    "defaultMessage": "Back to login"
+  },
+  "8HYfsO": {
+    "defaultMessage": "Unnamed passkey"
+  },
+  "8b7JuR": {
+    "defaultMessage": "Inspector"
+  },
+  "8typ4g": {
+    "defaultMessage": "Code block"
+  },
+  "8wag9P": {
+    "defaultMessage": "Please enter your password."
+  },
+  "9+Ddtu": {
+    "defaultMessage": "Next"
+  },
+  "9B4ofi": {
+    "defaultMessage": "Could not create the folder. Please try again."
+  },
+  "9PougJ": {
+    "defaultMessage": "Workspace loading"
+  },
+  "9UZKR3": {
+    "defaultMessage": "Verifying…"
+  },
+  "9mePq4": {
+    "defaultMessage": "Loading new document…"
+  },
+  "9rLJkS": {
+    "defaultMessage": "Pick a color"
+  },
+  "9zmFMv": {
+    "defaultMessage": "New document"
+  },
+  "A3b7dX": {
+    "defaultMessage": "A document with slug \"{slug}\" already exists at this level."
+  },
+  "A6sL8J": {
+    "defaultMessage": "Remember me"
+  },
+  "ASrBq8": {
+    "defaultMessage": "Passkeys"
+  },
+  "Ac+ezE": {
+    "defaultMessage": "Queuing…"
+  },
+  "AcAA5x": {
+    "defaultMessage": "Components"
+  },
+  "Af5zIY": {
+    "defaultMessage": "Account settings"
+  },
+  "AyGauy": {
+    "defaultMessage": "Login"
+  },
+  "B0mdT+": {
+    "defaultMessage": "Active from"
+  },
+  "B0q94I": {
+    "defaultMessage": "Helper text"
+  },
+  "B8MRsI": {
+    "defaultMessage": "{count, plural, one {# item} other {# items}}"
+  },
+  "B8ZKI1": {
+    "defaultMessage": "Reload application"
+  },
+  "BOTqvW": {
+    "defaultMessage": "Add an extra layer of security by requiring a one-time code from an authenticator app when signing in with your password."
+  },
+  "BakoFg": {
+    "defaultMessage": "Select tool"
+  },
+  "BbZEgN": {
+    "defaultMessage": "Could not change the password. Please try again."
+  },
+  "BrD/YS": {
+    "defaultMessage": "Loading document metadata"
+  },
+  "Bz/qc/": {
+    "defaultMessage": "Align right"
+  },
+  "C81/uG": {
+    "defaultMessage": "Logout"
+  },
+  "CK0y5g": {
+    "defaultMessage": "auto-generated"
+  },
+  "CW0Ho3": {
+    "defaultMessage": "Loading document…"
+  },
+  "CWCylI": {
+    "defaultMessage": "If an account exists for this address, we’ve sent a link to reset your password."
+  },
+  "ChATeO": {
+    "defaultMessage": "Change email"
+  },
+  "Cn839n": {
+    "defaultMessage": "Changing…"
+  },
+  "CxfKLC": {
+    "defaultMessage": "Pages"
+  },
+  "D3idYv": {
+    "defaultMessage": "Settings"
+  },
+  "DLEiSJ": {
+    "defaultMessage": "Publish now"
+  },
+  "Db6T6A": {
+    "defaultMessage": "Backup code"
+  },
+  "Dddouo": {
+    "defaultMessage": "Thanks for confirming. We’ve now sent a verification link to your new address — the change completes once you confirm it there."
+  },
+  "DkQ5Q8": {
+    "defaultMessage": "Send reset link"
+  },
+  "Dkkmwm": {
+    "defaultMessage": "Bold"
+  },
+  "E48Kyi": {
+    "defaultMessage": "No matching components"
+  },
+  "EuKk9L": {
+    "defaultMessage": "This document has no metadata schema."
+  },
+  "F1xUPr": {
+    "defaultMessage": "Remove passkey {name}"
+  },
+  "FazwRl": {
+    "defaultMessage": "Try again"
+  },
+  "G/0FQ6": {
+    "defaultMessage": "Could not move the document. Please try again."
+  },
+  "G/yZLu": {
+    "defaultMessage": "Remove"
+  },
+  "GMu0Br": {
+    "defaultMessage": "Unlink Symbol"
+  },
+  "GNl2bl": {
+    "defaultMessage": "Clear color"
+  },
+  "H/t1yl": {
+    "defaultMessage": "Drop a component here"
+  },
+  "HAlOn1": {
+    "defaultMessage": "Name"
+  },
+  "HaRPzJ": {
+    "defaultMessage": "Desktop preview"
+  },
+  "IDm1Bv": {
+    "defaultMessage": "Could not save the variants. Please try again."
+  },
+  "IGhwse": {
+    "defaultMessage": "Search components..."
+  },
+  "IJY3Nd": {
+    "defaultMessage": "Search colors..."
+  },
+  "IkgqwO": {
+    "defaultMessage": "Email updated"
+  },
+  "IoDlcd": {
+    "defaultMessage": "Slug"
+  },
+  "J9E+D7": {
+    "defaultMessage": "Node actions"
+  },
+  "JKh7o+": {
+    "defaultMessage": "A folder with this name already exists at this level."
+  },
+  "JN6MSK": {
+    "defaultMessage": "Set new password"
+  },
+  "JkS37H": {
+    "defaultMessage": "Undo"
+  },
+  "JybpsB": {
+    "defaultMessage": "Use authenticator code"
+  },
+  "K3r6DQ": {
+    "defaultMessage": "Delete"
+  },
+  "KPMC7r": {
+    "defaultMessage": "Align center"
+  },
+  "KQ8XIA": {
+    "defaultMessage": "Password must be at least 8 characters long."
+  },
+  "KQ9L9d": {
+    "defaultMessage": "Zoom In"
+  },
+  "KQvWvD": {
+    "defaultMessage": "Deleted"
+  },
+  "KRxbPe": {
+    "defaultMessage": "No matching items"
+  },
+  "Kau+zp": {
+    "defaultMessage": "Layers"
+  },
+  "KeviPm": {
+    "defaultMessage": "Form errors"
+  },
+  "KwuGp1": {
+    "defaultMessage": "Could not rename the document. Please try again."
+  },
+  "L1PHmX": {
+    "defaultMessage": "Search tree"
+  },
+  "L4nXIc": {
+    "defaultMessage": "Change password"
+  },
+  "LCWnLX": {
+    "defaultMessage": "Disable two-factor authentication"
+  },
+  "M77Nuo": {
+    "defaultMessage": "Invalid credentials"
+  },
+  "Mfgs+g": {
+    "defaultMessage": "TOTP QR code"
+  },
+  "Mgc+TB": {
+    "defaultMessage": "e.g. MacBook Touch ID"
+  },
+  "Mtkgev": {
+    "defaultMessage": "clear input"
+  },
+  "N97nmG": {
+    "defaultMessage": "Backup codes copied"
+  },
+  "NDV5Mq": {
+    "defaultMessage": "Options"
+  },
+  "NIynnB": {
+    "defaultMessage": "Current password"
+  },
+  "NKM8LC": {
+    "defaultMessage": "Can’t scan? Enter this secret manually:"
+  },
+  "NMpezK": {
+    "defaultMessage": "Authenticator code"
+  },
+  "NNgJWB": {
+    "defaultMessage": "Settings…"
+  },
+  "O/7OKm": {
+    "defaultMessage": "Could not queue the unpublish. Please try again."
+  },
+  "O0HFzX": {
+    "defaultMessage": "Email change"
+  },
+  "O0dr0e": {
+    "defaultMessage": "Publish variant"
+  },
+  "O1wsuH": {
+    "defaultMessage": "Create Symbol"
+  },
+  "ORGv1Q": {
+    "defaultMessage": "Created"
+  },
+  "OVmnFd": {
+    "defaultMessage": "Mobile preview"
+  },
+  "Okl/Cr": {
+    "defaultMessage": "This link is invalid or has expired. Please request the email change again."
+  },
+  "OwjS9p": {
+    "defaultMessage": "Select a timezone"
+  },
+  "PCSt5T": {
+    "defaultMessage": "Preferences"
+  },
+  "PZ/vAI": {
+    "defaultMessage": "or use the + button above"
+  },
+  "PZjIi5": {
+    "defaultMessage": "No document types are registered."
+  },
+  "PfxzLv": {
+    "defaultMessage": "Checking…"
+  },
+  "Py189G": {
+    "defaultMessage": "Security"
+  },
+  "QJPa8m": {
+    "defaultMessage": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
+  },
+  "QZRsyl": {
+    "defaultMessage": "Please enter a name."
+  },
+  "QgDZLG": {
+    "defaultMessage": "Could not load the document tree."
+  },
+  "QpnPOl": {
+    "defaultMessage": "Option {position}"
+  },
+  "R3R1/S": {
+    "defaultMessage": "Christmas takeover"
+  },
+  "R4eTbo": {
+    "defaultMessage": "Could not reorder the document. Please try again."
+  },
+  "RDKpQX": {
+    "defaultMessage": "Drag node"
+  },
+  "RKRuF7": {
+    "defaultMessage": "Start typing to search"
+  },
+  "RbbiT3": {
+    "defaultMessage": "Your password is incorrect."
+  },
+  "Rdlh9D": {
+    "defaultMessage": "Errors"
+  },
+  "Rw7iI7": {
+    "defaultMessage": "Disable"
+  },
+  "RyNnL6": {
+    "defaultMessage": "Search components"
+  },
+  "S0GZhw": {
+    "defaultMessage": "Updated metadata"
+  },
+  "S8VmMn": {
+    "defaultMessage": "Create symbol"
+  },
+  "SOGttA": {
+    "defaultMessage": "Select parent node"
+  },
+  "SRR0mD": {
+    "defaultMessage": "Display name is required."
+  },
+  "SZFgR1": {
+    "defaultMessage": "Please enter a backup code."
+  },
+  "Srz+uU": {
+    "defaultMessage": "Editor toolbar"
+  },
+  "T0bwmY": {
+    "defaultMessage": "Use a backup code"
+  },
+  "T4VxQN": {
+    "defaultMessage": "Loading…"
+  },
+  "TDaF6J": {
+    "defaultMessage": "Dismiss"
+  },
+  "TqSTI0": {
+    "defaultMessage": "Enable"
+  },
+  "U6t0OS": {
+    "defaultMessage": "Document navigation"
+  },
+  "U7pvDb": {
+    "defaultMessage": "Could not publish the changes. Please try again."
+  },
+  "Uzzhfy": {
+    "defaultMessage": "Toggle dark mode"
+  },
+  "V/JHlm": {
+    "defaultMessage": "Forgot password?"
+  },
+  "VCHJad": {
+    "defaultMessage": "New folder"
+  },
+  "VS+3fh": {
+    "defaultMessage": "Tablet preview"
+  },
+  "VdfJA7": {
+    "defaultMessage": "We sent a confirmation link to <strong>{currentEmail}</strong> (your current address). The change to <strong>{newEmail}</strong> takes effect after you confirm it there and verify the new address."
+  },
+  "VzzYJk": {
+    "defaultMessage": "Create"
+  },
+  "W/5hwr": {
+    "defaultMessage": "Something went wrong. Please try again."
+  },
+  "WUV28A": {
+    "defaultMessage": "Saving…"
+  },
+  "X4ka0r": {
+    "defaultMessage": "Could not send the reset email. Please try again."
+  },
+  "XMUL1w": {
+    "defaultMessage": "Object"
+  },
+  "XmmG72": {
+    "defaultMessage": "Could not load options"
+  },
+  "Y09kHk": {
+    "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
+  },
+  "YtxGgO": {
+    "defaultMessage": "Connecting…"
+  },
+  "Yyp8xw": {
+    "defaultMessage": "Reconnecting…"
+  },
+  "ZQJoRa": {
+    "defaultMessage": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+  },
+  "Zmrie7": {
+    "defaultMessage": "Two-factor authentication"
+  },
+  "aEhjYg": {
+    "defaultMessage": "Outline"
+  },
+  "aI80kg": {
+    "defaultMessage": "Properties"
+  },
+  "aJ/bsX": {
+    "defaultMessage": "Drag to reorder"
+  },
+  "aTgjTE": {
+    "defaultMessage": "Add passkey"
+  },
+  "acrOoz": {
+    "defaultMessage": "Continue"
+  },
+  "ap1iCP": {
+    "defaultMessage": "Untitled folder"
+  },
+  "bJEU5f": {
+    "defaultMessage": "Forgot your current password? Email me a reset link."
+  },
+  "baRFiF": {
+    "defaultMessage": "Form"
+  },
+  "buCyWO": {
+    "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+  },
+  "cLjlrC": {
+    "defaultMessage": "Add component"
+  },
+  "cSpGb7": {
+    "defaultMessage": "Fit to Content"
+  },
+  "cWW2tS": {
+    "defaultMessage": "Block type"
+  },
+  "cl4pKG": {
+    "defaultMessage": "Toggle popup"
+  },
+  "cvBprO": {
+    "defaultMessage": "Log in with your new address."
+  },
+  "cyR7Kh": {
+    "defaultMessage": "Back"
+  },
+  "d9nbYn": {
+    "defaultMessage": "No passkeys yet. Passkeys let you sign in without a password."
+  },
+  "dChb0Y": {
+    "defaultMessage": "Scan the QR code"
+  },
+  "dOQCL8": {
+    "defaultMessage": "Display name"
+  },
+  "dVGBSo": {
+    "defaultMessage": "Active variant"
+  },
+  "dcgyVs": {
+    "defaultMessage": "Verification email sent"
+  },
+  "doTRpC": {
+    "defaultMessage": "Could not remove passkey"
+  },
+  "drh2NU": {
+    "defaultMessage": "Bullet list"
+  },
+  "e9nmYn": {
+    "defaultMessage": "This device is already registered with a passkey for this account."
+  },
+  "eAxQYT": {
+    "defaultMessage": "No document"
+  },
+  "eJfYup": {
+    "defaultMessage": "E-Mail-Address"
+  },
+  "eYOCdx": {
+    "defaultMessage": "Could not log out. Please try again."
+  },
+  "f1gRVw": {
+    "defaultMessage": "moved to root"
+  },
+  "f8EiQ4": {
+    "defaultMessage": "Hand tool"
+  },
+  "fGrFXI": {
+    "defaultMessage": "Inline code"
+  },
+  "fTHhSB": {
+    "defaultMessage": "New password"
+  },
+  "ff2VGL": {
+    "defaultMessage": "Sending…"
+  },
+  "fr30KR": {
+    "defaultMessage": "Add document"
+  },
+  "fsB/4p": {
+    "defaultMessage": "Saved"
+  },
+  "g2V+es": {
+    "defaultMessage": "Italic"
+  },
+  "g5pX+a": {
+    "defaultMessage": "About"
+  },
+  "gZbloJ": {
+    "defaultMessage": "Your current password is incorrect."
+  },
+  "gjKB4B": {
+    "defaultMessage": "We sent a verification link to <strong>{newEmail}</strong>. The change takes effect once you confirm it there."
+  },
+  "h/HeZb": {
+    "defaultMessage": "Choose a new password"
+  },
+  "h5P++h": {
+    "defaultMessage": "Variants"
+  },
+  "h9aBq7": {
+    "defaultMessage": "Password changed"
+  },
+  "huWCKu": {
+    "defaultMessage": "Sign out on other devices"
+  },
+  "hx0Rwq": {
+    "defaultMessage": "Could not copy to clipboard"
+  },
+  "hyw/Cv": {
+    "defaultMessage": "Trust this device"
+  },
+  "i2TIdM": {
+    "defaultMessage": "Create a new page or pick one from the Pages tab."
+  },
+  "iFsDVR": {
+    "defaultMessage": "Loading"
+  },
+  "ihE5mp": {
+    "defaultMessage": "Empty canvas — drop a component to get started"
+  },
+  "ip0XCG": {
+    "defaultMessage": "Enter the six-digit code from your authenticator app to confirm the setup."
+  },
+  "jAavL/": {
+    "defaultMessage": "Open app"
+  },
+  "jHJmjf": {
+    "defaultMessage": "No results"
+  },
+  "jPCOAf": {
+    "defaultMessage": "Could not save preferences"
+  },
+  "jUqYir": {
+    "defaultMessage": "Added {date}"
+  },
+  "jVaHV1": {
+    "defaultMessage": "Documents panel"
+  },
+  "jWDuFc": {
+    "defaultMessage": "Align left"
+  },
+  "jm/spn": {
+    "defaultMessage": "Reset"
+  },
+  "jvo0vs": {
+    "defaultMessage": "Save"
+  },
+  "k/m1jM": {
+    "defaultMessage": "Comment (optional)"
+  },
+  "k0I9qa": {
+    "defaultMessage": "Empty outline — drop a component to add it"
+  },
+  "kNLPWW": {
+    "defaultMessage": "Add Item"
+  },
+  "kO3T8e": {
+    "defaultMessage": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
+  },
+  "kqso8P": {
+    "defaultMessage": "Loading variants…"
+  },
+  "l63K3T": {
+    "defaultMessage": "Edit Symbol"
+  },
+  "l95YvM": {
+    "defaultMessage": "No items"
+  },
+  "lH8y+X": {
+    "defaultMessage": "Strikethrough"
+  },
+  "lRpHBD": {
+    "defaultMessage": "Follow your browser’s prompt to create the passkey…"
+  },
+  "lhYegh": {
+    "defaultMessage": "Add folder"
+  },
+  "m0ZLfG": {
+    "defaultMessage": "That code didn’t work. Please try again."
+  },
+  "mIlwdk": {
+    "defaultMessage": "Changes saved locally"
+  },
+  "oJm2bE": {
+    "defaultMessage": "Nothing pending. Edits you make will appear here."
+  },
+  "oNQMUn": {
+    "defaultMessage": "Refresh external data"
+  },
+  "oRhNds": {
+    "defaultMessage": "Timezone updated"
+  },
+  "oT3u80": {
+    "defaultMessage": "Publish changes"
+  },
+  "ogRMFK": {
+    "defaultMessage": "No document open"
+  },
+  "olCGAB": {
+    "defaultMessage": "The request timed out or was cancelled. Please try again."
+  },
+  "p+kmJg": {
+    "defaultMessage": "Reset your password"
+  },
+  "pKiROQ": {
+    "defaultMessage": "Could not load passkeys. Please try again."
+  },
+  "pgMcaz": {
+    "defaultMessage": "Save your backup codes"
+  },
+  "pgadYT": {
+    "defaultMessage": "Could not queue the publish. Please try again."
+  },
+  "phXGea": {
+    "defaultMessage": "Nothing selected."
+  },
+  "q5Xl0M": {
+    "defaultMessage": "Verify"
+  },
+  "qENDOK": {
+    "defaultMessage": "A slug is required."
+  },
+  "qK912r": {
+    "defaultMessage": "Create folder"
+  },
+  "qKqtMC": {
+    "defaultMessage": "Paragraph"
+  },
+  "qn+YpM": {
+    "defaultMessage": "moved"
+  },
+  "r0FgVC": {
+    "defaultMessage": "Create document"
+  },
+  "r2F7hB": {
+    "defaultMessage": "Disabling…"
+  },
+  "r5pj/5": {
+    "defaultMessage": "Drag"
+  },
+  "rOS9Ns": {
+    "defaultMessage": "The passkey could not be created. Your browser may have cancelled the request."
+  },
+  "rOZptg": {
+    "defaultMessage": "Workspace"
+  },
+  "rQUSqe": {
+    "defaultMessage": "Creating…"
+  },
+  "rbrahO": {
+    "defaultMessage": "Close"
+  },
+  "s4yZXg": {
+    "defaultMessage": "Signing in…"
+  },
+  "sYryBa": {
+    "defaultMessage": "Confirmation email sent"
+  },
+  "syEQFE": {
+    "defaultMessage": "Publish"
+  },
+  "syyiHr": {
+    "defaultMessage": "Empty workspace"
+  },
+  "t10blv": {
+    "defaultMessage": "Could not request the email change. Please try again."
+  },
+  "tActYl": {
+    "defaultMessage": "Could not load the variants. Please try again."
+  },
+  "tJD2B0": {
+    "defaultMessage": "Moved"
+  },
+  "u2dnDo": {
+    "defaultMessage": "Slot: \"{name}\""
+  },
+  "uH62QS": {
+    "defaultMessage": "I saved these codes"
+  },
+  "uXKvtQ": {
+    "defaultMessage": "Justify"
+  },
+  "uhCZsS": {
+    "defaultMessage": "Drag from the Components panel or the Tree"
+  },
+  "uln7eT": {
+    "defaultMessage": "Zoom Out"
+  },
+  "uvOOhc": {
+    "defaultMessage": "No document open."
+  },
+  "vBlT6y": {
+    "defaultMessage": "Documents"
+  },
+  "vXkuOR": {
+    "defaultMessage": "Error message"
+  },
+  "voBl9K": {
+    "defaultMessage": "Renamed slug"
+  },
+  "vzYPVX": {
+    "defaultMessage": "Keyboard shortcuts"
+  },
+  "wFmAFC": {
+    "defaultMessage": "Page"
+  },
+  "wL7VAE": {
+    "defaultMessage": "Actions"
+  },
+  "wS3NwB": {
+    "defaultMessage": "Two-factor authentication disabled"
+  },
+  "wbU4tD": {
+    "defaultMessage": "Unpublished"
+  },
+  "wd9XF9": {
+    "defaultMessage": "Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)."
+  },
+  "we/HN6": {
+    "defaultMessage": "Reset link sent to {email}"
+  },
+  "widiWd": {
+    "defaultMessage": "Failed to create symbol."
+  },
+  "wmirkP": {
+    "defaultMessage": "Document"
+  },
+  "wn3VHq": {
+    "defaultMessage": "Enable two-factor authentication"
+  },
+  "x8GwKg": {
+    "defaultMessage": "Enter the code from your app"
+  },
+  "xKNFjT": {
+    "defaultMessage": "At least one variant is required."
+  },
+  "xLigG0": {
+    "defaultMessage": "Selection"
+  },
+  "xo6xYn": {
+    "defaultMessage": "Could not reset the password. Please try again."
+  },
+  "y1Z3or": {
+    "defaultMessage": "Language"
+  },
+  "yKtHhI": {
+    "defaultMessage": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."
+  },
+  "yRdZwO": {
+    "defaultMessage": "Go to login"
+  },
+  "yiM5Wr": {
+    "defaultMessage": "Passkey added"
+  },
+  "yuQ593": {
+    "defaultMessage": "Account menu"
+  },
+  "zN6gSb": {
+    "defaultMessage": "Header bar"
+  },
+  "zTbLfn": {
+    "defaultMessage": "Parent"
+  },
+  "zWK+mf": {
+    "defaultMessage": "Unpublish variant"
+  },
+  "zhsBfu": {
+    "defaultMessage": "Could not cancel the publish. Please try again."
+  }
+}

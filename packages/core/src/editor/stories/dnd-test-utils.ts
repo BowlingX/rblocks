@@ -1,0 +1,97 @@
+import { createEvent, fireEvent } from 'storybook/test'
+
+import { getElementRect, getNodeScreenPosition } from '../utils.js'
+
+export type DropZone = 'before' | 'after' | 'inside'
+
+const DROP_ZONE_OFFSETS: Record<DropZone, number> = {
+  before: -0.4,
+  after: 0.4,
+  inside: 0,
+}
+
+export function getCanvasDropPoint(
+  canvasContent: HTMLElement,
+  iframe: HTMLIFrameElement,
+  nodeId: string,
+  zone: DropZone,
+) {
+  const center = getNodeScreenPosition(canvasContent, iframe, nodeId)
+  if (!center) return null
+
+  const node = iframe.contentDocument?.querySelector<HTMLElement>(
+    `[data-node-id="${nodeId}"]`,
+  )
+  if (!node) return null
+
+  const scale =
+    canvasContent.getBoundingClientRect().width / canvasContent.offsetWidth
+  const heightOnScreen = getElementRect(node).height * scale
+
+  return { x: center.x, y: center.y + heightOnScreen * DROP_ZONE_OFFSETS[zone] }
+}
+
+interface Point {
+  x: number
+  y: number
+}
+
+type DragEventName = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd'
+
+// If we pass `dataTransfer` in the EventInit, testing-library's createEvent
+// rewrites it onto a fresh DataTransfer by copying only own properties — and
+// since real DataTransfer methods live on the prototype, our set data is
+// lost between events. Instead we build the event without dataTransfer, then
+// pin our shared instance via defineProperty before dispatching. fireEvent
+// still wraps the dispatch in act() so React state flushes between events.
+function dispatchDragEvent(
+  el: Element,
+  name: DragEventName,
+  dataTransfer: DataTransfer,
+  point: Point,
+) {
+  const event = createEvent[name](el, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    clientX: point.x,
+    clientY: point.y,
+  })
+  Object.defineProperty(event, 'dataTransfer', {
+    value: dataTransfer,
+    configurable: true,
+  })
+  return fireEvent(el, event)
+}
+
+function makeDataTransfer(data: Record<string, string> = {}) {
+  const dt = new DataTransfer()
+  for (const [key, value] of Object.entries(data)) dt.setData(key, value)
+  return dt
+}
+
+/**
+ * Dispatches a full HTML5 drag sequence (dragstart → dragenter → dragover →
+ * drop → dragend). Reuses one `DataTransfer` so data set during dragstart
+ * survives into drop, matching real browser behavior. Pass no `source` to
+ * skip dragstart/dragend (for drags whose source is outside the system
+ * under test, e.g. a palette element).
+ */
+export async function simulateDrag(args: {
+  source?: Element
+  dropTarget: Element
+  dropPoint: Point
+  startPoint?: Point
+  /** Pre-populate the shared `dataTransfer` (e.g. for create drags). */
+  data?: Record<string, string>
+}) {
+  const dt = makeDataTransfer(args.data)
+  const start = args.startPoint ?? args.dropPoint
+
+  if (args.source) await dispatchDragEvent(args.source, 'dragStart', dt, start)
+  await dispatchDragEvent(args.dropTarget, 'dragEnter', dt, args.dropPoint)
+  await dispatchDragEvent(args.dropTarget, 'dragOver', dt, args.dropPoint)
+  await dispatchDragEvent(args.dropTarget, 'drop', dt, args.dropPoint)
+  if (args.source)
+    await dispatchDragEvent(args.source, 'dragEnd', dt, args.dropPoint)
+}

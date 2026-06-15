@@ -2,7 +2,7 @@
 
 import type { ReactNode, Ref } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './styles.module.css'
 
@@ -20,7 +20,11 @@ interface TopbarProps {
 
 function Topbar({ menubar, actions, trailing, className, ref }: TopbarProps) {
   return (
-    <header ref={ref} className={clsx(styles['root'], className)}>
+    <header
+      ref={ref}
+      data-blocks-topbar
+      className={cx(styles['root'], className)}
+    >
       <div className={styles['start']}>{menubar}</div>
       {actions && <div className={styles['center']}>{actions}</div>}
       <div className={styles['end']}>{trailing}</div>

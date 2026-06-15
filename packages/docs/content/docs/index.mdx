@@ -106,10 +106,8 @@ See [External Data](/docs/external-data) for the full resolver guide.
 
 𝕣blocks uses [Yjs](https://yjs.dev) as its CRDT storage layer.
 
-A proxy layer converts between `Yjs` types and plain JavaScript objects, so your React components receive normal props
+A proxy layer converts between `Yjs` types and plain JavaScript objects, so your React components receive _normal_ props
 while the underlying data stays synchronized across clients.
-
-The document tree itself is managed by a custom CRDT tree implementation using [fractional indexing](https://observablehq.com/@dgreensp/implementing-fractional-indexing) for conflict-free node ordering.
 
 <Callout>
   `Yjs` is only used when editing documents, published content is rendered from

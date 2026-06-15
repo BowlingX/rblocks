@@ -1,12 +1,12 @@
 import type { RefObject } from 'react'
 
-import type { StoreApi } from 'zustand'
-
-import { createStore } from 'zustand'
+import { createStore, type StoreApi } from 'zustand'
 
 import type { InfiniteCanvasRef } from '#ui/canvas'
 
 import type { OverlayRect } from '../store.js'
+
+import { getChromeInsets } from './chrome-insets.js'
 
 type Tool = 'select' | 'hand'
 
@@ -23,7 +23,7 @@ interface EditorCanvasActions {
   zoomIn: () => void
   zoomOut: () => void
   zoomTo100: () => void
-  resetView: () => void
+  resetView: (immediate?: boolean) => void
   fitToContent: () => void
   /** Scroll (and zoom if needed) to bring a screen-space rect into view. */
   scrollToRect: (rect: OverlayRect) => void
@@ -66,8 +66,8 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
       canvasRef.current?.zoomTo(1)
     },
 
-    resetView: () => {
-      canvasRef.current?.resetView()
+    resetView: (immediate) => {
+      canvasRef.current?.resetView(immediate)
     },
 
     fitToContent: () => {
@@ -82,41 +82,30 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
       // Derive current transform from DOM rects (transform-origin is 0 0).
       const canvasRect = canvas.canvasElement.getBoundingClientRect()
       const contentRect = canvas.contentElement.getBoundingClientRect()
-      const currentX = contentRect.left - canvasRect.left
       const currentY = contentRect.top - canvasRect.top
-      const currentScale = contentRect.width / canvas.contentElement.offsetWidth
+      const contentW = canvas.contentElement.offsetWidth
+      const currentScale = contentRect.width / contentW
 
-      // FIXME: Review padding when we have done the node controls, they should always fit within
-      const padding = 40
-      const viewportW = canvasRect.width - padding * 2
-      const viewportH = canvasRect.height - padding * 2
+      const { top = 0, right = 0, bottom = 0, left = 0 } = getChromeInsets()
+      const safeWidth = canvasRect.width - left - right
+      const safeHeight = canvasRect.height - top - bottom
 
       // Element dimensions in content-space (un-scaled)
       const elW = rect.width / currentScale
       const elH = rect.height / currentScale
 
-      // Target 100% scale, but shrink if the element doesn't fit
-      const newScale = Math.min(1, viewportW / elW, viewportH / elH)
+      // Target 100% scale, but shrink to fit within the chrome-free safe area
+      const newScale = Math.min(1, safeWidth / elW, safeHeight / elH)
 
-      // Element center in screen space
-      const elCenterX = rect.left + rect.width / 2
-      const elCenterY = rect.top + rect.height / 2
+      // Horizontal: position the document like the initial/reset state —
+      // centered in the safe area, clamped to its left edge when wider.
+      const centeredOffset = (safeWidth - contentW * newScale) / 2
+      const offsetX = left > 0 ? Math.max(0, centeredOffset) : centeredOffset
 
-      // Element center in content-space
-      const contentElCenterX =
-        (elCenterX - canvasRect.left - currentX) / currentScale
-      const contentElCenterY =
-        (elCenterY - canvasRect.top - currentY) / currentScale
+      // Vertical: top-align the node within the safe area
+      const contentElTop = (rect.top - canvasRect.top - currentY) / currentScale
 
-      // Target transform to center the element at the new scale
-      const viewportCenterX = canvasRect.width / 2
-      const viewportCenterY = canvasRect.height / 2
-
-      canvas.animateTo(
-        viewportCenterX - contentElCenterX * newScale,
-        viewportCenterY - contentElCenterY * newScale,
-        newScale,
-      )
+      canvas.animateTo(left + offsetX, top - contentElTop * newScale, newScale)
     },
   }))
 

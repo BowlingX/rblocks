@@ -16,7 +16,7 @@ import { TRANSPARENT_HEX } from './preset-colors.js'
 
 type Format = 'hex' | 'rgb' | 'hsl'
 
-const CSS_VAR_RE = /^var\(/
+const CSS_VAR_RE = /^var\(/u
 
 const DEFAULT_HSB = parseColor('hsb(0, 100%, 100%)')
 

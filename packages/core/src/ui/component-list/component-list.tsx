@@ -10,17 +10,18 @@ import {
 } from 'react'
 
 import { Autocomplete } from '@base-ui/react/autocomplete'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { Monitor, Moon, Search, Smartphone, Sun, Tablet } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
-import type { ComponentRegistry } from '#cms'
-import type { SchemaRegistry } from '#cms'
+import type { ComponentRegistry, SchemaRegistry } from '#cms'
 
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 
+import { messages } from './component-list.lang.js'
 import {
   type ComponentListEntry,
   buildComponentListEntries,
@@ -43,14 +44,17 @@ function getEntryLabel(entry: ComponentListEntry | null) {
 
 export interface ComponentListProps
   extends
-    Omit<ComponentProps<'div'>, 'className' | 'style'>,
-    Pick<ComponentProps<typeof Panel>, 'style' | 'className'> {
+    Omit<
+      ComponentProps<'div'>,
+      'className' | 'style' | 'onDragStart' | 'onDragEnd'
+    >,
+    Pick<ComponentProps<typeof Panel.Root>, 'style' | 'className'> {
   /** Component registry mapping type names to schema + component */
   registry: ComponentRegistry<SchemaRegistry>
-  /** Callback when a drag starts from the list */
-  onDragStart?: () => void
-  /** Search placeholder text */
-  placeholder?: string
+  /** Callback when a drag starts from the list, with the dragged component type */
+  onDragStart?: (type: string) => void
+  /** Callback when a drag from the list ends */
+  onDragEnd?: () => void
   /** Additional props forwarded to Autocomplete.Root */
   autocompleteProps?: Omit<
     Autocomplete.Root.Props<ComponentListEntry>,
@@ -67,12 +71,13 @@ export interface ComponentListProps
 export const ComponentList = memo(function ComponentList({
   registry,
   onDragStart,
-  placeholder = 'Search components...',
+  onDragEnd,
   autocompleteProps,
   className,
   style,
   ...rest
 }: ComponentListProps) {
+  const intl = useIntl()
   const entries = useMemo(() => buildComponentListEntries(registry), [registry])
   const virtualizerRef = useRef<Virtualizer | null>(null)
   const [filterText, setFilterText] = useState('')
@@ -117,37 +122,47 @@ export const ComponentList = memo(function ComponentList({
 
   const headerSuffix = (
     <div className={styles['headerControls']}>
-      <ToggleGroup value={viewportValue} onValueChange={handleViewportChange}>
+      <ToggleGroup.Root
+        value={viewportValue}
+        onValueChange={handleViewportChange}
+      >
         <ToggleGroup.Item
           value="mobile"
           icon={<Smartphone />}
-          aria-label="Mobile preview"
+          aria-label={intl.formatMessage(messages.mobilePreview)}
         />
         <ToggleGroup.Item
           value="tablet"
           icon={<Tablet />}
-          aria-label="Tablet preview"
+          aria-label={intl.formatMessage(messages.tabletPreview)}
         />
         <ToggleGroup.Item
           value="desktop"
           icon={<Monitor />}
-          aria-label="Desktop preview"
+          aria-label={intl.formatMessage(messages.desktopPreview)}
         />
-      </ToggleGroup>
+      </ToggleGroup.Root>
       <div className={styles['separator']} />
       <ToggleButton
         pressed={colorScheme === 'dark'}
         onPressedChange={handleColorSchemeToggle}
         icon={<Sun />}
         activeIcon={<Moon />}
-        aria-label="Toggle dark mode"
+        aria-label={intl.formatMessage(messages.toggleDarkMode)}
       />
     </div>
   )
 
   return (
-    <Panel className={clsx(styles['panel'], className)} style={style} {...rest}>
-      <Panel.Header title="Components" suffix={headerSuffix} />
+    <Panel.Root
+      className={cx(styles['panel'], className)}
+      style={style}
+      {...rest}
+    >
+      <Panel.Header
+        title={intl.formatMessage(messages.components)}
+        suffix={headerSuffix}
+      />
       <Panel.Body className={styles['body']}>
         <Autocomplete.Root
           open
@@ -165,15 +180,17 @@ export const ComponentList = memo(function ComponentList({
             <Input
               render={<Autocomplete.Input />}
               value={filterText}
-              placeholder={placeholder}
-              aria-label="Search components"
+              placeholder={intl.formatMessage(
+                messages.searchComponentsPlaceholder,
+              )}
+              aria-label={intl.formatMessage(messages.searchComponents)}
               startAdornment={<Search />}
               clearable
               onClear={handleClear}
             />
           </div>
           <Autocomplete.Empty className={styles['empty']}>
-            No matching components
+            {intl.formatMessage(messages.noMatchingComponents)}
           </Autocomplete.Empty>
           <Autocomplete.List className={styles['listOuter']}>
             <VirtualizedItems
@@ -181,10 +198,11 @@ export const ComponentList = memo(function ComponentList({
               viewportWidth={VIEWPORT_WIDTHS[viewport]}
               colorScheme={colorScheme}
               onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
             />
           </Autocomplete.List>
         </Autocomplete.Root>
       </Panel.Body>
-    </Panel>
+    </Panel.Root>
   )
 })

@@ -71,7 +71,6 @@ export function BaseInputTemplate<
     onChange(emptyValue)
   }, [onChange, emptyValue])
 
-  // Handlers for NumberField
   const handleNumberChange = useCallback(
     (newValue: number | null) => {
       onChange(newValue === null ? emptyValue : newValue)
@@ -121,7 +120,7 @@ export function BaseInputTemplate<
         required={required}
         disabled={disabled}
         readOnly={readonly}
-        clearable={clearable}
+        clearable={clearable && !readonly}
         onClear={_onClear}
         list={schema.examples ? examplesId(id) : undefined}
         {...inputProps}
@@ -140,7 +139,11 @@ export function BaseInputTemplate<
                 : [],
             )
             .map((example) => {
-              return <option key={example} value={example} />
+              return (
+                <option key={example} value={example}>
+                  {example}
+                </option>
+              )
             })}
         </datalist>
       ) : null}

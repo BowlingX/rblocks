@@ -42,6 +42,7 @@ export function Showcase({ heading, items }: ShowcaseProps) {
                     src={item.url}
                     poster={item.poster}
                     autoPlay={item.autoplay}
+                    aria-label="Video"
                     controls
                     muted={item.autoplay}
                     className="aspect-video w-full"

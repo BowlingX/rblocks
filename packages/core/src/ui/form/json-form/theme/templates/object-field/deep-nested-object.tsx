@@ -73,7 +73,6 @@ function DeepNestedObjectComponent<
     F
   >('DescriptionFieldTemplate', registry, uiOptions)
 
-  // Get the field ID for this object
   const fieldId = fieldPathId.$id
 
   return (

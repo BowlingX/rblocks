@@ -47,17 +47,17 @@ export function useCanvasAnimation({
 
         setTransform({
           x:
-            target.x !== undefined
-              ? lerp(startTransform.x, target.x, eased)
-              : startTransform.x,
+            target.x === undefined
+              ? startTransform.x
+              : lerp(startTransform.x, target.x, eased),
           y:
-            target.y !== undefined
-              ? lerp(startTransform.y, target.y, eased)
-              : startTransform.y,
+            target.y === undefined
+              ? startTransform.y
+              : lerp(startTransform.y, target.y, eased),
           scale:
-            target.scale !== undefined
-              ? lerp(startTransform.scale, target.scale, eased)
-              : startTransform.scale,
+            target.scale === undefined
+              ? startTransform.scale
+              : lerp(startTransform.scale, target.scale, eased),
         })
 
         if (progress < 1) {

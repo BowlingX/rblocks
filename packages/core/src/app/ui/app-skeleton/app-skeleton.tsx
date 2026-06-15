@@ -13,9 +13,7 @@ export const AppSkeleton = () => {
         <div className={styles['canvas']} aria-hidden />
       </EditorLayout.Main>
       <div className={`${styles['sidebar']} ${styles['right']}`} aria-hidden />
-      <span className={styles['srOnly']} role="status">
-        Loading…
-      </span>
+      <output className={styles['srOnly']}>Loading…</output>
     </EditorLayout.Root>
   )
 }

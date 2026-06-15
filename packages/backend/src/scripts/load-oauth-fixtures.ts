@@ -1,0 +1,41 @@
+import { parseEnv } from '@henriquecarv/znv'
+import { z } from 'zod'
+
+import { OAUTH_SCOPES } from '#lib/auth.js'
+import { hashClientSecret } from '#lib/oauth-secret.js'
+import { authPool } from '#pg/pool.js'
+
+const fixturesConfig = parseEnv(process.env, {
+  FIXTURES_OAUTH_CLIENT_ID: z.string().min(1),
+  FIXTURES_OAUTH_CLIENT_SECRET: z.string().min(8),
+})
+
+const hashedSecret = await hashClientSecret(
+  fixturesConfig.FIXTURES_OAUTH_CLIENT_SECRET,
+)
+
+await authPool.query(
+  `insert into app_auth."oauthClient"
+     (id, "clientId", "clientSecret", disabled,
+      "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
+      "responseTypes", scopes, "createdAt", "updatedAt")
+   values
+     ($1, $1, $2, false,
+      $3::jsonb, $4::jsonb, 'client_secret_post',
+      '["code"]'::jsonb, $5::jsonb, now(), now())
+   on conflict ("clientId") do update
+     set "clientSecret" = excluded."clientSecret",
+         disabled = false,
+         "grantTypes" = excluded."grantTypes",
+         scopes = excluded.scopes,
+         "updatedAt" = now()`,
+  [
+    fixturesConfig.FIXTURES_OAUTH_CLIENT_ID,
+    hashedSecret,
+    JSON.stringify(['http://localhost:3000/oauth/callback']),
+    JSON.stringify(['client_credentials']),
+    JSON.stringify(OAUTH_SCOPES),
+  ],
+)
+
+await authPool.end()

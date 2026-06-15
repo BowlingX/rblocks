@@ -1,10 +1,20 @@
-import type { Decorator, Preview } from '@storybook/react-vite'
+import './styles.css'
+import addonPerformance from '@github-ui/storybook-addon-performance-panel'
+import addonA11y from '@storybook/addon-a11y'
+import addonDocs from '@storybook/addon-docs'
+import addonVitest from '@storybook/addon-vitest'
+import { definePreview, type Decorator } from '@storybook/react-vite'
+import { initialize, mswLoader } from 'msw-storybook-addon'
+import addonRtl from 'storybook-addon-rtl'
 
+import { LanguageProviderBase } from '#app/intl'
+import { deLocaleModule } from '#app/intl/locales/de.js'
+import { enLocaleModule } from '#app/intl/locales/en.js'
 import { ThemeProvider } from '#ui/theme'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
 
-import './styles.css'
+initialize({ onUnhandledRequest: 'bypass' })
 
 function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -27,8 +37,48 @@ const withThemeProvider: Decorator = (Story, context) => {
   )
 }
 
-const preview: Preview = {
+const staticLocaleModules = {
+  en: enLocaleModule,
+  de: deLocaleModule,
+}
+
+const withIntl: Decorator = (Story, context) => {
+  const locale = (context.globals['locale'] ??
+    'en') as keyof typeof staticLocaleModules
+  return (
+    <LanguageProviderBase
+      staticModule={staticLocaleModules[locale] ?? enLocaleModule}
+    >
+      <Story />
+    </LanguageProviderBase>
+  )
+}
+
+export default definePreview({
+  addons: [
+    addonA11y(),
+    addonDocs(),
+    addonRtl(),
+    addonVitest(),
+    addonPerformance(),
+  ],
+  decorators: [withIntl, withThemeProvider],
+  loaders: [mswLoader],
+  tags: ['autodocs'],
   globalTypes: {
+    locale: {
+      description: 'Locale for components',
+      defaultValue: 'en',
+      toolbar: {
+        title: 'Locale',
+        icon: 'globe',
+        items: [
+          { value: 'en', title: 'English' },
+          { value: 'de', title: 'Deutsch' },
+        ],
+        dynamicTitle: true,
+      },
+    },
     theme: {
       description: 'Global theme for components',
       defaultValue: 'system',
@@ -63,19 +113,17 @@ const preview: Preview = {
     layout: 'centered',
     controls: {
       matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/i,
+        color: /(background|color)$/iu,
+        date: /Date$/iu,
       },
     },
     backgrounds: { disable: true },
     a11y: {
       test: 'todo',
+      // base-ui's popover/menu/combobox focus guards are aria-hidden +
+      // focusable by design; axe's aria-hidden-focus is a known false-positive
+      // for focus-trap guards.
+      config: { rules: [{ id: 'aria-hidden-focus', enabled: false }] },
     },
   },
-}
-
-export const decorators = [withThemeProvider]
-
-export const tags = ['autodocs']
-
-export default preview
+})

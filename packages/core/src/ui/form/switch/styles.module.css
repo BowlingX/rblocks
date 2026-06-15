@@ -11,7 +11,7 @@
  *   [data-invalid]       Present when invalid (in Field.Root)
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .wrapper {
     display: inline-flex;
     align-items: center;

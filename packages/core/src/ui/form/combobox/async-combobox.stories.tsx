@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
 
 import type { ComboboxOption, ComboboxOptions } from './combobox.js'
 
@@ -71,22 +71,18 @@ function simulateResolve(
  * Async combobox that loads options from an async search function.
  * Supports debouncing, abort signals, and initial value resolution.
  */
-const meta: Meta<typeof AsyncCombobox> = {
+const meta = preview.meta({
   title: 'UI/Form/AsyncCombobox',
   component: AsyncCombobox,
   parameters: {
     a11y: { test: 'error' },
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof AsyncCombobox>
+})
 
 /**
  * Basic async search — type to search countries
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   render: () => {
     const onChange = fn()
     return (
@@ -115,12 +111,12 @@ export const Simple: Story = {
       { timeout: 3000 },
     )
   },
-}
+})
 
 /**
  * Async search with initial value resolved from the resolve function
  */
-export const WithInitialValue: Story = {
+export const WithInitialValue = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>('de')
     return (
@@ -145,12 +141,12 @@ export const WithInitialValue: Story = {
       { timeout: 3000 },
     )
   },
-}
+})
 
 /**
  * Multi-select async search with resolved initial values
  */
-export const MultiSelect: Story = {
+export const MultiSelect = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['us', 'de'])
     return (
@@ -176,12 +172,12 @@ export const MultiSelect: Story = {
       { timeout: 3000 },
     )
   },
-}
+})
 
 /**
  * Shows "Searching…" indicator while loading
  */
-export const LoadingState: Story = {
+export const LoadingState = meta.story({
   render: () => {
     const slowSearch = (query: string, signal: AbortSignal) =>
       new Promise<ComboboxOptions<string>[]>((resolve, reject) => {
@@ -225,12 +221,12 @@ export const LoadingState: Story = {
       { timeout: 3000 },
     )
   },
-}
+})
 
 /**
  * With minimum character threshold
  */
-export const MinChars: Story = {
+export const MinChars = meta.story({
   render: () => (
     <AsyncCombobox<string>
       placeholder="Type at least 2 characters…"
@@ -239,4 +235,4 @@ export const MinChars: Story = {
       debounce={200}
     />
   ),
-}
+})

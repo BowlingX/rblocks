@@ -1,6 +1,8 @@
 // fallow-ignore-file code-duplication
 // test intentionally mirrors docs example schemas
 
+import type { RJSFValidationError } from '@rjsf/utils'
+
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -10,7 +12,16 @@ import {
   field,
 } from '#schema'
 
-import { buildBreadcrumbs } from './error-list-template.js'
+import {
+  type BreadcrumbLabels,
+  buildBreadcrumbs,
+  dedupeErrors,
+} from './error-list-template.js'
+
+const labels: BreadcrumbLabels = {
+  root: 'Form',
+  unionOption: (position) => `Option ${position}`,
+}
 
 describe('buildBreadcrumbs', () => {
   it('resolves $ref-wrapped item titles inside arrays of objects', () => {
@@ -28,9 +39,42 @@ describe('buildBreadcrumbs', () => {
     })
 
     const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
-    const crumbs = buildBreadcrumbs('.links.0.label', jsonSchema)
+    const crumbs = buildBreadcrumbs('.links.0.label', jsonSchema, labels)
 
     expect(crumbs.map((c) => c.label)).toEqual(['Links', '#1', 'Link Label'])
+  })
+
+  it('resolves $ref-wrapped leaf titles on refined fields', () => {
+    const schema = defineComponent({
+      type: 't',
+      props: field.object({
+        variants: field
+          .array(
+            field
+              .object({
+                displayName: field
+                  .string({ label: 'Display name' })
+                  .min(1, { message: 'required' }),
+              })
+              .refine(() => true, { message: 'm', path: ['displayName'] }),
+            { label: 'Variants' },
+          )
+          .min(1),
+      }),
+    })
+
+    const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
+    const crumbs = buildBreadcrumbs(
+      '.variants.3.displayName',
+      jsonSchema,
+      labels,
+    )
+
+    expect(crumbs.map((c) => c.label)).toEqual([
+      'Variants',
+      '#4',
+      'Display name',
+    ])
   })
 
   it('resolves union branch titles via the active anyOf option', () => {
@@ -50,7 +94,7 @@ describe('buildBreadcrumbs', () => {
     })
 
     const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
-    const crumbs = buildBreadcrumbs('.link.url', jsonSchema, {
+    const crumbs = buildBreadcrumbs('.link.url', jsonSchema, labels, {
       unionPath: ['link'],
       branchIndex: 1,
       branchLabel: 'External URL',
@@ -86,7 +130,41 @@ describe('buildBreadcrumbs', () => {
     })
 
     const { jsonSchema } = componentSchemaToFormSchemaProps(schema)
-    const posterCrumbs = buildBreadcrumbs('.media.poster', jsonSchema)
+    const posterCrumbs = buildBreadcrumbs('.media.poster', jsonSchema, labels)
     expect(posterCrumbs.map((c) => c.label)).toEqual(['Media', 'Poster'])
+  })
+})
+
+describe('dedupeErrors', () => {
+  const makeError = (
+    property: string,
+    message: string,
+  ): RJSFValidationError => ({
+    property,
+    message,
+    name: '',
+    params: {},
+    stack: `${property} ${message}`,
+  })
+
+  it('drops errors sharing property, name and message', () => {
+    const slug = makeError(
+      '.slug',
+      'A document with slug "home" already exists.',
+    )
+    const result = dedupeErrors([slug, { ...slug }])
+
+    expect(result).toEqual([slug])
+  })
+
+  it('keeps distinct messages on the same property', () => {
+    const required = makeError('.slug', 'Please enter a slug.')
+    const conflict = makeError(
+      '.slug',
+      'A document with slug "home" already exists.',
+    )
+    const result = dedupeErrors([required, conflict])
+
+    expect(result).toHaveLength(2)
   })
 })

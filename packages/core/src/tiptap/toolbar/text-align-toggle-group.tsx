@@ -6,29 +6,36 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { RichTextAlignItem } from '#schema'
 
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 
+import { messages } from './text-align-toggle-group.lang.js'
+
 type AlignValue = 'left' | 'center' | 'right' | 'justify'
 
 const ALIGN_BUTTONS: Record<
   RichTextAlignItem,
-  { value: AlignValue; icon: ReactNode; label: string }
+  { value: AlignValue; icon: ReactNode; label: MessageDescriptor }
 > = {
-  alignLeft: { value: 'left', icon: <AlignLeft />, label: 'Align left' },
+  alignLeft: { value: 'left', icon: <AlignLeft />, label: messages.alignLeft },
   alignCenter: {
     value: 'center',
     icon: <AlignCenter />,
-    label: 'Align center',
+    label: messages.alignCenter,
   },
-  alignRight: { value: 'right', icon: <AlignRight />, label: 'Align right' },
+  alignRight: {
+    value: 'right',
+    icon: <AlignRight />,
+    label: messages.alignRight,
+  },
   alignJustify: {
     value: 'justify',
     icon: <AlignJustify />,
-    label: 'Justify',
+    label: messages.justify,
   },
 }
 
@@ -49,6 +56,7 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
   editor,
   items = DEFAULT_ALIGN_ITEMS,
 }: TextAlignToggleGroupProps) {
+  const intl = useIntl()
   const allowed = useMemo(
     () => new Set(items.map((i) => ALIGN_BUTTONS[i].value)),
     [items],
@@ -77,7 +85,7 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
   )
 
   return (
-    <ToggleGroup
+    <ToggleGroup.Root
       value={state?.value as string[] | undefined}
       onValueChange={handleValueChange}
     >
@@ -90,12 +98,12 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
               <ToggleGroup.Item
                 value={cfg.value}
                 icon={cfg.icon}
-                aria-label={cfg.label}
+                aria-label={intl.formatMessage(cfg.label)}
               />
             }
           />
         )
       })}
-    </ToggleGroup>
+    </ToggleGroup.Root>
   )
 })

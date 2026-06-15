@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import { ColorPicker } from '#ui/form/color-picker'
 import { Combobox } from '#ui/form/combobox'
 import { Field } from '#ui/form/field'
@@ -8,17 +7,18 @@ import { NumberField } from '#ui/form/number-field'
 import { RadioSegmentButtons } from '#ui/form/radio-segment-buttons'
 import { Select } from '#ui/form/select'
 import { Switch } from '#ui/form/switch'
+import { TreeSelect } from '#ui/form/tree-select'
+import {
+  type StaticDataSourceNode,
+  createStaticDataSource,
+} from '#ui/tree/adapters'
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'UI/Form/States Overview',
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj
+})
 
 const selectOptions = [
   { label: 'Red', value: 'red' },
@@ -39,6 +39,20 @@ const segmentOptions = [
   { value: 'right', label: 'Right' },
 ]
 
+const treeDataSource = createStaticDataSource([
+  {
+    id: 'pages',
+    label: 'Pages',
+    children: [
+      { id: 'home', label: 'Home' },
+      { id: 'about', label: 'About' },
+    ],
+  },
+  { id: 'settings', label: 'Settings' },
+])
+
+const getTreeNodeLabel = (node: StaticDataSourceNode) => node.label
+
 const fieldStyle = {
   display: 'flex',
   flexDirection: 'column' as const,
@@ -56,7 +70,7 @@ const gridStyle = {
 /**
  * All form controls in their disabled state
  */
-export const AllDisabled: Story = {
+export const AllDisabled = meta.story({
   render: () => (
     <div style={gridStyle}>
       <Field name="input" label="Input" style={fieldStyle}>
@@ -99,6 +113,22 @@ export const AllDisabled: Story = {
         />
       </Field>
 
+      <Field
+        name="tree-select"
+        label="Tree Select"
+        controlId="tree-select-disabled"
+        style={fieldStyle}
+      >
+        <TreeSelect
+          id="tree-select-disabled"
+          dataSource={treeDataSource}
+          getNodeLabel={getTreeNodeLabel}
+          value="home"
+          disabled
+          placeholder="Pick a page…"
+        />
+      </Field>
+
       <Field name="color" label="Color Picker" style={fieldStyle}>
         <ColorPicker value="#3b82f6" disabled />
       </Field>
@@ -131,12 +161,12 @@ export const AllDisabled: Story = {
       </div>
     </div>
   ),
-}
+})
 
 /**
  * All form controls in their error/invalid state within Field
  */
-export const AllErrors: Story = {
+export const AllErrors = meta.story({
   render: () => (
     <div style={gridStyle}>
       <Field name="input" label="Input" error="This field is required">
@@ -181,6 +211,21 @@ export const AllErrors: Story = {
         />
       </Field>
 
+      <Field
+        name="tree-select"
+        label="Tree Select"
+        controlId="tree-select-error"
+        error="Please pick a page"
+      >
+        <TreeSelect
+          id="tree-select-error"
+          dataSource={treeDataSource}
+          getNodeLabel={getTreeNodeLabel}
+          value={null}
+          placeholder="Pick a page…"
+        />
+      </Field>
+
       <Field name="color" label="Color Picker" error="Invalid color value">
         <ColorPicker value="#3b82f6" />
       </Field>
@@ -199,12 +244,12 @@ export const AllErrors: Story = {
       </Field>
     </div>
   ),
-}
+})
 
 /**
  * All form controls in their readonly state
  */
-export const AllReadonly: Story = {
+export const AllReadonly = meta.story({
   render: () => (
     <div style={gridStyle}>
       <Field name="input" label="Input" style={fieldStyle}>
@@ -247,6 +292,22 @@ export const AllReadonly: Story = {
         />
       </Field>
 
+      <Field
+        name="tree-select"
+        label="Tree Select"
+        controlId="tree-select-readonly"
+        style={fieldStyle}
+      >
+        <TreeSelect
+          id="tree-select-readonly"
+          dataSource={treeDataSource}
+          getNodeLabel={getTreeNodeLabel}
+          value="home"
+          readOnly
+          placeholder="Pick a page…"
+        />
+      </Field>
+
       <Field name="color" label="Color Picker" style={fieldStyle}>
         <ColorPicker value="#3b82f6" readOnly />
       </Field>
@@ -278,4 +339,4 @@ export const AllReadonly: Story = {
       </div>
     </div>
   ),
-}
+})

@@ -11,7 +11,7 @@ import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.
 import { ExternalFieldSuffix } from './external-field-status.js'
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replaceAll('_', '.')
+  return id.replace(/^root_/u, '').replaceAll('_', '.')
 }
 
 export function ExternalField<T = unknown, S extends RJSFSchema = RJSFSchema>(

@@ -1,6 +1,20 @@
+import react from '@vitejs/plugin-react-swc'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  plugins: [
+    react({
+      plugins: [
+        [
+          '@swc/plugin-formatjs',
+          {
+            idInterpolationPattern: '[sha512:contenthash:base64:6]',
+            ast: true,
+          },
+        ],
+      ],
+    }),
+  ],
   build: {
     lib: {
       entry: 'src/server.ts',

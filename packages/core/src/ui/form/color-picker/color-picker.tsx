@@ -9,9 +9,10 @@ import {
 } from 'react'
 
 import { Combobox } from '@base-ui/react/combobox'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { ChevronDown, X } from 'lucide-react'
 import { parseColor } from 'react-aria-components/ColorPicker'
+import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
 import { Input } from '#ui/form/input'
@@ -20,6 +21,7 @@ import { usePortalContainer } from '#ui/theme'
 
 import { ColorPickerEditor } from './color-picker-editor.js'
 import { ColorPickerHexInput } from './color-picker-hex-input.js'
+import { messages } from './color-picker.lang.js'
 import { ColorSwatch } from './color-swatch.js'
 import {
   type ColorPreset,
@@ -75,7 +77,7 @@ export function ColorPicker<
   onChange,
   onClear,
   onOpenChange,
-  placeholder = 'Pick a color',
+  placeholder,
   disabled = false,
   readOnly = false,
   clearable = false,
@@ -89,7 +91,10 @@ export function ColorPicker<
   'aria-describedby': ariaDescribedBy,
   className,
 }: ColorPickerProps<TPreset, Value>) {
+  const intl = useIntl()
   const portalContainer = usePortalContainer()
+  const resolvedPlaceholder =
+    placeholder ?? intl.formatMessage(messages.pickColor)
 
   const {
     rawValue,
@@ -166,7 +171,7 @@ export function ColorPicker<
           <Combobox.Trigger
             ref={ref}
             id={id}
-            className={clsx(styles['trigger'], className)}
+            className={cx(styles['trigger'], className)}
             onBlur={onBlur}
             onFocus={onFocus}
             aria-labelledby={ariaLabelledBy}
@@ -175,19 +180,21 @@ export function ColorPicker<
           >
             <Combobox.Value
               placeholder={
-                <span className={styles['placeholder']}>{placeholder}</span>
+                <span className={styles['placeholder']}>
+                  {resolvedPlaceholder}
+                </span>
               }
             >
               <ColorSwatch color={effectiveDisplayColor} />
               <span className={styles['triggerLabel']}>
-                {displayLabel || placeholder}
+                {displayLabel || resolvedPlaceholder}
               </span>
             </Combobox.Value>
           </Combobox.Trigger>
           {showClear && (
             <IconButton
               className={styles['clearButton']}
-              aria-label="Clear color"
+              aria-label={intl.formatMessage(messages.clearColor)}
               tabIndex={-1}
               variant="muted"
               size="sm"
@@ -209,7 +216,7 @@ export function ColorPicker<
           >
             <Combobox.Popup
               className={styles['popup']}
-              aria-label="Color picker"
+              aria-label={intl.formatMessage(messages.colorPicker)}
             >
               {!presetsOnly && (
                 <>
@@ -238,7 +245,7 @@ export function ColorPicker<
                   <div className={styles['presetSection']}>
                     <Combobox.Input
                       render={<Input />}
-                      placeholder="Search colors..."
+                      placeholder={intl.formatMessage(messages.searchColors)}
                     />
                     <Combobox.List className={styles['presetList']}>
                       {(preset: TPreset) => (

@@ -7,17 +7,20 @@ import { getPmSchema } from './pm-schema.js'
 
 const RICH_TEXT_SYMBOL = Symbol('_blocks_richtext')
 
-const PLACEHOLDER_REF_KEY = '_$blocksRef'
-
-export const PLACEHOLDER_REF_KEY_NAME = PLACEHOLDER_REF_KEY
+/**
+ * Marks a `{ type: 'doc' }` object as a reference to an existing stored
+ * fragment.
+ */
+export const RICH_TEXT_PLACEHOLDER_KEY = '$rt' as const
 
 export interface RichTextPlaceholder {
   type: 'doc'
-  [PLACEHOLDER_REF_KEY]?: string
+  [RICH_TEXT_PLACEHOLDER_KEY]: true
 }
 
 export const RICH_TEXT_PLACEHOLDER: RichTextPlaceholder = {
   type: 'doc',
+  [RICH_TEXT_PLACEHOLDER_KEY]: true,
 }
 
 export function isRichTextPlaceholder(
@@ -25,23 +28,7 @@ export function isRichTextPlaceholder(
 ): value is RichTextPlaceholder {
   if (value === null || typeof value !== 'object') return false
   const obj = value as Record<string, unknown>
-  return (
-    obj['type'] === 'doc' &&
-    !Array.isArray(obj['content']) &&
-    PLACEHOLDER_REF_KEY in obj
-  )
-}
-
-export function getPlaceholderRef(value: unknown): string | null {
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    PLACEHOLDER_REF_KEY in (value as Record<string, unknown>)
-  ) {
-    const ref = (value as Record<string, unknown>)[PLACEHOLDER_REF_KEY]
-    return typeof ref === 'string' ? ref : null
-  }
-  return null
+  return obj['type'] === 'doc' && obj[RICH_TEXT_PLACEHOLDER_KEY] === true
 }
 
 export type RichTextRenderer = (fragment: Y.XmlFragment) => ReactNode

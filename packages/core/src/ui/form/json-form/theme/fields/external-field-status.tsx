@@ -26,8 +26,6 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
   const isError = entry?.status === 'error'
   const isStale = externalCtx?.staleFields.includes(fieldPath) ?? false
 
-  if (!externalCtx) return null
-
   return (
     <div className={styles['actions']}>
       {isError && (
@@ -42,6 +40,7 @@ export function ExternalFieldSuffix({ fieldPath }: ExternalFieldSuffixProps) {
         </Tooltip>
       )}
       <RefreshButton
+        disabled={!externalCtx}
         loading={isLoading}
         stale={isStale}
         onClick={handleRefresh}

@@ -4,7 +4,7 @@ import { Fragment } from 'react'
 
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { Menu } from '#ui/menu'
 
@@ -40,7 +40,6 @@ interface MenubarProps {
 }
 
 function MenuItemContent({ item }: { item: MenubarMenuItem }) {
-  // Submenu
   if (item.items && item.items.length > 0) {
     return (
       <Menu.SubmenuRoot>
@@ -64,7 +63,6 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
     )
   }
 
-  // Regular item
   return (
     <Menu.Item
       disabled={item.disabled}
@@ -78,7 +76,7 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
 
 function Menubar({ menus, className }: MenubarProps) {
   return (
-    <BaseMenubar className={clsx(styles['root'], className)}>
+    <BaseMenubar className={cx(styles['root'], className)}>
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
           <Menu.Trigger className={styles['trigger']}>

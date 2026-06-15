@@ -2,14 +2,15 @@
 
 import { type ReactNode, memo } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
-import type { ComponentRegistry, SchemaRegistry } from '#cms'
-
-import { createPageDocument } from '#cms'
+import preview from '#.storybook/preview'
+import {
+  createPageDocument,
+  type ComponentRegistry,
+  type SchemaRegistry,
+} from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
 
 import {
@@ -22,9 +23,6 @@ import {
 import { Editor } from '../editor.js'
 import { useEditorStore } from '../store.js'
 
-// Schema used by the cursor-jump and toolbar stories: an array of objects
-// each carrying a richtext title and a string description, rendered through
-// a canvas component that keys items by index.
 const itemsSchema = defineComponent({
   type: 'items',
   displayLabel: 'Items',
@@ -95,13 +93,10 @@ function createDocument() {
   return { ydoc, doc, nodeId }
 }
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/PopoverInputFocus',
   parameters: { layout: 'fullscreen' },
-}
-
-export default meta
-type Story = StoryObj
+})
 
 function renderEditorStory() {
   const { doc, nodeId } = createDocument()
@@ -114,7 +109,7 @@ function renderEditorStory() {
  * inside an array-item popover must insert the character at the caret, not
  * jump it to the start.
  */
-export const PopoverDescriptionKeepsCursor: Story = {
+export const PopoverDescriptionKeepsCursor = meta.story({
   render: renderEditorStory,
   play: async ({ canvasElement, userEvent }) => {
     const { ownerDoc, user, input } = await openItemPopoverAndFocusDescription(
@@ -132,13 +127,13 @@ export const PopoverDescriptionKeepsCursor: Story = {
     expect(input.value).toBe('heXllo')
     expect(input.selectionStart).toBe(3)
   },
-}
+})
 
 /**
  * Clicking a button on the richtext bubble menu must not dismiss the
  * surrounding form popover.
  */
-export const RichTextToolbarKeepsPopoverOpen: Story = {
+export const RichTextToolbarKeepsPopoverOpen = meta.story({
   render: renderEditorStory,
   play: async ({ canvasElement, userEvent }) => {
     const { ownerDoc, user } = await openItemPopover(canvasElement, userEvent)
@@ -156,7 +151,7 @@ export const RichTextToolbarKeepsPopoverOpen: Story = {
       { timeout: 2000 },
     )
 
-    const boldButton = within(toolbar).getByRole('button', { name: /bold/i })
+    const boldButton = within(toolbar).getByRole('button', { name: /bold/iu })
     await user.click(boldButton)
 
     // Popover dismissal happens async (state update + transition), so give
@@ -165,12 +160,12 @@ export const RichTextToolbarKeepsPopoverOpen: Story = {
 
     expect(findPopoverPopup(ownerDoc)).not.toBeNull()
   },
-}
+})
 
 /**
  * The richtext bubble menu must hide when focus moves to a sibling field.
  */
-export const RichTextToolbarHidesOnBlur: Story = {
+export const RichTextToolbarHidesOnBlur = meta.story({
   render: renderEditorStory,
   play: async ({ canvasElement, userEvent }) => {
     const { ownerDoc, body, user } = await openItemPopover(
@@ -199,7 +194,7 @@ export const RichTextToolbarHidesOnBlur: Story = {
 
     expect(findVisibleBubbleToolbar(ownerDoc)).toBeNull()
   },
-}
+})
 
 // Schema with a single richtext field whose Y.XmlFragment starts empty.
 const emptyRichTextSchema = defineComponent({
@@ -240,7 +235,7 @@ function renderEmptyRichTextStory() {
  * Typing into a richtext field whose Y.XmlFragment is empty must capture
  * every keystroke and preserve focus.
  */
-export const EmptyRichTextKeepsFocusOnFirstKeystrokes: Story = {
+export const EmptyRichTextKeepsFocusOnFirstKeystrokes = meta.story({
   render: renderEmptyRichTextStory,
   play: async ({ canvasElement, userEvent }) => {
     const ownerDoc = canvasElement.ownerDocument
@@ -263,7 +258,7 @@ export const EmptyRichTextKeepsFocusOnFirstKeystrokes: Story = {
     expect(ownerDoc.activeElement).toBe(editorEl)
     expect(editorEl.textContent).toBe('ab')
   },
-}
+})
 
 // Schema for the validity-gated story: array of {name, body} where the
 // canvas only mounts items whose required `name` is non-empty, so a fresh
@@ -337,7 +332,7 @@ function renderValidityGatedStory() {
  * mount the item's richtext for the first time, and that concurrent mount
  * must not drop focus from the Name input.
  */
-export const TextFieldKeepsFocusWhenSiblingRichTextMounts: Story = {
+export const TextFieldKeepsFocusWhenSiblingRichTextMounts = meta.story({
   render: renderValidityGatedStory,
   play: async ({ canvasElement, userEvent }) => {
     const ownerDoc = canvasElement.ownerDocument
@@ -377,4 +372,4 @@ export const TextFieldKeepsFocusWhenSiblingRichTextMounts: Story = {
     expect(ownerDoc.activeElement).toBe(input)
     expect(input.value).toBe('ab')
   },
-}
+})

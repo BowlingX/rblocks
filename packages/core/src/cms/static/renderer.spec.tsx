@@ -836,7 +836,7 @@ describe('StaticPageRenderer __id propagation', () => {
     const node = staticDoc.root[0]!
     const items = (node.props as { items: { __id?: string }[] }).items
     for (const item of items) {
-      expect(item.__id).toMatch(/^\d+:\d+$/)
+      expect(item.__id).toMatch(/^[0-9a-f-]{36}$/iu)
     }
     const ids = items.map((i) => i.__id)
     expect(new Set(ids).size).toBe(3)
@@ -857,7 +857,71 @@ describe('StaticPageRenderer __id propagation', () => {
     expect(ItemListComponent).toHaveBeenCalled()
     const props = ItemListComponent.mock.calls[0]![0] as ItemListProps
     for (const item of props.items ?? []) {
-      expect(item.__id).toMatch(/^\d+:\d+$/)
+      expect(item.__id).toMatch(/^[0-9a-f-]{36}$/iu)
     }
+  })
+
+  it('renders inlined symbol-ref children through the registry', async () => {
+    // The backend resolver replaces `$symbol-ref` nodes with their inlined
+    // symbol document content (recursively). The renderer must walk into
+    // the inlined `children` rather than bailing out on the unknown
+    // `$symbol-ref` type.
+    const tree = doc([
+      {
+        id: 'sym-ref-1',
+        type: '$symbol-ref',
+        symbolId: 'sym-doc-id',
+        props: {},
+        children: [
+          {
+            id: 'sym-inner-1',
+            type: 'text',
+            props: { content: 'from inlined symbol' },
+            children: [],
+          },
+        ],
+      },
+      {
+        id: 'sibling-1',
+        type: 'text',
+        props: { content: 'sibling on the page' },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    await renderAsync(jsx)
+
+    const texts = screen.getAllByTestId('text')
+    expect(texts).toHaveLength(2)
+    expect(texts[0]).toHaveTextContent('from inlined symbol')
+    expect(texts[1]).toHaveTextContent('sibling on the page')
+  })
+
+  it('renders a symbol-ref with empty children as nothing (unresolved symbol)', async () => {
+    // If the backend couldn't resolve the symbol (target document missing,
+    // never published, etc.), `inlineSymbols` leaves the symbol-ref with
+    // empty children. The renderer should render nothing rather than
+    // throw or render the placeholder.
+    const tree = doc([
+      {
+        id: 'sym-ref-2',
+        type: '$symbol-ref',
+        symbolId: 'missing-sym',
+        props: {},
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    await renderAsync(jsx)
+
+    expect(screen.queryByTestId('text')).toBeNull()
   })
 })

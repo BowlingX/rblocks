@@ -1,14 +1,14 @@
 import type { ComponentProps, Ref } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { Button } from '#ui/button/button.jsx'
 
 import styles from './styles.module.css'
 
-export interface IconButtonProps extends Omit<
+interface IconButtonProps extends Omit<
   ComponentProps<typeof Button>,
-  'startIcon' | 'endIcon'
+  'startIcon'
 > {
   'aria-label': string
   ref?: Ref<HTMLButtonElement>
@@ -32,7 +32,7 @@ function IconButton({
       ref={ref}
       variant={variant}
       size={size}
-      className={clsx(styles['root'], styles[size], className)}
+      className={cx(styles['root'], size && styles[size], className)}
       startIcon={children}
       {...rest}
     />

@@ -1,10 +1,9 @@
 // fallow-ignore-file code-duplication
 // demo min/max refine pairs with the docs cross-field example
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -13,23 +12,19 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/ZodValidation',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const minLengthSchema = defineComponent({
   type: 'test',
   props: field.object({
     name: field.string({ label: 'Name' }).min(3),
-    code: field.string({ label: 'Code' }).regex(/^[A-Z]{3}$/, {
+    code: field.string({ label: 'Code' }).regex(/^[A-Z]{3}$/u, {
       message: 'Must be exactly 3 uppercase letters',
     }),
   }),
@@ -37,7 +32,7 @@ const minLengthSchema = defineComponent({
 
 const minLengthForm = componentSchemaToFormSchemaProps(minLengthSchema)
 
-export const StringFormatValidation: Story = {
+export const StringFormatValidation = meta.story({
   args: {
     schema: minLengthForm.jsonSchema,
     uiSchema: minLengthForm.uiSchema,
@@ -89,7 +84,7 @@ export const StringFormatValidation: Story = {
       )
     })
   },
-}
+})
 
 const crossFieldSchema = defineComponent({
   type: 'test',
@@ -106,7 +101,7 @@ const crossFieldSchema = defineComponent({
 
 const crossFieldForm = componentSchemaToFormSchemaProps(crossFieldSchema)
 
-export const CrossFieldValidation: Story = {
+export const CrossFieldValidation = meta.story({
   args: {
     schema: crossFieldForm.jsonSchema,
     uiSchema: crossFieldForm.uiSchema,
@@ -137,4 +132,4 @@ export const CrossFieldValidation: Story = {
       )
     })
   },
-}
+})

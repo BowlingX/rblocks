@@ -13,7 +13,7 @@ import {
 } from 'react'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { useCanvasAnimation } from './hooks/useCanvasAnimation.js'
 import { type Transform, useCanvasGestures } from './hooks/useCanvasGestures.js'
@@ -63,6 +63,40 @@ export interface InfiniteCanvasRef extends CanvasControls {
   contentElement: HTMLDivElement | null
 }
 
+export interface Insets {
+  top?: number
+  right?: number
+  bottom?: number
+  left?: number
+}
+
+function resolveInsets(viewportPadding: Insets | (() => Insets) | undefined) {
+  const i =
+    typeof viewportPadding === 'function'
+      ? viewportPadding()
+      : (viewportPadding ?? {})
+  return {
+    top: i.top ?? 0,
+    right: i.right ?? 0,
+    bottom: i.bottom ?? 0,
+    left: i.left ?? 0,
+  }
+}
+
+function clampOffset(centeredOffset: number, inset: number) {
+  return inset > 0 ? Math.max(0, centeredOffset) : centeredOffset
+}
+
+function getSafeArea(
+  canvasRect: DOMRect,
+  insets: ReturnType<typeof resolveInsets>,
+) {
+  return {
+    width: canvasRect.width - insets.left - insets.right,
+    height: canvasRect.height - insets.top - insets.bottom,
+  }
+}
+
 interface InfiniteCanvasProps {
   children: React.ReactNode
   minZoom?: number
@@ -73,6 +107,13 @@ interface InfiniteCanvasProps {
   initialScale?: number
   initialTranslateX?: number
   initialTranslateY?: number
+  /**
+   * Asymmetric insets describing chrome that floats over the canvas (e.g. a
+   * header or side panels). Centering, `resetView` and the fit helpers center
+   * within the remaining safe area instead of the full viewport. Pass a
+   * function to have it resolved live at call time.
+   */
+  viewportPadding?: Insets | (() => Insets)
   center?: boolean | 'horizontal' | 'vertical' | 'both'
   onTransformStart?: () => void
   onTransformEnd?: () => void
@@ -103,6 +144,7 @@ function InfiniteCanvas({
   initialScale = 1,
   initialTranslateX = 0,
   initialTranslateY = 0,
+  viewportPadding,
   center,
   onTransformEnd,
   onTransformStart,
@@ -112,6 +154,9 @@ function InfiniteCanvas({
   const centerAxis = center === true ? 'both' : center
   const centerX = centerAxis === 'both' || centerAxis === 'horizontal'
   const centerY = centerAxis === 'both' || centerAxis === 'vertical'
+
+  const viewportPaddingRef = useRef(viewportPadding)
+  viewportPaddingRef.current = viewportPadding
 
   const canvasRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -210,12 +255,21 @@ function InfiniteCanvas({
     hasCenteredRef.current = true
     const canvasRect = canvasRef.current.getBoundingClientRect()
     const contentRect = contentRef.current.getBoundingClientRect()
-    const x = centerX
-      ? (canvasRect.width - contentRect.width * initialScale) / 2
-      : initialTranslateX
-    const y = centerY
-      ? (canvasRect.height - contentRect.height * initialScale) / 2
-      : initialTranslateY
+    const insets = resolveInsets(viewportPaddingRef.current)
+    const { width: safeWidth, height: safeHeight } = getSafeArea(
+      canvasRect,
+      insets,
+    )
+    const offsetX = clampOffset(
+      (safeWidth - contentRect.width * initialScale) / 2,
+      insets.left,
+    )
+    const offsetY = clampOffset(
+      (safeHeight - contentRect.height * initialScale) / 2,
+      insets.top,
+    )
+    const x = centerX ? insets.left + offsetX : insets.left + initialTranslateX
+    const y = centerY ? insets.top + offsetY : insets.top + initialTranslateY
     setTransform({ x, y, scale: initialScale })
   }, [
     centerX,
@@ -231,10 +285,6 @@ function InfiniteCanvas({
     transformRef: transformStateRef,
     setTransform,
   })
-
-  // ========================================================================
-  // Control methods
-  // ========================================================================
 
   const animateTo = useCallback(
     (x: number, y: number, scale?: number, immediate = false) => {
@@ -272,8 +322,15 @@ function InfiniteCanvas({
         ? Math.max(minZoom, Math.min(maxZoom, targetScale))
         : current.scale
 
-      const viewportCenterX = (canvasRect.width - padding * 2) / 2 + padding
-      const viewportCenterY = (canvasRect.height - padding * 2) / 2 + padding
+      const insets = resolveInsets(viewportPaddingRef.current)
+      const { width: safeWidth, height: safeHeight } = getSafeArea(
+        canvasRect,
+        insets,
+      )
+      const viewportCenterX =
+        insets.left + (safeWidth - padding * 2) / 2 + padding
+      const viewportCenterY =
+        insets.top + (safeHeight - padding * 2) / 2 + padding
 
       const newX = viewportCenterX - elementCenterX * newScale
       const newY = viewportCenterY - elementCenterY * newScale
@@ -298,8 +355,13 @@ function InfiniteCanvas({
       const elementWidth = elementRect.width / current.scale
       const elementHeight = elementRect.height / current.scale
 
-      const availableWidth = canvasRect.width - padding * 2
-      const availableHeight = canvasRect.height - padding * 2
+      const insets = resolveInsets(viewportPaddingRef.current)
+      const { width: safeWidth, height: safeHeight } = getSafeArea(
+        canvasRect,
+        insets,
+      )
+      const availableWidth = safeWidth - padding * 2
+      const availableHeight = safeHeight - padding * 2
 
       const scaleX = availableWidth / elementWidth
       const scaleY = availableHeight / elementHeight
@@ -315,41 +377,51 @@ function InfiniteCanvas({
 
   const resetView = useCallback(
     (immediate = false) => {
-      if ((centerX || centerY) && contentRef.current && canvasRef.current) {
-        const canvasRect = canvasRef.current.getBoundingClientRect()
-        const contentRect = contentRef.current.getBoundingClientRect()
-        const current = transformStateRef.current
-
-        const contentW = contentRect.width / current.scale
-        const contentH = contentRect.height / current.scale
-        const originX =
-          (contentRect.left - canvasRect.left - current.x) / current.scale
-        const originY =
-          (contentRect.top - canvasRect.top - current.y) / current.scale
-
-        const centeredX =
-          canvasRect.width / 2 - (originX + contentW / 2) * initialScale
-        const centeredY =
-          canvasRect.height / 2 - (originY + contentH / 2) * initialScale
-
+      if (!contentRef.current || !canvasRef.current) {
         animateTransform(
-          {
-            x: centerX ? centeredX : initialTranslateX,
-            y: centerY ? centeredY : initialTranslateY,
-            scale: initialScale,
-          },
+          { x: initialTranslateX, y: initialTranslateY, scale: initialScale },
           immediate,
         )
-      } else {
-        animateTransform(
-          {
-            x: initialTranslateX,
-            y: initialTranslateY,
-            scale: initialScale,
-          },
-          immediate,
-        )
+        return
       }
+
+      const canvasRect = canvasRef.current.getBoundingClientRect()
+      const contentRect = contentRef.current.getBoundingClientRect()
+      const current = transformStateRef.current
+      const insets = resolveInsets(viewportPaddingRef.current)
+
+      const contentW = contentRect.width / current.scale
+      const contentH = contentRect.height / current.scale
+      const originX =
+        (contentRect.left - canvasRect.left - current.x) / current.scale
+      const originY =
+        (contentRect.top - canvasRect.top - current.y) / current.scale
+
+      const { width: safeWidth, height: safeHeight } = getSafeArea(
+        canvasRect,
+        insets,
+      )
+      const offsetX = clampOffset(
+        (safeWidth - contentW * initialScale) / 2,
+        insets.left,
+      )
+      const offsetY = clampOffset(
+        (safeHeight - contentH * initialScale) / 2,
+        insets.top,
+      )
+
+      animateTransform(
+        {
+          x: centerX
+            ? insets.left + offsetX - originX * initialScale
+            : insets.left + initialTranslateX,
+          y: centerY
+            ? insets.top + offsetY - originY * initialScale
+            : insets.top + initialTranslateY,
+          scale: initialScale,
+        },
+        immediate,
+      )
     },
     [
       centerX,
@@ -367,15 +439,15 @@ function InfiniteCanvas({
       if (!canvasRef.current) return
 
       const canvasRect = canvasRef.current.getBoundingClientRect()
-      const cx = canvasRect.width / 2
-      const cy = canvasRect.height / 2
+      const pivotX = canvasRect.width / 2
+      const pivotY = canvasRect.height / 2
       const current = transformStateRef.current
 
       const newScale = Math.max(minZoom, Math.min(maxZoom, scale))
       const scaleRatio = newScale / current.scale
 
-      const newX = cx - scaleRatio * (cx - current.x)
-      const newY = cy - scaleRatio * (cy - current.y)
+      const newX = pivotX - scaleRatio * (pivotX - current.x)
+      const newY = pivotY - scaleRatio * (pivotY - current.y)
 
       animateTransform({ x: newX, y: newY, scale: newScale }, immediate)
     },
@@ -432,10 +504,6 @@ function InfiniteCanvas({
       cancelAnimation,
     ],
   )
-
-  // ========================================================================
-  // Controls object & ref
-  // ========================================================================
 
   const controls: CanvasControls = useMemo(
     () => ({
@@ -500,7 +568,7 @@ function InfiniteCanvas({
       <div
         ref={canvasRef}
         data-testid="infinite-canvas-root"
-        className={clsx(className, styles['root'])}
+        className={cx(className, styles['root'])}
         style={rootStyle}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -510,7 +578,7 @@ function InfiniteCanvas({
         <div
           data-testid="infinite-canvas-content"
           ref={contentRef}
-          className={clsx(styles['content'], contentClassName)}
+          className={cx(styles['content'], contentClassName)}
           style={contentStyle}
         >
           {children}

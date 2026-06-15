@@ -1,31 +1,25 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import type { SelectOption, SelectOptions } from './select.js'
+import preview from '#.storybook/preview'
 
 import {
   colorOptions as sharedColorOptions,
   groupedColorOptions,
 } from '../__fixtures__/color-options.js'
-import { Select } from './select.js'
+import { Select, type SelectOption, type SelectOptions } from './select.js'
 
 /**
  * A select component, intended for simple values
  */
-const meta: Meta<typeof Select> = {
+const meta = preview.meta({
   title: 'UI/Form/Select',
   component: Select,
   parameters: {
     a11y: { test: 'error' },
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Select>
+})
 
 const defaultOptions: SelectOption<string>[] = sharedColorOptions
 
@@ -34,39 +28,39 @@ const defaultTriggerProps = { 'aria-label': 'Color' } as const
 /**
  * Most basic Example
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   args: {
     placeholder: 'Pick a color...',
     options: defaultOptions,
     triggerProps: defaultTriggerProps,
   },
-}
+})
 
 /**
  * If you include a `null` value within `options`, it will be used to render the default within the list.
  */
-export const WithNullValue: Story = {
+export const WithNullValue = meta.story({
   args: {
     options: [{ label: 'Please select...', value: null }, ...defaultOptions],
     triggerProps: defaultTriggerProps,
   },
-}
+})
 
 /**
  * Default selected value (uncontrolled)
  */
-export const WithDefaultValue: Story = {
+export const WithDefaultValue = meta.story({
   args: {
     defaultValue: 'blue',
     options: defaultOptions,
     triggerProps: defaultTriggerProps,
   },
-}
+})
 
 /**
  * A clearable select allows the user to reset the value
  */
-export const Clearable: Story = {
+export const Clearable = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>('blue')
     return (
@@ -81,14 +75,14 @@ export const Clearable: Story = {
       />
     )
   },
-}
+})
 
 const groupedOptions: SelectOptions<string>[] = groupedColorOptions
 
 /**
  * Grouped options
  */
-export const Grouped: Story = {
+export const Grouped = meta.story({
   args: {
     placeholder: 'Pick a color...',
     options: groupedOptions,
@@ -116,25 +110,25 @@ export const Grouped: Story = {
       expect(trigger).toHaveTextContent('Blue')
     })
   },
-}
+})
 
-export const Multiple: Story = {
+export const Multiple = meta.story({
   args: {
     multiple: true,
     placeholder: 'Please choose...',
     options: defaultOptions,
     triggerProps: defaultTriggerProps,
   },
-}
+})
 
 /**
  * Readonly select — shows a value but prevents interaction
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     options: defaultOptions,
     value: 'blue',
     readOnly: true,
     triggerProps: defaultTriggerProps,
   },
-}
+})

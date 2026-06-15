@@ -3,6 +3,7 @@
 import '@rblocks/core/style.css'
 import { useMemo } from 'react'
 
+import { LanguageProviderBase } from '@rblocks/core/app/intl'
 import { Editor } from '@rblocks/core/editor'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 
@@ -14,7 +15,9 @@ export default function EditorPage() {
 
   return (
     <ThemeProvider>
-      <Editor registry={componentRegistry} doc={doc} />
+      <LanguageProviderBase>
+        <Editor registry={componentRegistry} doc={doc} />
+      </LanguageProviderBase>
     </ThemeProvider>
   )
 }

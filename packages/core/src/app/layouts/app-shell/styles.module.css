@@ -1,9 +1,4 @@
-@layer blocks-components {
-  .breadcrumb {
-    font-size: var(--blocks-font-size-sm);
-    color: var(--blocks-muted-foreground);
-  }
-
+@layer blocks.components {
   .avatarTrigger {
     display: inline-flex;
     align-items: center;
@@ -29,5 +24,11 @@
     color: var(--blocks-muted-foreground);
     font-size: var(--blocks-font-size-sm);
     text-align: center;
+  }
+
+  .leftPanelHeaderSuffix {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
   }
 }

@@ -1,0 +1,349 @@
+---
+title: Styling Architecture
+description: Design tokens, cascade layers, variants, and the component contract used across the Blocks UI.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+# Styling Architecture
+
+The `@rblocks/core` UI package is a styled component library. It exposes a curated set of components built on top of [Base UI](https://base-ui.com/) with a small, consistent contract: scoped design tokens, typed variants, polymorphic rendering via `render`, and a single CSS cascade-layer namespace consumers can position with one name.
+
+The internal architecture is **primitives first**. Low-level building blocks (Button, Input, Switch, …) live in `packages/core/src/ui/` and are composed into higher-level components (Field, Panel, Menu, Tabs, …). Some folders further organise related primitives — `ui/form/` for form controls, `ui/layout/` for editor chrome — but no component is artificially nested by complexity. The public API of each multi-part component (single component, namespaced sub-components, or both) is the author's call; this guide constrains _how_ they're built, not which surface they ship.
+
+---
+
+## 1. Folder layout
+
+Components live under `packages/core/src/ui/<name>/`:
+
+```
+src/ui/<name>/
+  <name>.tsx              ← React component + cva recipe
+  <name>.stories.tsx      ← Storybook stories (one per variant)
+  styles.module.css       ← @layer blocks.components { … }
+  index.ts                ← public exports
+```
+
+Related primitives are grouped only when there's a real coupling:
+
+| Group        | Examples                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `ui/` (root) | Button, IconButton, Spinner, Text, Tooltip, Popover, Menu, Accordion, Panel, Toolbar, Tree |
+| `ui/form/`   | Field, Input, Switch, Select, Combobox, NumberField, ColorPicker, RadioSegmentButtons      |
+| `ui/layout/` | EditorLayout, Topbar, ResizableSidebar, Tabs, FloatingBottomBar, Menubar, Avatar           |
+| `ui/theme/`  | `ThemeProvider`, design tokens, color schemes                                              |
+| `ui/shared/` | Cross-component CSS modules (`collapsible-base.module.css`, icons)                         |
+
+If a new component doesn't fit, propose a group in the PR rather than dropping it in a catch-all.
+
+<Callout type="info">
+  On API surface: authors decide whether to expose internal parts. Default to a
+  single high-level component; expose parts only when a real consumer use case
+  demands it. Watch for bloat — exposing every internal seam by default leads to
+  surfaces that are hard to maintain and confusing to learn.
+</Callout>
+
+---
+
+## 2. CSS cascade layers
+
+Externally we expose a single `blocks` layer. Internally we use four sub-layers in fixed order. Consumers position the library with one name and can slot their own styles between sub-layers if they need surgical overrides.
+
+```mermaid
+flowchart TB
+  subgraph consumer["Consumer global CSS — @layer reset, blocks, app"]
+    direction TB
+    subgraph blocks["@layer blocks &nbsp; (this library)"]
+      direction TB
+      reset["blocks.reset<br/>scoped CSS reset"]
+      tokens["blocks.tokens<br/>design tokens<br/>(custom properties only)"]
+      components["blocks.components<br/>per-component CSS Modules"]
+      modifiers["blocks.modifiers<br/>cross-cutting / composition<br/>overrides"]
+    end
+  end
+  reset --> tokens --> components --> modifiers
+```
+
+The cascade is declared once in `packages/core/src/ui/theme/blocks.module.css`:
+
+```css
+@layer blocks;
+@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
+```
+
+| Layer               | Purpose                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `blocks.reset`      | Scoped reset within `.blocks-root` (based on Tailwind preflight, uses `:where()` for zero specificity on descendants). |
+| `blocks.tokens`     | Design tokens — `--blocks-*` custom properties only.                                                                   |
+| `blocks.components` | Per-component CSS Modules.                                                                                             |
+| `blocks.modifiers`  | Modifier classes used when one component composes another and needs to override styles in the inner layer.             |
+
+**Rules**
+
+- Every CSS Module declares its layer: `@layer blocks.components { … }`. Variant overrides (size, intent, etc.) live in the **same** file under the same layer — they cascade by source order.
+- Reset and global tokens live in `src/ui/theme/`. Never put resets or global tokens inside a component module. **Component-scoped custom properties are an exception** — they belong in the component's own module (see §3).
+- Cross-cutting helpers (e.g. composition overrides where the parent component re-styles a child) go to `@layer blocks.modifiers`.
+- Order is locked by first sighting. Consumers must import the package's CSS entry before any component-level module.
+
+---
+
+## 3. Design tokens
+
+Tokens flow from raw values to semantic meaning. Most components reference semantic tokens directly.
+
+```mermaid
+flowchart LR
+  primitives["Primitives<br/>--blocks-spacing-sm<br/>color scales"]
+  semantic["Semantic<br/>--blocks-foreground<br/>--blocks-primary<br/>--blocks-border"]
+  module["CSS Module<br/>color: var(--blocks-foreground)"]
+  primitives --> semantic --> module
+```
+
+**Two tiers**
+
+- **Primitives** — raw values (spacing scale, radius scale, font scale, line heights, transitions). Defined in `packages/core/src/ui/theme/tokens.css` under `@layer blocks.tokens`.
+- **Semantic** — meaning-bearing aliases over primitives (`--blocks-background`, `--blocks-foreground`, `--blocks-primary`, `--blocks-border`, `--blocks-ring`, `--blocks-destructive`, `--blocks-success`, `--blocks-warning`, `--blocks-popover`, `--blocks-muted-foreground`, etc.). Component CSS references these. The semantic layer is shadcn-compatible so consumer themes that already follow that convention slot in.
+
+**Component-level tokens (`--blocks-button-bg`) are case-by-case.** They're warranted when consumers have a legitimate use case to re-skin one component without affecting others. The tradeoff is API surface — every component token becomes part of the public contract. Default to _not_ introducing one until a concrete need calls for it; a semantic-token override at the right selector scope usually does the job.
+
+**Naming convention.** All custom properties begin with `--blocks-`. Use kebab-case — never camelCase. Component-scoped tokens include the component name (`--blocks-button-bg`, `--blocks-panel-radius`). For multi-part components, qualify with the part too (`--blocks-menu-popup-bg`, `--blocks-panel-header-padding`).
+
+**Color scheme.** Define semantic color tokens with the CSS `light-dark()` function and set `color-scheme: light dark` on the theme root. No `[data-theme]` attribute or class flipping is needed; consumers can force a scheme by setting `color-scheme: light` (or `dark`) on any ancestor. The standalone `.dark` / `.light` classes in `blocks.module.css` only set `color-scheme`; they don't toggle individual token values.
+
+### 3.1 Private custom properties: prefix with `_`
+
+CSS custom properties that drive component-internal state must be prefixed with an underscore (`--_blocks-…`). The leading `_` signals "private" and prevents accidental overrides by consumers, while the rest of the name still follows the namespacing rule above.
+
+```css
+@layer blocks.components {
+  .root {
+    --_blocks-button-loading: 0;
+    opacity: calc(1 - var(--_blocks-button-loading) * 0.5);
+  }
+
+  .root[data-loading] {
+    --_blocks-button-loading: 1;
+  }
+}
+```
+
+Public tokens (whether semantic or component-scoped) **never** use the underscore prefix — they are part of the consumer contract. Use the underscore prefix exclusively for variables that no caller should ever read or write.
+
+---
+
+## 4. Required extension points
+
+Every component must expose these. They are the public contract.
+
+### 4.1 `render` prop for polymorphism
+
+Components that wrap a primitive accept a `render` prop in two forms:
+
+```tsx
+// Element form — swap the underlying tag or component
+<Button render={<a href="/" />}>Home</Button>
+
+// Function form — state-aware rendering
+<Switch.Thumb
+  render={(props, state) => (
+    <span {...props}>{state.checked ? <Check /> : <X />}</span>
+  )}
+/>
+```
+
+When a consumer supplies a custom component, it must forward `ref` and spread all received props onto the underlying DOM node. The pattern is the one used by Base UI — internally we implement it with `useRender` + `mergeProps` from `@base-ui/react` (see `packages/core/src/ui/panel/panel.tsx` for a reference implementation).
+
+The old `as=` polymorphic prop and `asChild` patterns are **not used** in this codebase. New components must use `render`.
+
+### 4.2 Class merging
+
+Use **`cx`** from `cva` directly for all class composition. `clsx` is no longer a dependency.
+
+```tsx
+import { cx } from 'cva'
+;<div className={cx(styles.root, className)} />
+```
+
+```tsx
+<Primitive className={cx(button({ size }), className)} {...props} />
+```
+
+<Callout type="info">
+  Base UI primitives accept a `(state) => string` callback form for
+  `className`. None of the components in this codebase currently route
+  consumer-supplied callbacks through to that callback channel, so `cx` is
+  sufficient. If a future component needs state-aware class merging from
+  consumers, add a typed helper at that point — don't ship one
+  speculatively.
+</Callout>
+
+### 4.3 Typed variants via cva
+
+Variants live in [cva 1.x](https://cva.style/) (the `cva` package, object form). The resulting variant prop types are extracted with `VariantProps` and intersected with the underlying prop type.
+
+```tsx
+import { cva, type VariantProps } from 'cva'
+
+const button = cva({
+  base: styles.root,
+  variants: {
+    size: { sm: styles.sm, md: styles.md },
+    variant: {
+      primary: styles.primary,
+      secondary: styles.secondary,
+      ghost: styles.ghost,
+      muted: styles.muted,
+    },
+  },
+  defaultVariants: { size: 'md', variant: 'secondary' },
+})
+
+export type ButtonProps = ComponentProps<typeof BaseButton> &
+  VariantProps<typeof button> & {
+    startIcon?: ReactNode
+    endIcon?: ReactNode
+  }
+```
+
+For shared variant axes across multiple components (e.g. `intent` on Button + Badge + Alert), define the axis once and `compose` it into each component recipe. Extract on the second consumer that needs it — not the first.
+
+### 4.4 RTL via logical properties
+
+Use `padding-inline`, `margin-inline-start`, `border-start-end-radius`, etc. Never `padding-left` or `margin-right`. The CMS canvas may render content with explicit direction; logical properties keep components correct in both modes without per-direction branches.
+
+---
+
+## 5. Variants with cva + `compose`
+
+Single-recipe component (most cases):
+
+```tsx
+const spinner = cva({
+  base: styles.root,
+  variants: {
+    size: { sm: styles.sm, md: styles.md },
+  },
+  defaultVariants: { size: 'md' },
+})
+```
+
+Shared variant axis extracted into its own recipe and composed in:
+
+```tsx
+// src/ui/recipes/intent.ts
+import { cva } from 'cva'
+import styles from './intent.module.css'
+
+export const intent = cva({
+  variants: {
+    intent: {
+      primary: styles.intentPrimary,
+      secondary: styles.intentSecondary,
+      danger: styles.intentDanger,
+    },
+  },
+})
+
+// inside a component
+import { compose, cva, type VariantProps } from 'cva'
+import { intent } from '../recipes/intent.js'
+
+const buttonBase = cva({
+  /* size + variant only */
+})
+const button = compose(buttonBase, intent)
+type ButtonVariants = VariantProps<typeof button>
+```
+
+**Reach for `compose` when** the same variant axis appears in two or more components. **Avoid `compose` when** axes overlap (both recipes own a `size`) — inline overrides are clearer than cascade-order reliance.
+
+---
+
+## 6. Multi-part components
+
+When a component naturally has multiple parts (Menu, Panel, Accordion, ToggleGroup, Tabs), expose each part as a sub-component under a namespace. Each part lives in its own file with its own CSS Module:
+
+```tsx
+<Panel.Root>
+  <Panel.Header title="Settings" />
+  <Panel.Body>…</Panel.Body>
+  <Panel.Footer>…</Panel.Footer>
+</Panel.Root>
+```
+
+```ts
+// src/ui/panel/index.ts
+export * as Panel from './namespace.js'
+```
+
+Every part supports `render` independently — that's how a consumer turns `Panel.Header` into a semantic `<h2>` while keeping the styles.
+
+<Callout type="warn">
+  Avoid `Object.assign(MainComponent, { Header, Body })` to fabricate a
+  namespace. It tangles a callable function with a sub-component object and
+  makes the export shape hard to reason about. Use `export * as` instead.
+</Callout>
+
+Whether a component is multi-part or single-surface is the author's call. **Data-driven shells** that take an `items={[…]}` array (e.g. `Accordion`, `Breadcrumb`) are also valid when the consumer use case is always "render a list of things uniformly" — the namespace rule governs how _exposed parts_ look, not whether to expose them at all.
+
+### 6.1 Fixed-layout composites: the prop-bag pattern
+
+For multi-part components whose **structure is fixed** (Tooltip is always Trigger+Popup+Arrow; Popover is always Trigger+Portal+Positioner+Popup), it's acceptable to expose a single component with **typed prop bags** for each underlying part instead of a namespace:
+
+```tsx
+<Tooltip
+  trigger={<IconButton aria-label="Save" />}
+  triggerProps={{ disabled }}
+  popupProps={{ id: 'save-tip' }}
+>
+  Save your changes
+</Tooltip>
+```
+
+The wrapper internally renders the full Base UI tree and forwards each bag to the corresponding part. Each bag is typed as `ComponentProps<typeof BasePart>` so `render`, `className`, `ref`, and state-aware callbacks all flow through unchanged.
+
+```tsx
+type TooltipProps = {
+  trigger: ReactNode
+  triggerProps?: ComponentProps<typeof BaseTooltip.Trigger>
+  portalProps?: ComponentProps<typeof BaseTooltip.Portal>
+  popupProps?: ComponentProps<typeof BaseTooltip.Popup>
+} & BaseTooltip.Root.Props
+```
+
+Expose a bag for each part **only when a real consumer needs it**. Tooltip ships `triggerProps` + `portalProps` + `popupProps` because consumers use each one; it omits `positionerProps` because nothing currently overrides the positioner (the wrapper's hardcoded `sideOffset={10}` is sufficient). Adding a bag back later is non-breaking — start lean.
+
+**Use this pattern when** the layout is invariant _and_ consumers never need to insert siblings between parts. The wrapper enforces the mandatory chain (the Portal can't be forgotten, the Positioner can't be reordered) and the call site collapses from 5–8 layers of JSX to one element.
+
+**Use the namespace pattern (§6 default) when** consumers may want to compose siblings inside a part, render different children differently (e.g. one tab with a custom icon), or skip optional parts. The moment you reach for a `renderItem`/`renderHeader` callback, you've outgrown the prop bag and want sub-components.
+
+<Callout type="info">
+  The prop-bag pattern is a second valid composition shape, **not a shortcut
+  around composition**. The contract is the same — every Base UI prop is
+  reachable — but routed through a config object instead of a JSX tree. Examples
+  in this codebase: `Tooltip` (`triggerProps` + `portalProps` + `popupProps`),
+  `Popover` (`trigger` / `renderTrigger` + `triggerProps` + `positionerProps` +
+  `portalProps` + `popupProps`).
+</Callout>
+
+---
+
+## 7. Component checklist
+
+Before merging a new component, verify each item:
+
+- [ ] Lives in the correct folder (`ui/<name>/`, or one of the existing `ui/form/`, `ui/layout/` groups)
+- [ ] All CSS in `@layer blocks.components`
+- [ ] References semantic tokens (primitives only via the semantic tier)
+- [ ] Component-scoped tokens introduced only with a clear use case
+- [ ] Custom properties follow the naming convention (`--blocks-`, kebab-case, component-scoped names include the component)
+- [ ] Private custom properties prefixed `--_blocks-…`
+- [ ] No `padding-left`/`-right`/`margin-left`/`-right` — logical properties only
+- [ ] Color scheme handled via `light-dark()` in tokens — no per-component branches
+- [ ] Variants defined with `cva({ base, variants, defaultVariants })`
+- [ ] Variant prop types exported via `VariantProps<typeof recipe>`
+- [ ] Class merging via `cx`; no new `clsx` imports
+- [ ] `render` prop works (verified with a story that swaps the element)
+- [ ] Stories cover each variant axis at least once
+- [ ] Multi-part components export sub-components under a namespace via `export * as` (no `Object.assign`, no flat sibling exports) and each part supports `render` independently

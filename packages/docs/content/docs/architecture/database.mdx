@@ -1,217 +1,139 @@
 ---
-title: Database Schema
-description: Entity relationship diagram and overview of the PostgreSQL database schema
+title: Database schema
+description: Tables, relationships, and what owns what.
 ---
 
-# Database Schema
+# Database schema
 
-The database is organized across three schemas: `app_public` (GraphQL-exposed tables and functions), `app_private` (internal trigger functions and tree helpers), and `app_auth` (better-auth session/user management).
+Three top-level concerns: **content** (documents + variants), **structure** (trees), and **publish lifecycle** (publish + ops + audit).
 
-## Entity Relationship Diagram
+## Tables at a glance
 
 ```mermaid
 erDiagram
-    %% Auth
-    user["app_auth.user"] {
-        text id PK
-        text name
-        text email UK
-        text role
-        boolean emailVerified
-        timestamptz createdAt
-        timestamptz updatedAt
-    }
+  document ||--o{ document_variant : "1..n (≥1 default)"
+  document ||--o{ document_tree : "wrapped by (≥1 row)"
+  document ||--o{ document_publish_history : "history"
+  document ||--o{ document_link : "links"
 
-    %% Documents
-    document {
-        uuid id PK
-        bytea data "Yjs CRDT binary"
-        jsonb published_data "Serialized JSON"
-        text status "draft|pending|published|changed|error"
-        timestamptz published_at
-        text published_by FK
-        timestamptz scheduled_at
-        timestamptz created_at
-        timestamptz updated_at
-    }
+  document_variant ||--o{ document_publish_history : "snapshot per publish"
 
-    document_publish_history {
-        uuid id PK
-        uuid document_id FK
-        bytea data "Yjs snapshot"
-        jsonb published_data "Serialized JSON"
-        text status "pending|processing|done|error"
-        text action "publish|unpublish|schedule"
-        text error_reason
-        text published_by FK
-        timestamptz created_at
-    }
+  document_tree ||--o{ document_tree : "parent_id"
+  symbol_tree ||--o{ symbol_tree : "parent_id"
+  template_tree ||--o{ template_tree : "parent_id"
 
-    %% Page Tree
-    document_tree {
-        uuid id PK
-        uuid parent_id FK
-        uuid document_id FK
-        ltree path
-        text slug UK
-        ltree slug_path
-        text order_index
-        text sort_path
-        jsonb metadata
-        text created_by FK
-        text updated_by FK
-        timestamptz created_at
-        timestamptz updated_at
-    }
+  document_tree ||..|| published_tree : "mirrors on apply"
+  published_tree ||--o{ published_tree : "parent_id"
 
-    %% Symbol Tree
-    symbol_tree {
-        uuid id PK
-        uuid parent_id FK
-        uuid document_id FK
-        ltree path
-        text slug UK
-        ltree slug_path
-        text order_index
-        text sort_path
-        text node_type "folder|symbol"
-        jsonb metadata
-        text created_by FK
-        text updated_by FK
-        timestamptz created_at
-        timestamptz updated_at
-    }
+  publish ||--o{ publish_operation : "ops"
+  publish_operation }o..|| document_tree : "tree ops → tree row"
+  publish_operation }o..|| document_variant : "publish_content → variant"
 
-    %% Template Tree
-    template_tree {
-        uuid id PK
-        uuid parent_id FK
-        uuid document_id FK
-        ltree path
-        text slug UK
-        ltree slug_path
-        text order_index
-        text sort_path
-        text node_type "folder|template"
-        jsonb metadata
-        text created_by FK
-        text updated_by FK
-        timestamptz created_at
-        timestamptz updated_at
-    }
+  publish ||--o| audit_publish_detail : "1:1 on apply/cancel"
+  audit_log ||--o| audit_publish_detail : "detail"
+  audit_log ||--o| audit_template_detail : "detail"
 
-    %% Audit
-    audit_log {
-        uuid id PK
-        audit_action action
-        audit_entity_type entity_type
-        uuid entity_id
-        text user_id FK
-        timestamptz created_at
-    }
+  document {
+    uuid id PK
+    timestamptz created_at
+    timestamptz updated_at
+  }
 
-    audit_page_detail {
-        uuid audit_id PK,FK
-        text slug
-        text slug_path
-        uuid parent_id
-        text old_slug
-        text old_slug_path
-        uuid old_parent_id
-        jsonb metadata
-    }
+  document_variant {
+    uuid id PK
+    uuid document_id FK
+    text variant_key
+    text display_name
+    timestamptz start_at "null = no lower bound"
+    timestamptz end_at   "null = never expires"
+    text order_index "fractional, desc = higher priority"
+    bytea data "Yjs binary"
+    jsonb current_content
+    jsonb current_metadata
+    jsonb published_data
+    jsonb published_metadata
+    timestamptz published_at
+    document_status status "draft|published|changed"
+  }
 
-    audit_symbol_detail {
-        uuid audit_id PK,FK
-        text slug
-        text node_type
-        uuid document_id
-        jsonb metadata
-    }
+  document_tree {
+    uuid id PK
+    uuid parent_id FK
+    uuid document_id FK "null for folders"
+    text slug
+    ltree slug_path
+    node_type kind "folder|document"
+  }
 
-    audit_template_detail {
-        uuid audit_id PK,FK
-        text slug
-        text node_type
-        uuid document_id
-        jsonb metadata
-    }
+  published_tree {
+    uuid id PK
+    uuid parent_id FK
+    uuid document_id FK
+    text slug
+    ltree slug_path
+  }
 
-    audit_document_detail {
-        uuid audit_id PK,FK
-        uuid document_id
-        text status
-        text publish_action
-    }
+  publish {
+    uuid id PK
+    publish_status status "draft|pending|applying|applied|failed|cancelled"
+    text comment
+    text[] contributors
+    text submitted_by
+    timestamptz submitted_at
+    timestamptz applied_at
+  }
 
-    %% Relationships
-    document ||--o{ document_publish_history : "publish history"
-    document ||--o{ document_tree : "referenced by pages"
-    document ||--o{ symbol_tree : "referenced by symbols"
-    document ||--o{ template_tree : "referenced by templates"
+  publish_operation {
+    uuid id PK
+    uuid publish_id FK
+    publish_tree_kind tree "document|symbol"
+    publish_op_kind operation "add|move|rename_slug|update_metadata|delete|publish_content"
+    uuid target_id "tree row or variant.id"
+    jsonb payload
+    jsonb before_published_content "pre-apply snapshot"
+    jsonb before_tree_state
+    jsonb deleted_subtree_snapshot
+    publish_op_status status
+  }
 
-    document_tree ||--o{ document_tree : "parent/child"
-    symbol_tree ||--o{ symbol_tree : "parent/child"
-    template_tree ||--o{ template_tree : "parent/child"
+  audit_log {
+    uuid id PK
+    audit_action action
+    audit_entity_type entity_type "publish|template"
+    uuid entity_id
+    text user_id
+    timestamptz created_at
+  }
 
-    user ||--o{ document_tree : "created_by / updated_by"
-    user ||--o{ symbol_tree : "created_by / updated_by"
-    user ||--o{ template_tree : "created_by / updated_by"
-    user ||--o{ document : "published_by"
-    user ||--o{ document_publish_history : "published_by"
-    user ||--o{ audit_log : "user_id"
-
-    audit_log ||--o| audit_page_detail : "page detail"
-    audit_log ||--o| audit_symbol_detail : "symbol detail"
-    audit_log ||--o| audit_template_detail : "template detail"
-    audit_log ||--o| audit_document_detail : "document detail"
+  audit_publish_detail {
+    uuid audit_id PK
+    uuid publish_id "no FK — outlives deletes"
+    text comment
+    text[] contributors
+    int op_count
+    int applied_count
+    uuid[] affected_docs
+    jsonb tree_changes
+    jsonb content_diffs
+  }
 ```
 
-## Tables
+## Who owns what
 
-### Documents
+| Concern          | Owner                                                          | Notes                                                                                                           |
+| ---------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Identity         | `document`                                                     | Just `id + audit`. Tree rows reference this.                                                                    |
+| Content          | `document_variant`                                             | Yjs binary + cached `current_*` + published mirror + status. Every doc has ≥1 row with `variant_key='default'`. |
+| Scheduling       | `document_variant.start_at` / `end_at`                         | Render-time resolution. No worker promotion.                                                                    |
+| Editor structure | `document_tree`, `symbol_tree`, `template_tree`                | Authoring hierarchy with fractional ordering.                                                                   |
+| Public structure | `published_tree`                                               | Read-only mirror written by `apply_op_*`.                                                                       |
+| Editorial intent | `publish` + `publish_operation`                                | One global draft at a time (`publish_only_one_draft` partial unique index).                                     |
+| Audit trail      | `audit_log` + `audit_publish_detail` / `audit_template_detail` | Append-only. Survives publish deletion.                                                                         |
 
-| Table                      | Purpose                                                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document`                 | Stores live Yjs binary state for collaborative editing. Publishing columns track the published JSON, status, and scheduling.                                   |
-| `document_publish_history` | Each publish attempt creates a history record with the Yjs snapshot. A background worker (graphile-worker) processes pending records, serializing Yjs to JSON. |
+## Snapshots on `publish_operation`
 
-### Trees
+Three pre-apply snapshots, captured by `start_applying_publish` so a worker crash mid-apply can resume with the original "before" state:
 
-All three trees share the same structure using PostgreSQL `ltree` for hierarchy, fractional indexing for sibling ordering, and materialized `sort_path` for depth-first traversal.
-
-| Table           | Purpose                                                   | Polymorphism                                                        |
-| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| `document_tree` | Site page hierarchy. Every node is a page.                | None                                                                |
-| `symbol_tree`   | Reusable component library. Nodes are folders or symbols. | `SymbolTree` interface with `SymbolFolder` and `Symbol` types       |
-| `template_tree` | Page template library. Nodes are folders or templates.    | `TemplateTree` interface with `TemplateFolder` and `Template` types |
-
-### Audit
-
-| Table            | Purpose                                                                                                        |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| `audit_log`      | Base audit table recording all CMS operations (page/symbol/template CRUD, publishing). Admin-only read access. |
-| `audit_*_detail` | Per-entity detail tables storing old/new values for the audited operation.                                     |
-
-## Schemas
-
-| Schema            | Purpose                                               | Access                                     |
-| ----------------- | ----------------------------------------------------- | ------------------------------------------ |
-| `app_public`      | All tables and functions exposed via GraphQL          | `app_anon` (read), `app_user` (read/write) |
-| `app_private`     | Generic tree helpers, audit triggers, status triggers | `app_user` (execute only)                  |
-| `app_auth`        | Better-auth user/session/account tables               | `rblocks_backend_client` only              |
-| `graphile_worker` | Background job queue (graphile-worker)                | Internal                                   |
-
-## Role Hierarchy
-
-```
-app_anon           (unauthenticated: read-only access to public content)
-  └─ app_user      (authenticated: CRUD on content, read audit if admin)
-      └─ rblocks_backend_client  (application connection user)
-```
-
-Application roles mapped to database roles:
-
-- **user** &rarr; `app_user` (can create/edit content, cannot publish)
-- **publisher** &rarr; `app_user` + publish functions accept the role
-- **admin** &rarr; `app_user` + publish + read audit log
+- `before_published_content` / `before_published_metadata` — used to build the audit content diff.
+- `before_tree_state` — pre-apply parent/order/slug/name/type, for a future undo path on `move` / `rename_slug` / `update_metadata`.
+- `deleted_subtree_snapshot` — for `delete` ops, the whole removed subtree plus each wrapped doc's published payload, for a future undo path.

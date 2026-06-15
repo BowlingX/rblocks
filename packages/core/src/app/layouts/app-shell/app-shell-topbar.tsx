@@ -1,30 +1,62 @@
 'use client'
 
+import { useMemo } from 'react'
+
+import { useIntl } from 'react-intl'
+
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
+import { WorkspaceBreadcrumb } from '#app/breadcrumb'
+import { PublishButton } from '#editor/publish'
 import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { Topbar } from '#ui/layout/topbar'
 
+import { AppShellSyncStatus } from './app-shell-sync-status.js'
+import { messages } from './app-shell-topbar.lang.js'
 import { AppShellUserMenu } from './app-shell-user-menu.js'
-import styles from './styles.module.css'
 
 const noop = () => {}
 
-const logoMenus: MenubarMenu[] = [
-  {
-    label: 'Blocks',
-    items: [
-      { label: 'Settings', onClick: noop, disabled: true },
-      { label: 'Keyboard shortcuts', onClick: noop, disabled: true },
-      { label: 'About', onClick: noop, disabled: true },
-    ],
-  },
-]
-
 export const AppShellTopbar = () => {
+  const intl = useIntl()
+  const { can } = useCurrentUserPermissions()
+
+  const logoMenus = useMemo<MenubarMenu[]>(
+    () => [
+      {
+        label: 'Blocks',
+        items: [
+          {
+            label: intl.formatMessage(messages.settings),
+            onClick: noop,
+            disabled: true,
+          },
+          {
+            label: intl.formatMessage(messages.keyboardShortcuts),
+            onClick: noop,
+            disabled: true,
+          },
+          {
+            label: intl.formatMessage(messages.about),
+            onClick: noop,
+            disabled: true,
+          },
+        ],
+      },
+    ],
+    [intl],
+  )
+
   return (
     <Topbar
       menubar={<Menubar menus={logoMenus} />}
-      actions={<span className={styles['breadcrumb']}>Empty workspace</span>}
-      trailing={<AppShellUserMenu />}
+      actions={<WorkspaceBreadcrumb />}
+      trailing={
+        <>
+          <AppShellSyncStatus />
+          <PublishButton disabled={!can('document_publish')} />
+          <AppShellUserMenu />
+        </>
+      }
     />
   )
 }

@@ -1,7 +1,7 @@
 // fallow-ignore-file code-duplication
 // spec-local node setup overlaps with stories by coincidence
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { defineComponent, field } from '#schema'
@@ -14,6 +14,10 @@ describe('PageDocument', () => {
 
   beforeEach(() => {
     ydoc = new Y.Doc()
+  })
+
+  afterEach(() => {
+    ydoc.destroy()
   })
 
   describe('moveNodeRelativeTo', () => {
@@ -171,6 +175,30 @@ describe('PageDocument', () => {
 
         const children = doc.getChildren('root')
         expect(children).toEqual([textId2, textId3, textId1])
+      })
+
+      it('should be a no-op when dropping a node before itself', () => {
+        const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+        const textId1 = doc.addNode('root', 'text', { content: 'First' })
+        const textId2 = doc.addNode('root', 'text', { content: 'Second' })
+        const textId3 = doc.addNode('root', 'text', { content: 'Third' })
+
+        doc.moveNodeRelativeTo(textId1, textId1, 'before')
+
+        expect(doc.getChildren('root')).toEqual([textId1, textId2, textId3])
+      })
+
+      it('should be a no-op when dropping a node after itself', () => {
+        const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+        const textId1 = doc.addNode('root', 'text', { content: 'First' })
+        const textId2 = doc.addNode('root', 'text', { content: 'Second' })
+        const textId3 = doc.addNode('root', 'text', { content: 'Third' })
+
+        doc.moveNodeRelativeTo(textId2, textId2, 'after')
+
+        expect(doc.getChildren('root')).toEqual([textId1, textId2, textId3])
       })
 
       it('should move node inside target slot', () => {
@@ -416,6 +444,98 @@ describe('PageDocument', () => {
       doc.undoManager.undo()
 
       expect(doc.getChildren('root')).toHaveLength(2)
+    })
+
+    it('should throw and leave the tree valid when adding a disallowed type into a slot', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(() =>
+        doc.addNodeRelativeTo(
+          containerId,
+          'inside',
+          'twoColumns',
+          { gap: 'medium' },
+          'content',
+        ),
+      ).toThrow(
+        'Type "twoColumns" is not allowed in slot "content" of "container"',
+      )
+
+      expect(doc.getChildren(containerId)).toEqual([`${containerId}:content`])
+      expect(doc.getChildren(`${containerId}:content`)).toEqual([])
+    })
+
+    it('should add an allowed type into a slot via addNodeRelativeTo', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+      const newId = doc.addNodeRelativeTo(
+        containerId,
+        'inside',
+        'text',
+        { content: 'Hi' },
+        'content',
+      )
+
+      expect(doc.getChildren(`${containerId}:content`)).toContain(newId)
+    })
+  })
+
+  describe('canDropType', () => {
+    it('returns false for a type not allowed in a restricted slot', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(
+        doc.canDropType('twoColumns', containerId, 'inside', 'content'),
+      ).toBe(false)
+    })
+
+    it('returns true for a type allowed in a restricted slot', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(doc.canDropType('text', containerId, 'inside', 'content')).toBe(
+        true,
+      )
+    })
+
+    it('defaults to the first slot when no slotName is given', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(doc.canDropType('twoColumns', containerId, 'inside')).toBe(false)
+      expect(doc.canDropType('stack', containerId, 'inside')).toBe(true)
+    })
+
+    it('allows any type in a slot without allowedTypes', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const stackId = doc.addNode('root', 'stack', { gap: 0 })
+
+      expect(doc.canDropType('twoColumns', stackId, 'inside', 'children')).toBe(
+        true,
+      )
+    })
+
+    it('checks the parent slot constraint for before/after', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+      const textId = doc.addNode(`${containerId}:content`, 'text', {
+        content: 'Hi',
+      })
+
+      expect(doc.canDropType('text', textId, 'before')).toBe(true)
+      expect(doc.canDropType('twoColumns', textId, 'after')).toBe(false)
+    })
+
+    it('returns false (no throw) for unknown targets or invalid slots', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+      const containerId = doc.addNode('root', 'container', { padding: 0 })
+
+      expect(doc.canDropType('text', 'nonexistent-id', 'inside')).toBe(false)
+      expect(doc.canDropType('text', containerId, 'inside', 'nope')).toBe(false)
     })
   })
 

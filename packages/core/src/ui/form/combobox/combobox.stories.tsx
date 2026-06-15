@@ -1,33 +1,30 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
-
-import type { ComboboxOption, ComboboxOptions } from './combobox.js'
 
 import {
   colorOptions as sharedColorOptions,
   groupedColorOptions,
 } from '../__fixtures__/color-options.js'
-import { Combobox } from './combobox.js'
+import {
+  Combobox,
+  type ComboboxOption,
+  type ComboboxOptions,
+} from './combobox.js'
 
 /**
  * A combobox component with search, single/multi select, groups, and clearable support.
  */
-const meta: Meta<typeof Combobox> = {
+const meta = preview.meta({
   title: 'UI/Form/Combobox',
   component: Combobox,
   parameters: {
     a11y: { test: 'error' },
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Combobox>
+})
 
 const colorOptions: ComboboxOption<string>[] = sharedColorOptions
 
@@ -36,7 +33,7 @@ const inputLabel = { 'aria-label': 'Color' } as const
 /**
  * Basic single-select combobox with search filtering
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   args: {
     placeholder: 'Search colors…',
     options: colorOptions,
@@ -62,12 +59,12 @@ export const Simple: Story = {
       expect(input).toHaveValue('Blue')
     })
   },
-}
+})
 
 /**
  * Uncontrolled single-select with a default value
  */
-export const Uncontrolled: Story = {
+export const Uncontrolled = meta.story({
   args: {
     placeholder: 'Search colors…',
     options: colorOptions,
@@ -98,12 +95,12 @@ export const Uncontrolled: Story = {
       expect(input).toHaveValue('Red')
     })
   },
-}
+})
 
 /**
  * Multi-select with chip display
  */
-export const MultiSelect: Story = {
+export const MultiSelect = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue'])
     return (
@@ -125,12 +122,12 @@ export const MultiSelect: Story = {
       expect(canvas.getByText('Blue')).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Clearable single-select
  */
-export const Clearable: Story = {
+export const Clearable = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>('blue')
     return (
@@ -158,14 +155,14 @@ export const Clearable: Story = {
       expect(canvas.getByRole('combobox')).toHaveValue('')
     })
   },
-}
+})
 
 const groupedOptions: ComboboxOptions<string>[] = groupedColorOptions
 
 /**
  * Grouped options with searchable items
  */
-export const Grouped: Story = {
+export const Grouped = meta.story({
   args: {
     placeholder: 'Search colors…',
     options: groupedOptions,
@@ -191,12 +188,12 @@ export const Grouped: Story = {
       expect(body.getByRole('option', { name: 'Blue' })).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Search filtering — only matching items appear
  */
-export const Filtering: Story = {
+export const Filtering = meta.story({
   args: {
     placeholder: 'Type to filter…',
     options: colorOptions,
@@ -216,12 +213,12 @@ export const Filtering: Story = {
       expect(body.getByRole('option', { name: 'Purple' })).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Empty state when no results match the query
  */
-export const NoResults: Story = {
+export const NoResults = meta.story({
   args: {
     placeholder: 'Type to search…',
     options: colorOptions,
@@ -239,12 +236,12 @@ export const NoResults: Story = {
       expect(body.getByText('No results')).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Multi-select with chip removal via click
  */
-export const MultiSelectChipRemoval: Story = {
+export const MultiSelectChipRemoval = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
     return (
@@ -276,12 +273,12 @@ export const MultiSelectChipRemoval: Story = {
       expect(canvas.getByText('Green')).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Multi-select backspace removal — pressing Backspace with an empty input removes the last chip
  */
-export const MultiSelectBackspace: Story = {
+export const MultiSelectBackspace = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string[]>(['red', 'blue', 'green'])
     return (
@@ -321,12 +318,12 @@ export const MultiSelectBackspace: Story = {
       expect(canvas.queryByText('Blue')).not.toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Combobox inside a Field — the Field label provides the accessible name
  */
-export const WithField: Story = {
+export const WithField = meta.story({
   render: function Render() {
     const [value, setValue] = useState<string | null>(null)
     return (
@@ -364,24 +361,24 @@ export const WithField: Story = {
       expect(input).toHaveValue('Green')
     })
   },
-}
+})
 
 /**
  * Disabled state
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     placeholder: 'Disabled…',
     options: colorOptions,
     disabled: true,
     onValueChange: fn(),
   },
-}
+})
 
 /**
  * Readonly combobox — shows a value but prevents interaction
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     options: colorOptions,
     value: 'blue',
@@ -389,4 +386,4 @@ export const Readonly: Story = {
     onValueChange: fn(),
     inputProps: inputLabel,
   },
-}
+})

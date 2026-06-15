@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { File, Folder } from 'lucide-react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import type { PageDocumentTreeNode } from '#ui/tree/adapters'
 
+import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
+import { Checkbox } from '#ui/form/checkbox'
 
 import type { TreeDropEvent } from './tree-context.js'
 
@@ -16,7 +16,7 @@ import {
   type StaticTreeNode,
   createStaticDataSource,
 } from './adapters/static-data-source.js'
-import { type NodePosition, Tree } from './tree.js'
+import { type NodePosition, Tree, type TreeProps } from './tree.js'
 import {
   createFileTree,
   createLargeTreeDoc,
@@ -24,6 +24,45 @@ import {
   getNodeIconFromTreeNode,
   getNodeLabelFromTreeNode,
 } from './tree.story-fixtures.js'
+import { useTreeCheckSelection } from './use-tree-check-selection.js'
+
+type FileTreeOverrides = Partial<TreeProps<PageDocumentTreeNode>>
+
+async function findSelectedTreeItem(
+  canvas: ReturnType<typeof within>,
+  name: RegExp,
+) {
+  const item = (await canvas.findByRole('treeitem', { name })) as HTMLElement
+  expect(item).toBeTruthy()
+  expect(item.dataset['selected']).toBe('true')
+  return item
+}
+
+function expectItemInViewport(tree: HTMLElement, item: HTMLElement) {
+  const treeRect = tree.getBoundingClientRect()
+  const itemRect = item.getBoundingClientRect()
+  expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top)
+  expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom)
+  return { treeRect, itemRect }
+}
+
+function FileTreeStoryFrame(overrides: FileTreeOverrides) {
+  const { dataSource } = useMemo(() => createFileTree(), [])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  return (
+    <div style={{ height: 400, width: 300 }}>
+      <Tree
+        dataSource={dataSource}
+        getNodeLabel={getNodeLabelFromTreeNode}
+        getNodeIcon={getNodeIconFromTreeNode}
+        selectedId={selectedId}
+        onSelectChange={setSelectedId}
+        defaultExpandedIds={[]}
+        {...overrides}
+      />
+    </div>
+  )
+}
 
 /**
  * Virtualized tree component for displaying hierarchical data.
@@ -31,93 +70,41 @@ import {
  * including Yjs-backed documents and plain JavaScript trees.
  * Features drag-and-drop reordering, filtering, and full keyboard navigation.
  */
-const meta: Meta<typeof Tree> = {
+const meta = preview.meta({
   title: 'UI/Tree',
   component: Tree,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-type Story = StoryObj<typeof Tree>
+})
 
 /**
  * Basic tree with expand/collapse functionality.
  */
-export const Default: Story = {
-  render: function DefaultStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const Default = meta.story({
+  render: () => <FileTreeStoryFrame />,
+})
 
 /**
  * Tree with search/filter functionality enabled.
  * Type in the search box to filter nodes by label.
  */
-export const WithSearch: Story = {
-  render: function WithSearchStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          showSearch
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const WithSearch = meta.story({
+  render: () => <FileTreeStoryFrame showSearch />,
+})
 
 /**
  * Tree with controlled selection from outside.
  */
-export const WithSelection: Story = {
-  render: function WithSelectionStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const WithSelection = meta.story({
+  render: () => <FileTreeStoryFrame />,
+})
 
 /**
  * Tree with drag and drop reordering enabled.
  * Drag nodes to reorder them within the tree structure.
  */
-export const DragAndDrop: Story = {
+export const DragAndDrop = meta.story({
   render: function DragAndDropStory() {
     const { doc, dataSource } = useMemo(() => createFileTree(), [])
     const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -156,13 +143,13 @@ export const DragAndDrop: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Large tree with 1000+ nodes for virtualization testing.
  * Notice how scrolling remains smooth due to virtualization.
  */
-export const LargeTree: Story = {
+export const LargeTree = meta.story({
   render: function LargeTreeStory() {
     const { dataSource } = useMemo(() => createLargeTreeDoc(1000), [])
     const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -181,14 +168,14 @@ export const LargeTree: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Large tree with a pre-selected node further down.
  * The tree automatically scrolls to the selected node on mount and
  * centers it in the viewport.
  */
-export const LargeTreeWithDeepSelection: Story = {
+export const LargeTreeWithDeepSelection = meta.story({
   render: function LargeTreeWithDeepSelectionStory() {
     const { dataSource, deepNodeId, deepNodeAncestors } = useMemo(
       () => createLargeTreeDoc(1000),
@@ -212,23 +199,10 @@ export const LargeTreeWithDeepSelection: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-
-    // Wait for tree to render
     const tree = await canvas.findByRole('tree')
 
-    // Find the selected item
-    const selectedItem = await canvas.findByRole('treeitem', {
-      name: /TARGET FILE/,
-    })
-    expect(selectedItem).toBeTruthy()
-    expect((selectedItem as HTMLElement).dataset['selected']).toBe('true')
-
-    // Verify the selected item is visible in the viewport
-    const treeRect = tree.getBoundingClientRect()
-    const itemRect = selectedItem.getBoundingClientRect()
-
-    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top)
-    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom)
+    const selectedItem = await findSelectedTreeItem(canvas, /TARGET FILE/u)
+    const { treeRect, itemRect } = expectItemInViewport(tree, selectedItem)
 
     // Check that the item is roughly centered (within middle 60% of viewport)
     const treeCenter = treeRect.top + treeRect.height / 2
@@ -236,7 +210,7 @@ export const LargeTreeWithDeepSelection: Story = {
     const tolerance = treeRect.height * 0.3
     expect(Math.abs(itemCenter - treeCenter)).toBeLessThan(tolerance)
   },
-}
+})
 
 /**
  * Keyboard navigation demo.
@@ -249,25 +223,9 @@ export const LargeTreeWithDeepSelection: Story = {
  * - `*` - Expand all siblings
  * - Type to search
  */
-export const KeyboardNavigation: Story = {
-  render: function KeyboardNavigationStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const KeyboardNavigation = meta.story({
+  render: () => <FileTreeStoryFrame />,
+})
 
 /**
  * Accessibility testing story.
@@ -280,51 +238,21 @@ export const KeyboardNavigation: Story = {
  * - `aria-level` for depth
  * - `aria-setsize/aria-posinset` for position
  */
-export const Accessibility: Story = {
-  render: function AccessibilityStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-    const [selectedId, setSelectedId] = useState<string | null>(null)
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          selectedId={selectedId}
-          onSelectChange={setSelectedId}
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const Accessibility = meta.story({
+  render: () => <FileTreeStoryFrame />,
+})
 
 /**
  * Read-only tree (no selection change, no drag and drop).
  */
-export const ReadOnly: Story = {
-  render: function ReadOnlyStory() {
-    const { dataSource } = useMemo(() => createFileTree(), [])
-
-    return (
-      <div style={{ height: 400, width: 300 }}>
-        <Tree
-          dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          readOnly
-          defaultExpandedIds={[]}
-        />
-      </div>
-    )
-  },
-}
+export const ReadOnly = meta.story({
+  render: () => <FileTreeStoryFrame readOnly />,
+})
 
 /**
  * Tree with all nodes expanded by default.
  */
-export const ExpandedByDefault: Story = {
+export const ExpandedByDefault = meta.story({
   render: function ExpandedByDefaultStory() {
     const { doc, dataSource } = useMemo(() => createFileTree(), [])
     const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -358,7 +286,7 @@ export const ExpandedByDefault: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Tests auto-expansion when selecting a hidden node from outside.
@@ -369,7 +297,7 @@ export const ExpandedByDefault: Story = {
  *
  * **Target:** `src/components/Button.tsx`
  */
-export const AutoExpandOnSelection: Story = {
+export const AutoExpandOnSelection = meta.story({
   render: function AutoExpandOnSelectionStory() {
     const { doc, dataSource } = useMemo(() => createFileTree(), [])
     const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -455,44 +383,33 @@ export const AutoExpandOnSelection: Story = {
     const selectButton = canvas.getByTestId('select-hidden-node')
     await userEvent.click(selectButton)
 
-    // Wait for the Button.tsx item to appear and be selected
-    const selectedItem = await canvas.findByRole('treeitem', {
-      name: /Button\.tsx/,
-    })
-    expect(selectedItem).toBeTruthy()
-    expect((selectedItem as HTMLElement).dataset['selected']).toBe('true')
+    const selectedItem = await findSelectedTreeItem(canvas, /Button\.tsx/u)
 
     // Verify the ancestors are now expanded
     const srcFolderAfter = await canvas.findByRole('treeitem', {
-      name: /^src$/,
+      name: /^src$/u,
     })
     const componentsFolderAfter = await canvas.findByRole('treeitem', {
-      name: /components/,
+      name: /components/u,
     })
 
     expect(srcFolderAfter.getAttribute('aria-expanded')).toBe('true')
     expect(componentsFolderAfter.getAttribute('aria-expanded')).toBe('true')
 
-    // Verify the selected item is visible in the viewport
-    const treeRect = tree.getBoundingClientRect()
-    const itemRect = selectedItem.getBoundingClientRect()
-
-    expect(itemRect.top).toBeGreaterThanOrEqual(treeRect.top)
-    expect(itemRect.bottom).toBeLessThanOrEqual(treeRect.bottom)
+    expectItemInViewport(tree, selectedItem)
   },
-}
+})
 
 /**
  * Tests that tree items re-render when node data changes.
  * This verifies the useTreeNodeData hook and subscribeToNode integration.
  */
-export const NodeDataReactivity: Story = {
+export const NodeDataReactivity = meta.story({
   render: function NodeDataReactivityStory() {
     const { doc, dataSource } = useMemo(() => createFileTree(), [])
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [updateCount, setUpdateCount] = useState(0)
 
-    // Get the first file node ID for testing
     const testNodeId = useMemo(() => {
       const rootChildren = doc.getChildren('root')
       for (const childId of rootChildren) {
@@ -559,7 +476,7 @@ export const NodeDataReactivity: Story = {
 
     // Verify the node label has been updated
     const updatedItem = await canvas.findByRole('treeitem', {
-      name: /Updated File 1/,
+      name: /Updated File 1/u,
     })
     expect(updatedItem).toBeTruthy()
 
@@ -567,7 +484,7 @@ export const NodeDataReactivity: Story = {
     await userEvent.click(updateButton)
 
     const updatedItem2 = await canvas.findByRole('treeitem', {
-      name: /Updated File 2/,
+      name: /Updated File 2/u,
     })
     expect(updatedItem2).toBeTruthy()
 
@@ -577,13 +494,13 @@ export const NodeDataReactivity: Story = {
     )
     expect(oldItem).toBeNull()
   },
-}
+})
 
 /**
  * Tree using plain JavaScript data without Yjs/CRDT.
  * Demonstrates the decoupled data source pattern.
  */
-export const StaticTree: Story = {
+export const StaticTree = meta.story({
   render: function StaticTreeStory() {
     const staticNodes: StaticTreeNode[] = useMemo(
       () => [
@@ -651,4 +568,273 @@ export const StaticTree: Story = {
       </div>
     )
   },
-}
+})
+
+/**
+ * Inline-rename via F2. Enter commits, Escape cancels; focus returns to the
+ * tree row so keyboard navigation continues seamlessly.
+ */
+export const InlineRename = meta.story({
+  render: function InlineRenameStory() {
+    const [labels, setLabels] = useState<Record<string, string>>({
+      'doc-1': 'Hero',
+      'doc-2': 'Article',
+      'doc-3': 'Footer',
+    })
+
+    const staticNodes = useMemo<StaticTreeNode[]>(
+      () =>
+        Object.entries(labels).map(([id, label]) => ({
+          id,
+          label,
+          icon: <File />,
+        })),
+      [labels],
+    )
+
+    const dataSource = useMemo(
+      () => createStaticDataSource(staticNodes),
+      [staticNodes],
+    )
+
+    const getNodeLabel = useCallback(
+      (node: StaticDataSourceNode) => node.label,
+      [],
+    )
+    const getNodeIcon = useCallback(
+      (node: StaticDataSourceNode) => node.icon,
+      [],
+    )
+
+    const handleRename = useCallback((nodeId: string, newLabel: string) => {
+      setLabels((prev) => ({ ...prev, [nodeId]: newLabel }))
+    }, [])
+
+    return (
+      <div style={{ height: 240, width: 300 }} data-testid="rename-tree">
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          onRename={handleRename}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const tree = await canvas.findByRole('tree')
+
+    const heroRow = await canvas.findByRole('treeitem', { name: /Hero/u })
+    await userEvent.click(heroRow)
+    expect(document.activeElement).toBe(tree)
+
+    // F2 enters edit mode, focus moves to the rename input.
+    await userEvent.keyboard('{F2}')
+    const renameInput = await canvas.findByLabelText('Rename Hero')
+    expect(document.activeElement).toBe(renameInput)
+
+    // Escape cancels: row label unchanged, focus returns to the tree.
+    await userEvent.keyboard('{Escape}')
+    expect(canvas.queryByLabelText('Rename Hero')).toBeNull()
+    expect(document.activeElement).toBe(tree)
+    expect(canvas.getByRole('treeitem', { name: /Hero/u })).toBeTruthy()
+
+    // F2 again, type a new label, Enter commits.
+    await userEvent.keyboard('{F2}')
+    const renameInput2 = await canvas.findByLabelText('Rename Hero')
+    expect(document.activeElement).toBe(renameInput2)
+    await userEvent.clear(renameInput2)
+    await userEvent.type(renameInput2, 'Header')
+    await userEvent.keyboard('{Enter}')
+
+    expect(canvas.queryByLabelText(/Rename/u)).toBeNull()
+    expect(document.activeElement).toBe(tree)
+    expect(
+      await canvas.findByRole('treeitem', { name: /Header/u }),
+    ).toBeTruthy()
+    expect(canvas.queryByRole('treeitem', { name: /^Hero/u })).toBeNull()
+
+    // Mouse pattern: click a selected node a second time → enters rename mode.
+    const articleRow = await canvas.findByRole('treeitem', { name: /Article/u })
+    await userEvent.click(articleRow) // first click selects
+    await userEvent.click(articleRow) // second click triggers rename (after 250ms)
+    const renameInput3 = await canvas.findByLabelText(
+      'Rename Article',
+      undefined,
+      {
+        timeout: 1000,
+      },
+    )
+    expect(document.activeElement).toBe(renameInput3)
+    await userEvent.keyboard('{Escape}')
+    expect(canvas.queryByLabelText('Rename Article')).toBeNull()
+  },
+})
+
+/**
+ * Checkbox multi-selection composed into the Tree: a checkbox is rendered per
+ * row via the `renderNodeLeading` slot, and all selection logic (cascade,
+ * indeterminate state, compact value) lives in the standalone
+ * `useTreeCheckSelection` hook — outside the Tree itself.
+ */
+export const Checkable = meta.story({
+  parameters: {
+    a11y: { test: 'error' },
+  },
+  render: function CheckableStory() {
+    const staticNodes: StaticTreeNode[] = useMemo(
+      () => [
+        {
+          id: 'docs',
+          label: 'Documents',
+          icon: <Folder />,
+          children: [
+            { id: 'report', label: 'Report.pdf', icon: <File /> },
+            { id: 'notes', label: 'Notes.txt', icon: <File /> },
+          ],
+        },
+        {
+          id: 'images',
+          label: 'Images',
+          icon: <Folder />,
+          children: [
+            { id: 'photo1', label: 'Photo1.jpg', icon: <File /> },
+            { id: 'photo2', label: 'Photo2.png', icon: <File /> },
+          ],
+        },
+        { id: 'readme', label: 'README.md', icon: <File /> },
+      ],
+      [],
+    )
+
+    const dataSource = useMemo(
+      () => createStaticDataSource(staticNodes),
+      [staticNodes],
+    )
+
+    const getNodeLabel = useCallback(
+      (node: StaticDataSourceNode) => node.label,
+      [],
+    )
+    const getNodeIcon = useCallback(
+      (node: StaticDataSourceNode) => node.icon,
+      [],
+    )
+    const resolveLabel = useCallback(
+      (nodeId: string) => dataSource.getNode(nodeId)?.label ?? nodeId,
+      [dataSource],
+    )
+
+    const selection = useTreeCheckSelection(dataSource, {
+      defaultValue: ['report'],
+    })
+
+    const renderNodeLeading = useCallback(
+      (nodeId: string) => (
+        <Checkbox
+          size="sm"
+          aria-label={resolveLabel(nodeId)}
+          checked={selection.getState(nodeId) === 'checked'}
+          indeterminate={selection.getState(nodeId) === 'indeterminate'}
+          onCheckedChange={() => selection.toggle(nodeId)}
+        />
+      ),
+      [resolveLabel, selection],
+    )
+
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          height: 400,
+          width: 300,
+        }}
+      >
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          renderNodeLeading={renderNodeLeading}
+          onNodeActivate={selection.toggle}
+          showSearch
+          defaultExpandedIds={['docs', 'images']}
+        />
+        <p
+          data-testid="selection-status"
+          style={{
+            fontSize: '0.75rem',
+            color: 'var(--blocks-muted-foreground)',
+          }}
+        >
+          Selected:{' '}
+          {selection.value.length > 0 ? selection.value.join(', ') : '∅'}
+        </p>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const search = await canvas.findByRole('combobox')
+
+    // Down from the search box moves into the list without leaving the input.
+    await userEvent.click(search)
+    await userEvent.keyboard('{ArrowDown}')
+
+    expect(document.activeElement).toBe(search)
+    expect(search.getAttribute('aria-activedescendant')).toBeTruthy()
+
+    const docsRow = await canvas.findByRole('treeitem', { name: /Documents/u })
+    expect(docsRow.dataset['focused']).toBe('true')
+
+    // Left/Right collapse/expand the focused folder from the (empty) search box.
+    expect(docsRow.getAttribute('aria-expanded')).toBe('true')
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => {
+      expect(
+        canvas
+          .getByRole('treeitem', { name: /Documents/u })
+          .getAttribute('aria-expanded'),
+      ).toBe('false')
+    })
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => {
+      expect(
+        canvas
+          .getByRole('treeitem', { name: /Documents/u })
+          .getAttribute('aria-expanded'),
+      ).toBe('true')
+    })
+
+    // Enter activates the focused row — here it toggles the checkbox (cascades
+    // to the whole subtree → compact value collapses to the parent).
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => {
+      expect(canvas.getByTestId('selection-status').textContent).toContain(
+        'docs',
+      )
+    })
+    expect(document.activeElement).toBe(search)
+
+    // Mouse-clicking a leading checkbox toggles it but keeps focus on the tree
+    // container (not the checkbox), so arrow keys still navigate rows.
+    const photo1 = await canvas.findByRole('checkbox', { name: 'Photo1.jpg' })
+    await userEvent.click(photo1)
+    expect(photo1).toBeChecked()
+
+    const tree = canvas.getByRole('tree')
+    expect(document.activeElement).toBe(tree)
+    expect(
+      canvas.getByRole('treeitem', { name: /Photo1/u }).dataset['focused'],
+    ).toBe('true')
+
+    await userEvent.keyboard('{ArrowUp}')
+    expect(
+      canvas.getByRole('treeitem', { name: /Images/u }).dataset['focused'],
+    ).toBe('true')
+    expect(document.activeElement).toBe(tree)
+  },
+})

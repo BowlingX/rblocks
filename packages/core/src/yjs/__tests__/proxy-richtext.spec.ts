@@ -4,17 +4,20 @@ import * as Y from 'yjs'
 import {
   RichText,
   createYMapProxy,
-  getPlaceholderRef,
   isRichText,
   isRichTextPlaceholder,
 } from '../proxy/index.js'
-import { config, doc, setupProxyTests } from './proxy-test-setup.js'
+import {
+  config,
+  doc,
+  itemContentFragment,
+  pmDoc,
+  setupProxyTests,
+} from './proxy-test-setup.js'
 
 setupProxyTests()
 
 test('should wrap Y.XmlFragment', () => {
-  // XmlFragment is okay to create standalone - it's only an issue
-  // when you try to read/write content before integration
   const fragment = new Y.XmlFragment()
   const richText = new RichText(fragment)
 
@@ -49,18 +52,8 @@ test('should convert RichText back to XmlFragment when writing to Y.Map', () => 
 
   proxy.content = richText
 
-  expect(ymap.get('content')).toBe(fragment)
-})
-
-test('should report isEmpty correctly', () => {
-  // Integrate the fragment first to avoid warning when checking isEmpty
-  const ymap = doc.getMap('test')
-  const emptyFragment = new Y.XmlFragment()
-  ymap.set('content', emptyFragment)
-
-  const emptyRichText = new RichText(emptyFragment)
-
-  expect(emptyRichText.isEmpty).toBe(true)
+  expect(ymap.get('content')).toBeInstanceOf(Y.XmlFragment)
+  expect(isRichText(proxy.content)).toBe(true)
 })
 
 test('should use custom renderer in toReactNode()', () => {
@@ -99,60 +92,37 @@ test('should cache RichText instances', () => {
 
 test('should serialize XmlFragment as placeholder in toJSON for performance', () => {
   const ymap = doc.getMap('test')
-  const fragment = new Y.XmlFragment()
-  // Integrate fragment first
-  ymap.set('content', fragment)
-
-  // Add some content to the fragment
-  const textElement = new Y.XmlText('Hello world, this is some text')
-  fragment.insert(0, [textElement])
 
   const proxy = createYMapProxy<{ content: RichText; title: string }>(
     ymap,
     config,
   )
-  ymap.set('title', 'Test Title')
+  proxy.content = pmDoc('Hello world, this is some text') as unknown as RichText
+  proxy.title = 'Test Title'
 
-  // toJSON should use placeholder instead of serializing the full XmlFragment
   const json = proxy.toJSON()
   expect(isRichTextPlaceholder(json.content)).toBe(true)
-  expect(getPlaceholderRef(json.content)).toBeTypeOf('string')
   expect(json.title).toBe('Test Title')
 })
 
 test('should serialize nested XmlFragments as placeholders in arrays', () => {
   const ymap = doc.getMap('test')
-  const arrayYjs = new Y.Array<Y.Map<unknown>>()
-  ymap.set('items', arrayYjs)
-
-  // Create two items with XmlFragments
-  const item0 = new Y.Map<unknown>()
-  const fragment0 = new Y.XmlFragment()
-  fragment0.insert(0, [new Y.XmlText('Item 0 content')])
-  item0.set('title', fragment0)
-  item0.set('id', '0')
-
-  const item1 = new Y.Map<unknown>()
-  const fragment1 = new Y.XmlFragment()
-  fragment1.insert(0, [new Y.XmlText('Item 1 content')])
-  item1.set('title', fragment1)
-  item1.set('id', '1')
-
-  arrayYjs.push([item0, item1])
 
   const proxy = createYMapProxy<{
     items: Array<{ title: RichText; id: string }>
   }>(ymap, config)
+  proxy.items = [
+    { title: pmDoc('Item 0 content') as unknown as RichText, id: '0' },
+    { title: pmDoc('Item 1 content') as unknown as RichText, id: '1' },
+  ]
+
+  const fragment0 = itemContentFragment({ content: proxy.items[0]!.title })
+  const fragment1 = itemContentFragment({ content: proxy.items[1]!.title })
+  expect(fragment0).not.toBe(fragment1)
 
   const json = proxy.toJSON()
   expect(isRichTextPlaceholder(json.items[0]!.title)).toBe(true)
-  expect(getPlaceholderRef(json.items[0]!.title)).toBeTypeOf('string')
   expect(json.items[0]!.id).toBe('0')
   expect(isRichTextPlaceholder(json.items[1]!.title)).toBe(true)
-  expect(getPlaceholderRef(json.items[1]!.title)).toBeTypeOf('string')
   expect(json.items[1]!.id).toBe('1')
-  // Different fragments get different refs
-  expect(getPlaceholderRef(json.items[0]!.title)).not.toBe(
-    getPlaceholderRef(json.items[1]!.title),
-  )
 })

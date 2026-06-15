@@ -11,9 +11,11 @@ revoke all on schema app_public from public;
 revoke all on schema app_auth from public;
 revoke all on schema app_private from public;
 
-grant usage on schema app_public to ":DB_ROLE_ANON";
+grant usage on schema app_public to ":DB_ROLE_USER";
 grant usage on schema app_auth to ":DB_ROLE_CLIENT";
 grant usage on schema app_private to ":DB_ROLE_USER";
-grant usage on schema public to ":DB_ROLE_ANON";
+grant usage on schema public to ":DB_ROLE_USER";
+
+grant usage on schema app_public to ":DB_ROLE_ANON";
 
 alter schema public OWNER TO :DATABASE_OWNER;

@@ -1,10 +1,23 @@
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react'
 
 import { useMutation, useQuery } from '@apollo/client/react'
 import { generateKeyBetween } from 'fractional-indexing'
+import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { FetchSubtreeQuery as FetchSubtreeQueryType } from '#gql/graphql.js'
+import type {
+  DocumentTreeRowFragment as DocumentTreeRow,
+  FetchSubtreeQuery as FetchSubtreeQueryResult,
+} from '#gql/graphql.js'
+
+import { type FragmentType, makeFragmentData } from '#gql/fragment-masking.js'
+import { useToast } from '#ui/toast'
 
 import {
   type DocumentTreeNode,
@@ -13,12 +26,31 @@ import {
 import {
   AddTreeNodeMutation,
   DeleteTreeNodeMutation,
+  DocumentTreeChangedSubscription,
+  DocumentTreeRowFragment,
   FetchSubtreeQuery,
   MoveTreeNodeMutation,
+  RenameTreeNodeMutation,
   ReorderTreeNodeMutation,
 } from './operations.js'
+import { messages } from './use-document-tree.lang.js'
 
-type TreeNodes = NonNullable<FetchSubtreeQueryType['fetchSubtree']>['nodes']
+type TreeNodes = DocumentTreeRow[]
+type DocumentTreeRowRef = FragmentType<typeof DocumentTreeRowFragment>
+
+function unmaskRows(
+  refs: ReadonlyArray<DocumentTreeRowRef | null | undefined>,
+): TreeNodes {
+  return refs.filter((r): r is DocumentTreeRowRef => r != null) as TreeNodes
+}
+
+function maskRow<T extends DocumentTreeRow>(row: T) {
+  return makeFragmentData(row, DocumentTreeRowFragment) as T extends {
+    __typename?: 'DocumentFolder'
+  }
+    ? Extract<DocumentTreeRowRef, { __typename?: 'DocumentFolder' }>
+    : Extract<DocumentTreeRowRef, { __typename?: 'PageNode' }>
+}
 
 function usePendingIds() {
   const idsRef = useRef(new Set<string>())
@@ -54,7 +86,10 @@ function usePendingIds() {
     [notify],
   )
 
-  return { ids: snapshot, add, remove }
+  return useMemo(
+    () => ({ ids: snapshot, add, remove }),
+    [snapshot, add, remove],
+  )
 }
 
 function findNode(nodes: TreeNodes, nodeId: string) {
@@ -84,25 +119,103 @@ function computeSortPath(
   return (parent?.sortPath ?? '') + '/' + orderIndex
 }
 
+function computeOptimisticSlugPath(
+  nodes: TreeNodes,
+  parentId: string | null,
+  slug: string,
+) {
+  const parts: string[] = []
+  let cursor: string | null = parentId
+  while (cursor) {
+    const node = findNode(nodes, cursor)
+    if (!node) break
+    if (node.__typename === 'PageNode' && node.slug) {
+      parts.unshift(node.slug)
+    }
+    cursor = node.parentId ?? null
+  }
+  parts.push(slug)
+  return parts.join('/')
+}
+
 export function useDocumentTree(rootId?: string) {
+  const intl = useIntl()
+  const toast = useToast()
+  const notifyError = useCallback(
+    (descriptor: MessageDescriptor) => {
+      toast.add({ title: intl.formatMessage(descriptor), type: 'error' })
+    },
+    [intl, toast],
+  )
   const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
   const pending = usePendingIds()
 
-  const { data, loading } = useQuery(FetchSubtreeQuery, {
+  const { data, loading, subscribeToMore } = useQuery(FetchSubtreeQuery, {
     variables: queryVars,
   })
 
+  useEffect(() => {
+    return subscribeToMore({
+      document: DocumentTreeChangedSubscription,
+      updateQuery: (prev, { subscriptionData }) => {
+        const change = subscriptionData.data?.documentTreeChanged
+        if (!change) return prev as FetchSubtreeQueryResult
+        const existing = (prev.fetchSubtree?.nodes ?? []) as TreeNodes
+
+        if (change.event === 'delete') {
+          const deletedId = change.id
+          if (!deletedId) return prev as FetchSubtreeQueryResult
+          const nodes = existing.filter((n) => n.rowId !== deletedId)
+          if (nodes.length === existing.length) {
+            return prev as FetchSubtreeQueryResult
+          }
+          return {
+            ...prev,
+            fetchSubtree: { ...prev.fetchSubtree, nodes },
+          } as FetchSubtreeQueryResult
+        }
+
+        const row = change.row as { rowId: string } | undefined
+        if (!row) return prev as FetchSubtreeQueryResult
+        switch (change.event) {
+          case 'create':
+            if (existing.some((n) => n.rowId === row.rowId)) {
+              return prev as FetchSubtreeQueryResult
+            }
+            return {
+              ...prev,
+              fetchSubtree: {
+                ...prev.fetchSubtree,
+                nodes: [...existing, row],
+              },
+            } as FetchSubtreeQueryResult
+          case 'update':
+            return {
+              ...prev,
+              fetchSubtree: {
+                ...prev.fetchSubtree,
+                nodes: existing.map((n) => (n.rowId === row.rowId ? row : n)),
+              },
+            } as FetchSubtreeQueryResult
+          default:
+            return prev as FetchSubtreeQueryResult
+        }
+      },
+    })
+  }, [subscribeToMore])
+
+  const allNodes = useMemo<TreeNodes>(
+    () => unmaskRows(data?.fetchSubtree?.nodes ?? []),
+    [data],
+  )
+
   const nodesRef = useRef<TreeNodes>([])
-  nodesRef.current = data?.fetchSubtree?.nodes ?? []
+  nodesRef.current = allNodes
 
   const dataSource = useMemo(() => {
     if (!data?.fetchSubtree?.nodes) return null
-    return createDocumentTreeDataSource(
-      data.fetchSubtree.nodes.filter(
-        (n): n is NonNullable<typeof n> => n != null,
-      ),
-    )
-  }, [data])
+    return createDocumentTreeDataSource(allNodes)
+  }, [data, allNodes])
 
   const [addTreeNodeMutation] = useMutation(AddTreeNodeMutation)
   const [moveTreeNodeMutation] = useMutation(MoveTreeNodeMutation)
@@ -110,36 +223,68 @@ export function useDocumentTree(rootId?: string) {
   const [deleteTreeNodeMutation] = useMutation(DeleteTreeNodeMutation)
 
   const addNode = useCallback(
-    (parentId: string | null, slug: string, opts?: { metadata?: unknown }) => {
+    (
+      parentId: string | null,
+      slug: string,
+      opts?: {
+        name?: string
+        type?: string | null
+        documentId?: string
+        nodeType?: 'document' | 'folder'
+      },
+    ) => {
       const nodes = nodesRef.current
       const tempId = crypto.randomUUID()
       const siblings = getSiblings(nodes, parentId)
       const orderIndex = generateKeyBetween(siblings.at(-1) ?? null, null)
       const sortPath = computeSortPath(nodes, parentId, orderIndex)
+      const nodeType = opts?.nodeType ?? 'document'
+      const isFolder = nodeType === 'folder'
+      const optimisticSlugPath = isFolder
+        ? null
+        : computeOptimisticSlugPath(nodes, parentId, slug)
 
       pending.add(tempId)
 
-      addTreeNodeMutation({
+      return addTreeNodeMutation({
         variables: {
           parentId,
           slug,
           orderIndex,
-          metadata: opts?.metadata ?? {},
+          name: opts?.name ?? '',
+          type: isFolder ? null : (opts?.type ?? null),
+          documentId: isFolder ? null : (opts?.documentId ?? null),
+          nodeType,
         },
         optimisticResponse: {
           addTreeNode: {
             __typename: 'AddTreeNodePayload' as const,
-            result: {
-              __typename: 'DocumentTree' as const,
-              rowId: tempId,
-              parentId,
-              slug,
-              slugPath: slug,
-              orderIndex,
-              sortPath,
-              metadata: opts?.metadata ?? {},
-              documentId: null,
-            },
+            result: maskRow(
+              isFolder
+                ? {
+                    __typename: 'DocumentFolder' as const,
+                    rowId: tempId,
+                    parentId,
+                    slug,
+                    orderIndex,
+                    sortPath,
+                    name: opts?.name ?? '',
+                    nodeType: 'folder',
+                  }
+                : {
+                    __typename: 'PageNode' as const,
+                    rowId: tempId,
+                    parentId,
+                    slug,
+                    slugPath: optimisticSlugPath,
+                    orderIndex,
+                    sortPath,
+                    name: opts?.name ?? '',
+                    type: opts?.type ?? null,
+                    documentId: opts?.documentId ?? null,
+                    nodeType: 'document',
+                  },
+            ),
           },
         },
         update(cache, { data: result }) {
@@ -165,10 +310,11 @@ export function useDocumentTree(rootId?: string) {
         },
         onError() {
           pending.remove(tempId)
+          notifyError(messages.addFailed)
         },
       })
     },
-    [addTreeNodeMutation, queryVars, pending],
+    [addTreeNodeMutation, queryVars, pending, notifyError],
   )
 
   const moveNode = useCallback(
@@ -189,47 +335,53 @@ export function useDocumentTree(rootId?: string) {
 
       moveTreeNodeMutation({
         variables: { nodeId, newParentId, newOrderIndex: orderIndex },
-        optimisticResponse: {
-          moveTreeNode: {
-            __typename: 'MoveTreeNodePayload' as const,
-            result: {
-              __typename: 'DocumentTree' as const,
-              rowId: nodeId,
-              parentId: newParentId,
-              slug: currentNode?.slug ?? '',
-              slugPath: currentNode?.slugPath ?? '',
-              orderIndex,
-              sortPath,
-              metadata: currentNode?.metadata ?? {},
-              documentId: currentNode?.documentId ?? null,
-            },
-          },
-        },
-        update(cache, { data: result }) {
-          const movedNode = result?.moveTreeNode?.result
-          if (!movedNode) return
-
+        optimisticResponse: currentNode
+          ? {
+              moveTreeNode: {
+                __typename: 'MoveTreeNodePayload' as const,
+                result: maskRow(
+                  currentNode.__typename === 'DocumentFolder'
+                    ? {
+                        __typename: 'DocumentFolder' as const,
+                        rowId: nodeId,
+                        parentId: newParentId,
+                        slug: currentNode.slug,
+                        orderIndex,
+                        sortPath,
+                        name: currentNode.name,
+                        nodeType: 'folder',
+                      }
+                    : {
+                        __typename: 'PageNode' as const,
+                        rowId: nodeId,
+                        parentId: newParentId,
+                        slug: currentNode.slug,
+                        slugPath: computeOptimisticSlugPath(
+                          nodes,
+                          newParentId,
+                          currentNode.slug ?? '',
+                        ),
+                        orderIndex,
+                        sortPath,
+                        name: currentNode.name,
+                        type:
+                          currentNode.__typename === 'PageNode'
+                            ? (currentNode.type ?? null)
+                            : null,
+                        documentId:
+                          currentNode.__typename === 'PageNode'
+                            ? (currentNode.documentId ?? null)
+                            : null,
+                        nodeType: 'document',
+                      },
+                ),
+              },
+            }
+          : undefined,
+        update(cache) {
           cache.updateQuery(
             { query: FetchSubtreeQuery, variables: queryVars },
-            (prev) => {
-              if (!prev?.fetchSubtree) return prev
-              return {
-                ...prev,
-                fetchSubtree: {
-                  ...prev.fetchSubtree,
-                  nodes: prev.fetchSubtree.nodes.map((n) =>
-                    n?.rowId === nodeId
-                      ? {
-                          ...n,
-                          parentId: movedNode.parentId,
-                          orderIndex: movedNode.orderIndex,
-                          sortPath: movedNode.sortPath,
-                        }
-                      : n,
-                  ),
-                },
-              }
-            },
+            (prev) => prev,
           )
         },
         refetchQueries: [{ query: FetchSubtreeQuery, variables: queryVars }],
@@ -238,10 +390,11 @@ export function useDocumentTree(rootId?: string) {
         },
         onError() {
           if (isCrossParent) pending.remove(nodeId)
+          notifyError(messages.moveFailed)
         },
       })
     },
-    [moveTreeNodeMutation, queryVars, pending],
+    [moveTreeNodeMutation, queryVars, pending, notifyError],
   )
 
   const reorderNode = useCallback(
@@ -251,9 +404,12 @@ export function useDocumentTree(rootId?: string) {
       reorderTreeNodeMutation({
         variables: { nodeId, newOrderIndex },
         refetchQueries: [{ query: FetchSubtreeQuery, variables: queryVars }],
+        onError() {
+          notifyError(messages.reorderFailed)
+        },
       })
     },
-    [reorderTreeNodeMutation, queryVars, pending],
+    [reorderTreeNodeMutation, queryVars, pending, notifyError],
   )
 
   const deleteNode = useCallback(
@@ -269,35 +425,38 @@ export function useDocumentTree(rootId?: string) {
           },
         },
         update(cache) {
+          const removedIds = new Set<string>()
+          const collectDescendants = (id: string) => {
+            removedIds.add(id)
+            for (const n of nodesRef.current) {
+              if (n.parentId === id) collectDescendants(n.rowId)
+            }
+          }
+          collectDescendants(nodeId)
+
           cache.updateQuery(
             { query: FetchSubtreeQuery, variables: queryVars },
             (prev) => {
               if (!prev?.fetchSubtree) return prev
-              const removedIds = new Set<string>()
-
-              function collectDescendants(id: string) {
-                removedIds.add(id)
-                for (const n of prev!.fetchSubtree!.nodes) {
-                  if (n?.parentId === id) collectDescendants(n.rowId)
-                }
-              }
-              collectDescendants(nodeId)
-
+              const kept = unmaskRows(prev.fetchSubtree.nodes).filter(
+                (n) => !removedIds.has(n.rowId),
+              )
               return {
                 ...prev,
                 fetchSubtree: {
                   ...prev.fetchSubtree,
-                  nodes: prev.fetchSubtree.nodes.filter(
-                    (n) => n && !removedIds.has(n.rowId),
-                  ),
+                  nodes: kept.map((row) => maskRow(row)),
                 },
               }
             },
           )
         },
+        onError() {
+          notifyError(messages.deleteFailed)
+        },
       })
     },
-    [deleteTreeNodeMutation, queryVars, pending],
+    [deleteTreeNodeMutation, queryVars, pending, notifyError],
   )
 
   const handleDrop = useCallback(
@@ -336,6 +495,30 @@ export function useDocumentTree(rootId?: string) {
     [moveNode, pending],
   )
 
+  const [renameTreeNodeMutation] = useMutation(RenameTreeNodeMutation)
+
+  const setNodeName = useCallback(
+    (nodeId: string, name: string) => {
+      const current = nodesRef.current.find((n) => n.rowId === nodeId)
+
+      return renameTreeNodeMutation({
+        variables: { rowId: nodeId, name },
+        optimisticResponse: current
+          ? {
+              renameTreeNodeName: {
+                __typename: 'RenameTreeNodeNamePayload' as const,
+                result: maskRow({ ...current, name }),
+              },
+            }
+          : undefined,
+        onError() {
+          notifyError(messages.renameFailed)
+        },
+      })
+    },
+    [renameTreeNodeMutation, notifyError],
+  )
+
   const isPending = useCallback(
     (nodeId: string) => pending.ids.has(nodeId),
     [pending],
@@ -347,6 +530,7 @@ export function useDocumentTree(rootId?: string) {
     addNode,
     moveNode,
     reorderNode,
+    setNodeName,
     deleteNode,
     handleDrop,
     isPending,

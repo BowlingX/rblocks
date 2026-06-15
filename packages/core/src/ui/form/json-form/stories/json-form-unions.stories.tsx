@@ -1,8 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -17,17 +16,13 @@ import { JsonForm } from '../json-form.js'
  * Stories for oneOf schemas, typically produced by `.nullish()` on fields.
  * These create `oneOf: [{type: 'null'}, {type: '...'}]` in JSON Schema.
  */
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Unions',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const nullishEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -61,7 +56,7 @@ const nullishEnumForm = componentSchemaToFormSchemaProps(
  * Nullish enum fields — `.nullish()` on an enum produces a nullable field.
  * Selecting a value when the current value is null should work on the first click.
  */
-export const NullishEnum: Story = {
+export const NullishEnum = meta.story({
   args: {
     schema: nullishEnumForm.jsonSchema,
     uiSchema: nullishEnumForm.uiSchema,
@@ -87,7 +82,7 @@ export const NullishEnum: Story = {
       expect(sizeSelect).toHaveTextContent('Small')
     })
   },
-}
+})
 
 const nullishStringForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -103,7 +98,7 @@ const nullishStringForm = componentSchemaToFormSchemaProps(
 /**
  * Nullish string fields
  */
-export const NullishString: Story = {
+export const NullishString = meta.story({
   args: {
     schema: nullishStringForm.jsonSchema,
     uiSchema: nullishStringForm.uiSchema,
@@ -111,7 +106,7 @@ export const NullishString: Story = {
     formData: { title: 'Hello', subtitle: 'World', caption: null },
     onChange: fn(),
   },
-}
+})
 
 const nullishNumberForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -132,7 +127,7 @@ const nullishNumberForm = componentSchemaToFormSchemaProps(
 /**
  * Nullish number fields
  */
-export const NullishNumber: Story = {
+export const NullishNumber = meta.story({
   args: {
     schema: nullishNumberForm.jsonSchema,
     uiSchema: nullishNumberForm.uiSchema,
@@ -140,7 +135,7 @@ export const NullishNumber: Story = {
     formData: { width: 100, height: null, opacity: 0.5 },
     onChange: fn(),
   },
-}
+})
 
 const mixedNullishForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -184,7 +179,7 @@ const mixedNullishForm = componentSchemaToFormSchemaProps(
 /**
  * Mixed form combining required fields with various nullish field types
  */
-export const MixedNullish: Story = {
+export const MixedNullish = meta.story({
   args: {
     schema: mixedNullishForm.jsonSchema,
     uiSchema: mixedNullishForm.uiSchema,
@@ -202,7 +197,7 @@ export const MixedNullish: Story = {
     },
     onChange: fn(),
   },
-}
+})
 
 const unionForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -230,7 +225,7 @@ const unionForm = componentSchemaToFormSchemaProps(
 /**
  * Explicit `z.union()` fields — produces oneOf with multiple type branches
  */
-export const ZodUnion: Story = {
+export const ZodUnion = meta.story({
   args: {
     schema: unionForm.jsonSchema,
     uiSchema: unionForm.uiSchema,
@@ -238,7 +233,7 @@ export const ZodUnion: Story = {
     formData: { value: 'hello', label: null, setting: 'auto' },
     onChange: fn(),
   },
-}
+})
 
 const objectUnionForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -275,7 +270,7 @@ const objectUnionForm = componentSchemaToFormSchemaProps(
  * Union of objects — produces anyOf with multiple object branches (without a discriminator).
  * Switching between options should not produce "additional properties" validation errors.
  */
-export const ObjectUnion: Story = {
+export const ObjectUnion = meta.story({
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
@@ -309,7 +304,7 @@ export const ObjectUnion: Story = {
       expect(hasAdditionalProps).toBe(false)
     })
   },
-}
+})
 
 const testProductInput = defineResolverInput<{
   name: string
@@ -358,7 +353,7 @@ const unionArrayExternalForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-export const UnionArrayWithExternalFields: Story = {
+export const UnionArrayWithExternalFields = meta.story({
   args: {
     schema: unionArrayExternalForm.jsonSchema,
     uiSchema: unionArrayExternalForm.uiSchema,
@@ -416,12 +411,12 @@ export const UnionArrayWithExternalFields: Story = {
 
     await waitFor(() => {
       const refreshButtons = body.getAllByRole('button', {
-        name: /refresh external data/i,
+        name: /refresh external data/iu,
       })
       expect(refreshButtons.length).toBeGreaterThanOrEqual(2)
     })
   },
-}
+})
 
 const optionalObjectUnionForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -459,7 +454,7 @@ async function waitForBlockHeading(canvasElement: HTMLElement) {
 /**
  * Optional union — the selector should be clearable and show the placeholder when cleared.
  */
-export const OptionalUnionClearable: Story = {
+export const OptionalUnionClearable = meta.story({
   args: {
     schema: optionalObjectUnionForm.jsonSchema,
     uiSchema: optionalObjectUnionForm.uiSchema,
@@ -479,12 +474,12 @@ export const OptionalUnionClearable: Story = {
       expect(canvas.getByText('Pick a block type')).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * Required union — the selector should NOT be clearable.
  */
-export const RequiredUnionNotClearable: Story = {
+export const RequiredUnionNotClearable = meta.story({
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
@@ -498,7 +493,7 @@ export const RequiredUnionNotClearable: Story = {
     const clearButtons = canvas.queryAllByRole('button', { name: 'Clear' })
     expect(clearButtons).toHaveLength(0)
   },
-}
+})
 
 async function openPopover(ownerDoc: Document, fieldId: string) {
   const trigger = await waitFor(() => {
@@ -559,7 +554,7 @@ async function setupClosedUnionWithError({
   await userEvent.clear(textInput)
 
   const errorTrigger = await waitFor(() =>
-    canvas.getByRole('button', { name: /errors/i }),
+    canvas.getByRole('button', { name: /errors/iu }),
   )
 
   for (let i = 0; i < popoverFieldIds.length; i++) {
@@ -631,7 +626,7 @@ const nestedArgs = {
  * Navigating to an active-branch field keeps focus on that field — focus
  * isn't restored back to the picker when the errors popover closes.
  */
-export const UnionNavigationKeepsFieldFocused: Story = {
+export const UnionNavigationKeepsFieldFocused = meta.story({
   args: nestedArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -651,7 +646,7 @@ export const UnionNavigationKeepsFieldFocused: Story = {
     await clickErrorForField(ownerDoc, textFieldId, 0)
     await expectFieldMountedAndFocused(ownerDoc, textFieldId)
   },
-}
+})
 
 const unionArrayTopLevelNavForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -675,7 +670,7 @@ const topLevelArgs = {
  * still renders inside an `ObjectPreview` popover, so navigation must
  * expand it before focusing the inner field.
  */
-export const UnionArrayTopLevelNavigation: Story = {
+export const UnionArrayTopLevelNavigation = meta.story({
   args: topLevelArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -695,13 +690,13 @@ export const UnionArrayTopLevelNavigation: Story = {
     await clickErrorForField(ownerDoc, textFieldId, 0)
     await expectFieldMountedAndFocused(ownerDoc, textFieldId)
   },
-}
+})
 
 /**
  * Inactive-branch errors focus the picker (so the editor can switch
  * branches) instead of opening the variant for the wrong branch.
  */
-export const UnionInactiveBranchNavigatesToPicker: Story = {
+export const UnionInactiveBranchNavigatesToPicker = meta.story({
   args: topLevelArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -731,13 +726,13 @@ export const UnionInactiveBranchNavigatesToPicker: Story = {
 
     expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
   },
-}
+})
 
 /**
  * Same as above, but in the nested case where the picker is itself inside
  * a popover at click time. The variant popover must stay closed.
  */
-export const UnionInactiveBranchKeepsVariantClosed: Story = {
+export const UnionInactiveBranchKeepsVariantClosed = meta.story({
   args: nestedArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -767,13 +762,13 @@ export const UnionInactiveBranchKeepsVariantClosed: Story = {
 
     expect(ownerDoc.querySelector(`#${textFieldId}`)).not.toBeInTheDocument()
   },
-}
+})
 
 /**
  * Union with validation errors — errors should render on the selector.
  * Uses `extraErrors` to inject an error on the union field.
  */
-export const UnionWithErrors: Story = {
+export const UnionWithErrors = meta.story({
   args: {
     schema: objectUnionForm.jsonSchema,
     uiSchema: objectUnionForm.uiSchema,
@@ -798,4 +793,4 @@ export const UnionWithErrors: Story = {
       expect(errorIcon).toBeInTheDocument()
     })
   },
-}
+})

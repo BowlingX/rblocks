@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 
-import type { Extensions } from '@tiptap/core'
 import type { z } from 'zod'
 
-import { getSchema } from '@tiptap/core'
+import { getSchema, type Extensions } from '@tiptap/core'
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 
 import {

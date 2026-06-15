@@ -7,9 +7,11 @@ import type {
   WidgetProps,
 } from '@rjsf/utils'
 
-import type { ColorLikeValue, ColorPreset } from '#ui/form/color-picker'
-
-import { ColorPickerInput } from '#ui/form/color-picker'
+import {
+  ColorPickerInput,
+  type ColorLikeValue,
+  type ColorPreset,
+} from '#ui/form/color-picker'
 import { useWidgetFocusHandlers } from '#ui/form/json-form/theme/widget-hooks.js'
 import { resolveEmptyValue } from '#ui/form/json-form/theme/widget-utils.js'
 

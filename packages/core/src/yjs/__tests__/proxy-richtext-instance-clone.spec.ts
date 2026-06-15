@@ -1,125 +1,116 @@
-import { test, expect } from 'vitest'
-import * as Y from 'yjs'
+import { expect, test } from 'vitest'
 
 import { type RichText, createYMapProxy } from '../proxy/index.js'
 import {
+  type NamedItem,
   config,
   doc,
+  expectClonedSibling,
   expectFragmentText,
-  populateFragment,
-  pushItem,
+  pmDoc,
+  setupItemsProxy,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
 
-function setupArr(text = 'Hello') {
-  const ymap = doc.getMap('rt-instance')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
-
-  const { fragment: fragment0 } = pushItem(arr, 'Original', text)
-
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
-
-  return { ymap, arr, proxy, fragment0 }
-}
-
 test('proxy.items.push of a spread proxy item (RichText instance) clones the fragment', () => {
-  const { proxy, arr, fragment0 } = setupArr('Hello')
+  const { proxy, fragments } = setupItemsProxy('rt-instance', [
+    { name: 'Original', text: 'Hello' },
+  ])
 
-  const first = proxy.items[0]!
-  proxy.items.push({ ...first, name: 'Copy' })
+  proxy.items.push({ ...proxy.items[0]!, name: 'Copy' } as NamedItem)
 
-  expect(arr.length).toBe(2)
-  expect((arr.get(0) as Y.Map<unknown>).get('content')).toBe(fragment0)
-  const f1 = (arr.get(1) as Y.Map<unknown>).get('content')
-  expect(f1).not.toBe(fragment0)
-  expectFragmentText(f1, 'Hello', 'push spread')
+  expect(proxy.items.length).toBe(2)
+  expectClonedSibling(proxy, {
+    original: fragments[0]!,
+    cloneIndex: 1,
+    text: 'Hello',
+    ctx: 'push spread',
+  })
 })
 
 test('proxy.items[index] = ... of a spread proxy item (RichText instance) clones the fragment', () => {
-  const ymap = doc.getMap('rt-instance-set')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
+  const { proxy, fragments } = setupItemsProxy('rt-instance-set', [
+    { name: 'Original', text: 'Hello' },
+    { name: 'Other', text: 'World' },
+  ])
 
-  const { fragment: fragment0 } = pushItem(arr, 'Original', 'Hello')
-  pushItem(arr, 'Other', 'World')
+  proxy.items[1] = { ...proxy.items[0]!, name: 'Copy' } as NamedItem
 
-  const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
-  }>(ymap, config)
-
-  const first = proxy.items[0]!
-  proxy.items[1] = { ...first, name: 'Copy' } as {
-    name: string
-    content: RichText
-  }
-
-  expect((arr.get(0) as Y.Map<unknown>).get('content')).toBe(fragment0)
-  const f1 = (arr.get(1) as Y.Map<unknown>).get('content')
-  expect(f1).not.toBe(fragment0)
-  expectFragmentText(f1, 'Hello', 'index-set spread')
+  expectClonedSibling(proxy, {
+    original: fragments[0]!,
+    cloneIndex: 1,
+    text: 'Hello',
+    ctx: 'index-set spread',
+  })
 })
 
 test('proxy.items.unshift of a spread proxy item (RichText instance) clones the fragment', () => {
-  const { proxy, arr, fragment0 } = setupArr('Hello')
+  const { proxy, fragments } = setupItemsProxy('rt-instance-unshift', [
+    { name: 'Original', text: 'Hello' },
+  ])
 
-  const first = proxy.items[0]!
-  proxy.items.unshift({ ...first, name: 'Prepended' })
+  proxy.items.unshift({ ...proxy.items[0]!, name: 'Prepended' } as NamedItem)
 
-  expect(arr.length).toBe(2)
-  const f0 = (arr.get(0) as Y.Map<unknown>).get('content')
-  expect(f0).not.toBe(fragment0)
-  expectFragmentText(f0, 'Hello', 'unshift spread')
-  expect((arr.get(1) as Y.Map<unknown>).get('content')).toBe(fragment0)
+  expect(proxy.items.length).toBe(2)
+  expectClonedSibling(proxy, {
+    original: fragments[0]!,
+    originalIndex: 1,
+    cloneIndex: 0,
+    text: 'Hello',
+    ctx: 'unshift spread',
+  })
 })
 
 test('proxy.items.splice insert of a spread proxy item (RichText instance) clones the fragment', () => {
-  const { proxy, arr, fragment0 } = setupArr('Hello')
+  const { proxy, fragments } = setupItemsProxy('rt-instance-splice', [
+    { name: 'Original', text: 'Hello' },
+  ])
 
-  const first = proxy.items[0]!
-  proxy.items.splice(1, 0, { ...first, name: 'Spliced' })
+  proxy.items.splice(1, 0, { ...proxy.items[0]!, name: 'Spliced' } as NamedItem)
 
-  expect(arr.length).toBe(2)
-  expect((arr.get(0) as Y.Map<unknown>).get('content')).toBe(fragment0)
-  const f1 = (arr.get(1) as Y.Map<unknown>).get('content')
-  expect(f1).not.toBe(fragment0)
-  expectFragmentText(f1, 'Hello', 'splice spread')
+  expect(proxy.items.length).toBe(2)
+  expectClonedSibling(proxy, {
+    original: fragments[0]!,
+    cloneIndex: 1,
+    text: 'Hello',
+    ctx: 'splice spread',
+  })
 })
 
 test('YMap proxy set with a RichText instance clones the fragment', () => {
   const ymap = doc.getMap('rt-instance-ymap')
-  const fragment0 = new Y.XmlFragment()
-  ymap.set('first', fragment0)
-  populateFragment(fragment0, 'Hello')
-
   const proxy = createYMapProxy<{
     first: RichText
     second?: { content: RichText }
   }>(ymap, config)
 
+  proxy.first = pmDoc('Hello') as unknown as RichText
+  const fragment0 = (proxy.first as RichText).fragment
+
   proxy.second = { content: proxy.first }
 
-  const second = ymap.get('second') as Y.Map<unknown>
-  const f = second.get('content')
+  const f = (proxy.second!.content as RichText).fragment
   expect(f).not.toBe(fragment0)
   expectFragmentText(f, 'Hello', 'ymap-set RichText')
 })
 
-test('proxy.items.push with a bare attached Y.XmlFragment clones the fragment', () => {
-  const { proxy, arr, fragment0 } = setupArr('Hello')
+test('proxy.items.push with a live RichText instance clones the fragment', () => {
+  const { proxy, fragments } = setupItemsProxy('rt-instance-bare', [
+    { name: 'Original', text: 'Hello' },
+  ])
 
   proxy.items.push({
     name: 'BareFragment',
-    content: fragment0 as unknown as RichText,
-  })
+    content: (proxy.items[0]! as { content: RichText }).content,
+  } as NamedItem)
 
-  expect(arr.length).toBe(2)
-  expect((arr.get(0) as Y.Map<unknown>).get('content')).toBe(fragment0)
-  const f1 = (arr.get(1) as Y.Map<unknown>).get('content')
-  expect(f1).not.toBe(fragment0)
-  expectFragmentText(f1, 'Hello', 'push bare fragment')
+  expect(proxy.items.length).toBe(2)
+  expectClonedSibling(proxy, {
+    original: fragments[0]!,
+    cloneIndex: 1,
+    text: 'Hello',
+    ctx: 'push bare fragment',
+  })
 })

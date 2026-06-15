@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './styles.module.css'
 
@@ -16,5 +16,5 @@ export function ColorSwatch({ color, className }: ColorSwatchProps) {
     () => (color ? ({ '--swatch-color': color } as CSSProperties) : undefined),
     [color],
   )
-  return <span className={clsx(styles['swatch'], className)} style={style} />
+  return <span className={cx(styles['swatch'], className)} style={style} />
 }

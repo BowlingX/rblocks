@@ -1,4 +1,4 @@
-@layer blocks-tokens {
+@layer blocks.tokens {
   [data-color-scheme='shadcn'] {
     --blocks-radius: 0.625rem;
 

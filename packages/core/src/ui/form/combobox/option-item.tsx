@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { Check } from 'lucide-react'
+
+import type { ComboboxOption } from './combobox.js'
 
 import styles from './styles.module.css'
 
 interface OptionItemProps<Value> {
-  item: { value: Value; label: string; disabled?: boolean }
+  item: ComboboxOption<Value>
   startContent?: ReactNode
   indicatorPosition?: 'start' | 'end'
   className?: string
@@ -27,7 +29,7 @@ export function OptionItem<Value>({
 
   return (
     <BaseCombobox.Item
-      className={clsx(
+      className={cx(
         styles['item'],
         startContent && styles['itemWithStartContent'],
         indicatorPosition === 'end' && styles['itemIndicatorEnd'],

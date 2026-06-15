@@ -1,0 +1,463 @@
+create or replace function app_private.get_or_create_current_publish() returns uuid as $$
+declare
+  v_publish_id uuid;
+  v_user_id text := app_public.current_user_id();
+begin
+  if v_user_id is null then return null; end if;
+
+  -- One global draft publish at a time. Any authenticated user's edits
+  -- accumulate into it. `created_by` records whoever opened the draft first.
+  select id into v_publish_id
+  from app_public.publish
+  where status = 'draft'
+  for update;
+
+  if v_publish_id is null then
+    insert into app_public.publish (status, created_by) values ('draft', v_user_id)
+    returning id into v_publish_id;
+  end if;
+
+  return v_publish_id;
+end;
+$$ language plpgsql volatile security definer;
+
+grant execute on function app_private.get_or_create_current_publish() to ":DB_ROLE_USER";
+
+
+-- Supersession rules (see docs/architecture):
+--   A. delete subsumes everything for a target — prior non-delete ops marked
+--      skipped; if a pending add existed, the delete itself is also dropped
+--      (the add+delete pair cancels).
+--   B. add subsumes subsequent move/rename_slug/update_metadata on the same
+--      target — apply_op_add reads live document_tree state at apply time,
+--      so any later mutation is already reflected. Skip the mutation rather
+--      than queue an op whose expected_prior_state would compare against a
+--      never-published transient editor state.
+--   C. delete on a document_tree row whose node_type='document' also skips
+--      the matching publish_content op (which has the document.id as
+--      target_id, not the tree row id — Rule A doesn't catch it).
+--
+-- Trigger time is the natural place; rules also re-run in cleanup_publish_ops
+-- as a safety net at submit/schedule time.
+-- Resolves which tree (`document` or `symbol`) a document belongs to by
+-- looking it up in the two tree tables. Returns null if neither tree has a
+-- row for the document — used by publish-op callers to decide which tree
+-- to tag a publish_content / unpublish op with.
+create or replace function app_private.tree_kind_for_document(
+  p_document_id uuid
+) returns app_public.publish_tree_kind
+language sql stable as $$
+  select case
+    when exists (
+      select 1 from app_public.document_tree where document_id = p_document_id
+    ) then 'document'::app_public.publish_tree_kind
+    when exists (
+      select 1 from app_public.symbol_tree where document_id = p_document_id
+    ) then 'symbol'::app_public.publish_tree_kind
+    else null
+  end;
+$$;
+
+
+create or replace function app_private.append_to_current_publish(
+  p_tree app_public.publish_tree_kind,
+  p_operation app_public.publish_op_kind,
+  p_target_id uuid,
+  p_payload jsonb default '{}',
+  p_expected_prior_state jsonb default null
+) returns uuid as $$
+declare
+  v_publish_id uuid;
+  v_has_prior_add boolean;
+  v_doc_id uuid;
+  v_status app_public.publish_op_status := 'pending';
+  v_error_reason text;
+begin
+  v_publish_id := app_private.get_or_create_current_publish();
+  if v_publish_id is null then return null; end if;
+
+  if p_operation = 'delete' then
+    select exists(
+      select 1 from app_public.publish_operation po
+      where po.publish_id = v_publish_id and po.tree = p_tree
+        and po.target_id = p_target_id and po.operation = 'add'
+        and po.status = 'pending'
+    ) into v_has_prior_add;
+
+    -- Rule A: skip every prior non-delete op on the same target.
+    update app_public.publish_operation
+    set status = 'skipped',
+        error_reason = 'superseded by delete',
+        updated_at = now()
+    where publish_id = v_publish_id and tree = p_tree
+      and target_id = p_target_id
+      and operation <> 'delete'
+      and status = 'pending';
+
+    -- Rule C: a document-typed tree delete also skips the publish_content op
+    -- on every variant of the wrapped document (different target_id, so
+    -- Rule A misses them; target_id is variant.id, the FK keeps them visible
+    -- via document_variant.document_id).
+    if p_tree = 'document'
+       and (p_expected_prior_state->>'node_type') = 'document' then
+      v_doc_id := nullif(p_expected_prior_state->>'document_id', '')::uuid;
+      if v_doc_id is not null then
+        update app_public.publish_operation po
+        set status = 'skipped',
+            error_reason = 'superseded by tree delete of wrapping node',
+            updated_at = now()
+        from app_public.document_variant v
+        where po.publish_id = v_publish_id
+          and po.operation = 'publish_content'
+          and po.target_id = v.id
+          and v.document_id = v_doc_id
+          and po.status = 'pending';
+      end if;
+    end if;
+
+    if v_has_prior_add then
+      -- add+delete cancels: don't insert the delete itself.
+      return v_publish_id;
+    end if;
+  end if;
+
+  -- Rule D: publish_content and unpublish are mutually exclusive on the
+  -- same variant. Appending one skips any pending sibling so the user can
+  -- "toggle" their intent within the same draft publish.
+  if p_operation in ('publish_content', 'unpublish') then
+    update app_public.publish_operation
+    set status = 'skipped',
+        error_reason = case
+          when p_operation = 'publish_content'
+            then 'superseded by publish_content'
+          else 'superseded by unpublish'
+        end,
+        updated_at = now()
+    where publish_id = v_publish_id and tree = p_tree
+      and target_id = p_target_id
+      and operation in ('publish_content', 'unpublish')
+      and operation <> p_operation
+      and status = 'pending';
+  end if;
+
+  -- Rule B: when appending a mutation on a target with a pending add in the
+  -- same publish, queue it as skipped — apply_op_add already publishes the
+  -- live final state, so the mutation is redundant AND its
+  -- expected_prior_state would compare against a transient never-published
+  -- state. We still record the row (so an audit / debug user can see what
+  -- was superseded) but it won't run.
+  if p_operation in ('move', 'rename_slug', 'update_metadata') then
+    select exists(
+      select 1 from app_public.publish_operation po
+      where po.publish_id = v_publish_id and po.tree = p_tree
+        and po.target_id = p_target_id and po.operation = 'add'
+        and po.status = 'pending'
+    ) into v_has_prior_add;
+    if v_has_prior_add then
+      v_status := 'skipped';
+      v_error_reason := 'superseded: covered by pending add for this target';
+    end if;
+  end if;
+
+  insert into app_public.publish_operation
+    (publish_id, tree, operation, target_id, payload, expected_prior_state,
+     status, error_reason, created_by)
+  values
+    (v_publish_id, p_tree, p_operation, p_target_id, p_payload,
+     p_expected_prior_state, v_status, v_error_reason,
+     app_public.current_user_id())
+  on conflict (publish_id, tree, target_id, operation)
+  do update set
+    payload = excluded.payload,
+    expected_prior_state = coalesce(app_public.publish_operation.expected_prior_state, excluded.expected_prior_state),
+    status = excluded.status,
+    error_reason = excluded.error_reason,
+    created_by = excluded.created_by,
+    updated_at = now();
+
+  -- Track every editor who participated, even if dedup overrode their op.
+  update app_public.publish
+  set contributors = (
+    select array_agg(distinct u) from unnest(contributors || array[app_public.current_user_id()]) u
+  ),
+      updated_at = now()
+  where id = v_publish_id
+    and not (contributors @> array[app_public.current_user_id()]);
+
+  return v_publish_id;
+end;
+$$ language plpgsql volatile security definer;
+
+-- Final-pass sweep: re-applies Rules A, B, C across the whole publish in one
+-- shot. Idempotent. Called by submit_publish as a safety net for sequences
+-- that bypassed the per-op trigger path.
+create or replace function app_private.cleanup_publish_ops(
+  p_publish_id uuid
+) returns void as $$
+begin
+  -- Rule A + C combined: any (tree, target_id) that has a pending delete
+  -- forces all other pending ops on that same target to skipped. Plus a
+  -- pending document-typed delete cascades to skip the publish_content op
+  -- on the wrapping document.
+  with deletes as (
+    select po.tree, po.target_id,
+           nullif(po.expected_prior_state->>'document_id', '')::uuid as doc_id,
+           (po.expected_prior_state->>'node_type') as node_type
+    from app_public.publish_operation po
+    where po.publish_id = p_publish_id
+      and po.operation = 'delete'
+      and po.status = 'pending'
+  )
+  update app_public.publish_operation po
+  set status = 'skipped',
+      error_reason = coalesce(po.error_reason, 'superseded by delete'),
+      updated_at = now()
+  from deletes d
+  left join app_public.document_variant v on v.document_id = d.doc_id
+  where po.publish_id = p_publish_id
+    and po.status = 'pending'
+    and (
+      (po.tree = d.tree and po.target_id = d.target_id and po.operation <> 'delete')
+      or (
+        d.node_type = 'document' and d.doc_id is not null
+        and po.operation = 'publish_content'
+        and po.target_id = v.id
+      )
+    );
+
+  -- Rule B: any pending move/rename_slug/update_metadata on a target that
+  -- also has a pending add — skip the mutation (apply_op_add reads live
+  -- state and publishes the final shape).
+  update app_public.publish_operation po
+  set status = 'skipped',
+      error_reason = coalesce(po.error_reason, 'superseded: covered by pending add for this target'),
+      updated_at = now()
+  where po.publish_id = p_publish_id
+    and po.status = 'pending'
+    and po.operation in ('move', 'rename_slug', 'update_metadata')
+    and exists (
+      select 1 from app_public.publish_operation a
+      where a.publish_id = po.publish_id
+        and a.tree = po.tree and a.target_id = po.target_id
+        and a.operation = 'add' and a.status = 'pending'
+    );
+end;
+$$ language plpgsql volatile security definer;
+
+grant execute on function app_private.append_to_current_publish(app_public.publish_tree_kind, app_public.publish_op_kind, uuid, jsonb, jsonb) to ":DB_ROLE_USER";
+
+
+drop function if exists app_public.my_draft_publish();
+
+create or replace function app_public.draft_publish() returns app_public.publish
+stable security definer
+begin atomic
+  select * from app_public.publish where status = 'draft' limit 1;
+end;
+
+comment on function app_public.draft_publish() is 'Returns the current global draft publish, or null if none exists. Read-only; the draft is created lazily by the next tree-edit trigger or by the `currentDraftPublish` mutation.';
+grant execute on function app_public.draft_publish() to ":DB_ROLE_USER";
+
+
+create or replace function app_public.current_draft_publish() returns app_public.publish as $$
+declare
+  result app_public.publish;
+  v_publish_id uuid;
+begin
+  perform app_private.assert_content_write();
+
+  v_publish_id := app_private.get_or_create_current_publish();
+  select * into result from app_public.publish where id = v_publish_id;
+  return result;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.current_draft_publish() is 'Returns the caller''s open draft publish, creating one if none exists.';
+grant execute on function app_public.current_draft_publish() to ":DB_ROLE_USER";
+
+
+create or replace function app_public.queue_variant_publish_content(
+  p_variant_id uuid
+) returns app_public.publish_operation as $$
+declare
+  v_publish_id uuid;
+  v_op app_public.publish_operation;
+  v_tree app_public.publish_tree_kind;
+  v_document_id uuid;
+begin
+  perform app_private.assert_content_write();
+
+  select document_id into v_document_id
+  from app_public.document_variant where id = p_variant_id;
+  if v_document_id is null then
+    raise exception 'document_variant % does not exist', p_variant_id;
+  end if;
+  -- Orphan documents (not in either tree — typically test fixtures) default
+  -- to `'document'`; real workflows always go through add_tree_node /
+  -- add_symbol_node first.
+  v_tree := coalesce(
+    app_private.tree_kind_for_document(v_document_id),
+    'document'::app_public.publish_tree_kind
+  );
+
+  v_publish_id := app_private.append_to_current_publish(
+    v_tree, 'publish_content', p_variant_id, '{}'::jsonb, null
+  );
+
+  select * into v_op
+  from app_public.publish_operation
+  where publish_id = v_publish_id
+    and tree = v_tree
+    and target_id = p_variant_id
+    and operation = 'publish_content';
+
+  return v_op;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.queue_variant_publish_content(uuid) is 'Adds a publish_content op for the given document variant to the caller''s draft publish.';
+grant execute on function app_public.queue_variant_publish_content(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.queue_variant_unpublish(
+  p_variant_id uuid
+) returns app_public.publish_operation as $$
+declare
+  v_publish_id uuid;
+  v_op app_public.publish_operation;
+  v_tree app_public.publish_tree_kind;
+  v_document_id uuid;
+begin
+  perform app_private.assert_content_write();
+
+  select document_id into v_document_id
+  from app_public.document_variant where id = p_variant_id;
+  if v_document_id is null then
+    raise exception 'document_variant % does not exist', p_variant_id;
+  end if;
+  v_tree := coalesce(
+    app_private.tree_kind_for_document(v_document_id),
+    'document'::app_public.publish_tree_kind
+  );
+
+  v_publish_id := app_private.append_to_current_publish(
+    v_tree, 'unpublish', p_variant_id, '{}'::jsonb, null
+  );
+
+  select * into v_op
+  from app_public.publish_operation
+  where publish_id = v_publish_id
+    and tree = v_tree
+    and target_id = p_variant_id
+    and operation = 'unpublish';
+
+  return v_op;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.queue_variant_unpublish(uuid) is 'Adds an unpublish op for the given document variant to the caller''s draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant (see Rule D in append_to_current_publish).';
+grant execute on function app_public.queue_variant_unpublish(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.queue_publish_content(
+  p_document_id uuid
+) returns app_public.publish_operation as $$
+declare
+  v_variant_id uuid;
+begin
+  v_variant_id := app_private.baseline_variant_id(p_document_id);
+  if v_variant_id is null then
+    raise exception 'document % has no variants', p_document_id;
+  end if;
+  return app_public.queue_variant_publish_content(v_variant_id);
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.queue_publish_content(uuid) is 'Adds a publish_content op for the document''s default variant. Convenience wrapper around queue_variant_publish_content.';
+grant execute on function app_public.queue_publish_content(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.assert_publisher() returns void as $$
+begin
+  perform app_private.assert_permission('document_publish');
+end;
+$$ language plpgsql stable security definer;
+
+grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
+
+
+create or replace function app_public.submit_publish(
+  p_publish_id uuid,
+  p_comment text default null
+) returns app_public.publish as $$
+declare
+  result app_public.publish;
+begin
+  perform app_private.assert_publisher();
+
+  -- Safety-net sweep: re-run supersession rules across the publish before
+  -- the worker picks it up. Catches any sequence the per-op trigger path
+  -- missed.
+  perform app_private.cleanup_publish_ops(p_publish_id);
+
+  update app_public.publish
+  set status = 'pending',
+      comment = coalesce(p_comment, comment),
+      submitted_at = now(),
+      submitted_by = app_public.current_user_id(),
+      updated_at = now()
+  where id = p_publish_id and status = 'draft'
+  returning * into result;
+
+  if result.id is null then
+    raise exception 'Publish % is not in draft status', p_publish_id;
+  end if;
+
+  perform graphile_worker.add_job(
+    'applyPublish',
+    json_build_object('publishId', result.id),
+    job_key := 'apply-publish:' || result.id,
+    job_key_mode := 'replace',
+    max_attempts := 3,
+    queue_name := 'publish'
+  );
+
+  return result;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.submit_publish(uuid, text) is 'Submits a draft publish for immediate apply. Enqueues the applyPublish worker job.';
+grant execute on function app_public.submit_publish(uuid, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.cancel_publish(
+  p_publish_id uuid
+) returns app_public.publish as $$
+declare
+  result app_public.publish;
+begin
+  if not app_public.is_authenticated() then
+    raise exception 'Permission denied: authentication required'
+      using errcode = 'invalid_authorization_specification';
+  end if;
+
+  update app_public.publish
+  set status = 'cancelled', updated_at = now()
+  where id = p_publish_id
+    and status = 'failed'
+    and (created_by = app_public.current_user_id()
+         or app_public.has_permission('document_publish'))
+  returning * into result;
+
+  if result.id is null then
+    raise exception 'Cannot cancel publish %: only failed publishes can be cancelled. Drafts are not cancellable — edits accumulate until you submit them. To revert changes, use editor undo.', p_publish_id;
+  end if;
+
+  perform app_private.write_publish_audit(result.id, 'PUBLISH_CANCELLED');
+
+  return result;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.cancel_publish(uuid) is 'Cancels a failed publish. Ops are kept for audit but never applied. Drafts cannot be cancelled — they accumulate until submitted.';
+grant execute on function app_public.cancel_publish(uuid) to ":DB_ROLE_USER";

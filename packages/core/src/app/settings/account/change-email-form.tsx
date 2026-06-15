@@ -1,0 +1,113 @@
+'use client'
+
+import { useCallback, useState } from 'react'
+
+import type { IChangeEvent } from '@rjsf/core'
+
+import { useIntl } from 'react-intl'
+
+import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
+import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { useAuthForm } from '#app/auth/use-auth-form.js'
+import { FormActions } from '#app/ui/form-actions'
+import { Alert } from '#ui/alert'
+import {
+  JsonForm,
+  fieldErrorSchema,
+  useJsonFormState,
+} from '#ui/form/json-form'
+import { useToast } from '#ui/toast'
+
+import styles from '../styles.module.css'
+import { messages } from './change-email-form.lang.js'
+import {
+  type ChangeEmailFormData,
+  useChangeEmailSchemaProps,
+} from './change-email-schema.js'
+
+const INITIAL_DATA: ChangeEmailFormData = { newEmail: '' }
+
+interface PendingChange {
+  newEmail: string
+  /** better-auth confirms via the current address only for verified accounts */
+  confirmViaCurrentEmail: boolean
+}
+
+export function ChangeEmailForm() {
+  const intl = useIntl()
+  const authClient = useAuthClient()
+  const { data: session } = useSession()
+  const toast = useToast()
+  const [pending, setPending] = useState<PendingChange | null>(null)
+  const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
+  const { formData, handleChange, reset, formKey } = useJsonFormState(
+    INITIAL_DATA,
+    clearExtraErrors,
+  )
+  const schemaProps = useChangeEmailSchemaProps()
+
+  const currentEmail = session?.user.email
+  const emailVerified = Boolean(session?.user.emailVerified)
+
+  const handleSubmit = useCallback(
+    (event: IChangeEvent<ChangeEmailFormData>) => {
+      const newEmail = (event.formData?.newEmail ?? '').trim()
+      if (!newEmail) return
+      const callbackURL = authCallbackUrl()
+      return submit(() => authClient.changeEmail({ newEmail, callbackURL }), {
+        onSuccess: () => {
+          reset()
+          setPending({ newEmail, confirmViaCurrentEmail: emailVerified })
+          toast.add({
+            title: intl.formatMessage(
+              emailVerified
+                ? messages.confirmationEmailSent
+                : messages.verificationEmailSent,
+            ),
+            type: 'success',
+          })
+        },
+        toErrorSchema: (error) =>
+          fieldErrorSchema(
+            error.message ?? intl.formatMessage(messages.requestFailed),
+            'newEmail',
+          ),
+      })
+    },
+    [authClient, emailVerified, intl, reset, submit, toast],
+  )
+
+  return (
+    <JsonForm<ChangeEmailFormData>
+      key={formKey}
+      plain
+      title={intl.formatMessage(messages.changeEmail)}
+      aria-label={intl.formatMessage(messages.changeEmail)}
+      schema={schemaProps.jsonSchema}
+      uiSchema={schemaProps.uiSchema}
+      validator={schemaProps.validator}
+      formData={formData}
+      extraErrors={extraErrors}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    >
+      {pending && (
+        <Alert variant="success" className={styles['formAlert']}>
+          {pending.confirmViaCurrentEmail
+            ? intl.formatMessage(messages.confirmationLinkSent, {
+                currentEmail,
+                newEmail: pending.newEmail,
+              })
+            : intl.formatMessage(messages.verificationLinkSent, {
+                newEmail: pending.newEmail,
+              })}
+        </Alert>
+      )}
+      <FormActions
+        submitting={submitting}
+        label={intl.formatMessage(messages.changeEmail)}
+        submittingLabel={intl.formatMessage(messages.sending)}
+      />
+    </JsonForm>
+  )
+}

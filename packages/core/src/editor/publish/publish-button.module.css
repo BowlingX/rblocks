@@ -1,0 +1,25 @@
+@layer blocks.modifiers {
+  .popup {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@layer blocks.components {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: var(--blocks-spacing-sm);
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 var(--blocks-spacing-xs);
+    border-radius: 999px;
+    background: var(--blocks-card);
+    color: var(--blocks-primary);
+    font-size: var(--blocks-font-size-xs);
+    font-weight: 500;
+    line-height: 1;
+  }
+}

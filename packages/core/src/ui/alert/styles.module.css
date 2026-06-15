@@ -1,0 +1,55 @@
+@layer blocks.components {
+  .root {
+    --alert-accent: var(--blocks-border);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-md);
+    border: 1px solid var(--alert-accent);
+    border-radius: var(--blocks-radius-sm);
+    background-color: color-mix(in oklch, var(--alert-accent) 10%, transparent);
+    color: var(--blocks-foreground);
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height);
+  }
+
+  .icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.125rem;
+    color: var(--alert-accent);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+  }
+
+  .title {
+    font-weight: 600;
+  }
+
+  .message {
+    overflow-wrap: anywhere;
+  }
+
+  .variantInfo {
+    --alert-accent: var(--blocks-primary);
+  }
+
+  .variantSuccess {
+    --alert-accent: var(--blocks-success);
+  }
+
+  .variantWarning {
+    --alert-accent: var(--blocks-warning);
+  }
+
+  .variantDestructive {
+    --alert-accent: var(--blocks-destructive);
+  }
+}

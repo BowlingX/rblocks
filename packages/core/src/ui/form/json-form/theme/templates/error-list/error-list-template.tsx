@@ -9,9 +9,12 @@ import {
   TranslatableString,
 } from '@rjsf/utils'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import type { UnionBranchInfo } from '#ui/form/json-form/validator/zod-rjsf-validator.js'
 
+import { Breadcrumb, type BreadcrumbItem } from '#ui/breadcrumb'
+import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
@@ -29,12 +32,11 @@ export function propertyToFieldId(
 ) {
   if (!property) return idPrefix
 
-  // Remove leading dot if present
   const path = property.startsWith('.') ? property.slice(1) : property
 
   // Convert bracket notation to dot notation, then split
   // e.g., "foo['bar-baz']" -> "foo.bar-baz" -> ["foo", "bar-baz"]
-  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?\]/g, '.$1')
+  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?\]/gu, '.$1')
   const parts = normalized.split('.').filter(Boolean)
 
   return [idPrefix, ...parts].join('_')
@@ -46,11 +48,10 @@ export function propertyToFieldId(
 function parsePropertyPath(property: string | undefined) {
   if (!property) return []
 
-  // Remove leading dot if present
   const path = property.startsWith('.') ? property.slice(1) : property
 
   // Convert bracket notation to dot notation, then split
-  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?]/g, '.$1')
+  const normalized = path.replaceAll(/\[['"]?([^'"[\]]+)['"]?\]/gu, '.$1')
   return normalized.split('.').filter(Boolean)
 }
 
@@ -121,7 +122,7 @@ function descendSchema(
   const resolved = resolveRef(schema, defs)
   if (!resolved) return undefined
 
-  if (/^\d+$/.test(segment)) {
+  if (/^\d+$/u.test(segment)) {
     return resolveRef(resolved.items as RJSFSchema | undefined, defs)
   }
 
@@ -165,7 +166,9 @@ function getTitleFromSchema(
       defs,
     )
     if (!currentSchema) return null
-    if (i === segmentIndex) return currentSchema.title || null
+    if (i === segmentIndex) {
+      return resolveRef(currentSchema, defs)?.title || null
+    }
   }
 
   return null
@@ -178,17 +181,23 @@ interface Breadcrumb {
   isBranch?: boolean
 }
 
+export interface BreadcrumbLabels {
+  root: string
+  unionOption: (position: number) => string
+}
+
 /**
  * Builds breadcrumb segments from an error property path
  */
 export function buildBreadcrumbs(
   property: string | undefined,
   schema: RJSFSchema | null,
+  labels: BreadcrumbLabels,
   branch?: UnionBranchInfo,
   maxSegments = 4,
 ): Breadcrumb[] {
   const segments = parsePropertyPath(property)
-  if (segments.length === 0) return [{ key: 'root', label: 'Form' }]
+  if (segments.length === 0) return [{ key: 'root', label: labels.root }]
 
   const all: Breadcrumb[] = []
 
@@ -196,13 +205,13 @@ export function buildBreadcrumbs(
     if (branch && i === branch.unionPath.length) {
       all.push({
         key: `branch:${branch.unionPath.length}:${branch.branchIndex}`,
-        label: branch.branchLabel ?? `Option ${branch.branchIndex + 1}`,
+        label: branch.branchLabel ?? labels.unionOption(branch.branchIndex + 1),
         isBranch: true,
       })
     }
 
     const segment = segments[i]!
-    if (/^\d+$/.test(segment)) {
+    if (/^\d+$/u.test(segment)) {
       all.push({
         key: `${i}:${segment}`,
         label: `#${Number.parseInt(segment, 10) + 1}`,
@@ -229,32 +238,32 @@ interface ErrorBreadcrumbsProps {
 }
 
 function ErrorBreadcrumbs({ property, schema, branch }: ErrorBreadcrumbsProps) {
-  const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(property, schema, branch),
-    [property, schema, branch],
-  )
+  const intl = useIntl()
+  const items = useMemo<BreadcrumbItem[]>(() => {
+    const crumbs = buildBreadcrumbs(
+      property,
+      schema,
+      {
+        root: intl.formatMessage(messages.form),
+        unionOption: (position) =>
+          intl.formatMessage(messages.unionOption, { position }),
+      },
+      branch,
+    )
+    return crumbs.map((crumb) => ({
+      key: crumb.key,
+      label: crumb.label,
+      variant: crumb.isBranch ? 'branch' : 'default',
+    }))
+  }, [property, schema, branch, intl])
 
   return (
-    <span className={styles['breadcrumbs']}>
-      {breadcrumbs.map((crumb, index) => (
-        <span key={crumb.key} className={styles['breadcrumbItem']}>
-          {index > 0 && (
-            <span className={styles['breadcrumbSeparator']}>›</span>
-          )}
-          <span
-            className={
-              crumb.isEllipsis
-                ? styles['breadcrumbEllipsis']
-                : crumb.isBranch
-                  ? styles['breadcrumbBranch']
-                  : styles['breadcrumbLabel']
-            }
-          >
-            {crumb.label}
-          </span>
-        </span>
-      ))}
-    </span>
+    <Breadcrumb
+      items={items}
+      separator="›"
+      className={styles['breadcrumbs']}
+      aria-label={intl.formatMessage(messages.fieldPath)}
+    />
   )
 }
 
@@ -276,6 +285,7 @@ interface ErrorItemProps {
 }
 
 function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
+  const intl = useIntl()
   const navigation = useFormNavigationOptional()
   const branch = (error.params as { union?: UnionBranchInfo } | undefined)
     ?.union
@@ -332,7 +342,7 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
           branch={branch}
         />
         <span className={styles['errorText']}>
-          {error.message || 'Invalid value'}
+          {error.message || intl.formatMessage(messages.invalidValue)}
         </span>
       </span>
     </button>
@@ -352,8 +362,12 @@ export function ErrorsPopoverContent({
   schema,
   onNavigate,
 }: ErrorsPopoverContentProps) {
+  const intl = useIntl()
   return (
-    <ul className={styles['errorList']}>
+    <ul
+      className={styles['errorList']}
+      aria-label={intl.formatMessage(messages.formErrors)}
+    >
       {errors.map((error) => (
         <li
           key={`${error.property ?? ''}|${error.name ?? ''}|${error.message ?? ''}`}
@@ -414,6 +428,8 @@ export function ErrorsPopoverTrigger<
     [translateString],
   )
 
+  const popupProps = useMemo(() => ({ finalFocus }), [finalFocus])
+
   if (!errorsContext || errorsContext.errors.length === 0) {
     return null
   }
@@ -427,7 +443,7 @@ export function ErrorsPopoverTrigger<
       triggerProps={triggerProps}
       trigger={<TriangleAlert className={styles['triggerIcon']} />}
       title={translateString(TranslatableString.ErrorsLabel)}
-      finalFocus={finalFocus}
+      popupProps={popupProps}
     >
       <ErrorsPopoverContent
         errors={errors}
@@ -444,6 +460,20 @@ export function ErrorsPopoverTrigger<
  * The actual UI is rendered by ErrorsPopoverTrigger in the Panel.
  * This template returns null but updates the ErrorsContext.
  */
+function errorKey(error: RJSFValidationError) {
+  return `${error.property ?? ''}|${error.name ?? ''}|${error.message ?? ''}`
+}
+
+export function dedupeErrors(errors: RJSFValidationError[]) {
+  const seen = new Set<string>()
+  return errors.filter((error) => {
+    const key = errorKey(error)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 export function ErrorListTemplate<
   T = unknown,
   S extends StrictRJSFSchema = RJSFSchema,
@@ -453,11 +483,13 @@ export function ErrorListTemplate<
   const idPrefix = registry.globalFormOptions.idPrefix
   const { setErrors, setIdPrefix, setSchema } = errorsContext ?? {}
 
+  const dedupedErrors = useMemo(() => dedupeErrors(errors), [errors])
+
   useEffect(() => {
-    setErrors?.(errors)
+    setErrors?.(dedupedErrors)
     setIdPrefix?.(idPrefix)
     setSchema?.(schema)
-  }, [errors, idPrefix, schema, setErrors, setIdPrefix, setSchema])
+  }, [dedupedErrors, idPrefix, schema, setErrors, setIdPrefix, setSchema])
 
   useEffect(() => {
     return () => {

@@ -1,0 +1,623 @@
+import type { PoolClient } from 'pg'
+
+import { describe, expect, test } from 'vitest'
+
+import { withPublisher } from '../helpers/publish.js'
+import { createDocumentWithContent } from '../helpers/tree.js'
+import {
+  becomeAnonymous,
+  becomeUser,
+  openOwnerClient,
+  openTestClient,
+  withAnonymous,
+  withRootDb,
+  withUser,
+} from '../helpers/utils.js'
+
+async function listVariants(client: PoolClient, documentId: string) {
+  const { rows } = await client.query(
+    `select id, display_name, order_index, start_at, end_at
+     from app_public.document_variant
+     where document_id = $1
+     order by order_index`,
+    [documentId],
+  )
+  return rows
+}
+
+async function publishVariant(client: PoolClient, variantId: string) {
+  await client.query(
+    `update app_public.document_variant
+     set status = 'published', published_at = now(),
+         published_data = coalesce(current_content, '{}'::jsonb),
+         published_metadata = coalesce(current_metadata, '{}'::jsonb)
+     where id = $1`,
+    [variantId],
+  )
+}
+
+async function publishBaseline(client: PoolClient, docId: string) {
+  await client.query(
+    `update app_public.document_variant
+     set status = 'published', published_at = now(),
+         published_data = coalesce(current_content, '{}'::jsonb),
+         published_metadata = coalesce(current_metadata, '{}'::jsonb)
+     where id = app_private.baseline_variant_id($1)`,
+    [docId],
+  )
+}
+
+async function resolveActiveVariant(
+  client: PoolClient,
+  docId: string,
+  at: Date | null = null,
+) {
+  const { rows } = await client.query<{
+    id: string | null
+    display_name: string | null
+    order_index: string | null
+  }>(
+    `select id, display_name, order_index
+     from app_public.resolve_active_variant($1, coalesce($2, now()))`,
+    [docId, at],
+  )
+  return rows[0] ?? null
+}
+
+function describeVariantPermissionGuards(
+  label: string,
+  callSql: string,
+  callArgs: unknown[] = [],
+) {
+  test(`${label}: errors when the variant does not exist`, () =>
+    withPublisher(async (client) => {
+      await expect(client.query(`select ${callSql}`, callArgs)).rejects.toThrow(
+        /not found/u,
+      )
+    }))
+
+  test(`${label}: rejects callers without the document_publish permission`, () =>
+    withUser(async (client) => {
+      await expect(client.query(`select ${callSql}`, callArgs)).rejects.toThrow(
+        /document_publish/u,
+      )
+    }))
+}
+
+async function createOverlappingPublishedVariants(
+  client: PoolClient,
+  docId: string,
+) {
+  const start = new Date(Date.now() - 60_000)
+  const end = new Date(Date.now() + 60_000)
+  const {
+    rows: [low],
+  } = await client.query(
+    `select * from app_public.create_document_variant($1, 'L', null, $2, $3, 'a5')`,
+    [docId, start, end],
+  )
+  const {
+    rows: [high],
+  } = await client.query(
+    `select * from app_public.create_document_variant($1, 'H', null, $2, $3, 'b0')`,
+    [docId, start, end],
+  )
+  await publishVariant(client, low.id)
+  await publishVariant(client, high.id)
+  return { low, high }
+}
+
+async function seedAnonReadableVariant(client: PoolClient) {
+  await becomeUser(client)
+  const docId = await createDocumentWithContent(client)
+  await publishBaseline(client, docId)
+  const {
+    rows: [v],
+  } = await client.query<{ id: string }>(
+    `select id from app_public.document_variant where document_id = $1`,
+    [docId],
+  )
+  await becomeAnonymous(client)
+  return { docId, variantId: v!.id }
+}
+
+describe('document_variant CRUD', () => {
+  describe('create_document_variant', () => {
+    test('creates a new variant seeded from the baseline variant binary', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client, 'seed-binary')
+        const future = new Date(Date.now() + 3_600_000)
+
+        const { rows } = await client.query(
+          `select * from app_public.create_document_variant(
+             $1, $2, null, $3, null, 'b0')`,
+          [docId, 'Christmas takeover', future],
+        )
+        const variant = rows[0]!
+        expect(variant.display_name).toBe('Christmas takeover')
+        expect(variant.order_index).toBe('b0')
+        expect(variant.start_at).toBeInstanceOf(Date)
+        expect(variant.end_at).toBeNull()
+        expect(variant.data.toString()).toBe('seed-binary')
+
+        const variants = await listVariants(client, docId)
+        expect(variants).toHaveLength(2)
+        // Lowest order_index first — the baseline.
+        expect(variants[0]!.display_name).toBe('Default')
+        expect(variants[1]!.display_name).toBe('Christmas takeover')
+      }))
+
+    test('respects a client-provided p_variant_id (optimistic UI flow)', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const preallocated = (
+          await client.query<{ uuidv7: string }>(`select uuidv7()`)
+        ).rows[0]!.uuidv7
+        const { rows } = await client.query(
+          `select * from app_public.create_document_variant(
+             $1, 'Pre-allocated', $2, null, null, 'b0')`,
+          [docId, preallocated],
+        )
+        expect(rows[0]!.id).toBe(preallocated)
+      }))
+
+    test('rejects creating a variant for a document with no baseline variant', () =>
+      withUser(async (client) => {
+        const orphanId = (
+          await client.query<{ id: string }>(
+            `insert into app_public.document default values returning id`,
+          )
+        ).rows[0]!.id
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'Foo', null, null, null)`,
+            [orphanId],
+          ),
+        ).rejects.toThrow(/no variants/u)
+      }))
+
+    test('anonymous users cannot create variants', () =>
+      withAnonymous(async (client) => {
+        await expect(
+          client.query(
+            `select app_public.create_document_variant(uuidv7(), 'Foo', null, null, null)`,
+          ),
+        ).rejects.toThrow(/permission denied/iu)
+      }))
+  })
+
+  describe('update_document_variant_settings', () => {
+    test('updates display_name and the schedule window', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Launch', null, null, null, 'b0')`,
+          [docId],
+        )
+
+        const start = new Date(Date.now() + 60_000)
+        const end = new Date(Date.now() + 3_600_000)
+        const {
+          rows: [updated],
+        } = await client.query(
+          `select * from app_public.update_document_variant_settings($1, $2, $3, $4)`,
+          [created.id, 'Launch 2026', start, end],
+        )
+
+        expect(updated.display_name).toBe('Launch 2026')
+        expect(updated.start_at).toBeInstanceOf(Date)
+        expect(updated.end_at).toBeInstanceOf(Date)
+      }))
+
+    test('p_clear_start / p_clear_end set the window endpoints to null', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const future = new Date(Date.now() + 60_000)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Temp', null, $2, $2, 'b0')`,
+          [docId, future],
+        )
+        expect(created.start_at).toBeInstanceOf(Date)
+        expect(created.end_at).toBeInstanceOf(Date)
+
+        const {
+          rows: [cleared],
+        } = await client.query(
+          `select * from app_public.update_document_variant_settings($1, null, null, null, true, true)`,
+          [created.id],
+        )
+        expect(cleared.start_at).toBeNull()
+        expect(cleared.end_at).toBeNull()
+      }))
+
+    describeVariantPermissionGuards(
+      'update_document_variant_settings',
+      `app_public.update_document_variant_settings(uuidv7(), 'X', null, null)`,
+    )
+  })
+
+  describe('delete_document_variant', () => {
+    test('deletes a non-baseline variant', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Temp', null, null, null, 'b0')`,
+          [docId],
+        )
+        await client.query(`select app_public.delete_document_variant($1)`, [
+          created.id,
+        ])
+        const variants = await listVariants(client, docId)
+        expect(variants).toHaveLength(1)
+        expect(variants[0]!.display_name).toBe('Default')
+      }))
+
+    test('cannot delete the last remaining variant', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [baseline],
+        } = await client.query<{ id: string }>(
+          `select id from app_public.document_variant
+           where id = app_private.baseline_variant_id($1)`,
+          [docId],
+        )
+        await expect(
+          client.query(`select app_public.delete_document_variant($1)`, [
+            baseline!.id,
+          ]),
+        ).rejects.toThrow(/last remaining variant/u)
+      }))
+
+    test('after deleting an old baseline, the next-lowest order_index becomes the baseline', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        // Add a second variant; baseline is still the first one.
+        const {
+          rows: [newer],
+        } = await client.query<{ id: string }>(
+          `select id from app_public.create_document_variant(
+             $1, 'Newer', null, null, null, 'b0')`,
+          [docId],
+        )
+        const {
+          rows: [originalBaseline],
+        } = await client.query<{ id: string }>(
+          `select id from app_public.document_variant
+           where id = app_private.baseline_variant_id($1)`,
+          [docId],
+        )
+        // Delete the original baseline ('a0'); the 'b0' row should become it.
+        await client.query(`select app_public.delete_document_variant($1)`, [
+          originalBaseline!.id,
+        ])
+        const {
+          rows: [{ id: newBaseline } = { id: '' }],
+        } = await client.query<{ id: string }>(
+          `select app_private.baseline_variant_id($1) as id`,
+          [docId],
+        )
+        expect(newBaseline).toBe(newer!.id)
+      }))
+
+    describeVariantPermissionGuards(
+      'delete_document_variant',
+      `app_public.delete_document_variant(uuidv7())`,
+    )
+
+    test('concurrent deletes of a 2-variant document are serialized — exactly one wins, the other hits the min-1 guard', async () => {
+      // Needs two live connections at READ COMMITTED: the withRootDb harness
+      // runs a single SERIALIZABLE txn that rolls back, which would mask the race.
+      const pub = ['race-pub', 'race-pub@test.com', 'Race Pub', 'publisher']
+
+      await using setup = await openTestClient()
+      await setup.client.query('begin')
+      await becomeUser(setup.client, pub[0], pub[1], pub[2], pub[3])
+      const docId = (
+        await setup.client.query<{ id: string }>(
+          `select document_id as id
+           from app_public.create_document_with_content(uuidv7(), ''::bytea)`,
+        )
+      ).rows[0]!.id
+      await setup.client.query(
+        `select id from app_public.create_document_variant($1, 'Second', null, null, null, 'b0')`,
+        [docId],
+      )
+      const variantA = (
+        await setup.client.query<{ id: string }>(
+          `select app_private.baseline_variant_id($1) as id`,
+          [docId],
+        )
+      ).rows[0]!.id
+      const variantB = (
+        await setup.client.query<{ id: string }>(
+          `select id from app_public.document_variant
+           where document_id = $1 and id <> $2`,
+          [docId, variantA],
+        )
+      ).rows[0]!.id
+      await setup.client.query('commit')
+
+      try {
+        await using connA = await openTestClient()
+        await using connB = await openTestClient()
+
+        await connA.client.query('begin')
+        await becomeUser(connA.client, pub[0], pub[1], pub[2], pub[3])
+        await connA.client.query(
+          `select app_public.delete_document_variant($1)`,
+          [variantA],
+        )
+
+        await connB.client.query('begin')
+        await connB.client.query(`set local lock_timeout = '5s'`)
+        await becomeUser(connB.client, pub[0], pub[1], pub[2], pub[3])
+        const bDelete = connB.client.query(
+          `select app_public.delete_document_variant($1)`,
+          [variantB],
+        )
+
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        await connA.client.query('commit')
+
+        const bOutcome = await bDelete.then(
+          () => ({ failed: false, message: '' }),
+          (error: unknown) => ({ failed: true, message: String(error) }),
+        )
+        await connB.client.query('rollback')
+
+        expect(bOutcome.failed).toBe(true)
+        expect(bOutcome.message).toMatch(/last remaining variant/u)
+
+        await using owner = await openOwnerClient()
+        const remaining = (
+          await owner.client.query<{ n: number }>(
+            `select count(*)::int as n from app_public.document_variant where document_id = $1`,
+            [docId],
+          )
+        ).rows[0]!.n
+        expect(remaining).toBe(1)
+      } finally {
+        await using owner = await openOwnerClient()
+        await owner.client.query(
+          `delete from app_public.document where id = $1`,
+          [docId],
+        )
+      }
+    })
+  })
+
+  describe('resolve_active_variant', () => {
+    test('returns no variant when none is published', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const row = await resolveActiveVariant(client, docId)
+        expect(row?.id).toBeNull()
+      }))
+
+    test('returns the baseline when only the baseline is published', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await publishBaseline(client, docId)
+        const row = await resolveActiveVariant(client, docId)
+        const {
+          rows: [{ id: baseline } = { id: '' }],
+        } = await client.query<{ id: string }>(
+          `select app_private.baseline_variant_id($1) as id`,
+          [docId],
+        )
+        expect(row?.id).toBe(baseline)
+      }))
+
+    test('a higher-order_index variant beats the baseline during its window', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await publishBaseline(client, docId)
+        const start = new Date(Date.now() - 60_000)
+        const end = new Date(Date.now() + 60_000)
+        const {
+          rows: [christmas],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'X', null, $2, $3, 'b0')`,
+          [docId, start, end],
+        )
+        await publishVariant(client, christmas.id)
+
+        expect((await resolveActiveVariant(client, docId))?.id).toBe(
+          christmas.id,
+        )
+      }))
+
+    test('falls back to baseline outside the non-baseline window', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await publishBaseline(client, docId)
+        const past = new Date(Date.now() - 7200_000)
+        const ago = new Date(Date.now() - 3600_000)
+        const {
+          rows: [expired],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'X', null, $2, $3, 'b0')`,
+          [docId, past, ago],
+        )
+        await publishVariant(client, expired.id)
+
+        const {
+          rows: [{ id: baseline } = { id: '' }],
+        } = await client.query<{ id: string }>(
+          `select app_private.baseline_variant_id($1) as id`,
+          [docId],
+        )
+        expect((await resolveActiveVariant(client, docId))?.id).toBe(baseline)
+      }))
+
+    test('order_index breaks ties between overlapping non-baseline windows', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const { high } = await createOverlappingPublishedVariants(client, docId)
+
+        expect((await resolveActiveVariant(client, docId))?.id).toBe(high.id)
+      }))
+
+    test('respects unset start_at as "no lower bound"', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const end = new Date(Date.now() + 60_000)
+        const {
+          rows: [openLeft],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'O', null, null, $2, 'b0')`,
+          [docId, end],
+        )
+        await publishVariant(client, openLeft.id)
+        expect((await resolveActiveVariant(client, docId))?.id).toBe(
+          openLeft.id,
+        )
+      }))
+
+    test('end_at is exclusive', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const at = new Date()
+        const {
+          rows: [v],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'E', null, $2, $3, 'b0')`,
+          [docId, new Date(at.getTime() - 60_000), at],
+        )
+        await publishVariant(client, v.id)
+        expect((await resolveActiveVariant(client, docId, at))?.id).toBeNull()
+      }))
+
+    test("keeps serving a 'changed' variant from its published_data snapshot", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client, 'baseline')
+        await publishBaseline(client, docId)
+        const {
+          rows: [baseline],
+        } = await client.query<{ id: string; published_data: unknown }>(
+          `select id, published_data
+           from app_public.document_variant where document_id = $1`,
+          [docId],
+        )
+
+        // Simulate an editor save: current_content + content_hash change.
+        // The variant-status trigger flips status from 'published' to 'changed'.
+        await client.query(
+          `update app_public.document_variant
+           set current_content = $2::jsonb, content_hash = 'h-edited'
+           where id = $1`,
+          [baseline!.id, JSON.stringify({ root: { kind: 'edited-draft' } })],
+        )
+        const {
+          rows: [after],
+        } = await client.query<{ status: string; published_data: unknown }>(
+          `select status, published_data
+           from app_public.document_variant where id = $1`,
+          [baseline!.id],
+        )
+        expect(after!.status).toBe('changed')
+        expect(after!.published_data).toEqual(baseline!.published_data)
+
+        const active = await resolveActiveVariant(client, docId)
+        expect(active?.id).toBe(baseline!.id)
+      }))
+
+    test("prefers higher-order_index 'changed' variant over lower-order_index 'published'", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const { high } = await createOverlappingPublishedVariants(client, docId)
+
+        await client.query(
+          `update app_public.document_variant
+           set current_content = '{}'::jsonb, content_hash = 'h-high-edit'
+           where id = $1`,
+          [high.id],
+        )
+        const {
+          rows: [highRow],
+        } = await client.query<{ status: string }>(
+          `select status from app_public.document_variant where id = $1`,
+          [high.id],
+        )
+        expect(highRow!.status).toBe('changed')
+
+        expect((await resolveActiveVariant(client, docId))?.id).toBe(high.id)
+      }))
+
+    test('skips variants whose published_data is null (never actually published)', () =>
+      withRootDb(async (client) => {
+        // becomeOwner-style direct seed bypasses the publish helpers so we can
+        // construct an inconsistent state (status=published but no snapshot).
+        // The defensive `published_data is not null` filter in the resolver
+        // protects us from emitting such rows.
+        await becomeUser(client)
+        const docId = await createDocumentWithContent(client)
+        await client.query(
+          `update app_public.document_variant
+           set status = 'published', published_at = now(),
+               published_data = null
+           where id = app_private.baseline_variant_id($1)`,
+          [docId],
+        )
+        const row = await resolveActiveVariant(client, docId)
+        expect(row?.id).toBeNull()
+      }))
+  })
+
+  describe('anon access', () => {
+    test('anon cannot read document_variant at all (no schema access)', () =>
+      withRootDb(async (client) => {
+        const { variantId } = await seedAnonReadableVariant(client)
+        await expect(
+          client.query(
+            `select id, status, published_data
+             from app_public.document_variant where id = $1`,
+            [variantId],
+          ),
+        ).rejects.toThrow(/permission denied/iu)
+      }))
+  })
+
+  describe('non-baseline variant in publish flow', () => {
+    test('editing a non-baseline variant queues a publish_content op targeting that variant', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client, 'seed')
+        const {
+          rows: [variant],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Christmas', null, null, null, 'b0')`,
+          [docId],
+        )
+        await client.query(
+          `select * from app_public.add_tree_node(null, 'wrapper', $1, 'a0', 'wrapper', null)`,
+          [docId],
+        )
+        await client.query(
+          `update app_public.document_variant
+           set data = $1, content_hash = 'h-christmas-edit'
+           where id = $2`,
+          [Buffer.from('christmas-edit'), variant.id],
+        )
+
+        const { rows: ops } = await client.query(
+          `select operation, target_id from app_public.publish_operation
+           where target_id = $1 and operation = 'publish_content'`,
+          [variant.id],
+        )
+        expect(ops).toHaveLength(1)
+      }))
+
+    // `published_symbol_refs` per-variant correctness is exercised end-to-end
+    // by the resolve-document spec (which goes through the public publish
+    // flow). An isolated direct-applier test would need to escalate to the
+    // schema owner to write to `publish`/`publish_operation`, which the
+    // current helpers don't expose cleanly.
+  })
+})

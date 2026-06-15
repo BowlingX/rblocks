@@ -10,12 +10,17 @@
  *   [data-disabled]       Present when the field is disabled
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: grid;
     width: 100%;
     grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
     gap: var(--blocks-spacing-lg);
+  }
+
+  .labelTop {
+    grid-template-columns: 1fr;
+    gap: var(--blocks-spacing-xs);
   }
 
   .label {
@@ -77,12 +82,17 @@
     border-end-start-radius: 0;
   }
 
-  .controlWrapper:has([role='radiogroup'], [role='switch']) > .error {
+  .controlWrapper:has([role='radiogroup'], [role='switch'], [role='group'])
+    > .error {
     position: static;
     background-color: transparent;
     border-inline-start: none;
     border-radius: 0;
     flex-shrink: 0;
+  }
+
+  .controlWrapper > [role='group']:not(.error) {
+    flex: initial;
   }
 
   .errorIcon {

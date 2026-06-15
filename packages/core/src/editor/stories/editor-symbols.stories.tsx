@@ -2,13 +2,10 @@
 
 import type { ReactNode } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import * as Y from 'yjs'
 
-import type { ComponentRegistry } from '#cms'
-
-import { createPageDocument } from '#cms'
+import preview from '#.storybook/preview'
+import { createPageDocument, type ComponentRegistry } from '#cms'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -288,16 +285,13 @@ function createSymbolEditorDocument() {
 
 const { doc: editorDoc } = createSymbolEditorDocument()
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/Symbols',
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-type Story = StoryObj
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={editorDoc} />,
-}
+})

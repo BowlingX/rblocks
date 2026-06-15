@@ -1,0 +1,40 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blocks-spacing-xs);
+    margin: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
+    border: 2px dashed var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    text-align: center;
+    transition:
+      border-color var(--blocks-transition-fast),
+      background-color var(--blocks-transition-fast);
+  }
+
+  /* Children must not capture pointer events — otherwise hovering them fires
+     dragleave on the .root and the highlight flickers off. */
+  .root > * {
+    pointer-events: none;
+  }
+
+  .root > strong {
+    color: var(--blocks-foreground);
+    font-weight: 500;
+  }
+
+  .root > span {
+    font-size: var(--blocks-font-size-xs);
+  }
+
+  .over {
+    border-color: var(--blocks-ring);
+    background-color: var(--blocks-accent);
+    color: var(--blocks-foreground);
+  }
+}

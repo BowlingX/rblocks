@@ -1,0 +1,190 @@
+create or replace function app_public.create_document_variant(
+  p_document_id  uuid,
+  p_display_name text,
+  p_variant_id   uuid default null,
+  p_start_at     timestamptz default null,
+  p_end_at       timestamptz default null,
+  p_order_index  text default 'm0'
+) returns app_public.document_variant as $$
+declare
+  v_variant app_public.document_variant;
+  v_seed    bytea;
+  v_id      uuid := coalesce(p_variant_id, uuidv7());
+begin
+  perform app_private.assert_content_write();
+
+  -- Seed the new variant from the document's baseline variant's binary so the
+  -- Yjs editor opens with that state instead of a blank document.
+  select data into v_seed
+  from app_public.document_variant
+  where id = app_private.baseline_variant_id(p_document_id);
+  if v_seed is null then
+    raise exception 'document % has no variants yet', p_document_id;
+  end if;
+
+  insert into app_public.document_variant
+    (id, document_id, display_name, start_at, end_at, order_index, data)
+  values (v_id, p_document_id, p_display_name, p_start_at, p_end_at,
+          p_order_index, v_seed)
+  returning * into v_variant;
+
+  return v_variant;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded with the baseline variant''s Yjs binary. Pass `p_variant_id` to pre-allocate the rowId client-side (used by optimistic-UI flows).';
+
+grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.update_document_variant_settings(
+  p_variant_id    uuid,
+  p_display_name  text default null,
+  p_start_at      timestamptz default null,
+  p_end_at        timestamptz default null,
+  p_clear_start   boolean default false,
+  p_clear_end     boolean default false,
+  p_order_index   text default null
+) returns app_public.document_variant as $$
+declare
+  v_variant app_public.document_variant;
+begin
+  perform app_private.assert_publisher();
+
+  update app_public.document_variant
+  set display_name = coalesce(p_display_name, display_name),
+      start_at = case
+        when p_clear_start then null
+        when p_start_at is not null then p_start_at
+        else start_at
+      end,
+      end_at = case
+        when p_clear_end then null
+        when p_end_at is not null then p_end_at
+        else end_at
+      end,
+      order_index = coalesce(p_order_index, order_index),
+      updated_at = now()
+  where id = p_variant_id
+  returning * into v_variant;
+
+  if v_variant.id is null then
+    raise exception 'variant % not found', p_variant_id;
+  end if;
+
+  return v_variant;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates display_name / start_at / end_at / order_index for a variant. Use p_clear_start / p_clear_end to set null (omitting the field keeps the existing value). p_order_index null means "leave unchanged".';
+
+grant execute on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) to ":DB_ROLE_USER";
+
+
+-- Enforces "every document keeps at least one variant" at the function level.
+-- See the comment in 05-documents.sql for why a constraint trigger isn't a
+-- better fit (cascade vs test-transaction interaction).
+create or replace function app_public.delete_document_variant(
+  p_variant_id uuid
+) returns void as $$
+declare
+  v_doc_id uuid;
+begin
+  perform app_private.assert_publisher();
+
+  select document_id into v_doc_id
+  from app_public.document_variant
+  where id = p_variant_id;
+  if v_doc_id is null then
+    raise exception 'variant % not found', p_variant_id;
+  end if;
+
+  -- lock the parent so concurrent deletes can't both pass the survivor check
+  perform 1 from app_public.document where id = v_doc_id for update;
+
+  if not exists (
+    select 1 from app_public.document_variant
+    where document_id = v_doc_id and id <> p_variant_id
+  ) then
+    raise exception 'cannot delete the last remaining variant of document %', v_doc_id
+      using errcode = 'check_violation';
+  end if;
+
+  delete from app_public.document_variant where id = p_variant_id;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.delete_document_variant(uuid) is 'Deletes a variant; refuses to remove a document''s last remaining variant.';
+
+grant execute on function app_public.delete_document_variant(uuid) to ":DB_ROLE_USER";
+
+
+-- Render-time resolver. Tie-break order: order_index desc → start_at desc
+-- nulls last → id. Runs as SECURITY DEFINER because the function bypasses
+-- column-level grants to read every column of its return row; anon
+-- callers still hit the column-grant fence when they read fields off the
+-- returned record.
+create or replace function app_public.resolve_active_variant(
+  p_document_id uuid,
+  p_at          timestamptz default now()
+) returns app_public.document_variant
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select v.*
+  from app_public.document_variant v
+  where v.document_id = p_document_id
+    and v.status in ('published', 'changed')
+    and v.published_data is not null
+    and (v.start_at is null or v.start_at <= p_at)
+    and (v.end_at   is null or v.end_at   >  p_at)
+  order by v.order_index desc,
+           v.start_at    desc nulls last,
+           v.id
+  limit 1
+$$;
+
+comment on function app_public.resolve_active_variant(uuid, timestamptz) is 'Returns the published variant for a document whose schedule window contains the given moment (defaults to now()). Null when no variant matches.';
+
+grant execute on function app_public.resolve_active_variant(uuid, timestamptz) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.resolve_default_variant(
+  p_document_id uuid,
+  p_at          timestamptz default now()
+) returns app_public.document_variant
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select v.*
+  from app_public.document_variant v
+  where v.id = coalesce(
+    (select id from app_public.resolve_active_variant(p_document_id, p_at)),
+    app_private.baseline_variant_id(p_document_id)
+  );
+$$;
+
+comment on function app_public.resolve_default_variant(uuid, timestamptz) is 'Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.';
+
+grant execute on function app_public.resolve_default_variant(uuid, timestamptz) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.resolve_active_or_draft_variant(
+  p_document_id uuid,
+  p_at          timestamptz default now(),
+  p_variant_id  uuid default null
+) returns app_public.document_variant
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select v.*
+  from app_public.document_variant v
+  where v.id = case
+    when p_variant_id is not null then
+      coalesce(
+        (select id from app_public.document_variant
+         where id = p_variant_id and document_id = p_document_id),
+        app_private.baseline_variant_id(p_document_id)
+      )
+    else
+      (select id from app_public.resolve_active_variant(p_document_id, p_at))
+  end;
+$$;
+
+comment on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) is 'Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).';
+
+grant execute on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) to ":DB_ROLE_USER";

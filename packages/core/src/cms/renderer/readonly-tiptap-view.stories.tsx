@@ -2,11 +2,10 @@
 
 import type { ReactNode } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, waitFor } from 'storybook/test'
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
 import {
   EditorEventLayer,
@@ -117,14 +116,11 @@ function Harness() {
   )
 }
 
-const meta: Meta<typeof Harness> = {
+const meta = preview.meta({
   title: 'Editor/RichText/CanvasTransform',
   component: Harness,
   parameters: { layout: 'fullscreen' },
-}
-export default meta
-type Story = StoryObj<typeof Harness>
-
+})
 const TOOLBAR_SELECTOR = '[role="toolbar"][aria-label="Text formatting"]'
 
 function getToolbarMenuEl(): HTMLElement | null {
@@ -156,7 +152,7 @@ async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
   await waitFor(
     () => {
       const text = iframeEl.contentDocument?.body?.textContent ?? ''
-      if (!/lorem ipsum/i.test(text)) throw new Error('content not rendered')
+      if (!/lorem ipsum/iu.test(text)) throw new Error('content not rendered')
     },
     { timeout: 5000 },
   )
@@ -206,7 +202,7 @@ async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
  * after the canvas's debounced transform-end fires, the menu is visible
  * again at the post-zoom position.
  */
-export const ReappearsAfterCanvasWheelZoom: Story = {
+export const ReappearsAfterCanvasWheelZoom = meta.story({
   render: () => <Harness />,
   play: async ({ canvasElement }) => {
     const { iframeEl } = await setupActiveBubbleMenu(canvasElement)
@@ -265,4 +261,4 @@ export const ReappearsAfterCanvasWheelZoom: Story = {
       after.style.left !== initialLeft || after.style.top !== initialTop
     await expect(positionChanged).toBe(true)
   },
-}
+})

@@ -3,12 +3,14 @@
 import { type ReactNode, useCallback, useRef } from 'react'
 
 import { Input as BaseInput } from '@base-ui/react/input'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { X } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { setNativeInputValue } from '#ui/form/set-native-input-value.js'
 import { IconButton } from '#ui/icon-button'
 
+import { messages } from './input.lang.js'
 import styles from './styles.module.css'
 
 export interface InputProps extends BaseInput.Props {
@@ -35,6 +37,7 @@ export function Input({
   defaultValue,
   ...rest
 }: InputProps) {
+  const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleClear = useCallback(() => {
@@ -45,15 +48,13 @@ export function Input({
     onClear?.()
   }, [onClear])
 
-  // Determine if we should show the clear button
-  const hasValue = value !== undefined ? Boolean(value) : Boolean(defaultValue)
+  const hasValue = value === undefined ? Boolean(defaultValue) : Boolean(value)
   const showClear = clearable && hasValue
 
-  // If no wrapper elements, render simple input
   if (!startAdornment && !endAdornment && !clearable) {
     return (
       <BaseInput
-        className={clsx(styles['input'], className)}
+        className={cx(styles['input'], className)}
         value={value}
         defaultValue={defaultValue}
         {...rest}
@@ -63,7 +64,7 @@ export function Input({
 
   return (
     <div
-      className={clsx(styles['inputWrapper'], wrapperClassName)}
+      className={cx(styles['inputWrapper'], wrapperClassName)}
       data-has-start-adornment={startAdornment ? '' : undefined}
       data-has-end-adornment={endAdornment || showClear ? '' : undefined}
     >
@@ -72,7 +73,7 @@ export function Input({
       )}
       <BaseInput
         ref={inputRef}
-        className={clsx(
+        className={cx(
           styles['input'],
           startAdornment && styles['inputWithStartAdornment'],
           (endAdornment || showClear) && styles['inputWithEndAdornment'],
@@ -86,7 +87,7 @@ export function Input({
         <IconButton
           className={styles['clearButton']}
           onClick={handleClear}
-          aria-label="Clear"
+          aria-label={intl.formatMessage(messages.clear)}
           tabIndex={-1}
           variant="muted"
           size="sm"

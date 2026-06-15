@@ -5,17 +5,39 @@ import { useMemo } from 'react'
 import { RouteObject, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
+import { AuthRedirectGate } from '#app/auth/auth-redirect-gate.jsx'
+import { EmailChangedRoute } from '#app/auth/email-changed-screen.jsx'
+import { ResetPasswordRoute } from '#app/auth/reset-password-screen.jsx'
 import { AppLayout } from '#app/layouts/app-layout'
+import { DocumentRoute } from '#app/routes/editor/documents/document-route.jsx'
 import { EmptyState } from '#app/routes/empty-state'
+import { EMAIL_CHANGED_PATH, RESET_PASSWORD_PATH } from '#auth-actions'
 
 const routes = [
   {
-    path: '/',
-    Component: AppLayout,
+    Component: AuthRedirectGate,
     HydrateFallback: () => null,
     children: [
-      { index: true, Component: EmptyState },
-      { path: '*', Component: EmptyState },
+      {
+        path: EMAIL_CHANGED_PATH,
+        Component: EmailChangedRoute,
+      },
+      {
+        path: RESET_PASSWORD_PATH,
+        Component: ResetPasswordRoute,
+      },
+      {
+        path: '/',
+        Component: AppLayout,
+        children: [
+          { index: true, Component: EmptyState },
+          {
+            path: 'documents/:documentTreeId/*',
+            Component: DocumentRoute,
+          },
+          { path: '*', Component: EmptyState },
+        ],
+      },
     ],
   },
 ] satisfies RouteObject[]

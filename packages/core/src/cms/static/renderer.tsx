@@ -1,8 +1,12 @@
-import { type ReactNode, cache } from 'react'
+import { type ReactNode } from 'react'
 
-import { get, set } from 'es-toolkit/compat'
+import { get } from 'es-toolkit/compat'
 
-import { type ComponentRegistry, NODE_TYPE_SLOT } from '#cms'
+import {
+  type ComponentRegistry,
+  NODE_TYPE_SLOT,
+  NODE_TYPE_SYMBOL_REF,
+} from '#cms'
 import {
   type ResolveAction,
   type SchemaRegistry,
@@ -14,11 +18,16 @@ import {
 } from '#cms'
 import {
   type ComponentSchemaInput,
-  type ExternalField,
   type ExternalFieldDescriptor,
 } from '#schema'
 
 import type { StaticDocument, StaticNode } from './types.js'
+
+import {
+  type CachedResolve,
+  createCachedResolve,
+  resolveExternalFields,
+} from './resolve-external-fields.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -66,6 +75,26 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
   resolve,
 }: NodeRendererProps<TRegistry>) {
   if (node.type === NODE_TYPE_SLOT) return null
+
+  // `$symbol-ref` is a structural placeholder — the backend resolver inlines
+  // the referenced symbol's tree into `node.children`. Render the children
+  // through their own registry entries; the placeholder itself has no
+  // component.
+  if (node.type === NODE_TYPE_SYMBOL_REF) {
+    return (
+      <>
+        {node.children.map((child) => (
+          <NodeRenderer
+            key={child.id}
+            node={child}
+            registry={registry}
+            cachedResolve={cachedResolve}
+            resolve={resolve}
+          />
+        ))}
+      </>
+    )
+  }
 
   const entry = registry[node.type]
   if (!entry) return null
@@ -149,7 +178,7 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
   cachedResolve: CachedResolve,
 ) {
   for (const node of nodes) {
-    if (node.type === NODE_TYPE_SLOT) {
+    if (node.type === NODE_TYPE_SLOT || node.type === NODE_TYPE_SYMBOL_REF) {
       prefetchExternalData(node.children, registry, cachedResolve)
       continue
     }
@@ -181,62 +210,4 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
       prefetchExternalData(node.children, registry, cachedResolve)
     }
   }
-}
-
-type CachedResolve = (
-  resolverName: string,
-  input: Record<string, unknown>,
-) => Promise<unknown>
-
-function createCachedResolve(resolve: ResolveAction): CachedResolve {
-  const cachedCall = cache(async (resolverName: string, inputJson: string) => {
-    const input = JSON.parse(inputJson) as Record<string, unknown>
-    const responses = await resolve([
-      { resolver: resolverName, inputs: [input] },
-    ])
-    const response = responses[0]
-    if (response?.error !== undefined) throw new Error(response.error)
-    return response?.data?.[0]
-  })
-
-  return (resolverName, input) =>
-    cachedCall(resolverName, JSON.stringify(input))
-}
-
-async function resolveExternalFields(
-  props: Record<string, unknown>,
-  externalFields: ExternalFieldDescriptor[],
-  cachedResolve: CachedResolve,
-): Promise<Record<string, unknown>> {
-  const result = structuredClone(props)
-
-  await Promise.all(
-    externalFields.flatMap((descriptor) => {
-      if (!isDescriptorInScope(result, descriptor)) return []
-      const concretePaths = expandWildcardPaths(result, descriptor.path)
-      return concretePaths.map(async (path) => {
-        const input = get(result, path) as Record<string, unknown> | undefined
-        if (!input) return
-
-        try {
-          const data = await cachedResolve(descriptor.resolver, input)
-          set(result, path, {
-            input,
-            status: 'resolved',
-            data,
-            error: undefined,
-          } satisfies ExternalField)
-        } catch (error) {
-          set(result, path, {
-            input,
-            status: 'error',
-            data: undefined,
-            error,
-          } satisfies ExternalField)
-        }
-      })
-    }),
-  )
-
-  return result
 }

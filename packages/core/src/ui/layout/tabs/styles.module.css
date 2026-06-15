@@ -3,7 +3,7 @@
  * See https://base-ui.com/react/components/tabs
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: flex;
     width: 100%;
@@ -184,7 +184,6 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: var(--blocks-spacing-md) 0;
 
     &:focus-visible {
       outline: 2px solid var(--blocks-ring);

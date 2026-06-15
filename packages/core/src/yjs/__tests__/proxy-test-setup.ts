@@ -12,7 +12,7 @@ import {
   type RichText,
   type YArrayProxy,
   createYMapProxy,
-  getPlaceholderRef,
+  isRichText,
 } from '../proxy/index.js'
 
 export const pmSchema = getSchema([StarterKit.configure({ undoRedo: false })])
@@ -27,87 +27,117 @@ export function setupProxyTests() {
   })
 }
 
+export function pmDoc(text: string) {
+  return {
+    type: 'doc',
+    content: text
+      ? [{ type: 'paragraph', content: [{ type: 'text', text }] }]
+      : [],
+  }
+}
+
 export function createArrayProxy<T>(initialValues: T[] = []): YArrayProxy<T> {
   const ymap = doc.getMap('wrapper')
-  const arr = Y.Array.from(initialValues as Y.ContentType[])
-  ymap.set('arr', arr)
   const proxy = createYMapProxy<{ arr: YArrayProxy<T> }>(ymap, config)
+  proxy.arr = initialValues as YArrayProxy<T>
   return proxy.arr
 }
 
-export function getUnderlyingArray(): Y.Array<unknown> {
-  const ymap = doc.getMap('wrapper')
-  return ymap.get('arr') as Y.Array<unknown>
+export function populateFragment(fragment: Y.XmlFragment, text: string) {
+  prosemirrorJSONToYXmlFragment(pmSchema, pmDoc(text), fragment)
 }
 
-export function populateFragment(fragment: Y.XmlFragment, text: string) {
-  prosemirrorJSONToYXmlFragment(
-    pmSchema,
-    {
-      type: 'doc',
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-    },
-    fragment,
-  )
+export function fragmentText(fragment: Y.XmlFragment): string {
+  return yXmlFragmentToProseMirrorRootNode(fragment, pmSchema).textContent
 }
 
 export function expectFragmentText(value: unknown, text: string, ctx: string) {
-  if (!(value instanceof Y.XmlFragment)) {
-    throw new Error(`${ctx}: expected XmlFragment, got ${typeof value}`)
+  const fragment = isRichText(value) ? value.fragment : value
+  if (!(fragment instanceof Y.XmlFragment)) {
+    throw new Error(
+      `${ctx}: expected XmlFragment/RichText, got ${typeof value}`,
+    )
   }
-  const actual = yXmlFragmentToProseMirrorRootNode(value, pmSchema).textContent
+  const actual = fragmentText(fragment)
   if (actual !== text) {
     throw new Error(`${ctx}: expected textContent "${text}", got "${actual}"`)
   }
 }
 
-export function pushItem(
-  arr: Y.Array<unknown>,
-  name: string,
-  text: string,
-): { item: Y.Map<unknown>; fragment: Y.XmlFragment } {
-  const item = new Y.Map<unknown>()
-  const fragment = new Y.XmlFragment()
-  item.set('name', name)
-  item.set('content', fragment)
-  arr.push([item])
-  populateFragment(fragment, text)
-  return { item, fragment }
+export interface ItemSeed {
+  name: string
+  text: string
 }
 
-export function setupItemsProxy(
-  docKey: string,
-  items: Array<{ name: string; text: string }>,
-) {
+/**
+ * Build an `items` object-array through the proxy so it materialises as a list
+ * container (the production shape). Returns the proxy plus the live richtext
+ * fragments and item ids, read back through the proxy.
+ */
+export function setupItemsProxy(docKey: string, items: ItemSeed[]) {
   const ymap = doc.getMap(docKey)
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
-  const fragments = items.map(
-    ({ name, text }) => pushItem(arr, name, text).fragment,
-  )
   const proxy = createYMapProxy<{
-    items: { name: string; content: RichText }[]
+    items: { name: string; content: RichText | Record<string, unknown> }[]
   }>(ymap, config)
-  const json = proxy.toJSON()
-  const refs = json.items.map(
-    (item) => getPlaceholderRef(item!.content) as string,
+  proxy.items = items.map(({ name, text }) => ({ name, content: pmDoc(text) }))
+
+  const fragments = proxy.items.map((item) => {
+    if (!isRichText(item.content)) throw new Error('content is not RichText')
+    return item.content.fragment
+  })
+  const ids = proxy.items.map(
+    (item) => (item as { __id?: string }).__id as string,
   )
-  for (const ref of refs) expect(ref).toBeTypeOf('string')
-  return { ymap, arr, fragments, proxy, json, refs }
+  for (const id of ids) expect(id).toBeTypeOf('string')
+
+  return { ymap, proxy, fragments, ids, json: proxy.toJSON() }
+}
+
+export interface NamedItem {
+  name: string
+  content: RichText
+}
+
+export function itemContentFragment(item: unknown): Y.XmlFragment {
+  const content = (item as { content: unknown }).content
+  if (!isRichText(content)) throw new Error('content is not RichText')
+  return content.fragment
+}
+
+/**
+ * Asserts the common clone shape after an insert: the original item keeps
+ * `fragment0`, and the newly-added item at `cloneIndex` carries a *different*
+ * fragment instance whose text matches `text`.
+ */
+export function expectClonedSibling(
+  proxy: { items: unknown[] },
+  options: {
+    original: Y.XmlFragment
+    originalIndex?: number
+    cloneIndex: number
+    text: string
+    ctx: string
+  },
+) {
+  const { original, originalIndex = 0, cloneIndex, text, ctx } = options
+  expect(itemContentFragment(proxy.items[originalIndex])).toBe(original)
+  const clone = itemContentFragment(proxy.items[cloneIndex])
+  expect(clone).not.toBe(original)
+  expectFragmentText(clone, text, ctx)
 }
 
 export function expectItemFragment(
-  arr: Y.Array<unknown>,
+  proxy: {
+    items: { name: string; content: RichText | Record<string, unknown> }[]
+  },
   index: number,
   expected: { name: string; fragment: Y.XmlFragment; text: string },
 ) {
-  const item = arr.get(index) as Y.Map<unknown>
-  expect(item.get('name')).toBe(expected.name)
-  const fragment = item.get('content') as Y.XmlFragment
+  const item = proxy.items[index]!
+  expect((item as { name: string }).name).toBe(expected.name)
+  const fragment = itemContentFragment(item)
   expect(fragment).toBe(expected.fragment)
-  expect(
-    yXmlFragmentToProseMirrorRootNode(fragment, pmSchema).textContent,
-  ).toBe(expected.text)
+  expect(fragmentText(fragment)).toBe(expected.text)
 }
 
 export function expectFragmentTexts(

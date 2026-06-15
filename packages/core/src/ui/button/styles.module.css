@@ -3,7 +3,7 @@
  * See https://base-ui.com/react/components/button#api-reference
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: inline-flex;
     align-items: center;
@@ -116,6 +116,30 @@
         black var(--blocks-hover-mix)
       );
       color: var(--blocks-accent-foreground);
+    }
+  }
+
+  /* Danger variant */
+  .danger {
+    background-color: var(--blocks-destructive);
+    color: var(--blocks-destructive-foreground);
+
+    @media (hover: hover) {
+      &:not([data-disabled]):hover {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-destructive),
+          white var(--blocks-hover-mix)
+        );
+      }
+    }
+
+    &:active:not([data-disabled]) {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-destructive),
+        black var(--blocks-hover-mix)
+      );
     }
   }
 

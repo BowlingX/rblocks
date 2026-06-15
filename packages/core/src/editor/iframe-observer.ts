@@ -20,14 +20,6 @@ function notify(entry: IframeObserverEntry) {
   })
 }
 
-/**
- * Start observing layout changes inside an iframe via a ResizeObserver on
- * `document.body`. Since iframe content flows vertically, any node resize
- * that shifts layout will change the body dimensions.
- *
- * Safe to call multiple times for the same iframeId — previous observer is
- * cleaned up first (subscribers are preserved).
- */
 export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   const iframeDoc = iframeEl.contentWindow?.document
   if (!iframeDoc?.body) return
@@ -51,10 +43,6 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   observers.set(iframeId, entry)
 }
 
-/**
- * Internal cleanup that preserves subscribers map reference so callers can
- * hold onto it across re-starts.
- */
 function stopObservingInternal(iframeId: string) {
   const entry = observers.get(iframeId)
   if (!entry) return
@@ -66,18 +54,10 @@ function stopObservingInternal(iframeId: string) {
   observers.delete(iframeId)
 }
 
-/**
- * Stop observing an iframe entirely — disconnects observer and clears
- * all subscribers.
- */
 export function stopObserving(iframeId: string) {
   stopObservingInternal(iframeId)
 }
 
-/**
- * Register a callback to be notified whenever layout changes inside the
- * given iframe.
- */
 export function subscribe(iframeId: string, callback: LayoutChangeCallback) {
   const entry = observers.get(iframeId)
   if (entry) {
@@ -85,9 +65,6 @@ export function subscribe(iframeId: string, callback: LayoutChangeCallback) {
   }
 }
 
-/**
- * Unregister a previously registered callback.
- */
 export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
   const entry = observers.get(iframeId)
   if (entry) {
@@ -95,12 +72,6 @@ export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
   }
 }
 
-/**
- * Force-broadcast to subscribers of an iframe outside the ResizeObserver
- * path — for cases where layout has changed without the body itself
- * resizing (canvas transform end, CRDT-driven node reorder). Coalesced
- * via the same rAF as the observer.
- */
 export function notifySubscribers(iframeId: string) {
   const entry = observers.get(iframeId)
   if (entry) notify(entry)

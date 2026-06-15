@@ -12,11 +12,10 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-import * as iframeLayoutObserver from '#editor/iframe-observer.js'
 import { useIframeId } from '#editor/iframe/iframe-id-context.js'
 import { useRichTextEditingStore } from '#editor/richtext/richtext-store.js'
 import { useEditorStore } from '#editor/store.js'
-import { getElementRect, getScale } from '#editor/utils.js'
+import { getScale } from '#editor/utils.js'
 import {
   buildIframeVirtualElement,
   RichtextBubbleMenu,
@@ -25,6 +24,9 @@ import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useTiptapExtensions } from '#tiptap/extensions'
 import { usePortalContainer } from '#ui/theme'
+
+import { useRendererContext } from './context.js'
+import { useRichTextOverlayPosition } from './use-richtext-overlay-position.js'
 
 interface ReadonlyTiptapViewProps {
   fragment: Y.XmlFragment
@@ -43,22 +45,6 @@ const wrapperStyleActive = {
 const editorAttributes = {
   class: editorResetStyles['editor']!,
   style: 'outline: none;',
-}
-
-function rectChanged(
-  prevPos: { x: number; y: number } | null,
-  prevDims: { width: number; height: number } | null,
-  nextX: number,
-  nextY: number,
-  nextW: number,
-  nextH: number,
-): boolean {
-  return (
-    prevPos?.x !== nextX ||
-    prevPos?.y !== nextY ||
-    prevDims?.width !== nextW ||
-    prevDims?.height !== nextH
-  )
 }
 
 export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
@@ -87,6 +73,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     [extensions],
   )
 
+  const { doc } = useRendererContext()
   const iframeId = useIframeId()
   const isCanvasTransforming = useEditorStore((s) => s.isCanvasTransforming)
   const isActive = useRichTextEditingStore(
@@ -127,9 +114,9 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
 
   useEffect(() => {
     if (!isActive || !editor) return
-    const doc = editor.view.dom.ownerDocument
+    const ownerDoc = editor.view.dom.ownerDocument
     const controller = new AbortController()
-    doc.addEventListener(
+    ownerDoc.addEventListener(
       'keydown',
       (e) => {
         if (e.key === 'Tab') {
@@ -161,61 +148,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     )
   }, [isActive, editor, isCanvasTransforming, bubblePluginKey])
 
-  useEffect(() => {
-    if (!isActive || !editor) return
-
-    const el = editor.view.dom
-    const iframeWin = el.ownerDocument.defaultView
-    const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
-    if (!iframeWin || !iframeEl) return
-
-    const measure = () => {
-      const transformedElementRef =
-        useEditorStore.getState().transformedElementRef
-      const canvasEl = transformedElementRef?.current
-      if (!canvasEl) return
-      const localRect = getElementRect(el)
-      const canvasRect = canvasEl.getBoundingClientRect()
-      const iframeRect = iframeEl.getBoundingClientRect()
-      const scale = getScale(transformedElementRef)
-      const canvasX =
-        (iframeRect.left - canvasRect.left) / scale + localRect.left
-      const canvasY = (iframeRect.top - canvasRect.top) / scale + localRect.top
-      const { canvasPosition, dimensions, updatePosition } =
-        useRichTextEditingStore.getState()
-      if (
-        rectChanged(
-          canvasPosition,
-          dimensions,
-          canvasX,
-          canvasY,
-          localRect.width,
-          localRect.height,
-        )
-      ) {
-        updatePosition(
-          { x: canvasX, y: canvasY },
-          { width: localRect.width, height: localRect.height },
-        )
-      }
-    }
-
-    measure()
-
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-
-    if (iframeId) {
-      iframeLayoutObserver.subscribe(iframeId, measure)
-    }
-
-    return () => {
-      ro.disconnect()
-      if (iframeId) {
-        iframeLayoutObserver.unsubscribe(iframeId, measure)
-      }
-    }
-  }, [isActive, editor, iframeId])
+  useRichTextOverlayPosition({ editor, isActive, iframeId, doc, nodeId })
 
   const getReferencedVirtualElement = useMemo(() => {
     if (!editor) return

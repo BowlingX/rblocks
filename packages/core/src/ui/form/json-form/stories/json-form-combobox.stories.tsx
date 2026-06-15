@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -11,17 +10,13 @@ import {
 import { JsonForm } from '../json-form.js'
 import { popularCountries } from './__fixtures__/countries.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Combobox',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const multiSelectForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -69,7 +64,7 @@ const multiSelectForm = componentSchemaToFormSchemaProps(
  * Form with multi-select dropdown for choosing multiple enum values.
  * Validates that the label renders and selections are reflected in the trigger.
  */
-export const WithMultiSelect: Story = {
+export const WithMultiSelect = meta.story({
   args: {
     schema: multiSelectForm.jsonSchema,
     uiSchema: multiSelectForm.uiSchema,
@@ -101,7 +96,7 @@ export const WithMultiSelect: Story = {
       expect(trigger).toHaveTextContent('Angular')
     })
   },
-}
+})
 
 const comboboxEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -136,7 +131,7 @@ const comboboxEnumForm = componentSchemaToFormSchemaProps(
 /**
  * Form with combobox widgets for searchable enum dropdowns
  */
-export const WithCombobox: Story = {
+export const WithCombobox = meta.story({
   args: {
     schema: comboboxEnumForm.jsonSchema,
     uiSchema: comboboxEnumForm.uiSchema,
@@ -172,4 +167,4 @@ export const WithCombobox: Story = {
       expect(countryInput).toHaveValue('Japan')
     })
   },
-}
+})

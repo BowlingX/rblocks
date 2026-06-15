@@ -4,11 +4,18 @@ export {
   useEditorCanvasStore,
 } from '#editor/canvas'
 export { DocumentBreadcrumb } from './document-breadcrumb.js'
+export { DocumentTransitionEffects } from './document-transition-effects.js'
 export {
   DocumentNavigation,
   type DocumentNavigationProps,
   useDocumentNavigation,
 } from './document-navigation.js'
+export {
+  type ConnectionStatus,
+  type DocumentLifecycle,
+  type SyncStatus,
+  useDocumentSyncStore,
+} from './document-sync-store.js'
 export { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
 export { NodeActionsMenuItems } from '#editor/node-actions'
 export type { EditorProps } from './editor.js'
@@ -25,8 +32,8 @@ export { useRichTextEditingStore } from './richtext/richtext-store.js'
 export {
   ComponentPropsForm,
   useStoreExternalData,
-} from './sidebar/component-props-form.js'
-export { DocumentTree } from './sidebar/document-tree.js'
+} from './sidebar/component-props-form/index.js'
+export { StructureTree } from './sidebar/structure-tree/index.js'
 export type {
   DropPosition,
   DropTarget,
@@ -38,3 +45,4 @@ export type {
 } from './store.js'
 export { useEditorStore } from './store.js'
 export { UndoManagerProvider, useUndoManager } from './undo-context.js'
+export { useDocumentSwitchReset } from './use-document-switch-reset.js'

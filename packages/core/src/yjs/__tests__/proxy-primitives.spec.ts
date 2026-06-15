@@ -22,13 +22,12 @@ test('should return undefined on unsupported keys', () => {
 
 test('should coerce type', () => {
   const ymap = doc.getMap('test')
-  ymap.set('name', 'John')
-  ymap.set('array', Y.Array.from([1, 2, 3]))
-
   const proxy = createYMapProxy<{
     name: string
     array: number[]
   }>(ymap, config)
+  proxy.name = 'John'
+  proxy.array = [1, 2, 3]
 
   expect(`${proxy}`).toBe('[YMapProxy {"name":"John","array":[1,2,3]}]')
 

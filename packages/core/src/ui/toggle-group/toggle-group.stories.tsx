@@ -1,5 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import {
   AlignCenter,
   AlignLeft,
@@ -11,32 +9,30 @@ import {
 } from 'lucide-react'
 import { fn } from 'storybook/test'
 
-import { ToggleGroup } from './toggle-group.js'
+import preview from '#.storybook/preview'
+
+import { ToggleGroup } from './index.js'
 
 /**
  * A group of toggle buttons with shared state.
  */
-const meta: Meta<typeof ToggleGroup> = {
+const meta = preview.meta({
   title: 'UI/ToggleGroup',
-  component: ToggleGroup,
+  component: ToggleGroup.Root,
   parameters: {
     layout: 'centered',
   },
   args: {
     onValueChange: fn(),
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof ToggleGroup>
+})
 
 /**
  * Single selection toggle group (default)
  */
-export const Default: Story = {
+export const Default = meta.story({
   render: (args) => (
-    <ToggleGroup {...args} defaultValue={['left']}>
+    <ToggleGroup.Root {...args} defaultValue={['left']}>
       <ToggleGroup.Item
         value="left"
         icon={<AlignLeft />}
@@ -52,48 +48,48 @@ export const Default: Story = {
         icon={<AlignRight />}
         aria-label="Align right"
       />
-    </ToggleGroup>
+    </ToggleGroup.Root>
   ),
-}
+})
 
 /**
  * Tool selection (pointer vs hand)
  */
-export const ToolSelection: Story = {
+export const ToolSelection = meta.story({
   render: (args) => (
-    <ToggleGroup {...args} defaultValue={['pointer']}>
+    <ToggleGroup.Root {...args} defaultValue={['pointer']}>
       <ToggleGroup.Item
         value="pointer"
         icon={<MousePointer />}
         aria-label="Select tool"
       />
       <ToggleGroup.Item value="hand" icon={<Hand />} aria-label="Hand tool" />
-    </ToggleGroup>
+    </ToggleGroup.Root>
   ),
-}
+})
 
 /**
  * View mode selection
  */
-export const ViewMode: Story = {
+export const ViewMode = meta.story({
   render: (args) => (
-    <ToggleGroup {...args} defaultValue={['list']}>
+    <ToggleGroup.Root {...args} defaultValue={['list']}>
       <ToggleGroup.Item value="list" icon={<List />} aria-label="List view" />
       <ToggleGroup.Item
         value="grid"
         icon={<LayoutGrid />}
         aria-label="Grid view"
       />
-    </ToggleGroup>
+    </ToggleGroup.Root>
   ),
-}
+})
 
 /**
  * Multiple selection enabled
  */
-export const MultipleSelection: Story = {
+export const MultipleSelection = meta.story({
   render: (args) => (
-    <ToggleGroup {...args} multiple defaultValue={['left']}>
+    <ToggleGroup.Root {...args} multiple defaultValue={['left']}>
       <ToggleGroup.Item
         value="left"
         icon={<AlignLeft />}
@@ -109,16 +105,16 @@ export const MultipleSelection: Story = {
         icon={<AlignRight />}
         aria-label="Align right"
       />
-    </ToggleGroup>
+    </ToggleGroup.Root>
   ),
-}
+})
 
 /**
  * Disabled toggle group
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   render: (args) => (
-    <ToggleGroup {...args} disabled defaultValue={['left']}>
+    <ToggleGroup.Root {...args} disabled defaultValue={['left']}>
       <ToggleGroup.Item
         value="left"
         icon={<AlignLeft />}
@@ -134,6 +130,6 @@ export const Disabled: Story = {
         icon={<AlignRight />}
         aria-label="Align right"
       />
-    </ToggleGroup>
+    </ToggleGroup.Root>
   ),
-}
+})

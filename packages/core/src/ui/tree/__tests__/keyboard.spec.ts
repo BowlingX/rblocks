@@ -95,7 +95,10 @@ describe('useTreeKeyboard', () => {
     vi.clearAllMocks()
   })
 
-  const renderKeyboardHook = (focusedId: string | null) => {
+  const renderKeyboardHook = (
+    focusedId: string | null,
+    onNodeActivate?: (id: string) => void,
+  ) => {
     return renderHook(() =>
       useTreeKeyboard({
         flatNodes,
@@ -107,6 +110,7 @@ describe('useTreeKeyboard', () => {
         collapse: mocks.collapse,
         scrollToIndex: mocks.scrollToIndex,
         onSelectChange: mocks.onSelectChange,
+        onNodeActivate,
         getNodeById,
         getNodeIndex,
       }),
@@ -352,6 +356,97 @@ describe('useTreeKeyboard', () => {
       result.current.handleKeyDown(event)
 
       expect(mocks.setFocusedId).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('onNodeActivate (custom activation)', () => {
+    it('should call onNodeActivate instead of select on Enter', () => {
+      const onNodeActivate = vi.fn<(id: string) => void>()
+      const { result } = renderKeyboardHook('node-1', onNodeActivate)
+
+      result.current.handleKeyDown(createMockEvent('Enter'))
+
+      expect(onNodeActivate).toHaveBeenCalledWith('node-1')
+      expect(mocks.setSelectedId).not.toHaveBeenCalled()
+      expect(mocks.onSelectChange).not.toHaveBeenCalled()
+    })
+
+    it('should call onNodeActivate on Space', () => {
+      const onNodeActivate = vi.fn<(id: string) => void>()
+      const { result } = renderKeyboardHook('node-2', onNodeActivate)
+
+      result.current.handleKeyDown(createMockEvent(' '))
+
+      expect(onNodeActivate).toHaveBeenCalledWith('node-2')
+      expect(mocks.setSelectedId).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('handleSearchKeyDown (combobox-style search nav)', () => {
+    it('should focus the first node on ArrowDown when nothing is focused', () => {
+      const { result } = renderKeyboardHook(null)
+      const event = createMockEvent('ArrowDown')
+
+      result.current.handleSearchKeyDown(event)
+
+      expect(event.preventDefault).toHaveBeenCalled()
+      expect(mocks.setFocusedId).toHaveBeenCalledWith('node-1')
+    })
+
+    it('should move to the next node on ArrowDown', () => {
+      const { result } = renderKeyboardHook('node-1')
+
+      result.current.handleSearchKeyDown(createMockEvent('ArrowDown'))
+
+      expect(mocks.setFocusedId).toHaveBeenCalledWith('node-1-1')
+    })
+
+    it('should move to the previous node on ArrowUp', () => {
+      const { result } = renderKeyboardHook('node-1-1')
+
+      result.current.handleSearchKeyDown(createMockEvent('ArrowUp'))
+
+      expect(mocks.setFocusedId).toHaveBeenCalledWith('node-1')
+    })
+
+    it('should not move above the first node on ArrowUp', () => {
+      const { result } = renderKeyboardHook('node-1')
+
+      result.current.handleSearchKeyDown(createMockEvent('ArrowUp'))
+
+      expect(mocks.setFocusedId).not.toHaveBeenCalled()
+    })
+
+    it('should activate the focused node on Enter (default select)', () => {
+      const { result } = renderKeyboardHook('node-2')
+      const event = createMockEvent('Enter')
+
+      result.current.handleSearchKeyDown(event)
+
+      expect(event.preventDefault).toHaveBeenCalled()
+      expect(mocks.setSelectedId).toHaveBeenCalledWith('node-2')
+      expect(mocks.onSelectChange).toHaveBeenCalledWith('node-2')
+    })
+
+    it('should route Enter to onNodeActivate when provided', () => {
+      const onNodeActivate = vi.fn<(id: string) => void>()
+      const { result } = renderKeyboardHook('node-2', onNodeActivate)
+
+      result.current.handleSearchKeyDown(createMockEvent('Enter'))
+
+      expect(onNodeActivate).toHaveBeenCalledWith('node-2')
+      expect(mocks.setSelectedId).not.toHaveBeenCalled()
+    })
+
+    it('should ignore printable keys so the input keeps filtering', () => {
+      const { result } = renderKeyboardHook('node-1')
+      const event = createMockEvent('a')
+
+      result.current.handleSearchKeyDown(event)
+
+      expect(event.preventDefault).not.toHaveBeenCalled()
+      expect(mocks.setFocusedId).not.toHaveBeenCalled()
+      expect(mocks.setSelectedId).not.toHaveBeenCalled()
     })
   })
 })

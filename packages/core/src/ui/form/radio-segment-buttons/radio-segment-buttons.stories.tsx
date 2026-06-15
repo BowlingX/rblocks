@@ -1,11 +1,10 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { Field as BaseUiField } from '@base-ui/react/field'
 import { LayoutGrid, List, Monitor, Moon, Sun, Table } from 'lucide-react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import { Field } from '#ui/form/field'
 
 import { RadioSegmentButtons } from './radio-segment-buttons.js'
@@ -14,14 +13,10 @@ import { RadioSegmentButtons } from './radio-segment-buttons.js'
  * A segmented radio button component with a sliding indicator.
  * Similar to iOS segmented controls or tab-style toggles.
  */
-const meta: Meta<typeof RadioSegmentButtons> = {
+const meta = preview.meta({
   title: 'UI/Form/RadioSegmentButtons',
   component: RadioSegmentButtons,
-}
-
-export default meta
-
-type Story = StoryObj<typeof RadioSegmentButtons>
+})
 
 const viewOptions = [
   { label: 'Day', value: 'day' },
@@ -32,26 +27,26 @@ const viewOptions = [
 /**
  * Basic example with three options
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   args: {
     defaultValue: 'week',
     options: viewOptions,
   },
-}
+})
 
 /**
  * Without a default selection - indicator only appears after user interaction
  */
-export const Unselected: Story = {
+export const Unselected = meta.story({
   args: {
     options: viewOptions,
   },
-}
+})
 
 /**
  * Nested inside a Field component with label
  */
-export const WithField: Story = {
+export const WithField = meta.story({
   render: () => (
     <Field
       label="Calendar View"
@@ -65,12 +60,12 @@ export const WithField: Story = {
       />
     </Field>
   ),
-}
+})
 
 /**
  * Field with unselected state
  */
-export const WithFieldUnselected: Story = {
+export const WithFieldUnselected = meta.story({
   render: () => (
     <Field label="Display Mode" helperText="Select your preferred view">
       <RadioSegmentButtons
@@ -84,12 +79,12 @@ export const WithFieldUnselected: Story = {
       />
     </Field>
   ),
-}
+})
 
 /**
  * Controlled component with external state
  */
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: function Inner() {
     const [value, setValue] = useState<string>('list')
     return (
@@ -114,12 +109,12 @@ export const Controlled: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * With disabled options
  */
-export const WithDisabledOption: Story = {
+export const WithDisabledOption = meta.story({
   args: {
     defaultValue: 'active',
     options: [
@@ -128,34 +123,34 @@ export const WithDisabledOption: Story = {
       { label: 'Archived', value: 'archived', disabled: true },
     ],
   },
-}
+})
 
 /**
  * Entire group disabled
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     defaultValue: 'week',
     disabled: true,
     options: viewOptions,
   },
-}
+})
 
 /**
  * Readonly — shows the selected value but prevents changes
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     value: 'week',
     readOnly: true,
     options: viewOptions,
   },
-}
+})
 
 /**
  * With numeric values
  */
-export const NumericValues: Story = {
+export const NumericValues = meta.story({
   args: {
     defaultValue: 12,
     options: [
@@ -164,12 +159,12 @@ export const NumericValues: Story = {
       { label: '48h', value: 48 },
     ],
   },
-}
+})
 
 /**
  * Two options (toggle-style)
  */
-export const Toggle: Story = {
+export const Toggle = meta.story({
   args: {
     defaultValue: 'light',
     options: [
@@ -177,12 +172,12 @@ export const Toggle: Story = {
       { label: 'Dark', value: 'dark' },
     ],
   },
-}
+})
 
 /**
  * Many options
  */
-export const ManyOptions: Story = {
+export const ManyOptions = meta.story({
   args: {
     defaultValue: 'all',
     options: [
@@ -193,12 +188,12 @@ export const ManyOptions: Story = {
       { label: 'Archived', value: 'archived' },
     ],
   },
-}
+})
 
 /**
  * With icons only (no text labels)
  */
-export const IconsOnly: Story = {
+export const IconsOnly = meta.story({
   args: {
     defaultValue: 'grid',
     options: [
@@ -207,12 +202,12 @@ export const IconsOnly: Story = {
       { label: <Table />, value: 'table' },
     ],
   },
-}
+})
 
 /**
  * Icons with text labels
  */
-export const IconsWithLabels: Story = {
+export const IconsWithLabels = meta.story({
   args: {
     defaultValue: 'list',
     options: [
@@ -245,12 +240,12 @@ export const IconsWithLabels: Story = {
       },
     ],
   },
-}
+})
 
 /**
  * Theme switcher with icons
  */
-export const ThemeSwitcher: Story = {
+export const ThemeSwitcher = meta.story({
   args: {
     defaultValue: 'system',
     options: [
@@ -259,12 +254,12 @@ export const ThemeSwitcher: Story = {
       { label: <Moon />, value: 'dark' },
     ],
   },
-}
+})
 
 /**
  * Interaction test for SegmentIndicator positioning
  */
-export const IndicatorTest: Story = {
+export const IndicatorTest = meta.story({
   args: {
     defaultValue: 'day',
     options: viewOptions,
@@ -305,4 +300,4 @@ export const IndicatorTest: Story = {
       expect(findIndicator()?.style.left).not.toBe(weekLeft)
     })
   },
-}
+})

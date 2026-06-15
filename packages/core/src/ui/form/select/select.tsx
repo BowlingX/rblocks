@@ -7,12 +7,14 @@ import {
 } from 'react'
 
 import { Select as BaseSelect } from '@base-ui/react/select'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
+import { messages } from './select.lang.js'
 import styles from './styles.module.css'
 
 export type SelectOption<Value> = {
@@ -143,6 +145,7 @@ export function Select<
   onClear,
   ...rest
 }: Props<TOption, Multiple, Value>) {
+  const intl = useIntl()
   const portalContainer = usePortalContainer()
 
   const hasValue = multiple
@@ -201,7 +204,7 @@ export function Select<
       readOnly={readOnly}
       {...rest}
     >
-      <div className={clsx(styles['triggerWrapper'], triggerWrapperClassName)}>
+      <div className={cx(styles['triggerWrapper'], triggerWrapperClassName)}>
         <BaseSelect.Trigger className={styles['trigger']} {...triggerProps}>
           <BaseSelect.Value className={styles['value']}>
             {valueRenderer}
@@ -210,7 +213,7 @@ export function Select<
         {showClear && (
           <IconButton
             className={styles['clearButton']}
-            aria-label="Clear"
+            aria-label={intl.formatMessage(messages.clear)}
             tabIndex={-1}
             variant="muted"
             size="sm"
@@ -232,7 +235,7 @@ export function Select<
         >
           <BaseSelect.Popup className={styles['popup']}>
             <BaseSelect.ScrollUpArrow
-              className={clsx(styles['scrollArrow'], styles['scrollUpArrow'])}
+              className={cx(styles['scrollArrow'], styles['scrollUpArrow'])}
             >
               <ChevronUp className={styles['iconSmall']} />
             </BaseSelect.ScrollUpArrow>
@@ -254,7 +257,7 @@ export function Select<
               })}
             </BaseSelect.List>
             <BaseSelect.ScrollDownArrow
-              className={clsx(styles['scrollArrow'], styles['scrollDownArrow'])}
+              className={cx(styles['scrollArrow'], styles['scrollDownArrow'])}
             >
               <ChevronDown className={styles['iconSmall']} />
             </BaseSelect.ScrollDownArrow>

@@ -3,7 +3,7 @@
  * A group of toggle buttons with shared state.
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: flex;
     align-items: center;
@@ -19,7 +19,7 @@
   }
 }
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   .item {
     width: calc(2rem - 6px);
     height: calc(2rem - 6px);

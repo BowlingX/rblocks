@@ -515,9 +515,9 @@ export function createExternalDataStore<TRegistry extends SchemaRegistry>(
       if (!descriptor) return false
 
       const liveInput = getInputAtPath(ext.props, path, descriptor.inputSchema)
-      return liveInput != null
-        ? inputCacheKey(liveInput) !== entry.inputKey
-        : false
+      return liveInput == null
+        ? false
+        : inputCacheKey(liveInput) !== entry.inputKey
     },
 
     subscribe(nodeId: string | null, listener: Listener): () => void {

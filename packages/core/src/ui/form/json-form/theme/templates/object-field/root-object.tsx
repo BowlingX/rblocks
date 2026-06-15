@@ -73,7 +73,8 @@ function RootObjectComponent<
     ButtonTemplates: { AddButton },
   } = registry.templates
 
-  const { formContext: { popoverPosition } = {} } = registry
+  const { formContext: { popoverPosition, plainRoot, rootHeaderPrefix } = {} } =
+    registry
   const { primitiveProperties, collapsibleProperties, arrayProperties } =
     useMemo(() => {
       const primitives: ObjectFieldTemplatePropertyType[] = []
@@ -135,22 +136,41 @@ function RootObjectComponent<
   return (
     <FormAnchorProvider formRef={rootRef} position={popoverPosition}>
       <div ref={rootRef} className={styles['root']}>
-        <Panel>
-          <Panel.Header
-            title={title}
-            suffix={
-              <>
-                <NodeStaleIndicator />
-                <ErrorsPopoverTrigger registry={registry} />
-              </>
-            }
-          />
-          {hasPrimitives && (
-            <Panel.Body>
-              <PropertyFields properties={primitiveProperties} />
-            </Panel.Body>
-          )}
-        </Panel>
+        {plainRoot ? (
+          <>
+            <div className={styles['plainHeader']}>
+              {rootHeaderPrefix}
+              {title != null && (
+                <div className={styles['plainTitle']}>{title}</div>
+              )}
+              <NodeStaleIndicator />
+              <ErrorsPopoverTrigger registry={registry} />
+            </div>
+            {hasPrimitives && (
+              <div className={styles['fields']}>
+                <PropertyFields properties={primitiveProperties} />
+              </div>
+            )}
+          </>
+        ) : (
+          <Panel.Root>
+            <Panel.Header
+              title={title}
+              prefix={rootHeaderPrefix}
+              suffix={
+                <>
+                  <NodeStaleIndicator />
+                  <ErrorsPopoverTrigger registry={registry} />
+                </>
+              }
+            />
+            {hasPrimitives && (
+              <Panel.Body>
+                <PropertyFields properties={primitiveProperties} />
+              </Panel.Body>
+            )}
+          </Panel.Root>
+        )}
 
         {collapsibleProperties.map(({ prop, external }) => {
           const propSchema = schemaProperties[prop.name] as RJSFSchema

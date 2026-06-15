@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { NumberField } from './number-field.js'
 
@@ -8,100 +8,96 @@ import { NumberField } from './number-field.js'
  * A number input field with increment/decrement buttons.
  * Based on Base UI NumberField component.
  */
-const meta: Meta<typeof NumberField> = {
+const meta = preview.meta({
   title: 'UI/Form/NumberField',
   component: NumberField,
-}
-
-export default meta
-
-type Story = StoryObj<typeof NumberField>
+})
 
 /**
  * Basic number field
  */
-export const Simple: Story = {
+export const Simple = meta.story({
   args: {
     defaultValue: 0,
   },
-}
+})
 
 /**
  * With placeholder text
  */
-export const WithPlaceholder: Story = {
+export const WithPlaceholder = meta.story({
   args: {
     placeholder: 'Enter a number',
   },
-}
+})
 
 /**
  * With min and max constraints
  */
-export const WithMinMax: Story = {
+export const WithMinMax = meta.story({
   args: {
     defaultValue: 5,
     min: 0,
     max: 10,
   },
-}
+})
 
 /**
  * With step value
  */
-export const WithStep: Story = {
+export const WithStep = meta.story({
   args: {
     defaultValue: 0,
     step: 5,
   },
-}
+})
 
 /**
  * Decimal step (for floats)
  */
-export const DecimalStep: Story = {
+export const DecimalStep = meta.story({
   args: {
     defaultValue: 0.5,
     step: 0.1,
     min: 0,
     max: 1,
   },
-}
+})
 
 /**
  * Without increment/decrement buttons
  */
-export const WithoutButtons: Story = {
+export const WithoutButtons = meta.story({
   args: {
     defaultValue: 42,
     showButtons: false,
   },
-}
+})
 
 /**
  * Disabled state
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     defaultValue: 10,
     disabled: true,
   },
-}
+})
 
 /**
  * Readonly state — shows value but prevents editing
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     defaultValue: 42,
     readOnly: true,
   },
-}
+})
 
 /**
  * Controlled number field with external state
  */
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: function Render() {
     const [value, setValue] = useState<number | null>(25)
     return (
@@ -118,28 +114,28 @@ export const Controlled: Story = {
       </div>
     )
   },
-}
+})
 
 /**
  * Quantity selector example
  */
-export const QuantitySelector: Story = {
+export const QuantitySelector = meta.story({
   args: {
     defaultValue: 1,
     min: 1,
     max: 99,
     step: 1,
   },
-}
+})
 
 /**
  * Percentage input example
  */
-export const PercentageInput: Story = {
+export const PercentageInput = meta.story({
   args: {
     defaultValue: 50,
     min: 0,
     max: 100,
     step: 1,
   },
-}
+})

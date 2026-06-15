@@ -1,0 +1,126 @@
+/**
+ * Base UI Checkbox - CSS Variables Reference
+ *
+ * Data attributes for state:
+ *   [data-checked]       Present when the checkbox is checked
+ *   [data-unchecked]     Present when the checkbox is not checked
+ *   [data-indeterminate] Present when the checkbox is in a mixed state
+ *   [data-disabled]      Present when the checkbox is disabled
+ *   [data-readonly]      Present when the checkbox is readonly
+ *   [data-required]      Present when the checkbox is required
+ *   [data-valid]         Present when valid (in Field.Root)
+ *   [data-invalid]       Present when invalid (in Field.Root)
+ */
+
+@layer blocks.components {
+  .wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+    cursor: pointer;
+
+    &:has([data-disabled]) {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  .labelText {
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-foreground);
+    user-select: none;
+  }
+
+  .root {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--blocks-input);
+    border-radius: var(--blocks-radius-xs);
+    background-color: var(--blocks-input-bg);
+    color: var(--blocks-primary-foreground);
+    cursor: pointer;
+    transition:
+      background-color var(--blocks-transition-fast),
+      border-color var(--blocks-transition-fast);
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: 2px;
+    }
+
+    &[data-checked],
+    &[data-indeterminate] {
+      border-color: var(--blocks-primary);
+      background-color: var(--blocks-primary);
+    }
+
+    &[data-invalid] {
+      border-color: var(--blocks-destructive);
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+    }
+
+    &[data-readonly] {
+      cursor: default;
+    }
+
+    &:not([data-disabled]):not([data-readonly]) {
+      @media (hover: hover) {
+        &:hover {
+          background-color: color-mix(
+            in oklch,
+            var(--blocks-input-bg),
+            black var(--blocks-hover-mix)
+          );
+        }
+
+        &[data-checked]:hover,
+        &[data-indeterminate]:hover {
+          background-color: color-mix(
+            in oklch,
+            var(--blocks-primary),
+            white var(--blocks-hover-mix)
+          );
+        }
+      }
+
+      &:active {
+        background-color: color-mix(
+          in oklch,
+          var(--blocks-input-bg),
+          black var(--blocks-active-mix)
+        );
+      }
+    }
+  }
+
+  .sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .md {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--blocks-primary-foreground);
+  }
+
+  .icon {
+    width: 90%;
+    height: 90%;
+  }
+}

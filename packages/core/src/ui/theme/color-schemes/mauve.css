@@ -1,4 +1,4 @@
-@layer blocks-tokens {
+@layer blocks.tokens {
   [data-color-scheme='mauve'] {
     --blocks-background: light-dark(oklch(99% 0.005 330), oklch(14% 0.008 330));
     --blocks-foreground: light-dark(oklch(16% 0.01 330), oklch(94% 0.005 330));

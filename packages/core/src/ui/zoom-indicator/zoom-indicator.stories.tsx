@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
+
+import preview from '#.storybook/preview'
 
 import { ZoomIndicator } from './zoom-indicator.js'
 
@@ -9,7 +9,7 @@ import { ZoomIndicator } from './zoom-indicator.js'
  * and provides quick access to zoom controls. Uses a select-like trigger
  * with Menubar-styled popup and items.
  */
-const meta: Meta<typeof ZoomIndicator> = {
+const meta = preview.meta({
   title: 'UI/ZoomIndicator',
   component: ZoomIndicator,
   parameters: {
@@ -21,45 +21,41 @@ const meta: Meta<typeof ZoomIndicator> = {
     onZoomTo100: fn(),
     onZoomToFit: fn(),
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof ZoomIndicator>
+})
 
 /**
  * Default zoom indicator at 100%
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     zoom: 100,
   },
-}
+})
 
 /**
  * Zoom indicator showing a zoomed-in state
  */
-export const ZoomedIn: Story = {
+export const ZoomedIn = meta.story({
   args: {
     zoom: 150,
   },
-}
+})
 
 /**
  * Zoom indicator showing a zoomed-out state
  */
-export const ZoomedOut: Story = {
+export const ZoomedOut = meta.story({
   args: {
     zoom: 50,
   },
-}
+})
 
 /**
  * Disabled zoom indicator
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     zoom: 100,
     disabled: true,
   },
-}
+})

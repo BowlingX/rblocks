@@ -1,7 +1,7 @@
 import { type ComponentProps, useId } from 'react'
 
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './styles.module.css'
 
@@ -19,7 +19,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
 
   if (label) {
     return (
-      <label className={clsx(styles['wrapper'], className)}>
+      <label className={cx(styles['wrapper'], className)}>
         <BaseSwitch.Root
           aria-labelledby={labelId}
           className={styles['root']}
@@ -35,7 +35,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
   }
 
   return (
-    <div className={clsx(styles['wrapper'], className)}>
+    <div className={cx(styles['wrapper'], className)}>
       <BaseSwitch.Root className={styles['root']} {...rest}>
         <BaseSwitch.Thumb className={styles['thumb']} />
       </BaseSwitch.Root>

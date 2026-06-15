@@ -4,18 +4,18 @@ import { create } from 'zustand'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
+import type { OverlayRect } from '../store.js'
+
 export interface RichTextHoverState {
   iframeId: string | null
   nodeId: string | null
   fieldPath: string | null
-  rect: { top: number; left: number; width: number; height: number } | null
+  rect: OverlayRect | null
 }
 
 export interface RichTextEditingState {
-  // Hover state for richtext fields
   hoveredRichText: RichTextHoverState
 
-  // Editing state
   isEditing: boolean
   iframeId: string | null
   nodeId: string | null
@@ -24,7 +24,6 @@ export interface RichTextEditingState {
   canvasPosition: { x: number; y: number } | null
   dimensions: { width: number; height: number } | null
   fragment: Y.XmlFragment | null
-  // Class names for TipTap nodes
   nodeClasses: RichTextNodeClasses | null
   // Single block configuration (null = multi-block allowed)
   singleBlock: SingleBlockConfig | null
@@ -86,7 +85,6 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
       fragment: params.fragment,
       nodeClasses: params.nodeClasses ?? null,
       singleBlock: params.singleBlock ?? null,
-      // Clear hover when editing starts
       hoveredRichText: initialHoverState,
     }),
 

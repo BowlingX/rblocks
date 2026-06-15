@@ -3,7 +3,7 @@
  * See https://base-ui.com/react/components/avatar
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: inline-flex;
     align-items: center;

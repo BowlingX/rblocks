@@ -1,7 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
 import { Ytree } from './ytree.js'
+
+type NodeValue = { name: string } | null
+
+function createDocPair() {
+  const doc1 = new Y.Doc()
+  const doc2 = new Y.Doc()
+
+  const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
+  const values2 = doc2.getMap('values') as Y.Map<NodeValue>
+
+  const tree1 = new Ytree<{ name: string }>(
+    doc1.getMap('structure') as Y.Map<Y.Map<string>>,
+    doc1.getMap('values') as Y.Map<NodeValue>,
+  )
+
+  return { doc1, doc2, structure2, values2, tree1 }
+}
 
 describe('YTree', () => {
   let ydoc: Y.Doc
@@ -12,6 +29,10 @@ describe('YTree', () => {
     const structure = ydoc.getMap('structure') as Y.Map<Y.Map<string>>
     const values = ydoc.getMap('values') as Y.Map<{ name: string } | null>
     tree = new Ytree<{ name: string }>(structure, values)
+  })
+
+  afterEach(() => {
+    ydoc.destroy()
   })
 
   describe('initialization', () => {
@@ -371,8 +392,8 @@ describe('YTree', () => {
       const key2 = tree.generateNodeKey()
 
       expect(key1).not.toBe(key2)
-      expect(key1).toMatch(/^node-/)
-      expect(key2).toMatch(/^node-/)
+      expect(key1).toMatch(/^node-/u)
+      expect(key2).toMatch(/^node-/u)
     })
   })
 
@@ -1007,20 +1028,11 @@ describe('YTree', () => {
     })
 
     it('should sync changes between two Y.Docs', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
       tree1.createNode('root', 'node1', { name: 'Node 1' })
 
-      // Simulate sync
       const update = Y.encodeStateAsUpdate(doc1)
       Y.applyUpdate(doc2, update)
 
@@ -1029,58 +1041,34 @@ describe('YTree', () => {
     })
 
     it('should sync order changes between two Y.Docs', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'a', { name: 'A' })
       tree1.createNode('root', 'b', { name: 'B' })
       tree1.createNode('root', 'c', { name: 'C' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Reorder on tree1
       tree1.setNodeOrderToStart('c')
-
-      // Sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(tree2.getNodeChildrenFromKey('root')[0]).toBe('c')
     })
 
     it('should sync move operations between two Y.Docs', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'parent1', { name: 'Parent 1' })
       tree1.createNode('root', 'parent2', { name: 'Parent 2' })
       tree1.createNode('parent1', 'child', { name: 'Child' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Move on tree1
       tree1.moveChildToParent('child', 'parent2')
-
-      // Sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(tree2.getNodeParentFromKey('child')).toBe('parent2')
@@ -1090,15 +1078,7 @@ describe('YTree', () => {
 
   describe('remote sync with observers', () => {
     it('should notify children observer when remote peer adds a child', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       // Initial sync to get root on tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
@@ -1120,15 +1100,7 @@ describe('YTree', () => {
     })
 
     it('should notify children observer when remote peer deletes a child', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'child1', { name: 'Child 1' })
 
@@ -1153,15 +1125,7 @@ describe('YTree', () => {
       expect(tree2.getNodeChildrenFromKey('root')).not.toContain('child1')
     })
     it('should notify both parent observers when remote peer moves a child', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'parent1', { name: 'Parent 1' })
       tree1.createNode('root', 'parent2', { name: 'Parent 2' })
@@ -1191,15 +1155,7 @@ describe('YTree', () => {
     })
 
     it('should notify children observer when remote peer reorders children', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'a', { name: 'A' })
       tree1.createNode('root', 'b', { name: 'B' })
@@ -1225,15 +1181,7 @@ describe('YTree', () => {
     })
 
     it('should notify node observer when remote peer updates node value', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'node1', { name: 'Original' })
 
@@ -1257,15 +1205,7 @@ describe('YTree', () => {
     })
 
     it('should clean up node observers when remote peer deletes node', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'node1', { name: 'Node 1' })
 
@@ -1298,15 +1238,7 @@ describe('YTree', () => {
     })
 
     it('should handle remote deleteNodeAndDescendants correctly', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'parent', { name: 'Parent' })
       tree1.createNode('parent', 'child1', { name: 'Child 1' })
@@ -1338,15 +1270,7 @@ describe('YTree', () => {
     })
 
     it('should maintain parent cache correctly across remote syncs', () => {
-      const doc1 = new Y.Doc()
-      const doc2 = new Y.Doc()
-
-      const structure1 = doc1.getMap('structure') as Y.Map<Y.Map<string>>
-      const values1 = doc1.getMap('values') as Y.Map<{ name: string } | null>
-      const structure2 = doc2.getMap('structure') as Y.Map<Y.Map<string>>
-      const values2 = doc2.getMap('values') as Y.Map<{ name: string } | null>
-
-      const tree1 = new Ytree<{ name: string }>(structure1, values1)
+      const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))

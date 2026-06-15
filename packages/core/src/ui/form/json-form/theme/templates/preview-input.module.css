@@ -1,4 +1,4 @@
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   /** The Input is readonly, so hover/active styles are reapplied here. */
   .previewInput {
     cursor: pointer;

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 
-import type { RegisteredIframe } from '../store.js'
+import type { OverlayRect, RegisteredIframe } from '../store.js'
 
 import { getElementRect, getScale } from '../utils.js'
 
@@ -9,12 +9,7 @@ export interface RichTextAtPointResult {
   nodeId: string
   fieldPath: string
   /** Bounding rect in screen coordinates (scaled) */
-  screenRect: {
-    top: number
-    left: number
-    width: number
-    height: number
-  }
+  screenRect: OverlayRect
 }
 
 /**
@@ -23,7 +18,7 @@ export interface RichTextAtPointResult {
 export function isPointInRect(
   x: number,
   y: number,
-  rect: { top: number; left: number; width: number; height: number },
+  rect: OverlayRect,
 ): boolean {
   return (
     x >= rect.left &&
@@ -33,11 +28,6 @@ export function isPointInRect(
   )
 }
 
-/**
- * Finds a richtext field element at the given screen coordinates.
- * Handles display:contents elements by checking bounding rects.
- * Returns null if no richtext field is found at that point.
- */
 export function getRichTextAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
   iframes: Map<string, RegisteredIframe>,

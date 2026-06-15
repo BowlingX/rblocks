@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -12,17 +11,13 @@ import {
 import { JsonForm } from '../json-form.js'
 import { ExternalDataProvider } from '../theme/external-data-context.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/External Fields',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const stringInput = defineResolverInput<{ name: string; bio: string }>()({
   name: 'authors',
@@ -39,7 +34,7 @@ const stringExternalForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-export const StringInput: Story = {
+export const StringInput = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
@@ -71,7 +66,7 @@ export const StringInput: Story = {
       </ExternalDataProvider>
     )
   },
-}
+})
 
 const objectInput = defineResolverInput<{ name: string; bio: string }>()({
   name: 'authors',
@@ -91,7 +86,7 @@ const objectExternalForm = componentSchemaToFormSchemaProps(
   }),
 )
 
-export const ObjectInput: Story = {
+export const ObjectInput = meta.story({
   render: function Render() {
     const [formData, setFormData] = useState({
       title: 'My Article',
@@ -123,4 +118,4 @@ export const ObjectInput: Story = {
       </ExternalDataProvider>
     )
   },
-}
+})

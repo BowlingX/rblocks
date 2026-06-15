@@ -1,4 +1,4 @@
-@layer blocks-tokens {
+@layer blocks.tokens {
   :root {
     /* Font families */
     --blocks-font-sans:

@@ -1,0 +1,8 @@
+@layer blocks.modifiers {
+  .popup {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    width: 22.5rem;
+  }
+}

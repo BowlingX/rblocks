@@ -4,6 +4,8 @@ import { Fragment, type ReactNode, memo, useMemo } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
+import { useIntl } from 'react-intl'
+
 import type {
   RichTextAlignItem,
   RichTextFieldMeta,
@@ -28,6 +30,7 @@ import {
   StrikeButton,
 } from './mark-button.js'
 import { BlockquoteButton, CodeBlockButton } from './node-button.js'
+import { messages } from './richtext-toolbar.lang.js'
 import { TagSelection } from './tag-selection.js'
 import { TextAlignToggleGroup } from './text-align-toggle-group.js'
 
@@ -140,9 +143,10 @@ export const RichtextToolbar = memo(function RichtextToolbar({
   editor,
   singleBlock,
   features,
-  'aria-label': ariaLabel = 'Text formatting',
+  'aria-label': ariaLabel,
   className,
 }: RichtextToolbarProps) {
+  const intl = useIntl()
   const entries = useMemo(
     () => getRichtextCapabilities(editor, { singleBlock, features }),
     [editor, singleBlock, features],
@@ -151,7 +155,10 @@ export const RichtextToolbar = memo(function RichtextToolbar({
   if (!editor || entries.length === 0) return null
 
   return (
-    <Toolbar.Root aria-label={ariaLabel} className={className}>
+    <Toolbar.Root
+      aria-label={ariaLabel ?? intl.formatMessage(messages.textFormatting)}
+      className={className}
+    >
       {renderEntries(entries, { editor, singleBlock })}
     </Toolbar.Root>
   )

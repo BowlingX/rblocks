@@ -1,5 +1,7 @@
-import { Main } from '@rblocks/core/app'
+import { resolve } from '@/lib/cms/resolve'
+
+import { CmsApp } from './cms-app'
 
 export default function EditorPage() {
-  return <Main baseURL="http://localhost:9005" />
+  return <CmsApp resolve={resolve} />
 }

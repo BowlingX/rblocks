@@ -10,7 +10,7 @@ import {
   useTransition,
 } from 'react'
 
-import type { Combobox as BaseCombobox } from '@base-ui/react/combobox'
+import { useIntl } from 'react-intl'
 
 import { Spinner } from '#ui/spinner'
 
@@ -18,7 +18,9 @@ import {
   Combobox,
   type ComboboxOption,
   type ComboboxOptions,
+  type CommonComboboxProps,
 } from './combobox.js'
+import { messages } from './combobox.lang.js'
 
 export type AsyncSearchFn<Value> = (
   query: string,
@@ -33,30 +35,15 @@ export type AsyncResolveFn<Value> = (
 interface AsyncComboboxProps<
   Value,
   Multiple extends boolean | undefined = false,
-> {
-  id?: string
+> extends CommonComboboxProps<Value, Multiple> {
   /** Async function to search for options. Receives the query string and an abort signal. */
   search: AsyncSearchFn<Value>
   /** Async function to resolve initial values into display options. */
   resolve?: AsyncResolveFn<Value>
-  placeholder?: string
-  value?: Multiple extends true ? Value[] : Value | null
-  defaultValue?: Multiple extends true ? Value[] : Value
-  onValueChange?: Multiple extends true
-    ? (value: Value[]) => void
-    : (value: Value) => void
-  multiple?: Multiple & boolean
-  disabled?: boolean
-  readOnly?: boolean
-  clearable?: boolean
-  onClear?: () => void
   /** Debounce delay in ms for search requests */
   debounce?: number
-  className?: string
   /** Minimum characters before search is triggered */
   minChars?: number
-  /** Props forwarded to the input element */
-  inputProps?: React.ComponentProps<typeof BaseCombobox.Input>
 }
 
 export function AsyncCombobox<
@@ -87,6 +74,9 @@ export function AsyncCombobox<
   const [isPending, startTransition] = useTransition()
   const [isSearching, setIsSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
+  const [resolveFailed, setResolveFailed] = useState(false)
+  const [searchFailed, setSearchFailed] = useState(false)
+  const intl = useIntl()
   const abortRef = useRef<AbortController | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const resolveAbortRef = useRef<AbortController | null>(null)
@@ -94,15 +84,16 @@ export function AsyncCombobox<
   useEffect(() => {
     const values: Value[] = multiple
       ? (value as Value[]) || []
-      : value != null
-        ? [value as Value]
-        : []
+      : value == null
+        ? []
+        : [value as Value]
 
     if (values.length === 0 || !resolve) return
 
     resolveAbortRef.current?.abort()
     const controller = new AbortController()
     resolveAbortRef.current = controller
+    setResolveFailed(false)
 
     resolve(values, controller.signal)
       .then((resolved) => {
@@ -111,7 +102,9 @@ export function AsyncCombobox<
         }
         return resolved
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!controller.signal.aborted) setResolveFailed(true)
+      })
 
     return () => controller.abort()
   }, [resolve, value, multiple])
@@ -126,11 +119,13 @@ export function AsyncCombobox<
         setOptions([])
         setIsSearching(false)
         setHasSearched(false)
+        setSearchFailed(false)
         abortRef.current?.abort()
         return
       }
 
       setIsSearching(true)
+      setSearchFailed(false)
 
       debounceRef.current = setTimeout(() => {
         abortRef.current?.abort()
@@ -145,7 +140,7 @@ export function AsyncCombobox<
               setHasSearched(true)
             }
           } catch {
-            // ignore aborted requests
+            if (!controller.signal.aborted) setSearchFailed(true)
           } finally {
             if (!controller.signal.aborted) {
               setIsSearching(false)
@@ -173,13 +168,13 @@ export function AsyncCombobox<
   const statusMessage: ReactNode = loading ? (
     <>
       <Spinner size="sm" />
-      <span>Searching…</span>
+      <span>{intl.formatMessage(messages.searching)}</span>
     </>
+  ) : searchFailed || resolveFailed ? (
+    intl.formatMessage(messages.loadOptionsFailed)
   ) : !hasSearched && !hasItems ? (
-    'Start typing to search'
+    intl.formatMessage(messages.startTypingToSearch)
   ) : null
-
-  const emptyMessage = loading ? null : 'No results'
 
   const handleInputOnChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -209,7 +204,6 @@ export function AsyncCombobox<
       clearable={clearable}
       onClear={onClear}
       statusMessage={statusMessage}
-      emptyMessage={emptyMessage}
       inputProps={mergedInputProps}
       className={className}
     />

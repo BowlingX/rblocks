@@ -1,8 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { TextAlignCenter, TextAlignEnd, TextAlignStart } from 'lucide-react'
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -11,17 +10,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Radios',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const radioEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -62,7 +57,7 @@ const radioEnumForm = componentSchemaToFormSchemaProps(
 /**
  * Form with radio segment buttons for enum fields
  */
-export const WithRadioEnums: Story = {
+export const WithRadioEnums = meta.story({
   args: {
     schema: radioEnumForm.jsonSchema,
     uiSchema: radioEnumForm.uiSchema,
@@ -70,7 +65,7 @@ export const WithRadioEnums: Story = {
     formData: { viewMode: 'list', sortOrder: 'asc', timeRange: 'week' },
     onChange: fn(),
   },
-}
+})
 
 const nullableRadioEnumForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -114,7 +109,7 @@ const nullableRadioEnumForm = componentSchemaToFormSchemaProps(
 /**
  * Form with nullable radio enum fields that start with null/undefined values
  */
-export const WithNullableRadioEnums: Story = {
+export const WithNullableRadioEnums = meta.story({
   args: {
     schema: nullableRadioEnumForm.jsonSchema,
     uiSchema: nullableRadioEnumForm.uiSchema,
@@ -122,7 +117,7 @@ export const WithNullableRadioEnums: Story = {
     formData: { viewMode: null, sortOrder: 'asc', timeRange: 'week' },
     onChange: fn(),
   },
-}
+})
 
 const radiuEnumsWithIcons = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -147,7 +142,7 @@ const radiuEnumsWithIcons = componentSchemaToFormSchemaProps(
 /**
  * Form with nullable radio enum fields that start with null/undefined values
  */
-export const WithIconLabels: Story = {
+export const WithIconLabels = meta.story({
   args: {
     schema: radiuEnumsWithIcons.jsonSchema,
     uiSchema: radiuEnumsWithIcons.uiSchema,
@@ -155,4 +150,4 @@ export const WithIconLabels: Story = {
     formData: {},
     onChange: fn(),
   },
-}
+})

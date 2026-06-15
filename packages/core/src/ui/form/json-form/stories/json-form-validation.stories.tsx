@@ -1,8 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -11,17 +10,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Validation',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const unionSchema = defineComponent({
   type: 'test',
@@ -65,7 +60,7 @@ const { jsonSchema, uiSchema, validator } =
  * 4. Fill in Body
  * 5. Assert: no error indicators remain
  */
-export const DiscriminatedUnionValidation: Story = {
+export const DiscriminatedUnionValidation = meta.story({
   args: {
     schema: jsonSchema,
     uiSchema,
@@ -116,4 +111,4 @@ export const DiscriminatedUnionValidation: Story = {
       ).not.toBeInTheDocument()
     })
   },
-}
+})

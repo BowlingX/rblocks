@@ -1,35 +1,71 @@
+import type { PoolClient } from 'pg'
+
 import { describe, expect, test } from 'vitest'
 
+import { unpublishVariantSync, withPublisher } from '../helpers/publish.js'
+import {
+  createDocumentWithContent,
+  primeDefaultVariantCache,
+} from '../helpers/tree.js'
 import { becomeUser, withRootDb, withUser } from '../helpers/utils.js'
+
+interface SeededDoc {
+  id: string
+  variantId: string
+}
+
+async function seedReadyDoc(
+  client: PoolClient,
+  data = 'content',
+): Promise<SeededDoc> {
+  const documentId = await createDocumentWithContent(client, data)
+  await primeDefaultVariantCache(client, documentId, { hash: `hash-${data}` })
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.document_variant where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+  return { id: documentId, variantId: rows[0]!.id }
+}
+
+async function readVariant(client: PoolClient, documentId: string) {
+  const { rows } = await client.query(
+    `select * from app_public.document_variant
+     where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+  return rows[0]!
+}
+
+async function publishAndReadVariant(client: PoolClient, doc: SeededDoc) {
+  await client.query(`select * from app_public.publish_document($1)`, [doc.id])
+  return readVariant(client, doc.id)
+}
+
+/**
+ * Seeds a doc, force-flips its default variant's status to 'published' (so
+ * the auto-update trigger can observe further mutations), then leaves the
+ * session as the publisher role. Used by status auto-update trigger tests.
+ */
+async function seedPublishedDocAsPublisher(client: PoolClient) {
+  await becomeUser(client, 'pub-user', 'pub@test.com', 'Publisher', 'publisher')
+  const doc = await seedReadyDoc(client)
+  await client.query(
+    `update app_public.document_variant set status = 'published' where id = $1`,
+    [doc.variantId],
+  )
+  return doc
+}
 
 describe('publishing', () => {
   describe('publish_document', () => {
     test('publisher can publish a document', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
+        const variant = await publishAndReadVariant(client, doc)
 
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
-
-        const {
-          rows: [published],
-        } = await client.query(
-          `select * from app_public.publish_document($1)`,
-          [doc.id],
-        )
-
-        expect(published.status).toBe('pending')
-        expect(published.published_by).toBe('pub-user')
+        expect(variant.status).toBe('published')
+        expect(variant.published_by).toBe('pub-user')
+        expect(variant.published_data).toEqual({ root: [] })
       }))
 
     test('admin can publish a document', () =>
@@ -42,32 +78,15 @@ describe('publishing', () => {
           'admin',
         )
 
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
+        const doc = await seedReadyDoc(client)
+        const variant = await publishAndReadVariant(client, doc)
 
-        const {
-          rows: [published],
-        } = await client.query(
-          `select * from app_public.publish_document($1)`,
-          [doc.id],
-        )
-
-        expect(published.status).toBe('pending')
+        expect(variant.status).toBe('published')
       }))
 
     test('regular user cannot publish', () =>
       withUser(async (client) => {
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
-
+        const doc = await seedReadyDoc(client)
         await expect(
           client.query(`select * from app_public.publish_document($1)`, [
             doc.id,
@@ -75,23 +94,9 @@ describe('publishing', () => {
         ).rejects.toThrow('Permission denied')
       }))
 
-    test('creates publish history record', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
-
+    test('creates publish history record synchronously', () =>
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
         await client.query(`select * from app_public.publish_document($1)`, [
           doc.id,
         ])
@@ -103,241 +108,144 @@ describe('publishing', () => {
 
         expect(rows).toHaveLength(1)
         expect(rows[0].action).toBe('publish')
-        expect(rows[0].status).toBe('pending')
         expect(rows[0].published_by).toBe('pub-user')
+        expect(rows[0].content).toEqual({ root: [] })
       }))
 
-    test('concurrent publish guard - second pending replaces first', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('v1')],
-        )
-
-        await client.query(`select * from app_public.publish_document($1)`, [
-          doc.id,
-        ])
-
-        await client.query(
-          `update app_public.document set data = $1 where id = $2`,
-          [Buffer.from('v2'), doc.id],
-        )
-
-        await client.query(`select * from app_public.publish_document($1)`, [
-          doc.id,
-        ])
+    test('publishing twice appends a second history row', () =>
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
 
         const { rows } = await client.query(
-          `select * from app_public.document_publish_history
-           where document_id = $1 and status = 'pending'`,
+          `select count(*)::int as n from app_public.document_publish_history
+           where document_id = $1 and action = 'publish'`,
           [doc.id],
         )
+        expect(rows[0].n).toBe(2)
+      }))
 
-        expect(rows).toHaveLength(1)
-        expect(rows[0].data.toString()).toBe('v2')
+    test('rolls back the whole transaction when apply_publish_content fails', () =>
+      withPublisher(async (client) => {
+        const documentId = await createDocumentWithContent(client, 'seed')
+        // Deliberately skip primeDefaultVariantCache: current_content stays
+        // null so apply_publish_content raises.
+
+        // SAVEPOINT lets us inspect post-state from the same outer txn:
+        // without it the raise aborts the txn and every later read errors
+        // with `current transaction is aborted`.
+        await client.query('savepoint before_publish')
+        await expect(
+          client.query(`select app_public.publish_document($1)`, [documentId]),
+        ).rejects.toThrow(/no current_content/u)
+        await client.query('rollback to savepoint before_publish')
+
+        const variant = await readVariant(client, documentId)
+        expect(variant.status).toBe('draft')
+        expect(variant.published_data).toBeNull()
+
+        const { rows: pubs } = await client.query(
+          `select id from app_public.publish where created_by = 'pub-user'`,
+        )
+        expect(pubs).toHaveLength(0)
+
+        const { rows: history } = await client.query(
+          `select id from app_public.document_publish_history
+           where document_id = $1`,
+          [documentId],
+        )
+        expect(history).toHaveLength(0)
       }))
   })
 
-  describe('unpublish_document', () => {
+  describe('publish RLS', () => {
+    test("plain 'user' role cannot see publishes or operations", () =>
+      withRootDb(async (client) => {
+        // Seed a publish + op as publisher.
+        await becomeUser(
+          client,
+          'pub-user',
+          'pub@test.com',
+          'Publisher',
+          'publisher',
+        )
+        const doc = await seedReadyDoc(client)
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
+
+        // Reset to owner before the second becomeUser so the INSERT into
+        // app_auth.user (which DB_ROLE_USER lacks insert grants for) can run.
+        await client.query('reset role')
+        await becomeUser(client, 'plain-user', 'u@test.com', 'U', 'user')
+        const { rows: publishes } = await client.query(
+          `select id from app_public.publish`,
+        )
+        expect(publishes).toHaveLength(0)
+        const { rows: ops } = await client.query(
+          `select id from app_public.publish_operation`,
+        )
+        expect(ops).toHaveLength(0)
+      }))
+
+    test('publisher role can see publishes + operations', () =>
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
+
+        const { rows: publishes } = await client.query(
+          `select id from app_public.publish`,
+        )
+        expect(publishes.length).toBeGreaterThan(0)
+        const { rows: ops } = await client.query(
+          `select id from app_public.publish_operation`,
+        )
+        expect(ops.length).toBeGreaterThan(0)
+      }))
+  })
+
+  describe('unpublish via queue_variant_unpublish', () => {
     test('clears published data and resets status', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
+      withPublisher(async (client) => {
+        const doc = await seedReadyDoc(client)
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
 
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
+        await unpublishVariantSync(client, doc.variantId)
+        const variant = await readVariant(client, doc.id)
 
-        await client.query(
-          `update app_public.document set status = 'published', published_data = '{}', published_at = now() where id = $1`,
-          [doc.id],
-        )
-
-        const {
-          rows: [unpublished],
-        } = await client.query(
-          `select * from app_public.unpublish_document($1)`,
-          [doc.id],
-        )
-
-        expect(unpublished.status).toBe('draft')
-        expect(unpublished.published_data).toBeNull()
-        expect(unpublished.published_at).toBeNull()
+        expect(variant.status).toBe('draft')
+        expect(variant.published_data).toBeNull()
+        expect(variant.published_metadata).toBeNull()
+        expect(variant.published_at).toBeNull()
       }))
   })
 
-  describe('schedule_document', () => {
-    test('sets scheduled_at', () =>
+  describe('variant status auto-update trigger', () => {
+    test('sets status to changed when content_hash changes after publish', () =>
       withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
-
-        const future = new Date(Date.now() + 3600000)
-        const {
-          rows: [scheduled],
-        } = await client.query(
-          `select * from app_public.schedule_document($1, $2)`,
-          [doc.id, future],
-        )
-
-        expect(scheduled.scheduled_at).toBeDefined()
-      }))
-  })
-
-  describe('status auto-update trigger', () => {
-    test('sets status to changed when published document data is updated', () =>
-      withRootDb(async (client) => {
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('original')],
-        )
-
-        await client.query(
-          `update app_public.document set status = 'published' where id = $1`,
-          [doc.id],
-        )
-
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
+        const doc = await seedPublishedDocAsPublisher(client)
         const {
           rows: [updated],
         } = await client.query(
-          `update app_public.document set data = $1 where id = $2 returning *`,
-          [Buffer.from('modified'), doc.id],
+          `update app_public.document_variant
+           set data = $1, content_hash = 'new-hash'
+           where id = $2 returning *`,
+          [Buffer.from('modified'), doc.variantId],
         )
-
         expect(updated.status).toBe('changed')
       }))
 
-    test('does not change status for draft documents', () =>
-      withUser(async (client) => {
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('original')],
-        )
-
+    test('binary-only data change does NOT flip status (hash unchanged)', () =>
+      withRootDb(async (client) => {
+        const doc = await seedPublishedDocAsPublisher(client)
         const {
           rows: [updated],
         } = await client.query(
-          `update app_public.document set data = $1 where id = $2 returning *`,
-          [Buffer.from('modified'), doc.id],
+          `update app_public.document_variant set data = $1
+           where id = $2 returning *`,
+          [Buffer.from('re-sync-no-real-change'), doc.variantId],
         )
 
-        expect(updated.status).toBe('draft')
-      }))
-  })
-
-  describe('worker job scheduling', () => {
-    test('publish creates a graphile_worker job', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('content')],
-        )
-
-        await client.query(`select * from app_public.publish_document($1)`, [
-          doc.id,
-        ])
-
-        await client.query('RESET role')
-        const { rows: jobs } = await client.query(
-          `select * from graphile_worker.jobs
-           where task_identifier = 'publishDocument'
-           and key = 'publish:' || $1`,
-          [doc.id],
-        )
-
-        expect(jobs).toHaveLength(1)
-        expect(jobs[0].queue_name).toBe('publish')
-      }))
-
-    test('second publish replaces the worker job via job_key', () =>
-      withRootDb(async (client) => {
-        await becomeUser(
-          client,
-          'pub-user',
-          'pub@test.com',
-          'Publisher',
-          'publisher',
-        )
-
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning *`,
-          [Buffer.from('v1')],
-        )
-
-        await client.query(`select * from app_public.publish_document($1)`, [
-          doc.id,
-        ])
-        await client.query(
-          `update app_public.document set data = $1 where id = $2`,
-          [Buffer.from('v2'), doc.id],
-        )
-        await client.query(`select * from app_public.publish_document($1)`, [
-          doc.id,
-        ])
-
-        await client.query('RESET role')
-        const { rows: jobs } = await client.query(
-          `select * from graphile_worker.jobs
-           where task_identifier = 'publishDocument'
-           and key = 'publish:' || $1`,
-          [doc.id],
-        )
-
-        expect(jobs).toHaveLength(1)
+        expect(updated.status).toBe('published')
       }))
   })
 })

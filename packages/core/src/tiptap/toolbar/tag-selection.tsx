@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react'
 import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
+import { useIntl } from 'react-intl'
 
 import type { SingleBlockConfig } from '#schema'
 
@@ -12,6 +13,7 @@ import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
 
 import styles from './styles.module.css'
+import { messages } from './tag-selection.lang.js'
 
 type TagValue = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 
@@ -20,31 +22,34 @@ interface TagSelectProps {
   singleBlock?: SingleBlockConfig | null
 }
 
-const ALL_OPTIONS: readonly SelectOption<TagValue>[] = [
-  { value: 'paragraph', label: 'Paragraph' },
-  { value: 'h1', label: 'Heading 1' },
-  { value: 'h2', label: 'Heading 2' },
-  { value: 'h3', label: 'Heading 3' },
-  { value: 'h4', label: 'Heading 4' },
-  { value: 'h5', label: 'Heading 5' },
-  { value: 'h6', label: 'Heading 6' },
-]
-
-const HEADING_ONLY_OPTIONS = ALL_OPTIONS.filter((o) => o.value !== 'paragraph')
-
-const TRIGGER_PROPS = { 'aria-label': 'Block type' } as const
+const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const
 
 export function TagSelection({ editor, singleBlock }: TagSelectProps) {
-  const options = useMemo(
-    () => (singleBlock?.tag === 'heading' ? HEADING_ONLY_OPTIONS : ALL_OPTIONS),
-    [singleBlock],
+  const intl = useIntl()
+
+  const options = useMemo(() => {
+    const all: readonly SelectOption<TagValue>[] = [
+      { value: 'paragraph', label: intl.formatMessage(messages.paragraph) },
+      ...HEADING_LEVELS.map((level) => ({
+        value: `h${level}` as TagValue,
+        label: intl.formatMessage(messages.heading, { level }),
+      })),
+    ]
+    return singleBlock?.tag === 'heading'
+      ? all.filter((o) => o.value !== 'paragraph')
+      : all
+  }, [intl, singleBlock])
+
+  const triggerProps = useMemo(
+    () => ({ 'aria-label': intl.formatMessage(messages.blockType) }),
+    [intl],
   )
 
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }): { value: TagValue } => {
       if (!ed) return { value: 'paragraph' }
-      for (const level of [1, 2, 3, 4, 5, 6] as const) {
+      for (const level of HEADING_LEVELS) {
         if (ed.isActive('heading', { level })) {
           return { value: `h${level}` as TagValue }
         }
@@ -73,7 +78,7 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
           options={options}
           value={state?.value ?? 'paragraph'}
           onValueChange={handleChange}
-          triggerProps={TRIGGER_PROPS}
+          triggerProps={triggerProps}
           triggerWrapperClassName={styles['headingSelectWrapper']}
         />
       }

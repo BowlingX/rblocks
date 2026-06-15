@@ -1,7 +1,5 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import {
   File,
   FileText,
@@ -12,30 +10,27 @@ import {
   User,
 } from 'lucide-react'
 
+import preview from '#.storybook/preview'
 import { Text } from '#ui/text'
 
-import { Tabs } from './tabs.js'
+import { Tabs } from './index.js'
 
 /**
  * Tabs component for organizing content into switchable panels.
  * Uses compound component pattern: Tabs.Root + Tabs.Item
  */
-const meta: Meta<typeof Tabs.Root> = {
+const meta = preview.meta({
   title: 'UI/Layout/Tabs',
   component: Tabs.Root,
   parameters: {
     layout: 'centered',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Tabs.Root>
+})
 
 /**
  * Default tabs example
  */
-export const Default: Story = {
+export const Default = meta.story({
   render: () => (
     <div style={{ width: '400px' }}>
       <Tabs.Root>
@@ -54,12 +49,12 @@ export const Default: Story = {
       </Tabs.Root>
     </div>
   ),
-}
+})
 
 /**
  * Tabs with icons
  */
-export const WithIcons: Story = {
+export const WithIcons = meta.story({
   render: () => (
     <div style={{ width: '400px' }}>
       <Tabs.Root>
@@ -75,12 +70,12 @@ export const WithIcons: Story = {
       </Tabs.Root>
     </div>
   ),
-}
+})
 
 /**
  * Tabs with disabled item
  */
-export const WithDisabled: Story = {
+export const WithDisabled = meta.story({
   render: () => (
     <div style={{ width: '400px' }}>
       <Tabs.Root>
@@ -96,12 +91,12 @@ export const WithDisabled: Story = {
       </Tabs.Root>
     </div>
   ),
-}
+})
 
 /**
  * Vertical tabs with icon + label, suitable for sidebars wider than ~200px.
  */
-export const VerticalWithLabels: Story = {
+export const VerticalWithLabels = meta.story({
   render: () => (
     <div style={{ width: '320px', height: '260px' }}>
       <Tabs.Root orientation="vertical">
@@ -124,13 +119,13 @@ export const VerticalWithLabels: Story = {
       </Tabs.Root>
     </div>
   ),
-}
+})
 
 /**
  * Vertical icon-only strip, suitable for narrow sidebars (label is exposed
  * via aria-label on the tab trigger).
  */
-export const VerticalIconOnly: Story = {
+export const VerticalIconOnly = meta.story({
   render: () => (
     <div style={{ width: '260px', height: '260px' }}>
       <Tabs.Root orientation="vertical" iconOnly>
@@ -153,19 +148,19 @@ export const VerticalIconOnly: Story = {
       </Tabs.Root>
     </div>
   ),
-}
+})
 
 /**
  * Controlled tabs with external state
  */
-export const Controlled: Story = {
+export const Controlled = meta.story({
   render: function ControlledStory() {
     const [value, setValue] = useState('first')
 
     return (
       <div style={{ width: '400px' }}>
         <div style={{ marginBottom: '1rem' }}>
-          <Text variant="secondary" size="sm" as="span">
+          <Text variant="secondary" size="sm" render={<span />}>
             Current tab: <strong>{value}</strong>
           </Text>
         </div>
@@ -191,4 +186,4 @@ export const Controlled: Story = {
       </div>
     )
   },
-}
+})

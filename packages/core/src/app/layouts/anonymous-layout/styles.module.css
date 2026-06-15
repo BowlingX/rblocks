@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .root {
     position: fixed;
     inset: 0;
@@ -12,5 +12,11 @@
   .centered {
     width: 100%;
     max-width: 360px;
+  }
+
+  .languageSwitcher {
+    position: absolute;
+    top: var(--blocks-spacing-md);
+    inset-inline-end: var(--blocks-spacing-md);
   }
 }

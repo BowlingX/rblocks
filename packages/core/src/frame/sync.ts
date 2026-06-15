@@ -101,7 +101,6 @@ export const useSyncWindowHeadNodes = (
       }
     }
 
-    // Initial setup
     setupSync()
 
     // Re-sync when iframe loads (e.g., when srcDoc triggers a reload)

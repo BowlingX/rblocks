@@ -2,9 +2,7 @@ import type { RefObject } from 'react'
 
 import { create } from 'zustand'
 
-import type { SelectionInfo } from './selection.js'
-
-import { getSelectionInfo } from './selection.js'
+import { getSelectionInfo, type SelectionInfo } from './selection.js'
 
 export interface OverlayRect {
   top: number
@@ -56,25 +54,20 @@ export interface ElementAtPointResult {
 }
 
 interface EditorState {
-  // Canvas state
   isCanvasTransforming: boolean
   transformedElementRef: RefObject<HTMLElement | null> | null
   canvasElement: HTMLElement | null
 
-  // Iframe registry
   iframes: Map<string, RegisteredIframe>
 
-  // Pointer tracking
   lastPointerPosition: { x: number; y: number } | null
 
-  // Hover state
   hoveredNodeId: string | null
   hoveredIframeId: string | null
   hoveredRect: OverlayRect | null
   hoveredElement: Element | null
   hoveredIsSymbol: boolean
 
-  // Selection state
   selectedNodeId: string | null
   selectedIframeId: string | null
   selectedRect: OverlayRect | null
@@ -82,48 +75,41 @@ interface EditorState {
   selectedParentNodeId: string | null
   selectedParentRect: OverlayRect | null
 
-  // Drag state
   isDragging: boolean
   draggedNodeId: string | null
   draggedIframeId: string | null
+  draggedComponentType: string | null
   dragPreviewElement: HTMLElement | null
 
-  // Drop state
   dropTarget: DropTarget | null
 }
 
 interface EditorActions {
-  // Canvas actions
   setIsCanvasTransforming: (transforming: boolean) => void
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
   setCanvasElement: (element: HTMLElement | null) => void
 
-  // Iframe actions
   registerIframe: (iframe: RegisteredIframe) => void
   unregisterIframe: (id: string) => void
 
-  // Pointer actions
   setLastPointerPosition: (position: { x: number; y: number } | null) => void
 
-  // Hover actions
   setHovered: (hovered: HoveredElement | null) => void
 
-  // Selection actions
   setSelected: (selected: SelectedElement | null) => void
   selectParent: () => void
 
-  // Drag actions
   setDragState: (
     dragging: boolean,
     iframeId: string | null,
     nodeId: string | null,
   ) => void
+  setDraggedComponentType: (type: string | null) => void
   setDragPreviewElement: (element: HTMLElement | null) => void
 
-  // Drop actions
   setDropTarget: (target: DropTarget | null) => void
 
-  // Reset
+  clearInteraction: () => void
   reset: () => void
 }
 
@@ -149,6 +135,7 @@ const initialState: EditorState = {
   isDragging: false,
   draggedNodeId: null,
   draggedIframeId: null,
+  draggedComponentType: null,
   dragPreviewElement: null,
   dropTarget: null,
 }
@@ -156,7 +143,6 @@ const initialState: EditorState = {
 export const useEditorStore = create<EditorStore>((set) => ({
   ...initialState,
 
-  // Canvas actions
   setIsCanvasTransforming: (transforming) =>
     set({ isCanvasTransforming: transforming }),
 
@@ -164,7 +150,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
 
   setCanvasElement: (element) => set({ canvasElement: element }),
 
-  // Iframe actions
   // Note: We mutate the Map directly since it doesn't need to trigger re-renders
   // Components that need iframe data access it via utils, not subscriptions
   registerIframe: (iframe) => {
@@ -175,10 +160,8 @@ export const useEditorStore = create<EditorStore>((set) => ({
     useEditorStore.getState().iframes.delete(id)
   },
 
-  // Pointer actions
   setLastPointerPosition: (position) => set({ lastPointerPosition: position }),
 
-  // Hover actions
   setHovered: (hovered) =>
     set({
       hoveredNodeId: hovered?.nodeId ?? null,
@@ -188,7 +171,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
       hoveredIsSymbol: hovered?.isSymbol ?? false,
     }),
 
-  // Selection actions
   setSelected: (selected) =>
     set({
       selectedIframeId: selected?.iframeId ?? null,
@@ -221,7 +203,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }
   },
 
-  // Drag actions
   setDragState: (dragging, iframeId, nodeId) =>
     set({
       isDragging: dragging,
@@ -229,11 +210,20 @@ export const useEditorStore = create<EditorStore>((set) => ({
       draggedNodeId: nodeId,
     }),
 
+  setDraggedComponentType: (type) => set({ draggedComponentType: type }),
+
   setDragPreviewElement: (element) => set({ dragPreviewElement: element }),
 
-  // Drop actions
   setDropTarget: (target) => set({ dropTarget: target }),
 
-  // Reset
+  clearInteraction: () =>
+    set((state) => ({
+      ...initialState,
+      iframes: state.iframes,
+      canvasElement: state.canvasElement,
+      transformedElementRef: state.transformedElementRef,
+      isCanvasTransforming: state.isCanvasTransforming,
+    })),
+
   reset: () => set(initialState),
 }))

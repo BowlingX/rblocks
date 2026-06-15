@@ -1,5 +1,7 @@
 'use client'
 
+import { FormattedMessage } from 'react-intl'
+
 import { Text } from '#ui/text'
 
 import styles from './styles.module.css'
@@ -7,11 +9,11 @@ import styles from './styles.module.css'
 export const EmptyState = () => {
   return (
     <div className={styles['root']}>
-      <Text variant="heading2" as="h2">
-        No document open
+      <Text variant="heading2">
+        <FormattedMessage defaultMessage="No document open" />
       </Text>
       <Text variant="secondary">
-        Create a new page or pick one from the Pages tab.
+        <FormattedMessage defaultMessage="Create a new page or pick one from the Pages tab." />
       </Text>
     </div>
   )

@@ -3,20 +3,28 @@
 import { Outlet } from 'react-router'
 
 import { useSession } from '#app/auth/client.jsx'
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { AppShell } from '#app/layouts/app-shell'
+import { EditorWorkspaceGate } from '#app/routes/editor/editor-workspace-gate.jsx'
+import { PublishFlow } from '#cms/publish'
 
 import { LoginScreen } from './login-screen.js'
 
 export const AppLayout = () => {
   const { data } = useSession()
+  const { can } = useCurrentUserPermissions()
 
   if (!data?.session) {
     return <LoginScreen />
   }
 
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <PublishFlow enabled={can('publish_read')}>
+      <EditorWorkspaceGate>
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      </EditorWorkspaceGate>
+    </PublishFlow>
   )
 }

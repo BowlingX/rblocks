@@ -1,0 +1,8 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-sm);
+    margin-top: var(--blocks-spacing-sm);
+  }
+}

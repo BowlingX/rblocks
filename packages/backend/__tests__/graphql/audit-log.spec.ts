@@ -16,26 +16,34 @@ const FetchAuditLogsQuery = graphql(`
   query FetchAuditLogs {
     auditLogs(orderBy: [CREATED_AT_DESC], first: 50) {
       nodes {
-        ... on AuditPageDetail {
+        ... on AuditPublishDetail {
           rowId
           action
           entityType
           entityId
           userId
-          slug
-          slugPath
-          oldSlug
-          oldParentId
-        }
-        ... on AuditSymbolDetail {
-          rowId
-          action
-          entityType
-          entityId
-          userId
-          slug
-          nodeType
-          documentId
+          publishId
+          contributors
+          opCount
+          appliedCount
+          affectedDocs
+          treeChangesDetail {
+            add {
+              targetId
+              tree
+            }
+            renameSlug {
+              targetId
+              newSlug
+            }
+          }
+          contentDiffsList {
+            documentId
+            before
+            after
+            beforeMetadata
+            afterMetadata
+          }
         }
         ... on AuditTemplateDetail {
           rowId
@@ -46,24 +54,24 @@ const FetchAuditLogsQuery = graphql(`
           slug
           nodeType
         }
-        ... on AuditDocumentDetail {
-          rowId
-          action
-          entityType
-          entityId
-          userId
-          documentId
-          status
-          publishAction
-        }
       }
     }
   }
 `)
 
-const AddTreeNodeMutation = graphql(`
-  mutation AuditAddTreeNode($slug: String!) {
-    addTreeNode(input: { pSlug: $slug }) {
+const CreateDocumentMutation = graphql(`
+  mutation AuditCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {
+    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+      result {
+        documentId
+      }
+    }
+  }
+`)
+
+const PublishDocumentMutation = graphql(`
+  mutation AuditPublishDocument($documentId: UUID!) {
+    publishDocument(input: { pDocumentId: $documentId }) {
       result {
         rowId
       }
@@ -71,23 +79,24 @@ const AddTreeNodeMutation = graphql(`
   }
 `)
 
-const MoveTreeNodeMutation = graphql(`
-  mutation AuditMoveTreeNode($nodeId: UUID!, $newParentId: UUID) {
-    moveTreeNode(input: { pNodeId: $nodeId, pNewParentId: $newParentId }) {
-      result {
-        rowId
-      }
-    }
-  }
-`)
-
-const DeleteTreeNodeMutation = graphql(`
-  mutation AuditDeleteTreeNode($nodeId: UUID!) {
-    deleteTreeNode(input: { pNodeId: $nodeId }) {
-      result
-    }
-  }
-`)
+async function createReadyDocument(authHeaders: Headers) {
+  const documentId = crypto.randomUUID()
+  await runAuthenticatedGraphQLQuery(CreateDocumentMutation, authHeaders, {
+    rowId: documentId,
+    data: Buffer.from('audit-test').toString('base64'),
+  })
+  // Prime cache columns so publish_document succeeds
+  const pool = getDbPool()
+  await pool.query(
+    `update app_public.document_variant
+     set current_content = '{"root":[]}'::jsonb,
+         current_metadata = '{"name":"Audit Test"}'::jsonb,
+         content_hash = 'h-' || $1
+     where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+  return documentId
+}
 
 describe('audit_log GraphQL', () => {
   let adminHeaders: Headers
@@ -108,9 +117,10 @@ describe('audit_log GraphQL', () => {
     userHeaders = uLogin.headers
   })
 
-  test('admin can fetch audit logs with polymorphic types', async () => {
-    await runAuthenticatedGraphQLQuery(AddTreeNodeMutation, adminHeaders, {
-      slug: 'audit-test-page',
+  test('admin sees PUBLISH_APPLIED audit after publishing a document', async () => {
+    const documentId = await createReadyDocument(adminHeaders)
+    await runAuthenticatedGraphQLQuery(PublishDocumentMutation, adminHeaders, {
+      documentId,
     })
 
     const result = await runAuthenticatedGraphQLQuery(
@@ -119,82 +129,45 @@ describe('audit_log GraphQL', () => {
     )
 
     expect(result.errors).toBeUndefined()
-    const nodes = result.data?.auditLogs?.nodes
-    expect(nodes).toBeDefined()
-    expect(nodes!.length).toBeGreaterThan(0)
-
-    const pageEntry = nodes!.find(
-      (n) => n && 'slug' in n && n.slug === 'audit-test-page',
+    const nodes = result.data?.auditLogs?.nodes ?? []
+    const publishEntry = nodes.find(
+      (n) =>
+        n &&
+        'affectedDocs' in n &&
+        n.action === 'PUBLISH_APPLIED' &&
+        Array.isArray(n.affectedDocs) &&
+        n.affectedDocs.includes(documentId),
     )
-    expect(pageEntry).toBeDefined()
-    expect(pageEntry!.action).toBe('PAGE_CREATED')
-    expect(pageEntry!.entityType).toBe('page')
-  })
-
-  test('audit log captures PAGE_MOVED with old values', async () => {
-    const a = await runAuthenticatedGraphQLQuery(
-      AddTreeNodeMutation,
-      adminHeaders,
-      { slug: 'audit-parent-a' },
-    )
-    const b = await runAuthenticatedGraphQLQuery(
-      AddTreeNodeMutation,
-      adminHeaders,
-      { slug: 'audit-parent-b' },
-    )
-    const child = await runAuthenticatedGraphQLQuery(
-      AddTreeNodeMutation,
-      adminHeaders,
-      { slug: 'audit-child' },
-    )
-
-    const childId = child.data!.addTreeNode!.result!.rowId
-
-    await runAuthenticatedGraphQLQuery(MoveTreeNodeMutation, adminHeaders, {
-      nodeId: childId,
-      newParentId: a.data!.addTreeNode!.result!.rowId,
+    expect(publishEntry).toBeDefined()
+    expect((publishEntry as { entityType: string }).entityType).toBe('publish')
+    expect((publishEntry as { appliedCount: number }).appliedCount).toBe(1)
+    const diffs = (
+      publishEntry as {
+        contentDiffsList: Array<{
+          documentId: string
+          after: unknown
+          afterMetadata: unknown
+        }>
+      }
+    ).contentDiffsList
+    expect(diffs[0]).toMatchObject({
+      documentId,
+      after: { root: [] },
+      afterMetadata: { name: 'Audit Test' },
     })
 
-    await runAuthenticatedGraphQLQuery(MoveTreeNodeMutation, adminHeaders, {
-      nodeId: childId,
-      newParentId: b.data!.addTreeNode!.result!.rowId,
-    })
-
-    const result = await runAuthenticatedGraphQLQuery(
-      FetchAuditLogsQuery,
-      adminHeaders,
-    )
-
-    const moveEntries = result.data!.auditLogs!.nodes.filter(
-      (n) => n && n.entityId === childId && n.action === 'PAGE_MOVED',
-    )
-    expect(moveEntries.length).toBeGreaterThanOrEqual(1)
-
-    const lastMove = moveEntries[0]!
-    expect('oldParentId' in lastMove).toBe(true)
-  })
-
-  test('audit log captures PAGE_DELETED', async () => {
-    const node = await runAuthenticatedGraphQLQuery(
-      AddTreeNodeMutation,
-      adminHeaders,
-      { slug: 'audit-to-delete' },
-    )
-    const nodeId = node.data!.addTreeNode!.result!.rowId
-
-    await runAuthenticatedGraphQLQuery(DeleteTreeNodeMutation, adminHeaders, {
-      nodeId,
-    })
-
-    const result = await runAuthenticatedGraphQLQuery(
-      FetchAuditLogsQuery,
-      adminHeaders,
-    )
-
-    const deleteEntry = result.data!.auditLogs!.nodes.find(
-      (n) => n && n.entityId === nodeId && n.action === 'PAGE_DELETED',
-    )
-    expect(deleteEntry).toBeDefined()
+    const treeChanges = (
+      publishEntry as {
+        treeChangesDetail: {
+          add: unknown[]
+          renameSlug: unknown[]
+        } | null
+      }
+    ).treeChangesDetail
+    // tree_changes column is NULL for publish_document (no tree ops). The
+    // plugin's lambda returns the empty shape for null input.
+    expect(treeChanges?.add ?? []).toEqual([])
+    expect(treeChanges?.renameSlug ?? []).toEqual([])
   })
 
   test('regular user gets empty audit logs', async () => {

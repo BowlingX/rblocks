@@ -7,7 +7,7 @@ import type { JSONContent } from '@tiptap/core'
 import type * as Y from 'yjs'
 
 import { EditorContent, useEditor } from '@tiptap/react'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
 
@@ -25,7 +25,7 @@ import styles from './richtext-field.module.css'
 type EditorMode = 'collaborative' | 'standalone'
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replaceAll('_', '.')
+  return id.replace(/^root_/u, '').replaceAll('_', '.')
 }
 
 interface RichTextFieldOptions {
@@ -58,7 +58,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
 
-  // Extract options from uiSchema
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions
   const singleBlock = options.singleBlock ?? null
   const featuresConfig = options.features
@@ -83,23 +82,19 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     return richText?.fragment ?? null
   }, [yjsContext, fieldPath, formData])
 
-  // Track mode - starts based on initial fragment availability
   const [mode, setMode] = useState<EditorMode>(() =>
     currentFragment ? 'collaborative' : 'standalone',
   )
 
-  // Track the fragment we're using
   const [fragment, setFragment] = useState<Y.XmlFragment | null>(
     currentFragment,
   )
 
-  // Track focus state for restoration after mode transition
   const focusStateRef = useRef<{
     hadFocus: boolean
     selectionAnchor: number
   } | null>(null)
 
-  // Reference to the current editor for focus tracking
   const editorRef = useRef<ReturnType<typeof useEditor>>(null)
   // Reference to the bubble menu's portal element so we can detect when
   // focus is moving into the menu (clicking a toolbar button) and avoid
@@ -134,7 +129,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     fragment: mode === 'collaborative' ? fragment : null,
   })
 
-  // Stable onUpdate handler
   const handleUpdate = useCallback(
     ({ editor: ed }: { editor: unknown }) => {
       if (mode !== 'standalone') return
@@ -146,7 +140,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     [mode, id, onChange, fieldPathId],
   )
 
-  // Create TipTap editor
   // Note: fragment is in deps to recreate editor when transitioning to collaborative
   const editor = useEditor(
     {
@@ -159,7 +152,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       editable: !disabled && !readonly,
       editorProps: {
         attributes: {
-          class: clsx(styles['editor'], editorResetStyles['editor']),
+          class: cx(styles['editor'], editorResetStyles['editor']),
           role: 'textbox',
           'aria-multiline': 'true',
           'aria-labelledby': labelId,
@@ -196,7 +189,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     }
   }, [editor, id])
 
-  // Restore focus after mode transition
   useEffect(() => {
     if (!editor || !focusStateRef.current) return
 

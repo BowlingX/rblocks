@@ -47,12 +47,16 @@ export interface JsonSchemaAnnotations {
 export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Placeholder text that is shown when the field is empty, for `booleans`, this will add another label next to the switch */
   placeholder?: string
+  /** Renders the field as non-editable (passes `ui:readonly` to RJSF). Cascades into nested objects/arrays. */
+  readonly?: boolean
   /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
   yjs?: YjsFieldHandler
 }
 
 export interface TextFieldMeta extends BaseFieldMeta {
-  widget?: 'text'
+  widget?: 'text' | 'password'
+  /** Autocomplete hint forwarded to the input element (e.g. `new-password`) */
+  autocomplete?: AutoFill
 }
 
 export interface NumberFieldMeta extends BaseFieldMeta {
@@ -238,6 +242,8 @@ export interface ObjectFieldMeta extends BaseFieldMeta {
 export interface ArrayFieldMeta extends BaseFieldMeta {
   widget?: 'array'
   uniqueItems?: boolean
+  /** Whether the array shows a per-item copy button. Defaults to `true`. */
+  copyable?: boolean
 }
 
 export interface DiscriminatedUnionFieldMeta<

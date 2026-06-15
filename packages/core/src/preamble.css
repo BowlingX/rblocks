@@ -1,3 +1,4 @@
 /*! @rblocks/core | Copyright (c) David Heidrich <me@bowlingx.com> | https://github.com/bowlingx/blocks */
 
-@layer blocks-reset, blocks-tokens, blocks-components, blocks-modifiers;
+@layer blocks;
+@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;

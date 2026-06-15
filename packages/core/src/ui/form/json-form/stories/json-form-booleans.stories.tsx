@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -10,17 +9,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Booleans',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const booleanForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -49,7 +44,7 @@ const booleanForm = componentSchemaToFormSchemaProps(
 /**
  * Form with switch toggles for boolean fields
  */
-export const WithBooleans: Story = {
+export const WithBooleans = meta.story({
   args: {
     schema: booleanForm.jsonSchema,
     uiSchema: booleanForm.uiSchema,
@@ -62,4 +57,4 @@ export const WithBooleans: Story = {
     },
     onChange: fn(),
   },
-}
+})

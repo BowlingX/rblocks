@@ -1,15 +1,15 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
+
+import preview from '#.storybook/preview'
 
 import { FloatingBottomBar } from './floating-bottom-bar.js'
 
 /**
  * FloatingBottomBar component for tool selection, zoom, and theme toggle.
  */
-const meta: Meta<typeof FloatingBottomBar> = {
+const meta = preview.meta({
   title: 'UI/Layout/FloatingBottomBar',
   component: FloatingBottomBar,
   parameters: {
@@ -23,16 +23,12 @@ const meta: Meta<typeof FloatingBottomBar> = {
     onToolChange: fn(),
     onDarkModeChange: fn(),
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof FloatingBottomBar>
+})
 
 /**
  * Default bottom bar
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     zoom: 100,
     tool: 'select',
@@ -45,12 +41,12 @@ export const Default: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Bottom bar with hand tool selected
  */
-export const HandTool: Story = {
+export const HandTool = meta.story({
   args: {
     zoom: 100,
     tool: 'hand',
@@ -63,12 +59,12 @@ export const HandTool: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Bottom bar in dark mode
  */
-export const DarkMode: Story = {
+export const DarkMode = meta.story({
   args: {
     zoom: 100,
     tool: 'select',
@@ -81,12 +77,12 @@ export const DarkMode: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Interactive example with working controls
  */
-export const Interactive: Story = {
+export const Interactive = meta.story({
   render: function InteractiveStory() {
     const [zoom, setZoom] = useState(100)
     const [tool, setTool] = useState<'select' | 'hand'>('select')
@@ -113,4 +109,4 @@ export const Interactive: Story = {
       </div>
     )
   },
-}
+})

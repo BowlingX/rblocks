@@ -2,12 +2,14 @@
 
 import type { ComponentProps } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { ChevronDown } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { Menu } from '#ui/menu'
 
 import styles from './styles.module.css'
+import { messages } from './zoom-indicator.lang.js'
 
 interface ZoomIndicatorProps extends Pick<
   ComponentProps<typeof Menu.Positioner>,
@@ -45,10 +47,11 @@ function ZoomIndicator({
   render,
   sideOffset = 20,
 }: ZoomIndicatorProps) {
+  const intl = useIntl()
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={clsx(styles['trigger'], className)}
+        className={cx(styles['trigger'], className)}
         disabled={disabled}
         render={render}
       >
@@ -59,20 +62,22 @@ function ZoomIndicator({
         <Menu.Positioner sideOffset={sideOffset}>
           <Menu.Popup>
             <Menu.Item onClick={onZoomIn} shortcut="⌘+">
-              Zoom In
+              {intl.formatMessage(messages.zoomIn)}
             </Menu.Item>
             <Menu.Item onClick={onZoomOut} shortcut="⌘−">
-              Zoom Out
+              {intl.formatMessage(messages.zoomOut)}
             </Menu.Item>
             <Menu.Separator />
             <Menu.Item onClick={onZoomTo100} shortcut="⌘0">
-              Zoom to 100%
+              {intl.formatMessage(messages.zoomTo100)}
             </Menu.Item>
             <Menu.Item onClick={onZoomToFit} shortcut="⌘1">
-              Zoom to Fit
+              {intl.formatMessage(messages.zoomToFit)}
             </Menu.Item>
             <Menu.Separator />
-            <Menu.Item onClick={onResetView}>Reset View</Menu.Item>
+            <Menu.Item onClick={onResetView}>
+              {intl.formatMessage(messages.resetView)}
+            </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

@@ -1,8 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { z } from 'zod'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -11,17 +10,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/DiscriminatedUnion',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const shapeUnionSchema = defineComponent({
   type: 'test',
@@ -82,7 +77,7 @@ async function selectShapeKind(
   return typeSelect
 }
 
-export const BooleanFieldInitializedOnBranchSwitch: Story = {
+export const BooleanFieldInitializedOnBranchSwitch = meta.story({
   args: shapeArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -105,7 +100,7 @@ export const BooleanFieldInitializedOnBranchSwitch: Story = {
       ).not.toBeInTheDocument()
     })
   },
-}
+})
 
 const booleanDiscriminatorSchema = defineComponent({
   type: 'test',
@@ -143,7 +138,7 @@ const booleanDiscForm = componentSchemaToFormSchemaProps(
  * When `enabled` is `true`, additional config fields appear.
  * When `false`, no extra fields are shown.
  */
-export const BooleanDiscriminator: Story = {
+export const BooleanDiscriminator = meta.story({
   args: {
     schema: booleanDiscForm.jsonSchema,
     uiSchema: booleanDiscForm.uiSchema,
@@ -167,13 +162,13 @@ export const BooleanDiscriminator: Story = {
       expect(canvas.getByText('Frequency')).toBeInTheDocument()
     })
   },
-}
+})
 
 /**
  * When variants share a field name (e.g. both have `size`), switching variants
  * must update the label. "Diameter (px)" should become "Side (px)" and vice versa.
  */
-export const SharedFieldNameLabelUpdate: Story = {
+export const SharedFieldNameLabelUpdate = meta.story({
   args: shapeArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -194,4 +189,4 @@ export const SharedFieldNameLabelUpdate: Story = {
     expect(canvas.queryByText('Diameter (px)')).not.toBeInTheDocument()
     expect(canvas.queryByText('Filled')).not.toBeInTheDocument()
   },
-}
+})

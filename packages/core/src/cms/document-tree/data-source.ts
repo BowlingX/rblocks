@@ -1,24 +1,35 @@
-import type { FetchSubtreeQuery } from '../../gql/graphql.js'
+import type { DocumentTreeRowFragment as DocumentTreeRow } from '../../gql/graphql.js'
 import type {
   TreeDataSource,
   TreeNode,
 } from '../../ui/tree/tree-data-source.js'
 
-type FetchSubtreeNode = NonNullable<
-  NonNullable<FetchSubtreeQuery['fetchSubtree']>['nodes'][number]
->
+export type DocumentTreeNodeKind = 'document' | 'folder'
 
 export interface DocumentTreeNode extends TreeNode {
-  slug: string
-  slugPath: string
+  slug: string | null
+  slugPath: string | null
   orderIndex: string
   sortPath: string
-  metadata: unknown
+  name: string
+  type: string | null
   documentId: string | null
+  nodeType: DocumentTreeNodeKind
+}
+
+function readDocumentFields(node: DocumentTreeRow) {
+  if (node.__typename === 'PageNode') {
+    return {
+      slugPath: node.slugPath ?? null,
+      type: node.type ?? null,
+      documentId: node.documentId ?? null,
+    }
+  }
+  return { slugPath: null, type: null, documentId: null }
 }
 
 export function createDocumentTreeDataSource(
-  nodes: FetchSubtreeNode[],
+  nodes: DocumentTreeRow[],
   rootId = 'root',
 ): TreeDataSource<DocumentTreeNode> {
   const sorted = nodes.toSorted((a, b) =>
@@ -30,16 +41,19 @@ export function createDocumentTreeDataSource(
   const rootChildren: string[] = []
 
   for (const node of sorted) {
+    const docFields = readDocumentFields(node)
     nodeMap.set(node.rowId, {
       id: node.rowId,
       parentId: node.parentId ?? null,
       hasChildren: false,
-      slug: node.slug,
-      slugPath: node.slugPath,
+      slug: node.slug ?? null,
+      slugPath: docFields.slugPath,
       orderIndex: node.orderIndex,
       sortPath: node.sortPath,
-      metadata: node.metadata,
-      documentId: node.documentId ?? null,
+      name: node.name,
+      type: docFields.type,
+      documentId: docFields.documentId,
+      nodeType: node.nodeType === 'folder' ? 'folder' : 'document',
     })
 
     if (node.parentId) {

@@ -67,10 +67,16 @@ jobs:
           path: '**/junit.xml'
           reporter: java-junit
   smell:
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
     name: Code smell detection
     runs-on: ubuntu-latest
     steps:
       - uses: fallow-rs/fallow@v2
+        with:
+          comment: 'true'
 
   test-db:
     name: Database Tests

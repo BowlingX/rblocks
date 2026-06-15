@@ -2,6 +2,7 @@ import type * as React from 'react'
 import { type PropsWithChildren, type ReactNode, memo } from 'react'
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
+import { cx } from 'cva'
 
 import { ArrowSvg } from '#ui/shared/icons'
 import { usePortalContainer } from '#ui/theme'
@@ -9,10 +10,14 @@ import { usePortalContainer } from '#ui/theme'
 import styles from './styles.module.css'
 
 export type TooltipProps = PropsWithChildren<{
+  /** Element to render as the tooltip trigger */
   trigger: ReactNode
+  /** Pass-through props for `BaseTooltip.Trigger` (`render`, `className`, `ref`, …) */
   triggerProps?: React.ComponentProps<typeof BaseTooltip.Trigger>
+  /** Pass-through props for `BaseTooltip.Portal` */
   portalProps?: React.ComponentProps<typeof BaseTooltip.Portal>
-  popupId?: string
+  /** Pass-through props for `BaseTooltip.Popup` (use `id` here instead of the old `popupId`) */
+  popupProps?: React.ComponentProps<typeof BaseTooltip.Popup>
 }> &
   BaseTooltip.Root.Props
 
@@ -21,21 +26,27 @@ const Tooltip = memo(function InnerTooltip({
   trigger,
   triggerProps,
   portalProps,
-  popupId,
+  popupProps,
   ...rest
 }: TooltipProps) {
   const portalContainer = usePortalContainer()
   return (
     <BaseTooltip.Root {...rest}>
-      <BaseTooltip.Trigger className={styles['trigger']} {...triggerProps}>
+      <BaseTooltip.Trigger
+        {...triggerProps}
+        className={cx(styles['trigger'], triggerProps?.className)}
+      >
         {trigger}
       </BaseTooltip.Trigger>
       <BaseTooltip.Portal container={portalContainer} {...portalProps}>
         <BaseTooltip.Positioner
-          className={styles['positioner']}
           sideOffset={10}
+          className={styles['positioner']}
         >
-          <BaseTooltip.Popup className={styles['popup']} id={popupId}>
+          <BaseTooltip.Popup
+            {...popupProps}
+            className={cx(styles['popup'], popupProps?.className)}
+          >
             <BaseTooltip.Arrow className={styles['arrow']}>
               <ArrowSvg />
             </BaseTooltip.Arrow>

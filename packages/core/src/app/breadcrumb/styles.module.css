@@ -1,0 +1,5 @@
+@layer blocks.components {
+  .root {
+    max-width: min(100%, 32rem);
+  }
+}

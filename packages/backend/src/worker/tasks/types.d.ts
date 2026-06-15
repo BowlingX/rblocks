@@ -1,10 +1,15 @@
-interface PublishDocumentPayload {
-  publishHistoryId: string
-  documentId: string
+interface ApplyPublishPayload {
+  publishId: string
 }
+
+interface PruneDocumentPublishHistoryPayload {}
+interface ReapStuckPublishesPayload {}
 
 declare namespace GraphileWorker {
   interface Tasks {
-    publishDocument: PublishDocumentPayload
+    applyPublish: ApplyPublishPayload
+    pruneDocumentPublishHistory: PruneDocumentPublishHistoryPayload
+    reapStuckPublishes: ReapStuckPublishesPayload
+    sendEmail: import('../../emails/registry.js').SendEmailPayload
   }
 }

@@ -5,7 +5,7 @@ import { type ComponentProps, type ReactNode, useCallback } from 'react'
 import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/use-render'
 
 import { Toggle } from '@base-ui/react/toggle'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './styles.module.css'
 
@@ -42,7 +42,7 @@ function ToggleButton({
 
   return (
     <Toggle
-      className={clsx(styles['root'], className, {
+      className={cx(styles['root'], className, {
         [styles['standalone']!]: !activeIcon,
       })}
       render={renderToggle}

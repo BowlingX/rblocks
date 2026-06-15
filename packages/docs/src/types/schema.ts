@@ -1,5 +1,4 @@
-import type { EnumBaseOptions } from '@rblocks/core/schema'
-import type { EnumOption } from '@rblocks/core/schema'
+import type { EnumBaseOptions, EnumOption } from '@rblocks/core/schema'
 export type { EnumOption }
 
 export type {

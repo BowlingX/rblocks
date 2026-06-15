@@ -3,7 +3,7 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
 import { mergeRefs } from '#utils/merge-refs.js'
@@ -98,7 +98,7 @@ export function IFrame({
         title="document preview"
         srcDoc="<!DOCTYPE html>"
         {...props}
-        className={clsx(
+        className={cx(
           styles['frame'],
           interactive && styles['interactive'],
           className,

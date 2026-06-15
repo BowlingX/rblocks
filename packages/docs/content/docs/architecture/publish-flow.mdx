@@ -1,0 +1,86 @@
+---
+title: Publish flow
+description: How editor edits become published content.
+---
+
+# Publish flow
+
+Edits never publish directly. Every change appends an **op** to the single global draft `publish` row; calling `submit_publish` flips it to `pending` and a worker applies each op atomically.
+
+## Lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : first edit
+  draft --> pending : submit_publish
+  pending --> applying : worker picks up
+  applying --> applied : all ops applied
+  applying --> failed : one+ op failed
+  failed --> cancelled : cancel_publish
+  failed --> draft : carry-on-failure trigger
+  note right of draft
+    Drafts are not cancellable —
+    edits accumulate until submit.
+  end note
+```
+
+## End-to-end path
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Editor
+  participant Trigger
+  participant Draft
+  participant Worker
+  participant Apply
+  participant Audit
+
+  Editor->>Trigger: edit document_tree or variant.content_hash
+  Trigger->>Draft: append_to_current_publish (creates draft, supersession A/B/C)
+  Editor->>Draft: submit_publish(id, comment)
+  Draft->>Worker: graphile_worker job applyPublish
+  Worker->>Apply: start_applying_publish (captures before snapshots)
+  loop per pending op
+    Worker->>Apply: apply_tree_op or apply_publish_content
+    Apply-->>Worker: applied or failed or skipped
+  end
+  Worker->>Audit: write_publish_audit
+  Worker->>Draft: finish_publish (applied or failed)
+```
+
+## Op kinds
+
+| Op                | Target                                | Effect                                                                                                         |
+| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `add`             | `document_tree.id` / `symbol_tree.id` | Insert into `published_tree`.                                                                                  |
+| `move`            | tree row id                           | Update `parent_id` + `order_index` in `published_tree`.                                                        |
+| `rename_slug`     | tree row id                           | Update `slug` + recompute `slug_path` subtree.                                                                 |
+| `update_metadata` | tree row id                           | Update `name` / `type` (docs) or `metadata` (symbols).                                                         |
+| `delete`          | tree row id                           | Snapshot subtree → delete row → `cascade_published_delete` skips overlapping ops in other publishes.           |
+| `publish_content` | `document_variant.id`                 | Copy `current_content` / `current_metadata` / `data` into `published_*`; write `document_publish_history` row. |
+
+Ops are dedup-keyed by `(publish_id, tree, target_id, operation)`. Repeated edits **upsert** the latest payload onto the same row.
+
+## Supersession rules
+
+Applied both at trigger time (`append_to_current_publish`) and as a final sweep at submit (`cleanup_publish_ops`):
+
+| Rule  | When                                                                               | Result                                                                                                                |
+| ----- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **A** | `delete` queued on a target with prior pending ops                                 | Earlier ops marked `skipped`. If there was a prior pending `add`, the `delete` is dropped too (add + delete cancels). |
+| **B** | `move` / `rename_slug` / `update_metadata` queued on a target with a pending `add` | Mutation marked `skipped` — `apply_op_add` reads live state and publishes the final shape.                            |
+| **C** | `delete` on a document-typed tree row                                              | The wrapping document's `publish_content` op (different `target_id`) is also skipped.                                 |
+
+At apply time, `cascade_published_delete` extends Rule A across publishes: deleting a tree row marks pending ops on the same target in any other pending/applying publish as `skipped`, including their `publish_content` op via `document_variant.document_id`.
+
+## Failure handling
+
+- A single op failure marks the op `failed` and the worker continues.
+- `finish_publish` flips the publish to `failed` if any op failed, else `applied`.
+- `publish_carry_on_failure_trigger` copies failed ops into a fresh draft as `pending` so the editor can retry without re-doing the edits.
+- `cancel_publish` only accepts `status='failed'`. Drafts are not cancellable (use editor undo).
+
+## Scheduling
+
+Time-windowed publishing lives entirely on **variants** — see [Variants](./variants). The publish queue knows only `draft → pending → applied`.

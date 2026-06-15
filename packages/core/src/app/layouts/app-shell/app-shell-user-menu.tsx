@@ -1,11 +1,16 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
+
+import { FormattedMessage, useIntl } from 'react-intl'
 
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { SettingsDialog } from '#app/settings'
 import { Avatar } from '#ui/layout/avatar'
 import { Menu } from '#ui/menu'
+import { useToast } from '#ui/toast'
 
+import { messages } from './app-shell-user-menu.lang.js'
 import styles from './styles.module.css'
 
 type SessionUser = { name?: string | null; email?: string | null } | undefined
@@ -30,31 +35,55 @@ const UserEmailHeader = ({ email }: { email: string | null }) => {
 }
 
 export const AppShellUserMenu = () => {
+  const intl = useIntl()
+  const toast = useToast()
   const { data } = useSession()
   const authClient = useAuthClient()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const user = data?.user
   const email = userEmail(user)
 
   const handleLogout = useCallback(() => {
-    void authClient.signOut()
-  }, [authClient])
+    const run = async () => {
+      try {
+        const { error } = await authClient.signOut()
+        if (error) throw error
+      } catch {
+        toast.add({
+          title: intl.formatMessage(messages.logoutFailed),
+          type: 'error',
+        })
+      }
+    }
+    void run()
+  }, [authClient, intl, toast])
+
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
 
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        className={styles['avatarTrigger']}
-        aria-label="Account menu"
-      >
-        <Avatar fallback={initialOf(user)} alt={email ?? ''} size="sm" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end">
-          <Menu.Popup>
-            <UserEmailHeader email={email} />
-            <Menu.Item onClick={handleLogout}>Logout</Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <>
+      <Menu.Root>
+        <Menu.Trigger
+          className={styles['avatarTrigger']}
+          aria-label={intl.formatMessage(messages.accountMenu)}
+        >
+          <Avatar fallback={initialOf(user)} alt={email ?? ''} size="sm" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner sideOffset={4} align="end">
+            <Menu.Popup>
+              <UserEmailHeader email={email} />
+              <Menu.Item onClick={openSettings}>
+                <FormattedMessage defaultMessage="Settings…" />
+              </Menu.Item>
+              <Menu.Item onClick={handleLogout}>
+                <FormattedMessage defaultMessage="Logout" />
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+    </>
   )
 }

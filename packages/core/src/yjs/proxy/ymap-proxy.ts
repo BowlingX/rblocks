@@ -8,42 +8,26 @@ import type {
   YMapProxy,
 } from './types.js'
 
+import { cloneFragmentIfAttached } from './clone.js'
 import {
-  cloneFragmentContent,
   populateFragment,
   processPendingFragments,
-  snapshotPlaceholderRefs,
   toYjs,
 } from './conversion.js'
-import { resolveFragmentById } from './fragment-registry.js'
 import { yMapToJSON } from './json.js'
-import { mergeIntoYArray, mergeIntoYMap } from './merge.js'
-import {
-  getPlaceholderRef,
-  isRichText,
-  isRichTextPlaceholder,
-} from './richtext.js'
+import { isListContainer } from './list.js'
+import { mergeIntoList, mergeIntoYMap } from './merge.js'
+import { isRichText, isRichTextPlaceholder } from './richtext.js'
 import { ITEM_ID_KEY } from './types.js'
 import { registerProxyTarget } from './unwrap.js'
 import { isPlainObject } from './utils.js'
 
 const proxyCache = new WeakMap<Y.Map<unknown>, object>()
 
-/**
- * The synthetic `__id` is only meaningful for `Y.Map`s that live inside a
- * `Y.Array` — that's the case where consumers want a stable React key. For
- * the document root, or for `Y.Map`s nested under another `Y.Map` key, we
- * return `undefined` so the property doesn't pollute non-array shapes.
- */
-function getItemId(ymap: Y.Map<unknown>): string | undefined {
-  const item = ymap._item
-  if (!item || !(item.parent instanceof Y.Array)) return
-  return `${item.id.client}:${item.id.clock}`
-}
-
 export function createYMap<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
   config: MaterializeContext,
+  itemId?: string,
 ): YMapProxy<T> {
   const cached = proxyCache.get(ymap)
   if (cached) return cached as YMapProxy<T>
@@ -60,7 +44,7 @@ export function createYMap<T extends Record<string, unknown>>(
         return () => yMapToJSON(ymap)
       }
       if (prop === ITEM_ID_KEY) {
-        return getItemId(ymap)
+        return itemId
       }
 
       if (typeof prop !== 'string') {
@@ -72,9 +56,6 @@ export function createYMap<T extends Record<string, unknown>>(
     },
 
     set(_, prop: string, value: unknown) {
-      // `__id` is computed from the underlying `Y.Item`; ignore writes so
-      // consumers can spread items (`{ ...item, name: 'x' }`) without
-      // polluting the Y.Map with a stale id.
       if (prop === ITEM_ID_KEY) return true
 
       const existingValue = ymap.get(prop)
@@ -84,13 +65,21 @@ export function createYMap<T extends Record<string, unknown>>(
         return true
       }
 
-      if (existingValue instanceof Y.Array && Array.isArray(value)) {
-        setOnYArray(existingValue, value, config)
+      if (isListContainer(existingValue) && Array.isArray(value)) {
+        config.doc.transact(() => {
+          const ctx: ConversionContext = { pendingFragments: [] }
+          mergeIntoList(existingValue, value, ctx)
+          processPendingFragments(ctx)
+        })
         return true
       }
 
       if (existingValue instanceof Y.Map && isPlainObject(value)) {
-        setOnYMap(existingValue, value as Record<string, unknown>, config)
+        config.doc.transact(() => {
+          const ctx: ConversionContext = { pendingFragments: [] }
+          mergeIntoYMap(existingValue, value as Record<string, unknown>, ctx)
+          processPendingFragments(ctx)
+        })
         return true
       }
 
@@ -110,7 +99,7 @@ export function createYMap<T extends Record<string, unknown>>(
         return true
       }
       if (prop === ITEM_ID_KEY) {
-        return getItemId(ymap) !== undefined
+        return itemId !== undefined
       }
       if (typeof prop === 'symbol') {
         return prop === Symbol.toStringTag || prop === Symbol.toPrimitive
@@ -142,67 +131,24 @@ function setOnXmlFragment(
   config: MaterializeContext,
 ) {
   if (isRichTextPlaceholder(value)) {
-    rehydrateFromPlaceholder(existing, value, config)
     return
   }
   if (isRichText(value)) {
     config.doc.transact(() => {
-      ymap.set(prop, value.fragment)
+      ymap.set(prop, cloneFragmentIfAttached(value.fragment))
     })
     return
   }
   if (isProseMirrorJson(value)) {
     config.doc.transact(() => {
       existing.delete(0, existing.length)
-      populateFragment(existing, value)
+      if (Array.isArray(value.content) && value.content.length > 0) {
+        populateFragment(existing, value)
+      }
     })
     return
   }
-  config.doc.transact(() => {
-    const ctx: ConversionContext = { pendingFragments: [] }
-    ymap.set(prop, toYjs(value, ctx))
-    processPendingFragments(ctx)
-  })
-}
-
-function rehydrateFromPlaceholder(
-  existing: Y.XmlFragment,
-  placeholder: unknown,
-  config: MaterializeContext,
-) {
-  const ref = getPlaceholderRef(placeholder)
-  if (!ref) return
-  const source = resolveFragmentById(ref)
-  if (!source || source === existing) return
-  config.doc.transact(() => {
-    existing.delete(0, existing.length)
-    cloneFragmentContent(source, existing)
-  })
-}
-
-function setOnYArray(
-  existing: Y.Array<unknown>,
-  value: unknown[],
-  config: MaterializeContext,
-) {
-  config.doc.transact(() => {
-    const ctx: ConversionContext = { pendingFragments: [] }
-    mergeIntoYArray(existing, value, config.doc, ctx)
-    processPendingFragments(ctx)
-  })
-}
-
-function setOnYMap(
-  existing: Y.Map<unknown>,
-  value: Record<string, unknown>,
-  config: MaterializeContext,
-) {
-  config.doc.transact(() => {
-    const ctx: ConversionContext = { pendingFragments: [] }
-    const snapshots = snapshotPlaceholderRefs([value])
-    mergeIntoYMap(existing, value, config.doc, ctx, snapshots)
-    processPendingFragments(ctx)
-  })
+  setReplace(ymap, prop, value, config)
 }
 
 function setReplace(
@@ -217,8 +163,7 @@ function setReplace(
       return
     }
     const ctx: ConversionContext = { pendingFragments: [] }
-    const snapshots = snapshotPlaceholderRefs([value])
-    ymap.set(prop, toYjs(value, ctx, snapshots))
+    ymap.set(prop, toYjs(value, ctx))
     processPendingFragments(ctx)
   })
 }

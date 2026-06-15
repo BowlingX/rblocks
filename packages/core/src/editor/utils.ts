@@ -4,6 +4,8 @@ import { getDomMatrix } from '#math'
 
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
+import { EMPTY_ROOT_DROP_SELECTOR } from './empty-canvas-placeholder.constants.js'
+
 /**
  * Gets the bounding rect of an element, handling `display: contents` elements
  * by calculating the combined rect of all children.
@@ -80,16 +82,26 @@ export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   return matrix.a
 }
 
-export function getElementAtPoint(
+type IframeMap = Map<
+  string,
+  { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
+>
+
+interface IframeHit {
+  iframeId: string
+  iframe: HTMLIFrameElement
+  iframeRect: DOMRect
+  iframeX: number
+  iframeY: number
+  scale: number
+}
+
+function* iterateIframeHitsAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<
-    string,
-    { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
-  >,
+  iframes: IframeMap,
   clientX: number,
   clientY: number,
-  currentDocId?: string,
-) {
+): Generator<IframeHit> {
   const scale = getScale(transformedElementRef)
 
   for (const { id, iframeRef } of iframes.values()) {
@@ -97,7 +109,6 @@ export function getElementAtPoint(
     if (!iframe?.contentWindow) continue
 
     const iframeRect = iframe.getBoundingClientRect()
-
     if (
       clientX < iframeRect.left ||
       clientX > iframeRect.right ||
@@ -113,10 +124,69 @@ export function getElementAtPoint(
       iframeRect.left,
       iframeRect.top,
     )
-
     const iframeX = localCoords.x - iframeLocalPos.x
     const iframeY = localCoords.y - iframeLocalPos.y
 
+    yield { iframeId: id, iframe, iframeRect, iframeX, iframeY, scale }
+  }
+}
+
+/**
+ * Detects whether the cursor is over the canvas's empty-root drop placeholder
+ * (rendered by `<EmptyCanvasPlaceholder/>` when a document has no root
+ * children). Returns the iframe id + element + screen rect, or null. The
+ * placeholder is identified by the `data-empty-root-drop` attribute so it
+ * stays separate from real CMS nodes (no `data-node-id`, no selection, no
+ * before/after positioning).
+ */
+export function getEmptyRootDropAtPoint(
+  transformedElementRef: RefObject<HTMLElement | null>,
+  iframes: IframeMap,
+  clientX: number,
+  clientY: number,
+) {
+  for (const hit of iterateIframeHitsAtPoint(
+    transformedElementRef,
+    iframes,
+    clientX,
+    clientY,
+  )) {
+    const element = hit.iframe.contentWindow!.document.elementFromPoint(
+      hit.iframeX,
+      hit.iframeY,
+    )
+    if (!element) continue
+
+    const placeholder = element.closest<HTMLElement>(EMPTY_ROOT_DROP_SELECTOR)
+    if (!placeholder) continue
+
+    const rectInIframe = getElementRect(placeholder)
+    const screenRect: OverlayRect = {
+      top: hit.iframeRect.top + rectInIframe.top * hit.scale,
+      left: hit.iframeRect.left + rectInIframe.left * hit.scale,
+      width: rectInIframe.width * hit.scale,
+      height: rectInIframe.height * hit.scale,
+    }
+    return { iframeId: hit.iframeId, element: placeholder, rect: screenRect }
+  }
+
+  return null
+}
+
+export function getElementAtPoint(
+  transformedElementRef: RefObject<HTMLElement | null>,
+  iframes: IframeMap,
+  clientX: number,
+  clientY: number,
+  currentDocId?: string,
+) {
+  for (const hit of iterateIframeHitsAtPoint(
+    transformedElementRef,
+    iframes,
+    clientX,
+    clientY,
+  )) {
+    const { iframeId, iframe, iframeRect, iframeX, iframeY, scale } = hit
     const iframeWidth = iframeRect.width / scale
     const iframeHeight = iframeRect.height / scale
 
@@ -129,7 +199,7 @@ export function getElementAtPoint(
       continue
     }
 
-    const element = iframe.contentWindow.document.elementFromPoint(
+    const element = iframe.contentWindow!.document.elementFromPoint(
       iframeX,
       iframeY,
     )
@@ -151,7 +221,6 @@ export function getElementAtPoint(
     const nodeId = nodeElement.dataset['nodeId']
     if (!nodeId) continue
 
-    // Check if we're inside a slot - find the slot and its owner
     const slotElement = element.closest<HTMLElement>('[data-slot]')
     let slotOwnerNodeId: string | null = null
 
@@ -172,7 +241,7 @@ export function getElementAtPoint(
     }
 
     return {
-      iframeId: id,
+      iframeId,
       element: nodeElement,
       slotElement: slotElement,
       slotOwnerNodeId,
@@ -216,7 +285,6 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
 export function getSiblingDirection(element: Element): LayoutDirection {
   const rect = getElementRect(element)
 
-  // Check previous CMS node sibling
   const prevSibling = findCMSNodeSibling(element, 'previous')
   if (prevSibling) {
     const prevRect = prevSibling.getBoundingClientRect()
@@ -243,7 +311,6 @@ export function getSiblingDirection(element: Element): LayoutDirection {
     }
   }
 
-  // Check next CMS node sibling
   const nextSibling = findCMSNodeSibling(element, 'next')
   if (nextSibling) {
     const nextRect = nextSibling.getBoundingClientRect()

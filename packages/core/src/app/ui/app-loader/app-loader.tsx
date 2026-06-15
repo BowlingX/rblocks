@@ -7,13 +7,13 @@ import { AppSkeleton } from '#app/ui/app-skeleton'
 
 export const AppLoader = ({ children }: PropsWithChildren) => {
   const [mounted, setMounted] = useState(false)
-  const { isPending } = useSession()
+  const { isInitialPending } = useSession()
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  if (!mounted || isPending) return <AppSkeleton />
+  if (!mounted || isInitialPending) return <AppSkeleton />
 
   return children
 }

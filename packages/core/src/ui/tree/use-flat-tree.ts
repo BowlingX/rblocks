@@ -112,7 +112,7 @@ export function useFlatTree<TNode extends TreeNode>(
   const getNodeById = useCallback(
     (nodeId: string): FlatTreeNode | undefined => {
       const index = result.nodeIndex.get(nodeId)
-      return index !== undefined ? result.nodes[index] : undefined
+      return index === undefined ? undefined : result.nodes[index]
     },
     [result],
   )
@@ -232,7 +232,6 @@ export function buildFlatTree<TNode extends TreeNode>(
     }
   }
 
-  // Start from root's children
   const rootChildren = dataSource.getChildren(rootId)
   const visibleRootChildren = hasFilter
     ? rootChildren.filter(

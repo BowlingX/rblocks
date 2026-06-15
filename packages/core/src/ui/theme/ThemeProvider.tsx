@@ -4,7 +4,7 @@ import type React from 'react'
 import { createContext, useContext, useMemo, useRef, useState } from 'react'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './blocks.module.css'
 
@@ -70,9 +70,9 @@ export function ThemeProvider({
   direction,
   className,
 }: ThemeProviderProps) {
-  const themeClass = theme !== 'system' ? styles[theme] : undefined
-  const rootClassName = clsx(styles['root'], themeClass, className)
-  const dataColorScheme = colorScheme !== 'default' ? colorScheme : undefined
+  const themeClass = theme === 'system' ? undefined : styles[theme]
+  const rootClassName = cx(styles['root'], themeClass, className)
+  const dataColorScheme = colorScheme === 'default' ? undefined : colorScheme
 
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
     null,

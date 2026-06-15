@@ -2,6 +2,7 @@
 
 import { type ReactNode, memo, useCallback, useState } from 'react'
 
+import { FormattedMessage } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
@@ -137,16 +138,24 @@ const CanvasMenuItems = memo(function CanvasMenuItems() {
   return (
     <>
       <ContextMenu.Item onClick={undo} disabled={!canUndo}>
-        Undo
+        <FormattedMessage defaultMessage="Undo" />
       </ContextMenu.Item>
       <ContextMenu.Item onClick={redo} disabled={!canRedo}>
-        Redo
+        <FormattedMessage defaultMessage="Redo" />
       </ContextMenu.Item>
       <ContextMenu.Separator />
-      <ContextMenu.Item onClick={zoomIn}>Zoom In</ContextMenu.Item>
-      <ContextMenu.Item onClick={zoomOut}>Zoom Out</ContextMenu.Item>
-      <ContextMenu.Item onClick={zoomTo100}>Zoom to 100%</ContextMenu.Item>
-      <ContextMenu.Item onClick={fitToContent}>Fit to Content</ContextMenu.Item>
+      <ContextMenu.Item onClick={zoomIn}>
+        <FormattedMessage defaultMessage="Zoom In" />
+      </ContextMenu.Item>
+      <ContextMenu.Item onClick={zoomOut}>
+        <FormattedMessage defaultMessage="Zoom Out" />
+      </ContextMenu.Item>
+      <ContextMenu.Item onClick={zoomTo100}>
+        <FormattedMessage defaultMessage="Zoom to 100%" />
+      </ContextMenu.Item>
+      <ContextMenu.Item onClick={fitToContent}>
+        <FormattedMessage defaultMessage="Fit to Content" />
+      </ContextMenu.Item>
     </>
   )
 })

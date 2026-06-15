@@ -1,18 +1,21 @@
 import { createPageDocument } from '@rblocks/core/cms'
 import { defineComponent, field } from '@rblocks/core/schema'
-import { runOnce } from 'graphile-worker'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { graphql } from '#gql/gql.js'
-import { publishDocument } from '#worker/tasks/publish-document.js'
+import { contentHash } from '#lib/canonical-json.js'
+import { serializeFromBinary } from '#lib/serialize.js'
 
 import {
   createTestUser,
   loginTestUser,
+  openOwnerClient,
   runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
+  runGraphQLQuery,
   sanitize,
+  serviceBearerHeaders,
   setUserRole,
   setup,
 } from '../helpers/utils.js'
@@ -122,6 +125,7 @@ function createTestDocument() {
 const ResolvePublishedPageQuery = graphql(`
   query ResolvePublishedPage($slugPath: String!) {
     resolvePublishedPage(slugPath: $slugPath) {
+      __typename
       rowId
       slug
       slugPath
@@ -130,13 +134,21 @@ const ResolvePublishedPageQuery = graphql(`
   }
 `)
 
+function readResolved(node: unknown) {
+  if (!node || typeof node !== 'object') return
+  return (node as { resolvedDocument?: unknown }).resolvedDocument
+}
+
 const ResolvePageQuery = graphql(`
   query ResolvePage($slugPath: String!) {
     resolvePage(slugPath: $slugPath) {
+      __typename
       rowId
       slug
-      slugPath
-      resolvedDocument
+      ... on PageNode {
+        slugPath
+        resolvedDocument
+      }
     }
   }
 `)
@@ -144,10 +156,13 @@ const ResolvePageQuery = graphql(`
 describe('resolve document e2e', () => {
   let publisherHeaders: Headers
   let userHeaders: Headers
+  let serviceHeaders: Record<string, string>
   let docId: string
   let pageNodeId: string
 
   beforeAll(async () => {
+    serviceHeaders = await serviceBearerHeaders()
+
     const publisher = await createTestUser(
       'resolve-pub@test.com',
       'password',
@@ -167,24 +182,20 @@ describe('resolve document e2e', () => {
 
     const binary = createTestDocument()
 
-    const createDoc = await runAuthenticatedGraphQLQuery(
+    docId = crypto.randomUUID()
+    await runAuthenticatedGraphQLQuery(
       graphql(`
-        mutation ResolveCreateDoc($data: Base64EncodedBinary!) {
-          createDocument(input: { document: { data: $data } }) {
-            document {
-              rowId
+        mutation ResolveCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {
+          createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+            result {
+              documentId
             }
           }
         }
       `),
       publisherHeaders,
-      { data: Buffer.from(binary).toString('base64') },
+      { rowId: docId, data: Buffer.from(binary).toString('base64') },
     )
-    docId = (
-      createDoc.data as {
-        createDocument: { document: { rowId: string } }
-      }
-    ).createDocument.document.rowId
 
     const addPage = await runAuthenticatedGraphQLQuery(
       graphql(`
@@ -205,12 +216,35 @@ describe('resolve document e2e', () => {
       }
     ).addTreeNode.result.rowId
 
+    // Prime the cache columns (Hocuspocus would normally do this on sync)
+    // then publish synchronously.
+    const { staticDoc, symbolRefs, metadata } = serializeFromBinary(
+      Buffer.from(binary),
+    )
+    const hash = contentHash({ content: staticDoc, metadata })
+    const pool = getDbPool()
+    await pool.query(
+      `update app_public.document_variant
+       set current_content = $1::jsonb,
+           current_metadata = $2::jsonb,
+           current_symbol_refs = $3::uuid[],
+           content_hash = $4
+       where id = app_private.baseline_variant_id($5)`,
+      [
+        JSON.stringify(staticDoc),
+        JSON.stringify(metadata),
+        symbolRefs,
+        hash,
+        docId,
+      ],
+    )
+
     await runAuthenticatedGraphQLQuery(
       graphql(`
         mutation ResolvePublish($documentId: UUID!) {
           publishDocument(input: { pDocumentId: $documentId }) {
             result {
-              status
+              rowId
             }
           }
         }
@@ -218,13 +252,6 @@ describe('resolve document e2e', () => {
       publisherHeaders,
       { documentId: docId },
     )
-
-    const pool = getDbPool()
-    await runOnce({
-      pgPool: pool,
-      taskList: { publishDocument },
-      noHandleSignals: true,
-    })
   })
 
   afterAll(async () => {
@@ -245,17 +272,27 @@ describe('resolve document e2e', () => {
     expect(result.errors).toBeUndefined()
     expect(result.data?.resolvePublishedPage?.slug).toBe('e2e-resolve')
     expect(
-      sanitize(result.data?.resolvePublishedPage?.resolvedDocument),
+      sanitize(readResolved(result.data?.resolvePublishedPage)),
     ).toMatchSnapshot()
   })
 
-  test('resolvePublishedPage works for anonymous users', async () => {
+  test('resolvePublishedPage works for the service role', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      ResolvePublishedPageQuery,
+      serviceHeaders,
+      { slugPath: 'e2e-resolve' },
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(readResolved(result.data?.resolvePublishedPage)).toBeDefined()
+  })
+
+  test('resolvePublishedPage is rejected for anonymous users', async () => {
     const result = await runAnonymousGraphQLQuery(ResolvePublishedPageQuery, {
       slugPath: 'e2e-resolve',
     })
 
-    expect(result.errors).toBeUndefined()
-    expect(result.data?.resolvePublishedPage?.resolvedDocument).toBeDefined()
+    expect(result.errors).toBeDefined()
   })
 
   test('resolvePublishedPage handles leading slash', async () => {
@@ -267,7 +304,38 @@ describe('resolve document e2e', () => {
 
     expect(result.errors).toBeUndefined()
     expect(result.data?.resolvePublishedPage?.slug).toBe('e2e-resolve')
-    expect(result.data?.resolvePublishedPage?.resolvedDocument).toBeDefined()
+    expect(readResolved(result.data?.resolvePublishedPage)).toBeDefined()
+  })
+
+  test('resolvePublishedPage serves from the published mirror, not the draft', async () => {
+    // Simulate "draft was renamed but not republished": flip the draft
+    // document_tree.slug. published_tree still has slug='e2e-resolve', so
+    // anonymous resolution of that URL must keep working (and must NOT pick
+    // up the new draft slug). Restore the original at the end so the
+    // shared fixture survives for the next tests in this suite.
+    await using owner = await openOwnerClient()
+    await owner.client.query(
+      `update app_public.document_tree set slug = 'renamed-in-draft'
+       where slug = 'e2e-resolve'`,
+    )
+
+    try {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePublishedPageQuery,
+        serviceHeaders,
+        { slugPath: 'e2e-resolve' },
+      )
+
+      expect(result.errors).toBeUndefined()
+      // Resolves from published_tree, so we still see the published slug.
+      expect(result.data?.resolvePublishedPage?.slug).toBe('e2e-resolve')
+      expect(readResolved(result.data?.resolvePublishedPage)).toBeDefined()
+    } finally {
+      await owner.client.query(
+        `update app_public.document_tree set slug = 'e2e-resolve'
+         where slug = 'renamed-in-draft'`,
+      )
+    }
   })
 
   test('resolvePage returns document for authenticated users', async () => {
@@ -279,14 +347,14 @@ describe('resolve document e2e', () => {
 
     expect(result.errors).toBeUndefined()
     expect(result.data?.resolvePage?.slug).toBe('e2e-resolve')
-    expect(result.data?.resolvePage?.resolvedDocument).toBeDefined()
+    expect(readResolved(result.data?.resolvePage)).toBeDefined()
   })
 
-  test('anonymous can only see published documents via RLS', async () => {
-    const result = await runAnonymousGraphQLQuery(
+  test('service role only sees published document variants via RLS', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
       graphql(`
-        query AnonymousDocQuery {
-          documents {
+        query ServiceVariantQuery {
+          documentVariants {
             nodes {
               rowId
               status
@@ -294,14 +362,186 @@ describe('resolve document e2e', () => {
           }
         }
       `),
+      serviceHeaders,
     )
 
     expect(result.errors).toBeUndefined()
-    const nodes = (result.data?.documents?.nodes ?? []) as Array<{
+    const nodes = (result.data?.documentVariants?.nodes ?? []) as Array<{
       status: string
     }>
     for (const node of nodes) {
       expect(node.status).toBe('published')
+    }
+  })
+
+  describe('variant-aware resolution', () => {
+    const ResolvePublishedPageAtQuery = graphql(`
+      query ResolvePublishedPageAt($slugPath: String!, $at: Datetime) {
+        resolvePublishedPage(slugPath: $slugPath, at: $at) {
+          __typename
+          slugPath
+          resolvedDocument(at: $at)
+          activeVariant(at: $at) {
+            rowId
+            displayName
+          }
+        }
+      }
+    `)
+
+    const ResolvePageWithVariantQuery = graphql(`
+      query ResolvePageWithVariant($slugPath: String!, $variantId: UUID) {
+        resolvePage(slugPath: $slugPath, variantId: $variantId) {
+          __typename
+          ... on PageNode {
+            resolvedDocument(variantId: $variantId)
+          }
+        }
+      }
+    `)
+
+    let christmasVariantId: string
+
+    beforeAll(async () => {
+      const pool = getDbPool()
+      // Insert christmas variant directly (test is running as schema owner;
+      // create_document_variant goes through the authenticated path which the
+      // raw pool can't satisfy). Window covers "now".
+      const { rows } = await pool.query<{ id: string }>(
+        `insert into app_public.document_variant
+           (document_id, display_name, start_at, end_at,
+            order_index, data, published_data, published_metadata,
+            published_at, status)
+         values ($1, 'Christmas',
+                 now() - interval '1 hour', now() + interval '1 hour',
+                 'b0', '\\x'::bytea, $2::jsonb, $3::jsonb, now(), 'published')
+         returning id`,
+        [
+          docId,
+          JSON.stringify({
+            root: [
+              {
+                id: 'x',
+                type: 'Hero',
+                props: { title: 'CHRISTMAS' },
+                children: [],
+              },
+            ],
+          }),
+          JSON.stringify({ name: 'Christmas page' }),
+        ],
+      )
+      christmasVariantId = rows[0]!.id
+    })
+
+    afterAll(async () => {
+      const pool = getDbPool()
+      await pool.query(
+        `delete from app_public.document_variant where id = $1`,
+        [christmasVariantId],
+      )
+    })
+
+    test('resolvePublishedPage with at inside window returns the active non-default variant', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePublishedPageAtQuery,
+        serviceHeaders,
+        {
+          slugPath: 'e2e-resolve',
+          at: new Date().toISOString(),
+        },
+      )
+      expect(result.errors).toBeUndefined()
+      const node = result.data?.resolvePublishedPage
+      expect(node?.__typename).toBe('PublishedTree')
+      const resolved = node?.resolvedDocument as
+        | { root: Array<{ props: { title: string } }> }
+        | undefined
+      expect(resolved?.root?.[0]?.props?.title).toBe('CHRISTMAS')
+      const active = node?.activeVariant
+      expect(active?.rowId).toBe(christmasVariantId)
+      expect(active?.displayName).toBe('Christmas')
+    })
+
+    test('resolvePublishedPage with at outside window falls back to baseline', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePublishedPageAtQuery,
+        serviceHeaders,
+        {
+          slugPath: 'e2e-resolve',
+          at: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      )
+      expect(result.errors).toBeUndefined()
+      const node = result.data?.resolvePublishedPage
+      const resolved = node?.resolvedDocument as
+        | { root: Array<{ props: { title: string } }> }
+        | undefined
+      expect(resolved?.root?.[0]?.props?.title).not.toBe('CHRISTMAS')
+      const active = node?.activeVariant
+      // Baseline variant — the one with the lowest order_index ('a0' from
+      // create_document_with_content) — which is distinct from the christmas
+      // variant (order_index 'b0').
+      expect(active?.rowId).not.toBe(christmasVariantId)
+    })
+
+    test('resolvePage with variantId returns the draft variant content', async () => {
+      const pool = getDbPool()
+      // Christmas variant's draft content differs from its published copy.
+      await pool.query(
+        `update app_public.document_variant
+         set current_content = $1::jsonb,
+             content_hash = 'h-christmas-draft'
+         where id = $2`,
+        [
+          JSON.stringify({
+            root: [
+              {
+                id: 'd',
+                type: 'Hero',
+                props: { title: 'CHRISTMAS-DRAFT' },
+                children: [],
+              },
+            ],
+          }),
+          christmasVariantId,
+        ],
+      )
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePageWithVariantQuery,
+        publisherHeaders,
+        { slugPath: 'e2e-resolve', variantId: christmasVariantId },
+      )
+      expect(result.errors).toBeUndefined()
+      const node = result.data?.resolvePage
+      const resolved = (
+        node?.__typename === 'PageNode' ? node.resolvedDocument : undefined
+      ) as { root: Array<{ props: { title: string } }> } | undefined
+      expect(resolved?.root?.[0]?.props?.title).toBe('CHRISTMAS-DRAFT')
+    })
+  })
+})
+
+describe('draft content columns stay un-exposed via GraphQL', () => {
+  const DRAFT_COLUMN_FIELDS = [
+    'data',
+    'currentContent',
+    'currentMetadata',
+    'currentSymbolRefs',
+    'contentHash',
+  ]
+
+  test('DocumentVariant exposes no raw draft column field', async () => {
+    const result = await runGraphQLQuery({
+      query: `query { __type(name: "DocumentVariant") { fields { name } } }`,
+    })
+    expect(result.errors).toBeUndefined()
+    const fields = (
+      result.data as { __type: { fields: { name: string }[] } }
+    ).__type.fields.map((field) => field.name)
+    expect(fields.length).toBeGreaterThan(0)
+    for (const hidden of DRAFT_COLUMN_FIELDS) {
+      expect(fields).not.toContain(hidden)
     }
   })
 })

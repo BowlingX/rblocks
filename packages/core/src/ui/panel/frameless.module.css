@@ -1,0 +1,5 @@
+@layer blocks.modifiers {
+  .framelessPanels [data-cmp='Panel'] {
+    border: none;
+  }
+}

@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .root {
     position: fixed;
     /** prevent to create a scroll container, so when e.g. focusing elements

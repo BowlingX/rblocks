@@ -1,1 +1,1 @@
-export { IconButton, type IconButtonProps } from './icon-button.js'
+export { IconButton } from './icon-button.js'

@@ -1,49 +1,129 @@
-import { ComponentProps } from 'react'
+'use client'
 
-import { Form } from '@base-ui/react/form'
+import { useCallback } from 'react'
 
+import type { IChangeEvent } from '@rjsf/core'
+import type { ErrorSchema } from '@rjsf/utils'
+
+import { cx } from 'cva'
+import { type IntlShape, FormattedMessage, useIntl } from 'react-intl'
+
+import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
+import { type PropsOf, defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
-import { Field } from '#ui/form/field'
-import { Input } from '#ui/form/input'
-import { Switch } from '#ui/form/switch'
-import { Panel } from '#ui/panel'
+import { JsonForm, useJsonFormState } from '#ui/form/json-form'
+import { framelessPanels, Panel } from '#ui/panel'
 
+import { messages } from './login-form.lang.js'
 import styles from './styles.module.css'
 
-export type LoginFormValues = {
-  email: string
-  password: string
-  rememberMe: boolean
+const createLoginDefinition = (intl: IntlShape) =>
+  defineComponent({
+    type: 'login',
+    props: field.object({
+      email: field.email({
+        label: intl.formatMessage(messages.emailLabel),
+        autocomplete: 'username webauthn',
+      }),
+      password: field
+        .password({
+          label: intl.formatMessage(messages.passwordLabel),
+          autocomplete: 'current-password webauthn',
+        })
+        .min(1, { message: intl.formatMessage(messages.passwordRequired) }),
+      rememberMe: field.boolean({
+        label: intl.formatMessage(messages.rememberMeLabel),
+      }),
+    }),
+  })
+
+export type LoginFormValues = PropsOf<ReturnType<typeof createLoginDefinition>>
+
+const INITIAL_DATA: LoginFormValues = {
+  email: '',
+  password: '',
+  rememberMe: true,
 }
 
-type Props = ComponentProps<typeof Form<LoginFormValues>>
+interface LoginFormProps {
+  submitting?: boolean
+  extraErrors?: ErrorSchema<unknown>
+  /** Fires on any value change, e.g. to clear server-side errors */
+  onValuesChange?: () => void
+  onFormSubmit: (values: LoginFormValues) => void | Promise<unknown>
+  /** When provided, renders a "Sign in with passkey" button that triggers this callback */
+  onPasskeySignIn?: () => void
+  /** When provided, renders a "Forgot password?" button that triggers this callback */
+  onForgotPassword?: () => void
+}
 
-export const LoginForm = (props: Props) => {
-  return (
-    <Form {...props}>
-      <Panel className={styles['root']}>
-        <Panel.Header title="Login" />
-        <Panel.Body className={styles['fields']}>
-          <Field
-            name="email"
-            label="E-Mail-Address"
-            render={<Input required type="email" />}
-          />
-          <Field
-            name="password"
-            label="Password"
-            render={<Input required type="password" />}
-          />
-          <Field name="rememberMe" label="Rembember me">
-            <Switch defaultChecked />
-          </Field>
-        </Panel.Body>
-        <Panel.Footer>
-          <Button variant="primary" type="submit">
-            Login
+export const LoginForm = ({
+  submitting = false,
+  extraErrors,
+  onValuesChange,
+  onFormSubmit,
+  onPasskeySignIn,
+  onForgotPassword,
+}: LoginFormProps) => {
+  const intl = useIntl()
+  const loginSchemaProps = useFormSchemaProps(createLoginDefinition)
+  const { formData, handleChange } = useJsonFormState(
+    INITIAL_DATA,
+    onValuesChange,
+  )
+
+  const handleSubmit = useCallback(
+    (event: IChangeEvent<LoginFormValues>) => {
+      if (!event.formData) return
+      return onFormSubmit(event.formData)
+    },
+    [onFormSubmit],
+  )
+
+  const form = (
+    <JsonForm<LoginFormValues>
+      title={intl.formatMessage(messages.loginTitle)}
+      aria-label={intl.formatMessage(messages.loginTitle)}
+      className={cx(styles['card'], framelessPanels)}
+      schema={loginSchemaProps.jsonSchema}
+      uiSchema={loginSchemaProps.uiSchema}
+      validator={loginSchemaProps.validator}
+      formData={formData}
+      extraErrors={extraErrors}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    >
+      <Panel.Footer>
+        {onPasskeySignIn && (
+          <Button type="button" variant="ghost" onClick={onPasskeySignIn}>
+            <FormattedMessage defaultMessage="Sign in with passkey" />
           </Button>
-        </Panel.Footer>
-      </Panel>
-    </Form>
+        )}
+        <Button type="submit" variant="primary" disabled={submitting}>
+          {submitting ? (
+            <FormattedMessage defaultMessage="Signing in…" />
+          ) : (
+            <FormattedMessage defaultMessage="Login" />
+          )}
+        </Button>
+      </Panel.Footer>
+    </JsonForm>
+  )
+
+  if (!onForgotPassword) return form
+
+  return (
+    <div className={styles['screenStack']}>
+      {form}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className={styles['belowCardAction']}
+        onClick={onForgotPassword}
+      >
+        <FormattedMessage defaultMessage="Forgot password?" />
+      </Button>
+    </div>
   )
 }

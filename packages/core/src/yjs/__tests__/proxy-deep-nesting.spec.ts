@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest'
-import * as Y from 'yjs'
 
 import { type YArrayProxy, createYMapProxy } from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
@@ -8,10 +7,9 @@ setupProxyTests()
 
 test('should handle arrays of objects', () => {
   const ymap = doc.getMap('wrapper2')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
   const proxy = createYMapProxy<{ items: { name: string }[] }>(ymap, config)
 
+  proxy.items = []
   proxy.items.push({ name: 'Alice' }, { name: 'Bob' })
   expect(proxy.items.length).toBe(2)
   expect(proxy.items[0]!.name).toBe('Alice')
@@ -20,10 +18,9 @@ test('should handle arrays of objects', () => {
 
 test('should allow modifying nested objects in array', () => {
   const ymap = doc.getMap('wrapper3')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
   const proxy = createYMapProxy<{ items: { count: number }[] }>(ymap, config)
 
+  proxy.items = []
   proxy.items.push({ count: 0 })
   proxy.items[0]!.count = 10
   expect(proxy.items[0]!.count).toBe(10)
@@ -51,24 +48,21 @@ test('should set, read, and serialize nested structures', () => {
 
   expect(proxy.xyz[0]!.qux[0]).toBe('abc')
   expect(proxy.xyz[1]!.qux[1]).toBe('s')
-  expect(JSON.parse(JSON.stringify(proxy))).toEqual(data)
+
+  const json = proxy.toJSON()
+  expect(json.bar).toBe('Test')
+  expect(json.baz).toBe(12222)
+  expect(json.xyz.map((item) => item.qux)).toEqual([['abc'], ['sa', 's']])
 })
 
-test('should read from manually built Yjs structure', () => {
+test('should read nested structures built through the proxy', () => {
   const ymap = doc.getMap('deepNested2')
-
-  // Build the structure manually with Y types
-  const innerArr1 = Y.Array.from(['abc'])
-  const innerMap1 = new Y.Map<unknown>([['qux', innerArr1]])
-  const innerArr2 = Y.Array.from(['sa', 's'])
-  const innerMap2 = new Y.Map<unknown>([['qux', innerArr2]])
-  const outerArr = Y.Array.from([innerMap1, innerMap2])
-
-  ymap.set('xyz', outerArr)
-  ymap.set('bar', 'Test')
-  ymap.set('baz', 12222)
-
   const proxy = createYMapProxy<NestedStructure>(ymap, config)
+
+  proxy.bar = 'Test'
+  proxy.baz = 12222
+  proxy.xyz = [{ qux: ['abc'] }, { qux: ['sa', 's'] }]
+
   expect(proxy.xyz[0]!.qux[0]).toBe('abc')
   expect(proxy.xyz[1]!.qux[0]).toBe('sa')
 })
@@ -79,22 +73,18 @@ test('should modify nested arrays (push, set index, replace, splice)', () => {
 
   proxy.xyz = [{ qux: ['a', 'b', 'c'] }]
 
-  // Push
   proxy.xyz[0]!.qux.push('d')
   expect(proxy.xyz[0]!.qux[3]).toBe('d')
 
-  // Set index
   proxy.xyz[0]!.qux[1] = 'modified'
   expect(proxy.xyz[0]!.qux[1]).toBe('modified')
 
-  // Replace entire nested array
   proxy.xyz[0]!.qux = ['new1', 'new2']
   expect((proxy.xyz[0]!.qux as YArrayProxy<string>).toJSON()).toEqual([
     'new1',
     'new2',
   ])
 
-  // Splice
   proxy.xyz[0]!.qux.splice(1, 0, 'inserted')
   expect((proxy.xyz[0]!.qux as YArrayProxy<string>).toJSON()).toEqual([
     'new1',
@@ -166,7 +156,6 @@ test('should handle read-modify-write pattern (RJSF style)', () => {
   proxy.baz = 1
   proxy.xyz = [{ qux: ['original'] }]
 
-  // Read, modify, write back (simulating form state management)
   const modifiedFormData = {
     bar: `${proxy.bar} Modified`,
     baz: proxy.baz + 1,

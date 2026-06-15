@@ -1,66 +1,75 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`document_tree GraphQL > addTreeNode > creates a root node 1`] = `
+exports[`document_tree GraphQL > addTreeNode > creates a root document node 1`] = `
 {
-  "documentId": null,
-  "metadata": {},
+  "__typename": "PageNode",
+  "documentId": "[uuid]",
+  "name": "",
+  "nodeType": "document",
   "orderIndex": "a0",
   "parentId": null,
   "path": "[uuid]",
   "rowId": "[uuid]",
   "slug": "products",
   "slugPath": "products",
+  "type": null,
 }
 `;
 
-exports[`document_tree GraphQL > fetchSubtree > returns tree structure 1`] = `
+exports[`document_tree GraphQL > fetchSubtree > returns tree structure with mixed folders and documents 1`] = `
 [
   {
-    "documentId": null,
-    "metadata": {},
+    "name": "Docs",
+    "nodeType": "folder",
     "orderIndex": "a",
     "parentId": null,
     "rowId": "[uuid]",
-    "slug": "docs",
-    "slugPath": "docs",
+    "slug": null,
   },
   {
-    "documentId": null,
-    "metadata": {},
+    "documentId": "[uuid]",
+    "name": "",
+    "nodeType": "document",
     "orderIndex": "a",
     "parentId": "[uuid]",
     "rowId": "[uuid]",
     "slug": "getting-started",
-    "slugPath": "docs.getting_started",
+    "slugPath": "getting-started",
+    "type": null,
   },
   {
-    "documentId": null,
-    "metadata": {},
+    "documentId": "[uuid]",
+    "name": "",
+    "nodeType": "document",
     "orderIndex": "b",
     "parentId": "[uuid]",
     "rowId": "[uuid]",
     "slug": "api-reference",
-    "slugPath": "docs.api_reference",
+    "slugPath": "api-reference",
+    "type": null,
   },
 ]
 `;
 
 exports[`document_tree GraphQL > moveTreeNode > moves node and updates slugPath 1`] = `
 {
+  "nodeType": "document",
   "parentId": "[uuid]",
   "path": "[uuid].[uuid]",
   "rowId": "[uuid]",
   "slug": "item",
-  "slugPath": "section_b.item",
+  "slugPath": "section-b/item",
 }
 `;
 
 exports[`document_tree GraphQL > resolveTreePath > resolves URL path to node 1`] = `
 {
-  "documentId": null,
-  "metadata": {},
+  "documentId": "[uuid]",
+  "name": "",
+  "nodeType": "document",
   "rowId": "[uuid]",
   "slug": "first-post",
-  "slugPath": "blog.first_post",
+  "slugPath": "blog/first-post",
+  "type": null,
 }
 `;

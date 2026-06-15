@@ -2,8 +2,16 @@ import type { ReactElement, ReactNode } from 'react'
 
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
-import { type RenderOptions, cleanup, render } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import {
+  type RenderOptions,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { userEvent } from '@testing-library/user-event'
+import { IntlProvider } from 'react-intl'
+import { afterEach, expect } from 'vitest'
 
 import { ThemeProvider } from '#ui/theme'
 
@@ -22,7 +30,11 @@ interface JsonFormWrapperProps {
  * Wrapper component that provides all necessary providers for testing.
  */
 function JsonFormWrapper({ children }: JsonFormWrapperProps) {
-  return <ThemeProvider>{children}</ThemeProvider>
+  return (
+    <IntlProvider locale="en" defaultLocale="en">
+      <ThemeProvider>{children}</ThemeProvider>
+    </IntlProvider>
+  )
 }
 
 /**
@@ -65,6 +77,85 @@ export function renderJsonForm({
       onError={onError}
     />,
   )
+}
+
+/**
+ * Waits for the form-error trigger button to appear, then clicks it to open
+ * the error popover.
+ */
+export async function openErrorPopover() {
+  await waitFor(() => {
+    expect(
+      screen.queryByRole('button', { name: /errors/iu }),
+    ).toBeInTheDocument()
+  })
+  const errorTrigger = screen.getByRole('button', { name: /errors/iu })
+  await userEvent.click(errorTrigger)
+}
+
+/** Asserts the error popover's `<ul role="list">` is rendered. */
+export async function expectErrorListVisible() {
+  await waitFor(() => {
+    expect(
+      screen.getByRole('list', { name: 'Form errors' }),
+    ).toBeInTheDocument()
+  })
+}
+
+/** Asserts the `Field path` breadcrumb contains every provided substring. */
+export async function expectFieldPathBreadcrumb(...substrings: string[]) {
+  await waitFor(() => {
+    const breadcrumb = screen.getAllByRole('navigation', {
+      name: 'Field path',
+    })[0]!
+    for (const substring of substrings) {
+      expect(breadcrumb.textContent).toContain(substring)
+    }
+  })
+}
+
+export const REQUIRED_NAME_SCHEMA: RJSFSchema = {
+  type: 'object',
+  properties: {
+    name: { type: 'string', title: 'Name', minLength: 1 },
+  },
+  required: ['name'],
+}
+
+/**
+ * Renders `REQUIRED_NAME_SCHEMA` pre-filled with a valid name, then clears
+ * the single textbox to drive an onChange validation error.
+ */
+export async function renderAndClearRequiredName() {
+  renderJsonForm({ schema: REQUIRED_NAME_SCHEMA, formData: { name: 'test' } })
+  const input = screen.getByRole('textbox')
+  await userEvent.clear(input)
+  return input
+}
+
+interface OpenObjectArrayItemOptions {
+  itemNameRegex: RegExp
+  fieldNameRegex: RegExp
+}
+
+/**
+ * Opens the popover for an object-array item, finds the named textbox inside,
+ * and clears it to trigger validation.
+ */
+export async function openObjectArrayItemAndClearField({
+  itemNameRegex,
+  fieldNameRegex,
+}: OpenObjectArrayItemOptions) {
+  const itemButton = screen.getByRole('button', { name: itemNameRegex })
+  await userEvent.click(itemButton)
+  await waitFor(() => {
+    expect(
+      screen.getByRole('textbox', { name: fieldNameRegex }),
+    ).toBeInTheDocument()
+  })
+  const input = screen.getByRole('textbox', { name: fieldNameRegex })
+  await userEvent.clear(input)
+  return input
 }
 
 /**

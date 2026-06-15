@@ -1,26 +1,54 @@
+drop function if exists app_public.add_symbol_node(uuid, text, text, uuid, text, jsonb);
+drop function if exists app_public.add_symbol_node(uuid, text, app_public.symbol_tree_node_type, uuid, text, jsonb);
+
 create or replace function app_public.add_symbol_node(
   p_parent_id uuid,
   p_slug text,
-  p_node_type text default 'folder',
+  p_node_type app_public.symbol_tree_node_type default 'folder',
   p_document_id uuid default null,
   p_order_index text default 'a0',
-  p_metadata jsonb default '{}'
+  p_name text default ''
 ) returns app_public.symbol_tree as $$
 declare
   result_id uuid;
   result app_public.symbol_tree;
 begin
   result_id := app_private.add_tree_node_impl(
-    'app_public.symbol_tree', p_parent_id, p_slug, p_document_id, p_order_index, p_node_type, p_metadata
+    'app_public.symbol_tree', p_parent_id, p_slug, p_document_id, p_order_index, p_node_type::text, p_name
   );
   select * into result from app_public.symbol_tree where id = result_id;
   return result;
 end;
 $$ language plpgsql volatile;
 
-comment on function app_public.add_symbol_node(uuid, text, text, uuid, text, jsonb) is 'Creates a new symbol tree node (folder or symbol) under the given parent.';
+comment on function app_public.add_symbol_node(uuid, text, app_public.symbol_tree_node_type, uuid, text, text) is 'Creates a new symbol tree node (folder or symbol) under the given parent.';
 
-grant execute on function app_public.add_symbol_node(uuid, text, text, uuid, text, jsonb) to ":DB_ROLE_USER";
+grant execute on function app_public.add_symbol_node(uuid, text, app_public.symbol_tree_node_type, uuid, text, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.create_symbol_with_document(
+  p_symbol_id uuid,
+  p_data bytea,
+  p_name text,
+  p_slug text,
+  p_parent_id uuid default null
+) returns app_public.symbol_tree as $$
+declare
+  v_node app_public.symbol_tree;
+begin
+  perform app_private.assert_content_write();
+
+  perform app_public.create_document_with_content(p_symbol_id, p_data);
+  v_node := app_public.add_symbol_node(
+    p_parent_id, p_slug, 'symbol', p_symbol_id, 'a0', p_name
+  );
+  return v_node;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) is 'Creates a document + baseline variant + symbol_tree row atomically. Used by the editor when promoting an inline Y.Doc subdoc to a persisted symbol.';
+
+grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.move_symbol_node(
@@ -80,11 +108,35 @@ begin
   select * into result from app_public.symbol_tree where id = result_id;
   return result;
 end;
-$$ language plpgsql volatile;
+$$ language plpgsql volatile strict;
 
 comment on function app_public.rename_symbol_node_slug(uuid, text) is 'Renames the slug of a symbol tree node. Updates the `slugPath` for the node and all its descendants.';
 
 grant execute on function app_public.rename_symbol_node_slug(uuid, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.rename_symbol_node_name(
+  p_node_id uuid,
+  p_new_name text
+) returns app_public.symbol_tree as $$
+declare
+  user_id text := current_setting('jwt.claims.user_id', true);
+  result app_public.symbol_tree;
+begin
+  perform app_private.assert_content_write();
+
+  update app_public.symbol_tree
+  set name = p_new_name, updated_by = user_id, updated_at = now()
+  where id = p_node_id;
+
+  select * into result from app_public.symbol_tree where id = p_node_id;
+  return result;
+end;
+$$ language plpgsql volatile strict security definer;
+
+comment on function app_public.rename_symbol_node_name(uuid, text) is 'Updates the display name of a symbol tree node (folder or symbol) without affecting its slug.';
+
+grant execute on function app_public.rename_symbol_node_name(uuid, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.delete_symbol_node(
@@ -111,7 +163,7 @@ end;
 
 comment on function app_public.symbol_children(uuid) is 'Returns the direct children of a symbol tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.';
 
-grant execute on function app_public.symbol_children(uuid) to ":DB_ROLE_ANON";
+grant execute on function app_public.symbol_children(uuid) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.fetch_symbol_subtree(
@@ -145,7 +197,7 @@ $$ language plpgsql stable parallel safe rows 100;
 
 comment on function app_public.fetch_symbol_subtree(uuid, int) is 'Returns all symbol tree nodes in a subtree as a flat list, ordered for depth-first traversal.';
 
-grant execute on function app_public.fetch_symbol_subtree(uuid, int) to ":DB_ROLE_ANON";
+grant execute on function app_public.fetch_symbol_subtree(uuid, int) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.resolve_symbol_path(
@@ -155,9 +207,37 @@ stable parallel safe strict
 begin atomic
   select dt.*
   from app_public.symbol_tree dt
-  where dt.slug_path = replace(replace(trim(both '/' from p_url_path), '/', '.'), '-', '_')::ltree;
+  where dt.slug_path = trim(both '/' from p_url_path);
 end;
 
 comment on function app_public.resolve_symbol_path(text) is 'Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.';
 
-grant execute on function app_public.resolve_symbol_path(text) to ":DB_ROLE_ANON";
+grant execute on function app_public.resolve_symbol_path(text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.symbol_tree_default_variant(
+  p_row app_public.symbol_tree
+) returns app_public.document_variant
+language sql stable as $$
+  select * from app_public.resolve_default_variant(p_row.document_id)
+  where p_row.document_id is not null;
+$$;
+
+comment on function app_public.symbol_tree_default_variant(app_public.symbol_tree) is 'The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.';
+
+grant execute on function app_public.symbol_tree_default_variant(app_public.symbol_tree) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.symbol_tree_active_variant(
+  p_row      app_public.symbol_tree,
+  at         timestamptz default now(),
+  variant_id uuid default null
+) returns app_public.document_variant
+language sql stable as $$
+  select * from app_public.resolve_active_or_draft_variant(p_row.document_id, at, variant_id)
+  where p_row.document_id is not null;
+$$;
+
+comment on function app_public.symbol_tree_active_variant(app_public.symbol_tree, timestamptz, uuid) is 'The variant for this symbol at a given moment. With `variantId`, returns that variant if it belongs to the symbol, else the baseline. Without it, returns the published variant whose window contains `at`. Null for folder rows or when nothing matches.';
+
+grant execute on function app_public.symbol_tree_active_variant(app_public.symbol_tree, timestamptz, uuid) to ":DB_ROLE_USER";

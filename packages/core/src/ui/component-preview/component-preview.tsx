@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
 import { useSyncWindowHeadNodes } from '#frame'
@@ -153,7 +153,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
   return (
     <div
       ref={containerRef}
-      className={clsx(styles['root'], className)}
+      className={cx(styles['root'], className)}
       style={rootStyle}
     >
       {/* oxlint-disable-next-line react/iframe-missing-sandbox */}

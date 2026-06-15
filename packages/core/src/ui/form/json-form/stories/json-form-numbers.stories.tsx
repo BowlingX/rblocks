@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -10,17 +9,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Numbers',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const numberForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -61,7 +56,7 @@ const numberForm = componentSchemaToFormSchemaProps(
 /**
  * Form with number fields for numeric inputs
  */
-export const WithNumbers: Story = {
+export const WithNumbers = meta.story({
   args: {
     schema: numberForm.jsonSchema,
     uiSchema: numberForm.uiSchema,
@@ -69,4 +64,4 @@ export const WithNumbers: Story = {
     formData: { quantity: 1, price: 29.99, discount: 0, rating: 4.5 },
     onChange: fn(),
   },
-}
+})

@@ -7,4 +7,10 @@ export interface FormContextType {
 
   /** if true, will render root fields without any visual gap (useful when nesting in another Panel) */
   disableRootGap?: boolean
+
+  /** if true, renders the root object's fields without the Panel wrapper (no header/border chrome) */
+  plainRoot?: boolean
+
+  /** rendered before the root object's title (e.g. a back button) */
+  rootHeaderPrefix?: import('react').ReactNode
 }

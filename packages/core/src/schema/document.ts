@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+
+import { z } from 'zod'
+
+import {
+  type ExternalFieldDescriptor,
+  collectExternalFields,
+} from './component.js'
+
+export interface DocumentSchemaInput<
+  TType extends string = string,
+  TMeta extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
+> {
+  /** The unique identifier of the document type, e.g. `page`, `blog-post`. */
+  type: TType
+  /** Zod schema describing the document-level metadata fields. */
+  meta: TMeta
+  /** Optional partial defaults for the meta fields when a document is created. */
+  defaultMeta?: () => Partial<z.input<TMeta>>
+  /** Optional descriptive label shown in the type picker. */
+  displayLabel?: string
+  /** Icon shown in the type picker and elsewhere. */
+  treeIcon?: ReactNode
+}
+
+export type DocumentSchema<
+  TType extends string = string,
+  TMeta extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
+> = DocumentSchemaInput<TType, TMeta> & {
+  externalFields: ExternalFieldDescriptor[]
+}
+
+export type DocumentTypeRegistry<
+  TTypes extends Record<string, DocumentSchemaInput> = Record<
+    string,
+    DocumentSchemaInput
+  >,
+> = {
+  [K in keyof TTypes]: TTypes[K] & {
+    externalFields: ExternalFieldDescriptor[]
+  }
+}
+
+export function defineDocument<
+  TType extends string,
+  TMeta extends z.ZodObject<z.ZodRawShape>,
+>(input: DocumentSchemaInput<TType, TMeta>): DocumentSchema<TType, TMeta> {
+  const externalFields = collectExternalFields(input.meta)
+  return { ...input, externalFields }
+}

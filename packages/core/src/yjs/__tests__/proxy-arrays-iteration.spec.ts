@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest'
-import * as Y from 'yjs'
 
 import { createYMapProxy } from '../proxy/index.js'
 import {
@@ -139,30 +138,21 @@ test('should support Object.getOwnPropertyDescriptor for indices and length', ()
 
 test('should return false for has() on invalid array proxy prop', () => {
   const ymap = doc.getMap('arr-has-false')
-  const arr = new Y.Array<unknown>()
-  arr.push([1, 2, 3])
-  ymap.set('items', arr)
-
   const proxy = createYMapProxy<{ items: number[] }>(ymap, config)
+  proxy.items = [1, 2, 3]
+
   expect('notAMethod' in proxy.items).toBe(false)
 })
 
-test('should handle nested Y.Array merge inside mergeIntoYArray', () => {
+test('should replace a nested array of arrays via the proxy', () => {
   const ymap = doc.getMap('nested-yarray-merge')
-  const outerArr = new Y.Array<unknown>()
-  const innerArr = new Y.Array<unknown>()
-  innerArr.push([1, 2, 3])
-  outerArr.push([innerArr])
-  ymap.set('matrix', outerArr)
-
   const proxy = createYMapProxy<{ matrix: number[][] }>(ymap, config)
+
+  proxy.matrix = [[1, 2, 3]]
   proxy.matrix = [[10, 20, 30]]
 
-  const result = outerArr.get(0) as Y.Array<unknown>
-  expect(result).toBe(innerArr)
-  expect(result.get(0)).toBe(10)
-  expect(result.get(1)).toBe(20)
-  expect(result.get(2)).toBe(30)
+  expect(proxy.matrix.length).toBe(1)
+  expect([...proxy.matrix[0]!]).toEqual([10, 20, 30])
 })
 
 test('should support array toJSON()', () => {

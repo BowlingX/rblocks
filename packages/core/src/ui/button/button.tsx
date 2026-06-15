@@ -1,30 +1,44 @@
 import type { ComponentProps, ReactNode, Ref } from 'react'
 
 import { Button as BaseButton } from '@base-ui/react/button'
-import { clsx } from 'clsx'
+import { cva, cx, type VariantProps } from 'cva'
 
 import styles from './styles.module.css'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'muted'
-type ButtonSize = 'sm' | 'md'
+const button = cva({
+  base: styles['root'],
+  variants: {
+    variant: {
+      primary: styles['primary'],
+      secondary: styles['secondary'],
+      ghost: styles['ghost'],
+      muted: styles['muted'],
+      danger: styles['danger'],
+    },
+    size: {
+      sm: styles['sm'],
+      md: styles['md'],
+    },
+  },
+  defaultVariants: {
+    variant: 'secondary',
+    size: 'md',
+  },
+})
 
-interface ButtonProps extends ComponentProps<typeof BaseButton> {
-  /** Visual style variant */
-  variant?: ButtonVariant
-  /** Size of the button */
-  size?: ButtonSize
+type ButtonVariants = VariantProps<typeof button>
+
+interface ButtonProps
+  extends ComponentProps<typeof BaseButton>, ButtonVariants {
   /** Icon to display before the label */
   startIcon?: ReactNode
-  /** Icon to display after the label */
-  endIcon?: ReactNode
   ref?: Ref<HTMLButtonElement>
 }
 
 function Button({
-  variant = 'secondary',
-  size = 'md',
+  variant,
+  size,
   startIcon,
-  endIcon,
   disabled,
   className,
   children,
@@ -35,14 +49,13 @@ function Button({
     <BaseButton
       ref={ref}
       disabled={disabled}
-      className={clsx(styles['root'], styles[variant], styles[size], className)}
+      className={cx(button({ variant, size }), className)}
       {...rest}
     >
       {startIcon && <span className={styles['icon']}>{startIcon}</span>}
       {children}
-      {endIcon && <span className={styles['icon']}>{endIcon}</span>}
     </BaseButton>
   )
 }
 
-export { Button, type ButtonProps, type ButtonVariant, type ButtonSize }
+export { Button, type ButtonProps }

@@ -1,7 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { memo, useCallback, useMemo, useSyncExternalStore } from 'react'
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 
 import type {
   ComponentSchemaInput,

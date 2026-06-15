@@ -11,7 +11,7 @@
   "arrowParens": "always",
   "bracketSameLine": false,
   "bracketSpacing": true,
-  "ignorePatterns": ["**/gql/**"],
+  "ignorePatterns": ["**/gql/**", "**/__mocks__/msw.ts"],
   "embeddedLanguageFormatting": "auto",
   "sortImports": {
     "customGroups": [

@@ -9,6 +9,7 @@ import { CheckboxWidget } from './widgets/checkbox-widget.js'
 import { ColorWidget } from './widgets/color-widget.js'
 import { ComboboxWidget } from './widgets/combobox-widget.js'
 import { CustomControlWidget } from './widgets/custom-control-widget.js'
+import { DateWidget, DatetimeWidget } from './widgets/datetime-widget.js'
 import { RadioWidget } from './widgets/radio-widget.js'
 import { SelectWidget } from './widgets/select-widget.js'
 
@@ -24,6 +25,8 @@ export function generateWidgets<
     ColorWidget,
     ComboboxWidget,
     CustomControlWidget,
+    DatetimeWidget,
+    DateWidget,
   }
 }
 

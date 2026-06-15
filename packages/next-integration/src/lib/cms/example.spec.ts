@@ -86,8 +86,7 @@ describe('Example Document', () => {
     const propsMap = statsNodeMap.get('props') as Y.Map<unknown>
     const statsArray = propsMap.get('stats')
 
-    // Verify it's a Y.Array, not a plain JS array
-    expect(statsArray).toBeInstanceOf(Y.Array)
+    expect(statsArray).toBeInstanceOf(Y.Map)
   })
 
   it('should create features node with Y.Array for features prop', () => {
@@ -109,8 +108,7 @@ describe('Example Document', () => {
     const propsMap = featuresNodeMap.get('props') as Y.Map<unknown>
     const featuresArray = propsMap.get('features')
 
-    // Verify it's a Y.Array, not a plain JS array
-    expect(featuresArray).toBeInstanceOf(Y.Array)
+    expect(featuresArray).toBeInstanceOf(Y.Map)
   })
 
   it('should trigger observer when modifying nested stats array item', () => {

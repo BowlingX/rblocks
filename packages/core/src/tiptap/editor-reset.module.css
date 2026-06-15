@@ -1,6 +1,6 @@
 /** see https://code.haverbeke.berlin/prosemirror/prosemirror-view/src/branch/main/style/prosemirror.css */
 
-@layer blocks-components {
+@layer blocks.components {
   .editor {
     position: relative;
     word-wrap: break-word;

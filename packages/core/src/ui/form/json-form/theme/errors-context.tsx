@@ -16,6 +16,15 @@ interface ErrorsContextValue {
   setIdPrefix: (prefix: string) => void
   schema: RJSFSchema | null
   setSchema: (schema: RJSFSchema) => void
+  /**
+   * Becomes true after the user attempts to submit the form at least once.
+   * Field templates surface errors as soon as this is true, even when the
+   * field hasn't been blurred — without this, inline errors would only
+   * appear after the user touches each field individually.
+   */
+  submitted: boolean
+  markSubmitted: () => void
+  resetSubmitted: () => void
 }
 
 const ErrorsContext = createContext<ErrorsContextValue | null>(null)
@@ -28,6 +37,7 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
   const [errors, setErrorsState] = useState<RJSFValidationError[]>([])
   const [idPrefix, setIdPrefixState] = useState('root')
   const [schema, setSchemaState] = useState<RJSFSchema | null>(null)
+  const [submitted, setSubmitted] = useState(false)
 
   const setErrors = useCallback((newErrors: RJSFValidationError[]) => {
     setErrorsState((prev) => {
@@ -52,9 +62,32 @@ export function ErrorsProvider({ children }: ErrorsProviderProps) {
     setSchemaState((prev) => (prev === newSchema ? prev : newSchema))
   }, [])
 
+  const markSubmitted = useCallback(() => setSubmitted(true), [])
+  const resetSubmitted = useCallback(() => setSubmitted(false), [])
+
   const value = useMemo(
-    () => ({ errors, setErrors, idPrefix, setIdPrefix, schema, setSchema }),
-    [errors, setErrors, idPrefix, setIdPrefix, schema, setSchema],
+    () => ({
+      errors,
+      setErrors,
+      idPrefix,
+      setIdPrefix,
+      schema,
+      setSchema,
+      submitted,
+      markSubmitted,
+      resetSubmitted,
+    }),
+    [
+      errors,
+      setErrors,
+      idPrefix,
+      setIdPrefix,
+      schema,
+      setSchema,
+      submitted,
+      markSubmitted,
+      resetSubmitted,
+    ],
   )
 
   return (

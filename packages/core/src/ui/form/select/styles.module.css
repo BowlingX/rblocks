@@ -23,7 +23,7 @@
  *   [data-direction]      On scroll arrows: "up" | "down"
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .triggerWrapper {
     display: grid;
     grid-template-columns: 1fr auto auto;

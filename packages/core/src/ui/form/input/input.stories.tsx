@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { CircleAlert, CircleCheck, Mail, Search } from 'lucide-react'
+
+import preview from '#.storybook/preview'
 
 import { Input } from './input.js'
 
@@ -10,7 +10,7 @@ import { Input } from './input.js'
  * Enhanced input component with support for start/end adornments (icons),
  * and clearable functionality. Built on Base UI Input.
  */
-const meta: Meta<typeof Input> = {
+const meta = preview.meta({
   title: 'UI/Form/Input',
   component: Input,
   parameters: {
@@ -23,55 +23,52 @@ const meta: Meta<typeof Input> = {
       </div>
     ),
   ],
-}
-
-export default meta
-type Story = StoryObj<typeof Input>
+})
 
 /**
  * Basic input without any adornments.
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     placeholder: 'Enter text...',
   },
-}
+})
 
 /**
  * Input with a start adornment icon (e.g., search icon).
  */
-export const WithStartAdornment: Story = {
+export const WithStartAdornment = meta.story({
   args: {
     placeholder: 'Search...',
     startAdornment: <Search />,
   },
-}
+})
 
 /**
  * Input with an end adornment icon (e.g., email icon).
  */
-export const WithEndAdornment: Story = {
+export const WithEndAdornment = meta.story({
   args: {
     placeholder: 'Enter email...',
     endAdornment: <Mail />,
   },
-}
+})
 
 /**
  * Input with both start and end adornments.
  */
-export const WithBothAdornments: Story = {
+export const WithBothAdornments = meta.story({
   args: {
     placeholder: 'Search emails...',
     startAdornment: <Search />,
     endAdornment: <Mail />,
   },
-}
+})
 
 /**
  * Clearable input that shows a clear button when there's a value.
  */
-export const Clearable: Story = {
+export const Clearable = meta.story({
   render: function ClearableStory() {
     const [value, setValue] = useState('Some text to clear')
 
@@ -85,12 +82,12 @@ export const Clearable: Story = {
       />
     )
   },
-}
+})
 
 /**
  * Search input with start adornment icon and clearable functionality.
  */
-export const SearchInput: Story = {
+export const SearchInput = meta.story({
   render: function SearchInputStory() {
     const [value, setValue] = useState('')
 
@@ -105,13 +102,13 @@ export const SearchInput: Story = {
       />
     )
   },
-}
+})
 
 /**
  * Input with validation error state.
  * The end adornment can be used for validation icons.
  */
-export const WithValidationError: Story = {
+export const WithValidationError = meta.story({
   render: function ValidationErrorStory() {
     return (
       <Input
@@ -124,12 +121,12 @@ export const WithValidationError: Story = {
       />
     )
   },
-}
+})
 
 /**
  * Input with validation success state.
  */
-export const WithValidationSuccess: Story = {
+export const WithValidationSuccess = meta.story({
   render: function ValidationSuccessStory() {
     return (
       <Input
@@ -142,13 +139,13 @@ export const WithValidationSuccess: Story = {
       />
     )
   },
-}
+})
 
 /**
  * Clearable input with validation end adornment.
  * Shows that clear button and validation icon can coexist.
  */
-export const ClearableWithValidation: Story = {
+export const ClearableWithValidation = meta.story({
   render: function ClearableValidationStory() {
     const [value, setValue] = useState('valid@email.com')
     const isValid = value.includes('@')
@@ -167,38 +164,38 @@ export const ClearableWithValidation: Story = {
             <CircleAlert style={{ color: 'var(--blocks-destructive)' }} />
           )
         }
-        data-invalid={!isValid ? '' : undefined}
+        data-invalid={isValid ? undefined : ''}
         data-valid={isValid ? '' : undefined}
       />
     )
   },
-}
+})
 
 /**
  * Disabled input.
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     placeholder: 'Disabled input',
     disabled: true,
     startAdornment: <Search />,
   },
-}
+})
 
 /**
  * Readonly input — shows a value that cannot be edited.
  */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: {
     defaultValue: 'Read-only value',
     readOnly: true,
   },
-}
+})
 
 /**
  * Input with all features combined.
  */
-export const AllFeatures: Story = {
+export const AllFeatures = meta.story({
   render: function AllFeaturesStory() {
     const [value, setValue] = useState('Hello world')
 
@@ -233,4 +230,4 @@ export const AllFeatures: Story = {
       </div>
     ),
   ],
-}
+})

@@ -1,11 +1,21 @@
-@layer blocks-components {
+@layer blocks.components {
   .container {
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    min-height: 200px;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    min-height: 24rem;
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
+    opacity: 0;
+  }
+
+  .container[data-ready='true'] {
+    opacity: 1;
+    transition: opacity 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   .iframe {

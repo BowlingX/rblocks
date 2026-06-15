@@ -1,7 +1,7 @@
 import type { ComponentProps, Ref } from 'react'
 
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 
 import styles from './styles.module.css'
@@ -28,7 +28,7 @@ function NumberField({
   return (
     <BaseNumberField.Root
       allowWheelScrub={allowWheelScrub}
-      className={clsx(styles['root'], className)}
+      className={cx(styles['root'], className)}
       {...rest}
     >
       <BaseNumberField.Group className={styles['group']}>

@@ -14,6 +14,12 @@
       }
     },
     {
+      "files": ["src/emails/preview/**"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
       "files": ["**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**"],
       "rules": {
         "no-shadow": "off",

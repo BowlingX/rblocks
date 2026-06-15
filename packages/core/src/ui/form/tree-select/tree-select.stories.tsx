@@ -1,0 +1,307 @@
+import { useState } from 'react'
+
+import { File, Folder } from 'lucide-react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
+import preview from '#.storybook/preview'
+import { Field } from '#ui/form/field'
+import {
+  type StaticDataSourceNode,
+  createStaticDataSource,
+} from '#ui/tree/adapters'
+
+import { TreeSelect } from './tree-select.js'
+
+const dataSource = createStaticDataSource([
+  {
+    id: 'pages',
+    label: 'Pages',
+    children: [
+      { id: 'home', label: 'Home' },
+      { id: 'about', label: 'About' },
+      {
+        id: 'blog',
+        label: 'Blog',
+        children: [
+          { id: 'post-1', label: 'First post' },
+          { id: 'post-2', label: 'Second post' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'assets',
+    label: 'Assets',
+    children: [
+      { id: 'logo', label: 'Logo' },
+      { id: 'hero', label: 'Hero image' },
+    ],
+  },
+  { id: 'settings', label: 'Settings' },
+])
+
+const getNodeLabel = (node: StaticDataSourceNode) => node.label
+const getNodeIcon = (node: StaticDataSourceNode) =>
+  node.hasChildren ? <Folder /> : <File />
+
+const defaultExpandedIds = ['pages', 'blog', 'assets']
+
+/**
+ * A dropdown for picking node(s) from a tree, with built-in search.
+ */
+const meta = preview.meta({
+  title: 'UI/Form/TreeSelect',
+  component: TreeSelect,
+  parameters: {
+    a11y: { test: 'error' },
+  },
+})
+
+/**
+ * Single-select: picking a node returns its id and closes the popover.
+ */
+export const Single = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string | null>('home')
+    return (
+      <div style={{ width: 320 }}>
+        <TreeSelect
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick a page…"
+          clearable
+          value={value}
+          onValueChange={setValue}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    // Clicking the (unfocused) field opens the popover and keeps it open.
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /pick a page/iu }),
+    )
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toBeInTheDocument()
+    })
+
+    // The popup search autofocuses so the user can type immediately.
+    await waitFor(() => {
+      expect(
+        body.getByRole('combobox', { name: /search tree/iu }),
+      ).toHaveFocus()
+    })
+
+    // Tabbing to the tree focuses an item without needing ArrowDown — the
+    // current selection ("Home") if any, otherwise the first node.
+    await userEvent.tab()
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toHaveFocus()
+    })
+    expect(
+      body.getByRole('treeitem', { name: /Home/u }).dataset['focused'],
+    ).toBe('true')
+
+    // Picking a node closes the popup and returns focus to the field.
+    await userEvent.click(
+      await body.findByRole('treeitem', { name: /about/iu }),
+    )
+    await waitFor(() => {
+      expect(body.queryByRole('tree')).toBeNull()
+    })
+    await waitFor(() => {
+      expect(
+        canvas.getByRole('button', { name: /pick a page/iu }),
+      ).toHaveFocus()
+    })
+  },
+})
+
+/**
+ * Multi-select: checkboxes cascade parent → children, and the value is a
+ * compact, top-most id list (a fully-checked parent collapses its subtree).
+ */
+export const Multi = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['about'])
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          width: 360,
+        }}
+      >
+        <TreeSelect
+          multiple
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick pages…"
+          clearable
+          value={value}
+          onValueChange={setValue}
+        />
+        <p
+          style={{
+            fontSize: '0.75rem',
+            color: 'var(--blocks-muted-foreground)',
+          }}
+        >
+          Value: {value.length > 0 ? value.join(', ') : '∅'}
+        </p>
+      </div>
+    )
+  },
+})
+
+/**
+ * Wrapped in `Field` for label, helper text and error display. Pass matching
+ * `controlId`/`id` so the label associates with (and opens) the field.
+ */
+export const InField = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string | null>(null)
+    return (
+      <div style={{ width: 360 }}>
+        <Field
+          label="Landing page"
+          controlId="landing-page"
+          helperText="The page shown at the site root"
+          labelPosition="top"
+          error={value === null ? 'Please choose a page' : null}
+        >
+          <TreeSelect
+            id="landing-page"
+            dataSource={dataSource}
+            getNodeLabel={getNodeLabel}
+            getNodeIcon={getNodeIcon}
+            defaultExpandedIds={defaultExpandedIds}
+            placeholder="Pick a page…"
+            value={value}
+            onValueChange={setValue}
+          />
+        </Field>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    // Clicking the field's label opens the popover (label → trigger).
+    await userEvent.click(canvas.getByText('Landing page'))
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toBeInTheDocument()
+    })
+  },
+})
+
+/**
+ * Uncontrolled multi-select seeded via `defaultValue`.
+ */
+export const Uncontrolled = meta.story({
+  render: () => (
+    <div style={{ width: 360 }}>
+      <TreeSelect
+        multiple
+        dataSource={dataSource}
+        getNodeLabel={getNodeLabel}
+        getNodeIcon={getNodeIcon}
+        defaultExpandedIds={defaultExpandedIds}
+        placeholder="Pick pages…"
+        clearable
+        defaultValue={['assets']}
+      />
+    </div>
+  ),
+})
+
+/**
+ * Multi-select flow: open the popover, tick a row's checkbox (which cascades to
+ * the whole subtree → a compact "Pages" chip), then remove the chip.
+ */
+export const MultiSelection = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>([])
+    return (
+      <div style={{ width: 360 }}>
+        <TreeSelect
+          multiple
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick pages…"
+          value={value}
+          onValueChange={setValue}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    // Open via the field trigger button.
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /pick pages/iu }),
+    )
+
+    // Tick a row's checkbox in the (portaled) popup → a compact chip appears.
+    const pagesCheckbox = await body.findByRole('checkbox', { name: 'Pages' })
+    await userEvent.click(pagesCheckbox)
+    await waitFor(() => {
+      expect(canvas.getByText('Pages')).toBeInTheDocument()
+    })
+
+    // Removing the chip unchecks the subtree.
+    await userEvent.click(canvas.getByRole('button', { name: /remove/iu }))
+    await waitFor(() => {
+      expect(canvas.queryByText('Pages')).toBeNull()
+    })
+  },
+})
+
+/**
+ * Disabled trigger.
+ */
+export const Disabled = meta.story({
+  render: () => (
+    <div style={{ width: 320 }}>
+      <TreeSelect
+        disabled
+        dataSource={dataSource}
+        getNodeLabel={getNodeLabel}
+        getNodeIcon={getNodeIcon}
+        placeholder="Pick a page…"
+        defaultValue="home"
+      />
+    </div>
+  ),
+})
+
+/**
+ * Read-only trigger: shows the value but can't be opened or changed.
+ */
+export const Readonly = meta.story({
+  render: () => (
+    <div style={{ width: 320 }}>
+      <TreeSelect
+        readOnly
+        dataSource={dataSource}
+        getNodeLabel={getNodeLabel}
+        getNodeIcon={getNodeIcon}
+        placeholder="Pick a page…"
+        defaultValue="home"
+      />
+    </div>
+  ),
+})

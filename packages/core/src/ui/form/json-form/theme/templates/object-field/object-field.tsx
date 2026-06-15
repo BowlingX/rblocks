@@ -8,7 +8,9 @@ import {
   getUiOptions,
   titleId,
 } from '@rjsf/utils'
+import { useIntl } from 'react-intl'
 
+import { messages } from '#ui/form/json-form/json-form.lang.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
 import { DeepNestedObject } from './deep-nested-object.js'
@@ -48,6 +50,7 @@ export function ObjectFieldTemplate<
   disabled,
   ...rest
 }: ObjectFieldTemplateProps<T, S, F>) {
+  const intl = useIntl()
   const depth = getDepth(fieldPathId.$id)
   const renderFlat = useRenderObjectFlat()
   const schemaProperties = schema.properties || EMPTY_SCHEMA_PROPERTIES
@@ -77,20 +80,24 @@ export function ObjectFieldTemplate<
 
   // Root level (depth 0): primitives in Panel, then objects in Collapsibles
   if (depth === 0) {
-    const rootTitle = (
-      <TitleFieldTemplate
-        id={titleId(fieldPathId)}
-        // TODO: Translate
-        title={title || 'Properties'}
-        required={required}
-        schema={schema}
-        uiSchema={uiSchema}
-        registry={registry}
-        optionalDataControl={
-          showOptionalDataControlInTitle ? optionalDataControl : undefined
-        }
-      />
-    )
+    const plainRoot = registry.formContext?.plainRoot
+    const rootTitle =
+      plainRoot && !title ? undefined : (
+        <TitleFieldTemplate
+          id={titleId(fieldPathId)}
+          // Callers override via `ui:title` (or JsonForm's `title` prop). The
+          // default keeps the header populated so the errors-trigger suffix has
+          // a sibling, even when no semantic title is provided.
+          title={title || intl.formatMessage(messages.properties)}
+          required={required}
+          schema={schema}
+          uiSchema={uiSchema}
+          registry={registry}
+          optionalDataControl={
+            showOptionalDataControlInTitle ? optionalDataControl : undefined
+          }
+        />
+      )
 
     return (
       <RootObject<T, S, F>
@@ -123,7 +130,7 @@ export function ObjectFieldTemplate<
   // Depth 2+: render as a popover with preview
   return (
     <DeepNestedObject<T, S, F>
-      title={title || 'Object'}
+      title={title || intl.formatMessage(messages.object)}
       schema={schema}
       registry={registry}
       fieldPathId={fieldPathId}

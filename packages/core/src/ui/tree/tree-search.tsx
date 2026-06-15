@@ -10,35 +10,47 @@ import {
 } from 'react'
 
 import { Search } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
 
 import styles from './styles.module.css'
 import { useTreeActions, useTreeStore } from './tree-context.js'
+import { messages } from './tree-search.lang.js'
 
 interface TreeSearchProps {
   /** Placeholder text */
   placeholder?: string
   /** Debounce delay in milliseconds */
   debounceMs?: number
+  /**
+   * Forward navigation keys (ArrowUp/ArrowDown/Enter) to the tree so the user
+   * can move and activate rows without leaving the search box (combobox style).
+   */
+  onNavigateKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
+  /** Id of the tree this search controls (for `aria-controls`). */
+  controlsId?: string
+  /** DOM id of the currently focused tree row (for `aria-activedescendant`). */
+  activeDescendantId?: string
 }
 
 export const TreeSearch = memo(function TreeSearch({
-  placeholder = 'Search...',
+  placeholder,
   debounceMs = 150,
+  onNavigateKeyDown,
+  controlsId,
+  activeDescendantId,
 }: TreeSearchProps) {
+  const intl = useIntl()
   const filterText = useTreeStore((s) => s.filterText)
   const { setFilterText } = useTreeActions()
 
-  // Local state for immediate input feedback
   const [localValue, setLocalValue] = useState(filterText)
 
-  // Sync local value when filter text changes externally
   useEffect(() => {
     setLocalValue(filterText)
   }, [filterText])
 
-  // Debounced update to store
   useEffect(() => {
     const handler = setTimeout(() => {
       setFilterText(localValue)
@@ -58,25 +70,40 @@ export const TreeSearch = memo(function TreeSearch({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
+      const isHorizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+      if (!isHorizontal || localValue === '') {
+        onNavigateKeyDown?.(e)
+      }
       if (e.key === 'Escape') {
         handleClear()
       }
     },
-    [handleClear],
+    [onNavigateKeyDown, handleClear, localValue],
   )
+
+  const comboboxProps = controlsId
+    ? ({
+        role: 'combobox',
+        'aria-expanded': true,
+        'aria-controls': controlsId,
+        'aria-activedescendant': activeDescendantId,
+        'aria-autocomplete': 'list',
+      } as const)
+    : undefined
 
   return (
     <div className={styles['searchContainer']}>
       <Input
         type="text"
-        placeholder={placeholder}
+        placeholder={placeholder ?? intl.formatMessage(messages.search)}
         value={localValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        aria-label="Search tree"
+        aria-label={intl.formatMessage(messages.searchTree)}
         startAdornment={<Search />}
         clearable
         onClear={handleClear}
+        {...comboboxProps}
       />
     </div>
   )

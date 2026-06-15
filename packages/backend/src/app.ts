@@ -2,15 +2,28 @@ import type { Hono } from 'hono'
 import type { UpgradeWebSocket } from 'hono/ws'
 import type { PostGraphileInstance } from 'postgraphile'
 
+import {
+  oauthProviderAuthServerMetadata,
+  oauthProviderOpenIdConfigMetadata,
+} from '@better-auth/oauth-provider'
 import { cors } from 'hono/cors'
 import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
+import type { auth } from './lib/auth.js'
+
 import { config } from './config.js'
+
+type AuthApi = (typeof auth)['api']
+
+interface AuthInstance {
+  handler: (typeof auth)['handler']
+  api: Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
+}
 
 export function createApp(
   app: Hono,
   pgl: PostGraphileInstance,
-  auth: { handler: (req: Request) => Response | Promise<Response> },
+  auth: AuthInstance,
   upgradeWebSocket?: UpgradeWebSocket,
 ) {
   app.use(
@@ -20,6 +33,27 @@ export function createApp(
       credentials: true,
     }),
   )
+
+  // RFC 8414 + OIDC discovery — required to live outside the `/api/auth`
+  // basePath (https://better-auth.com/docs/plugins/oauth-provider#well-known).
+  // The OAuth Authorization Server metadata path encodes the issuer-path; for
+  // basePath `/api/auth` that means `/.well-known/oauth-authorization-server/api/auth`.
+  if (auth.api.getOAuthServerConfig) {
+    const handler = oauthProviderAuthServerMetadata(
+      auth as Parameters<typeof oauthProviderAuthServerMetadata>[0],
+    )
+    app.get('/.well-known/oauth-authorization-server/api/auth', (c) =>
+      handler(c.req.raw),
+    )
+  }
+  if (auth.api.getOpenIdConfig) {
+    const handler = oauthProviderOpenIdConfigMetadata(
+      auth as Parameters<typeof oauthProviderOpenIdConfigMetadata>[0],
+    )
+    app.get('/api/auth/.well-known/openid-configuration', (c) =>
+      handler(c.req.raw),
+    )
+  }
 
   app.on(['POST', 'GET'], '/api/auth/*', (c) => {
     return auth.handler(c.req.raw)

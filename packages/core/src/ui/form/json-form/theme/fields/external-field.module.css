@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .actions {
     display: flex;
     align-items: center;

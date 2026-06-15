@@ -3,71 +3,169 @@ import type { PoolClient } from 'pg'
 import { Database } from '@hocuspocus/extension-database'
 
 import { config } from '#config.js'
+import { contentHash } from '#lib/canonical-json.js'
+import { DEFAULT_ROLE } from '#lib/permissions.js'
+import { serializeFromBinary } from '#lib/serialize.js'
 
 import type { CollabContext } from './context.js'
 
 import { pool } from '../pg/pool.js'
 
+interface UserTxn extends AsyncDisposable {
+  client: PoolClient
+  commit(): Promise<void>
+}
+
+async function openUserTxn(context: CollabContext): Promise<UserTxn> {
+  const client = await pool.connect()
+  try {
+    await client.query('begin')
+    const { id, email, name, role } = context.session.user
+    await client.query(
+      `SELECT set_config('role', $1::text, true),
+              set_config('jwt.claims.user_id', $2::text, true),
+              set_config('jwt.claims.email', $3::text, true),
+              set_config('jwt.claims.name', $4::text, true),
+              set_config('jwt.claims.role', $5::text, true),
+              set_config('jwt.claims.permissions', $6::text, true)`,
+      [
+        config.DB_ROLE_USER,
+        id,
+        email,
+        name,
+        role ?? DEFAULT_ROLE,
+        context.session.permissions.join(' '),
+      ],
+    )
+  } catch (e) {
+    client.release()
+    throw e
+  }
+
+  let committed = false
+  return {
+    client,
+    async commit() {
+      await client.query('commit')
+      committed = true
+    },
+    async [Symbol.asyncDispose]() {
+      try {
+        if (!committed) await client.query('rollback')
+      } finally {
+        client.release()
+      }
+    },
+  }
+}
+
 async function withUser<T>(
   context: CollabContext,
   callback: (client: PoolClient) => Promise<T>,
 ) {
-  const client = await pool.connect()
-  const { id, email, name, role } = context.session.user
-  await client.query('begin')
-  try {
-    await client.query(
-      `SELECT set_config('role', $1::text, true),
-            set_config('jwt.claims.user_id', $2::text, true),
-            set_config('jwt.claims.email', $3::text, true),
-            set_config('jwt.claims.name', $4::text, true),
-            set_config('jwt.claims.role', $5::text, true)`,
-      [config.DB_ROLE_USER, id, email, name, role],
-    )
-    const result = await callback(client)
-    await client.query('commit')
-    return result
-  } catch (e) {
-    await client.query('rollback')
-    throw e
-  } finally {
-    client.release()
-  }
+  await using txn = await openUserTxn(context)
+  const result = await callback(txn.client)
+  await txn.commit()
+  return result
 }
 
 async function fetchDocumentState(
-  id: string,
+  variantId: string,
   context: CollabContext,
 ): Promise<Buffer | null> {
   const result = await withUser(context, async (client) => {
     return await client.query(
-      'select data from app_public.document WHERE id = $1',
-      [id],
+      `select data from app_public.document_variant where id = $1`,
+      [variantId],
     )
   })
   return result.rows[0]?.data ?? null
 }
 
-async function storeDocumentState(
-  id: string,
+interface SerializedSnapshot {
+  staticDoc: ReturnType<typeof serializeFromBinary>['staticDoc']
+  symbolRefs: ReturnType<typeof serializeFromBinary>['symbolRefs']
+  metadata: ReturnType<typeof serializeFromBinary>['metadata']
+  hash: string
+}
+
+function trySerialize(
+  state: Buffer,
+  variantId: string,
+): SerializedSnapshot | null {
+  try {
+    const { staticDoc, symbolRefs, metadata } = serializeFromBinary(state)
+    return {
+      staticDoc,
+      symbolRefs,
+      metadata,
+      hash: contentHash({ content: staticDoc, metadata }),
+    }
+  } catch (err) {
+    console.warn(
+      `[hocuspocus] serializeFromBinary failed for variant=${variantId}; persisting binary only`,
+      err,
+    )
+    return null
+  }
+}
+
+export async function storeDocumentState(
+  variantId: string,
   state: Buffer,
   context: CollabContext,
 ): Promise<void> {
-  await withUser(context, async (client) => {
-    return await client.query(
-      `insert into app_public.document (id, data, created_at)
-     values ($1, $2, now())
-     on conflict (id)
-     do update set data = $2, updated_at = now()`,
-      [id, state],
+  const snapshot = trySerialize(state, variantId)
+
+  const result = await withUser(context, (client) => {
+    if (snapshot) {
+      return client.query(
+        `update app_public.document_variant
+         set data = $2,
+             current_content = case
+               when content_hash is distinct from $6
+               then $3::jsonb else current_content end,
+             current_metadata = case
+               when content_hash is distinct from $6
+               then $4::jsonb else current_metadata end,
+             current_symbol_refs = case
+               when content_hash is distinct from $6
+               then $5::uuid[] else current_symbol_refs end,
+             content_hash = case
+               when content_hash is distinct from $6
+               then $6 else content_hash end,
+             updated_at = now()
+         where id = $1
+         returning id`,
+        [
+          variantId,
+          state,
+          JSON.stringify(snapshot.staticDoc),
+          JSON.stringify(snapshot.metadata),
+          snapshot.symbolRefs,
+          snapshot.hash,
+        ],
+      )
+    }
+    return client.query(
+      `update app_public.document_variant
+       set data = $2,
+           updated_at = now()
+       where id = $1
+       returning id`,
+      [variantId, state],
     )
   })
+
+  if (result.rowCount === 0) {
+    throw new Error(`storeDocumentState: variant ${variantId} not found`)
+  }
 }
 
 export const databaseExtension = new Database({
   fetch: ({ documentName, context }) =>
     fetchDocumentState(documentName, context),
   store: async ({ documentName, state, lastContext }) => {
-    await storeDocumentState(documentName, state, lastContext)
+    await storeDocumentState(documentName, Buffer.from(state), lastContext)
   },
 })

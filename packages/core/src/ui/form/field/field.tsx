@@ -11,12 +11,14 @@ import {
 import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/use-render'
 
 import { Field as BaseField } from '@base-ui/react/field'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { Info, TriangleAlert } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
 import { Tooltip } from '#ui/tooltip'
 
+import { messages } from './field.lang.js'
 import styles from './styles.module.css'
 
 export interface Props extends Omit<BaseField.Root.Props, 'children'> {
@@ -29,6 +31,8 @@ export interface Props extends Omit<BaseField.Root.Props, 'children'> {
   controlId?: string
   /** Externally controlled error message. Bypasses base-ui validation. */
   error?: string | null
+  /** Where the label is placed relative to the control */
+  labelPosition?: 'side' | 'top'
   suffix?: ReactNode
   children?: ReactNode
 }
@@ -37,10 +41,51 @@ const FieldContext = createContext<{ focused: boolean }>({
   focused: false,
 })
 
-const triggerProps = { tabIndex: -1, 'aria-label': 'Error message' } as const
+function useErrorTriggerProps() {
+  const intl = useIntl()
+  return useMemo(
+    () =>
+      ({
+        tabIndex: -1,
+        'aria-label': intl.formatMessage(messages.errorMessage),
+      }) as const,
+    [intl],
+  )
+}
 
 // Keep mounted so screen readers can find error messages.
 const portalProps = { keepMounted: true } as const
+
+interface FieldErrorTooltipProps {
+  id: string | undefined
+  opened: boolean
+  focused: boolean
+  onOpenChange: (open: boolean) => void
+  children: ReactNode
+}
+
+function FieldErrorTooltip({
+  id,
+  opened,
+  focused,
+  onOpenChange,
+  children,
+}: FieldErrorTooltipProps) {
+  const triggerProps = useErrorTriggerProps()
+  const popupProps = useMemo(() => ({ id }), [id])
+  return (
+    <Tooltip
+      open={opened || focused}
+      onOpenChange={onOpenChange}
+      triggerProps={triggerProps}
+      popupProps={popupProps}
+      portalProps={portalProps}
+      trigger={<TriangleAlert className={styles['errorIcon']} />}
+    >
+      {children}
+    </Tooltip>
+  )
+}
 
 const FieldError = () => {
   const { focused } = use(FieldContext)
@@ -56,16 +101,14 @@ const FieldError = () => {
         <></>
       ) : (
         <div {...rest}>
-          <Tooltip
-            open={opened || focused}
+          <FieldErrorTooltip
+            id={id}
+            opened={opened}
+            focused={focused}
             onOpenChange={handleOpenChange}
-            triggerProps={triggerProps}
-            popupId={id}
-            portalProps={portalProps}
-            trigger={<TriangleAlert className={styles['errorIcon']} />}
           >
             {children}
-          </Tooltip>
+          </FieldErrorTooltip>
         </div>
       )
     },
@@ -75,6 +118,7 @@ const FieldError = () => {
 }
 
 const ControlledFieldError = ({ error }: { error: string }) => {
+  const triggerProps = useErrorTriggerProps()
   const { focused } = use(FieldContext)
   const [opened, setOpened] = useState(false)
   const handleOpenChange = useCallback((open: boolean) => {
@@ -99,7 +143,6 @@ type RootRenderFunction = ComponentRenderFn<
   BaseField.Root.State
 >
 
-const fieldTriggerProps = { 'aria-label': 'Helper text' } as const
 const fieldPortalProps = { keepMounted: true } as const
 
 export function FieldLabel({
@@ -109,8 +152,13 @@ export function FieldLabel({
   className,
   ...props
 }: ComponentProps<'label'> & { helperText?: ReactNode; suffix?: ReactNode }) {
+  const intl = useIntl()
+  const fieldTriggerProps = useMemo(
+    () => ({ 'aria-label': intl.formatMessage(messages.helperText) }) as const,
+    [intl],
+  )
   return (
-    <label {...props} className={clsx(styles['label'], className)}>
+    <label {...props} className={cx(styles['label'], className)}>
       <span
         className={styles['labelText']}
         title={typeof children === 'string' ? children : undefined}
@@ -153,6 +201,8 @@ const rootRenderer: RootRenderFunction = ({ children, ...rest }) => {
   return <FieldRootRenderer rest={rest}>{children}</FieldRootRenderer>
 }
 
+const DEFAULT_FIELD_RENDER = <Input type="text" />
+
 export function Field({
   label,
   helperText,
@@ -160,9 +210,10 @@ export function Field({
   className,
   labelProps,
   controlId,
-  render = <Input type="text" />,
+  render = DEFAULT_FIELD_RENDER,
   children,
   error,
+  labelPosition = 'side',
   suffix,
   ...rest
 }: Props) {
@@ -173,7 +224,11 @@ export function Field({
   return (
     <BaseField.Root
       render={rootRenderer}
-      className={clsx(className, styles['root'])}
+      className={cx(
+        className,
+        styles['root'],
+        labelPosition === 'top' && styles['labelTop'],
+      )}
       {...(hasControlledError ? { invalid: !!error } : {})}
       {...rest}
     >

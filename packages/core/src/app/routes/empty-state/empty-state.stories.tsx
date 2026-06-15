@@ -1,17 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { EmptyState } from './empty-state.js'
 
-const meta: Meta<typeof EmptyState> = {
+const meta = preview.meta({
   title: 'App/EmptyState',
   component: EmptyState,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-
-type Story = StoryObj<typeof EmptyState>
-
-export const Default: Story = {}
+export const Default = meta.story({})

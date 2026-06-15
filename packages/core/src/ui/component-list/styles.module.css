@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .headerControls {
     display: flex;
     align-items: center;
@@ -125,7 +125,7 @@
   }
 }
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   .panel {
     display: flex;
     flex-direction: column;

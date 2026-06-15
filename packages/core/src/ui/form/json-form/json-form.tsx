@@ -1,13 +1,24 @@
-import type { ComponentProps } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
-import type { RJSFSchema, UiSchema, ValidatorType } from '@rjsf/utils'
+import type { FormProps } from '@rjsf/core'
 
-import { Form as BaseUiForm } from '@base-ui/react/form'
+import {
+  englishStringTranslator,
+  type RJSFSchema,
+  TranslatableString,
+  type UiSchema,
+  type ValidatorType,
+} from '@rjsf/utils'
 import ajvValidator from '@rjsf/validator-ajv8'
+import { useIntl } from 'react-intl'
 
-import { ErrorsProvider } from './theme/errors-context.js'
+import type { FormContextType } from './theme/templates/form-context.js'
+
+import { messages } from './json-form.lang.js'
+import { ErrorsProvider, useErrors } from './theme/errors-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
 import { Form } from './theme/form.js'
+import { useExtraErrorsFocus } from './theme/use-extra-errors-focus.js'
 
 export {
   type CustomControlProps,
@@ -26,43 +37,137 @@ export {
   YjsFormProvider,
 } from './theme/yjs-form-context.js'
 
-interface JsonFormProps extends Omit<
-  ComponentProps<typeof Form>,
+interface JsonFormProps<T = unknown> extends Omit<
+  FormProps<T, RJSFSchema, FormContextType>,
   | 'schema'
   | 'uiSchema'
   | 'noHtml5Validate'
-  | 'tagName'
   | 'validator'
   | 'liveValidate'
   | 'showErrorList'
+  | 'extraErrorsBlockSubmit'
 > {
   schema: RJSFSchema
   uiSchema?: UiSchema
   validator?: ValidatorType
+  /**
+   * Overrides the root object's Panel.Header title (defaults to 'Properties').
+   * Pipes through to the root object's `ui:title`.
+   */
+  title?: string
+  /**
+   * Renders the root object's fields without the Panel wrapper (no header or
+   * border chrome). Useful when the form is embedded in a surface that
+   * already provides its own framing, e.g. a dialog section.
+   */
+  plain?: boolean
+  /**
+   * Rendered before the root object's title (e.g. a back button).
+   */
+  titlePrefix?: ReactNode
 }
 
-export function JsonForm({
+function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
+  if (title === undefined) return uiSchema
+  return { ...uiSchema, 'ui:title': title }
+}
+
+export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
+  return (
+    <ErrorsProvider>
+      <FormNavigationProvider>
+        <JsonFormInner<T> {...props} />
+      </FormNavigationProvider>
+    </ErrorsProvider>
+  )
+}
+
+function JsonFormInner<T>({
   schema,
   uiSchema,
   formData,
   validator,
+  title,
+  titlePrefix,
+  plain,
+  formContext,
+  extraErrors,
+  onSubmit,
+  onError,
+  translateString,
   ...rest
-}: JsonFormProps) {
+}: JsonFormProps<T>) {
+  const intl = useIntl()
+  const uiTranslateString = useCallback<
+    NonNullable<JsonFormProps<T>['translateString']>
+  >(
+    (stringToTranslate, params) => {
+      switch (stringToTranslate) {
+        case TranslatableString.ErrorsLabel:
+          return intl.formatMessage(messages.errors)
+        case TranslatableString.AddItemButton:
+          return intl.formatMessage(messages.addItem)
+        case TranslatableString.ClearButton:
+          return intl.formatMessage(messages.clearInput)
+        case TranslatableString.CopyButton:
+          return intl.formatMessage(messages.copy)
+        case TranslatableString.RemoveButton:
+          return intl.formatMessage(messages.remove)
+        default:
+          return englishStringTranslator(stringToTranslate, params)
+      }
+    },
+    [intl],
+  )
+  const { markSubmitted, idPrefix } = useErrors()
+  useExtraErrorsFocus(extraErrors, idPrefix)
+  const mergedUiSchema = useMemo(
+    () => applyTitle(uiSchema, title),
+    [uiSchema, title],
+  )
+  const mergedFormContext = useMemo(() => {
+    if (!plain && titlePrefix == null) return formContext
+    return {
+      ...formContext,
+      ...(plain && { plainRoot: true }),
+      ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
+    }
+  }, [formContext, plain, titlePrefix])
+
+  const handleSubmit = useCallback<NonNullable<typeof onSubmit>>(
+    (data, event) => {
+      markSubmitted()
+      onSubmit?.(data, event)
+    },
+    [markSubmitted, onSubmit],
+  )
+  // RJSF calls onError when validation fails on submit; mark submitted so
+  // field templates surface their inline errors even on never-blurred fields.
+  const handleError = useCallback<NonNullable<typeof onError>>(
+    (errors) => {
+      markSubmitted()
+      onError?.(errors)
+    },
+    [markSubmitted, onError],
+  )
+
   return (
-    <ErrorsProvider>
-      <FormNavigationProvider>
-        <Form
-          schema={schema}
-          uiSchema={uiSchema}
-          formData={formData}
-          noHtml5Validate
-          tagName={BaseUiForm}
-          validator={validator ?? ajvValidator}
-          liveValidate="onChange"
-          showErrorList="top"
-          {...rest}
-        />
-      </FormNavigationProvider>
-    </ErrorsProvider>
+    <Form<T>
+      schema={schema}
+      uiSchema={mergedUiSchema}
+      formData={formData}
+      formContext={mergedFormContext}
+      extraErrors={extraErrors}
+      noHtml5Validate
+      validator={validator ?? ajvValidator}
+      liveValidate
+      focusOnFirstError
+      showErrorList="top"
+      extraErrorsBlockSubmit
+      translateString={translateString ?? uiTranslateString}
+      onSubmit={handleSubmit}
+      onError={handleError}
+      {...rest}
+    />
   )
 }

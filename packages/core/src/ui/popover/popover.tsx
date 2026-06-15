@@ -2,7 +2,7 @@ import type * as React from 'react'
 import { type PropsWithChildren, type ReactNode, memo, useState } from 'react'
 
 import { Popover as BasePopover } from '@base-ui/react/popover'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import { usePortalContainer } from '#ui/theme'
 
@@ -17,25 +17,19 @@ import styles from './styles.module.css'
 type BaseProps = PropsWithChildren<{
   title?: ReactNode
   description?: ReactNode
-  /** Whether to show the arrow indicator. @default true */
-  arrow?: boolean
-  /** Additional class name for the popup element */
-  popupClassName?: string
+  /** Pass-through props for `BasePopover.Trigger` */
   triggerProps?: Omit<
     React.ComponentProps<typeof BasePopover.Trigger>,
     'render'
   >
-  positionerProps?: Omit<
-    React.ComponentProps<typeof BasePopover.Positioner>,
-    'className'
-  >
+  /** Pass-through props for `BasePopover.Positioner` */
+  positionerProps?: React.ComponentProps<typeof BasePopover.Positioner>
+  /** Pass-through props for `BasePopover.Portal` */
   portalProps?: React.ComponentProps<typeof BasePopover.Portal>
+  /** Pass-through props for `BasePopover.Popup` (`initialFocus`, `finalFocus`, `aria-label`, …) */
+  popupProps?: React.ComponentProps<typeof BasePopover.Popup>
 }> &
-  BasePopover.Root.Props &
-  Pick<
-    React.ComponentProps<typeof BasePopover.Popup>,
-    'aria-label' | 'initialFocus' | 'finalFocus'
-  >
+  BasePopover.Root.Props
 
 type WithTrigger = BaseProps & {
   /** Content to render inside the default button trigger */
@@ -58,14 +52,10 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     children,
     title,
     description,
-    arrow = true,
-    popupClassName,
     triggerProps,
     positionerProps,
     portalProps,
-    'aria-label': ariaLabel,
-    initialFocus,
-    finalFocus,
+    popupProps,
     ...rest
   } = props
   const portalContainer = usePortalContainer()
@@ -78,7 +68,10 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           {props.triggerContent}
         </BasePopover.Trigger>
       ) : (
-        <BasePopover.Trigger className={styles['trigger']} {...triggerProps}>
+        <BasePopover.Trigger
+          {...triggerProps}
+          className={cx(styles['trigger'], triggerProps?.className)}
+        >
           {'trigger' in props && props.trigger}
         </BasePopover.Trigger>
       )}
@@ -86,16 +79,14 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
         <BasePopover.Positioner
           sideOffset={10}
           {...positionerProps}
-          className={styles['positioner']}
+          className={cx(styles['positioner'], positionerProps?.className)}
         >
           <BasePopover.Popup
             ref={setPopupElement}
-            aria-label={ariaLabel}
-            initialFocus={initialFocus}
-            finalFocus={finalFocus}
-            className={clsx(styles['popup'], popupClassName)}
+            {...popupProps}
+            className={cx(styles['popup'], popupProps?.className)}
           >
-            {arrow && <PopoverArrow />}
+            <PopoverArrow />
             <PopoverTitle>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
             <PopupElementProvider element={popupElement}>

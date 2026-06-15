@@ -1,14 +1,17 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 
-import { type YArrayProxy, createYMapProxy } from '../proxy/index.js'
+import {
+  type YArrayProxy,
+  createYMapProxy,
+  isListContainer,
+} from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()
 
 test('should return proxy for nested Y.Map', () => {
   const ymap = doc.getMap('test')
-  // First set the nested map, then populate it (integrated first)
   const nested = new Y.Map<unknown>([['value', 'nested-value']])
   ymap.set('nested', nested)
 
@@ -43,13 +46,10 @@ test('should handle deeply nested objects', () => {
   expect(proxy.level1.level2.level3.value).toBe('deep')
 })
 
-test('should return proxy for nested Y.Array', () => {
+test('should return proxy for nested array', () => {
   const ymap = doc.getMap('test')
-  // Create array with initial values using Y.Array.from()
-  const arr = Y.Array.from([1, 2, 3])
-  ymap.set('items', arr)
-
   const proxy = createYMapProxy<{ items: number[] }>(ymap, config)
+  proxy.items = [1, 2, 3]
 
   expect(proxy.items[0]).toBe(1)
   expect(proxy.items[1]).toBe(2)
@@ -57,17 +57,23 @@ test('should return proxy for nested Y.Array', () => {
   expect(proxy.items.length).toBe(3)
 })
 
-test('should convert plain arrays to Y.Array when setting', () => {
+test('should convert plain arrays to a list container when setting', () => {
   const ymap = doc.getMap('test')
   const proxy = createYMapProxy<{ items: string[] }>(ymap, config)
 
   proxy.items = ['a', 'b', 'c']
 
-  const arr = ymap.get('items') as Y.Array<unknown>
-  expect(arr).toBeInstanceOf(Y.Array)
-  expect(arr.length).toBe(3)
-  expect(arr.get(0)).toBe('a')
+  expect(isListContainer(ymap.get('items'))).toBe(true)
+  expect(proxy.items.length).toBe(3)
+  expect(proxy.items[0]).toBe('a')
 })
+
+function expectAbNull(proxy: { items: (string | null | undefined)[] }) {
+  expect(proxy.items.length).toBe(3)
+  expect(proxy.items[0]).toBe('a')
+  expect(proxy.items[1]).toBeNull()
+  expect(proxy.items[2]).toBe('b')
+}
 
 test('should convert undefined elements in arrays to null', () => {
   const ymap = doc.getMap('testArrayUndefined')
@@ -78,30 +84,22 @@ test('should convert undefined elements in arrays to null', () => {
 
   proxy.items = ['a', undefined, 'b']
 
-  const arr = ymap.get('items') as Y.Array<unknown>
-  expect(arr.length).toBe(3)
-  expect(arr.get(0)).toBe('a')
-  expect(arr.get(1)).toBeNull()
-  expect(arr.get(2)).toBe('b')
+  expectAbNull(proxy)
 })
 
 test('should convert undefined to null when pushing to array', () => {
   const ymap = doc.getMap('testArrayPush')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
   const proxy = createYMapProxy<{
     items: YArrayProxy<string | null | undefined>
   }>(ymap, config)
+  proxy.items = [] as unknown as YArrayProxy<string | null | undefined>
 
   proxy.items.push('a', undefined as unknown as string, 'b')
 
-  expect(arr.length).toBe(3)
-  expect(arr.get(0)).toBe('a')
-  expect(arr.get(1)).toBeNull()
-  expect(arr.get(2)).toBe('b')
+  expectAbNull(proxy)
 })
 
-test('should merge plain object into existing Y.Map via direct proxy set', () => {
+test('should update an existing nested Y.Map via direct proxy set', () => {
   const ymap = doc.getMap('direct-ymap-merge')
   const nested = new Y.Map<unknown>()
   nested.set('x', 1)
@@ -114,10 +112,12 @@ test('should merge plain object into existing Y.Map via direct proxy set', () =>
 
   proxy.data = { x: 10, y: 20 }
 
-  // Should have merged into existing Y.Map, not replaced
-  expect(ymap.get('data')).toBe(nested)
-  expect(nested.get('x')).toBe(10)
-  expect(nested.get('y')).toBe(20)
+  const after = ymap.get('data') as Y.Map<unknown>
+  expect(after).toBeInstanceOf(Y.Map)
+  expect(after.get('x')).toBe(10)
+  expect(after.get('y')).toBe(20)
+  expect(proxy.data.x).toBe(10)
+  expect(proxy.data.y).toBe(20)
 })
 
 test('should pass through Y.js types in toYjs', () => {
@@ -129,7 +129,6 @@ test('should pass through Y.js types in toYjs', () => {
 
   const proxy = createYMapProxy<{ data: unknown }>(ymap, config)
 
-  // Setting a Y.Map directly should pass it through
   const newMap = new Y.Map<unknown>()
   newMap.set('y', 2)
   proxy.data = newMap
@@ -160,15 +159,4 @@ test('should return undefined for non-string symbol access on map proxy', () => 
 
   const sym = Symbol('custom')
   expect((proxy as unknown as Record<symbol, unknown>)[sym]).toBeUndefined()
-})
-
-test('should return null for placeholder without snapshot in toYjs', () => {
-  const ymap = doc.getMap('toYjs-placeholder-null')
-  const proxy = createYMapProxy<{ items: unknown[] }>(ymap, config)
-
-  // A placeholder ref with no snapshot in a fresh array should become null
-  proxy.items = [{ type: 'doc', _$blocksRef: 'nonexistent' }]
-
-  const arr = ymap.get('items') as Y.Array<unknown>
-  expect(arr.get(0)).toBeNull()
 })

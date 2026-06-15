@@ -1,13 +1,14 @@
 'use client'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
-import type { SchemaRegistry } from '#cms'
-
-import { type ComponentRegistry, createPageDocument } from '#cms'
+import preview from '#.storybook/preview'
+import {
+  createPageDocument,
+  type SchemaRegistry,
+  type ComponentRegistry,
+} from '#cms'
 import { Editor, useEditorStore } from '#editor'
 import { defineComponent, field } from '#schema'
 
@@ -56,18 +57,14 @@ function createDoc() {
 
 const doc = createDoc()
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/Context Menu',
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-
-type Story = StoryObj
-
-export const ContextMenuSelectsNode: Story = {
+export const ContextMenuSelectsNode = meta.story({
   render: () => (
     <>
       <Editor registry={storyComponentRegistry} doc={doc} />
@@ -121,4 +118,4 @@ export const ContextMenuSelectsNode: Story = {
       expect(useEditorStore.getState().selectedNodeId).toBe(nodeIds[1])
     })
   },
-}
+})

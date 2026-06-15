@@ -1,0 +1,12 @@
+import { defineMessages } from 'react-intl'
+
+export const messages = defineMessages({
+  clear: { defaultMessage: 'Clear' },
+  remove: { defaultMessage: 'Remove' },
+  togglePopup: { defaultMessage: 'Toggle popup' },
+  options: { defaultMessage: 'Options' },
+  noResults: { defaultMessage: 'No results' },
+  searching: { defaultMessage: 'Searching…' },
+  startTypingToSearch: { defaultMessage: 'Start typing to search' },
+  loadOptionsFailed: { defaultMessage: 'Could not load options' },
+})

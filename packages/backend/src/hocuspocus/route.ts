@@ -1,11 +1,12 @@
-import type { NodeWebSocket } from '@hono/node-ws'
+import type { WebSocketLike } from '@hono/node-server'
 import type { Hono } from 'hono'
+import type { UpgradeWebSocket } from 'hono/ws'
 
 import { hocuspocus } from './instance.js'
 
 export function registerCollaborationRoute(
   app: Hono,
-  upgradeWebSocket: NodeWebSocket['upgradeWebSocket'],
+  upgradeWebSocket: UpgradeWebSocket<WebSocketLike>,
 ) {
   app.get(
     '/api/collaboration',

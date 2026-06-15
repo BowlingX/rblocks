@@ -3,7 +3,7 @@
 import type React from 'react'
 import { memo, useCallback, useEffect } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
@@ -24,7 +24,6 @@ interface EditorEventLayerProps {
 export const EditorEventLayer = memo(function EditorEventLayer({
   doc,
 }: EditorEventLayerProps) {
-  // Select all state in one selector with shallow comparison
   const {
     transformedElementRef,
     canvasElement,
@@ -52,10 +51,8 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   const setHovered = useEditorStore((s) => s.setHovered)
   const setSelected = useEditorStore((s) => s.setSelected)
 
-  // Document navigation
   const navigation = useDocumentNavigation()
 
-  // RichText editing actions
   const startEditing = useRichTextEditingStore((s) => s.startEditing)
   const setRichTextHovered = useRichTextEditingStore(
     (s) => s.setRichTextHovered,
@@ -65,7 +62,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     Boolean(s.hoveredRichText?.rect),
   )
 
-  // Overlay recalculation (canvas transform, iframe layout, tree changes)
   const { recalculateHoverAtPoint } = useOverlayRecalculation(doc)
 
   const handleClick = useCallback(
@@ -97,7 +93,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         return setSelected(null)
       }
       if (result) {
-        // Get full selection info including parent
         const selectionInfo = getSelectionInfo(
           transformedElementRef,
           iframes,
@@ -124,7 +119,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     ],
   )
 
-  // Handle double-click to enter richtext inline editing
   const handleDoubleClick = useCallback(
     (e: MouseEvent) => {
       // Skip if already editing, dragging, or transforming
@@ -136,7 +130,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         return
       }
 
-      // Find element at click point
       const result = getElementAtPoint(
         transformedElementRef,
         iframes,
@@ -153,7 +146,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         return
       }
 
-      // Find richtext field at click point
       const richText = getRichTextAtPoint(
         transformedElementRef,
         iframes,
@@ -163,7 +155,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
       )
       if (!richText) return
 
-      // Get Y.XmlFragment from document API
       const fragment = doc.getRichTextFragment(
         richText.nodeId,
         richText.fieldPath,
@@ -244,7 +235,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (!transformedElementRef) return
+      if (!transformedElementRef || isCanvasTransforming) return
 
       const result = getElementAtPoint(
         transformedElementRef,
@@ -263,7 +254,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         })
       }
     },
-    [transformedElementRef, iframes, setHovered, doc],
+    [transformedElementRef, iframes, setHovered, doc, isCanvasTransforming],
   )
 
   const handlePointerLeave = useCallback(() => {
@@ -275,7 +266,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   return (
     <div
-      className={clsx(
+      className={cx(
         cssStyles['root'],
         isEditingRichText && cssStyles['rootEditing'],
         isRichTextHovered && cssStyles['rootRichTextHovered'],

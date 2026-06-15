@@ -5,7 +5,7 @@ description: Fetch data from external sources with type-safe resolvers that inte
 
 import { Callout } from 'fumadocs-ui/components/callout'
 
-Components often need data from external sources — a product catalog, a weather API, a headless CMS. Blocks handles this through a **resolver system** that keeps data fetching type-safe and declarative, following the same schema-first principle as everything else.
+Components often need data from external sources — a product catalog, a headless CMS etc. Blocks handles this through a **resolver system** that keeps data fetching type-safe and declarative, following the same schema-first principle as everything else.
 
 ## Overview
 
@@ -22,26 +22,21 @@ At runtime, the framework discovers all external fields, batches requests by res
 `defineResolverInput` creates a typed contract between a component schema and a resolver implementation. It captures what data the resolver returns (as a generic type parameter) and what input it requires (as a Zod schema):
 
 ```ts twoslash
-// @noErrors
-import { defineResolverInput, field } from '@blocks/schema'
+import { defineResolverInput, field } from '@rblocks/core/schema'
 
 interface ProductData {
   name: string
-  price: number
-  currency: string
-  description: string
-  inStock: boolean
 }
 
 export const productsInput = defineResolverInput<ProductData>()({
-  name: 'products',
-  input: field.object({ productId: field.string({ label: 'Product ID' }) }),
+  name: 'product',
+  input: field.object({ productId: field.string({ label: 'ID' }) }),
 })
 ```
 
 This definition is standalone — it has no implementation. You share it between:
 
-- The **component schema**, which uses it to declare a data dependency
+- The **component or document schema**, which uses it to declare a data dependency
 - The **resolver**, which uses it to implement the data fetching
 
 This separation means schema authors and data authors can work independently.
@@ -69,17 +64,28 @@ In practice you write it on one line, but the two calls serve different roles �
 
 ## Implementing a Resolver
 
-`defineResolver` pairs an input contract with the actual data-fetching logic. It supports two modes depending on whether your backing API handles single items or batches.
+`defineResolverInput` pairs an input contract with the actual data-fetching logic. It supports two modes depending on whether your backing API handles single items or batches.
 
 ### Single Resolution
 
 Called once per input item. Use `concurrency` to limit parallel requests:
 
 ```ts twoslash
-// @noErrors
-import { defineResolver } from '@blocks/schema'
-import { productsInput } from './products.input'
+import {
+  defineResolverInput,
+  defineResolver,
+  field,
+} from '@rblocks/core/schema'
 
+interface ProductData {
+  name: string
+}
+
+const productsInput = defineResolverInput<ProductData>()({
+  name: 'product',
+  input: field.object({ productId: field.string({ label: 'ID' }) }),
+})
+// ---cut---
 export const productsResolver = defineResolver(productsInput, {
   concurrency: 2,
   resolve: async ({ productId }) => {
@@ -94,10 +100,21 @@ export const productsResolver = defineResolver(productsInput, {
 Called once with all inputs at once. More efficient when the backing API supports multi-get or batch queries:
 
 ```ts twoslash
-// @noErrors
-import { defineResolver } from '@blocks/schema'
-import { productsInput } from './products.input'
+import {
+  defineResolverInput,
+  defineResolver,
+  field,
+} from '@rblocks/core/schema'
 
+interface ProductData {
+  name: string
+}
+
+const productsInput = defineResolverInput<ProductData>()({
+  name: 'product',
+  input: field.object({ productId: field.string({ label: 'ID' }) }),
+})
+// ---cut---
 export const productsResolver = defineResolver(productsInput, {
   load: async (inputs) => {
     const ids = inputs.map((i) => i.productId)
@@ -117,10 +134,22 @@ export const productsResolver = defineResolver(productsInput, {
 In a component schema, `field.external()` declares the dependency on a resolver input:
 
 ```ts twoslash
-// @noErrors
-import { defineComponent, field } from '@blocks/schema'
-import { productsInput } from './products.input'
+import {
+  defineComponent,
+  field,
+  defineResolverInput,
+} from '@rblocks/core/schema'
 
+interface ProductData {
+  name: string
+}
+
+const productsInput = defineResolverInput<ProductData>()({
+  name: 'product',
+  input: field.object({ productId: field.string({ label: 'ID' }) }),
+})
+
+// ---cut---
 export const productCardSchema = defineComponent({
   type: 'productCard',
   props: field.object({
@@ -136,10 +165,18 @@ The editor renders input fields for the resolver's input shape (here, a "Product
 The second argument to `field.external()` accepts the following options:
 
 ```ts twoslash
-// @noErrors
-import { field } from '@blocks/schema'
-import { productsInput } from './products.input'
+import { field, defineResolverInput } from '@rblocks/core/schema'
 
+interface ProductData {
+  name: string
+}
+
+const productsInput = defineResolverInput<ProductData>()({
+  name: 'product',
+  input: field.object({ productId: field.string({ label: 'ID' }) }),
+})
+
+// ---cut---
 field.external(productsInput, {
   refetch: 'always',
 })

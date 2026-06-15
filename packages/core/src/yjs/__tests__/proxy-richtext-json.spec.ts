@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import * as Y from 'yjs'
 
 import { RichText, createYMapProxy, isRichText } from '../proxy/index.js'
@@ -42,38 +42,35 @@ test('should convert ProseMirror JSONContent without producing warnings', () => 
   const proxy = createYMapProxy<{ content: RichText }>(ymap, config)
 
   // Capture console.warn to detect Yjs warnings
-  const originalWarn = console.warn
   const warnings: string[] = []
-  console.warn = (...args: unknown[]) => {
-    warnings.push(args.map(String).join(' '))
-  }
+  using _warn = vi
+    .spyOn(console, 'warn')
+    .mockImplementation((...args: unknown[]) => {
+      warnings.push(args.map(String).join(' '))
+    })
 
-  try {
-    // Set ProseMirror JSONContent - should convert without warnings
-    proxy.content = {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [{ type: 'text', text: 'Test content' }],
-        },
-      ],
-    } as unknown as RichText
+  // Set ProseMirror JSONContent - should convert without warnings
+  proxy.content = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Test content' }],
+      },
+    ],
+  } as unknown as RichText
 
-    // Verify no warnings were emitted
-    const yjsWarnings = warnings.filter((w) =>
-      w.includes('Add Yjs type to a document before reading data'),
-    )
-    expect(yjsWarnings).toEqual([])
+  // Verify no warnings were emitted
+  const yjsWarnings = warnings.filter((w) =>
+    w.includes('Add Yjs type to a document before reading data'),
+  )
+  expect(yjsWarnings).toEqual([])
 
-    // Verify content was stored correctly
-    const stored = ymap.get('content')
-    expect(stored).toBeInstanceOf(Y.XmlFragment)
-    expect(isRichText(proxy.content)).toBe(true)
-    expect(proxy.content.toString()).toContain('Test content')
-  } finally {
-    console.warn = originalWarn
-  }
+  // Verify content was stored correctly
+  const stored = ymap.get('content')
+  expect(stored).toBeInstanceOf(Y.XmlFragment)
+  expect(isRichText(proxy.content)).toBe(true)
+  expect(proxy.content.toString()).toContain('Test content')
 })
 
 test('should convert nested ProseMirror JSONContent in arrays without warnings', () => {
@@ -85,53 +82,50 @@ test('should convert nested ProseMirror JSONContent in arrays without warnings',
   }>(ymap, config)
 
   // Capture console.warn
-  const originalWarn = console.warn
   const warnings: string[] = []
-  console.warn = (...args: unknown[]) => {
-    warnings.push(args.map(String).join(' '))
-  }
+  using _warn = vi
+    .spyOn(console, 'warn')
+    .mockImplementation((...args: unknown[]) => {
+      warnings.push(args.map(String).join(' '))
+    })
 
-  try {
-    // Set array with ProseMirror JSON in title fields
-    proxy.features = [
-      {
-        title: {
-          type: 'doc',
-          content: [
-            {
-              type: 'paragraph',
-              content: [{ type: 'text', text: 'Feature 1' }],
-            },
-          ],
-        } as unknown as RichText,
-        description: 'First feature',
-      },
-      {
-        title: {
-          type: 'doc',
-          content: [
-            {
-              type: 'paragraph',
-              content: [{ type: 'text', text: 'Feature 2' }],
-            },
-          ],
-        } as unknown as RichText,
-        description: 'Second feature',
-      },
-    ]
+  // Set array with ProseMirror JSON in title fields
+  proxy.features = [
+    {
+      title: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Feature 1' }],
+          },
+        ],
+      } as unknown as RichText,
+      description: 'First feature',
+    },
+    {
+      title: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Feature 2' }],
+          },
+        ],
+      } as unknown as RichText,
+      description: 'Second feature',
+    },
+  ]
 
-    // Verify no Yjs warnings
-    const yjsWarnings = warnings.filter((w) =>
-      w.includes('Add Yjs type to a document before reading data'),
-    )
-    expect(yjsWarnings).toEqual([])
+  // Verify no Yjs warnings
+  const yjsWarnings = warnings.filter((w) =>
+    w.includes('Add Yjs type to a document before reading data'),
+  )
+  expect(yjsWarnings).toEqual([])
 
-    // Verify content was stored correctly
-    expect(proxy.features.length).toBe(2)
-    expect(isRichText(proxy.features[0]!.title)).toBe(true)
-    expect(proxy.features[0]!.title.toString()).toContain('Feature 1')
-    expect(proxy.features[1]!.title.toString()).toContain('Feature 2')
-  } finally {
-    console.warn = originalWarn
-  }
+  // Verify content was stored correctly
+  expect(proxy.features.length).toBe(2)
+  expect(isRichText(proxy.features[0]!.title)).toBe(true)
+  expect(proxy.features[0]!.title.toString()).toContain('Feature 1')
+  expect(proxy.features[1]!.title.toString()).toContain('Feature 2')
 })

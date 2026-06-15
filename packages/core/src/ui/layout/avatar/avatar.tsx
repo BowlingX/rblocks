@@ -3,24 +3,34 @@
 import type { ComponentProps, Ref } from 'react'
 
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
-import { clsx } from 'clsx'
+import { cva, cx, type VariantProps } from 'cva'
 
 import styles from './styles.module.css'
 
-type AvatarSize = 'sm' | 'md' | 'lg'
+const avatar = cva({
+  base: styles['root'],
+  variants: {
+    size: {
+      sm: styles['sm'],
+      md: styles['md'],
+      lg: styles['lg'],
+    },
+  },
+  defaultVariants: { size: 'md' },
+})
 
-interface AvatarProps extends Omit<
-  ComponentProps<typeof BaseAvatar.Root>,
-  'children'
-> {
+type AvatarVariants = VariantProps<typeof avatar>
+
+interface AvatarProps
+  extends
+    Omit<ComponentProps<typeof BaseAvatar.Root>, 'children'>,
+    AvatarVariants {
   /** Image source URL */
   src?: string
   /** Alt text for the image */
   alt?: string
   /** Fallback text (initials) when image fails to load */
   fallback?: string
-  /** Size of the avatar */
-  size?: AvatarSize
   ref?: Ref<HTMLSpanElement>
 }
 
@@ -28,7 +38,7 @@ function Avatar({
   src,
   alt,
   fallback,
-  size = 'md',
+  size,
   className,
   ref,
   ...rest
@@ -36,7 +46,7 @@ function Avatar({
   return (
     <BaseAvatar.Root
       ref={ref}
-      className={clsx(styles['root'], styles[size], className)}
+      className={cx(avatar({ size }), className)}
       {...rest}
     >
       {src && (
@@ -49,4 +59,4 @@ function Avatar({
   )
 }
 
-export { Avatar, type AvatarProps, type AvatarSize }
+export { Avatar, type AvatarProps }

@@ -18,6 +18,8 @@ import {
   getStructured,
 } from './props-cache.js'
 
+const UUID = /^[0-9a-f-]{36}$/iu
+
 let doc: Y.Doc
 let renderRichText: RichTextRenderFn
 let renderCount: number
@@ -51,18 +53,14 @@ function structuredOf(proxy: object) {
   >
 }
 
-function seedItemsArray(parent: Y.Map<unknown>, count: number) {
-  const items = new Y.Array<unknown>()
-  for (let i = 0; i < count; i++) {
-    const item = new Y.Map<unknown>()
-    item.set('label', `${i}`)
-    items.push([item])
-  }
-  parent.set('items', items)
-}
-
-function getItemsArray(): Y.Array<Y.Map<unknown>> {
-  return doc.getMap<unknown>('props').get('items') as Y.Array<Y.Map<unknown>>
+function itemsProxy(count: number): { items: { label: string }[] } {
+  const propsMap = doc.getMap<unknown>('props')
+  const proxy = createYMapProxy<{ items: { label: string }[] }>(propsMap, {
+    doc,
+  })
+  proxy.items = Array.from({ length: count }, (_, i) => ({ label: `${i}` }))
+  ensureRootObserved(getYTarget(proxy)!)
+  return proxy
 }
 
 function seedFragment(parent: Y.Map<unknown>, key: string, text: string) {
@@ -128,14 +126,12 @@ describe('props-cache structural sharing', () => {
   })
 
   it('preserves sibling references on a deep change inside a nested array item', () => {
-    const proxy = rootProxy<Record<string, unknown>>((map) =>
-      seedItemsArray(map, 5),
-    )
+    const proxy = itemsProxy(5)
     const before = structuredOf(proxy)
     const beforeItems = before['items'] as unknown[]
 
     doc.transact(() => {
-      getItemsArray().get(2).set('label', 'changed')
+      proxy.items[2]!.label = 'changed'
     })
 
     const after = structuredOf(proxy)
@@ -150,16 +146,12 @@ describe('props-cache structural sharing', () => {
   })
 
   it('keeps existing array indices stable when pushing', () => {
-    const proxy = rootProxy<Record<string, unknown>>((map) =>
-      seedItemsArray(map, 3),
-    )
+    const proxy = itemsProxy(3)
     const before = structuredOf(proxy)
     const beforeItems = before['items'] as unknown[]
 
     doc.transact(() => {
-      const newItem = new Y.Map<unknown>()
-      newItem.set('label', '3')
-      getItemsArray().push([newItem])
+      proxy.items.push({ label: '3' })
     })
 
     const after = structuredOf(proxy)
@@ -173,9 +165,7 @@ describe('props-cache structural sharing', () => {
   })
 
   it('keeps surviving array items stable across splice', () => {
-    const proxy = rootProxy<Record<string, unknown>>((map) =>
-      seedItemsArray(map, 4),
-    )
+    const proxy = itemsProxy(4)
     const before = structuredOf(proxy)
     const beforeItems = before['items'] as unknown[]
     const originalSecond = beforeItems[1]
@@ -183,7 +173,7 @@ describe('props-cache structural sharing', () => {
     const originalFourth = beforeItems[3]
 
     doc.transact(() => {
-      getItemsArray().delete(0, 1)
+      proxy.items.splice(0, 1)
     })
 
     const after = structuredOf(proxy)
@@ -371,16 +361,15 @@ describe('props-cache structural sharing', () => {
     observeDeepSpy.mockRestore()
   })
 
-  it('caches and structurally shares when the cache root is a Y.Array', () => {
+  it('caches and structurally shares when the cache root is a list container', () => {
     const wrapper = doc.getMap<unknown>('wrapper')
-    const arr = new Y.Array<unknown>()
-    wrapper.set('arr', arr)
-    for (let i = 0; i < 3; i++) {
-      const item = new Y.Map<unknown>()
-      item.set('label', `${i}`)
-      arr.push([item])
-    }
-    const wrapperProxy = createYMapProxy<{ arr: unknown[] }>(wrapper, { doc })
+    const wrapperProxy = createYMapProxy<{ arr: { label: string }[] }>(
+      wrapper,
+      {
+        doc,
+      },
+    )
+    wrapperProxy.arr = [{ label: '0' }, { label: '1' }, { label: '2' }]
     const arrayProxy = wrapperProxy.arr
     ensureRootObserved(getYTarget(arrayProxy)!)
 
@@ -394,7 +383,7 @@ describe('props-cache structural sharing', () => {
     const beforeFirst = before[0]
 
     doc.transact(() => {
-      ;(arr.get(2) as Y.Map<unknown>).set('label', 'changed')
+      arrayProxy[2]!.label = 'changed'
     })
 
     const after = getStructured(
@@ -468,24 +457,20 @@ describe('getFormSnapshot', () => {
 
 describe('structured snapshot __id', () => {
   it('exposes __id on each array-of-object item', () => {
-    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
-      seedItemsArray(propsMap, 3)
-    })
+    const proxy = itemsProxy(3)
 
     const structured = structuredOf(proxy) as { items: { __id: string }[] }
 
     expect(structured.items).toHaveLength(3)
     for (const item of structured.items) {
-      expect(item.__id).toMatch(/^\d+:\d+$/)
+      expect(item.__id).toMatch(UUID)
     }
     const ids = structured.items.map((i) => i.__id)
     expect(new Set(ids).size).toBe(3)
   })
 
   it('keeps the same __id across re-snapshots when the array did not change', () => {
-    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
-      seedItemsArray(propsMap, 2)
-    })
+    const proxy = itemsProxy(2)
 
     const before = structuredOf(proxy) as { items: { __id: string }[] }
     const after = structuredOf(proxy) as { items: { __id: string }[] }
@@ -495,15 +480,13 @@ describe('structured snapshot __id', () => {
   })
 
   it('keeps the __id stable after editing a sibling field of an item', () => {
-    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
-      seedItemsArray(propsMap, 2)
-    })
+    const proxy = itemsProxy(2)
 
     const before = structuredOf(proxy) as { items: { __id: string }[] }
     const firstId = before.items[0]!.__id
 
     doc.transact(() => {
-      getItemsArray().get(0).set('label', 'edited')
+      proxy.items[0]!.label = 'edited'
     })
 
     const after = structuredOf(proxy) as {
@@ -514,9 +497,7 @@ describe('structured snapshot __id', () => {
   })
 
   it('does not add __id to the top-level (root) object', () => {
-    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
-      seedItemsArray(propsMap, 1)
-    })
+    const proxy = itemsProxy(1)
 
     const structured = structuredOf(proxy)
     expect(structured).not.toHaveProperty('__id')
@@ -537,14 +518,12 @@ describe('structured snapshot __id', () => {
   })
 
   it('also exposes __id via getFormSnapshot for array items', () => {
-    const proxy = rootProxy<{ items: { label: string }[] }>((propsMap) => {
-      seedItemsArray(propsMap, 2)
-    })
+    const proxy = itemsProxy(2)
 
     const snapshot = getFormSnapshot(proxy) as {
       items: { __id: string; label: string }[]
     }
-    expect(snapshot.items[0]!.__id).toMatch(/^\d+:\d+$/)
-    expect(snapshot.items[1]!.__id).toMatch(/^\d+:\d+$/)
+    expect(snapshot.items[0]!.__id).toMatch(UUID)
+    expect(snapshot.items[1]!.__id).toMatch(UUID)
   })
 })

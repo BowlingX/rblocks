@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Panel, type PanelProps } from '#ui/panel'
 
@@ -16,8 +16,6 @@ interface CollapsibleProps extends Omit<
   children: ReactNode
   /** Optional class name to apply to the content container */
   contentClassName?: string
-  /** Props passed to the trigger element (deprecated, no longer used) */
-  triggerProps?: ComponentProps<'button'>
 }
 
 /**
@@ -35,13 +33,12 @@ export function Collapsible({
   suffix,
   children,
   contentClassName,
-  triggerProps: _triggerProps,
   ...rest
 }: CollapsibleProps) {
   return (
-    <Panel collapsible {...rest}>
+    <Panel.Root collapsible {...rest}>
       <Panel.Header title={title} suffix={suffix} />
       <Panel.Body className={contentClassName}>{children}</Panel.Body>
-    </Panel>
+    </Panel.Root>
   )
 }

@@ -1,9 +1,12 @@
-@layer blocks-components {
+@layer blocks.components {
   .root {
   }
   .headerWrapper {
   }
   .header {
+  }
+
+  .body {
   }
 
   .body:has(.root) {
@@ -32,36 +35,9 @@
   .headerStatic ~ .body {
     border-top: 1px solid var(--blocks-border);
   }
-
-  .headerTitle {
-    flex: 1;
-    min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  .body {
-    padding-block: var(--blocks-spacing-lg);
-    padding-inline-start: var(--blocks-spacing-sm);
-    padding-inline-end: var(--blocks-spacing-sm);
-    background-color: var(--blocks-card);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--blocks-spacing-sm);
-    padding: var(--blocks-spacing-sm);
-    border-top: 1px solid var(--blocks-border);
-    background-color: var(--blocks-input-bg);
-  }
 }
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   .header {
     color: var(--blocks-card-foreground);
     background-color: var(--blocks-card);
@@ -85,6 +61,11 @@
 
   .headerSuffix {
     padding-inline: var(--blocks-spacing-sm);
+  }
+
+  .body .footer {
+    border-top: none;
+    border-bottom: 1px solid var(--blocks-border);
   }
 
   .panel {

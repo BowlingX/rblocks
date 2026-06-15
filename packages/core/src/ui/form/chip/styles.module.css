@@ -1,0 +1,76 @@
+@layer blocks.components {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding-block: 0.125rem;
+    padding-inline-start: var(--blocks-spacing-sm);
+    padding-inline-end: 0.25rem;
+    border-radius: var(--blocks-radius-xs);
+    background-color: var(--blocks-accent);
+    font-size: var(--blocks-font-size-sm);
+    line-height: 1.25;
+    color: var(--blocks-foreground);
+    white-space: nowrap;
+    max-width: 100%;
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: -1px;
+    }
+  }
+
+  .chipLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chipRemove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: var(--blocks-radius-sm);
+    background: transparent;
+    color: var(--blocks-muted-foreground);
+    cursor: pointer;
+    outline: none;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-accent);
+        color: var(--blocks-accent-foreground);
+      }
+    }
+
+    &:active {
+      background-color: color-mix(
+        in oklch,
+        var(--blocks-accent),
+        black var(--blocks-hover-mix)
+      );
+      color: var(--blocks-accent-foreground);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  .chipRemoveIcon {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}

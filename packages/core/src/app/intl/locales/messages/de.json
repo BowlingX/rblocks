@@ -1,0 +1,1986 @@
+{
+  "+1phjc": [
+    {
+      "type": 0,
+      "value": "Feldpfad"
+    }
+  ],
+  "+OgHbq": [
+    {
+      "type": 0,
+      "value": "Passkey entfernt"
+    }
+  ],
+  "+PLmma": [
+    {
+      "type": 0,
+      "value": "An Inhalt anpassen"
+    }
+  ],
+  "+RDJVD": [
+    {
+      "type": 0,
+      "value": "Zitat"
+    }
+  ],
+  "+U6ozc": [
+    {
+      "type": 0,
+      "value": "Typ"
+    }
+  ],
+  "+bGYBe": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung aktiviert"
+    }
+  ],
+  "+tUDPN": [
+    {
+      "type": 0,
+      "value": "Mit Passkey anmelden"
+    }
+  ],
+  "/0KH+2": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht erstellt werden. Bitte versuche es erneut."
+    }
+  ],
+  "/3P9Mk": [
+    {
+      "type": 0,
+      "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein."
+    }
+  ],
+  "/GCoTA": [
+    {
+      "type": 0,
+      "value": "Leeren"
+    }
+  ],
+  "/Mzoqv": [
+    {
+      "type": 0,
+      "value": "Suche läuft…"
+    }
+  ],
+  "/seaK6": [
+    {
+      "type": 0,
+      "value": "Überschrift "
+    },
+    {
+      "type": 1,
+      "value": "level"
+    }
+  ],
+  "08d23j": [
+    {
+      "type": 0,
+      "value": "Textformatierung"
+    }
+  ],
+  "09EQPL": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  ],
+  "0BUTMv": [
+    {
+      "type": 0,
+      "value": "Suchen…"
+    }
+  ],
+  "1DX5CO": [
+    {
+      "type": 0,
+      "value": "Mindestens 8 Zeichen."
+    }
+  ],
+  "2FVKCi": [
+    {
+      "type": 0,
+      "value": "Neue E-Mail-Adresse"
+    }
+  ],
+  "2en0jY": [
+    {
+      "type": 0,
+      "value": "Farbwähler"
+    }
+  ],
+  "3HepmQ": [
+    {
+      "type": 0,
+      "value": "Symbol"
+    }
+  ],
+  "3OGyhq": [
+    {
+      "type": 0,
+      "value": "Sitzung abgelaufen"
+    }
+  ],
+  "3XyF4d": [
+    {
+      "type": 0,
+      "value": "Wiederholen"
+    }
+  ],
+  "3kbIhS": [
+    {
+      "type": 0,
+      "value": "Ohne Titel"
+    }
+  ],
+  "4/aFfy": [
+    {
+      "type": 0,
+      "value": "Baum"
+    }
+  ],
+  "42vyuV": [
+    {
+      "type": 0,
+      "value": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordere einen neuen an."
+    }
+  ],
+  "47FYwb": [
+    {
+      "type": 0,
+      "value": "Abbrechen"
+    }
+  ],
+  "4BjjZV": [
+    {
+      "type": 0,
+      "value": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut."
+    }
+  ],
+  "4PQ9vQ": [
+    {
+      "type": 0,
+      "value": "(leer)"
+    }
+  ],
+  "4fHiNl": [
+    {
+      "type": 0,
+      "value": "Duplizieren"
+    }
+  ],
+  "4l6vz1": [
+    {
+      "type": 0,
+      "value": "Kopieren"
+    }
+  ],
+  "4oxUT5": [
+    {
+      "type": 0,
+      "value": "„Aktiv bis“ muss nach „Aktiv ab“ liegen."
+    }
+  ],
+  "51ufy+": [
+    {
+      "type": 0,
+      "value": "Aktiv bis"
+    }
+  ],
+  "53Qtq9": [
+    {
+      "type": 0,
+      "value": "Dieser Backup-Code hat nicht funktioniert. Bitte versuche es erneut."
+    }
+  ],
+  "577R2r": [
+    {
+      "type": 0,
+      "value": "Ungültiger Wert"
+    }
+  ],
+  "5UoW6K": [
+    {
+      "type": 0,
+      "value": "Hervorheben"
+    }
+  ],
+  "5VICaF": [
+    {
+      "type": 0,
+      "value": "Inhalt erneut veröffentlicht"
+    }
+  ],
+  "5j/gIz": [
+    {
+      "type": 0,
+      "value": "Nummerierte Liste"
+    }
+  ],
+  "5sg7KC": [
+    {
+      "type": 0,
+      "value": "Passwort"
+    }
+  ],
+  "5uf7XW": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht hinzugefügt werden. Bitte versuche es erneut."
+    }
+  ],
+  "6LGOui": [
+    {
+      "type": 0,
+      "value": "Auf 100 % zoomen"
+    }
+  ],
+  "6YEa4Y": [
+    {
+      "type": 0,
+      "value": "Was ist in dieser Veröffentlichung enthalten?"
+    }
+  ],
+  "7/ZrH1": [
+    {
+      "type": 0,
+      "value": "Sprache aktualisiert"
+    }
+  ],
+  "7M8VZy": [
+    {
+      "type": 0,
+      "value": "Ansicht zurücksetzen"
+    }
+  ],
+  "7TiA6s": [
+    {
+      "type": 0,
+      "value": "Bitte gib dein aktuelles Passwort ein."
+    }
+  ],
+  "7UOvbT": [
+    {
+      "type": 0,
+      "value": "Offline"
+    }
+  ],
+  "7jDgLV": [
+    {
+      "type": 0,
+      "value": "Codes kopieren"
+    }
+  ],
+  "7nUCu9": [
+    {
+      "type": 0,
+      "value": "Zeitzone"
+    }
+  ],
+  "7tSUe8": [
+    {
+      "type": 0,
+      "value": "Zurück zur Anmeldung"
+    }
+  ],
+  "8HYfsO": [
+    {
+      "type": 0,
+      "value": "Unbenannter Passkey"
+    }
+  ],
+  "8b7JuR": [
+    {
+      "type": 0,
+      "value": "Inspektor"
+    }
+  ],
+  "8typ4g": [
+    {
+      "type": 0,
+      "value": "Codeblock"
+    }
+  ],
+  "8wag9P": [
+    {
+      "type": 0,
+      "value": "Bitte gib dein Passwort ein."
+    }
+  ],
+  "9+Ddtu": [
+    {
+      "type": 0,
+      "value": "Weiter"
+    }
+  ],
+  "9B4ofi": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht erstellt werden. Bitte versuche es erneut."
+    }
+  ],
+  "9PougJ": [
+    {
+      "type": 0,
+      "value": "Arbeitsbereich wird geladen"
+    }
+  ],
+  "9UZKR3": [
+    {
+      "type": 0,
+      "value": "Wird überprüft…"
+    }
+  ],
+  "9mePq4": [
+    {
+      "type": 0,
+      "value": "Neues Dokument wird geladen…"
+    }
+  ],
+  "9rLJkS": [
+    {
+      "type": 0,
+      "value": "Farbe auswählen"
+    }
+  ],
+  "9zmFMv": [
+    {
+      "type": 0,
+      "value": "Neues Dokument"
+    }
+  ],
+  "A3b7dX": [
+    {
+      "type": 0,
+      "value": "Ein Dokument mit dem Slug „"
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
+  "A6sL8J": [
+    {
+      "type": 0,
+      "value": "Angemeldet bleiben"
+    }
+  ],
+  "ASrBq8": [
+    {
+      "type": 0,
+      "value": "Passkeys"
+    }
+  ],
+  "Ac+ezE": [
+    {
+      "type": 0,
+      "value": "Wird eingereiht…"
+    }
+  ],
+  "AcAA5x": [
+    {
+      "type": 0,
+      "value": "Komponenten"
+    }
+  ],
+  "Af5zIY": [
+    {
+      "type": 0,
+      "value": "Kontoeinstellungen"
+    }
+  ],
+  "AyGauy": [
+    {
+      "type": 0,
+      "value": "Anmelden"
+    }
+  ],
+  "B0mdT+": [
+    {
+      "type": 0,
+      "value": "Aktiv ab"
+    }
+  ],
+  "B0q94I": [
+    {
+      "type": 0,
+      "value": "Hilfetext"
+    }
+  ],
+  "B8MRsI": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Eintrag"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "B8ZKI1": [
+    {
+      "type": 0,
+      "value": "Anwendung neu laden"
+    }
+  ],
+  "BOTqvW": [
+    {
+      "type": 0,
+      "value": "Erhöhe die Sicherheit, indem bei der Anmeldung mit Passwort zusätzlich ein Einmalcode aus einer Authenticator-App erforderlich ist."
+    }
+  ],
+  "BakoFg": [
+    {
+      "type": 0,
+      "value": "Auswahlwerkzeug"
+    }
+  ],
+  "BbZEgN": [
+    {
+      "type": 0,
+      "value": "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut."
+    }
+  ],
+  "BrD/YS": [
+    {
+      "type": 0,
+      "value": "Dokument-Metadaten werden geladen"
+    }
+  ],
+  "Bz/qc/": [
+    {
+      "type": 0,
+      "value": "Rechtsbündig"
+    }
+  ],
+  "C81/uG": [
+    {
+      "type": 0,
+      "value": "Abmelden"
+    }
+  ],
+  "CK0y5g": [
+    {
+      "type": 0,
+      "value": "automatisch generiert"
+    }
+  ],
+  "CW0Ho3": [
+    {
+      "type": 0,
+      "value": "Dokument wird geladen…"
+    }
+  ],
+  "CWCylI": [
+    {
+      "type": 0,
+      "value": "Falls ein Konto mit dieser Adresse existiert, haben wir dir einen Link zum Zurücksetzen deines Passworts geschickt."
+    }
+  ],
+  "ChATeO": [
+    {
+      "type": 0,
+      "value": "E-Mail-Adresse ändern"
+    }
+  ],
+  "Cn839n": [
+    {
+      "type": 0,
+      "value": "Wird geändert…"
+    }
+  ],
+  "CxfKLC": [
+    {
+      "type": 0,
+      "value": "Seiten"
+    }
+  ],
+  "D3idYv": [
+    {
+      "type": 0,
+      "value": "Einstellungen"
+    }
+  ],
+  "DLEiSJ": [
+    {
+      "type": 0,
+      "value": "Jetzt veröffentlichen"
+    }
+  ],
+  "Db6T6A": [
+    {
+      "type": 0,
+      "value": "Backup-Code"
+    }
+  ],
+  "Dddouo": [
+    {
+      "type": 0,
+      "value": "Danke für die Bestätigung. Wir haben jetzt einen Verifizierungslink an deine neue Adresse gesendet — die Änderung wird abgeschlossen, sobald du sie dort bestätigst."
+    }
+  ],
+  "DkQ5Q8": [
+    {
+      "type": 0,
+      "value": "Link zum Zurücksetzen senden"
+    }
+  ],
+  "Dkkmwm": [
+    {
+      "type": 0,
+      "value": "Fett"
+    }
+  ],
+  "E48Kyi": [
+    {
+      "type": 0,
+      "value": "Keine passenden Komponenten"
+    }
+  ],
+  "EuKk9L": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument hat kein Metadaten-Schema."
+    }
+  ],
+  "F1xUPr": [
+    {
+      "type": 0,
+      "value": "Passkey "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " entfernen"
+    }
+  ],
+  "FazwRl": [
+    {
+      "type": 0,
+      "value": "Erneut versuchen"
+    }
+  ],
+  "G/0FQ6": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht verschoben werden. Bitte versuche es erneut."
+    }
+  ],
+  "G/yZLu": [
+    {
+      "type": 0,
+      "value": "Entfernen"
+    }
+  ],
+  "GMu0Br": [
+    {
+      "type": 0,
+      "value": "Symbol trennen"
+    }
+  ],
+  "GNl2bl": [
+    {
+      "type": 0,
+      "value": "Farbe entfernen"
+    }
+  ],
+  "H/t1yl": [
+    {
+      "type": 0,
+      "value": "Komponente hier ablegen"
+    }
+  ],
+  "HAlOn1": [
+    {
+      "type": 0,
+      "value": "Name"
+    }
+  ],
+  "HaRPzJ": [
+    {
+      "type": 0,
+      "value": "Desktop-Vorschau"
+    }
+  ],
+  "IDm1Bv": [
+    {
+      "type": 0,
+      "value": "Die Varianten konnten nicht gespeichert werden. Bitte versuche es erneut."
+    }
+  ],
+  "IGhwse": [
+    {
+      "type": 0,
+      "value": "Komponenten suchen…"
+    }
+  ],
+  "IJY3Nd": [
+    {
+      "type": 0,
+      "value": "Farben suchen…"
+    }
+  ],
+  "IkgqwO": [
+    {
+      "type": 0,
+      "value": "E-Mail-Adresse aktualisiert"
+    }
+  ],
+  "IoDlcd": [
+    {
+      "type": 0,
+      "value": "Slug"
+    }
+  ],
+  "J9E+D7": [
+    {
+      "type": 0,
+      "value": "Knoten-Aktionen"
+    }
+  ],
+  "JKh7o+": [
+    {
+      "type": 0,
+      "value": "Ein Ordner mit diesem Namen existiert bereits auf dieser Ebene."
+    }
+  ],
+  "JN6MSK": [
+    {
+      "type": 0,
+      "value": "Neues Passwort festlegen"
+    }
+  ],
+  "JkS37H": [
+    {
+      "type": 0,
+      "value": "Rückgängig"
+    }
+  ],
+  "JybpsB": [
+    {
+      "type": 0,
+      "value": "Authenticator-Code verwenden"
+    }
+  ],
+  "K3r6DQ": [
+    {
+      "type": 0,
+      "value": "Löschen"
+    }
+  ],
+  "KPMC7r": [
+    {
+      "type": 0,
+      "value": "Zentriert"
+    }
+  ],
+  "KQ8XIA": [
+    {
+      "type": 0,
+      "value": "Das Passwort muss mindestens 8 Zeichen lang sein."
+    }
+  ],
+  "KQ9L9d": [
+    {
+      "type": 0,
+      "value": "Vergrößern"
+    }
+  ],
+  "KQvWvD": [
+    {
+      "type": 0,
+      "value": "Gelöscht"
+    }
+  ],
+  "KRxbPe": [
+    {
+      "type": 0,
+      "value": "Keine passenden Einträge"
+    }
+  ],
+  "Kau+zp": [
+    {
+      "type": 0,
+      "value": "Ebenen"
+    }
+  ],
+  "KeviPm": [
+    {
+      "type": 0,
+      "value": "Formularfehler"
+    }
+  ],
+  "KwuGp1": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht umbenannt werden. Bitte versuche es erneut."
+    }
+  ],
+  "L1PHmX": [
+    {
+      "type": 0,
+      "value": "Baum durchsuchen"
+    }
+  ],
+  "L4nXIc": [
+    {
+      "type": 0,
+      "value": "Passwort ändern"
+    }
+  ],
+  "LCWnLX": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung deaktivieren"
+    }
+  ],
+  "M77Nuo": [
+    {
+      "type": 0,
+      "value": "Ungültige Anmeldedaten"
+    }
+  ],
+  "Mfgs+g": [
+    {
+      "type": 0,
+      "value": "TOTP-QR-Code"
+    }
+  ],
+  "Mgc+TB": [
+    {
+      "type": 0,
+      "value": "z. B. MacBook Touch ID"
+    }
+  ],
+  "Mtkgev": [
+    {
+      "type": 0,
+      "value": "Eingabe leeren"
+    }
+  ],
+  "N97nmG": [
+    {
+      "type": 0,
+      "value": "Backup-Codes kopiert"
+    }
+  ],
+  "NDV5Mq": [
+    {
+      "type": 0,
+      "value": "Optionen"
+    }
+  ],
+  "NIynnB": [
+    {
+      "type": 0,
+      "value": "Aktuelles Passwort"
+    }
+  ],
+  "NKM8LC": [
+    {
+      "type": 0,
+      "value": "Scannen nicht möglich? Gib diesen Schlüssel manuell ein:"
+    }
+  ],
+  "NMpezK": [
+    {
+      "type": 0,
+      "value": "Authenticator-Code"
+    }
+  ],
+  "NNgJWB": [
+    {
+      "type": 0,
+      "value": "Einstellungen…"
+    }
+  ],
+  "O/7OKm": [
+    {
+      "type": 0,
+      "value": "Das Aufheben der Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
+    }
+  ],
+  "O0HFzX": [
+    {
+      "type": 0,
+      "value": "E-Mail-Änderung"
+    }
+  ],
+  "O0dr0e": [
+    {
+      "type": 0,
+      "value": "Variante veröffentlichen"
+    }
+  ],
+  "O1wsuH": [
+    {
+      "type": 0,
+      "value": "Symbol erstellen"
+    }
+  ],
+  "ORGv1Q": [
+    {
+      "type": 0,
+      "value": "Erstellt"
+    }
+  ],
+  "OVmnFd": [
+    {
+      "type": 0,
+      "value": "Mobile Vorschau"
+    }
+  ],
+  "Okl/Cr": [
+    {
+      "type": 0,
+      "value": "Dieser Link ist ungültig oder abgelaufen. Bitte fordere die E-Mail-Änderung erneut an."
+    }
+  ],
+  "OwjS9p": [
+    {
+      "type": 0,
+      "value": "Zeitzone auswählen"
+    }
+  ],
+  "PCSt5T": [
+    {
+      "type": 0,
+      "value": "Präferenzen"
+    }
+  ],
+  "PZ/vAI": [
+    {
+      "type": 0,
+      "value": "oder nutze den +-Button oben"
+    }
+  ],
+  "PZjIi5": [
+    {
+      "type": 0,
+      "value": "Es sind keine Dokumenttypen registriert."
+    }
+  ],
+  "PfxzLv": [
+    {
+      "type": 0,
+      "value": "Wird geprüft…"
+    }
+  ],
+  "Py189G": [
+    {
+      "type": 0,
+      "value": "Sicherheit"
+    }
+  ],
+  "QJPa8m": [
+    {
+      "type": 0,
+      "value": "Bewahre diese Backup-Codes an einem sicheren Ort auf. Jeder Code kann einmal zur Anmeldung verwendet werden, falls du den Zugriff auf deine Authenticator-App verlierst."
+    }
+  ],
+  "QZRsyl": [
+    {
+      "type": 0,
+      "value": "Bitte gib einen Namen ein."
+    }
+  ],
+  "QgDZLG": [
+    {
+      "type": 0,
+      "value": "Der Dokumentenbaum konnte nicht geladen werden."
+    }
+  ],
+  "QpnPOl": [
+    {
+      "type": 0,
+      "value": "Option "
+    },
+    {
+      "type": 1,
+      "value": "position"
+    }
+  ],
+  "R3R1/S": [
+    {
+      "type": 0,
+      "value": "Weihnachts-Takeover"
+    }
+  ],
+  "R4eTbo": [
+    {
+      "type": 0,
+      "value": "Das Dokument konnte nicht neu angeordnet werden. Bitte versuche es erneut."
+    }
+  ],
+  "RDKpQX": [
+    {
+      "type": 0,
+      "value": "Knoten ziehen"
+    }
+  ],
+  "RKRuF7": [
+    {
+      "type": 0,
+      "value": "Tippe, um zu suchen"
+    }
+  ],
+  "RbbiT3": [
+    {
+      "type": 0,
+      "value": "Dein Passwort ist falsch."
+    }
+  ],
+  "Rdlh9D": [
+    {
+      "type": 0,
+      "value": "Fehler"
+    }
+  ],
+  "Rw7iI7": [
+    {
+      "type": 0,
+      "value": "Deaktivieren"
+    }
+  ],
+  "RyNnL6": [
+    {
+      "type": 0,
+      "value": "Komponenten suchen"
+    }
+  ],
+  "S0GZhw": [
+    {
+      "type": 0,
+      "value": "Metadaten aktualisiert"
+    }
+  ],
+  "S8VmMn": [
+    {
+      "type": 0,
+      "value": "Symbol erstellen"
+    }
+  ],
+  "SOGttA": [
+    {
+      "type": 0,
+      "value": "Übergeordneten Knoten auswählen"
+    }
+  ],
+  "SRR0mD": [
+    {
+      "type": 0,
+      "value": "Anzeigename ist erforderlich."
+    }
+  ],
+  "SZFgR1": [
+    {
+      "type": 0,
+      "value": "Bitte gib einen Backup-Code ein."
+    }
+  ],
+  "Srz+uU": [
+    {
+      "type": 0,
+      "value": "Editor-Werkzeugleiste"
+    }
+  ],
+  "T0bwmY": [
+    {
+      "type": 0,
+      "value": "Backup-Code verwenden"
+    }
+  ],
+  "T4VxQN": [
+    {
+      "type": 0,
+      "value": "Wird geladen…"
+    }
+  ],
+  "TDaF6J": [
+    {
+      "type": 0,
+      "value": "Schließen"
+    }
+  ],
+  "TqSTI0": [
+    {
+      "type": 0,
+      "value": "Aktivieren"
+    }
+  ],
+  "U6t0OS": [
+    {
+      "type": 0,
+      "value": "Dokumentnavigation"
+    }
+  ],
+  "U7pvDb": [
+    {
+      "type": 0,
+      "value": "Die Änderungen konnten nicht veröffentlicht werden. Bitte versuche es erneut."
+    }
+  ],
+  "Uzzhfy": [
+    {
+      "type": 0,
+      "value": "Dunkelmodus umschalten"
+    }
+  ],
+  "V/JHlm": [
+    {
+      "type": 0,
+      "value": "Passwort vergessen?"
+    }
+  ],
+  "VCHJad": [
+    {
+      "type": 0,
+      "value": "Neuer Ordner"
+    }
+  ],
+  "VS+3fh": [
+    {
+      "type": 0,
+      "value": "Tablet-Vorschau"
+    }
+  ],
+  "VdfJA7": [
+    {
+      "type": 0,
+      "value": "Wir haben einen Bestätigungslink an "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "currentEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " (deine aktuelle Adresse) gesendet. Die Änderung zu "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "newEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " wird wirksam, sobald du sie dort bestätigst und die neue Adresse verifizierst."
+    }
+  ],
+  "VzzYJk": [
+    {
+      "type": 0,
+      "value": "Erstellen"
+    }
+  ],
+  "W/5hwr": [
+    {
+      "type": 0,
+      "value": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    }
+  ],
+  "WUV28A": [
+    {
+      "type": 0,
+      "value": "Wird gespeichert…"
+    }
+  ],
+  "X4ka0r": [
+    {
+      "type": 0,
+      "value": "Die E-Mail zum Zurücksetzen konnte nicht gesendet werden. Bitte versuche es erneut."
+    }
+  ],
+  "XMUL1w": [
+    {
+      "type": 0,
+      "value": "Objekt"
+    }
+  ],
+  "XmmG72": [
+    {
+      "type": 0,
+      "value": "Optionen konnten nicht geladen werden"
+    }
+  ],
+  "Y09kHk": [
+    {
+      "type": 0,
+      "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+    }
+  ],
+  "YtxGgO": [
+    {
+      "type": 0,
+      "value": "Verbindung wird hergestellt…"
+    }
+  ],
+  "Yyp8xw": [
+    {
+      "type": 0,
+      "value": "Verbindung wird wiederhergestellt…"
+    }
+  ],
+  "ZQJoRa": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
+    }
+  ],
+  "Zmrie7": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung"
+    }
+  ],
+  "aEhjYg": [
+    {
+      "type": 0,
+      "value": "Gliederung"
+    }
+  ],
+  "aI80kg": [
+    {
+      "type": 0,
+      "value": "Eigenschaften"
+    }
+  ],
+  "aJ/bsX": [
+    {
+      "type": 0,
+      "value": "Zum Sortieren ziehen"
+    }
+  ],
+  "aTgjTE": [
+    {
+      "type": 0,
+      "value": "Passkey hinzufügen"
+    }
+  ],
+  "acrOoz": [
+    {
+      "type": 0,
+      "value": "Fortfahren"
+    }
+  ],
+  "ap1iCP": [
+    {
+      "type": 0,
+      "value": "Unbenannter Ordner"
+    }
+  ],
+  "bJEU5f": [
+    {
+      "type": 0,
+      "value": "Aktuelles Passwort vergessen? Schick mir einen Link zum Zurücksetzen."
+    }
+  ],
+  "baRFiF": [
+    {
+      "type": 0,
+      "value": "Formular"
+    }
+  ],
+  "buCyWO": [
+    {
+      "type": 0,
+      "value": "Gib diesem Passkey einen Namen, damit du ihn später wiedererkennst. Dein Browser fordert dich anschließend auf, mit deinem Authenticator zu bestätigen."
+    }
+  ],
+  "cLjlrC": [
+    {
+      "type": 0,
+      "value": "Komponente hinzufügen"
+    }
+  ],
+  "cSpGb7": [
+    {
+      "type": 0,
+      "value": "An Inhalt anpassen"
+    }
+  ],
+  "cWW2tS": [
+    {
+      "type": 0,
+      "value": "Blocktyp"
+    }
+  ],
+  "cl4pKG": [
+    {
+      "type": 0,
+      "value": "Popup umschalten"
+    }
+  ],
+  "cvBprO": [
+    {
+      "type": 0,
+      "value": "Melde dich mit deiner neuen Adresse an."
+    }
+  ],
+  "cyR7Kh": [
+    {
+      "type": 0,
+      "value": "Zurück"
+    }
+  ],
+  "d9nbYn": [
+    {
+      "type": 0,
+      "value": "Noch keine Passkeys. Mit Passkeys kannst du dich ohne Passwort anmelden."
+    }
+  ],
+  "dChb0Y": [
+    {
+      "type": 0,
+      "value": "QR-Code scannen"
+    }
+  ],
+  "dOQCL8": [
+    {
+      "type": 0,
+      "value": "Anzeigename"
+    }
+  ],
+  "dVGBSo": [
+    {
+      "type": 0,
+      "value": "Aktive Variante"
+    }
+  ],
+  "dcgyVs": [
+    {
+      "type": 0,
+      "value": "Verifizierungs-E-Mail gesendet"
+    }
+  ],
+  "doTRpC": [
+    {
+      "type": 0,
+      "value": "Passkey konnte nicht entfernt werden"
+    }
+  ],
+  "drh2NU": [
+    {
+      "type": 0,
+      "value": "Aufzählungsliste"
+    }
+  ],
+  "e9nmYn": [
+    {
+      "type": 0,
+      "value": "Auf diesem Gerät ist bereits ein Passkey für dieses Konto registriert."
+    }
+  ],
+  "eAxQYT": [
+    {
+      "type": 0,
+      "value": "Kein Dokument"
+    }
+  ],
+  "eJfYup": [
+    {
+      "type": 0,
+      "value": "E-Mail-Adresse"
+    }
+  ],
+  "eYOCdx": [
+    {
+      "type": 0,
+      "value": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
+    }
+  ],
+  "f1gRVw": [
+    {
+      "type": 0,
+      "value": "auf oberste Ebene verschoben"
+    }
+  ],
+  "f8EiQ4": [
+    {
+      "type": 0,
+      "value": "Hand-Werkzeug"
+    }
+  ],
+  "fGrFXI": [
+    {
+      "type": 0,
+      "value": "Inline-Code"
+    }
+  ],
+  "fTHhSB": [
+    {
+      "type": 0,
+      "value": "Neues Passwort"
+    }
+  ],
+  "ff2VGL": [
+    {
+      "type": 0,
+      "value": "Wird gesendet…"
+    }
+  ],
+  "fr30KR": [
+    {
+      "type": 0,
+      "value": "Dokument hinzufügen"
+    }
+  ],
+  "fsB/4p": [
+    {
+      "type": 0,
+      "value": "Gespeichert"
+    }
+  ],
+  "g2V+es": [
+    {
+      "type": 0,
+      "value": "Kursiv"
+    }
+  ],
+  "g5pX+a": [
+    {
+      "type": 0,
+      "value": "Über"
+    }
+  ],
+  "gZbloJ": [
+    {
+      "type": 0,
+      "value": "Dein aktuelles Passwort ist falsch."
+    }
+  ],
+  "gjKB4B": [
+    {
+      "type": 0,
+      "value": "Wir haben einen Verifizierungslink an "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "newEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
+    }
+  ],
+  "h/HeZb": [
+    {
+      "type": 0,
+      "value": "Wähle ein neues Passwort"
+    }
+  ],
+  "h5P++h": [
+    {
+      "type": 0,
+      "value": "Varianten"
+    }
+  ],
+  "h9aBq7": [
+    {
+      "type": 0,
+      "value": "Passwort geändert"
+    }
+  ],
+  "huWCKu": [
+    {
+      "type": 0,
+      "value": "Auf anderen Geräten abmelden"
+    }
+  ],
+  "hx0Rwq": [
+    {
+      "type": 0,
+      "value": "Konnte nicht in die Zwischenablage kopiert werden"
+    }
+  ],
+  "hyw/Cv": [
+    {
+      "type": 0,
+      "value": "Diesem Gerät vertrauen"
+    }
+  ],
+  "i2TIdM": [
+    {
+      "type": 0,
+      "value": "Erstelle eine neue Seite oder wähle eine im Tab „Seiten“ aus."
+    }
+  ],
+  "iFsDVR": [
+    {
+      "type": 0,
+      "value": "Wird geladen"
+    }
+  ],
+  "ihE5mp": [
+    {
+      "type": 0,
+      "value": "Leere Arbeitsfläche — lege eine Komponente ab, um zu beginnen"
+    }
+  ],
+  "ip0XCG": [
+    {
+      "type": 0,
+      "value": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Einrichtung zu bestätigen."
+    }
+  ],
+  "jAavL/": [
+    {
+      "type": 0,
+      "value": "App öffnen"
+    }
+  ],
+  "jHJmjf": [
+    {
+      "type": 0,
+      "value": "Keine Ergebnisse"
+    }
+  ],
+  "jPCOAf": [
+    {
+      "type": 0,
+      "value": "Präferenzen konnten nicht gespeichert werden"
+    }
+  ],
+  "jUqYir": [
+    {
+      "type": 0,
+      "value": "Hinzugefügt am "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "jVaHV1": [
+    {
+      "type": 0,
+      "value": "Dokumentenbereich"
+    }
+  ],
+  "jWDuFc": [
+    {
+      "type": 0,
+      "value": "Linksbündig"
+    }
+  ],
+  "jm/spn": [
+    {
+      "type": 0,
+      "value": "Zurücksetzen"
+    }
+  ],
+  "jvo0vs": [
+    {
+      "type": 0,
+      "value": "Speichern"
+    }
+  ],
+  "k/m1jM": [
+    {
+      "type": 0,
+      "value": "Kommentar (optional)"
+    }
+  ],
+  "k0I9qa": [
+    {
+      "type": 0,
+      "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
+    }
+  ],
+  "kNLPWW": [
+    {
+      "type": 0,
+      "value": "Eintrag hinzufügen"
+    }
+  ],
+  "kO3T8e": [
+    {
+      "type": 0,
+      "value": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
+    }
+  ],
+  "kqso8P": [
+    {
+      "type": 0,
+      "value": "Varianten werden geladen…"
+    }
+  ],
+  "l63K3T": [
+    {
+      "type": 0,
+      "value": "Symbol bearbeiten"
+    }
+  ],
+  "l95YvM": [
+    {
+      "type": 0,
+      "value": "Keine Einträge"
+    }
+  ],
+  "lH8y+X": [
+    {
+      "type": 0,
+      "value": "Durchgestrichen"
+    }
+  ],
+  "lRpHBD": [
+    {
+      "type": 0,
+      "value": "Folge der Aufforderung deines Browsers, um den Passkey zu erstellen…"
+    }
+  ],
+  "lhYegh": [
+    {
+      "type": 0,
+      "value": "Ordner hinzufügen"
+    }
+  ],
+  "m0ZLfG": [
+    {
+      "type": 0,
+      "value": "Dieser Code hat nicht funktioniert. Bitte versuche es erneut."
+    }
+  ],
+  "mIlwdk": [
+    {
+      "type": 0,
+      "value": "Änderungen lokal gespeichert"
+    }
+  ],
+  "oJm2bE": [
+    {
+      "type": 0,
+      "value": "Nichts ausstehend. Deine Änderungen erscheinen hier."
+    }
+  ],
+  "oNQMUn": [
+    {
+      "type": 0,
+      "value": "Externe Daten aktualisieren"
+    }
+  ],
+  "oRhNds": [
+    {
+      "type": 0,
+      "value": "Zeitzone aktualisiert"
+    }
+  ],
+  "oT3u80": [
+    {
+      "type": 0,
+      "value": "Änderungen veröffentlichen"
+    }
+  ],
+  "ogRMFK": [
+    {
+      "type": 0,
+      "value": "Kein Dokument geöffnet"
+    }
+  ],
+  "olCGAB": [
+    {
+      "type": 0,
+      "value": "Die Anfrage hat das Zeitlimit überschritten oder wurde abgebrochen. Bitte versuche es erneut."
+    }
+  ],
+  "p+kmJg": [
+    {
+      "type": 0,
+      "value": "Passwort zurücksetzen"
+    }
+  ],
+  "pKiROQ": [
+    {
+      "type": 0,
+      "value": "Passkeys konnten nicht geladen werden. Bitte versuche es erneut."
+    }
+  ],
+  "pgMcaz": [
+    {
+      "type": 0,
+      "value": "Sichere deine Backup-Codes"
+    }
+  ],
+  "pgadYT": [
+    {
+      "type": 0,
+      "value": "Die Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
+    }
+  ],
+  "phXGea": [
+    {
+      "type": 0,
+      "value": "Nichts ausgewählt."
+    }
+  ],
+  "q5Xl0M": [
+    {
+      "type": 0,
+      "value": "Verifizieren"
+    }
+  ],
+  "qENDOK": [
+    {
+      "type": 0,
+      "value": "Ein Slug ist erforderlich."
+    }
+  ],
+  "qK912r": [
+    {
+      "type": 0,
+      "value": "Ordner erstellen"
+    }
+  ],
+  "qKqtMC": [
+    {
+      "type": 0,
+      "value": "Absatz"
+    }
+  ],
+  "qn+YpM": [
+    {
+      "type": 0,
+      "value": "verschoben"
+    }
+  ],
+  "r0FgVC": [
+    {
+      "type": 0,
+      "value": "Dokument erstellen"
+    }
+  ],
+  "r2F7hB": [
+    {
+      "type": 0,
+      "value": "Wird deaktiviert…"
+    }
+  ],
+  "r5pj/5": [
+    {
+      "type": 0,
+      "value": "Ziehen"
+    }
+  ],
+  "rOS9Ns": [
+    {
+      "type": 0,
+      "value": "Der Passkey konnte nicht erstellt werden. Möglicherweise hat dein Browser die Anfrage abgebrochen."
+    }
+  ],
+  "rOZptg": [
+    {
+      "type": 0,
+      "value": "Arbeitsbereich"
+    }
+  ],
+  "rQUSqe": [
+    {
+      "type": 0,
+      "value": "Wird erstellt…"
+    }
+  ],
+  "rbrahO": [
+    {
+      "type": 0,
+      "value": "Schließen"
+    }
+  ],
+  "s4yZXg": [
+    {
+      "type": 0,
+      "value": "Anmeldung läuft…"
+    }
+  ],
+  "sYryBa": [
+    {
+      "type": 0,
+      "value": "Bestätigungs-E-Mail gesendet"
+    }
+  ],
+  "syEQFE": [
+    {
+      "type": 0,
+      "value": "Veröffentlichen"
+    }
+  ],
+  "syyiHr": [
+    {
+      "type": 0,
+      "value": "Leerer Arbeitsbereich"
+    }
+  ],
+  "t10blv": [
+    {
+      "type": 0,
+      "value": "Die E-Mail-Änderung konnte nicht angefordert werden. Bitte versuche es erneut."
+    }
+  ],
+  "tActYl": [
+    {
+      "type": 0,
+      "value": "Die Varianten konnten nicht geladen werden. Bitte versuche es erneut."
+    }
+  ],
+  "tJD2B0": [
+    {
+      "type": 0,
+      "value": "Verschoben"
+    }
+  ],
+  "u2dnDo": [
+    {
+      "type": 0,
+      "value": "Slot: „"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“"
+    }
+  ],
+  "uH62QS": [
+    {
+      "type": 0,
+      "value": "Ich habe diese Codes gespeichert"
+    }
+  ],
+  "uXKvtQ": [
+    {
+      "type": 0,
+      "value": "Blocksatz"
+    }
+  ],
+  "uhCZsS": [
+    {
+      "type": 0,
+      "value": "Ziehe aus dem Komponenten-Panel oder dem Baum"
+    }
+  ],
+  "uln7eT": [
+    {
+      "type": 0,
+      "value": "Verkleinern"
+    }
+  ],
+  "uvOOhc": [
+    {
+      "type": 0,
+      "value": "Kein Dokument geöffnet."
+    }
+  ],
+  "vBlT6y": [
+    {
+      "type": 0,
+      "value": "Dokumente"
+    }
+  ],
+  "vXkuOR": [
+    {
+      "type": 0,
+      "value": "Fehlermeldung"
+    }
+  ],
+  "voBl9K": [
+    {
+      "type": 0,
+      "value": "Slug umbenannt"
+    }
+  ],
+  "vzYPVX": [
+    {
+      "type": 0,
+      "value": "Tastaturkürzel"
+    }
+  ],
+  "wFmAFC": [
+    {
+      "type": 0,
+      "value": "Seite"
+    }
+  ],
+  "wL7VAE": [
+    {
+      "type": 0,
+      "value": "Aktionen"
+    }
+  ],
+  "wS3NwB": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung deaktiviert"
+    }
+  ],
+  "wbU4tD": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung aufgehoben"
+    }
+  ],
+  "wd9XF9": [
+    {
+      "type": 0,
+      "value": "Scanne diesen QR-Code mit deiner bevorzugten Authenticator-App (z. B. 1Password, Google Authenticator)."
+    }
+  ],
+  "we/HN6": [
+    {
+      "type": 0,
+      "value": "Link zum Zurücksetzen an "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    },
+    {
+      "type": 0,
+      "value": " gesendet"
+    }
+  ],
+  "widiWd": [
+    {
+      "type": 0,
+      "value": "Symbol konnte nicht erstellt werden."
+    }
+  ],
+  "wmirkP": [
+    {
+      "type": 0,
+      "value": "Dokument"
+    }
+  ],
+  "wn3VHq": [
+    {
+      "type": 0,
+      "value": "Zwei-Faktor-Authentifizierung aktivieren"
+    }
+  ],
+  "x8GwKg": [
+    {
+      "type": 0,
+      "value": "Gib den Code aus deiner App ein"
+    }
+  ],
+  "xKNFjT": [
+    {
+      "type": 0,
+      "value": "Mindestens eine Variante ist erforderlich."
+    }
+  ],
+  "xLigG0": [
+    {
+      "type": 0,
+      "value": "Auswahl"
+    }
+  ],
+  "xo6xYn": [
+    {
+      "type": 0,
+      "value": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."
+    }
+  ],
+  "y1Z3or": [
+    {
+      "type": 0,
+      "value": "Sprache"
+    }
+  ],
+  "yKtHhI": [
+    {
+      "type": 0,
+      "value": "Dein Passwort wurde geändert und du wurdest auf allen Geräten abgemeldet. Melde dich mit deinem neuen Passwort an."
+    }
+  ],
+  "yRdZwO": [
+    {
+      "type": 0,
+      "value": "Zur Anmeldung"
+    }
+  ],
+  "yiM5Wr": [
+    {
+      "type": 0,
+      "value": "Passkey hinzugefügt"
+    }
+  ],
+  "yuQ593": [
+    {
+      "type": 0,
+      "value": "Kontomenü"
+    }
+  ],
+  "zN6gSb": [
+    {
+      "type": 0,
+      "value": "Kopfleiste"
+    }
+  ],
+  "zTbLfn": [
+    {
+      "type": 0,
+      "value": "Übergeordnet"
+    }
+  ],
+  "zWK+mf": [
+    {
+      "type": 0,
+      "value": "Veröffentlichung der Variante aufheben"
+    }
+  ],
+  "zhsBfu": [
+    {
+      "type": 0,
+      "value": "Die Veröffentlichung konnte nicht abgebrochen werden. Bitte versuche es erneut."
+    }
+  ]
+}

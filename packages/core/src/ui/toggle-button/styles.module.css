@@ -3,7 +3,7 @@
  * A two-state button that can be on or off, optimized for icon content.
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: flex;
     align-items: center;

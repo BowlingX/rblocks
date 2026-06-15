@@ -46,8 +46,8 @@ describe('createZodRjsfValidator', () => {
             url?: { __errors?: string[] }
           }
         | undefined
-      expect(linkErrors?.page?.__errors?.[0]).toMatch(/expected string/i)
-      expect(linkErrors?.url?.__errors?.[0]).toMatch(/expected string/i)
+      expect(linkErrors?.page?.__errors?.[0]).toMatch(/expected string/iu)
+      expect(linkErrors?.url?.__errors?.[0]).toMatch(/expected string/iu)
     })
 
     it('attaches union branch metadata (index + label) via params.union', () => {

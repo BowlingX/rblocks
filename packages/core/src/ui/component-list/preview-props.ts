@@ -1,11 +1,18 @@
-import type { ComponentType, ReactNode } from 'react'
-import { Fragment, createElement } from 'react'
+import {
+  Fragment,
+  createElement,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 
 import { get, set } from 'es-toolkit/compat'
 import { z } from 'zod'
 
-import type { ComponentRegistry, ComponentRegistryEntry } from '#cms'
-import type { SchemaRegistry } from '#cms'
+import type {
+  ComponentRegistry,
+  ComponentRegistryEntry,
+  SchemaRegistry,
+} from '#cms'
 import type {
   ComponentSchemaInput,
   ExternalField,

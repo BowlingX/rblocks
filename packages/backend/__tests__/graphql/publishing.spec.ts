@@ -5,6 +5,7 @@ import { graphql } from '#gql/gql.js'
 import {
   createTestUser,
   loginTestUser,
+  openOwnerClient,
   runAuthenticatedGraphQLQuery,
   setup,
   setUserRole,
@@ -13,11 +14,12 @@ import {
 setup()
 
 const CreateDocumentMutation = graphql(`
-  mutation CreateDoc($data: Base64EncodedBinary!) {
-    createDocument(input: { document: { data: $data } }) {
-      document {
+  mutation CreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {
+    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+      result {
+        documentId
         rowId
-        status
+        displayName
       }
     }
   }
@@ -28,38 +30,33 @@ const PublishDocumentMutation = graphql(`
     publishDocument(input: { pDocumentId: $documentId }) {
       result {
         rowId
-        status
-        publishedBy
       }
     }
   }
 `)
 
-const UnpublishDocumentMutation = graphql(`
-  mutation UnpublishDoc($documentId: UUID!) {
-    unpublishDocument(input: { pDocumentId: $documentId }) {
-      result {
-        rowId
-        status
-        publishedData
-        publishedAt
-      }
-    }
-  }
-`)
+async function readDefaultVariant(documentId: string) {
+  await using client = await openOwnerClient()
+  const { rows } = await client.client.query(
+    `select status, published_data, published_at, start_at
+     from app_public.document_variant
+     where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+  return rows[0]
+}
 
-const ScheduleDocumentMutation = graphql(`
-  mutation ScheduleDoc($documentId: UUID!, $scheduledAt: Datetime!) {
-    scheduleDocument(
-      input: { pDocumentId: $documentId, pScheduledAt: $scheduledAt }
-    ) {
-      result {
-        rowId
-        scheduledAt
-      }
-    }
-  }
-`)
+async function primeVariantCache(documentId: string) {
+  await using client = await openOwnerClient()
+  await client.client.query(
+    `update app_public.document_variant
+     set current_content = '{"root":[]}'::jsonb,
+         current_metadata = '{}'::jsonb,
+         content_hash = 'h-test'
+     where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+}
 
 describe('publishing GraphQL', () => {
   let publisherHeaders: Headers
@@ -85,81 +82,41 @@ describe('publishing GraphQL', () => {
   })
 
   test('publisher can publish a document', async () => {
-    const doc = await runAuthenticatedGraphQLQuery(
+    const documentId = crypto.randomUUID()
+    await runAuthenticatedGraphQLQuery(
       CreateDocumentMutation,
       publisherHeaders,
-      { data: btoa('publish-test') },
+      {
+        rowId: documentId,
+        data: btoa('publish-test'),
+      },
     )
-    const docId = doc.data?.createDocument?.document?.rowId
+    await primeVariantCache(documentId)
 
     const result = await runAuthenticatedGraphQLQuery(
       PublishDocumentMutation,
       publisherHeaders,
-      { documentId: docId! },
+      { documentId },
     )
 
     expect(result.errors).toBeUndefined()
-    expect(result.data?.publishDocument?.result?.status).toBe('pending')
+    const variant = await readDefaultVariant(documentId)
+    expect(variant.status).toBe('published')
   })
 
   test('regular user cannot publish', async () => {
-    const doc = await runAuthenticatedGraphQLQuery(
-      CreateDocumentMutation,
-      userHeaders,
-      { data: btoa('user-doc') },
-    )
-    const docId = doc.data?.createDocument?.document?.rowId
+    const documentId = crypto.randomUUID()
+    await runAuthenticatedGraphQLQuery(CreateDocumentMutation, userHeaders, {
+      rowId: documentId,
+      data: btoa('user-doc'),
+    })
 
     const result = await runAuthenticatedGraphQLQuery(
       PublishDocumentMutation,
       userHeaders,
-      { documentId: docId! },
+      { documentId },
     )
 
     expect(result.errors).toBeDefined()
-  })
-
-  test('unpublish clears published state', async () => {
-    const doc = await runAuthenticatedGraphQLQuery(
-      CreateDocumentMutation,
-      publisherHeaders,
-      { data: btoa('unpublish-test') },
-    )
-    const docId = doc.data!.createDocument!.document!.rowId
-
-    await runAuthenticatedGraphQLQuery(
-      PublishDocumentMutation,
-      publisherHeaders,
-      { documentId: docId },
-    )
-
-    const result = await runAuthenticatedGraphQLQuery(
-      UnpublishDocumentMutation,
-      publisherHeaders,
-      { documentId: docId },
-    )
-
-    expect(result.errors).toBeUndefined()
-    expect(result.data?.unpublishDocument?.result?.status).toBe('draft')
-    expect(result.data?.unpublishDocument?.result?.publishedData).toBeNull()
-  })
-
-  test('schedule sets scheduled_at', async () => {
-    const doc = await runAuthenticatedGraphQLQuery(
-      CreateDocumentMutation,
-      publisherHeaders,
-      { data: btoa('schedule-test') },
-    )
-    const docId = doc.data!.createDocument!.document!.rowId
-
-    const future = new Date(Date.now() + 3600000).toISOString()
-    const result = await runAuthenticatedGraphQLQuery(
-      ScheduleDocumentMutation,
-      publisherHeaders,
-      { documentId: docId, scheduledAt: future },
-    )
-
-    expect(result.errors).toBeUndefined()
-    expect(result.data?.scheduleDocument?.result?.scheduledAt).toBeDefined()
   })
 })

@@ -1,66 +1,52 @@
 'use client'
 
-import { memo, useCallback } from 'react'
+import { memo, useMemo } from 'react'
 
-import styles from './document-breadcrumb.module.css'
-import { useDocumentNavigation } from './document-navigation.js'
+import { type IntlShape, useIntl } from 'react-intl'
 
-interface BreadcrumbItemProps {
-  index: number
-  label: string
-  isFirst: boolean
-  isLast: boolean
-  popTo: (index: number) => void
+import { Breadcrumb, type BreadcrumbItem } from '#ui/breadcrumb'
+
+import { messages } from './document-breadcrumb.lang.js'
+import {
+  useDocumentNavigation,
+  type DocumentNavigationContextValue,
+} from './document-navigation.js'
+
+type StackEntry = DocumentNavigationContextValue['stack'][number]
+
+function entryLabel(entry: StackEntry, index: number, intl: IntlShape) {
+  return (
+    entry.doc.getName() ??
+    intl.formatMessage(index === 0 ? messages.page : messages.symbol)
+  )
 }
 
-const BreadcrumbItem = memo(function BreadcrumbItem({
-  index,
-  label,
-  isFirst,
-  isLast,
-  popTo,
-}: BreadcrumbItemProps) {
-  const handleClick = useCallback(() => popTo(index), [popTo, index])
-
-  return (
-    <span className={styles['item']}>
-      {!isFirst && <span className={styles['separator']}>/</span>}
-      {isLast ? (
-        <span className={styles['current']}>{label}</span>
-      ) : (
-        <button type="button" className={styles['link']} onClick={handleClick}>
-          {label}
-        </button>
-      )}
-    </span>
-  )
-})
+function entryKey(entry: StackEntry) {
+  return `${entry.doc.ydoc.guid}:${entry.symbolId ?? 'root'}`
+}
 
 export const DocumentBreadcrumb = memo(function DocumentBreadcrumb() {
+  const intl = useIntl()
   const navigation = useDocumentNavigation()
+
+  const items = useMemo<BreadcrumbItem[]>(() => {
+    if (!navigation) return []
+    const { stack, popTo } = navigation
+    const lastIndex = stack.length - 1
+    return stack.map((entry, index) => ({
+      key: entryKey(entry),
+      label: entryLabel(entry, index, intl),
+      current: index === lastIndex,
+      onClick: index === lastIndex ? undefined : () => popTo(index),
+    }))
+  }, [navigation, intl])
 
   if (!navigation || navigation.stack.length <= 1) return null
 
-  const { stack, popTo } = navigation
-
   return (
-    <nav className={styles['root']}>
-      {stack.map((entry, index) => {
-        const isLast = index === stack.length - 1
-        const label = entry.doc.getName() ?? (index === 0 ? 'Page' : 'Symbol')
-        const key = `${entry.doc.ydoc.guid}:${entry.symbolId ?? 'root'}`
-
-        return (
-          <BreadcrumbItem
-            key={key}
-            index={index}
-            label={label}
-            isFirst={index === 0}
-            isLast={isLast}
-            popTo={popTo}
-          />
-        )
-      })}
-    </nav>
+    <Breadcrumb
+      items={items}
+      aria-label={intl.formatMessage(messages.documentNavigation)}
+    />
   )
 })

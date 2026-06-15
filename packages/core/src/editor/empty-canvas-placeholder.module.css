@@ -1,0 +1,27 @@
+@layer blocks.components {
+  html:has(.root),
+  body:has(.root) {
+    /* TODO: We have to respect what the user selected here */
+    color-scheme: light dark;
+    margin: 0;
+    background-color: var(--blocks-card);
+  }
+
+  .root {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 24rem;
+    padding: 2rem;
+    box-sizing: border-box;
+    background-color: var(--blocks-card);
+    text-align: center;
+  }
+
+  .hint {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+  }
+}

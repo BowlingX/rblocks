@@ -1,36 +1,25 @@
 import { expect, test } from 'vitest'
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-import * as Y from 'yjs'
 
 import {
   type RichText,
   createYMapProxy,
-  getPlaceholderRef,
   isRichText,
+  isRichTextPlaceholder,
   serializeWithFragments,
 } from '../proxy/index.js'
-import {
-  config,
-  doc,
-  pmSchema,
-  populateFragment,
-  setupProxyTests,
-} from './proxy-test-setup.js'
+import { config, doc, pmDoc, setupProxyTests } from './proxy-test-setup.js'
 
 setupProxyTests()
 
 test('should serialize RichText values to full ProseMirror JSON', () => {
   const ymap = doc.getMap('serialize-richtext')
-  const fragment = new Y.XmlFragment()
-  ymap.set('content', fragment)
-
-  populateFragment(fragment, 'Test content')
 
   const proxy = createYMapProxy<{ content: RichText; name: string }>(
     ymap,
     config,
   )
-  ymap.set('name', 'Test')
+  proxy.content = pmDoc('Test content') as unknown as RichText
+  proxy.name = 'Test'
 
   const serialized = serializeWithFragments({
     content: proxy.content,
@@ -39,96 +28,43 @@ test('should serialize RichText values to full ProseMirror JSON', () => {
 
   expect(serialized['name']).toBe('Test')
 
-  expect(serialized['content']).toEqual({
-    type: 'doc',
-    content: [
-      {
-        type: 'paragraph',
-        attrs: { textAlign: null },
-        content: [{ type: 'text', text: 'Test content' }],
-      },
-    ],
-  })
+  expect(serialized['content']).toMatchSnapshot()
 })
 
 test('should serialize nested RichText in arrays', () => {
   const ymap = doc.getMap('serialize-array-richtext')
-  const arr = new Y.Array<unknown>()
-  ymap.set('items', arr)
-
-  const item = new Y.Map<unknown>()
-  const fragment = new Y.XmlFragment()
-  item.set('name', 'Item')
-  item.set('content', fragment)
-  arr.push([item])
-
-  populateFragment(fragment, 'Hello')
 
   const proxy = createYMapProxy<{
     items: { name: string; content: RichText }[]
   }>(ymap, config)
+  proxy.items = [
+    { name: 'Item', content: pmDoc('Hello') as unknown as RichText },
+  ]
 
-  const serialized = serializeWithFragments(proxy.items[0]) as Record<
-    string,
-    unknown
-  >
+  const serialized = (
+    serializeWithFragments(proxy.items) as Record<string, unknown>[]
+  )[0]!
 
   expect(serialized['name']).toBe('Item')
-  expect(serialized['content']).toEqual({
-    type: 'doc',
-    content: [
-      {
-        type: 'paragraph',
-        attrs: { textAlign: null },
-        content: [{ type: 'text', text: 'Hello' }],
-      },
-    ],
-  })
+  expect(serialized['content']).toMatchSnapshot()
 })
 
 test('should return placeholder from RichText.toJSON()', () => {
   const ymap = doc.getMap('richtext-tojson')
-  const fragment = new Y.XmlFragment()
-  ymap.set('content', fragment)
-
-  populateFragment(fragment, 'Test')
 
   const proxy = createYMapProxy<{ content: RichText }>(ymap, config)
+  proxy.content = pmDoc('Test') as unknown as RichText
   const rt = proxy.content
   expect(isRichText(rt)).toBe(true)
   const json = (rt as unknown as RichText).toJSON()
-  expect(json).toEqual({ type: 'doc' })
-})
-
-test('should clone fragment content when setting richtext placeholder ref on proxy property', () => {
-  const ymap = doc.getMap('direct-ref-clone')
-  const fragment0 = new Y.XmlFragment()
-  const fragment1 = new Y.XmlFragment()
-  ymap.set('a', fragment0)
-  ymap.set('b', fragment1)
-
-  populateFragment(fragment0, 'Hello')
-  populateFragment(fragment1, 'World')
-
-  const proxy = createYMapProxy<{ a: RichText; b: RichText }>(ymap, config)
-  const json = proxy.toJSON()
-  const refB = getPlaceholderRef(json.b)
-  expect(refB).toBeTypeOf('string')
-
-  proxy.a = json.b as unknown as RichText
-
-  const node = yXmlFragmentToProseMirrorRootNode(fragment0, pmSchema)
-  expect(node.textContent).toBe('World')
+  expect(isRichTextPlaceholder(json)).toBe(true)
 })
 
 test('should handle serializeWithFragments for arrays', () => {
   const ymap = doc.getMap('serialize-array')
-  const fragment = new Y.XmlFragment()
-  ymap.set('content', fragment)
-
-  populateFragment(fragment, 'Hello')
 
   const proxy = createYMapProxy<{ content: RichText }>(ymap, config)
+  proxy.content = pmDoc('Hello') as unknown as RichText
   const rt = proxy.content
 
   const result = serializeWithFragments([rt, 'plain'])
@@ -147,7 +83,7 @@ test('preserves __id when serialising array-of-object items', () => {
   const liveIds = proxy.items.map(
     (item) => (item as unknown as { __id?: string }).__id,
   )
-  expect(liveIds.every((id) => /^\d+:\d+$/.test(id ?? ''))).toBe(true)
+  expect(liveIds.every((id) => /^[0-9a-f-]{36}$/iu.test(id ?? ''))).toBe(true)
 
   const serialized = serializeWithFragments(proxy.items) as {
     __id?: string

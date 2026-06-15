@@ -1,7 +1,10 @@
+import react from '@vitejs/plugin-react-swc'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
 import { type Plugin, defineConfig } from 'vite'
+
+import { formatjsSwcPlugin } from './formatjs-plugin.js'
 
 const entries = Object.fromEntries(
   globSync('src/**/*.{ts,tsx}', {
@@ -15,7 +18,7 @@ const entries = Object.fromEntries(
       '**/__tests__/**',
     ],
   }).map((file) => [
-    path.relative('src', file).replace(/\.tsx?$/, ''),
+    path.relative('src', file).replace(/\.tsx?$/u, ''),
     path.resolve(import.meta.dirname, file),
   ]),
 )
@@ -40,7 +43,11 @@ function prependCssPreamble(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [preserveDirectives() as Plugin, prependCssPreamble()],
+  plugins: [
+    react({ plugins: [formatjsSwcPlugin] }),
+    preserveDirectives() as Plugin,
+    prependCssPreamble(),
+  ],
   build: {
     // vite does not support browserslist - so we have to manually target
     // For now we target the latest versions - to be checked before launching possibly

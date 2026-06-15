@@ -6,9 +6,12 @@ import type { Editor } from '@tiptap/core'
 
 import { useEditorState } from '@tiptap/react'
 import { Bold, Code, Highlighter, Italic, Strikethrough } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
+
+import { messages } from './mark-button.lang.js'
 
 interface MarkButtonProps {
   editor: Editor | null
@@ -65,50 +68,60 @@ const CODE_ICON = <Code />
 const HIGHLIGHT_ICON = <Highlighter />
 
 export function BoldButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
-    <MarkButton editor={editor} mark="bold" label="Bold" icon={BOLD_ICON} />
+    <MarkButton
+      editor={editor}
+      mark="bold"
+      label={intl.formatMessage(messages.bold)}
+      icon={BOLD_ICON}
+    />
   )
 }
 
 export function ItalicButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="italic"
-      label="Italic"
+      label={intl.formatMessage(messages.italic)}
       icon={ITALIC_ICON}
     />
   )
 }
 
 export function StrikeButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="strike"
-      label="Strikethrough"
+      label={intl.formatMessage(messages.strikethrough)}
       icon={STRIKE_ICON}
     />
   )
 }
 
 export function InlineCodeButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="code"
-      label="Inline code"
+      label={intl.formatMessage(messages.inlineCode)}
       icon={CODE_ICON}
     />
   )
 }
 
 export function HighlightButton({ editor }: { editor: Editor | null }) {
+  const intl = useIntl()
   return (
     <MarkButton
       editor={editor}
       mark="highlight"
-      label="Highlight"
+      label={intl.formatMessage(messages.highlight)}
       icon={HIGHLIGHT_ICON}
     />
   )

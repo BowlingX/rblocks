@@ -1,16 +1,34 @@
-import { run, type Runner } from 'graphile-worker'
+import { run, type Runner, WorkerPreset } from 'graphile-worker'
 
-import { publishDocument } from './tasks/publish-document.js'
+import { applyPublish } from './tasks/apply-publish.js'
+import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
+import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
+import { sendEmail } from './tasks/send-email.js'
 
 export async function startWorker(connectionString: string): Promise<Runner> {
   const runner = await run({
     // FIXME: Adjust in prod
     noHandleSignals: true,
-    connectionString,
-    taskList: {
-      publishDocument,
+    preset: {
+      extends: [WorkerPreset],
+      worker: {
+        connectionString,
+        concurrentJobs: 2,
+        localQueue: { size: 3 },
+        completeJobBatchDelay: 250,
+        failJobBatchDelay: 250,
+      },
     },
-    concurrency: 2,
+    taskList: {
+      applyPublish,
+      pruneDocumentPublishHistory,
+      reapStuckPublishes,
+      sendEmail,
+    },
+    crontab: [
+      '*/5 * * * * reapStuckPublishes',
+      '0 3 * * * pruneDocumentPublishHistory',
+    ].join('\n'),
   })
 
   return runner

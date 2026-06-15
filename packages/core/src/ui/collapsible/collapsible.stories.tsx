@@ -1,5 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
+import preview from '#.storybook/preview'
 import { Text } from '#ui/text'
 
 import { Collapsible } from './collapsible.js'
@@ -8,19 +7,15 @@ import { Collapsible } from './collapsible.js'
  * A collapsible component with a trigger that expands/collapses content.
  * Based on Base UI Collapsible, styled to match the design system.
  */
-const meta: Meta<typeof Collapsible> = {
+const meta = preview.meta({
   title: 'UI/Collapsible',
   component: Collapsible,
-}
-
-export default meta
-
-type Story = StoryObj<typeof Collapsible>
+})
 
 /**
  * Basic collapsible, closed by default
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     title: 'Click to expand',
     children: (
@@ -29,12 +24,12 @@ export const Default: Story = {
       </Text>
     ),
   },
-}
+})
 
 /**
  * Collapsible that starts open
  */
-export const DefaultOpen: Story = {
+export const DefaultOpen = meta.story({
   args: {
     title: 'Settings',
     defaultOpen: true,
@@ -46,12 +41,12 @@ export const DefaultOpen: Story = {
       </div>
     ),
   },
-}
+})
 
 /**
  * With suffix content (e.g., badge or icon)
  */
-export const WithSuffix: Story = {
+export const WithSuffix = meta.story({
   args: {
     title: 'Notifications',
     defaultOpen: true,
@@ -76,23 +71,23 @@ export const WithSuffix: Story = {
       </div>
     ),
   },
-}
+})
 
 /**
  * Disabled state
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     title: 'Advanced Options',
     disabled: true,
     children: <Text>This content is not accessible.</Text>,
   },
-}
+})
 
 /**
  * Long title with truncation
  */
-export const LongTitle: Story = {
+export const LongTitle = meta.story({
   args: {
     title:
       'This is a very long title that should be truncated when it exceeds the available space',
@@ -106,12 +101,12 @@ export const LongTitle: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Multiple collapsibles stacked
  */
-export const Stacked: Story = {
+export const Stacked = meta.story({
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <Collapsible title="General" defaultOpen>
@@ -125,4 +120,4 @@ export const Stacked: Story = {
       </Collapsible>
     </div>
   ),
-}
+})

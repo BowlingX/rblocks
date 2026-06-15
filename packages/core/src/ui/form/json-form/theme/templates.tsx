@@ -16,6 +16,7 @@ import { FieldTemplate } from './templates/field-template.js'
 import { FormContextType } from './templates/form-context.js'
 import { MultiSchemaFieldTemplate } from './templates/multi-schema-field-template.js'
 import { ObjectFieldTemplate } from './templates/object-field/object-field.js'
+import { TitleFieldTemplate } from './templates/title-field-template.js'
 
 export function generateTemplates<
   T,
@@ -28,6 +29,7 @@ export function generateTemplates<
     ObjectFieldTemplate,
     ArrayFieldTemplate,
     ArrayFieldItemTemplate,
+    TitleFieldTemplate,
     DescriptionFieldTemplate,
     ErrorListTemplate,
     MultiSchemaFieldTemplate,
@@ -37,7 +39,6 @@ export function generateTemplates<
       CopyButton,
       ClearButton,
       SubmitButton: () => null,
-      // We use Drag and Drop where possible
       MoveDownButton: () => null,
       MoveUpButton: () => null,
     },

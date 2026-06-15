@@ -21,13 +21,7 @@ import { Popover, type PopoverProps } from './popover.js'
 
 export interface ConditionalFormPopoverProps extends Pick<
   PopoverProps,
-  | 'children'
-  | 'arrow'
-  | 'popupClassName'
-  | 'aria-label'
-  | 'title'
-  | 'description'
-  | 'renderTrigger'
+  'children' | 'popupProps' | 'title' | 'description' | 'renderTrigger'
 > {
   fieldId: string
   nativeButton?: boolean
@@ -46,6 +40,7 @@ function NavigablePopover({
   fieldId,
   children,
   nativeButton,
+  popupProps,
   ...rest
 }: ConditionalFormPopoverProps &
   Required<Pick<ConditionalFormPopoverProps, 'renderTrigger'>>) {
@@ -106,6 +101,11 @@ function NavigablePopover({
 
   const positionerProps = useFormAnchorPositioner(triggerRef)
 
+  const mergedPopupProps = useMemo(
+    () => ({ initialFocus, ...popupProps }),
+    [initialFocus, popupProps],
+  )
+
   if (!hasOpened && isValidElement(rest.renderTrigger)) {
     const triggerElement = rest.renderTrigger as ReactElement<{
       id?: string
@@ -146,7 +146,7 @@ function NavigablePopover({
       onOpenChange={handleOpenChange}
       triggerProps={triggerProps}
       positionerProps={positionerProps}
-      initialFocus={initialFocus}
+      popupProps={mergedPopupProps}
     >
       {children}
     </Popover>

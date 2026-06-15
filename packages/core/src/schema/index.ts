@@ -13,6 +13,12 @@ export type {
 } from './component.js'
 export { collectExternalFields, defineComponent } from './component.js'
 export type {
+  DocumentSchema,
+  DocumentSchemaInput,
+  DocumentTypeRegistry,
+} from './document.js'
+export { defineDocument } from './document.js'
+export type {
   ControlRegistry,
   CustomFieldBuilder,
   InferRegistryType,
@@ -55,6 +61,7 @@ export {
   unwrapZodSchema,
 } from './schema-utils.js'
 export type {
+  MetaPropsOf,
   PropsOf,
   ResolverType,
   StableItemId,

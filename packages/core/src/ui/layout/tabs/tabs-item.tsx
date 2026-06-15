@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+
+export interface TabsItemProps {
+  /** Unique identifier for the tab */
+  value: string
+  /** Label displayed in the tab trigger */
+  label: ReactNode
+  /** Whether the tab is disabled */
+  disabled?: boolean
+  /** Optional icon before the label */
+  icon?: ReactNode
+  /** Content rendered when tab is active */
+  children: ReactNode
+}
+
+/**
+ * Tabs.Item defines a single tab with its trigger label and panel content.
+ * Must be a direct child of Tabs.Root.
+ */
+export function Item(_props: TabsItemProps) {
+  return null
+}

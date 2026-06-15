@@ -1,16 +1,23 @@
 'use client'
 
-import type { ComponentProps, ReactNode } from 'react'
-import { useCallback, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
-import { clsx } from 'clsx'
-import { ChevronDown, X } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
-import { IconButton } from '#ui/icon-button'
+import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 
+import { messages } from './combobox.lang.js'
+import { Chips, Clear, Field, Input, Trigger } from './field.js'
 import { OptionItem } from './option-item.js'
+import { Chip, ChipLabel, ChipRemove } from './parts.js'
 import styles from './styles.module.css'
 
 const isItemEqualToValue = <V,>(a: ComboboxOption<V>, b: ComboboxOption<V>) =>
@@ -40,13 +47,11 @@ export type ExtractComboboxValue<T> =
       ? V
       : never
 
-interface ComboboxProps<
-  TOption extends ComboboxOptions<unknown>,
+export interface CommonComboboxProps<
+  Value,
   Multiple extends boolean | undefined = false,
-  Value = ExtractComboboxValue<TOption>,
 > {
   id?: string
-  options: readonly TOption[]
   placeholder?: string
   value?: Multiple extends true ? Value[] : Value | null
   defaultValue?: Multiple extends true ? Value[] : Value
@@ -60,13 +65,21 @@ interface ComboboxProps<
   clearable?: boolean
   /** Callback when clear button is clicked */
   onClear?: () => void
+  /** Props forwarded to the input element */
+  inputProps?: ComponentProps<typeof BaseCombobox.Input>
+  className?: string
+}
+
+interface ComboboxProps<
+  TOption extends ComboboxOptions<unknown>,
+  Multiple extends boolean | undefined = false,
+  Value = ExtractComboboxValue<TOption>,
+> extends CommonComboboxProps<Value, Multiple> {
+  options: readonly TOption[]
   /** Status message (e.g. loading indicator, search hint). Rendered via Combobox.Status. */
   statusMessage?: ReactNode
-  /** Message shown when no options match. Set to `null` to hide. */
+  /** Message shown when no options match. Defaults to the `noResults` UI string. Set to `null` to hide. */
   emptyMessage?: ReactNode
-  /** Props forwarded to the input element */
-  inputProps?: React.ComponentProps<typeof BaseCombobox.Input>
-  className?: string
 }
 
 interface BaseUIGroup<V> {
@@ -137,11 +150,16 @@ export function Combobox<
   clearable,
   onClear,
   statusMessage,
-  emptyMessage = 'No results',
+  emptyMessage,
   inputProps,
   className,
 }: ComboboxProps<TOption, Multiple, Value>) {
+  const intl = useIntl()
   const portalContainer = usePortalContainer()
+  const resolvedEmptyMessage =
+    emptyMessage === undefined
+      ? intl.formatMessage(messages.noResults)
+      : emptyMessage
   const chipsRef = useRef<HTMLDivElement>(null)
 
   const flatItems = useMemo(
@@ -227,59 +245,39 @@ export function Combobox<
       isItemEqualToValue={isItemEqualToValue}
       itemToStringLabel={itemToStringLabel}
     >
-      <div className={clsx(styles['triggerWrapper'], className)} ref={chipsRef}>
+      <Field className={className} ref={chipsRef}>
         {multiple ? (
-          <BaseCombobox.Chips className={styles['inputArea']}>
+          <Chips>
             <BaseCombobox.Value>
               {(selected: ComboboxOption<Value>[]) => (
                 <>
                   {selected.map((opt) => (
-                    <BaseCombobox.Chip
-                      key={String(opt.value)}
-                      className={styles['chip']}
-                      aria-label={opt.label}
-                    >
-                      <span className={styles['chipLabel']}>{opt.label}</span>
-                      <BaseCombobox.ChipRemove
-                        className={styles['chipRemove']}
-                        aria-label="Remove"
-                      >
-                        <X className={styles['chipRemoveIcon']} />
-                      </BaseCombobox.ChipRemove>
-                    </BaseCombobox.Chip>
+                    <Chip key={String(opt.value)} aria-label={opt.label}>
+                      <ChipLabel>{opt.label}</ChipLabel>
+                      <ChipRemove
+                        aria-label={intl.formatMessage(messages.remove)}
+                      />
+                    </Chip>
                   ))}
-                  <BaseCombobox.Input
-                    className={styles['input']}
+                  <Input
                     placeholder={selected.length > 0 ? undefined : placeholder}
                     {...inputProps}
                   />
                 </>
               )}
             </BaseCombobox.Value>
-          </BaseCombobox.Chips>
+          </Chips>
         ) : (
-          <BaseCombobox.Input
-            className={clsx(styles['input'], styles['inputSingle'])}
-            placeholder={placeholder}
-            {...inputProps}
-          />
+          <Input single placeholder={placeholder} {...inputProps} />
         )}
         {clearable && (
-          <BaseCombobox.Clear
-            render={<IconButton aria-label="Clear" variant="muted" size="sm" />}
-            className={styles['clearButton']}
+          <Clear
+            label={intl.formatMessage(messages.clear)}
             onClick={handleClearClick}
-          >
-            <X />
-          </BaseCombobox.Clear>
+          />
         )}
-        <BaseCombobox.Trigger
-          className={styles['triggerButton']}
-          aria-label="Toggle popup"
-        >
-          <ChevronDown className={styles['icon']} />
-        </BaseCombobox.Trigger>
-      </div>
+        <Trigger label={intl.formatMessage(messages.togglePopup)} />
+      </Field>
       <BaseCombobox.Portal container={portalContainer}>
         <BaseCombobox.Positioner
           className={styles['positioner']}
@@ -287,16 +285,21 @@ export function Combobox<
           align="start"
           anchor={chipsRef}
         >
-          <BaseCombobox.Popup className={styles['popup']}>
+          <BaseCombobox.Popup
+            className={popupSurface({ class: styles['popup'] })}
+          >
             <BaseCombobox.Status className={styles['status']}>
               {statusMessage}
             </BaseCombobox.Status>
-            {emptyMessage !== null && !statusMessage && (
+            {resolvedEmptyMessage !== null && !statusMessage && (
               <BaseCombobox.Empty className={styles['empty']}>
-                {emptyMessage}
+                {resolvedEmptyMessage}
               </BaseCombobox.Empty>
             )}
-            <BaseCombobox.List className={styles['list']} aria-label="Options">
+            <BaseCombobox.List
+              className={styles['list']}
+              aria-label={intl.formatMessage(messages.options)}
+            >
               {hasGroups
                 ? (group: BaseUIGroup<Value>) => (
                     <BaseCombobox.Group key={group.value} items={group.items}>

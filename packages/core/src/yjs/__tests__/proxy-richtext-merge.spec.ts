@@ -1,71 +1,50 @@
 import { expect, test } from 'vitest'
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
-import * as Y from 'yjs'
 
-import { type RichText, createYMapProxy } from '../proxy/index.js'
+import {
+  type RichText,
+  createYMapProxy,
+  isRichText,
+  serializeWithFragments,
+} from '../proxy/index.js'
 import {
   config,
   doc,
-  pmSchema,
-  populateFragment,
+  fragmentText,
+  pmDoc,
   setupProxyTests,
 } from './proxy-test-setup.js'
 
 setupProxyTests()
 
-test('should handle direct XmlFragment items in mergeIntoYArray', () => {
+function fragmentOf(value: unknown) {
+  if (!isRichText(value)) throw new Error('expected RichText')
+  return value.fragment
+}
+
+test('reordering a richtext-only array swaps content', () => {
   const ymap = doc.getMap('direct-xmlfragment-array')
-  const arr = new Y.Array<unknown>()
-
-  const fragment0 = new Y.XmlFragment()
-  const fragment1 = new Y.XmlFragment()
-  arr.push([fragment0, fragment1])
-  ymap.set('items', arr)
-
-  populateFragment(fragment0, 'First')
-  populateFragment(fragment1, 'Second')
-
   const proxy = createYMapProxy<{ items: RichText[] }>(ymap, config)
-  const json = proxy.toJSON()
+  proxy.items = [pmDoc('First') as never, pmDoc('Second') as never]
 
-  proxy.items = [json.items[1], json.items[0]] as RichText[]
+  const full = serializeWithFragments(proxy) as { items: unknown[] }
+  proxy.items = [full.items[1], full.items[0]] as RichText[]
 
-  expect(arr.get(0)).toBe(fragment0)
-  expect(arr.get(1)).toBe(fragment1)
-  const node0 = yXmlFragmentToProseMirrorRootNode(fragment0, pmSchema)
-  const node1 = yXmlFragmentToProseMirrorRootNode(fragment1, pmSchema)
-  expect(node0.textContent).toBe('Second')
-  expect(node1.textContent).toBe('First')
+  expect(fragmentText(fragmentOf(proxy.items[0]))).toBe('Second')
+  expect(fragmentText(fragmentOf(proxy.items[1]))).toBe('First')
 })
 
-test('should pass parentSnapshots into nested mergeIntoYArray', () => {
+test('reordering parent items carries nested arrays and fragments', () => {
   const ymap = doc.getMap('parent-snapshots')
-  const outerArr = new Y.Array<unknown>()
-
-  const item0 = new Y.Map<unknown>()
-  const innerArr0 = new Y.Array<unknown>()
-  innerArr0.push(['tag-a1', 'tag-a2'])
-  const frag0 = new Y.XmlFragment()
-  item0.set('tags', innerArr0)
-  item0.set('content', frag0)
-  outerArr.push([item0])
-
-  const item1 = new Y.Map<unknown>()
-  const innerArr1 = new Y.Array<unknown>()
-  innerArr1.push(['tag-b1', 'tag-b2'])
-  const frag1 = new Y.XmlFragment()
-  item1.set('tags', innerArr1)
-  item1.set('content', frag1)
-  outerArr.push([item1])
-
-  ymap.set('items', outerArr)
-
-  populateFragment(frag0, 'Content-A')
-  populateFragment(frag1, 'Content-B')
-
   const proxy = createYMapProxy<{
     items: { tags: string[]; content: RichText }[]
   }>(ymap, config)
+  proxy.items = [
+    { tags: ['tag-a1', 'tag-a2'], content: pmDoc('Content-A') as never },
+    { tags: ['tag-b1', 'tag-b2'], content: pmDoc('Content-B') as never },
+  ]
+
+  const frag0 = fragmentOf(proxy.items[0]!.content)
+  const frag1 = fragmentOf(proxy.items[1]!.content)
 
   const json = proxy.toJSON()
   proxy.items = [json.items[1], json.items[0]] as {
@@ -73,140 +52,39 @@ test('should pass parentSnapshots into nested mergeIntoYArray', () => {
     content: RichText
   }[]
 
-  expect(innerArr0.get(0)).toBe('tag-b1')
-  expect(innerArr1.get(0)).toBe('tag-a1')
-  const node0 = yXmlFragmentToProseMirrorRootNode(frag0, pmSchema)
-  const node1 = yXmlFragmentToProseMirrorRootNode(frag1, pmSchema)
-  expect(node0.textContent).toBe('Content-B')
-  expect(node1.textContent).toBe('Content-A')
+  expect(proxy.items[0]!.tags[0]).toBe('tag-b1')
+  expect(proxy.items[1]!.tags[0]).toBe('tag-a1')
+  expect(fragmentOf(proxy.items[0]!.content)).toBe(frag1)
+  expect(fragmentOf(proxy.items[1]!.content)).toBe(frag0)
+  expect(fragmentText(fragmentOf(proxy.items[0]!.content))).toBe('Content-B')
+  expect(fragmentText(fragmentOf(proxy.items[1]!.content))).toBe('Content-A')
 })
 
-test('should swap fragments inside nested Y.Arrays when reordering parent items', () => {
+test('reordering parent items swaps fragments inside nested richtext arrays', () => {
   const ymap = doc.getMap('nested-array-fragment-swap')
-  const outerArr = new Y.Array<unknown>()
-
-  const item0 = new Y.Map<unknown>()
-  const innerArr0 = new Y.Array<unknown>()
-  const frag0 = new Y.XmlFragment()
-  innerArr0.push([frag0])
-  item0.set('contents', innerArr0)
-  outerArr.push([item0])
-
-  const item1 = new Y.Map<unknown>()
-  const innerArr1 = new Y.Array<unknown>()
-  const frag1 = new Y.XmlFragment()
-  innerArr1.push([frag1])
-  item1.set('contents', innerArr1)
-  outerArr.push([item1])
-
-  ymap.set('items', outerArr)
-
-  populateFragment(frag0, 'Nested-A')
-  populateFragment(frag1, 'Nested-B')
-
   const proxy = createYMapProxy<{
     items: { contents: RichText[] }[]
   }>(ymap, config)
+  proxy.items = [
+    { contents: [pmDoc('Nested-A') as never] },
+    { contents: [pmDoc('Nested-B') as never] },
+  ]
 
   const json = proxy.toJSON()
-  proxy.items = [json.items[1], json.items[0]] as {
-    contents: RichText[]
-  }[]
+  proxy.items = [json.items[1], json.items[0]] as { contents: RichText[] }[]
 
-  const node0 = yXmlFragmentToProseMirrorRootNode(frag0, pmSchema)
-  const node1 = yXmlFragmentToProseMirrorRootNode(frag1, pmSchema)
-  expect(node0.textContent).toBe('Nested-B')
-  expect(node1.textContent).toBe('Nested-A')
+  expect(fragmentText(fragmentOf(proxy.items[0]!.contents[0]))).toBe('Nested-B')
+  expect(fragmentText(fragmentOf(proxy.items[1]!.contents[0]))).toBe('Nested-A')
 })
 
-test('should handle nested Y.Map merge inside mergeIntoYMap', () => {
+test('assigning an array of objects merges nested Y.Map values', () => {
   const ymap = doc.getMap('nested-ymap-merge')
-  const outer = new Y.Map<unknown>()
-  const inner = new Y.Map<unknown>()
-  inner.set('value', 'old')
-  outer.set('nested', inner)
-  ymap.set('data', outer)
-
-  createYMapProxy<{
-    data: { nested: { value: string } }
-  }>(ymap, config)
-
-  const arr = new Y.Array<unknown>()
-  const item = new Y.Map<unknown>()
-  const nestedMap = new Y.Map<unknown>()
-  nestedMap.set('value', 'original')
-  item.set('config', nestedMap)
-  arr.push([item])
-  ymap.set('list', arr)
-
-  const proxy2 = createYMapProxy<{
+  const proxy = createYMapProxy<{
     list: { config: { value: string } }[]
   }>(ymap, config)
+  proxy.list = [{ config: { value: 'original' } }]
 
-  proxy2.list = [{ config: { value: 'updated' } }]
+  proxy.list = [{ config: { value: 'updated' } }]
 
-  const resultItem = arr.get(0) as Y.Map<unknown>
-  const resultNested = resultItem.get('config') as Y.Map<unknown>
-  expect(resultNested.get('value')).toBe('updated')
-})
-
-test('should collect fragment IDs from nested Y.Array in collectFragmentIdsFromYjs', () => {
-  const ymap = doc.getMap('nested-array-fragment-ids')
-  const arr = new Y.Array<unknown>()
-
-  const item0 = new Y.Map<unknown>()
-  const tags0 = new Y.Array<unknown>()
-  tags0.push(['red', 'blue'])
-  const frag0 = new Y.XmlFragment()
-  item0.set('tags', tags0)
-  item0.set('content', frag0)
-  arr.push([item0])
-
-  const item1 = new Y.Map<unknown>()
-  const tags1 = new Y.Array<unknown>()
-  tags1.push(['green'])
-  const frag1 = new Y.XmlFragment()
-  item1.set('tags', tags1)
-  item1.set('content', frag1)
-  arr.push([item1])
-
-  ymap.set('items', arr)
-
-  populateFragment(frag0, 'Item-A')
-  populateFragment(frag1, 'Item-B')
-
-  const proxy = createYMapProxy<{
-    items: { tags: string[]; content: RichText }[]
-  }>(ymap, config)
-
-  const json = proxy.toJSON()
-  proxy.items = [json.items[1], json.items[0]] as {
-    tags: string[]
-    content: RichText
-  }[]
-
-  expect(tags0.get(0)).toBe('green')
-  expect(tags1.get(0)).toBe('red')
-  const node0 = yXmlFragmentToProseMirrorRootNode(frag0, pmSchema)
-  const node1 = yXmlFragmentToProseMirrorRootNode(frag1, pmSchema)
-  expect(node0.textContent).toBe('Item-B')
-  expect(node1.textContent).toBe('Item-A')
-})
-
-test('should handle nested Y.Array merge inside mergeIntoYArray', () => {
-  const ymap = doc.getMap('nested-yarray-merge')
-  const outerArr = new Y.Array<unknown>()
-  const innerArr = new Y.Array<unknown>()
-  innerArr.push([1, 2, 3])
-  outerArr.push([innerArr])
-  ymap.set('matrix', outerArr)
-
-  const proxy = createYMapProxy<{ matrix: number[][] }>(ymap, config)
-  proxy.matrix = [[10, 20, 30]]
-
-  const result = outerArr.get(0) as Y.Array<unknown>
-  expect(result).toBe(innerArr)
-  expect(result.get(0)).toBe(10)
-  expect(result.get(1)).toBe(20)
-  expect(result.get(2)).toBe(30)
+  expect(proxy.list[0]!.config.value).toBe('updated')
 })

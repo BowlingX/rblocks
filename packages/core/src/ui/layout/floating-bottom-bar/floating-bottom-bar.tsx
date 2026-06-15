@@ -2,8 +2,9 @@
 
 import { type ComponentProps, type Ref, useCallback, useMemo } from 'react'
 
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 import { Hand, Moon, MousePointer2, Redo2, Sun, Undo2 } from 'lucide-react'
+import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 import { ToggleButton } from '#ui/toggle-button'
@@ -11,6 +12,7 @@ import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 import { ZoomIndicator } from '#ui/zoom-indicator'
 
+import { messages } from './floating-bottom-bar.lang.js'
 import styles from './styles.module.css'
 
 export type Tool = 'select' | 'hand'
@@ -63,6 +65,7 @@ function FloatingBottomBar({
   className,
   ref,
 }: FloatingBottomBarProps) {
+  const intl = useIntl()
   const handleToolChange = useCallback(
     (value: string[]) => {
       if (value.length > 0) {
@@ -77,16 +80,16 @@ function FloatingBottomBar({
   return (
     <Toolbar.Root
       ref={ref}
-      className={clsx(styles['root'], className)}
-      aria-label="Editor toolbar"
+      className={cx(styles['root'], className)}
+      aria-label={intl.formatMessage(messages.editorToolbar)}
     >
-      <ToggleGroup value={toolValue} onValueChange={handleToolChange}>
+      <ToggleGroup.Root value={toolValue} onValueChange={handleToolChange}>
         <Toolbar.Button
           render={
             <ToggleGroup.Item
               value="select"
               icon={<MousePointer2 />}
-              aria-label="Select tool"
+              aria-label={intl.formatMessage(messages.selectTool)}
             />
           }
         />
@@ -95,11 +98,11 @@ function FloatingBottomBar({
             <ToggleGroup.Item
               value="hand"
               icon={<Hand />}
-              aria-label="Hand tool"
+              aria-label={intl.formatMessage(messages.handTool)}
             />
           }
         />
-      </ToggleGroup>
+      </ToggleGroup.Root>
 
       <Toolbar.Separator />
 
@@ -107,7 +110,7 @@ function FloatingBottomBar({
         disabled={!canUndo}
         onClick={onUndo}
         render={
-          <IconButton aria-label="Undo">
+          <IconButton aria-label={intl.formatMessage(messages.undo)}>
             <Undo2 />
           </IconButton>
         }
@@ -116,7 +119,7 @@ function FloatingBottomBar({
         disabled={!canRedo}
         onClick={onRedo}
         render={
-          <IconButton aria-label="Redo">
+          <IconButton aria-label={intl.formatMessage(messages.redo)}>
             <Redo2 />
           </IconButton>
         }
@@ -143,7 +146,7 @@ function FloatingBottomBar({
             activeIcon={<Moon />}
             pressed={darkMode}
             onPressedChange={onDarkModeChange}
-            aria-label="Toggle dark mode"
+            aria-label={intl.formatMessage(messages.toggleDarkMode)}
           />
         }
       />

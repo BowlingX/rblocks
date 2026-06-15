@@ -4,7 +4,7 @@
  * Reuses menubar styles for popup/items.
  */
 
-@layer blocks-components {
+@layer blocks.components {
   /* Trigger styled like a select with lighter background for visibility */
   .trigger {
     display: flex;

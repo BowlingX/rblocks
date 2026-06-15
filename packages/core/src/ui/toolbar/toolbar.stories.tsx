@@ -1,7 +1,5 @@
 import { useState } from 'react'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import {
   AlignCenter,
   AlignLeft,
@@ -12,35 +10,32 @@ import {
   Sun,
 } from 'lucide-react'
 
+import preview from '#.storybook/preview'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 import { ZoomIndicator } from '#ui/zoom-indicator'
 
-import { Toolbar } from './toolbar.js'
+import { Toolbar } from './index.js'
 
 /**
  * An accessible toolbar with roving keyboard navigation.
  * Wraps @base-ui/react Toolbar with default styling.
  */
-const meta: Meta<typeof Toolbar.Root> = {
+const meta = preview.meta({
   title: 'UI/Toolbar',
   component: Toolbar.Root,
   parameters: {
     layout: 'centered',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Toolbar.Root>
+})
 
 /**
  * Basic toolbar with icon buttons
  */
-export const Default: Story = {
+export const Default = meta.story({
   render: () => (
     <Toolbar.Root aria-label="Text formatting">
-      <ToggleGroup defaultValue={['left']}>
+      <ToggleGroup.Root defaultValue={['left']}>
         <Toolbar.Button
           render={
             <ToggleGroup.Item
@@ -68,18 +63,18 @@ export const Default: Story = {
             />
           }
         />
-      </ToggleGroup>
+      </ToggleGroup.Root>
     </Toolbar.Root>
   ),
-}
+})
 
 /**
  * Toolbar with groups separated by dividers
  */
-export const WithGroups: Story = {
+export const WithGroups = meta.story({
   render: () => (
     <Toolbar.Root aria-label="Editor toolbar">
-      <ToggleGroup defaultValue={['pointer']}>
+      <ToggleGroup.Root defaultValue={['pointer']}>
         <Toolbar.Button
           render={
             <ToggleGroup.Item
@@ -98,7 +93,7 @@ export const WithGroups: Story = {
             />
           }
         />
-      </ToggleGroup>
+      </ToggleGroup.Root>
 
       <Toolbar.Separator />
 
@@ -113,18 +108,18 @@ export const WithGroups: Story = {
       />
     </Toolbar.Root>
   ),
-}
+})
 
 /**
  * Toolbar with ZoomIndicator menu integration
  */
-export const WithZoomIndicator: Story = {
+export const WithZoomIndicator = meta.story({
   render: function WithZoomIndicatorStory() {
     const [zoom, setZoom] = useState(100)
 
     return (
       <Toolbar.Root aria-label="Canvas toolbar">
-        <ToggleGroup defaultValue={['pointer']}>
+        <ToggleGroup.Root defaultValue={['pointer']}>
           <Toolbar.Button
             render={
               <ToggleGroup.Item
@@ -143,7 +138,7 @@ export const WithZoomIndicator: Story = {
               />
             }
           />
-        </ToggleGroup>
+        </ToggleGroup.Root>
 
         <Toolbar.Separator />
 
@@ -158,12 +153,12 @@ export const WithZoomIndicator: Story = {
       </Toolbar.Root>
     )
   },
-}
+})
 
 /**
  * Full toolbar composition matching FloatingBottomBar layout
  */
-export const FullComposition: Story = {
+export const FullComposition = meta.story({
   render: function FullCompositionStory() {
     const [zoom, setZoom] = useState(100)
     const [tool, setTool] = useState<string[]>(['select'])
@@ -171,7 +166,7 @@ export const FullComposition: Story = {
 
     return (
       <Toolbar.Root aria-label="Editor toolbar">
-        <ToggleGroup value={tool} onValueChange={setTool}>
+        <ToggleGroup.Root value={tool} onValueChange={setTool}>
           <Toolbar.Button
             render={
               <ToggleGroup.Item
@@ -190,7 +185,7 @@ export const FullComposition: Story = {
               />
             }
           />
-        </ToggleGroup>
+        </ToggleGroup.Root>
 
         <Toolbar.Separator />
 
@@ -219,4 +214,4 @@ export const FullComposition: Story = {
       </Toolbar.Root>
     )
   },
-}
+})

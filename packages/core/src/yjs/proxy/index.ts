@@ -1,13 +1,30 @@
-export * from './conversion.js'
-export * from './fragment-registry.js'
-export * from './json.js'
-export * from './materialize.js'
-export * from './merge.js'
-export * from './pm-schema.js'
-export * from './public.js'
-export * from './richtext.js'
-export * from './types.js'
-export * from './unwrap.js'
-export * from './utils.js'
-export * from './yarray-proxy.js'
-export * from './ymap-proxy.js'
+export {
+  listContainerToJSON,
+  serializeWithFragments,
+  yMapToJSON,
+  yValueToJSON,
+} from './json.js'
+export {
+  RICH_TEXT_PLACEHOLDER,
+  RICH_TEXT_PLACEHOLDER_KEY,
+  RichText,
+  type RichTextPlaceholder,
+  type RichTextRenderer,
+  isRichText,
+  isRichTextPlaceholder,
+} from './richtext.js'
+export { isProseMirrorJson } from '#tiptap/json.js'
+export { isListContainer, resolveListSegment } from './list.js'
+export type {
+  ConversionContext,
+  ProxyConfig,
+  MaterializeContext,
+  YArrayProxy,
+  YMapProxy,
+} from './types.js'
+export { ITEM_ID_KEY } from './types.js'
+export { createYMapProxy } from './public.js'
+export { getYTarget } from './unwrap.js'
+export { processPendingFragments, toYjs } from './conversion.js'
+export { createYMap } from './ymap-proxy.js'
+export { createListProxy } from './list-proxy.js'

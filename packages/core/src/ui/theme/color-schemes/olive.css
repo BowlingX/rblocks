@@ -1,4 +1,4 @@
-@layer blocks-tokens {
+@layer blocks.tokens {
   [data-color-scheme='olive'] {
     --blocks-background: light-dark(oklch(99% 0.005 130), oklch(14% 0.008 130));
     --blocks-foreground: light-dark(oklch(16% 0.01 130), oklch(94% 0.005 130));

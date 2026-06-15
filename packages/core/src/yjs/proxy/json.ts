@@ -1,8 +1,8 @@
 import * as Y from 'yjs'
 
-import { getFragmentId } from './fragment-registry.js'
+import { isListContainer, listItems, listKeys } from './list.js'
 import {
-  PLACEHOLDER_REF_KEY_NAME,
+  RICH_TEXT_PLACEHOLDER_KEY,
   type RichTextPlaceholder,
   isRichText,
 } from './richtext.js'
@@ -16,23 +16,30 @@ export function yMapToJSON(ymap: Y.Map<unknown>) {
   return result
 }
 
-export function yArrayToJSON(yarray: Y.Array<unknown>): unknown[] {
-  return yarray.toArray().map((v) => yValueToJSON(v))
+export function listContainerToJSON(container: Y.Map<unknown>): unknown[] {
+  const items = listItems(container)
+  return listKeys(container).map((key) => {
+    const value = items.get(key)
+    const json = yValueToJSON(value)
+    if (json !== null && typeof json === 'object' && !Array.isArray(json)) {
+      ;(json as Record<string, unknown>)[ITEM_ID_KEY] = key
+    }
+    return json
+  })
 }
 
-export function yValueToJSON(value: unknown) {
+export function yValueToJSON(value: unknown): unknown {
   if (value instanceof Y.XmlFragment) {
-    const id = getFragmentId(value)
     return {
       type: 'doc',
-      [PLACEHOLDER_REF_KEY_NAME]: id,
+      [RICH_TEXT_PLACEHOLDER_KEY]: true,
     } satisfies RichTextPlaceholder
+  }
+  if (isListContainer(value)) {
+    return listContainerToJSON(value)
   }
   if (value instanceof Y.Map) {
     return yMapToJSON(value)
-  }
-  if (value instanceof Y.Array) {
-    return yArrayToJSON(value)
   }
   return value
 }
@@ -46,9 +53,6 @@ export function serializeWithFragments(value: unknown): unknown {
   }
   if (value !== null && typeof value === 'object') {
     const result: Record<string, unknown> = {}
-    // Y.Map proxies expose the synthetic `__id` outside of `Object.keys` —
-    // peek at it explicitly so static / preview rendering carries the
-    // stable id into the serialized document.
     const id = (value as Record<string, unknown>)[ITEM_ID_KEY]
     if (typeof id === 'string') {
       result[ITEM_ID_KEY] = id

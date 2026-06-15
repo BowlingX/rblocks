@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { Avatar } from './avatar.js'
 
 /**
  * Avatar component for displaying user profile images with fallback support.
  */
-const meta: Meta<typeof Avatar> = {
+const meta = preview.meta({
   title: 'UI/Layout/Avatar',
   component: Avatar,
   parameters: {
@@ -17,45 +17,41 @@ const meta: Meta<typeof Avatar> = {
       options: ['sm', 'md', 'lg'],
     },
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Avatar>
+})
 
 /**
  * Default avatar with image
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     src: 'https://i.pravatar.cc/150?u=a042581f4e29026704d',
     alt: 'John Doe',
   },
-}
+})
 
 /**
  * Avatar with fallback text when no image
  */
-export const WithFallback: Story = {
+export const WithFallback = meta.story({
   args: {
     fallback: 'JD',
     alt: 'John Doe',
   },
-}
+})
 
 /**
  * Avatar showing auto-generated fallback from alt text
  */
-export const AutoFallback: Story = {
+export const AutoFallback = meta.story({
   args: {
     alt: 'John Doe',
   },
-}
+})
 
 /**
  * All avatar sizes
  */
-export const AllSizes: Story = {
+export const AllSizes = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
       <Avatar size="sm" fallback="SM" alt="Small" />
@@ -63,12 +59,12 @@ export const AllSizes: Story = {
       <Avatar size="lg" fallback="LG" alt="Large" />
     </div>
   ),
-}
+})
 
 /**
  * All sizes with images
  */
-export const AllSizesWithImages: Story = {
+export const AllSizesWithImages = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
       <Avatar
@@ -88,4 +84,4 @@ export const AllSizesWithImages: Story = {
       />
     </div>
   ),
-}
+})

@@ -10,6 +10,7 @@ import {
 } from '@rjsf/utils'
 
 import { Field } from '#ui/form/field'
+import { useErrorsOptional } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldRawErrorsProvider } from '#ui/form/json-form/theme/field-raw-errors-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 
@@ -18,7 +19,7 @@ import styles from './field-template.module.css'
 const EMPTY_ERRORS: string[] = []
 
 function idToFieldPath(id: string) {
-  return id.replace(/^root_/, '').replaceAll('_', '.')
+  return id.replace(/^root_/u, '').replaceAll('_', '.')
 }
 
 export function FieldTemplate<
@@ -55,6 +56,8 @@ export function FieldTemplate<
 
   const [touched, setTouched] = useState(false)
   const handleBlur = useCallback(() => setTouched(true), [])
+  const errorsCtx = useErrorsOptional()
+  const showErrors = touched || errorsCtx?.submitted === true
 
   if (hidden) {
     return <div className={styles['hidden']}>{children}</div>
@@ -92,7 +95,7 @@ export function FieldTemplate<
         </FieldRawErrorsProvider>
       ) : (
         <Field
-          error={touched && rawErrors.length > 0 ? rawErrors[0] : null}
+          error={showErrors && rawErrors.length > 0 ? rawErrors[0] : null}
           label={label}
           helperText={rawDescription}
           // NOTE: Potentially revisit this

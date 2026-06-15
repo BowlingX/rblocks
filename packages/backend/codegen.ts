@@ -10,6 +10,7 @@ const config: CodegenConfig = {
       config: {
         useTypeImports: true,
         emitLegacyCommonJSImports: false,
+        enumsAsTypes: true,
         scalars: {
           UUID: 'string',
           Datetime: 'string',

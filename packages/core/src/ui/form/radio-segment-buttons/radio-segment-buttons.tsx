@@ -12,7 +12,7 @@ import {
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import { clsx } from 'clsx'
+import { cx } from 'cva'
 
 import styles from './styles.module.css'
 
@@ -87,7 +87,6 @@ function SegmentIndicator({
     setPosition(newPosition)
   }, [calculatePosition, activeValue])
 
-  // Mark initial render as complete after first paint
   useEffect(() => {
     if (position && isInitialRender) {
       // Use requestAnimationFrame to ensure the initial position is painted
@@ -99,7 +98,6 @@ function SegmentIndicator({
     }
   }, [position, isInitialRender])
 
-  // Set up ResizeObserver to track container and content size changes
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -109,7 +107,6 @@ function SegmentIndicator({
       setPosition(newPosition)
     })
 
-    // Observe the container
     resizeObserver.observe(container)
 
     // Also observe all labels for individual size changes
@@ -159,6 +156,9 @@ interface Props<
   onValueChange?: (value: Value) => void
 }
 
+// oxlint-disable-next-line jsx_a11y/label-has-associated-control
+const DEFAULT_LABEL_ELEMENT = <label />
+
 export function RadioSegmentButtons<
   TOption extends Option<string | number>,
   Value extends ExtractValue<TOption> = ExtractValue<TOption>,
@@ -169,18 +169,15 @@ export function RadioSegmentButtons<
   onValueChange,
   disabled,
   className,
-  // oxlint-disable-next-line jsx_a11y/label-has-associated-control
-  renderLabelElement = <label />,
+  renderLabelElement = DEFAULT_LABEL_ELEMENT,
   ...rest
 }: Props<TOption, Value>) {
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Internal state for uncontrolled mode
   const [internalValue, setInternalValue] = useState<Value | undefined>(
     defaultValue,
   )
 
-  // Use controlled value if provided, otherwise use internal state
   const isControlled = controlledValue !== undefined
   const currentValue = isControlled ? controlledValue : internalValue
 
@@ -188,12 +185,10 @@ export function RadioSegmentButtons<
     (newValue: unknown) => {
       const typedValue = newValue as Value
 
-      // Always update internal state (for uncontrolled mode)
       if (!isControlled) {
         setInternalValue(typedValue)
       }
 
-      // Call external handler if provided
       onValueChange?.(typedValue)
     },
     [isControlled, onValueChange],
@@ -204,7 +199,7 @@ export function RadioSegmentButtons<
       return list.map((option) => {
         return cloneElement(renderLabelElement, {
           key: String(option.value),
-          className: clsx(styles['label'], {
+          className: cx(styles['label'], {
             [styles['disabled']!]: option.disabled || disabled || undefined,
           }),
           children: (
@@ -229,18 +224,18 @@ export function RadioSegmentButtons<
   return (
     <RadioGroup
       ref={containerRef}
-      className={clsx(styles['root'], className)}
+      className={cx(styles['root'], className)}
       value={
         isControlled
-          ? controlledValue != null
-            ? String(controlledValue)
-            : ''
+          ? controlledValue == null
+            ? ''
+            : String(controlledValue)
           : undefined
       }
       defaultValue={
-        !isControlled && defaultValue !== undefined
-          ? String(defaultValue)
-          : undefined
+        isControlled || defaultValue === undefined
+          ? undefined
+          : String(defaultValue)
       }
       onValueChange={handleValueChange}
       disabled={disabled}

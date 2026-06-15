@@ -1,19 +1,19 @@
 import { createPageDocument, NODE_TYPE_SYMBOL_REF } from '@rblocks/core/cms'
 import { defineComponent, field } from '@rblocks/core/schema'
-import { runOnce } from 'graphile-worker'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { graphql } from '#gql/gql.js'
-import { publishDocument } from '#worker/tasks/publish-document.js'
+import { contentHash } from '#lib/canonical-json.js'
+import { serializeFromBinary } from '#lib/serialize.js'
 
 import {
   createTestUser,
   loginTestUser,
-  runAnonymousGraphQLQuery,
   runAuthenticatedGraphQLQuery,
   sanitize,
+  serviceBearerHeaders,
   setUserRole,
   setup,
 } from '../helpers/utils.js'
@@ -74,33 +74,81 @@ async function createDocumentRecord(
   binary: Uint8Array,
   rowId?: string,
 ) {
-  const result = await runAuthenticatedGraphQLQuery(
+  const documentId = rowId ?? crypto.randomUUID()
+  await runAuthenticatedGraphQLQuery(
     graphql(`
-      mutation SymResCreateDoc($data: Base64EncodedBinary!, $rowId: UUID) {
-        createDocument(input: { document: { data: $data, rowId: $rowId } }) {
-          document {
-            rowId
+      mutation SymResCreateDoc($rowId: UUID!, $data: Base64EncodedBinary!) {
+        createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+          result {
+            documentId
           }
         }
       }
     `),
     headers,
-    { data: Buffer.from(binary).toString('base64'), rowId },
+    { rowId: documentId, data: Buffer.from(binary).toString('base64') },
   )
-  return (
-    result.data as {
-      createDocument: { document: { rowId: string } }
-    }
-  ).createDocument.document.rowId
+  return documentId
+}
+
+// Prime the cache columns from the baseline variant's binary (Hocuspocus
+// normally does this on sync; bypassed in these tests since we insert via
+// GraphQL).
+async function primeVariantCacheColumns(documentId: string) {
+  const pool = getDbPool()
+  const { rows } = await pool.query<{ data: Buffer }>(
+    `select data from app_public.document_variant
+     where id = app_private.baseline_variant_id($1)`,
+    [documentId],
+  )
+  const binary = rows[0]!.data
+  const { staticDoc, symbolRefs, metadata } = serializeFromBinary(binary)
+  await pool.query(
+    `update app_public.document_variant
+     set current_content = $1::jsonb,
+         current_metadata = $2::jsonb,
+         current_symbol_refs = $3::uuid[],
+         content_hash = $4
+     where id = app_private.baseline_variant_id($5)`,
+    [
+      JSON.stringify(staticDoc),
+      JSON.stringify(metadata),
+      symbolRefs,
+      contentHash({ content: staticDoc, metadata }),
+      documentId,
+    ],
+  )
+}
+
+function buildPageWithBanner(text: string) {
+  const pageYdoc = new Y.Doc()
+  const pageDoc = createPageDocument({
+    ydoc: pageYdoc,
+    registry: testRegistry,
+  })
+  pageDoc.addNode('root', 'Banner', {
+    text: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text }],
+        },
+      ],
+    },
+  })
+  return { pageYdoc, pageDoc }
 }
 
 async function publishAndProcess(headers: Headers, documentId: string) {
+  await primeVariantCacheColumns(documentId)
+
   await runAuthenticatedGraphQLQuery(
     graphql(`
       mutation SymResPublish($documentId: UUID!) {
         publishDocument(input: { pDocumentId: $documentId }) {
           result {
-            status
+            rowId
           }
         }
       }
@@ -108,23 +156,24 @@ async function publishAndProcess(headers: Headers, documentId: string) {
     headers,
     { documentId },
   )
-  const pool = getDbPool()
-  await runOnce({
-    pgPool: pool,
-    taskList: { publishDocument },
-    noHandleSignals: true,
-  })
 }
 
 const ResolvePublishedPageQuery = graphql(`
   query SymResPublishedPage($slugPath: String!) {
     resolvePublishedPage(slugPath: $slugPath) {
+      __typename
       rowId
       slug
       resolvedDocument
     }
   }
 `)
+
+function readResolved<T extends { resolvedDocument?: unknown }>(
+  node: T | null | undefined,
+) {
+  return node?.resolvedDocument
+}
 
 const ResolvePublishedSymbolQuery = graphql(`
   query SymResPublishedSymbol($slugPath: String!) {
@@ -150,11 +199,47 @@ const ResolveSymbolQuery = graphql(`
   }
 `)
 
+async function currentDraftPublishId() {
+  const pool = getDbPool()
+  const {
+    rows: [row],
+  } = await pool.query<{ id: string }>(
+    `select id from app_public.publish where status = 'draft' limit 1`,
+  )
+  if (!row?.id) {
+    throw new Error('no draft publish exists')
+  }
+  return row.id
+}
+
+async function applyDraftPublishInline(publishId: string) {
+  const pool = getDbPool()
+  await pool.query(`select app_private.start_applying_publish($1)`, [publishId])
+  const { rows: pending } = await pool.query<{
+    id: string
+    operation: string
+  }>(`select * from app_private.list_pending_publish_ops($1)`, [publishId])
+  for (const op of pending) {
+    const fn =
+      op.operation === 'publish_content'
+        ? 'app_private.apply_publish_content'
+        : op.operation === 'unpublish'
+          ? 'app_private.apply_unpublish'
+          : 'app_private.apply_tree_op'
+    // oxlint-disable-next-line no-await-in-loop
+    await pool.query(`select ${fn}($1)`, [op.id])
+  }
+  await pool.query(`select app_private.finish_publish($1)`, [publishId])
+}
+
 describe('resolve symbols e2e', () => {
   let publisherHeaders: Headers
+  let serviceHeaders: Record<string, string>
   const cleanupIds: { table: string; id: string }[] = []
 
   beforeAll(async () => {
+    serviceHeaders = await serviceBearerHeaders()
+
     const publisher = await createTestUser(
       'sym-resolve@test.com',
       'password',
@@ -213,7 +298,7 @@ describe('resolve symbols e2e', () => {
             input: {
               pParentId: $parentId
               pSlug: $slug
-              pNodeType: "symbol"
+              pNodeType: symbol
               pDocumentId: $documentId
             }
           ) {
@@ -239,7 +324,7 @@ describe('resolve symbols e2e', () => {
     const result = await runAuthenticatedGraphQLQuery(
       graphql(`
         mutation SymResAddFolder($slug: String!) {
-          addSymbolNode(input: { pSlug: $slug, pNodeType: "folder" }) {
+          addSymbolNode(input: { pSlug: $slug, pNodeType: folder }) {
             result {
               ... on SymbolFolder {
                 rowId
@@ -304,10 +389,9 @@ describe('resolve symbols e2e', () => {
         Y.encodeStateAsUpdate(ydoc),
       )
       trackCleanup('document', pageDocId)
-      await publishAndProcess(publisherHeaders, pageDocId)
-
       const pageNodeId = await addPageNode('sym-ref-page', pageDocId)
       trackCleanup('document_tree', pageNodeId)
+      await publishAndProcess(publisherHeaders, pageDocId)
     })
 
     test('resolvePublishedPage inlines symbol content', async () => {
@@ -319,17 +403,19 @@ describe('resolve symbols e2e', () => {
 
       expect(result.errors).toBeUndefined()
       expect(
-        sanitize(result.data?.resolvePublishedPage?.resolvedDocument),
+        sanitize(readResolved(result.data?.resolvePublishedPage)),
       ).toMatchSnapshot()
     })
 
     test('symbol ref children contain inlined content', async () => {
-      const result = await runAnonymousGraphQLQuery(ResolvePublishedPageQuery, {
-        slugPath: 'sym-ref-page',
-      })
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePublishedPageQuery,
+        serviceHeaders,
+        { slugPath: 'sym-ref-page' },
+      )
 
       expect(result.errors).toBeUndefined()
-      const doc = result.data?.resolvePublishedPage?.resolvedDocument as {
+      const doc = readResolved(result.data?.resolvePublishedPage) as {
         root: Array<{ type: string; children?: Array<{ type: string }> }>
       }
       expect(doc.root).toHaveLength(2)
@@ -373,9 +459,14 @@ describe('resolve symbols e2e', () => {
       expect(sanitize(sym?.resolvedDocument)).toMatchSnapshot()
     })
 
-    test('works for anonymous users', async () => {
-      const result = await runAnonymousGraphQLQuery(
+    test('works for an editor (slug resolution reads the draft symbol tree)', async () => {
+      // resolvePublishedSymbol resolves by slug against symbol_tree (the draft
+      // tree — there is no published symbol mirror), so it requires content_read.
+      // The public renderer never resolves symbols by slug; it inlines them by
+      // document content, so the published-only service role isn't expected here.
+      const result = await runAuthenticatedGraphQLQuery(
         ResolvePublishedSymbolQuery,
+        publisherHeaders,
         { slugPath: 'resolve-nav/main-links' },
       )
 
@@ -441,22 +532,7 @@ describe('resolve symbols e2e', () => {
       )
       trackCleanup('symbol_tree', outerNodeId)
 
-      const pageYdoc = new Y.Doc()
-      const pageDoc = createPageDocument({
-        ydoc: pageYdoc,
-        registry: testRegistry,
-      })
-      pageDoc.addNode('root', 'Banner', {
-        text: {
-          type: 'doc',
-          content: [
-            {
-              type: 'paragraph',
-              content: [{ type: 'text', text: 'Top of page' }],
-            },
-          ],
-        },
-      })
+      const { pageYdoc } = buildPageWithBanner('Top of page')
       addSymbolRefNode(pageYdoc, 'root', outerDocId)
 
       const pageDocId = await createDocumentRecord(
@@ -464,10 +540,9 @@ describe('resolve symbols e2e', () => {
         Y.encodeStateAsUpdate(pageYdoc),
       )
       trackCleanup('document', pageDocId)
-      await publishAndProcess(publisherHeaders, pageDocId)
-
       const pageNodeId = await addPageNode('recursive-sym-page', pageDocId)
       trackCleanup('document_tree', pageNodeId)
+      await publishAndProcess(publisherHeaders, pageDocId)
     })
 
     test('resolvePublishedPage inlines nested symbols recursively', async () => {
@@ -479,7 +554,7 @@ describe('resolve symbols e2e', () => {
 
       expect(result.errors).toBeUndefined()
       expect(
-        sanitize(result.data?.resolvePublishedPage?.resolvedDocument),
+        sanitize(readResolved(result.data?.resolvePublishedPage)),
       ).toMatchSnapshot()
     })
   })
@@ -542,6 +617,148 @@ describe('resolve symbols e2e', () => {
             ?.resolvedDocument,
         ),
       ).toMatchSnapshot()
+    })
+  })
+
+  describe('editor flow: create_symbol_with_document + queue/apply publish', () => {
+    // Mirrors what the "Create symbol" dialog does in the editor:
+    //   1. Client mints the symbolId UUID, builds a Y.Doc subdoc with the
+    //      original node's content, host doc gets a `$symbol-ref` pointing
+    //      at the symbolId.
+    //   2. A single `create_symbol_with_document` call persists the symbol
+    //      document + baseline variant + symbol_tree row.
+    //   3. Both page and symbol publish through the publish-queue: each
+    //      gets a `publish_content` op (the page's tagged tree='document',
+    //      the symbol's tagged tree='symbol'), and the worker applies them.
+    let pageSlug: string
+
+    beforeAll(async () => {
+      const symbolId = crypto.randomUUID()
+      const symbolYdoc = new Y.Doc({ guid: symbolId })
+      const symbolDoc = createPageDocument({
+        ydoc: symbolYdoc,
+        registry: testRegistry,
+      })
+      symbolDoc.addNode('root', 'Button', {
+        label: 'Symbol CTA',
+        href: '/symbol',
+      })
+      const symbolBinary = Buffer.from(Y.encodeStateAsUpdate(symbolYdoc))
+
+      const createSymRes = await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation EditorFlowCreateSymbol(
+            $symbolId: UUID!
+            $data: Base64EncodedBinary!
+            $name: String!
+            $slug: String!
+          ) {
+            createSymbolWithDocument(
+              input: {
+                pSymbolId: $symbolId
+                pData: $data
+                pName: $name
+                pSlug: $slug
+              }
+            ) {
+              result {
+                rowId
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        {
+          symbolId,
+          data: symbolBinary.toString('base64'),
+          name: 'Editor Flow Symbol',
+          slug: 'editor-flow-symbol',
+        },
+      )
+      const symbolTreeRowId = (
+        createSymRes.data as {
+          createSymbolWithDocument: { result: { rowId: string } }
+        }
+      ).createSymbolWithDocument.result.rowId
+      // symbol_tree row must be cleaned up BEFORE the document (FK +
+      // shape-check constraint), so track it first; reverse-iteration in
+      // afterAll then deletes the tree row first.
+      trackCleanup('document', symbolId)
+      trackCleanup('symbol_tree', symbolTreeRowId)
+
+      const { pageYdoc } = buildPageWithBanner('Hello')
+      addSymbolRefNode(pageYdoc, 'root', symbolId)
+      const pageDocId = await createDocumentRecord(
+        publisherHeaders,
+        Y.encodeStateAsUpdate(pageYdoc),
+      )
+      trackCleanup('document', pageDocId)
+
+      pageSlug = `editor-flow-page-${Math.random().toString(36).slice(2, 8)}`
+      const pageNodeId = await addPageNode(pageSlug, pageDocId)
+      trackCleanup('document_tree', pageNodeId)
+
+      for (const docId of [symbolId, pageDocId]) {
+        // oxlint-disable-next-line no-await-in-loop
+        await primeVariantCacheColumns(docId)
+      }
+
+      // Publish both via the queue + worker-dispatch flow (matches the
+      // "Publish" button in the editor).
+      const draftId = await currentDraftPublishId()
+      await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation EditorFlowQueueSym($variantId: UUID!) {
+            queueVariantPublishContent(input: { pVariantId: $variantId }) {
+              result {
+                operation
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        { variantId: symbolId },
+      )
+      await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation EditorFlowQueuePage($variantId: UUID!) {
+            queueVariantPublishContent(input: { pVariantId: $variantId }) {
+              result {
+                operation
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        { variantId: pageDocId },
+      )
+      await applyDraftPublishInline(draftId)
+    })
+
+    test('resolvePublishedPage inlines the symbol created via the new flow', async () => {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolvePublishedPageQuery,
+        serviceHeaders,
+        { slugPath: pageSlug },
+      )
+      expect(result.errors).toBeUndefined()
+      const doc = readResolved(result.data?.resolvePublishedPage) as {
+        root: Array<{ type: string; symbolId?: string; children?: unknown[] }>
+      }
+      expect(doc.root).toHaveLength(2)
+      expect(doc.root[0]!.type).toBe('Banner')
+      expect(doc.root[1]!.type).toBe('$symbol-ref')
+      expect((doc.root[1]!.children as Array<{ type: string }>)[0]!.type).toBe(
+        'Button',
+      )
+      expect(
+        (
+          doc.root[1]!.children as Array<{
+            type: string
+            props: { label: string }
+          }>
+        )[0]!.props.label,
+      ).toBe('Symbol CTA')
     })
   })
 })

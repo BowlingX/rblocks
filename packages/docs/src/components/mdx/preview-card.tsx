@@ -1,12 +1,14 @@
 'use client'
 
-import { type ComponentProps, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { ConvertedSchema } from '@rblocks/core/schema'
+import type { IChangeEvent } from '@rjsf/core'
 
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { useTheme } from 'next-themes'
+import { IntlProvider } from 'react-intl'
 
 type BlocksTheme = 'light' | 'dark' | 'system'
 
@@ -26,20 +28,25 @@ export function PreviewCard({
     setTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
   }, [resolvedTheme])
 
-  const handleChange = useCallback<
-    NonNullable<ComponentProps<typeof JsonForm>['onChange']>
-  >((data) => setFormData(data.formData as Record<string, unknown>), [])
+  const handleChange = useCallback(
+    (data: IChangeEvent<Record<string, unknown>>) => {
+      if (data.formData) setFormData(data.formData)
+    },
+    [],
+  )
 
   return (
-    <ThemeProvider theme={theme}>
-      <JsonForm
-        formContext={formContext}
-        schema={jsonSchema}
-        uiSchema={uiSchema}
-        validator={validator}
-        formData={formData}
-        onChange={handleChange}
-      />
-    </ThemeProvider>
+    <IntlProvider locale="en" defaultLocale="en">
+      <ThemeProvider theme={theme}>
+        <JsonForm<Record<string, unknown>>
+          formContext={formContext}
+          schema={jsonSchema}
+          uiSchema={uiSchema}
+          validator={validator}
+          formData={formData}
+          onChange={handleChange}
+        />
+      </ThemeProvider>
+    </IntlProvider>
   )
 }

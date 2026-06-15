@@ -4,12 +4,12 @@
 import { useMemo, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
-import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { File, Folder, X } from 'lucide-react'
 import { fn } from 'storybook/test'
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import {
   NODE_TYPE_SLOT,
   type NodeData,
@@ -315,17 +315,13 @@ const complexComponentData = {
   tags: ['hero', 'landing', 'featured'],
 }
 
-const meta: Meta<typeof EditorLayout.Root> = {
+const meta = preview.meta({
   title: 'UI/Layout/EditorLayout',
   component: EditorLayout.Root,
   parameters: {
     layout: 'fullscreen',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof EditorLayout.Root>
+})
 
 const handleClick = fn()
 
@@ -375,7 +371,7 @@ const SampleCanvas = () => (
 /**
  * Default layout with minimal content
  */
-export const Default: Story = {
+export const Default = meta.story({
   render: () => (
     <EditorLayout.Root>
       <Topbar
@@ -389,7 +385,7 @@ export const Default: Story = {
       </EditorLayout.Main>
     </EditorLayout.Root>
   ),
-}
+})
 
 /**
  * Full features editor layout with Tree and JsonForm components.
@@ -397,7 +393,7 @@ export const Default: Story = {
  * - Right sidebar: JsonForm for property editing
  * - Double-click resize handles to expand to max width
  */
-export const FullFeatures: Story = {
+export const FullFeatures = meta.story({
   render: function FullFeaturesStory() {
     const doc = useMemo(() => createEditorDoc(), [])
     const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
@@ -413,7 +409,6 @@ export const FullFeatures: Story = {
       backgroundColor: 'gradient',
     })
 
-    // Get all section IDs to expand by default
     const allSectionIds = useMemo(() => {
       const ids: string[] = []
       const children = doc.getChildren('root')
@@ -549,7 +544,7 @@ export const FullFeatures: Story = {
       </EditorLayout.Root>
     )
   },
-}
+})
 
 /**
  * Full features editor with complex nested form.
@@ -559,7 +554,7 @@ export const FullFeatures: Story = {
  * - Arrays of objects with nested objects (features)
  * - Simple arrays (tags)
  */
-export const ComplexNestedForm: Story = {
+export const ComplexNestedForm = meta.story({
   render: function ComplexNestedFormStory() {
     const doc = useMemo(() => createEditorDoc(), [])
     const dataSource = useMemo(() => createPageDocumentDataSource(doc), [doc])
@@ -569,7 +564,6 @@ export const ComplexNestedForm: Story = {
     const [rightCollapsed, setRightCollapsed] = useState(false)
     const [formData, setFormData] = useState(complexComponentData)
 
-    // Get all section IDs to expand by default
     const allSectionIds = useMemo(() => {
       const ids: string[] = []
       const children = doc.getChildren('root')
@@ -705,12 +699,12 @@ export const ComplexNestedForm: Story = {
       </EditorLayout.Root>
     )
   },
-}
+})
 
 /**
  * Mobile-friendly layout (sidebars closed)
  */
-export const MobileView: Story = {
+export const MobileView = meta.story({
   render: () => (
     <EditorLayout.Root>
       <Topbar
@@ -723,4 +717,4 @@ export const MobileView: Story = {
       <FloatingBottomBar zoom={100} />
     </EditorLayout.Root>
   ),
-}
+})

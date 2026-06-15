@@ -10,7 +10,7 @@
  *   [data-unchecked]      Present on Radio.Root when not checked (from Base UI)
  */
 
-@layer blocks-components {
+@layer blocks.components {
   /* Root container - horizontal segment group */
   .root {
     position: relative;

@@ -1,13 +1,14 @@
 'use client'
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
-import type { ComponentRegistry, SchemaRegistry } from '#cms'
-
-import { createPageDocument } from '#cms'
+import preview from '#.storybook/preview'
+import {
+  createPageDocument,
+  type ComponentRegistry,
+  type SchemaRegistry,
+} from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
 
 import { Editor } from '../editor.js'
@@ -59,13 +60,10 @@ function renderStory() {
   return <Editor registry={componentRegistry} doc={doc} />
 }
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Editor/ArrayValidationErrors',
   parameters: { layout: 'fullscreen' },
-}
-
-export default meta
-type Story = StoryObj
+})
 
 function readErrorBreadcrumbs(ownerDoc: Document): string[] {
   const popup = ownerDoc.body.querySelector('[role="dialog"]')
@@ -90,7 +88,7 @@ function readItemPreviews(ownerDoc: Document): string[] {
  * sort) must keep the breadcrumb pointing at the moved item, not at its
  * original index.
  */
-export const ReorderInvalidItemUpdatesErrorBreadcrumb: Story = {
+export const ReorderInvalidItemUpdatesErrorBreadcrumb = meta.story({
   render: renderStory,
   play: async ({ canvasElement, userEvent }) => {
     const ownerDoc = canvasElement.ownerDocument
@@ -162,4 +160,4 @@ export const ReorderInvalidItemUpdatesErrorBreadcrumb: Story = {
     expect(reordered.some((t) => t.includes('#1'))).toBe(true)
     expect(reordered.every((t) => !t.includes('#3'))).toBe(true)
   },
-}
+})

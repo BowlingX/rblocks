@@ -1,14 +1,79 @@
-import { type ComponentPropsWithoutRef, type ElementType } from 'react'
+import {
+  createElement,
+  type ComponentPropsWithRef,
+  type ElementType,
+  type ReactElement,
+  type Ref,
+} from 'react'
 
-import { clsx } from 'clsx'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
+import { cva, cx } from 'cva'
 
 import styles from './styles.module.css'
 
 type Heading = 'heading1' | 'heading2' | 'heading3'
 type Copy = 'body' | 'secondary' | 'success' | 'error'
 type Monospace = 'mono' | 'mono-secondary'
+type Variant = Heading | Copy | Monospace
 
-type TextSize = 'sm' | 'base' | 'lg'
+type TextSize = 'sm' | 'md' | 'lg'
+
+const text = cva({
+  base: styles['root'],
+  variants: {
+    variant: {
+      heading1: styles['heading1'],
+      heading2: styles['heading2'],
+      heading3: styles['heading3'],
+      body: styles['body'],
+      secondary: styles['secondary'],
+      success: styles['success'],
+      error: styles['error'],
+      mono: styles['mono'],
+      'mono-secondary': styles['monoSecondary'],
+    },
+    size: {
+      sm: styles['sm'],
+      md: styles['md'],
+      lg: styles['lg'],
+    },
+    bold: {
+      true: styles['bold'],
+    },
+    truncate: {
+      true: styles['truncate'],
+    },
+  },
+})
+
+const defaultElements: Record<Variant, ElementType> = {
+  heading1: 'h1',
+  heading2: 'h2',
+  heading3: 'h3',
+  body: 'p',
+  secondary: 'p',
+  success: 'p',
+  error: 'p',
+  mono: 'span',
+  'mono-secondary': 'span',
+}
+
+const headingVariants = new Set<Variant>(['heading1', 'heading2', 'heading3'])
+
+type CommonProps = {
+  truncate?: boolean
+  className?: string
+  children?: React.ReactNode
+  /**
+   * Allows you to replace the default rendered element with your own.
+   * @see https://base-ui.com/react/handbook/composition
+   */
+  render?:
+    | ReactElement<ComponentPropsWithRef<ElementType>>
+    | ((props: ComponentPropsWithRef<ElementType>) => ReactElement)
+  ref?: Ref<Element>
+}
 
 type HeadingVariantProps = {
   variant: Heading
@@ -28,79 +93,41 @@ type MonospaceVariantProps = {
   bold?: never
 }
 
-type VariantProps =
-  | HeadingVariantProps
-  | CopyVariantProps
-  | MonospaceVariantProps
+type TextProps = CommonProps &
+  (HeadingVariantProps | CopyVariantProps | MonospaceVariantProps)
 
-type TextProps<T extends ElementType = 'span'> = VariantProps & {
-  as?: T
-  truncate?: boolean
-  className?: string
-  children?: React.ReactNode
-} & Omit<ComponentPropsWithoutRef<T>, 'className' | 'children'>
-
-type Variant = Heading | Copy | Monospace
-
-const variantStyles: Record<Variant, string | undefined> = {
-  heading1: styles['heading1'],
-  heading2: styles['heading2'],
-  heading3: styles['heading3'],
-  body: styles['body'],
-  secondary: styles['secondary'],
-  success: styles['success'],
-  error: styles['error'],
-  mono: styles['mono'],
-  'mono-secondary': styles['monoSecondary'],
-}
-
-const sizeStyleMap: Record<TextSize, string | undefined> = {
-  sm: styles['sm'],
-  base: styles['base'],
-  lg: styles['lg'],
-}
-
-const defaultElements: Record<Variant, ElementType> = {
-  heading1: 'h1',
-  heading2: 'h2',
-  heading3: 'h3',
-  body: 'p',
-  secondary: 'p',
-  success: 'p',
-  error: 'p',
-  mono: 'span',
-  'mono-secondary': 'span',
-}
-
-const headingVariants = new Set<string>(['heading1', 'heading2', 'heading3'])
-
-export function Text<T extends ElementType = 'span'>({
+export function Text({
   variant = 'body',
-  size = 'base',
+  size,
   bold,
   truncate,
-  as,
+  render,
   className,
   children,
+  ref,
   ...rest
-}: TextProps<T>) {
-  const Component = as ?? defaultElements[variant]
+}: TextProps) {
+  const isHeading = headingVariants.has(variant as Variant)
+  const resolvedSize: TextSize | undefined = isHeading
+    ? undefined
+    : (size ?? 'md')
 
-  const isHeading = headingVariants.has(variant)
-
-  return (
-    <Component
-      className={clsx(
-        styles['root'],
-        variantStyles[variant],
-        !isHeading && sizeStyleMap[size],
-        bold && styles['bold'],
-        truncate && styles['truncate'],
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </Component>
+  const classes = cx(
+    text({
+      variant,
+      size: resolvedSize,
+      bold: bold ? true : undefined,
+      truncate: truncate ? true : undefined,
+    }),
+    className,
   )
+
+  return useRender({
+    render: render ?? createElement(defaultElements[variant as Variant]),
+    ref,
+    props: mergeProps<'span'>(rest as ComponentPropsWithRef<'span'>, {
+      className: classes,
+      children,
+    }),
+  })
 }

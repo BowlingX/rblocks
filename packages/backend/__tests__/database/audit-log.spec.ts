@@ -1,120 +1,129 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  addTreeNode,
+  createDocumentWithContent,
+  primeDefaultVariantCache,
+  readAuditEntries,
+} from '../helpers/tree.js'
+import {
   becomeUser,
   withAnonymous,
   withRootDb,
   withUser,
 } from '../helpers/utils.js'
 
-describe('audit_log', () => {
-  describe('page triggers', () => {
-    test('records PAGE_CREATED on add', () =>
-      withUser(async (client) => {
-        const {
-          rows: [node],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'audited-page')`,
-        )
+async function seedReadyDoc(
+  client: import('pg').PoolClient,
+  hash = 'h-content',
+) {
+  const documentId = await createDocumentWithContent(client, 'binary')
+  await primeDefaultVariantCache(client, documentId, {
+    metadata: { name: 'Test Doc', type: 'page' },
+    hash,
+  })
+  return { id: documentId }
+}
 
-        await client.query('RESET role')
-        const { rows } = await client.query(
-          `select al.*, apd.* from app_public.audit_log al
-           join app_public.audit_page_detail apd on apd.audit_id = al.id
+async function withPublisherDoc(
+  body: (client: import('pg').PoolClient, doc: { id: string }) => Promise<void>,
+) {
+  return withRootDb(async (client) => {
+    await becomeUser(
+      client,
+      'pub-user',
+      'pub@test.com',
+      'Publisher',
+      'publisher',
+    )
+    const doc = await seedReadyDoc(client)
+    await body(client, doc)
+  })
+}
+
+async function readAuditAsOwner<T extends Record<string, unknown>>(
+  client: import('pg').PoolClient,
+  sql: string,
+): Promise<T[]> {
+  await client.query('reset all')
+  await client.query('set role to rblocks_backend_owner')
+  const { rows } = await client.query<T>(sql)
+  return rows
+}
+
+describe('audit_log', () => {
+  describe('draft tree edits do NOT write audit entries', () => {
+    test('addTreeNode does not produce a page audit', () =>
+      withUser(async (client) => {
+        const node = await addTreeNode(client, null, 'draft-page')
+        const rows = await readAuditEntries<{ action: string }>(
+          client,
+          `select al.action from app_public.audit_log al
            where al.entity_id = $1`,
           [node.id],
         )
-
-        expect(rows).toHaveLength(1)
-        expect(rows[0].action).toBe('PAGE_CREATED')
-        expect(rows[0].entity_type).toBe('page')
-        expect(rows[0].slug).toBe('audited-page')
+        expect(rows).toHaveLength(0)
       }))
 
-    test('records PAGE_MOVED when parent changes', () =>
-      withUser(async (client) => {
-        const {
-          rows: [a],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'a')`,
-        )
-        const {
-          rows: [b],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'b')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [a.id],
-        )
-
-        await client.query(`select * from app_public.move_tree_node($1, $2)`, [
-          child.id,
-          b.id,
-        ])
-
-        await client.query('RESET role')
-        const { rows } = await client.query(
-          `select al.action from app_public.audit_log al
-           where al.entity_id = $1
-           order by al.created_at`,
-          [child.id],
-        )
-
-        expect(rows.map((r: { action: string }) => r.action)).toContain(
-          'PAGE_MOVED',
-        )
-      }))
-
-    test('records PAGE_DELETED on delete', () =>
-      withUser(async (client) => {
-        const {
-          rows: [node],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'to-delete')`,
-        )
-        const nodeId = node.id
-
-        await client.query(`select * from app_public.delete_tree_node($1)`, [
-          nodeId,
-        ])
-
-        await client.query('RESET role')
-        const { rows } = await client.query(
-          `select al.action from app_public.audit_log al
-           where al.entity_id = $1
-           order by al.created_at`,
-          [nodeId],
-        )
-
-        expect(rows.map((r: { action: string }) => r.action)).toContain(
-          'PAGE_DELETED',
-        )
-      }))
-  })
-
-  describe('symbol triggers', () => {
-    test('records SYMBOL_CREATED on add', () =>
+    test('add_symbol_node does not produce a symbol audit', () =>
       withUser(async (client) => {
         const {
           rows: [node],
         } = await client.query(
           `select * from app_public.add_symbol_node(null, 'nav', 'folder')`,
         )
-
-        await client.query('RESET role')
-        const { rows } = await client.query(
-          `select al.action, al.entity_type from app_public.audit_log al
-           where al.entity_id = $1`,
+        const rows = await readAuditEntries<{ action: string }>(
+          client,
+          `select al.action from app_public.audit_log al where al.entity_id = $1`,
           [node.id],
         )
-
-        expect(rows).toHaveLength(1)
-        expect(rows[0].action).toBe('SYMBOL_CREATED')
-        expect(rows[0].entity_type).toBe('symbol')
+        expect(rows).toHaveLength(0)
       }))
+  })
+
+  describe('publish-apply writes audit', () => {
+    test('publish_document writes PUBLISH_APPLIED with content diff', () =>
+      withPublisherDoc(async (client, doc) => {
+        await client.query(`select app_public.publish_document($1)`, [doc.id])
+        const rows = await readAuditAsOwner(
+          client,
+          `select al.action, al.entity_type, al.user_id,
+                  apd.contributors, apd.op_count,
+                  apd.applied_count, apd.affected_docs, apd.content_diffs
+           from app_public.audit_log al
+           join app_public.audit_publish_detail apd on apd.audit_id = al.id
+           where al.action = 'PUBLISH_APPLIED'
+           order by al.created_at desc limit 1`,
+        )
+        expect(rows).toHaveLength(1)
+        expect(rows[0]).toMatchObject({
+          entity_type: 'publish',
+          user_id: 'pub-user',
+          contributors: ['pub-user'],
+          op_count: 1,
+          applied_count: 1,
+          affected_docs: [doc.id],
+        })
+        const diffs = rows[0]!['content_diffs'] as Array<{
+          documentId: string
+          before: unknown
+          after: unknown
+          beforeMetadata: unknown
+          afterMetadata: unknown
+        }>
+        expect(diffs[0]).toMatchObject({
+          documentId: doc.id,
+          before: null,
+          after: { root: [] },
+          beforeMetadata: null,
+          afterMetadata: { name: 'Test Doc', type: 'page' },
+        })
+      }))
+
+    // Unpublish's audit row is written by the worker's `writePublishAudit`
+    // in `apply-publish.ts` (the synchronous DB path doesn't write its own
+    // audit — `apply_unpublish` only applies the state change). The
+    // worker-level test in __tests__/worker covers the full audit shape.
   })
 
   describe('RLS', () => {

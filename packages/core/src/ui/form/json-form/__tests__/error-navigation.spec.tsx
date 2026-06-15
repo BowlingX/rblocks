@@ -4,7 +4,14 @@ import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { renderJsonForm } from './test-utils.js'
+import {
+  expectErrorListVisible,
+  expectFieldPathBreadcrumb,
+  openErrorPopover,
+  openObjectArrayItemAndClearField,
+  renderAndClearRequiredName,
+  renderJsonForm,
+} from './test-utils.js'
 
 // Note: The form uses liveValidate="onChange", so validation only triggers when values change.
 // Tests start with form data and clear fields to trigger onChange validation.
@@ -16,97 +23,38 @@ describe('JsonForm Error Navigation', () => {
 
   describe('Error Display', () => {
     it('should show error popover trigger when validation errors exist', async () => {
-      const schema: RJSFSchema = {
-        type: 'object',
-        properties: {
-          name: { type: 'string', title: 'Name', minLength: 1 },
-        },
-        required: ['name'],
-      }
+      await renderAndClearRequiredName()
 
-      // Start with a value so we can clear it to trigger onChange validation
-      renderJsonForm({ schema, formData: { name: 'test' } })
-
-      const input = screen.getByRole('textbox')
-      // Clear the field to trigger validation error via onChange
-      await userEvent.clear(input)
-
-      // Wait for validation error to appear
       await waitFor(() => {
-        const errorTrigger = screen.queryByRole('button', {
-          name: /errors/i,
-        })
-        expect(errorTrigger).toBeInTheDocument()
+        expect(
+          screen.queryByRole('button', { name: /errors/iu }),
+        ).toBeInTheDocument()
       })
     })
 
     it('should hide error popover when all errors are resolved', async () => {
-      const schema: RJSFSchema = {
-        type: 'object',
-        properties: {
-          name: { type: 'string', title: 'Name', minLength: 1 },
-        },
-        required: ['name'],
-      }
-
-      // Start with a value so we can clear it to trigger validation
-      renderJsonForm({ schema, formData: { name: 'test' } })
-
-      const input = screen.getByRole('textbox')
-
-      // Trigger validation error by clearing
-      await userEvent.clear(input)
+      const input = await renderAndClearRequiredName()
 
       await waitFor(() => {
         expect(
-          screen.queryByRole('button', { name: /errors/i }),
+          screen.queryByRole('button', { name: /errors/iu }),
         ).toBeInTheDocument()
       })
 
-      // Fix the error
       await userEvent.type(input, 'John')
 
-      // Error should disappear
       await waitFor(() => {
         expect(
-          screen.queryByRole('button', { name: /errors/i }),
+          screen.queryByRole('button', { name: /errors/iu }),
         ).not.toBeInTheDocument()
       })
     })
 
     it('should show error list in popover when clicked', async () => {
-      const schema: RJSFSchema = {
-        type: 'object',
-        properties: {
-          name: { type: 'string', title: 'Name', minLength: 1 },
-        },
-        required: ['name'],
-      }
+      await renderAndClearRequiredName()
 
-      // Start with a value so we can clear it to trigger validation
-      renderJsonForm({ schema, formData: { name: 'test' } })
-
-      const nameInput = screen.getByRole('textbox')
-      // Clear to trigger validation error
-      await userEvent.clear(nameInput)
-
-      // Wait for error trigger
-      await waitFor(() => {
-        expect(
-          screen.queryByRole('button', { name: /errors/i }),
-        ).toBeInTheDocument()
-      })
-
-      // Open error popover
-      const errorTrigger = screen.getByRole('button', {
-        name: /errors/i,
-      })
-      await userEvent.click(errorTrigger)
-
-      // Should show error list
-      await waitFor(() => {
-        expect(screen.getByRole('list')).toBeInTheDocument()
-      })
+      await openErrorPopover()
+      await expectErrorListVisible()
     })
   })
 
@@ -142,13 +90,13 @@ describe('JsonForm Error Navigation', () => {
       // Wait for validation error to appear
       await waitFor(() => {
         expect(
-          screen.queryByRole('button', { name: /errors/i }),
+          screen.queryByRole('button', { name: /errors/iu }),
         ).toBeInTheDocument()
       })
 
       // Close the collapsible
       const collapsibleTrigger = screen.getByRole('button', {
-        name: /^Items$/i,
+        name: /^Items$/iu,
       })
       await userEvent.click(collapsibleTrigger)
 
@@ -157,19 +105,13 @@ describe('JsonForm Error Navigation', () => {
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
       })
 
-      // Click on error trigger to open error popover
-      const errorTrigger = screen.getByRole('button', {
-        name: /errors/i,
-      })
-      await userEvent.click(errorTrigger)
-
-      // Wait for error list to appear
-      await waitFor(() => {
-        expect(screen.getByRole('list')).toBeInTheDocument()
-      })
+      await openErrorPopover()
+      await expectErrorListVisible()
 
       // Find and click on the error item button (should navigate to the field)
-      const listItems = screen.getByRole('list').querySelectorAll('button')
+      const listItems = screen
+        .getByRole('list', { name: 'Form errors' })
+        .querySelectorAll('button')
       if (listItems.length > 0) {
         await userEvent.click(listItems[0]!)
       }
@@ -209,25 +151,14 @@ describe('JsonForm Error Navigation', () => {
         formData: { tasks: [{ title: 'test' }] },
       })
 
-      // Open the object item's popover to access the field
-      const itemButton = screen.getByRole('button', { name: /Tasks-1/ })
-      await userEvent.click(itemButton)
-
-      // Wait for popover to open and find the input
-      await waitFor(() => {
-        expect(
-          screen.getByRole('textbox', { name: /Title/ }),
-        ).toBeInTheDocument()
+      await openObjectArrayItemAndClearField({
+        itemNameRegex: /Tasks-1/u,
+        fieldNameRegex: /Title/u,
       })
 
-      // Clear field to trigger validation error
-      const input = screen.getByRole('textbox', { name: /Title/ })
-      await userEvent.clear(input)
-
-      // Wait for error trigger
       await waitFor(() => {
         expect(
-          screen.queryByRole('button', { name: /errors/i }),
+          screen.queryByRole('button', { name: /errors/iu }),
         ).toBeInTheDocument()
       })
     })
@@ -258,40 +189,13 @@ describe('JsonForm Error Navigation', () => {
         formData: { people: [{ name: 'test' }] },
       })
 
-      // Open the object item's popover to access the field
-      const itemButton = screen.getByRole('button', { name: /People-1/ })
-      await userEvent.click(itemButton)
-
-      // Wait for popover to open
-      await waitFor(() => {
-        expect(
-          screen.getByRole('textbox', { name: /Name/ }),
-        ).toBeInTheDocument()
+      await openObjectArrayItemAndClearField({
+        itemNameRegex: /People-1/u,
+        fieldNameRegex: /Name/u,
       })
 
-      // Trigger validation by clearing field
-      const input = screen.getByRole('textbox', { name: /Name/ })
-      await userEvent.clear(input)
-
-      // Open error popover
-      await waitFor(() => {
-        expect(
-          screen.queryByRole('button', { name: /errors/i }),
-        ).toBeInTheDocument()
-      })
-
-      const errorTrigger = screen.getByRole('button', {
-        name: /errors/i,
-      })
-      await userEvent.click(errorTrigger)
-
-      // Should show breadcrumb with path (People > #1 > Name)
-      await waitFor(() => {
-        const popoverContent = screen.getByRole('list')
-        expect(popoverContent.textContent).toContain('People')
-        expect(popoverContent.textContent).toContain('#1')
-        expect(popoverContent.textContent).toContain('Name')
-      })
+      await openErrorPopover()
+      await expectFieldPathBreadcrumb('People', '#1', 'Name')
     })
 
     it('should show array index in breadcrumb for array items', async () => {
@@ -320,24 +224,8 @@ describe('JsonForm Error Navigation', () => {
       const inputs = screen.getAllByRole('textbox')
       await userEvent.clear(inputs[0]!)
 
-      // Open error popover
-      await waitFor(() => {
-        expect(
-          screen.queryByRole('button', { name: /errors/i }),
-        ).toBeInTheDocument()
-      })
-
-      const errorTrigger = screen.getByRole('button', {
-        name: /errors/i,
-      })
-      await userEvent.click(errorTrigger)
-
-      // Should show breadcrumb with array index (Tasks > #1)
-      await waitFor(() => {
-        const popoverContent = screen.getByRole('list')
-        expect(popoverContent.textContent).toContain('Tasks')
-        expect(popoverContent.textContent).toContain('#1')
-      })
+      await openErrorPopover()
+      await expectFieldPathBreadcrumb('Tasks', '#1')
     })
   })
 })

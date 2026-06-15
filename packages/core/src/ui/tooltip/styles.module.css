@@ -18,7 +18,7 @@
  *   [data-open]           Present when tooltip is open
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .trigger {
     border-radius: var(--blocks-radius-sm);
     outline: none;

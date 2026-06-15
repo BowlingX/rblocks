@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .accordion {
     display: flex;
     flex-direction: column;
@@ -12,7 +12,7 @@
   }
 }
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   .trigger[data-has-errors] {
     color: var(--blocks-destructive);
   }

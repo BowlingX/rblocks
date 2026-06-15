@@ -13,61 +13,10 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasKeyBindings } from '#ui/canvas/hooks'
-import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
 
 import { useEditorStore } from '../store.js'
 import { useUndoManager } from '../undo-context.js'
-import {
-  useEditorCanvasContext,
-  useEditorCanvasStore,
-} from './editor-canvas-context.js'
-
-function CanvasToolbar() {
-  const {
-    tool,
-    spaceDragActive,
-    zoom,
-    setTool,
-    zoomIn,
-    zoomOut,
-    zoomTo100,
-    resetView,
-    fitToContent,
-  } = useEditorCanvasStore(
-    useShallow((s) => ({
-      tool: s.tool,
-      spaceDragActive: s.spaceDragActive,
-      zoom: s.zoom,
-      setTool: s.setTool,
-      zoomIn: s.zoomIn,
-      zoomOut: s.zoomOut,
-      zoomTo100: s.zoomTo100,
-      resetView: s.resetView,
-      fitToContent: s.fitToContent,
-    })),
-  )
-
-  const { undo, redo, canUndo, canRedo } = useUndoManager()
-
-  const visualTool = spaceDragActive ? 'hand' : tool
-
-  return (
-    <FloatingBottomBar
-      tool={visualTool}
-      onToolChange={setTool}
-      canUndo={canUndo}
-      canRedo={canRedo}
-      onUndo={undo}
-      onRedo={redo}
-      zoom={zoom}
-      onZoomIn={zoomIn}
-      onZoomOut={zoomOut}
-      onZoomTo100={zoomTo100}
-      onZoomToFit={fitToContent}
-      onResetView={resetView}
-    />
-  )
-}
+import { useEditorCanvasContext } from './editor-canvas-context.js'
 
 type EditorCanvasProps = Omit<
   ComponentProps<typeof InfiniteCanvas>,
@@ -113,10 +62,11 @@ export const EditorCanvas = memo(function EditorCanvas({
     }
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
 
-  // Wire onScaleChange → store
   const handleScaleChange = useCallback(
     (scale: number) => {
-      store.setState({ zoom: Math.round(scale * 100) })
+      const next = Math.round(scale * 100)
+      if (store.getState().zoom === next) return
+      store.setState({ zoom: next })
     },
     [store],
   )
@@ -171,17 +121,14 @@ export const EditorCanvas = memo(function EditorCanvas({
   })
 
   return (
-    <>
-      <InfiniteCanvas
-        ref={canvasRef}
-        onTransformStart={handleTransformStart}
-        onTransformEnd={handleTransformEnd}
-        onScaleChange={handleScaleChange}
-        {...canvasProps}
-      >
-        {children}
-      </InfiniteCanvas>
-      <CanvasToolbar />
-    </>
+    <InfiniteCanvas
+      ref={canvasRef}
+      onTransformStart={handleTransformStart}
+      onTransformEnd={handleTransformEnd}
+      onScaleChange={handleScaleChange}
+      {...canvasProps}
+    >
+      {children}
+    </InfiniteCanvas>
   )
 })

@@ -13,21 +13,22 @@
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
   },
   "dependencies": {
-    "@hocuspocus/provider-react": "^4.0.0",
+    "@henriquecarv/znv": "^0.6.4",
     "@rblocks/core": "workspace:*",
-    "@tailwindcss/postcss": "^4.1.11",
+    "@tailwindcss/postcss": "^4.3.0",
     "@tailwindcss/typography": "^0.5.19",
-    "lucide-react": "^1.14.0",
-    "next": "^16.2.6",
+    "lucide-react": "^1.17.0",
+    "next": "^16.2.9",
     "postcss": "^8.5.11",
-    "react": "^19.2.6",
+    "react": "^19.2.7",
     "react-dom": "^19.2.6",
-    "tailwindcss": "^4.1.18",
+    "tailwindcss": "^4.3.0",
     "tailwindcss-motion": "^1.1.1",
     "yjs": "^13.6.30",
-    "zod": "^4.3.6"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@swc/plugin-formatjs": "9.12.1",
     "@vitest/coverage-v8": "^4.1.4",
     "jsdom": "^27.4.0",
     "typescript-plugin-css-modules": "^5.2.0",

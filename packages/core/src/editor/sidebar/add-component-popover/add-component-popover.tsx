@@ -1,0 +1,105 @@
+'use client'
+
+import {
+  type RefObject,
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import { Plus } from 'lucide-react'
+import { useIntl } from 'react-intl'
+
+import type { ComponentRegistry, SchemaRegistry } from '#cms'
+
+import { ComponentList } from '#ui/component-list'
+import { IconButton } from '#ui/icon-button'
+import { Popover } from '#ui/popover'
+
+import { useEditorStore } from '../../store.js'
+import { messages } from './add-component-popover.lang.js'
+import styles from './add-component-popover.module.css'
+
+const BASE_POSITIONER_PROPS = {
+  side: 'right',
+  align: 'start',
+  sideOffset: 20,
+  arrowPadding: 16,
+} as const
+
+interface AddComponentPopoverProps<TRegistry extends SchemaRegistry> {
+  registry: ComponentRegistry<TRegistry>
+  /** Shared positioner anchor — align with sibling popovers. */
+  anchor?: RefObject<HTMLElement | null>
+}
+
+export const AddComponentPopover = memo(function AddComponentPopover<
+  TRegistry extends SchemaRegistry,
+>({ registry, anchor }: AddComponentPopoverProps<TRegistry>) {
+  const intl = useIntl()
+  const [open, setOpen] = useState(false)
+  const isDraggingRef = useRef(false)
+  const setDraggedComponentType = useEditorStore(
+    (s) => s.setDraggedComponentType,
+  )
+
+  const popupProps = useMemo(
+    () => ({
+      className: styles['popup'],
+      'aria-label': intl.formatMessage(messages.addComponent),
+    }),
+    [intl],
+  )
+
+  const triggerRender = useMemo(
+    () => <IconButton aria-label={intl.formatMessage(messages.addComponent)} />,
+    [intl],
+  )
+
+  const handleDragStart = useCallback(
+    (type: string) => {
+      setDraggedComponentType(type)
+      isDraggingRef.current = true
+      requestAnimationFrame(() => {
+        setOpen(false)
+        isDraggingRef.current = false
+      })
+    },
+    [setDraggedComponentType],
+  )
+
+  const handleDragEnd = useCallback(() => {
+    setDraggedComponentType(null)
+  }, [setDraggedComponentType])
+
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    if (!nextOpen && isDraggingRef.current) return
+    setOpen(nextOpen)
+  }, [])
+
+  const positionerProps = useMemo(
+    () =>
+      anchor ? { ...BASE_POSITIONER_PROPS, anchor } : BASE_POSITIONER_PROPS,
+    [anchor],
+  )
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={handleOpenChange}
+      renderTrigger={triggerRender}
+      triggerContent={<Plus />}
+      positionerProps={positionerProps}
+      popupProps={popupProps}
+    >
+      <ComponentList
+        registry={registry}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        className={styles['list']}
+      />
+    </Popover>
+  )
+})

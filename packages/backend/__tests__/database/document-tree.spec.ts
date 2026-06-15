@@ -1,127 +1,114 @@
 import { describe, expect, test } from 'vitest'
 
-import { withAnonymous, withUser } from '../helpers/utils.js'
+import { config } from '#config.js'
+
+import {
+  addTreeFolder,
+  addTreeNode,
+  createDocumentWithContent,
+  fetchSubtreeSlugs,
+  moveTreeNode,
+  setupTwoRootsWithChild,
+} from '../helpers/tree.js'
+import {
+  becomeOwner,
+  withAnonymous,
+  withRootDb,
+  withUser,
+} from '../helpers/utils.js'
 
 describe('document_tree', () => {
   describe('add_tree_node', () => {
     test('creates a root node with correct path and slug_path', () =>
       withUser(async (client) => {
-        const { rows } = await client.query(
-          `select * from app_public.add_tree_node(null, 'products')`,
-        )
-        const node = rows[0]
+        const node = await addTreeNode(client, null, 'products')
 
         expect(node.parent_id).toBeNull()
         expect(node.slug).toBe('products')
         expect(node.path).toBe(node.id.replaceAll('-', '_'))
         expect(node.slug_path).toBe('products')
-        expect(node.metadata).toEqual({})
+        expect(node.name).toBe('')
+        expect(node.type).toBeNull()
+        expect(node.node_type).toBe('document')
       }))
 
     test('creates a child node with parent path prefix', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'products')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'widgets')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'products')
+        const child = await addTreeNode(client, parent.id, 'widgets')
 
         expect(child.parent_id).toBe(parent.id)
         expect(child.slug).toBe('widgets')
         expect(child.path).toBe(
           `${parent.id.replaceAll('-', '_')}.${child.id.replaceAll('-', '_')}`,
         )
-        expect(child.slug_path).toBe('products.widgets')
+        expect(child.slug_path).toBe('products/widgets')
       }))
 
-    test('creates node with document reference and metadata', () =>
+    test('creates node with document reference, name and type', () =>
       withUser(async (client) => {
-        const {
-          rows: [doc],
-        } = await client.query(
-          `insert into app_public.document (data) values ($1) returning id`,
-          [Buffer.from('test')],
-        )
-        const meta = { title: 'My Page', icon: 'file' }
+        const documentId = await createDocumentWithContent(client, 'test')
         const {
           rows: [node],
         } = await client.query(
-          `select * from app_public.add_tree_node(null, 'my-page', $1, 'a0', $2)`,
-          [doc.id, JSON.stringify(meta)],
+          `select * from app_public.add_tree_node(null, 'my-page', $1, 'a0', $2, $3)`,
+          [documentId, 'My Page', 'page'],
         )
 
-        expect(node.document_id).toBe(doc.id)
-        expect(node.metadata).toEqual(meta)
+        expect(node.document_id).toBe(documentId)
+        expect(node.name).toBe('My Page')
+        expect(node.type).toBe('page')
+        expect(node.node_type).toBe('document')
+      }))
+
+    test('renames a node via direct update', () =>
+      withUser(async (client) => {
+        const node = await addTreeNode(client, null, 'about')
+
+        await client.query(
+          `update app_public.document_tree set name = $1 where id = $2`,
+          ['About Us', node.id],
+        )
+
+        const {
+          rows: [renamed],
+        } = await client.query(
+          `select * from app_public.document_tree where id = $1`,
+          [node.id],
+        )
+        expect(renamed.name).toBe('About Us')
+        expect(renamed.slug).toBe('about')
       }))
 
     test('enforces slug uniqueness per parent', () =>
       withUser(async (client) => {
-        await client.query(
-          `select * from app_public.add_tree_node(null, 'about')`,
+        await addTreeNode(client, null, 'about')
+        await expect(addTreeNode(client, null, 'about')).rejects.toThrow(
+          'duplicate key',
         )
-        await expect(
-          client.query(`select * from app_public.add_tree_node(null, 'about')`),
-        ).rejects.toThrow('duplicate key')
       }))
 
     test('allows same slug under different parents', () =>
       withUser(async (client) => {
-        const {
-          rows: [p1],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'section-a')`,
-        )
-        const {
-          rows: [p2],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'section-b')`,
-        )
-        const {
-          rows: [c1],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'intro')`,
-          [p1.id],
-        )
-        const {
-          rows: [c2],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'intro')`,
-          [p2.id],
-        )
+        const p1 = await addTreeNode(client, null, 'section-a')
+        const p2 = await addTreeNode(client, null, 'section-b')
+        const c1 = await addTreeNode(client, p1.id, 'intro')
+        const c2 = await addTreeNode(client, p2.id, 'intro')
 
         expect(c1.slug).toBe('intro')
         expect(c2.slug).toBe('intro')
-        expect(c1.slug_path).toBe('section_a.intro')
-        expect(c2.slug_path).toBe('section_b.intro')
+        expect(c1.slug_path).toBe('section-a/intro')
+        expect(c2.slug_path).toBe('section-b/intro')
       }))
   })
 
   describe('tree_children', () => {
     test('returns children ordered by order_index', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root')`,
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'charlie', null, 'c')`,
-          [parent.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'alpha', null, 'a')`,
-          [parent.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'bravo', null, 'b')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'root')
+        await addTreeNode(client, parent.id, 'charlie', 'c')
+        await addTreeNode(client, parent.id, 'alpha', 'a')
+        await addTreeNode(client, parent.id, 'bravo', 'b')
 
         const { rows } = await client.query(
           `select * from app_public.tree_children($1)`,
@@ -136,12 +123,8 @@ describe('document_tree', () => {
 
     test('returns root-level nodes when parent_id is null', () =>
       withUser(async (client) => {
-        await client.query(
-          `select * from app_public.add_tree_node(null, 'root-a', null, 'a')`,
-        )
-        await client.query(
-          `select * from app_public.add_tree_node(null, 'root-b', null, 'b')`,
-        )
+        await addTreeNode(client, null, 'root-a', 'a')
+        await addTreeNode(client, null, 'root-b', 'b')
 
         const { rows } = await client.query(
           `select * from app_public.tree_children(null)`,
@@ -155,64 +138,21 @@ describe('document_tree', () => {
   describe('move_tree_node', () => {
     test('moves node to new parent and updates paths', () =>
       withUser(async (client) => {
-        const {
-          rows: [a],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'a')`,
-        )
-        const {
-          rows: [b],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'b')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [a.id],
-        )
+        const { b, child } = await setupTwoRootsWithChild(client)
 
-        const {
-          rows: [moved],
-        } = await client.query(
-          `select * from app_public.move_tree_node($1, $2)`,
-          [child.id, b.id],
-        )
+        const moved = await moveTreeNode(client, child.id, b.id)
 
         expect(moved.parent_id).toBe(b.id)
-        expect(moved.slug_path).toBe('b.child')
+        expect(moved.slug_path).toBe('b/child')
         expect(moved.path).toContain(b.id.replaceAll('-', '_'))
       }))
 
     test('updates descendant paths on move', () =>
       withUser(async (client) => {
-        const {
-          rows: [a],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'a')`,
-        )
-        const {
-          rows: [b],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'b')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [a.id],
-        )
-        const {
-          rows: [grandchild],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'grandchild')`,
-          [child.id],
-        )
+        const { b, child } = await setupTwoRootsWithChild(client)
+        const grandchild = await addTreeNode(client, child.id, 'grandchild')
 
-        await client.query(`select * from app_public.move_tree_node($1, $2)`, [
-          child.id,
-          b.id,
-        ])
+        await moveTreeNode(client, child.id, b.id)
 
         const {
           rows: [updated],
@@ -221,51 +161,25 @@ describe('document_tree', () => {
           [grandchild.id],
         )
 
-        expect(updated.slug_path).toBe('b.child.grandchild')
+        expect(updated.slug_path).toBe('b/child/grandchild')
       }))
 
     test('prevents cycle - moving node into its own subtree', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'parent')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, parent.id, 'child')
 
-        await expect(
-          client.query(`select * from app_public.move_tree_node($1, $2)`, [
-            parent.id,
-            child.id,
-          ]),
-        ).rejects.toThrow('Cannot move node into its own subtree')
+        await expect(moveTreeNode(client, parent.id, child.id)).rejects.toThrow(
+          'Cannot move node into its own subtree',
+        )
       }))
 
     test('moves node to root level', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'parent')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, parent.id, 'child')
 
-        const {
-          rows: [moved],
-        } = await client.query(
-          `select * from app_public.move_tree_node($1, null)`,
-          [child.id],
-        )
+        const moved = await moveTreeNode(client, child.id, null)
 
         expect(moved.parent_id).toBeNull()
         expect(moved.slug_path).toBe('child')
@@ -275,17 +189,8 @@ describe('document_tree', () => {
   describe('rename_tree_node_slug', () => {
     test('renames slug and updates slug_path for node and descendants', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'old-name')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'old-name')
+        const child = await addTreeNode(client, parent.id, 'child')
 
         const {
           rows: [renamed],
@@ -295,7 +200,7 @@ describe('document_tree', () => {
         )
 
         expect(renamed.slug).toBe('new-name')
-        expect(renamed.slug_path).toBe('new_name')
+        expect(renamed.slug_path).toBe('new-name')
 
         const {
           rows: [updatedChild],
@@ -303,24 +208,15 @@ describe('document_tree', () => {
           `select * from app_public.document_tree where id = $1`,
           [child.id],
         )
-        expect(updatedChild.slug_path).toBe('new_name.child')
+        expect(updatedChild.slug_path).toBe('new-name/child')
       }))
   })
 
   describe('delete_tree_node', () => {
     test('deletes node and cascades to children', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'parent')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, parent.id, 'child')
 
         await client.query(`select * from app_public.delete_tree_node($1)`, [
           parent.id,
@@ -337,17 +233,8 @@ describe('document_tree', () => {
   describe('resolve_tree_path', () => {
     test('resolves URL path to tree node', () =>
       withUser(async (client) => {
-        const {
-          rows: [parent],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'products')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'widgets')`,
-          [parent.id],
-        )
+        const parent = await addTreeNode(client, null, 'products')
+        const child = await addTreeNode(client, parent.id, 'widgets')
 
         const {
           rows: [resolved],
@@ -360,9 +247,7 @@ describe('document_tree', () => {
 
     test('resolves slug with hyphens', () =>
       withUser(async (client) => {
-        await client.query(
-          `select * from app_public.add_tree_node(null, 'about-us')`,
-        )
+        await addTreeNode(client, null, 'about-us')
 
         const {
           rows: [resolved],
@@ -386,19 +271,9 @@ describe('document_tree', () => {
   describe('fetch_subtree', () => {
     test('returns entire tree when root_id is null', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root')`,
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'child-a', null, 'a')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'child-b', null, 'b')`,
-          [root.id],
-        )
+        const root = await addTreeNode(client, null, 'root')
+        await addTreeNode(client, root.id, 'child-a', 'a')
+        await addTreeNode(client, root.id, 'child-b', 'b')
 
         const { rows } = await client.query(
           `select * from app_public.fetch_subtree(null)`,
@@ -409,21 +284,9 @@ describe('document_tree', () => {
 
     test('returns subtree of a specific node', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root')`,
-        )
-        const {
-          rows: [child],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'child')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'grandchild')`,
-          [child.id],
-        )
+        const root = await addTreeNode(client, null, 'root')
+        const child = await addTreeNode(client, root.id, 'child')
+        await addTreeNode(client, child.id, 'grandchild')
 
         const { rows } = await client.query(
           `select * from app_public.fetch_subtree($1)`,
@@ -439,69 +302,32 @@ describe('document_tree', () => {
   describe('fetch_subtree ordering', () => {
     test('returns siblings sorted by order_index', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root', null, 'a0')`,
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'charlie', null, 'c')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'alpha', null, 'a')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'bravo', null, 'b')`,
-          [root.id],
-        )
+        const root = await addTreeNode(client, null, 'root', 'a0')
+        await addTreeNode(client, root.id, 'charlie', 'c')
+        await addTreeNode(client, root.id, 'alpha', 'a')
+        await addTreeNode(client, root.id, 'bravo', 'b')
 
-        const { rows } = await client.query(
-          `select * from app_public.fetch_subtree($1)`,
-          [root.id],
-        )
-
-        expect(rows).toHaveLength(4)
-        expect(rows[0].slug).toBe('root')
-        expect(rows[1].slug).toBe('alpha')
-        expect(rows[2].slug).toBe('bravo')
-        expect(rows[3].slug).toBe('charlie')
+        expect(await fetchSubtreeSlugs(client, root.id)).toEqual([
+          'root',
+          'alpha',
+          'bravo',
+          'charlie',
+        ])
       }))
 
     test('maintains order after reordering a node', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root', null, 'a0')`,
-        )
-        const {
-          rows: [a],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'first', null, 'a')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'second', null, 'b')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'third', null, 'c')`,
-          [root.id],
-        )
+        const root = await addTreeNode(client, null, 'root', 'a0')
+        const a = await addTreeNode(client, root.id, 'first', 'a')
+        await addTreeNode(client, root.id, 'second', 'b')
+        await addTreeNode(client, root.id, 'third', 'c')
 
         await client.query(
           `select * from app_public.reorder_tree_node($1, 'd')`,
           [a.id],
         )
 
-        const { rows } = await client.query(
-          `select * from app_public.fetch_subtree($1)`,
-          [root.id],
-        )
-
-        expect(rows.map((r: { slug: string }) => r.slug)).toEqual([
+        expect(await fetchSubtreeSlugs(client, root.id)).toEqual([
           'root',
           'second',
           'third',
@@ -511,29 +337,10 @@ describe('document_tree', () => {
 
     test('maintains order after multiple reorders', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root', null, 'a0')`,
-        )
-        const {
-          rows: [a],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'a', null, 'a')`,
-          [root.id],
-        )
-        const {
-          rows: [b],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'b', null, 'b')`,
-          [root.id],
-        )
-        const {
-          rows: [c],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'c', null, 'c')`,
-          [root.id],
-        )
+        const root = await addTreeNode(client, null, 'root', 'a0')
+        const a = await addTreeNode(client, root.id, 'a', 'a')
+        const b = await addTreeNode(client, root.id, 'b', 'b')
+        const c = await addTreeNode(client, root.id, 'c', 'c')
 
         await client.query(
           `select * from app_public.reorder_tree_node($1, 'd')`,
@@ -548,12 +355,7 @@ describe('document_tree', () => {
           [b.id],
         )
 
-        const { rows } = await client.query(
-          `select * from app_public.fetch_subtree($1)`,
-          [root.id],
-        )
-
-        expect(rows.map((r: { slug: string }) => r.slug)).toEqual([
+        expect(await fetchSubtreeSlugs(client, root.id)).toEqual([
           'root',
           'b',
           'c',
@@ -563,42 +365,14 @@ describe('document_tree', () => {
 
     test('orders children correctly across nested levels', () =>
       withUser(async (client) => {
-        const {
-          rows: [root],
-        } = await client.query(
-          `select * from app_public.add_tree_node(null, 'root', null, 'a0')`,
-        )
-        const {
-          rows: [parent1],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'parent-1', null, 'a')`,
-          [root.id],
-        )
-        const {
-          rows: [parent2],
-        } = await client.query(
-          `select * from app_public.add_tree_node($1, 'parent-2', null, 'b')`,
-          [root.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'p1-beta', null, 'b')`,
-          [parent1.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'p1-alpha', null, 'a')`,
-          [parent1.id],
-        )
-        await client.query(
-          `select * from app_public.add_tree_node($1, 'p2-only', null, 'a')`,
-          [parent2.id],
-        )
+        const root = await addTreeNode(client, null, 'root', 'a0')
+        const parent1 = await addTreeNode(client, root.id, 'parent-1', 'a')
+        const parent2 = await addTreeNode(client, root.id, 'parent-2', 'b')
+        await addTreeNode(client, parent1.id, 'p1-beta', 'b')
+        await addTreeNode(client, parent1.id, 'p1-alpha', 'a')
+        await addTreeNode(client, parent2.id, 'p2-only', 'a')
 
-        const { rows } = await client.query(
-          `select * from app_public.fetch_subtree($1)`,
-          [root.id],
-        )
-
-        expect(rows.map((r: { slug: string }) => r.slug)).toEqual([
+        expect(await fetchSubtreeSlugs(client, root.id)).toEqual([
           'root',
           'parent-1',
           'p1-alpha',
@@ -609,20 +383,261 @@ describe('document_tree', () => {
       }))
   })
 
-  describe('RLS', () => {
-    test('anonymous can select tree nodes', () =>
-      withAnonymous(async (client) => {
-        const { rows } = await client.query(
-          `select count(*) from app_public.document_tree`,
+  describe('folders', () => {
+    test('folder slug_path and slug are null', () =>
+      withUser(async (client) => {
+        const folder = await addTreeFolder(client, null, 'internal')
+
+        expect(folder.node_type).toBe('folder')
+        expect(folder.slug_path).toBeNull()
+        expect(folder.slug).toBeNull()
+        expect(folder.name).toBe('internal')
+        expect(folder.document_id).toBeNull()
+        expect(folder.type).toBeNull()
+      }))
+
+    test('rejects sibling folders with the same name (case-insensitive)', () =>
+      withUser(async (client) => {
+        await addTreeFolder(client, null, 'Archive')
+        await expect(addTreeFolder(client, null, 'archive')).rejects.toThrow(
+          'duplicate key',
         )
-        expect(rows[0].count).toBeDefined()
+      }))
+
+    test('allows same folder name under different parents', () =>
+      withUser(async (client) => {
+        const a = await addTreeFolder(client, null, 'group-a')
+        const b = await addTreeFolder(client, null, 'group-b')
+        const inA = await addTreeFolder(client, a.id, 'archive')
+        const inB = await addTreeFolder(client, b.id, 'archive')
+        expect(inA.parent_id).toBe(a.id)
+        expect(inB.parent_id).toBe(b.id)
+      }))
+
+    test('document directly under folder has folder-free slug_path', () =>
+      withUser(async (client) => {
+        const folder = await addTreeFolder(client, null, 'internal')
+        const doc = await addTreeNode(client, folder.id, 'about')
+
+        expect(doc.slug_path).toBe('about')
+        expect(doc.path).toContain(folder.id.replaceAll('-', '_'))
+      }))
+
+    test('document under three nested folders still has bare slug_path', () =>
+      withUser(async (client) => {
+        const f1 = await addTreeFolder(client, null, 'a')
+        const f2 = await addTreeFolder(client, f1.id, 'b')
+        const f3 = await addTreeFolder(client, f2.id, 'c')
+        const doc = await addTreeNode(client, f3.id, 'leaf')
+
+        expect(doc.slug_path).toBe('leaf')
+      }))
+
+    test('document with documents above folder ancestors has document-only prefix', () =>
+      withUser(async (client) => {
+        const folder = await addTreeFolder(client, null, 'group')
+        const doc = await addTreeNode(client, folder.id, 'parent')
+        const leaf = await addTreeNode(client, doc.id, 'leaf')
+
+        expect(leaf.slug_path).toBe('parent/leaf')
+      }))
+
+    test('moving document into a folder strips its slug_path prefix', () =>
+      withUser(async (client) => {
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, parent.id, 'child')
+        const folder = await addTreeFolder(client, null, 'archive')
+
+        await moveTreeNode(client, child.id, folder.id)
+
+        const {
+          rows: [moved],
+        } = await client.query(
+          `select * from app_public.document_tree where id = $1`,
+          [child.id],
+        )
+        expect(moved.slug_path).toBe('child')
+      }))
+
+    test('rejects folder placed under a document via move', () =>
+      withUser(async (client) => {
+        const doc = await addTreeNode(client, null, 'parent-doc')
+        const folder = await addTreeFolder(client, null, 'orphan')
+
+        await expect(moveTreeNode(client, folder.id, doc.id)).rejects.toThrow(
+          'Folders can only live inside folders or at the root',
+        )
+      }))
+
+    test('rejects two documents in different folders with the same slug', () =>
+      withUser(async (client) => {
+        const f1 = await addTreeFolder(client, null, 'folder-one')
+        const f2 = await addTreeFolder(client, null, 'folder-two')
+        await addTreeNode(client, f1.id, 'about')
+
+        await expect(addTreeNode(client, f2.id, 'about')).rejects.toThrow(
+          'document_tree_slug_path_unique',
+        )
+      }))
+
+    test('rejects moving a document into a folder that would collide on slug_path', () =>
+      withUser(async (client) => {
+        const folderA = await addTreeFolder(client, null, 'archive-a')
+        const folderB = await addTreeFolder(client, null, 'archive-b')
+        const parentDoc = await addTreeNode(client, null, 'parent-doc')
+        await addTreeNode(client, folderA.id, 'about')
+        const nested = await addTreeNode(client, parentDoc.id, 'about')
+
+        await expect(
+          moveTreeNode(client, nested.id, folderB.id),
+        ).rejects.toThrow('document_tree_slug_path_unique')
+      }))
+
+    test('moving document out of nested folder recomputes descendants', () =>
+      withUser(async (client) => {
+        const newHome = await addTreeNode(client, null, 'docs')
+        const folder = await addTreeFolder(client, null, 'archive')
+        const doc = await addTreeNode(client, folder.id, 'about')
+        const sub = await addTreeNode(client, doc.id, 'team')
+
+        await moveTreeNode(client, doc.id, newHome.id)
+
+        const {
+          rows: [movedDoc],
+        } = await client.query(
+          `select * from app_public.document_tree where id = $1`,
+          [doc.id],
+        )
+        const {
+          rows: [movedSub],
+        } = await client.query(
+          `select * from app_public.document_tree where id = $1`,
+          [sub.id],
+        )
+        expect(movedDoc.slug_path).toBe('docs/about')
+        expect(movedSub.slug_path).toBe('docs/about/team')
+      }))
+
+    test('renaming a folder name does not change descendant document slug_paths', () =>
+      withUser(async (client) => {
+        const folder = await addTreeFolder(client, null, 'Old Folder')
+        const doc = await addTreeNode(client, folder.id, 'about')
+
+        await client.query(
+          `select * from app_public.rename_tree_node_name($1, $2)`,
+          [folder.id, 'New Folder'],
+        )
+
+        const {
+          rows: [updated],
+        } = await client.query(
+          `select * from app_public.document_tree where id = $1`,
+          [doc.id],
+        )
+        expect(updated.slug_path).toBe('about')
+      }))
+
+    test('resolve_tree_path finds document under a folder', () =>
+      withUser(async (client) => {
+        const folder = await addTreeFolder(client, null, 'internal')
+        const doc = await addTreeNode(client, folder.id, 'about')
+
+        const {
+          rows: [resolved],
+        } = await client.query(
+          `select * from app_public.resolve_tree_path('about')`,
+        )
+
+        expect(resolved.id).toBe(doc.id)
+      }))
+
+    test('rejects folder with a document parent', () =>
+      withUser(async (client) => {
+        const doc = await addTreeNode(client, null, 'parent-doc')
+
+        await expect(addTreeFolder(client, doc.id, 'child')).rejects.toThrow(
+          'Folders can only live inside folders or at the root',
+        )
+      }))
+
+    test('rejects folder with a document_id', () =>
+      withUser(async (client) => {
+        const documentId = await createDocumentWithContent(client)
+        await expect(
+          client.query(
+            `select * from app_public.add_tree_node(null, 'bad', $1, 'a0', '', null, 'folder')`,
+            [documentId],
+          ),
+        ).rejects.toThrow('document_tree_shape_check')
+      }))
+
+    test('rejects document without a document_id', () =>
+      withUser(async (client) => {
+        await expect(
+          client.query(
+            `select * from app_public.add_tree_node(null, 'bad', null, 'a0', '', null, 'document')`,
+          ),
+        ).rejects.toThrow('document_tree_shape_check')
+      }))
+  })
+
+  describe('RLS', () => {
+    test('anonymous cannot select tree nodes', () =>
+      withAnonymous(async (client) => {
+        await expect(
+          client.query(`select count(*) from app_public.document_tree`),
+        ).rejects.toThrow(/permission denied/iu)
       }))
 
     test('anonymous cannot insert tree nodes', () =>
       withAnonymous(async (client) => {
         await expect(
           client.query(`select * from app_public.add_tree_node(null, 'test')`),
-        ).rejects.toThrow('Permission denied')
+        ).rejects.toThrow(/permission denied/iu)
+      }))
+
+    test('content_read_published reads published-mirrored nodes, not unpublished drafts', () =>
+      withRootDb(async (client) => {
+        await becomeOwner(client)
+        const {
+          rows: [doc],
+        } = await client.query<{ id: string }>(
+          `insert into app_public.document (id) values (uuidv7()) returning id`,
+        )
+        const {
+          rows: [node],
+        } = await client.query<{ id: string }>(
+          `insert into app_public.document_tree (id, document_id, path, slug, slug_path, node_type)
+           values (uuidv7(), $1, replace(uuidv7()::text, '-', '_')::ltree, 'sec-draft', 'sec-draft', 'document')
+           returning id`,
+          [doc!.id],
+        )
+
+        const visibleToReadPublished = async () => {
+          await client.query(
+            `select set_config('role', $1::text, true),
+                    set_config('jwt.claims.user_id', 'svc', true),
+                    set_config('jwt.claims.permissions', 'content_read_published', true)`,
+            [config.DB_ROLE_USER],
+          )
+          const { rows } = await client.query<{ n: number }>(
+            `select count(*)::int as n from app_public.document_tree where id = $1`,
+            [node!.id],
+          )
+          return rows[0]!.n
+        }
+
+        // Unpublished draft node: hidden from the published-only identity.
+        expect(await visibleToReadPublished()).toBe(0)
+
+        // Mirror it into published_tree (what an applied publish does) → visible.
+        await becomeOwner(client)
+        await client.query(
+          `insert into app_public.published_tree (id, document_id, path, slug, slug_path, node_type)
+           values ($1::uuid, $2::uuid, replace($1::text, '-', '_')::ltree, 'sec-draft', 'sec-draft', 'document')`,
+          [node!.id, doc!.id],
+        )
+        expect(await visibleToReadPublished()).toBe(1)
       }))
   })
 })

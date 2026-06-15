@@ -1,0 +1,164 @@
+import type {
+  PublishChangedSubscription,
+  PublishChangedSubscriptionVariables,
+  PublishStatus,
+} from '#gql/graphql.js'
+
+import { PublishChangedSubscription as PublishChangedDoc } from '../operations.js'
+import {
+  hydratePublish,
+  type HydratedPublish,
+  type PublishId,
+} from './hydrate-publish.js'
+import { createSubscriber, type CreateWsClient } from './subscriber.js'
+import { createOAuthTokenClient, deriveTokenEndpoint } from './token-client.js'
+
+export interface OnPublishOptions {
+  /** OAuth client_id for the machine identity. */
+  clientId: string
+  /** OAuth client_secret for the machine identity. */
+  clientSecret: string
+  /**
+   * GraphQL endpoint, e.g. `http://localhost:9005/api/graphql`.
+   */
+  graphqlUrl: string
+  /**
+   * Base URL of the better-auth instance
+   * Example: `http://localhost:9005/api/auth`. The OAuth token endpoint is
+   * resolved as `${authUrl}/oauth2/token`.
+   */
+  authUrl: string
+  /**
+   * Audience identifier of the resource server (i.e. the GraphQL backend),
+   * sent as the `resource` parameter to the token endpoint. Must match one
+   * of the server's `validAudiences`.
+   * Defaults to the origin of `graphqlUrl`.
+   */
+  resource?: string
+  /** Optional explicit OAuth token endpoint (overrides the `authUrl` derivation). */
+  tokenEndpoint?: string
+  /** Optional explicit WS endpoint (overrides the `graphqlUrl` derivation). */
+  wsEndpoint?: string
+  fetchFn?: typeof fetch
+  /** Override for tests. */
+  createWsClient?: CreateWsClient
+}
+
+export interface PublishEvent extends HydratedPublish {
+  /** GraphQL publish status — `'applied'` is the only status callers usually act on. */
+  status: PublishStatus
+  /** Subscription event tag (`'created'`, `'updated'`, ...). Forwarded from the server. */
+  event: string
+}
+
+export type PublishCallback = (event: PublishEvent) => void | Promise<void>
+
+export interface OnPublishHandle extends AsyncDisposable {
+  dispose(): Promise<void>
+}
+
+export function onPublish(
+  callback: PublishCallback,
+  options: OnPublishOptions,
+): OnPublishHandle {
+  const tokenEndpoint =
+    options.tokenEndpoint ?? deriveTokenEndpoint(options.authUrl)
+  const wsEndpoint = options.wsEndpoint ?? deriveWsEndpoint(options.graphqlUrl)
+  const fetchFn = options.fetchFn ?? fetch
+
+  const tokenClient = createOAuthTokenClient({
+    endpoint: tokenEndpoint,
+    clientId: options.clientId,
+    clientSecret: options.clientSecret,
+    resource: options.resource ?? new URL(options.graphqlUrl).origin,
+    fetchFn,
+  })
+
+  const subscriber = createSubscriber({
+    wsEndpoint,
+    tokenClient,
+    createWsClient: options.createWsClient,
+  })
+
+  const unsubscribe = subscriber.subscribe<
+    PublishChangedSubscription,
+    PublishChangedSubscriptionVariables
+  >(PublishChangedDoc, {} as PublishChangedSubscriptionVariables, {
+    next: (data) => {
+      const payload = data.publishChanged
+      const publish = payload?.publish
+      if (!payload || !publish) return
+      void handlePublishChanged(
+        callback,
+        publish.rowId,
+        publish.status,
+        payload.event,
+        {
+          graphqlUrl: options.graphqlUrl,
+          tokenClient,
+          fetchFn,
+        },
+      )
+    },
+    error: (err) => {
+      console.error('[blocks] publish subscription error:', err)
+    },
+    complete: () => {
+      // graphql-ws auto-reconnects; nothing to do here.
+    },
+  })
+
+  const dispose = async () => {
+    unsubscribe()
+    await subscriber.dispose()
+  }
+
+  return {
+    dispose,
+    [Symbol.asyncDispose]: dispose,
+  }
+}
+
+interface HydrateContext {
+  graphqlUrl: string
+  tokenClient: { getAccessToken(): Promise<string> }
+  fetchFn: typeof fetch
+}
+
+async function handlePublishChanged(
+  callback: PublishCallback,
+  publishId: PublishId,
+  status: PublishStatus,
+  event: string,
+  ctx: HydrateContext,
+) {
+  if (status !== 'applied') {
+    await callback({
+      publishId,
+      status,
+      event,
+      affectedSlugs: [],
+      affectedVariantIds: [],
+      affectedSymbolIds: [],
+    })
+    return
+  }
+  try {
+    const token = await ctx.tokenClient.getAccessToken()
+    const hydrated = await hydratePublish(publishId, {
+      endpoint: ctx.graphqlUrl,
+      accessToken: token,
+      fetchFn: ctx.fetchFn,
+    })
+    if (!hydrated) return
+    await callback({ ...hydrated, status, event })
+  } catch (err) {
+    console.error('[blocks] failed to hydrate publish', publishId, err)
+  }
+}
+
+function deriveWsEndpoint(graphqlUrl: string): string {
+  const url = new URL(graphqlUrl)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return url.toString()
+}

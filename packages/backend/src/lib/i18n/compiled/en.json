@@ -1,0 +1,116 @@
+{
+  "+ouI5u": [
+    {
+      "type": 0,
+      "value": "You requested to change your account email to "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "newEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ". Click the button below to approve this change."
+    }
+  ],
+  "4aG21d": [
+    {
+      "type": 0,
+      "value": "Hi "
+    },
+    {
+      "type": 1,
+      "value": "userName"
+    },
+    {
+      "type": 0,
+      "value": ","
+    }
+  ],
+  "QTtE06": [
+    {
+      "type": 0,
+      "value": "Confirm your email change to "
+    },
+    {
+      "type": 1,
+      "value": "newEmail"
+    }
+  ],
+  "UCzEkw": [
+    {
+      "type": 0,
+      "value": "If you didn’t request a password reset, you can safely ignore this email — your password stays unchanged."
+    }
+  ],
+  "XZGh6y": [
+    {
+      "type": 0,
+      "value": "If you didn’t request this, you can safely ignore this email."
+    }
+  ],
+  "Yy/yDL": [
+    {
+      "type": 0,
+      "value": "Reset password"
+    }
+  ],
+  "aojsBi": [
+    {
+      "type": 0,
+      "value": "Approve email change"
+    }
+  ],
+  "bzob3U": [
+    {
+      "type": 0,
+      "value": "Click the button below to verify this email address for your account."
+    }
+  ],
+  "h0iLxp": [
+    {
+      "type": 0,
+      "value": "Approve changing your email to "
+    },
+    {
+      "type": 1,
+      "value": "newEmail"
+    }
+  ],
+  "lGmzun": [
+    {
+      "type": 0,
+      "value": "If you didn’t request this change, you can safely ignore this email."
+    }
+  ],
+  "p+kmJg": [
+    {
+      "type": 0,
+      "value": "Reset your password"
+    }
+  ],
+  "rEdUqQ": [
+    {
+      "type": 0,
+      "value": "Verify your email address"
+    }
+  ],
+  "tlKrHG": [
+    {
+      "type": 0,
+      "value": "Verify email address"
+    }
+  ],
+  "ytaFlx": [
+    {
+      "type": 0,
+      "value": "Click the button below to choose a new password. This link expires in one hour."
+    }
+  ]
+}

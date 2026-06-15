@@ -1,0 +1,21 @@
+@layer blocks.components {
+  /** Shared chrome for floating popups (border, elevation, enter/exit animation). */
+  .surface {
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-popover);
+    background-clip: padding-box;
+    color: var(--blocks-popover-foreground);
+    outline: 1px solid var(--blocks-border);
+    box-shadow: var(--blocks-shadow-popup);
+    transform-origin: var(--transform-origin);
+    transition:
+      transform var(--blocks-transition-fast),
+      opacity var(--blocks-transition-fast);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+}

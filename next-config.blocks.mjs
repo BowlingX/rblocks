@@ -1,0 +1,33 @@
+const formatjsSwcPlugin = [
+  '@swc/plugin-formatjs',
+  {
+    idInterpolationPattern: '[sha512:contenthash:base64:6]',
+    ast: true,
+  },
+]
+
+const devImportLoader = {
+  loaders: ['../../dev-import-loader.mjs'],
+}
+
+export function withBlocksCore(config = {}) {
+  return {
+    ...config,
+    experimental: {
+      ...config.experimental,
+      swcPlugins: [formatjsSwcPlugin],
+    },
+    turbopack: {
+      ...config.turbopack,
+      rules: {
+        '*.ts': [devImportLoader],
+        '*.tsx': [devImportLoader],
+        ...config.turbopack?.rules,
+      },
+    },
+    transpilePackages: [
+      '@rblocks/core',
+      ...(config.transpilePackages ?? []),
+    ],
+  }
+}

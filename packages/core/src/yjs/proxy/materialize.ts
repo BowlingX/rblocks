@@ -2,8 +2,9 @@ import * as Y from 'yjs'
 
 import type { MaterializeContext, ProxyConfig } from './types.js'
 
+import { createListProxy } from './list-proxy.js'
+import { isListContainer } from './list.js'
 import { RichText } from './richtext.js'
-import { createYArray } from './yarray-proxy.js'
 import { createYMap } from './ymap-proxy.js'
 
 const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
@@ -13,7 +14,7 @@ export function buildMaterializeContext(
 ): MaterializeContext {
   const ctx: MaterializeContext = {
     ...config,
-    materialize: (value) => {
+    materialize: (value, itemId) => {
       if (value instanceof Y.XmlFragment) {
         let rt = richtextCache.get(value)
         if (!rt) {
@@ -23,12 +24,12 @@ export function buildMaterializeContext(
         return rt
       }
 
-      if (value instanceof Y.Map) {
-        return createYMap(value, ctx)
+      if (isListContainer(value)) {
+        return createListProxy(value, ctx)
       }
 
-      if (value instanceof Y.Array) {
-        return createYArray(value, ctx)
+      if (value instanceof Y.Map) {
+        return createYMap(value, ctx, itemId)
       }
 
       return value

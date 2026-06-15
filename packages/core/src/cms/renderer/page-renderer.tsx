@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
+
+import { ThemeProvider } from '#ui/theme'
 
 import type { PageDocument, SchemaRegistry } from '../document.js'
 import type { ExternalDataStore } from '../external-data/index.js'
@@ -14,12 +16,15 @@ export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
   externalDataStore?: ExternalDataStore<TRegistry>
+  /** Rendered in place of the root children when the document is empty. */
+  emptyPlaceholder?: ReactNode
 }
 
 export function PageRenderer<TRegistry extends SchemaRegistry>({
   doc,
   registry,
   externalDataStore,
+  emptyPlaceholder,
 }: PageRendererProps<TRegistry>) {
   const contextValue = useMemo(
     () =>
@@ -41,9 +46,11 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
 
   return (
     <RendererContext.Provider value={contextValue}>
-      {rootChildren.map((nodeId) => (
-        <NodeRenderer key={nodeId} nodeId={nodeId} />
-      ))}
+      {rootChildren.length === 0
+        ? emptyPlaceholder && <ThemeProvider>{emptyPlaceholder}</ThemeProvider>
+        : rootChildren.map((nodeId) => (
+            <NodeRenderer key={nodeId} nodeId={nodeId} />
+          ))}
     </RendererContext.Provider>
   )
 }

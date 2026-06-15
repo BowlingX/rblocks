@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .root {
     margin: 0;
   }
@@ -57,7 +57,7 @@
     line-height: var(--blocks-line-height-normal);
   }
 
-  .base {
+  .md {
     font-size: var(--blocks-font-size-body);
     line-height: var(--blocks-line-height-body);
   }

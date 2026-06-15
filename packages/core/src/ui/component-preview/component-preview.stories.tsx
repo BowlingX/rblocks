@@ -1,4 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ComponentType } from 'react'
+
+import preview from '#.storybook/preview'
 
 import {
   MockCard,
@@ -7,44 +9,41 @@ import {
 } from './component-preview.fixtures.js'
 import { ComponentPreview } from './component-preview.js'
 
+type AnyComponent = ComponentType<Record<string, unknown>>
+
 /**
  * Renders a CMS component inside a scaled-down iframe preview.
  * The component is rendered at a simulated viewport width and scaled
  * to fit the container.
  */
-const meta = {
+const meta = preview.meta({
   title: 'UI/ComponentPreview',
   component: ComponentPreview,
   parameters: {
     layout: 'centered',
   },
-} satisfies Meta<typeof ComponentPreview>
-
-export default meta
-
-// Note: ComponentPreview is generic, and storybook does not infer types properly
-type Story = StoryObj
+})
 
 /**
  * Hero component scaled down from 1024px viewport
  */
-export const Default = {
+export const Default = meta.story({
   args: {
-    component: MockHero,
+    component: MockHero as AnyComponent,
     data: {
       title: 'Welcome to Our Platform',
       subtitle: 'Build something amazing with our powerful tools.',
     },
     style: { width: 400, height: 225 },
   },
-} satisfies Story
+})
 
 /**
  * Preview with dark color scheme
  */
-export const DarkColorScheme = {
+export const DarkColorScheme = meta.story({
   args: {
-    component: MockHero,
+    component: MockHero as AnyComponent,
     data: {
       title: 'Dark Mode Preview',
       subtitle: 'Components render with dark color scheme.',
@@ -52,28 +51,28 @@ export const DarkColorScheme = {
     colorScheme: 'dark',
     style: { width: 400, height: 225 },
   },
-} satisfies Story
+})
 
 /**
  * Card component in a smaller preview area
  */
-export const Card = {
+export const Card = meta.story({
   args: {
-    component: MockCard,
+    component: MockCard as AnyComponent,
     data: {
       title: 'Featured Project',
       description: 'A brief description of this amazing project.',
     },
     style: { width: 300, height: 250 },
   },
-} satisfies Story
+})
 
 /**
  * Pricing component in a tall preview area
  */
-export const Pricing = {
+export const Pricing = meta.story({
   args: {
-    component: MockPricing,
+    component: MockPricing as AnyComponent,
     data: {
       plan: 'Pro',
       price: '$29',
@@ -81,14 +80,14 @@ export const Pricing = {
     },
     style: { width: 300, height: 350 },
   },
-} satisfies Story
+})
 
 /**
  * Narrow mobile viewport simulation (375px)
  */
-export const MobileViewport = {
+export const MobileViewport = meta.story({
   args: {
-    component: MockHero,
+    component: MockHero as AnyComponent,
     data: {
       title: 'Mobile-First Design',
       subtitle: 'Responsive at every breakpoint.',
@@ -96,12 +95,12 @@ export const MobileViewport = {
     viewportWidth: 375,
     style: { width: 300, height: 400 },
   },
-} satisfies Story
+})
 
 /**
  * Grid layout simulating the "add components" popover
  */
-export const PreviewGrid = {
+export const PreviewGrid = meta.story({
   render: () => (
     <div
       style={{
@@ -137,4 +136,4 @@ export const PreviewGrid = {
       />
     </div>
   ),
-}
+})

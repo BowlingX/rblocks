@@ -1,28 +1,25 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import * as Y from 'yjs'
 
+import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 
 import { UndoManagerProvider } from '../undo-context.js'
+import { CanvasFloatingBar } from './canvas-floating-bar.js'
 import { EditorCanvasProvider } from './editor-canvas-context.js'
 import { EditorCanvas } from './editor-canvas.js'
 
 const ydoc = new Y.Doc()
 const undoManager = new Y.UndoManager(ydoc.getMap('story'))
 
-const meta: Meta<typeof EditorCanvas> = {
+const meta = preview.meta({
   title: 'Editor/Canvas',
   component: EditorCanvas,
   parameters: {
     layout: 'fullscreen',
   },
-}
+})
 
-export default meta
-type Story = StoryObj<typeof EditorCanvas>
-
-export const WithControls: Story = {
+export const WithControls = meta.story({
   render: () => (
     <UndoManagerProvider undoManager={undoManager}>
       <EditorCanvasProvider>
@@ -45,8 +42,9 @@ export const WithControls: Story = {
               <Button>A Button</Button>
             </div>
           </EditorCanvas>
+          <CanvasFloatingBar />
         </div>
       </EditorCanvasProvider>
     </UndoManagerProvider>
   ),
-}
+})

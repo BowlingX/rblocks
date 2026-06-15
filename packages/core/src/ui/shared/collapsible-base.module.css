@@ -6,14 +6,14 @@
  * Provides: .root, .triggerWrapper, .trigger, .triggerTitle,
  *           .triggerIcon, .suffix, .panel, .content
  *
- * Components override via @layer blocks-modifiers for:
+ * Components override via @layer blocks.modifiers for:
  *   - Panel height (--collapsible-panel-height / --accordion-panel-height)
  *   - Foreground colors (--blocks-card-foreground)
  *   - Hover location (wrapper-level for Panel, self-contained for Accordion)
  *   - Error states (Accordion only)
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-sm);

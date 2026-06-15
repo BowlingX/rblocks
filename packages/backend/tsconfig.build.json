@@ -10,5 +10,10 @@
     "noEmit": false
   },
   "include": ["src"],
-  "exclude": ["**/*.spec.*", "**/*.test.*", "**/__tests__/**"]
+  "exclude": [
+    "**/*.spec.*",
+    "**/*.test.*",
+    "**/__tests__/**",
+    "src/emails/preview/**"
+  ]
 }

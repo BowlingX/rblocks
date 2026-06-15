@@ -75,10 +75,9 @@ test('should handle sequential updates (typing simulation)', () => {
     expect(proxy.blub.bar).toBe(text)
   }
 
-  // Verify final state via toJSON
   const final = proxy.toJSON()
   expect(final.blub.bar).toBe('Hello')
-  expect(final.blub.xyz).toEqual([{ qux: ['test'] }])
+  expect(final.blub.xyz.map((item) => item.qux)).toEqual([['test']])
 })
 
 test('should work with get() and set() together', () => {

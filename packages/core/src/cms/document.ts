@@ -17,7 +17,9 @@ import {
   type YMapProxy,
   Ytree,
   createYMapProxy,
+  isListContainer,
   processPendingFragments,
+  resolveListSegment,
   toYjs,
 } from '#yjs'
 
@@ -90,6 +92,8 @@ export type NodeData<TType extends string = string> =
 export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
   ydoc: Y.Doc
   registry: TRegistry
+  /** Document type identifier, written to `meta.type` on first init when not already set. Top-level docs only. */
+  type?: string
 }
 
 export const NODE_TYPE_SLOT = '$slot' as const
@@ -254,17 +258,33 @@ function findSymbolPageDocDeep<T>(
 export function createPageDocument<TRegistry extends SchemaRegistry>(
   config: PageDocumentConfig<TRegistry>,
 ) {
-  const { ydoc, registry } = config
+  const { ydoc, registry, type: initialType } = config
 
   type ComponentType = keyof TRegistry & string
 
   const structure = ydoc.getMap<Y.Map<string>>('structure')
   const values: NodeValues = ydoc.getMap('values')
   const symbols = ydoc.getMap<Y.Doc>('symbols')
-  const meta = ydoc.getMap<string>('meta')
+  const meta = ydoc.getMap<unknown>('meta')
+  if (initialType && !meta.get('type')) {
+    meta.set('type', initialType)
+  }
   const tree = new Ytree(structure, values)
 
   const proxyConfig: ProxyConfig = { doc: ydoc }
+
+  function getOrCreateMetaFields(): Y.Map<unknown> {
+    const existing = meta.get('fields')
+    if (existing instanceof Y.Map) return existing as Y.Map<unknown>
+    const created = new Y.Map<unknown>()
+    meta.set('fields', created)
+    return created
+  }
+
+  function getMetaFieldsOrNull(): Y.Map<unknown> | null {
+    const existing = meta.get('fields')
+    return existing instanceof Y.Map ? (existing as Y.Map<unknown>) : null
+  }
 
   function getSchema(type: ComponentType): ComponentSchemaInput {
     const schema = registry[type]
@@ -272,32 +292,78 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     return schema
   }
 
-  function validateAllowedType(parentId: string, childType: string) {
+  function requireNodeType(nodeId: string): NodeType {
+    const nodeMap = values.get(nodeId)
+    if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
+    return nodeMapType(nodeMap)
+  }
+
+  function resolveSlotConstraint(parentId: string) {
     const parentNode = values.get(parentId)
-    if (!parentNode) return
-    const parentType = nodeMapType(parentNode)
-    if (parentType !== NODE_TYPE_SLOT) return
+    if (!parentNode) return null
+    if (nodeMapType(parentNode) !== NODE_TYPE_SLOT) return null
 
     const parentSlotName = nodeMapSlotName(parentNode)
-    if (!parentSlotName) return
+    if (!parentSlotName) return null
 
     const ownerNodeId = parentId.slice(0, parentId.lastIndexOf(':'))
     const ownerNode = values.get(ownerNodeId)
-    if (!ownerNode) return
+    if (!ownerNode) return null
 
     const ownerType = nodeMapType(ownerNode)
-    const ownerSchema = registry[ownerType]
-    if (!ownerSchema?.slots) return
+    const slotDef = registry[ownerType]?.slots?.[parentSlotName]
+    if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return null
 
-    const slotDef = ownerSchema.slots[parentSlotName]
-    if (!slotDef?.allowedTypes || slotDef.allowedTypes.length === 0) return
+    return {
+      ownerType,
+      slotName: parentSlotName,
+      allowed: slotDef.allowedTypes.map((s) => s.type),
+    }
+  }
 
-    const allowed = slotDef.allowedTypes.map((s) => s.type)
-    if (!allowed.includes(childType)) {
+  function isChildTypeAllowed(parentId: string, childType: string) {
+    const constraint = resolveSlotConstraint(parentId)
+    return !constraint || constraint.allowed.includes(childType)
+  }
+
+  function validateAllowedType(parentId: string, childType: string) {
+    const constraint = resolveSlotConstraint(parentId)
+    if (constraint && !constraint.allowed.includes(childType)) {
       throw new Error(
-        `Type "${childType}" is not allowed in slot "${parentSlotName}" of "${ownerType}". Allowed types: ${allowed.join(', ')}`,
+        `Type "${childType}" is not allowed in slot "${constraint.slotName}" of "${constraint.ownerType}". Allowed types: ${constraint.allowed.join(', ')}`,
       )
     }
+  }
+
+  function resolveInsideMoveTarget(targetId: string, slotName?: string) {
+    const targetNode = values.get(targetId)
+    if (!targetNode) throw new Error(`Target node "${targetId}" not found`)
+
+    const targetType = nodeMapType(targetNode)
+    if (targetType === NODE_TYPE_SLOT) {
+      if (slotName)
+        throw new Error(`Cannot specify slotName when target is a slot node`)
+      return targetId
+    }
+
+    const schema = registry[targetType]
+    if (!schema) throw new Error(`Schema not found for type "${targetType}"`)
+
+    const validSlots = schema.slots ? Object.keys(schema.slots) : []
+    let effectiveSlotName = slotName
+    if (validSlots.length > 0) {
+      if (!slotName) effectiveSlotName = validSlots[0]
+      else if (!validSlots.includes(slotName))
+        throw new Error(
+          `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.join(', ')}`,
+        )
+    } else if (slotName) {
+      throw new Error(
+        `Component "${targetType}" has no slots, but slot "${slotName}" was specified`,
+      )
+    }
+
+    return effectiveSlotName ? `${targetId}:${effectiveSlotName}` : targetId
   }
 
   function addNodeInternal(
@@ -402,12 +468,11 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         }
         return
       }
-      // move to end if no index specified
       tree.setNodeOrderToEnd(nodeId)
     })
   }
 
-  const undoManager = new Y.UndoManager([structure, values], {
+  const undoManager = new Y.UndoManager([structure, values, meta], {
     captureTimeout: 500,
     trackedOrigins: new Set([null, ySyncPluginKey]),
   })
@@ -471,11 +536,32 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     undoManager,
 
     getName() {
-      return meta.get('name') ?? null
+      const value = meta.get('name')
+      return typeof value === 'string' ? value : null
     },
 
     setName(name: string) {
       meta.set('name', name)
+    },
+
+    getDocType() {
+      const value = meta.get('type')
+      return typeof value === 'string' ? value : null
+    },
+
+    getMeta() {
+      return meta
+    },
+
+    getMetaFields() {
+      return getMetaFieldsOrNull()
+    },
+
+    getMetaFieldsProxy() {
+      return createYMapProxy<Record<string, unknown>>(
+        getOrCreateMetaFields(),
+        proxyConfig,
+      )
     },
 
     getNodeName(nodeId: string) {
@@ -496,6 +582,31 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
       return nodeMapType(nodeMap) as ComponentType | InternalNodeType
+    },
+
+    /**
+     * Non-throwing predicate mirroring the slot `allowedTypes` validation in
+     * {@link moveNodeRelativeTo} / {@link addNodeRelativeTo}. Returns `false`
+     * when placing `childType` relative to `targetId` would be rejected, so a
+     * `true` result guarantees the corresponding move/add will not throw on
+     * type validation. `targetId` may be a node id or a slot id
+     * (`${nodeId}:${slotName}`).
+     */
+    canDropType(
+      childType: string,
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      slotName?: string,
+    ) {
+      try {
+        const parentId =
+          position === 'inside'
+            ? resolveInsideMoveTarget(targetId, slotName)
+            : tree.getNodeParentFromKey(targetId)
+        return parentId ? isChildTypeAllowed(parentId, childType) : false
+      } catch {
+        return false
+      }
     },
 
     getNode(nodeId: string): NodeData<ComponentType> | null {
@@ -567,10 +678,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       let current: unknown = propsMap
 
       for (const part of parts) {
-        if (current instanceof Y.Map) {
+        if (isListContainer(current)) {
+          current = resolveListSegment(current, part)
+          if (current === undefined) return null
+        } else if (current instanceof Y.Map) {
           current = current.get(part)
         } else if (current instanceof Y.Array) {
-          // Handle array index navigation
           const index = Number.parseInt(part, 10)
           if (Number.isNaN(index)) return null
           current = current.get(index)
@@ -629,66 +742,16 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       slotName?: string,
     ) {
       if (position === 'inside') {
-        const targetNode = values.get(targetId)
-        if (!targetNode) {
-          throw new Error(`Target node "${targetId}" not found`)
-        }
-
-        const targetType = nodeMapType(targetNode)
-
-        // If target is a $slot node, slotName must not be provided
-        if (targetType === NODE_TYPE_SLOT) {
-          if (slotName) {
-            throw new Error(
-              `Cannot specify slotName when target is a slot node`,
-            )
-          }
-          const movedNodeType = this.getNodeType(nodeId)
-          if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
-            validateAllowedType(targetId, movedNodeType)
-          }
-          moveNode(nodeId, targetId)
-          return
-        }
-
-        const schema = registry[targetType]
-        if (!schema) {
-          throw new Error(`Schema not found for type "${targetType}"`)
-        }
-
-        const validSlots = schema.slots ? Object.keys(schema.slots) : []
-
-        // Determine the effective slot name
-        let effectiveSlotName = slotName
-
-        if (validSlots.length > 0) {
-          if (!slotName) {
-            // Default to first slot when component has slots but none specified
-            effectiveSlotName = validSlots[0]
-          } else if (!validSlots.includes(slotName)) {
-            throw new Error(
-              `Invalid slot "${slotName}" for component "${targetType}". Valid slots: ${validSlots.join(', ')}`,
-            )
-          }
-        } else if (slotName) {
-          // Component has no slots but slotName was provided
-          throw new Error(
-            `Component "${targetType}" has no slots, but slot "${slotName}" was specified`,
-          )
-        }
-
-        const moveTargetId = effectiveSlotName
-          ? `${targetId}:${effectiveSlotName}`
-          : targetId
-        if (effectiveSlotName) {
-          const movedNodeType = this.getNodeType(nodeId)
-          if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
-            validateAllowedType(moveTargetId, movedNodeType)
-          }
+        const moveTargetId = resolveInsideMoveTarget(targetId, slotName)
+        const movedNodeType = this.getNodeType(nodeId)
+        if (movedNodeType && movedNodeType !== NODE_TYPE_SLOT) {
+          validateAllowedType(moveTargetId, movedNodeType)
         }
         moveNode(nodeId, moveTargetId)
         return
       }
+
+      if (nodeId === targetId) return
 
       const targetParent = tree.getNodeParentFromKey(targetId)
       if (!targetParent) return
@@ -699,16 +762,13 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       }
 
       ydoc.transact(() => {
-        // First move to parent (removes from current position, places at end)
         moveNode(nodeId, targetParent)
 
-        // Get siblings after the move - nodeId is now at the end
         const siblings = tree.getNodeChildrenFromKey(targetParent)
         const targetIndex = siblings.indexOf(targetId)
 
         if (targetIndex === -1) return
 
-        // Calculate new index based on position
         const newIndex = position === 'before' ? targetIndex : targetIndex + 1
         moveNode(nodeId, targetParent, newIndex)
       })
@@ -731,7 +791,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           throw new Error(`Target node "${targetId}" has no parent`)
         }
 
-        const tempParent = position === 'inside' ? targetId : targetParent
+        const tempParent =
+          position === 'inside'
+            ? resolveInsideMoveTarget(targetId, slotName)
+            : targetParent
         const nodeId = addNodeInternal(tempParent, type, props ?? {})
         this.moveNodeRelativeTo(nodeId, targetId, position, slotName)
         return nodeId
@@ -750,10 +813,7 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     duplicateNode(nodeId: string) {
       return ydoc.transact(() => {
-        const nodeMap = values.get(nodeId)
-        if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
-
-        const type = nodeMapType(nodeMap)
+        const type = requireNodeType(nodeId)
         if (type === NODE_TYPE_SLOT) {
           throw new Error('Cannot duplicate a slot node')
         }
@@ -788,15 +848,12 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     createSymbolFromNode(nodeId: string) {
       return ydoc.transact(() => {
-        const nodeMap = values.get(nodeId)
-        if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
-
-        const type = nodeMapType(nodeMap)
+        const type = requireNodeType(nodeId)
         if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
           throw new Error(`Cannot create symbol from "${type}" node`)
         }
 
-        const symbolDoc = new Y.Doc()
+        const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
         const symbolStructure = symbolDoc.getMap<Y.Map<string>>('structure')
         const symbolValues = symbolDoc.getMap<NodeMap | null>('values')
         const symbolTree = new Ytree(symbolStructure, symbolValues)

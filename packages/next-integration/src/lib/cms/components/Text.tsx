@@ -1,5 +1,3 @@
-// lib/cms/components/Text.tsx
-
 import { memo } from 'react'
 
 import type { TextProps } from '../schemas/text.schema'

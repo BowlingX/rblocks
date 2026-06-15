@@ -3,7 +3,7 @@
  * Positioning overrides for the toolbar when used as a floating bottom bar.
  */
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   .root {
     position: fixed;
     bottom: 2rem;

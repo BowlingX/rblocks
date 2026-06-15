@@ -2,6 +2,7 @@
 
 import React, { type ReactNode, memo, useCallback } from 'react'
 
+import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import {
@@ -9,16 +10,45 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { DRAG_TYPE_CREATE, createDragPreview } from '#ui/dnd-constants'
+import {
+  classifyDrag,
+  createDragPreview,
+  DRAG_TYPE_CREATE,
+  DRAG_TYPE_MOVE,
+  readMoveSourceId,
+} from '#ui/dnd-constants'
 
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { type OverlayRect, useEditorStore } from '../store.js'
-import { getDropInfo, getElementAtPoint } from '../utils.js'
+import {
+  type OverlayRect,
+  type RegisteredIframe,
+  useEditorStore,
+} from '../store.js'
+import {
+  getDropInfo,
+  getElementAtPoint,
+  getEmptyRootDropAtPoint,
+} from '../utils.js'
+import { messages } from './editor-drag-wrapper.lang.js'
 import cssStyles from './editor-drag-wrapper.module.css'
 
 interface EditorDragWrapperProps {
   children: ReactNode
   doc: PageDocument<SchemaRegistry>
+}
+
+function isDescendantOfDraggedNode(
+  iframes: Map<string, RegisteredIframe>,
+  draggedIframeId: string,
+  draggedNodeId: string,
+  element: Element,
+) {
+  const win = iframes.get(draggedIframeId)?.iframeRef.current?.contentWindow
+  if (!win) return false
+  const draggedEl = win.document.querySelector(
+    `[data-node-id="${draggedNodeId}"]`,
+  )
+  return draggedEl?.contains(element) ?? false
 }
 
 /**
@@ -29,12 +59,14 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   children,
   doc,
 }: EditorDragWrapperProps) {
+  const intl = useIntl()
   const {
     transformedElementRef,
     iframes,
     isDragging,
     draggedNodeId,
     draggedIframeId,
+    draggedComponentType,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
@@ -42,6 +74,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       isDragging: s.isDragging,
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
+      draggedComponentType: s.draggedComponentType,
     })),
   )
 
@@ -59,7 +92,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         return
       }
 
-      // Determine drag source and get node info
       const target = e.target as HTMLElement
       const isToolbarDrag = target.closest('[data-toolbar-drag-handle]')
 
@@ -69,7 +101,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       let rect: DOMRect | OverlayRect | undefined
 
       if (isToolbarDrag) {
-        // Drag from toolbar button - use selected node
         const selectedNodeId = useEditorStore.getState().selectedNodeId
         const selectedIframeId = useEditorStore.getState().selectedIframeId
 
@@ -100,7 +131,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         nodeType = foundType
         // rect is undefined for toolbar drag, will update selection state
       } else {
-        // Drag from canvas - detect element at pointer position
         const result = getElementAtPoint(
           transformedElementRef,
           iframes,
@@ -132,7 +162,8 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       if (!nodeName && nodeType === NODE_TYPE_SYMBOL_REF) {
         const symbolId = doc.getSymbolRefId(nodeId)
         if (symbolId) {
-          label = doc.getSymbolName(symbolId) ?? 'Symbol'
+          label =
+            doc.getSymbolName(symbolId) ?? intl.formatMessage(messages.symbol)
         }
       }
 
@@ -141,12 +172,12 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
       e.dataTransfer.setData('text/plain', nodeId)
+      e.dataTransfer.setData(DRAG_TYPE_MOVE, nodeId)
 
       setDragPreviewElement(preview)
       setDragState(true, iframeId, nodeId)
       setHovered(null)
 
-      // Update selection if dragging from canvas
       if (rect) {
         setSelected({ iframeId, nodeId, rect, isSymbol: false })
       }
@@ -160,28 +191,46 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       setSelected,
       setHovered,
       isEditingRichText,
+      intl,
     ],
   )
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
-      const isExternalCreate =
-        !isDragging && e.dataTransfer.types.includes(DRAG_TYPE_CREATE)
-
-      if (!isDragging && !isExternalCreate) return
+      const source = classifyDrag(e.dataTransfer.types, isDragging)
+      if (source === 'none') return
 
       e.preventDefault()
-      e.dataTransfer.dropEffect = isExternalCreate ? 'copy' : 'move'
+      e.dataTransfer.dropEffect = source === 'create' ? 'copy' : 'move'
 
       if (!transformedElementRef) {
         setDropTarget(null)
         return
       }
 
-      // For internal drags, we need the iframe ID of the dragged node
-      if (!isExternalCreate && !draggedIframeId) {
+      if (source === 'internal' && !draggedIframeId) {
         setDropTarget(null)
         return
+      }
+
+      if (source === 'create') {
+        const emptyRoot = getEmptyRootDropAtPoint(
+          transformedElementRef,
+          iframes,
+          e.clientX,
+          e.clientY,
+        )
+        if (emptyRoot) {
+          setDropTarget({
+            iframeId: emptyRoot.iframeId,
+            nodeId: 'root',
+            position: 'inside',
+            direction: 'vertical',
+            rect: emptyRoot.rect,
+            slotName: null,
+          })
+          return
+        }
       }
 
       const result = getElementAtPoint(
@@ -189,27 +238,30 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         iframes,
         e.clientX,
         e.clientY,
+        doc.ydoc.guid,
       )
 
-      // skip results in case we try to drop on ourself
-      if (!result || (!isExternalCreate && result.nodeId === draggedNodeId)) {
+      if (
+        !result ||
+        (source === 'internal' && result.nodeId === draggedNodeId)
+      ) {
         setDropTarget(null)
         return
       }
 
-      // Check if dropping onto a descendant of the dragged node
-      if (!isExternalCreate && draggedIframeId) {
-        const draggedIframe = iframes.get(draggedIframeId)
-        if (draggedIframe?.iframeRef.current?.contentWindow) {
-          const draggedEl =
-            draggedIframe.iframeRef.current.contentWindow.document.querySelector(
-              `[data-node-id="${draggedNodeId}"]`,
-            )
-          if (draggedEl?.contains(result.element)) {
-            setDropTarget(null)
-            return
-          }
-        }
+      if (
+        source === 'internal' &&
+        draggedIframeId &&
+        draggedNodeId &&
+        isDescendantOfDraggedNode(
+          iframes,
+          draggedIframeId,
+          draggedNodeId,
+          result.element,
+        )
+      ) {
+        setDropTarget(null)
+        return
       }
 
       // FIXME: Replace with schema check
@@ -223,7 +275,6 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         acceptsChildren,
       )
 
-      // Get slot info if dropping inside a slot
       let targetNodeId = result.nodeId
       let slotName: string | undefined | null
 
@@ -234,6 +285,26 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       ) {
         targetNodeId = result.slotOwnerNodeId
         slotName = result.slotElement.dataset['slot'] ?? null
+      }
+
+      const draggedType =
+        source === 'create'
+          ? draggedComponentType
+          : draggedNodeId
+            ? doc.getNodeType(draggedNodeId)
+            : null
+
+      if (
+        draggedType &&
+        !doc.canDropType(
+          draggedType,
+          targetNodeId,
+          position,
+          slotName ?? undefined,
+        )
+      ) {
+        setDropTarget(null)
+        return
       }
 
       setDropTarget({
@@ -251,7 +322,9 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       iframes,
       draggedIframeId,
       draggedNodeId,
+      draggedComponentType,
       setDropTarget,
+      doc,
     ],
   )
 
@@ -295,29 +368,38 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       const { dropTarget: target } = state
 
       const componentType = e.dataTransfer.getData(DRAG_TYPE_CREATE)
+      const effectiveDraggedNodeId = readMoveSourceId(
+        e.dataTransfer,
+        state.draggedNodeId,
+      )
 
       if (target) {
         try {
           if (componentType) {
-            doc.addNodeRelativeTo(
-              target.nodeId,
-              target.position,
-              componentType,
-              undefined,
-              target.slotName ?? undefined,
-            )
-          } else if (state.draggedNodeId) {
+            if (target.nodeId === 'root') {
+              doc.addNode('root', componentType)
+            } else {
+              doc.addNodeRelativeTo(
+                target.nodeId,
+                target.position,
+                componentType,
+                undefined,
+                target.slotName ?? undefined,
+              )
+            }
+          } else if (effectiveDraggedNodeId) {
             doc.moveNodeRelativeTo(
-              state.draggedNodeId,
+              effectiveDraggedNodeId,
               target.nodeId,
               target.position,
               target.slotName ?? undefined,
             )
           }
-        } catch {
-          // FIXME: check how we want to handle error messages here
-          // FIXME: We should probably visualize that something cannot be dropped somewhere
-          // Invalid drop position
+        } catch (error) {
+          console.error(
+            'invariant: drop passed validation but mutation threw',
+            error,
+          )
         }
       }
 

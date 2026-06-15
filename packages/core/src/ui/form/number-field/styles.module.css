@@ -10,7 +10,7 @@
  *   [data-scrubbing]     Present while scrubbing
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: inline-flex;
     width: 100%;

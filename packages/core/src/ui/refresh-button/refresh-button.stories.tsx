@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import preview from '#.storybook/preview'
 
 import { RefreshButton } from './refresh-button.js'
 
@@ -6,7 +6,7 @@ import { RefreshButton } from './refresh-button.js'
  * A refresh icon button that spins while loading.
  * Shows an accent dot indicator when data is stale.
  */
-const meta: Meta<typeof RefreshButton> = {
+const meta = preview.meta({
   title: 'UI/RefreshButton',
   component: RefreshButton,
   parameters: { layout: 'centered' },
@@ -15,23 +15,19 @@ const meta: Meta<typeof RefreshButton> = {
     stale: { control: 'boolean' },
     size: { control: 'select', options: ['sm', 'md'] },
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof RefreshButton>
+})
 
 /** Idle state */
-export const Default: Story = {
+export const Default = meta.story({
   args: { loading: false, stale: false },
-}
+})
 
 /** Loading — the icon spins continuously */
-export const Loading: Story = {
+export const Loading = meta.story({
   args: { loading: true },
-}
+})
 
 /** Stale — accent dot with tooltip */
-export const Stale: Story = {
+export const Stale = meta.story({
   args: { stale: true },
-}
+})

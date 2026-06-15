@@ -1,7 +1,7 @@
 const nativeValueSetter =
-  typeof window !== 'undefined'
-    ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-    : undefined
+  typeof window === 'undefined'
+    ? undefined
+    : Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
 
 export function setNativeInputValue(input: HTMLInputElement, value: string) {
   nativeValueSetter?.call(input, value)

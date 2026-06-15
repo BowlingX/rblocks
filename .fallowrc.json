@@ -1,6 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "ignorePatterns": ["**/gql/**", "**/dist/**"],
+  "ignorePatterns": [
+    "**/gql/**",
+    "**/dist/**",
+    "**/__mocks__/**",
+    "**/schema.graphql",
+    "packages/core/public/**"
+  ],
   "dynamicallyLoaded": [
     "packages/docs/content/**/*.mdx",
     "packages/docs/src/components/examples/**"
@@ -8,6 +14,7 @@
   "workspaces": {
     "packages": ["packages/*"]
   },
+  "publicPackages": ["@rblocks/core"],
   "duplicates": {
     "ignoreImports": true
   },
@@ -17,6 +24,7 @@
     "dupesBaseline": "fallow-baselines/dupes.json"
   },
   "ignoreDependencies": [
+    "@react-email/ui",
     "graphile-migrate",
     "graphql",
     "fumadocs-ui",
@@ -26,7 +34,8 @@
     "vite-node",
     "@fumadocs/base-ui",
     "@graphql-typed-document-node/core",
-    "super-release"
+    "super-release",
+    "@swc/plugin-formatjs"
   ],
   "rules": {}
 }

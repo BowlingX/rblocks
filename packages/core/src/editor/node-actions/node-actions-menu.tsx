@@ -2,6 +2,8 @@
 
 import { memo, useCallback } from 'react'
 
+import { FormattedMessage } from 'react-intl'
+
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
@@ -11,6 +13,7 @@ import {
 import { Menu } from '#ui/menu'
 
 import { useDocumentNavigation } from '../document-navigation.js'
+import { useCreateSymbolDialog } from './create-symbol-store.js'
 
 interface NodeActionsMenuItemsProps {
   doc: PageDocument<SchemaRegistry>
@@ -39,10 +42,11 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
     onAction?.()
   }, [doc, nodeId, onAction])
 
+  const openCreateSymbolDialog = useCreateSymbolDialog((s) => s.openFor)
   const handleCreateSymbol = useCallback(() => {
-    doc.createSymbolFromNode(nodeId)
+    openCreateSymbolDialog(nodeId)
     onAction?.()
-  }, [doc, nodeId, onAction])
+  }, [openCreateSymbolDialog, nodeId, onAction])
 
   const handleUnlinkSymbol = useCallback(() => {
     doc.unlinkSymbol(nodeId)
@@ -62,18 +66,28 @@ export const NodeActionsMenuItems = memo(function NodeActionsMenuItems({
 
   return (
     <>
-      <Menu.Item onClick={handleDuplicate}>Duplicate</Menu.Item>
-      <Menu.Item onClick={handleDelete}>Delete</Menu.Item>
+      <Menu.Item onClick={handleDuplicate}>
+        <FormattedMessage defaultMessage="Duplicate" />
+      </Menu.Item>
+      <Menu.Item onClick={handleDelete}>
+        <FormattedMessage defaultMessage="Delete" />
+      </Menu.Item>
       <Menu.Separator />
       {isSymbolRef ? (
         <>
           {navigation && (
-            <Menu.Item onClick={handleEditSymbol}>Edit Symbol</Menu.Item>
+            <Menu.Item onClick={handleEditSymbol}>
+              <FormattedMessage defaultMessage="Edit Symbol" />
+            </Menu.Item>
           )}
-          <Menu.Item onClick={handleUnlinkSymbol}>Unlink Symbol</Menu.Item>
+          <Menu.Item onClick={handleUnlinkSymbol}>
+            <FormattedMessage defaultMessage="Unlink Symbol" />
+          </Menu.Item>
         </>
       ) : (
-        <Menu.Item onClick={handleCreateSymbol}>Create Symbol</Menu.Item>
+        <Menu.Item onClick={handleCreateSymbol}>
+          <FormattedMessage defaultMessage="Create Symbol" />
+        </Menu.Item>
       )}
     </>
   )

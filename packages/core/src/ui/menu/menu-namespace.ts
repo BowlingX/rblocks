@@ -1,0 +1,8 @@
+import { Menu as BaseMenu } from '@base-ui/react/menu'
+
+export const Root = BaseMenu.Root
+export const Trigger = BaseMenu.Trigger
+export const SubmenuRoot = BaseMenu.SubmenuRoot
+export const SubmenuTrigger = BaseMenu.SubmenuTrigger
+
+export { Portal, Positioner, Popup, Item, Separator } from './menu-parts.js'

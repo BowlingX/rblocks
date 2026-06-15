@@ -1,4 +1,4 @@
-@layer blocks-components {
+@layer blocks.components {
   .root {
     display: flex;
     flex-direction: column;
@@ -18,6 +18,26 @@
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-lg);
+  }
+
+  .plainHeader {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-xs);
+    min-height: 1.5rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .plainTitle {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--blocks-font-size-sm);
+    font-weight: 600;
+    line-height: var(--blocks-line-height-tight);
   }
 
   .field {
@@ -107,7 +127,7 @@
   }
 }
 
-@layer blocks-modifiers {
+@layer blocks.modifiers {
   /* Layout overrides for the shared PreviewInput inside the preview grid. */
   .previewInput {
     width: 0;

@@ -292,7 +292,9 @@ export const mockStatsSchema = defineComponent({
 
 type MockStatsProps = PropsOf<typeof mockStatsSchema>
 
-function MockStats({ heading, stats = [] }: MockStatsProps) {
+const EMPTY_STATS: MockStatsProps['stats'] = []
+
+function MockStats({ heading, stats = EMPTY_STATS }: MockStatsProps) {
   return (
     <section
       style={{

@@ -3,7 +3,7 @@
  * Fixed header for the CMS editor
  */
 
-@layer blocks-components {
+@layer blocks.components {
   .root {
     position: fixed;
     top: 0;

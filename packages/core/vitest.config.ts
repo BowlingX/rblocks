@@ -2,11 +2,15 @@
 // vitest boilerplate shared with packages/next-integration/vitest.config.ts
 
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+import react from '@vitejs/plugin-react-swc'
 import { playwright } from '@vitest/browser-playwright'
 import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 
+import { formatjsSwcPlugin } from './formatjs-plugin.js'
+
 export default defineConfig({
+  plugins: [react({ plugins: [formatjsSwcPlugin] })],
   test: {
     projects: [
       {

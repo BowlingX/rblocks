@@ -210,26 +210,31 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   }
 
   const unwrapped = unwrapZodSchema(zodField)
+  const meta = getFieldMeta(zodField)
 
   if (unwrapped instanceof z.ZodArray) {
+    const arrayMeta = meta as ArrayFieldMeta | undefined
     uiSchema['ui:options'] = {
       ...uiSchema['ui:options'],
-      // TODO: Should we make this configurable?
-      // There are also `removable` and `addable` options within the spec
-      // (see examples on https://rjsf-team.github.io/react-jsonschema-form/)
-      copyable: true,
+      copyable: arrayMeta?.copyable ?? true,
     }
   }
-
-  const meta = getFieldMeta(zodField)
 
   if (meta) {
     if ('placeholder' in meta && meta.placeholder) {
       uiSchema['ui:placeholder'] = meta.placeholder
     }
 
+    if ('readonly' in meta && meta.readonly) {
+      uiSchema['ui:readonly'] = true
+    }
+
     if ('enumNames' in meta && meta.enumNames) {
       uiSchema['ui:enumNames'] = meta.enumNames as string[]
+    }
+
+    if ('autocomplete' in meta && meta.autocomplete) {
+      uiSchema['ui:autocomplete'] = meta.autocomplete
     }
 
     const metaWithControl = meta as CMSFieldMetaWithControl
@@ -266,6 +271,8 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
         if (Object.keys(options).length > 0) {
           uiSchema['ui:options'] = options
         }
+      } else if (meta.widget === 'password') {
+        uiSchema['ui:widget'] = 'password'
       } else if (meta.widget === 'combobox') {
         uiSchema['ui:widget'] = 'ComboboxWidget'
       } else if (meta.widget === 'radio') {
@@ -294,6 +301,12 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
           uiSchema['ui:field'] = 'ExternalField'
         }
 
+        return uiSchema
+      } else if (meta.widget === 'datetime') {
+        uiSchema['ui:widget'] = 'DatetimeWidget'
+        return uiSchema
+      } else if (meta.widget === 'date') {
+        uiSchema['ui:widget'] = 'DateWidget'
         return uiSchema
       } else if (meta.widget === 'richtext') {
         uiSchema['ui:field'] = 'RichTextField'

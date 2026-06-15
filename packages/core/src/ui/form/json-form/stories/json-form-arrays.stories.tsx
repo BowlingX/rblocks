@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
@@ -10,17 +9,13 @@ import {
 
 import { JsonForm } from '../json-form.js'
 
-const meta: Meta<typeof JsonForm> = {
+const meta = preview.meta({
   title: 'UI/Form/JSONForm/Arrays',
   component: JsonForm,
   parameters: {
     layout: 'padded',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof JsonForm>
+})
 
 const arrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -50,7 +45,7 @@ const arrayForm = componentSchemaToFormSchemaProps(
 /**
  * Form with array field supporting drag-and-drop reordering
  */
-export const WithArray: Story = {
+export const WithArray = meta.story({
   args: {
     schema: arrayForm.jsonSchema,
     uiSchema: arrayForm.uiSchema,
@@ -64,7 +59,7 @@ export const WithArray: Story = {
     },
     onChange: fn(),
   },
-}
+})
 
 const simpleArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -81,7 +76,7 @@ const simpleArrayForm = componentSchemaToFormSchemaProps(
 /**
  * Form with simple string array
  */
-export const WithSimpleArray: Story = {
+export const WithSimpleArray = meta.story({
   args: {
     schema: simpleArrayForm.jsonSchema,
     uiSchema: simpleArrayForm.uiSchema,
@@ -89,7 +84,7 @@ export const WithSimpleArray: Story = {
     formData: { tags: ['react', 'typescript', 'design-system'] },
     onChange: fn(),
   },
-}
+})
 
 const emptyArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -112,7 +107,7 @@ const emptyArrayForm = componentSchemaToFormSchemaProps(
 /**
  * Form with empty array showing empty state
  */
-export const WithEmptyArray: Story = {
+export const WithEmptyArray = meta.story({
   args: {
     schema: emptyArrayForm.jsonSchema,
     uiSchema: emptyArrayForm.uiSchema,
@@ -120,7 +115,7 @@ export const WithEmptyArray: Story = {
     formData: { bookmarks: [] },
     onChange: fn(),
   },
-}
+})
 
 const virtualizedNavForm = componentSchemaToFormSchemaProps(
   defineComponent({
@@ -155,7 +150,7 @@ const longTaskList = Array.from({ length: 100 }, (_, i) => ({
  * the target item into view, mounting its popover trigger, then (2) expand each
  * popover container along the path until the target field is rendered and focused.
  */
-export const VirtualizedNavigationToFarItemError: Story = {
+export const VirtualizedNavigationToFarItemError = meta.story({
   args: {
     schema: virtualizedNavForm.jsonSchema,
     uiSchema: virtualizedNavForm.uiSchema,
@@ -194,11 +189,11 @@ export const VirtualizedNavigationToFarItemError: Story = {
       canvasElement.querySelector(`#root_tasks_${FAR_INDEX}`),
     ).not.toBeInTheDocument()
 
-    const errorTrigger = await canvas.findByRole('button', { name: /errors/i })
+    const errorTrigger = await canvas.findByRole('button', { name: /errors/iu })
     await userEvent.click(errorTrigger)
 
     const errorButton = await body.findByRole('button', {
-      name: new RegExp(TARGET_ERROR, 'i'),
+      name: new RegExp(TARGET_ERROR, 'iu'),
     })
     await userEvent.click(errorButton)
 
@@ -213,10 +208,10 @@ export const VirtualizedNavigationToFarItemError: Story = {
 
     await waitFor(
       () => {
-        const descInput = body.getByRole('textbox', { name: /Description/ })
+        const descInput = body.getByRole('textbox', { name: /Description/u })
         expect(descInput).toBeInTheDocument()
       },
       { timeout: 3000 },
     )
   },
-}
+})

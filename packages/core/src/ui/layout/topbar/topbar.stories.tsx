@@ -1,10 +1,9 @@
 // fallow-ignore-file code-duplication
 // story demo menus kept inline for readability
 
-import type { Meta, StoryObj } from '@storybook/react-vite'
-
 import { fn } from 'storybook/test'
 
+import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 import { Avatar } from '#ui/layout/avatar'
 import { Menubar } from '#ui/layout/menubar'
@@ -14,17 +13,13 @@ import { Topbar } from './topbar.js'
 /**
  * Topbar component for the CMS editor header.
  */
-const meta: Meta<typeof Topbar> = {
+const meta = preview.meta({
   title: 'UI/Layout/Topbar',
   component: Topbar,
   parameters: {
     layout: 'fullscreen',
   },
-}
-
-export default meta
-
-type Story = StoryObj<typeof Topbar>
+})
 
 const handleClick = fn()
 
@@ -49,7 +44,7 @@ const defaultMenus = [
 /**
  * Default topbar with just a placeholder
  */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     menubar: (
       <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Logo</span>
@@ -63,12 +58,12 @@ export const Default: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Topbar with center actions
  */
-export const WithActions: Story = {
+export const WithActions = meta.story({
   args: {
     menubar: (
       <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Logo</span>
@@ -92,12 +87,12 @@ export const WithActions: Story = {
       </div>
     ),
   ],
-}
+})
 
 /**
  * Complete topbar with menubar
  */
-export const Complete: Story = {
+export const Complete = meta.story({
   args: {
     menubar: <Menubar menus={defaultMenus} />,
     actions: (
@@ -125,4 +120,4 @@ export const Complete: Story = {
       </div>
     ),
   ],
-}
+})
