@@ -8,11 +8,7 @@ import * as Y from 'yjs'
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 
 import { createExternalDataStore, createPageDocument } from '#cms'
-import {
-  DocumentNavigation,
-  DocumentTransitionEffects,
-  UndoManagerProvider,
-} from '#editor'
+import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
 
@@ -76,11 +72,9 @@ export function SyncedDocumentProviders({
       symbolStack={symbolStack}
       onSymbolStackChange={setSymbolStack}
     >
-      <UndoManagerProvider undoManager={doc.undoManager}>
-        <DocumentTransitionEffects />
-        {children}
-        <CreateSymbolDialog />
-      </UndoManagerProvider>
+      <DocumentTransitionEffects />
+      {children}
+      <CreateSymbolDialog />
     </DocumentNavigation>
   )
 }

@@ -24,7 +24,6 @@ import { messages } from './editor.lang.js'
 import { AddComponentPopover } from './sidebar/add-component-popover/index.js'
 import { ComponentPropsForm } from './sidebar/component-props-form/index.js'
 import { StructureTree } from './sidebar/structure-tree/index.js'
-import { UndoManagerProvider } from './undo-context.js'
 
 export interface EditorProps {
   registry: ComponentRegistry<SchemaRegistry>
@@ -55,35 +54,33 @@ function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
   const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
 
   return (
-    <UndoManagerProvider undoManager={currentDoc.undoManager}>
-      <EditorCanvasProvider>
-        <EditorLayout.Root>
-          <ResizableSidebar
-            title={intl.formatMessage(messages.layers)}
-            position="left"
-            header={intl.formatMessage(messages.layers)}
-            headerSuffix={<AddComponentPopover registry={registry} />}
-          >
-            {layerActions}
-            <StructureTree doc={currentDoc} iframeId="page-1" />
-          </ResizableSidebar>
-          <EditorLayout.Main>
-            <DocumentBreadcrumb />
-            <EditorCanvasArea />
-          </EditorLayout.Main>
-          <ResizableSidebar
-            title={intl.formatMessage(messages.inspector)}
-            position="right"
-            header={intl.formatMessage(messages.inspector)}
-          >
-            <ComponentPropsForm
-              doc={currentDoc}
-              registry={registry}
-              externalDataStore={externalDataStore}
-            />
-          </ResizableSidebar>
-        </EditorLayout.Root>
-      </EditorCanvasProvider>
-    </UndoManagerProvider>
+    <EditorCanvasProvider>
+      <EditorLayout.Root>
+        <ResizableSidebar
+          title={intl.formatMessage(messages.layers)}
+          position="left"
+          header={intl.formatMessage(messages.layers)}
+          headerSuffix={<AddComponentPopover registry={registry} />}
+        >
+          {layerActions}
+          <StructureTree doc={currentDoc} iframeId="page-1" />
+        </ResizableSidebar>
+        <EditorLayout.Main>
+          <DocumentBreadcrumb />
+          <EditorCanvasArea />
+        </EditorLayout.Main>
+        <ResizableSidebar
+          title={intl.formatMessage(messages.inspector)}
+          position="right"
+          header={intl.formatMessage(messages.inspector)}
+        >
+          <ComponentPropsForm
+            doc={currentDoc}
+            registry={registry}
+            externalDataStore={externalDataStore}
+          />
+        </ResizableSidebar>
+      </EditorLayout.Root>
+    </EditorCanvasProvider>
   )
 }

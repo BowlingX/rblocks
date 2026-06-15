@@ -17,6 +17,8 @@ import type {
   SchemaRegistry,
 } from '#cms'
 
+import { UndoManagerProvider } from './undo-context.js'
+
 export interface DocumentStackEntry {
   doc: PageDocument<SchemaRegistry>
   symbolId?: string
@@ -159,7 +161,9 @@ export function DocumentNavigation({
 
   return (
     <DocumentNavigationContext value={value}>
-      {children}
+      <UndoManagerProvider undoManager={currentDoc.undoManager}>
+        {children}
+      </UndoManagerProvider>
     </DocumentNavigationContext>
   )
 }
