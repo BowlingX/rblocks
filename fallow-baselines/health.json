@@ -473,6 +473,29 @@
       "crap_critical": {
         "count": 1
       }
+    },
+    "packages/core/src/ui/data-grid/data-grid.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/data-grid-header-cell.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/use-data-grid.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/use-infinite-scroll.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
     }
   },
   "runtime_coverage_findings": [],

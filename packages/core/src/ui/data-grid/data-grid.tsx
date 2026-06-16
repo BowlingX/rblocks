@@ -1,0 +1,218 @@
+'use client'
+
+import { type CSSProperties, type ReactNode, memo, useMemo } from 'react'
+
+import type {
+  ColumnDef,
+  RowSelectionState,
+  SortingState,
+  TableOptions,
+} from '@tanstack/react-table'
+
+import { cx } from 'cva'
+import { useIntl } from 'react-intl'
+
+import { DataGridHeader } from './data-grid-header.js'
+import { DataGridRow } from './data-grid-row.js'
+import { messages } from './data-grid.lang.js'
+import { SelectCell, SelectHeader } from './select-column.js'
+import styles from './styles.module.css'
+import { useDataGrid } from './use-data-grid.js'
+
+const DEFAULT_SKELETON_ROWS = 6
+const LOADING_MORE_SKELETON_ROWS = 3
+
+export type DataGridColumn<TData, TValue = unknown> = ColumnDef<TData, TValue>
+
+/**
+ * Identity helper that locks `TData` so every column's `cell`/`header` callback
+ * is inferred without per-column generic annotations.
+ */
+export function createDataGridColumns<TData>(
+  columns: Array<DataGridColumn<TData>>,
+) {
+  return columns
+}
+
+export interface DataGridProps<TData> {
+  /** Column definitions. Use `createDataGridColumns<TData>([...])` for inference. Each column may set `size`, `minSize`, `maxSize`, `enableResizing`, and a custom `cell: ({ row, getValue }) => ReactNode`. */
+  columns: Array<DataGridColumn<TData>>
+  /** Rows to render. For infinite scroll, append fetched pages to this array; the grid windows them. */
+  data: Array<TData>
+  /** Returns a stable string id for a row. Strongly recommended — without it rows are keyed by array index and selection smears as pages append. */
+  getRowId?: TableOptions<TData>['getRowId']
+  /** Enables row selection and auto-prepends a checkbox column with a select-all header. Pass a predicate to disable selection per row. Off by default. */
+  enableRowSelection?: TableOptions<TData>['enableRowSelection']
+  /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. */
+  rowSelection?: RowSelectionState
+  /** Initial selection for uncontrolled usage. Ignored when `rowSelection` is set. */
+  defaultRowSelection?: RowSelectionState
+  /** Called with the next resolved selection map whenever selection changes. Never receives an updater function. */
+  onRowSelectionChange?: (selection: RowSelectionState) => void
+  /** Enables sortable column headers. On by default; individual columns opt out with `enableSorting: false`. */
+  enableSorting?: boolean
+  /** Controlled sorting state. When provided, sorting is controlled. */
+  sorting?: SortingState
+  /** Initial sorting for uncontrolled usage. Ignored when `sorting` is set. */
+  defaultSorting?: SortingState
+  /** Called with the next resolved sorting state whenever it changes. Never receives an updater function. */
+  onSortingChange?: (sorting: SortingState) => void
+  /** Skip client-side sorting and only emit `onSortingChange`. Recommended with infinite scroll so sorting is not limited to already-loaded rows — the consumer refetches in the new order. */
+  manualSorting?: boolean
+  /** Allows columns to be resized by dragging their right edge. On by default. */
+  enableColumnResizing?: boolean
+  /** Called when the user scrolls within `loadMoreThreshold` rows of the end, while `hasNextPage` is true and `isLoadingMore` is false. Should be referentially stable. */
+  onLoadMore?: () => void
+  /** Whether more rows can be loaded. The grid stops firing `onLoadMore` when false. */
+  hasNextPage?: boolean
+  /** Whether a page fetch is in flight. The grid suppresses `onLoadMore` while true; the consumer owns flipping this flag. */
+  isLoadingMore?: boolean
+  /** How many rows from the end trigger `onLoadMore`. Defaults to 8. */
+  loadMoreThreshold?: number
+  /** Number of off-screen rows rendered above and below the viewport. Defaults to 10. */
+  overscan?: number
+  /** Fixed row height in pixels. Defaults to 40. */
+  estimateRowSize?: number
+  /** Keeps the header row pinned to the top of the scroll container. Defaults to true. */
+  stickyHeader?: boolean
+  /** Whether the initial load is in progress. When true with empty `data`, the loading state renders instead of `emptyState`. */
+  isLoading?: boolean
+  /** Content shown when `data` is empty and `isLoading` is false. */
+  emptyState?: ReactNode
+  /** Content shown during the initial load when `data` is empty. Defaults to skeleton rows. */
+  loadingState?: ReactNode
+  /** Content rendered after the last row while `isLoadingMore` is true. Defaults to a few skeleton rows. */
+  loadingMoreState?: ReactNode
+  /** Accessible label for the grid. */
+  'aria-label'?: string
+  /** Additional class name on the scroll container. */
+  className?: string
+}
+
+function DataGridSkeleton({
+  rowHeight,
+  width,
+  rows = DEFAULT_SKELETON_ROWS,
+}: {
+  rowHeight: number
+  width: number
+  rows?: number
+}) {
+  const keys = Array.from({ length: rows }, (_, index) => `skeleton-${index}`)
+  const containerStyle = useMemo<CSSProperties>(
+    () => ({ width, minWidth: '100%' }),
+    [width],
+  )
+  const rowStyle = useMemo<CSSProperties>(
+    () => ({ height: rowHeight }),
+    [rowHeight],
+  )
+  return (
+    <div className={styles['skeleton']} style={containerStyle} aria-hidden>
+      {keys.map((key) => (
+        <div key={key} className={styles['skeletonRow']} style={rowStyle} />
+      ))}
+    </div>
+  )
+}
+
+function DataGridImpl<TData>(props: DataGridProps<TData>) {
+  const intl = useIntl()
+  const {
+    stickyHeader = true,
+    isLoading = false,
+    isLoadingMore = false,
+    emptyState,
+    loadingState,
+    loadingMoreState,
+    'aria-label': ariaLabel,
+    className,
+  } = props
+
+  const {
+    table,
+    rows,
+    rowVirtualizer,
+    columnSizeVars,
+    gridTemplate,
+    handleScrollRef,
+    estimateRowSize,
+    enableColumnResizing,
+  } = useDataGrid(props)
+
+  const totalSize = rowVirtualizer.getTotalSize()
+  const showInitialLoading = isLoading && rows.length === 0
+  const showEmpty = !isLoading && rows.length === 0
+  const showRows = !showInitialLoading && !showEmpty
+
+  const bodyStyle = useMemo<CSSProperties>(
+    () => ({ height: totalSize }),
+    [totalSize],
+  )
+
+  return (
+    <div ref={handleScrollRef} className={cx(styles['scroller'], className)}>
+      <table
+        className={styles['table']}
+        style={columnSizeVars}
+        aria-label={ariaLabel}
+        aria-rowcount={rows.length}
+        aria-busy={isLoading || isLoadingMore || undefined}
+      >
+        <DataGridHeader
+          headerGroups={table.getHeaderGroups()}
+          gridTemplate={gridTemplate}
+          sticky={stickyHeader}
+          enableColumnResizing={enableColumnResizing}
+        />
+        {showRows && (
+          <tbody className={styles['body']} style={bodyStyle}>
+            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+              const row = rows[virtualItem.index]
+              if (!row) return null
+              return (
+                <DataGridRow
+                  key={row.id}
+                  row={row}
+                  gridTemplate={gridTemplate}
+                  rowHeight={estimateRowSize}
+                  offsetY={virtualItem.start}
+                />
+              )
+            })}
+          </tbody>
+        )}
+      </table>
+
+      {showInitialLoading &&
+        (loadingState ?? (
+          <DataGridSkeleton
+            rowHeight={estimateRowSize}
+            width={table.getTotalSize()}
+          />
+        ))}
+      {showEmpty && (
+        <div className={styles['empty']}>
+          {emptyState ?? intl.formatMessage(messages.empty)}
+        </div>
+      )}
+      {showRows &&
+        isLoadingMore &&
+        (loadingMoreState ?? (
+          <DataGridSkeleton
+            rowHeight={estimateRowSize}
+            width={table.getTotalSize()}
+            rows={LOADING_MORE_SKELETON_ROWS}
+          />
+        ))}
+    </div>
+  )
+}
+
+export const DataGrid = Object.assign(
+  memo(DataGridImpl) as typeof DataGridImpl,
+  {
+    SelectCell,
+    SelectHeader,
+  },
+)

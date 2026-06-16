@@ -1,0 +1,218 @@
+@layer blocks.components {
+  .scroller {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--blocks-foreground);
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+  }
+
+  .table {
+    display: block;
+    min-width: max-content;
+    border-spacing: 0;
+  }
+
+  .header {
+    display: block;
+    min-width: max-content;
+    background-color: var(--blocks-background);
+    border-block-end: 1px solid var(--blocks-border);
+  }
+
+  .headerSticky {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .headerRow {
+    display: grid;
+    align-items: stretch;
+    width: 100%;
+    min-width: max-content;
+    height: 2.25rem;
+  }
+
+  .headerCell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+    padding-inline: var(--blocks-spacing-sm);
+    font-weight: 600;
+    text-align: start;
+    color: var(--blocks-muted-foreground);
+  }
+
+  .sortButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: 2px;
+      border-radius: var(--blocks-radius-xs);
+    }
+  }
+
+  .headerLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sortIcon {
+    flex-shrink: 0;
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+  }
+
+  .sortIconIdle {
+    opacity: 0;
+    transition: opacity var(--blocks-transition-fast);
+  }
+
+  .sortButton:hover .sortIconIdle,
+  .sortButton:focus-visible .sortIconIdle {
+    opacity: 0.5;
+  }
+
+  .resizeHandle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 5px;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    transition: background-color var(--blocks-transition-fast);
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: -1px;
+    }
+  }
+
+  .headerCell:hover .resizeHandle {
+    background-color: var(--blocks-border);
+  }
+
+  .resizeHandle[data-resizing] {
+    background-color: var(--blocks-ring);
+  }
+
+  .body {
+    display: block;
+    position: relative;
+    min-width: max-content;
+  }
+
+  .row {
+    display: grid;
+    align-items: center;
+    border-block-end: 1px solid var(--blocks-border);
+    transition: background-color var(--blocks-transition-fast);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-muted);
+      }
+    }
+
+    &[data-selected] {
+      background-color: var(--blocks-accent);
+    }
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding-inline: var(--blocks-spacing-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .stickyCell {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    padding-inline: 0;
+    background-color: var(--blocks-background);
+    transition: background-color var(--blocks-transition-fast);
+  }
+
+  .selectControl {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .headerRow .stickyCell {
+    z-index: 3;
+  }
+
+  .row:hover .stickyCell {
+    background-color: var(--blocks-muted);
+  }
+
+  .row[data-selected] .stickyCell {
+    background-color: var(--blocks-accent);
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 4rem;
+    padding: var(--blocks-spacing-lg);
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+  }
+
+  .skeleton {
+    display: block;
+  }
+
+  .skeletonRow {
+    margin: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
+    border-radius: var(--blocks-radius-xs);
+    background: linear-gradient(
+      90deg,
+      var(--blocks-muted),
+      var(--blocks-accent),
+      var(--blocks-muted)
+    );
+    background-size: 200% 100%;
+    animation: blocks-data-grid-shimmer 1.2s ease-in-out infinite;
+  }
+
+  @keyframes blocks-data-grid-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
