@@ -5,7 +5,7 @@ description: How editor edits become published content.
 
 # Publish flow
 
-Edits never publish directly. Every change appends an **op** to the single global draft `publish` row; calling `submit_publish` flips it to `pending` and a worker applies each op atomically.
+Edits never publish directly. Every change appends an **op** to the single global draft `publish` row; calling `submit_publish` flips it to `pending` and a worker applies each op atomically. `submit_publish` can publish the **whole draft** or an explicit **subset of op ids** — selected ops split into a new `pending` publish while the unselected ops stay in the draft for a later submit.
 
 ## Lifecycle
 
@@ -16,11 +16,13 @@ stateDiagram-v2
   pending --> applying : worker picks up
   applying --> applied : all ops applied
   applying --> failed : one+ op failed
-  failed --> cancelled : cancel_publish
-  failed --> draft : carry-on-failure trigger
-  note right of draft
-    Drafts are not cancellable —
-    edits accumulate until submit.
+  failed --> draft : carry-on-failure (retryable ops)
+  failed --> [*] : terminal record
+  note right of failed
+    failed is terminal — no cancel.
+    Retryable ops carry back into the
+    draft; poison-pilled ops (attempt 3)
+    are abandoned.
   end note
 ```
 
@@ -38,7 +40,7 @@ sequenceDiagram
 
   Editor->>Trigger: edit document_tree or variant.content_hash
   Trigger->>Draft: append_to_current_publish (creates draft, supersession A/B/C)
-  Editor->>Draft: submit_publish(id, comment)
+  Editor->>Draft: submit_publish(id, comment, [opIds])
   Draft->>Worker: graphile_worker job applyPublish
   Worker->>Apply: start_applying_publish (captures before snapshots)
   loop per pending op
@@ -78,8 +80,17 @@ At apply time, `cascade_published_delete` extends Rule A across publishes: delet
 
 - A single op failure marks the op `failed` and the worker continues.
 - `finish_publish` flips the publish to `failed` if any op failed, else `applied`.
-- `publish_carry_on_failure_trigger` copies failed ops into a fresh draft as `pending` so the editor can retry without re-doing the edits.
-- `cancel_publish` only accepts `status='failed'`. Drafts are not cancellable (use editor undo).
+- `publish_carry_on_failure_trigger` copies the retryable failed ops (`attempt_count < 3`) into the get-or-create draft as `pending` so the editor can retry without re-doing the edits. Poison-pilled ops (`attempt_count = 3`) stay on the failed publish and are abandoned.
+- **`failed` is terminal — there is no cancel.** The worker applies ops non-atomically and idempotently, so there is no safe mid-flight abort: recovery is automatic via carry-on-failure, and the only window where cancelling a non-failed publish is even meaningful (`pending` before the worker flips it to `applying`) is a worker-busy/down race not worth an endpoint. The editor surfaces an in-flight publish as a **loading button** and a non-recoverable failure as an informational banner — never a cancel affordance.
+
+## Partial publish (`submit_publish` op selection)
+
+`submit_publish(p_publish_id, p_comment, p_op_ids)` intersects `p_op_ids` with the draft's currently-pending ops:
+
+- `p_op_ids` null (or covering every pending op) → the draft is transitioned to `pending` in place.
+- A strict subset → the selected ops move into a **new `pending` publish**; the unselected pending ops (and any `skipped` audit rows) stay in the draft, which `get_or_create_current_publish` keeps serving.
+
+Selecting an arbitrary subset is safe because the supersession rules already collapse contradictory ops per target before submit (so a settled draft holds a coherent pending set), cross-target prerequisites resolve at apply time (`ensure_published_folder_ancestors`, subtree path recompute), and any remaining ordering ambiguity — e.g. publishing an `add` at a slug still occupied by a not-yet-published `delete` — fails the op's optimistic check and reschedules it via carry-on-failure rather than corrupting state.
 
 ## Scheduling
 

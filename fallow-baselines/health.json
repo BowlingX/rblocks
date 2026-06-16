@@ -136,6 +136,14 @@
         "count": 1
       }
     },
+    "packages/core/src/cms/publish/use-publish-flow.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/cms/static/renderer.tsx": {
       "complexity_high": {
         "count": 2
@@ -216,7 +224,17 @@
         "count": 1
       }
     },
-    "packages/core/src/editor/publish/publish-ops-list.tsx": {
+    "packages/core/src/editor/publish/publish-button.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/publish-form.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/publish/publish-op-format.tsx": {
       "crap_critical": {
         "count": 1
       },
@@ -505,7 +523,7 @@
     "packages/core/src/ui/tree/use-tree-keyboard.ts:complexity",
     "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts:untested risk",
     "packages/core/src/cms/document-tree/data-source.ts:untested risk",
-    "packages/core/src/editor/publish/publish-ops-list.tsx:untested risk",
+    "packages/core/src/editor/publish/publish-op-format.tsx:untested risk",
     "packages/core/src/schema/component.ts:complexity",
     "packages/core/src/cms/external-data/store.ts:complexity",
     "packages/core/src/ui/tree/use-tree-dnd.ts:complexity",

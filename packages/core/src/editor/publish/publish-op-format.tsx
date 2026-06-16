@@ -1,12 +1,8 @@
-'use client'
-
-import { FileEdit } from 'lucide-react'
-import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
+import type { IntlShape } from 'react-intl'
 
 import type { PublishOp } from '#cms/publish'
 
-import { messages } from './publish-ops-list.lang.js'
-import styles from './publish-ops-list.module.css'
+import { messages } from './publish-op-format.lang.js'
 
 const OPERATION_MESSAGES = {
   add: messages.opAdd,
@@ -21,9 +17,8 @@ const OPERATION_MESSAGES = {
   (typeof messages)[keyof typeof messages]
 >
 
-interface PublishOpsListProps {
-  ops: PublishOp[]
-  loading: boolean
+export function opLabel(op: PublishOp, intl: IntlShape): string {
+  return intl.formatMessage(OPERATION_MESSAGES[op.operation])
 }
 
 function formatDate(s: string | null | undefined): string {
@@ -38,7 +33,7 @@ function formatScheduleHint(
   return `${formatDate(startAt)} – ${formatDate(endAt)}`
 }
 
-function sourceLabel(op: PublishOp, intl: IntlShape): string {
+export function sourceLabel(op: PublishOp, intl: IntlShape): string {
   if (op.__typename === 'PublishOperationDelete' && op.deletedNode) {
     const node = op.deletedNode
     return node.name || node.slug || intl.formatMessage(messages.untitled)
@@ -54,7 +49,7 @@ function sourceLabel(op: PublishOp, intl: IntlShape): string {
   return `${op.tree}: ${op.targetId.slice(0, 8)}…`
 }
 
-function variantSuffix(op: PublishOp): string | null {
+export function variantSuffix(op: PublishOp): string | null {
   if (
     op.__typename !== 'PublishOperationPublishContent' &&
     op.__typename !== 'PublishOperationUnpublish'
@@ -72,7 +67,7 @@ function variantSuffix(op: PublishOp): string | null {
     : `· ${variant.displayName}`
 }
 
-function detailLabel(op: PublishOp, intl: IntlShape): string | null {
+export function detailLabel(op: PublishOp, intl: IntlShape): string | null {
   switch (op.__typename) {
     case 'PublishOperationRenameSlug':
       return op.newSlug ? `→ ${op.newSlug}` : null
@@ -85,42 +80,4 @@ function detailLabel(op: PublishOp, intl: IntlShape): string | null {
     default:
       return null
   }
-}
-
-export function PublishOpsList({ ops, loading }: PublishOpsListProps) {
-  const intl = useIntl()
-  if (loading && ops.length === 0)
-    return (
-      <p className={styles['empty']}>
-        <FormattedMessage defaultMessage="Loading…" />
-      </p>
-    )
-  if (ops.length === 0) {
-    return (
-      <p className={styles['empty']}>
-        <FormattedMessage defaultMessage="Nothing pending. Edits you make will appear here." />
-      </p>
-    )
-  }
-  return (
-    <ul className={styles['list']}>
-      {ops.map((op) => {
-        const detail = detailLabel(op, intl)
-        const variant = variantSuffix(op)
-        return (
-          <li className={styles['row']} key={op.rowId}>
-            <FileEdit size={14} aria-hidden />
-            <span className={styles['label']}>
-              {intl.formatMessage(OPERATION_MESSAGES[op.operation])}
-            </span>
-            <span className={styles['target']}>
-              {sourceLabel(op, intl)}
-              {variant ? ` ${variant}` : ''}
-              {detail ? ` ${detail}` : ''}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
-  )
 }

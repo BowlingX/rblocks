@@ -27,8 +27,8 @@ create table app_public.publish (
   updated_at   timestamptz not null default now()
 );
 
-comment on table app_public.publish is E'@behavior -insert -update -delete\nA publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish / cancel_publish RPCs.';
-comment on column app_public.publish.status is 'Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. Or draft → cancelled.';
+comment on table app_public.publish is E'@behavior -insert -update -delete\nA publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish RPCs.';
+comment on column app_public.publish.status is 'Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. failed is terminal (no cancel; retryable ops carry back into the draft). The legacy cancelled value is no longer reachable.';
 comment on column app_public.publish.comment is 'Optional human description ("Q3 release", "Fix typo on /about").';
 
 -- One global draft publish at a time. Anyone with the publisher role can

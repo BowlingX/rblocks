@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { useMutation, useQuery } from '@apollo/client/react'
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import type {
   PublishOpFragment as PublishOpRow,
@@ -13,8 +13,8 @@ import type {
 import { useFragment } from '#gql/fragment-masking.js'
 
 import {
-  CancelPublishMutation,
   DraftPublishQuery,
+  LatestSubmittedPublishQuery,
   PublishFragment,
   PublishOpFragment,
   SubmitPublishMutation,
@@ -41,13 +41,19 @@ export type PublishSummary = Pick<
   ops: PublishOp[]
 }
 
+export interface FailedPublish {
+  rowId: string
+  errorReason: string | null
+}
+
 interface UsePublishFlow {
   draft: PublishSummary | null
   loading: boolean
   submitting: boolean
+  inFlight: boolean
+  latestFailed: FailedPublish | null
   error: string | null
-  submitNow: (comment: string | null) => Promise<boolean>
-  cancel: () => Promise<boolean>
+  submitNow: (comment: string | null, opIds: string[]) => Promise<boolean>
 }
 
 export function usePublishFlow(): UsePublishFlow {
@@ -56,14 +62,19 @@ export function usePublishFlow(): UsePublishFlow {
   const [submitting, setSubmitting] = useState(false)
 
   const [submitMutation] = useMutation(SubmitPublishMutation)
-  const [cancelMutation] = useMutation(CancelPublishMutation)
 
-  // The DraftPublishQuery cache is kept live by <PublishFlow> (mounted above the
-  // editor room), so this only reads it — no subscription here, which means a
-  // remounting consumer never opens a resubscribe gap.
-  const { data, loading, updateQuery } = useQuery(DraftPublishQuery, {
-    fetchPolicy: 'cache-first',
-  })
+  // Both caches are kept live by <PublishFlow> (mounted above the editor room),
+  // so this only reads them — no subscription here, which means a remounting
+  // consumer never opens a resubscribe gap.
+  const {
+    data,
+    loading,
+    refetch: refetchDraft,
+  } = useQuery(DraftPublishQuery, { fetchPolicy: 'cache-first' })
+  const { data: latestData, refetch: refetchLatest } = useQuery(
+    LatestSubmittedPublishQuery,
+    { fetchPolicy: 'cache-first' },
+  )
 
   const publish = useFragment(PublishFragment, data?.draftPublish)
   const opRefs = useMemo(
@@ -81,54 +92,40 @@ export function usePublishFlow(): UsePublishFlow {
     return { ...rest, ops: [...ops] }
   }, [publish, ops])
 
-  const wrap = useCallback(
-    async (
-      action: () => Promise<unknown>,
-      failureMessage: MessageDescriptor,
-    ) => {
+  const latest = latestData?.latestSubmittedPublish ?? null
+  const inFlight = latest?.status === 'pending' || latest?.status === 'applying'
+  const latestFailed: FailedPublish | null =
+    latest?.status === 'failed'
+      ? { rowId: latest.rowId, errorReason: latest.errorReason ?? null }
+      : null
+
+  const submitNow = useCallback(
+    async (comment: string | null, opIds: string[]) => {
+      const publishId = draft?.rowId
+      if (!publishId || opIds.length === 0) return false
       setSubmitting(true)
       setError(null)
       try {
-        await action()
-        updateQuery(() => ({ draftPublish: null }))
+        await submitMutation({ variables: { publishId, opIds, comment } })
+        await Promise.all([refetchDraft(), refetchLatest()])
         return true
       } catch {
-        setError(intl.formatMessage(failureMessage))
+        setError(intl.formatMessage(messages.publishFailed))
         return false
       } finally {
         setSubmitting(false)
       }
     },
-    [intl, updateQuery],
+    [draft?.rowId, submitMutation, refetchDraft, refetchLatest, intl],
   )
-
-  const submitNow = useCallback(
-    (comment: string | null) => {
-      const publishId = draft?.rowId
-      if (!publishId) return Promise.resolve(false)
-      return wrap(
-        () => submitMutation({ variables: { publishId, comment } }),
-        messages.publishFailed,
-      )
-    },
-    [draft?.rowId, submitMutation, wrap],
-  )
-
-  const cancel = useCallback(() => {
-    const publishId = draft?.rowId
-    if (!publishId) return Promise.resolve(false)
-    return wrap(
-      () => cancelMutation({ variables: { publishId } }),
-      messages.cancelFailed,
-    )
-  }, [draft?.rowId, cancelMutation, wrap])
 
   return {
     draft,
     loading,
     submitting,
+    inFlight,
+    latestFailed,
     error,
     submitNow,
-    cancel,
   }
 }

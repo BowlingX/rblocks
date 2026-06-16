@@ -1,6 +1,7 @@
 export { PublishFlow } from './publish-flow.js'
 export {
   usePublishFlow,
+  type FailedPublish,
   type PublishOp,
   type PublishOpKind,
   type PublishOpStatus,

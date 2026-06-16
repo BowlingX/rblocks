@@ -1,11 +1,13 @@
 'use client'
 
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode } from 'react'
 
-import { useQuery } from '@apollo/client/react'
+import { useQuery, useSubscription } from '@apollo/client/react'
 
 import {
   DraftPublishQuery,
+  LatestSubmittedPublishQuery,
+  PublishChangedSubscription,
   PublishOperationChangedSubscription,
 } from './operations.js'
 
@@ -16,31 +18,41 @@ export function PublishFlow({
   children: ReactNode
   enabled: boolean
 }) {
-  const { subscribeToMore } = useQuery(DraftPublishQuery, {
+  const { refetch: refetchDraft, updateQuery } = useQuery(DraftPublishQuery, {
+    fetchPolicy: 'cache-first',
+    skip: !enabled,
+  })
+  const { refetch: refetchLatest } = useQuery(LatestSubmittedPublishQuery, {
     fetchPolicy: 'cache-first',
     skip: !enabled,
   })
 
-  useEffect(() => {
-    if (!enabled) return
-    return subscribeToMore({
-      document: PublishOperationChangedSubscription,
-      updateQuery: (_prev, options) => {
-        const change = options.subscriptionData.data?.publishOperationChanged
-        if (!change?.operation) return
-        const op = change.operation
-        if (
-          change.event === 'update' &&
-          op.__typename === 'PublishOperationPublishContent'
-        ) {
-          return
-        }
-        return {
-          draftPublish: op.publish?.status === 'draft' ? op.publish : null,
-        }
-      },
-    })
-  }, [subscribeToMore, enabled])
+  useSubscription(PublishOperationChangedSubscription, {
+    skip: !enabled,
+    onData({ data }) {
+      const change = data.data?.publishOperationChanged
+      const op = change?.operation
+      if (!op) return
+      if (
+        change.event === 'update' &&
+        op.__typename === 'PublishOperationPublishContent'
+      ) {
+        return
+      }
+      if (op.publish?.status === 'draft') {
+        updateQuery(() => ({ draftPublish: op.publish ?? null }))
+      } else {
+        void refetchDraft()
+      }
+    },
+  })
+
+  useSubscription(PublishChangedSubscription, {
+    skip: !enabled,
+    onData() {
+      void refetchLatest()
+    },
+  })
 
   return children
 }

@@ -36,32 +36,9 @@ afterAll(async () => {
   const reversed = [...cleanup].reverse()
   await using handle = await openTestClient()
   const { client } = handle
-  await client.query(
-    `select set_config('role', $1, false),
-            set_config('jwt.claims.user_id', $2, false),
-            set_config('jwt.claims.role', 'publisher', false),
-            set_config('jwt.claims.permissions', $3, false)`,
-    [
-      config.DB_ROLE_USER,
-      TEST_USER_ID,
-      permissionsForRole('publisher').join(' '),
-    ],
-  )
+  await becomeOwner(client)
   for (const { table, id } of reversed) {
-    if (table === 'publish') {
-      await client.query(
-        `select app_public.cancel_publish($1) where exists
-           (select 1 from app_public.publish where id = $1 and status = 'failed')`,
-        [id],
-      )
-    }
-  }
-  await client.query('reset all')
-  await client.query('set role to rblocks_backend_owner')
-  for (const { table, id } of reversed) {
-    if (table !== 'publish') {
-      await client.query(`delete from app_public.${table} where id = $1`, [id])
-    }
+    await client.query(`delete from app_public.${table} where id = $1`, [id])
   }
   await client.query(`delete from app_auth."user" where id = $1`, [
     TEST_USER_ID,
@@ -323,6 +300,132 @@ describe('applyPublish worker', () => {
       [contentDraft.id],
     )
     expect(['applied', 'failed']).toContain(publishBContent.status)
+  })
+
+  test('partial publish out-of-order (add new doc at a freed slug before its delete) fails safely, reschedules, then succeeds', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+
+    // Publish doc A at slug "reuse".
+    const docA = await insertReadyDocument(client, 'reuse-a', 'A at reuse')
+    track('document', docA)
+    const treeA = (
+      await client.query<{ id: string }>(
+        `select id from app_public.add_tree_node(null, 'reuse', $1, 'a0', $2, null, 'document')`,
+        [docA, 'A at reuse'],
+      )
+    ).rows[0]!.id
+    track('document_tree', treeA)
+    await client.query(`select app_public.queue_publish_content($1)`, [docA])
+    const {
+      rows: [seed],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    track('publish', seed.id)
+    await client.query(`select app_public.submit_publish($1, 'seed A')`, [
+      seed.id,
+    ])
+    await applyPublish({ publishId: seed.id }, buildPoolHelpers(pool))
+
+    // Draft now holds: delete A + add a NEW doc B that reuses slug "reuse".
+    await client.query(`select app_public.delete_tree_node($1)`, [treeA])
+    const docB = await insertReadyDocument(client, 'reuse-b', 'B at reuse')
+    track('document', docB)
+    const treeB = (
+      await client.query<{ id: string }>(
+        `select id from app_public.add_tree_node(null, 'reuse', $1, 'a0', $2, null, 'document')`,
+        [docB, 'B at reuse'],
+      )
+    ).rows[0]!.id
+    track('document_tree', treeB)
+
+    const {
+      rows: [draft],
+    } = await client.query(`select * from app_public.current_draft_publish()`)
+    track('publish', draft.id)
+    const {
+      rows: [addOp],
+    } = await client.query<{ id: string }>(
+      `select id from app_public.publish_operation
+       where publish_id = $1 and operation = 'add' and target_id = $2
+         and status = 'pending'`,
+      [draft.id, treeB],
+    )
+
+    // Publish ONLY the add of B (wrong order — A still occupies "reuse").
+    const {
+      rows: [addBatch],
+    } = await client.query(
+      `select * from app_public.submit_publish($1, 'add B first', $2)`,
+      [draft.id, [addOp!.id]],
+    )
+    track('publish', addBatch.id)
+    await applyPublish({ publishId: addBatch.id }, buildPoolHelpers(pool))
+
+    // The slug collision fails the op, the publish fails, and the retryable op
+    // is carried back into the draft — nothing is corrupted or lost.
+    const {
+      rows: [addBatchRow],
+    } = await client.query(
+      `select status from app_public.publish where id = $1`,
+      [addBatch.id],
+    )
+    expect(addBatchRow.status).toBe('failed')
+
+    const {
+      rows: [draftAfter],
+    } = await client.query(`select * from app_public.draft_publish()`)
+    expect(draftAfter).toBeTruthy()
+    const {
+      rows: [carriedAdd],
+    } = await client.query<{ id: string; attempt_count: number }>(
+      `select id, attempt_count from app_public.publish_operation
+       where publish_id = $1 and operation = 'add' and target_id = $2
+         and status = 'pending'`,
+      [draftAfter.id, treeB],
+    )
+    expect(carriedAdd).toBeTruthy()
+    expect(carriedAdd!.attempt_count).toBe(1)
+
+    // Publish the delete of A on its own to free the slug.
+    const {
+      rows: [delOp],
+    } = await client.query<{ id: string }>(
+      `select id from app_public.publish_operation
+       where publish_id = $1 and operation = 'delete' and target_id = $2
+         and status = 'pending'`,
+      [draftAfter.id, treeA],
+    )
+    const {
+      rows: [delBatch],
+    } = await client.query(
+      `select * from app_public.submit_publish($1, 'delete A', $2)`,
+      [draftAfter.id, [delOp!.id]],
+    )
+    track('publish', delBatch.id)
+    await applyPublish({ publishId: delBatch.id }, buildPoolHelpers(pool))
+
+    // Re-submit the remaining draft (the carried add of B) — now it applies.
+    const {
+      rows: [draft2],
+    } = await client.query(`select * from app_public.draft_publish()`)
+    await client.query(`select app_public.submit_publish($1, 'retry add B')`, [
+      draft2.id,
+    ])
+    await applyPublish({ publishId: draft2.id }, buildPoolHelpers(pool))
+
+    const { rows: pubB } = await client.query<{ slug_path: string }>(
+      `select slug_path from app_public.published_tree where document_id = $1`,
+      [docB],
+    )
+    expect(pubB).toHaveLength(1)
+    expect(pubB[0]!.slug_path).toBe('reuse')
+    const { rows: pubA } = await client.query(
+      `select id from app_public.published_tree where document_id = $1`,
+      [docA],
+    )
+    expect(pubA).toHaveLength(0)
   })
 
   test('history binary round-trips to the same static state as history.content', async () => {

@@ -246,8 +246,14 @@ export const DraftPublishQuery = graphql(`
 `)
 
 export const SubmitPublishMutation = graphql(`
-  mutation SubmitPublishUI($publishId: UUID!, $comment: String) {
-    submitPublish(input: { pPublishId: $publishId, pComment: $comment }) {
+  mutation SubmitPublishUI(
+    $publishId: UUID!
+    $opIds: [UUID!]
+    $comment: String
+  ) {
+    submitPublish(
+      input: { pPublishId: $publishId, pOpIds: $opIds, pComment: $comment }
+    ) {
       result {
         ...PublishWithOps
       }
@@ -255,12 +261,13 @@ export const SubmitPublishMutation = graphql(`
   }
 `)
 
-export const CancelPublishMutation = graphql(`
-  mutation CancelPublishUI($publishId: UUID!) {
-    cancelPublish(input: { pPublishId: $publishId }) {
-      result {
-        ...PublishWithOps
-      }
+export const LatestSubmittedPublishQuery = graphql(`
+  query LatestSubmittedPublish {
+    latestSubmittedPublish {
+      rowId
+      status
+      errorReason
+      submittedAt
     }
   }
 `)

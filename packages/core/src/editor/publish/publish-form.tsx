@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { Form, type FormActions } from '@base-ui/react/form'
 import { Send, X } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import type { PublishSummary } from '#cms/publish'
+import type { FailedPublish, PublishSummary } from '#cms/publish'
+import type { RowSelectionState } from '#ui/data-grid'
 
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
@@ -14,9 +15,10 @@ import { Field } from '#ui/form/field'
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
 
+import { PublishFailedBanner } from './publish-failed-banner.js'
 import { messages } from './publish-form.lang.js'
 import styles from './publish-form.module.css'
-import { PublishOpsList } from './publish-ops-list.js'
+import { PublishOpsGrid } from './publish-ops-grid.js'
 
 const EMPTY_OPS: never[] = []
 
@@ -29,7 +31,8 @@ interface PublishFormProps {
   loading: boolean
   submitting: boolean
   error: string | null
-  onSubmitNow: (comment: string | null) => Promise<boolean>
+  latestFailed: FailedPublish | null
+  onSubmitNow: (comment: string | null, opIds: string[]) => Promise<boolean>
   onClose: () => void
 }
 
@@ -40,20 +43,60 @@ function nullIfEmpty(s: string): string | null {
 
 export function PublishForm(props: PublishFormProps) {
   const intl = useIntl()
-  const { draft, loading, submitting, error, onSubmitNow, onClose } = props
+  const {
+    draft,
+    loading,
+    submitting,
+    error,
+    latestFailed,
+    onSubmitNow,
+    onClose,
+  } = props
 
   const actionsRef = useRef<FormActions>(null)
 
-  const ops = draft?.ops.filter((op) => op.status === 'pending') ?? EMPTY_OPS
+  const ops = useMemo(
+    () => draft?.ops.filter((op) => op.status === 'pending') ?? EMPTY_OPS,
+    [draft],
+  )
   const hasOps = ops.length > 0
-  const canSubmit = !submitting && hasOps
+
+  const [deselected, setDeselected] = useState<Set<string>>(() => new Set())
+
+  const { selection, selectedIds } = useMemo(() => {
+    const map: RowSelectionState = {}
+    const ids: string[] = []
+    for (const op of ops) {
+      const isSelected = !deselected.has(op.rowId)
+      map[op.rowId] = isSelected
+      if (isSelected) ids.push(op.rowId)
+    }
+    return { selection: map, selectedIds: ids }
+  }, [ops, deselected])
+
+  const onSelectionChange = useCallback(
+    (next: RowSelectionState) => {
+      setDeselected(() => {
+        const d = new Set<string>()
+        for (const op of ops) if (!next[op.rowId]) d.add(op.rowId)
+        return d
+      })
+    },
+    [ops],
+  )
+
+  const showBanner = !hasOps && latestFailed !== null
+  const canSubmit = !submitting && selectedIds.length > 0
 
   const onFormSubmit = useCallback(
     async (values: PublishFormValues) => {
-      const submitted = await onSubmitNow(nullIfEmpty(values.comment))
+      const submitted = await onSubmitNow(
+        nullIfEmpty(values.comment),
+        selectedIds,
+      )
       if (submitted) onClose()
     },
-    [onSubmitNow, onClose],
+    [onSubmitNow, onClose, selectedIds],
   )
 
   return (
@@ -70,32 +113,44 @@ export function PublishForm(props: PublishFormProps) {
           suffix={<CloseButton onClose={onClose} />}
         />
         <Panel.Body className={styles['body']}>
-          <PublishOpsList ops={ops} loading={loading} />
-
-          <Field
-            name="comment"
-            label={intl.formatMessage(messages.commentLabel)}
-          >
-            <Input
-              name="comment"
-              type="text"
-              placeholder={intl.formatMessage(messages.commentPlaceholder)}
-              disabled={submitting}
-            />
-          </Field>
+          {showBanner ? (
+            <PublishFailedBanner errorReason={latestFailed.errorReason} />
+          ) : (
+            <>
+              <PublishOpsGrid
+                ops={ops}
+                loading={loading}
+                selection={selection}
+                onSelectionChange={onSelectionChange}
+              />
+              <Field
+                name="comment"
+                label={intl.formatMessage(messages.commentLabel)}
+              >
+                <Input
+                  name="comment"
+                  type="text"
+                  placeholder={intl.formatMessage(messages.commentPlaceholder)}
+                  disabled={submitting}
+                />
+              </Field>
+            </>
+          )}
           {error ? <Alert variant="destructive">{error}</Alert> : null}
         </Panel.Body>
-        <Panel.Footer>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            startIcon={<Send size={14} />}
-            disabled={!canSubmit}
-          >
-            <FormattedMessage defaultMessage="Publish now" />
-          </Button>
-        </Panel.Footer>
+        {showBanner ? null : (
+          <Panel.Footer>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              startIcon={<Send size={14} />}
+              disabled={!canSubmit}
+            >
+              <FormattedMessage defaultMessage="Publish now" />
+            </Button>
+          </Panel.Footer>
+        )}
       </Panel.Root>
     </Form>
   )

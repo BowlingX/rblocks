@@ -259,6 +259,19 @@ comment on function app_public.draft_publish() is 'Returns the current global dr
 grant execute on function app_public.draft_publish() to ":DB_ROLE_USER";
 
 
+create or replace function app_public.latest_submitted_publish() returns app_public.publish
+stable security definer
+begin atomic
+  select * from app_public.publish
+  where submitted_at is not null
+  order by submitted_at desc
+  limit 1;
+end;
+
+comment on function app_public.latest_submitted_publish() is 'The most recently submitted publish (pending/applying/applied/failed), or null. Drives the editor in-flight loading state and the terminal-failure banner; a newer submission supersedes an older failure.';
+grant execute on function app_public.latest_submitted_publish() to ":DB_ROLE_USER";
+
+
 create or replace function app_public.current_draft_publish() returns app_public.publish as $$
 declare
   result app_public.publish;
@@ -386,31 +399,81 @@ $$ language plpgsql stable security definer;
 grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 
 
+-- The signature gained p_op_ids, so the old two-arg overload must be dropped
+-- before the replacement (create or replace can't change the argument list).
+drop function if exists app_public.submit_publish(uuid, text);
+
 create or replace function app_public.submit_publish(
   p_publish_id uuid,
-  p_comment text default null
+  p_comment text default null,
+  p_op_ids uuid[] default null
 ) returns app_public.publish as $$
 declare
   result app_public.publish;
+  v_draft app_public.publish;
+  v_pending_count int;
+  v_selected_count int;
 begin
   perform app_private.assert_publisher();
 
-  -- Safety-net sweep: re-run supersession rules across the publish before
-  -- the worker picks it up. Catches any sequence the per-op trigger path
-  -- missed.
+  select * into v_draft
+  from app_public.publish
+  where id = p_publish_id and status = 'draft'
+  for update;
+
+  if v_draft.id is null then
+    raise exception 'Publish % is not in draft status', p_publish_id;
+  end if;
+
+  -- Safety-net sweep: re-run supersession rules across the publish before we
+  -- decide what is pending. Catches any sequence the per-op trigger path missed.
   perform app_private.cleanup_publish_ops(p_publish_id);
 
-  update app_public.publish
-  set status = 'pending',
-      comment = coalesce(p_comment, comment),
-      submitted_at = now(),
-      submitted_by = app_public.current_user_id(),
-      updated_at = now()
-  where id = p_publish_id and status = 'draft'
-  returning * into result;
+  -- One scan: total pending, and the subset matching the requested ids.
+  -- Requested ids that became skipped (or never belonged) drop out silently.
+  select
+    count(*),
+    count(*) filter (where p_op_ids is null or id = any(p_op_ids))
+  into v_pending_count, v_selected_count
+  from app_public.publish_operation
+  where publish_id = p_publish_id and status = 'pending';
 
-  if result.id is null then
-    raise exception 'Publish % is not in draft status', p_publish_id;
+  if v_pending_count = 0 then
+    raise exception 'Publish % has no pending operations to submit', p_publish_id;
+  end if;
+
+  if v_selected_count = 0 then
+    raise exception 'No pending operations selected to submit for publish %', p_publish_id;
+  end if;
+
+  if v_selected_count = v_pending_count then
+    -- Whole draft: transition it in place.
+    update app_public.publish
+    set status = 'pending',
+        comment = coalesce(p_comment, comment),
+        submitted_at = now(),
+        submitted_by = app_public.current_user_id(),
+        updated_at = now()
+    where id = p_publish_id
+    returning * into result;
+  else
+    -- Partial: split the selected ops into a new pending publish; the
+    -- unselected pending ops (and any skipped audit rows) stay in the draft so
+    -- get_or_create_current_publish keeps listing them for a later submit.
+    insert into app_public.publish
+      (status, comment, created_by, submitted_by, submitted_at, contributors)
+    values
+      ('pending', p_comment, v_draft.created_by, app_public.current_user_id(),
+       now(), v_draft.contributors)
+    returning * into result;
+
+    update app_public.publish_operation
+    set publish_id = result.id, updated_at = now()
+    where publish_id = p_publish_id
+      and status = 'pending'
+      and id = any(p_op_ids);
+
+    perform app_private.cleanup_publish_ops(result.id);
   end if;
 
   perform graphile_worker.add_job(
@@ -426,38 +489,14 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.submit_publish(uuid, text) is 'Submits a draft publish for immediate apply. Enqueues the applyPublish worker job.';
-grant execute on function app_public.submit_publish(uuid, text) to ":DB_ROLE_USER";
+comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. p_op_ids null submits the whole draft (transitioned in place); an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. Enqueues the applyPublish worker job. Failed publishes are terminal and cannot be cancelled: retryable ops self-heal back into the draft via the carry-on-failure trigger, and poison-pilled ops (attempt_count = 3) are intentionally abandoned.';
+grant execute on function app_public.submit_publish(uuid, text, uuid[]) to ":DB_ROLE_USER";
 
 
-create or replace function app_public.cancel_publish(
-  p_publish_id uuid
-) returns app_public.publish as $$
-declare
-  result app_public.publish;
-begin
-  if not app_public.is_authenticated() then
-    raise exception 'Permission denied: authentication required'
-      using errcode = 'invalid_authorization_specification';
-  end if;
-
-  update app_public.publish
-  set status = 'cancelled', updated_at = now()
-  where id = p_publish_id
-    and status = 'failed'
-    and (created_by = app_public.current_user_id()
-         or app_public.has_permission('document_publish'))
-  returning * into result;
-
-  if result.id is null then
-    raise exception 'Cannot cancel publish %: only failed publishes can be cancelled. Drafts are not cancellable — edits accumulate until you submit them. To revert changes, use editor undo.', p_publish_id;
-  end if;
-
-  perform app_private.write_publish_audit(result.id, 'PUBLISH_CANCELLED');
-
-  return result;
-end;
-$$ language plpgsql volatile security definer;
-
-comment on function app_public.cancel_publish(uuid) is 'Cancels a failed publish. Ops are kept for audit but never applied. Drafts cannot be cancelled — they accumulate until submitted.';
-grant execute on function app_public.cancel_publish(uuid) to ":DB_ROLE_USER";
+-- Cancellation was removed: a failed publish is a terminal audit record (the
+-- failed→cancelled flip is a functional no-op), and the only window where
+-- cancelling a non-failed publish is meaningful — pending before the worker
+-- flips it to applying — is a worker-busy/down race not worth an endpoint. The
+-- UI surfaces in-flight as a loading button instead. Recovery is automatic via
+-- app_private.publish_carry_on_failure_trigger.
+drop function if exists app_public.cancel_publish(uuid);

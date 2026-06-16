@@ -40,24 +40,21 @@ const QueuePublishContentMutation = graphql(`
 `)
 
 const SubmitPublishMutation = graphql(`
-  mutation SubmitPublish($publishId: UUID!, $comment: String) {
-    submitPublish(input: { pPublishId: $publishId, pComment: $comment }) {
+  mutation SubmitPublish($publishId: UUID!, $opIds: [UUID!], $comment: String) {
+    submitPublish(
+      input: { pPublishId: $publishId, pOpIds: $opIds, pComment: $comment }
+    ) {
       result {
         rowId
         status
         comment
         submittedAt
-      }
-    }
-  }
-`)
-
-const CancelPublishMutation = graphql(`
-  mutation CancelPublish($publishId: UUID!) {
-    cancelPublish(input: { pPublishId: $publishId }) {
-      result {
-        rowId
-        status
+        publishOperations {
+          nodes {
+            rowId
+            status
+          }
+        }
       }
     }
   }
@@ -96,6 +93,7 @@ const FetchPublishWithOps = graphql(`
       comment
       publishOperations {
         nodes {
+          rowId
           operation
           targetId
           status
@@ -263,39 +261,67 @@ describe('publish GraphQL', () => {
     expect(jobs[0]!.queue_name).toBe('publish')
   })
 
-  test('cancelPublish rejects drafts', async () => {
-    const draft = await runAuthenticatedGraphQLQuery(
+  test('submitPublish with a subset of op ids splits the draft', async () => {
+    const docA = await createDoc(publisherHeaders)
+    await addPage(publisherHeaders, `split-a-${Date.now().toString(36)}`, docA)
+    const docB = await createDoc(publisherHeaders)
+    await addPage(publisherHeaders, `split-b-${Date.now().toString(36)}`, docB)
+
+    const draftRes = await runAuthenticatedGraphQLQuery(
       CurrentDraftPublishMutation,
       publisherHeaders,
     )
-    const publishId = draft.data!.currentDraftPublish!.result!.rowId
+    const draftId = draftRes.data!.currentDraftPublish!.result!.rowId
 
-    const cancelled = await runAuthenticatedGraphQLQuery(
-      CancelPublishMutation,
+    const before = await runAuthenticatedGraphQLQuery(
+      FetchPublishWithOps,
       publisherHeaders,
-      { publishId },
+      { rowId: draftId },
     )
-    expect(Array.isArray(cancelled.errors)).toBe(true)
-    expect(cancelled.data?.cancelPublish ?? null).toBeNull()
-  })
+    const pendingBefore = (
+      before.data?.publish?.publishOperations?.nodes ?? []
+    ).filter((o) => o?.status === 'pending')
+    expect(pendingBefore.length).toBeGreaterThanOrEqual(2)
 
-  test('cancelPublish on a failed publish drops it', async () => {
-    const { publishId } = await seedDraftWithContent(
+    const selectedId = pendingBefore[0]!.rowId
+    const submitted = await runAuthenticatedGraphQLQuery(
+      SubmitPublishMutation,
       publisherHeaders,
-      'cancel-failed',
+      { publishId: draftId, opIds: [selectedId], comment: 'partial' },
     )
-    await queryAsOwner(
-      `update app_public.publish set status = 'failed' where id = $1`,
-      [publishId],
+    expect(submitted.errors).toBeUndefined()
+    const result = submitted.data!.submitPublish!.result!
+    // Selected op moved into a brand-new pending publish.
+    expect(result.status).toBe('pending')
+    expect(result.rowId).not.toBe(draftId)
+    const movedIds = (result.publishOperations?.nodes ?? []).map(
+      (o) => o?.rowId,
     )
+    expect(movedIds).toEqual([selectedId])
 
-    const cancelled = await runAuthenticatedGraphQLQuery(
-      CancelPublishMutation,
+    // The draft survives with the rest still pending.
+    const after = await runAuthenticatedGraphQLQuery(
+      FetchPublishWithOps,
       publisherHeaders,
-      { publishId },
+      { rowId: draftId },
     )
-    expect(cancelled.errors).toBeUndefined()
-    expect(cancelled.data?.cancelPublish?.result?.status).toBe('cancelled')
+    expect(after.data?.publish?.status).toBe('draft')
+    const pendingAfter = (
+      after.data?.publish?.publishOperations?.nodes ?? []
+    ).filter((o) => o?.status === 'pending')
+    expect(pendingAfter.map((o) => o?.rowId)).not.toContain(selectedId)
+    expect(pendingAfter.length).toBe(pendingBefore.length - 1)
+
+    // Clean up the leftover draft so later tests start fresh.
+    await runAuthenticatedGraphQLQuery(
+      SubmitPublishMutation,
+      publisherHeaders,
+      {
+        publishId: draftId,
+        opIds: null,
+        comment: null,
+      },
+    )
   })
 
   test('regular user cannot submit', async () => {

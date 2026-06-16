@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import type { PublishOp, PublishSummary } from '#cms/publish'
 
 import { PublishForm } from './publish-form.js'
-
-const noop = async () => true
 
 const op = (overrides: Partial<PublishOp>): PublishOp =>
   ({
@@ -39,14 +39,34 @@ const meta = {
     loading: false,
     submitting: false,
     error: null,
-    onSubmitNow: noop,
-    onClose: () => {},
+    latestFailed: null,
+    onSubmitNow: fn(async (_comment: string | null, _opIds: string[]) => true),
+    onClose: fn(),
   },
 } satisfies Meta<typeof PublishForm>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
+
+async function selectRowsAndSubmit(
+  canvasElement: HTMLElement,
+  onSubmitNow: typeof meta.args.onSubmitNow,
+  options: { deselectIndex?: number; expected: number },
+) {
+  const canvas = within(canvasElement)
+  const rowCheckboxes = await canvas.findAllByRole('checkbox', {
+    name: 'Select row',
+  })
+  if (options.deselectIndex !== undefined)
+    await userEvent.click(rowCheckboxes[options.deselectIndex]!)
+
+  await userEvent.click(canvas.getByRole('button', { name: 'Publish now' }))
+  await waitFor(() => expect(onSubmitNow).toHaveBeenCalled())
+  const [, opIds] = onSubmitNow.mock.calls[0]!
+  expect(opIds).toHaveLength(options.expected)
+  return rowCheckboxes
+}
 
 export const Empty: Story = {
   args: {
@@ -70,6 +90,56 @@ export const WithPendingOps: Story = {
       op({ operation: 'move' }),
     ]),
   },
+  play: async ({ args, canvasElement }) => {
+    const rowCheckboxes = await selectRowsAndSubmit(
+      canvasElement,
+      args.onSubmitNow,
+      { expected: 4 },
+    )
+    expect(rowCheckboxes).toHaveLength(4)
+    for (const checkbox of rowCheckboxes) expect(checkbox).toBeChecked()
+  },
+}
+
+export const PartialSelection: Story = {
+  args: {
+    draft: draft([
+      op({ operation: 'add' }),
+      op({ operation: 'rename_slug' }),
+      op({ operation: 'move' }),
+    ]),
+  },
+  play: async ({ args, canvasElement }) => {
+    const rowCheckboxes = await selectRowsAndSubmit(
+      canvasElement,
+      args.onSubmitNow,
+      { deselectIndex: 0, expected: 2 },
+    )
+    expect(rowCheckboxes[0]).not.toBeChecked()
+  },
+}
+
+export const SelectNoneDisablesSubmit: Story = {
+  args: {
+    draft: draft([op({ operation: 'add' }), op({ operation: 'move' })]),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    const selectAll = await canvas.findByRole('checkbox', {
+      name: 'Select all rows',
+    })
+    expect(selectAll).toBeChecked()
+    await userEvent.click(selectAll)
+
+    const rowCheckboxes = canvas.getAllByRole('checkbox', {
+      name: 'Select row',
+    })
+    for (const checkbox of rowCheckboxes) expect(checkbox).not.toBeChecked()
+
+    expect(canvas.getByRole('button', { name: 'Publish now' })).toBeDisabled()
+    expect(args.onSubmitNow).not.toHaveBeenCalled()
+  },
 }
 
 export const WithFailedOp: Story = {
@@ -90,6 +160,25 @@ export const Submitting: Story = {
   args: {
     draft: draft([op({}), op({ operation: 'rename_slug' })]),
     submitting: true,
+  },
+}
+
+export const FailedBanner: Story = {
+  args: {
+    draft: draft([]),
+    latestFailed: {
+      rowId: crypto.randomUUID(),
+      errorReason: 'Slug already in use',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(await canvas.findByText(/last publish failed/iu)).toBeInTheDocument()
+    expect(canvas.getByText('Slug already in use')).toBeInTheDocument()
+    // Terminal failure: no cancel / abort / dismiss / publish affordance.
+    expect(
+      canvas.queryByRole('button', { name: /cancel|abort|dismiss|publish/iu }),
+    ).toBeNull()
   },
 }
 

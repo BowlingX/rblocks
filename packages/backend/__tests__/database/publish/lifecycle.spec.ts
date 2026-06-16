@@ -1,12 +1,22 @@
+import type { PoolClient } from 'pg'
+
 import { describe, expect, test } from 'vitest'
 
-import {
-  currentDraftId,
-  simulateFailedPublish,
-  withPublisher,
-} from '../../helpers/publish.js'
+import { currentDraftId, withPublisher } from '../../helpers/publish.js'
 import { addTreeNode } from '../../helpers/tree.js'
 import { becomeUser, withRootDb } from '../../helpers/utils.js'
+
+async function pendingOpIds(
+  client: PoolClient,
+  publishId: string,
+): Promise<string[]> {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.publish_operation
+     where publish_id = $1 and status = 'pending' order by id`,
+    [publishId],
+  )
+  return rows.map((r) => r.id)
+}
 
 describe('publish lifecycle', () => {
   test('submit_publish transitions draft → pending and enqueues applyPublish job', () =>
@@ -44,48 +54,87 @@ describe('publish lifecycle', () => {
       expect(second).not.toBe(first)
     }))
 
-  test('cancel_publish rejects drafts with a clear error', () =>
+  test('submit_publish with a subset splits selected ops into a new pending publish', () =>
     withPublisher(async (client) => {
-      await addTreeNode(client, null, 'x')
-      const publishId = await currentDraftId(client)
-      await expect(
-        client.query(`select app_public.cancel_publish($1)`, [publishId]),
-      ).rejects.toThrow(/Drafts are not cancellable/u)
-    }))
+      await addTreeNode(client, null, 'split-a')
+      await addTreeNode(client, null, 'split-b')
+      const draftId = await currentDraftId(client)
+      const pending = await pendingOpIds(client, draftId)
+      expect(pending.length).toBeGreaterThanOrEqual(2)
 
-  test('cancel_publish on pending publish fails (only failed publishes cancellable)', () =>
-    withPublisher(async (client) => {
-      await addTreeNode(client, null, 'x')
-      const publishId = await currentDraftId(client)
-      await client.query(`select app_public.submit_publish($1, null)`, [
-        publishId,
-      ])
-      await expect(
-        client.query(`select app_public.cancel_publish($1)`, [publishId]),
-      ).rejects.toThrow(/only failed publishes/u)
-    }))
-
-  test('cancel_publish moves failed → cancelled', () =>
-    withPublisher(async (client) => {
-      await addTreeNode(client, null, 'x')
-      const publishId = await currentDraftId(client)
-      await client.query(`select app_public.submit_publish($1, null)`, [
-        publishId,
-      ])
-      await simulateFailedPublish(client, publishId)
-      await becomeUser(
-        client,
-        'pub-user',
-        'pub@test.com',
-        'Publisher',
-        'publisher',
-      )
+      const selected = [pending[0]!]
       const {
-        rows: [cancelled],
-      } = await client.query(`select * from app_public.cancel_publish($1)`, [
-        publishId,
+        rows: [submitted],
+      } = await client.query(
+        `select * from app_public.submit_publish($1, $2, $3)`,
+        [draftId, 'partial', selected],
+      )
+      expect(submitted.status).toBe('pending')
+      expect(submitted.id).not.toBe(draftId)
+
+      const movedOps = await pendingOpIds(client, submitted.id)
+      expect(movedOps).toEqual(selected)
+
+      const {
+        rows: [draftRow],
+      } = await client.query(
+        `select status from app_public.publish where id = $1`,
+        [draftId],
+      )
+      expect(draftRow.status).toBe('draft')
+
+      const leftover = await pendingOpIds(client, draftId)
+      expect(leftover).not.toContain(selected[0])
+      expect(leftover.length).toBe(pending.length - 1)
+    }))
+
+  test('submit_publish with all pending op ids transitions the draft in place', () =>
+    withPublisher(async (client) => {
+      await addTreeNode(client, null, 'whole')
+      const draftId = await currentDraftId(client)
+      const ids = await pendingOpIds(client, draftId)
+      const {
+        rows: [submitted],
+      } = await client.query(
+        `select * from app_public.submit_publish($1, null, $2)`,
+        [draftId, ids],
+      )
+      expect(submitted.id).toBe(draftId)
+      expect(submitted.status).toBe('pending')
+    }))
+
+  test('submit_publish with no matching op ids errors', () =>
+    withPublisher(async (client) => {
+      await addTreeNode(client, null, 'none-match')
+      const draftId = await currentDraftId(client)
+      await expect(
+        client.query(`select app_public.submit_publish($1, null, $2)`, [
+          draftId,
+          [crypto.randomUUID()],
+        ]),
+      ).rejects.toThrow(/no pending operations selected/iu)
+    }))
+
+  test('leftover ops stay in the draft and can be submitted later', () =>
+    withPublisher(async (client) => {
+      await addTreeNode(client, null, 'left-a')
+      await addTreeNode(client, null, 'left-b')
+      const draftId = await currentDraftId(client)
+      const pending = await pendingOpIds(client, draftId)
+
+      await client.query(`select app_public.submit_publish($1, null, $2)`, [
+        draftId,
+        [pending[0]!],
       ])
-      expect(cancelled.status).toBe('cancelled')
+
+      const {
+        rows: [second],
+      } = await client.query(
+        `select * from app_public.submit_publish($1, null, null)`,
+        [draftId],
+      )
+      expect(second.id).toBe(draftId)
+      expect(second.status).toBe('pending')
     }))
 
   test('regular user cannot submit', () =>

@@ -1004,7 +1004,7 @@ type PublishedTreeEdge {
 }
 
 """
-A publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish / cancel_publish RPCs.
+A publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish RPCs.
 """
 type Publish implements Node {
   """
@@ -1014,7 +1014,7 @@ type Publish implements Node {
   rowId: UUID!
 
   """
-  Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. Or draft → cancelled.
+  Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. failed is terminal (no cancel; retryable ops carry back into the draft). The legacy cancelled value is no longer reachable.
   """
   status: PublishStatus!
 
@@ -1742,37 +1742,6 @@ input CurrentDraftPublishInput {
   clientMutationId: String
 }
 
-"""The output of our `cancelPublish` mutation."""
-type CancelPublishPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: Publish
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `Publish`. May be used by Relay 1."""
-  publishEdge(
-    """The method to use when ordering `Publish`."""
-    orderBy: [PublishOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): PublishEdge
-}
-
-"""All input for the `cancelPublish` mutation."""
-input CancelPublishInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pPublishId: UUID
-}
-
 """The output of our `submitPublish` mutation."""
 type SubmitPublishPayload {
   """
@@ -1803,6 +1772,7 @@ input SubmitPublishInput {
   clientMutationId: String
   pPublishId: UUID
   pComment: String
+  pOpIds: [UUID]
 }
 
 """The output of our `renameSymbolNodeName` mutation."""
@@ -2831,6 +2801,11 @@ type Query implements Node {
   draftPublish: Publish
 
   """
+  The most recently submitted publish (pending/applying/applied/failed), or null. Drives the editor in-flight loading state and the terminal-failure banner; a newer submission supersedes an older failure.
+  """
+  latestSubmittedPublish: Publish
+
+  """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
   """
   resolveSymbolPath(pUrlPath: String!): SymbolTree
@@ -3585,17 +3560,7 @@ type Mutation {
   ): CurrentDraftPublishPayload
 
   """
-  Cancels a failed publish. Ops are kept for audit but never applied. Drafts cannot be cancelled — they accumulate until submitted.
-  """
-  cancelPublish(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CancelPublishInput!
-  ): CancelPublishPayload
-
-  """
-  Submits a draft publish for immediate apply. Enqueues the applyPublish worker job.
+  Submits a draft publish for immediate apply. p_op_ids null submits the whole draft (transitioned in place); an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. Enqueues the applyPublish worker job. Failed publishes are terminal and cannot be cancelled: retryable ops self-heal back into the draft via the carry-on-failure trigger, and poison-pilled ops (attempt_count = 3) are intentionally abandoned.
   """
   submitPublish(
     """

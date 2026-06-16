@@ -8,6 +8,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 import { usePublishFlow } from '#cms/publish'
 import { Button } from '#ui/button'
 import { Popover } from '#ui/popover'
+import { Spinner } from '#ui/spinner'
 
 import { messages } from './publish-button.lang.js'
 import styles from './publish-button.module.css'
@@ -24,7 +25,15 @@ export function PublishButton({ disabled }: PublishButtonProps) {
   const intl = useIntl()
   const [open, setOpen] = useState(false)
 
-  const { draft, loading, submitting, error, submitNow } = usePublishFlow()
+  const {
+    draft,
+    loading,
+    submitting,
+    inFlight,
+    latestFailed,
+    error,
+    submitNow,
+  } = usePublishFlow()
 
   const popupProps = useMemo(
     () => ({
@@ -46,8 +55,8 @@ export function PublishButton({ disabled }: PublishButtonProps) {
         <Button
           variant="primary"
           size="sm"
-          startIcon={<Send size={14} />}
-          disabled={disabled}
+          startIcon={inFlight ? <Spinner size="sm" /> : <Send size={14} />}
+          disabled={disabled || inFlight}
         />
       }
       triggerContent={
@@ -66,6 +75,7 @@ export function PublishButton({ disabled }: PublishButtonProps) {
         loading={loading}
         submitting={submitting}
         error={error}
+        latestFailed={latestFailed}
         onSubmitNow={submitNow}
         onClose={close}
       />
