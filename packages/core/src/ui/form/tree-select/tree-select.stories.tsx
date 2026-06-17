@@ -123,6 +123,68 @@ export const Single = meta.story({
 })
 
 /**
+ * Opening with ArrowDown must preserve the popover's focus order
+ */
+export const KeyboardOpenTabOut = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string | null>('home')
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          width: 320,
+        }}
+      >
+        <TreeSelect
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick a page…"
+          value={value}
+          onValueChange={setValue}
+        />
+        <input aria-label="Next field" />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    // Focus the field trigger, then open via ArrowDown (keyboard path).
+    const trigger = await canvas.findByRole('button', { name: /pick a page/iu })
+    trigger.focus()
+    await waitFor(() => {
+      expect(trigger).toHaveFocus()
+    })
+    await userEvent.keyboard('{ArrowDown}')
+
+    // The popup opens and its search input autofocuses.
+    await waitFor(() => {
+      expect(
+        body.getByRole('combobox', { name: /search tree/iu }),
+      ).toHaveFocus()
+    })
+
+    // Tab search → tree → out of the popup. Focus must land on the next form
+    // field, not escape to the body (the bug when the active trigger is unset).
+    await userEvent.tab()
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toHaveFocus()
+    })
+    await userEvent.tab()
+    await waitFor(() => {
+      expect(
+        canvas.getByRole('textbox', { name: /next field/iu }),
+      ).toHaveFocus()
+    })
+  },
+})
+
+/**
  * Multi-select: checkboxes cascade parent → children, and the value is a
  * compact, top-most id list (a fully-checked parent collapses its subtree).
  */

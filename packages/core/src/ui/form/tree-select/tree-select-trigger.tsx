@@ -41,8 +41,6 @@ interface TreeSelectFieldProps {
   resolveLabel: (nodeId: string) => string
   onRemove: (nodeId: string) => void
   onClear: () => void
-  /** Open the popover (e.g. on ArrowDown/ArrowUp from a closed trigger). */
-  onOpen: () => void
   className?: string
   triggerRef: Ref<HTMLDivElement>
 }
@@ -62,7 +60,6 @@ export function TreeSelectField({
   resolveLabel,
   onRemove,
   onClear,
-  onOpen,
   className,
   triggerRef,
 }: TreeSelectFieldProps) {
@@ -70,12 +67,11 @@ export function TreeSelectField({
 
   const handleKeyDown = useCallback<KeyDownHandler>(
     (event) => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        onOpen()
-      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      event.preventDefault()
+      if (!inert) event.currentTarget.click()
     },
-    [onOpen],
+    [inert],
   )
 
   return (

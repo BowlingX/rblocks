@@ -120,10 +120,6 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
     [readOnly],
   )
 
-  const handleOpen = useCallback(() => {
-    if (!readOnly) setOpen(true)
-  }, [readOnly])
-
   const handleSingleSelect = useCallback(
     (nodeId: string | null) => {
       selectSingle(nodeId)
@@ -161,7 +157,6 @@ export function TreeSelect<TNode extends TreeNode = TreeNode>(
         resolveLabel={resolveLabel}
         onRemove={toggle}
         onClear={clear}
-        onOpen={handleOpen}
         className={className}
         triggerRef={triggerRef}
       />
