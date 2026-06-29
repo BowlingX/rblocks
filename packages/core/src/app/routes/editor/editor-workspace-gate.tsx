@@ -2,17 +2,13 @@
 
 import { type ReactNode } from 'react'
 
-import { useMatch, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { EditorCanvasProvider } from '#editor/canvas'
 import { Hocuspocus } from '#sync/hocuspocus.jsx'
 
 import { EditorWorkspaceProvider } from './editor-workspace-provider.js'
-
-function useActiveDocumentTreeId(): string | null {
-  const match = useMatch('/documents/:documentTreeId/*')
-  return match?.params['documentTreeId'] ?? null
-}
+import { useWorkspaceTarget } from './use-workspace-kind.js'
 
 function useActiveVariantId(): string | null {
   const [params] = useSearchParams()
@@ -20,13 +16,14 @@ function useActiveVariantId(): string | null {
 }
 
 export function EditorWorkspaceGate({ children }: { children: ReactNode }) {
-  const documentTreeId = useActiveDocumentTreeId()
+  const target = useWorkspaceTarget()
   const variantId = useActiveVariantId()
   return (
     <Hocuspocus>
       <EditorCanvasProvider>
         <EditorWorkspaceProvider
-          documentTreeId={documentTreeId}
+          treeRowId={target?.treeRowId ?? null}
+          kind={target?.kind ?? null}
           variantId={variantId}
         >
           {children}

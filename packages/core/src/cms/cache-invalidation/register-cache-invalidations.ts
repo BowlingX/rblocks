@@ -1,11 +1,8 @@
 import type {
-  DocumentVariantChangedSubscription,
-  DocumentVariantChangedSubscriptionVariables,
   PublishChangedSubscription,
   PublishChangedSubscriptionVariables,
 } from '#gql/graphql.js'
 
-import { DocumentVariantChangedSubscription as VariantDoc } from '../document-variants/operations.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
@@ -13,7 +10,6 @@ import {
   hydratePublish,
 } from '../publish/subscribe/index.js'
 import {
-  documentCacheTag,
   pageCacheTag,
   symbolCacheTag,
   variantCacheTag,
@@ -39,7 +35,6 @@ export function registerCacheInvalidations(
     options.revalidateSecret,
   )
 
-  // One token client + one WS shared between both subscriptions.
   const tokenClient = createServiceTokenClient({
     authUrl: options.authUrl,
     graphqlUrl: options.graphqlUrl,
@@ -73,45 +68,28 @@ export function registerCacheInvalidations(
     complete: () => {},
   })
 
-  const unsubVariant = subscriber.subscribe<
-    DocumentVariantChangedSubscription,
-    DocumentVariantChangedSubscriptionVariables
-  >(VariantDoc, {} as DocumentVariantChangedSubscriptionVariables, {
-    next: (data) => {
-      const variant = data.documentVariantChanged?.variant
-      const tags: string[] = []
-      if (variant?.rowId) tags.push(variantCacheTag(variant.rowId))
-      if (variant?.documentId) tags.push(documentCacheTag(variant.documentId))
-      void invalidateTags(tags)
-    },
-    error: (err) => {
-      console.error('[blocks] documentVariantChanged subscription error:', err)
-    },
-    complete: () => {},
-  })
-
   return {
     async [Symbol.asyncDispose]() {
       unsubPublish()
-      unsubVariant()
       await subscriber[Symbol.asyncDispose]()
     },
   }
 }
 
-interface HandleContext {
+export interface HandleContext {
   graphqlUrl: string
   tokenClient: { getAccessToken(): Promise<string> }
   invalidateTags: (tags: string[]) => Promise<void>
+  hydrate?: typeof hydratePublish
 }
 
-async function handlePublishApplied(
+export async function handlePublishApplied(
   publishId: string,
   ctx: HandleContext,
 ): Promise<void> {
   try {
     const token = await ctx.tokenClient.getAccessToken()
-    const hydrated = await hydratePublish(publishId, {
+    const hydrated = await (ctx.hydrate ?? hydratePublish)(publishId, {
       endpoint: ctx.graphqlUrl,
       accessToken: token,
     })
@@ -126,7 +104,7 @@ async function handlePublishApplied(
   }
 }
 
-function makePostInvalidator(
+export function makePostInvalidator(
   url: string,
   secret: string,
 ): (tags: string[]) => Promise<void> {

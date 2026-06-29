@@ -35,6 +35,14 @@ const routes = [
             path: 'documents/:documentTreeId/*',
             Component: DocumentRoute,
           },
+          {
+            path: 'symbols/:symbolTreeId/*',
+            Component: DocumentRoute,
+          },
+          {
+            path: 'templates/:templateTreeId/*',
+            Component: DocumentRoute,
+          },
           { path: '*', Component: EmptyState },
         ],
       },

@@ -409,6 +409,131 @@ describe('PageRenderer with symbols and external data', () => {
     store.dispose()
   })
 
+  it('stops rendering a symbol-reference cycle instead of recursing infinitely', () => {
+    const symbolA = crypto.randomUUID()
+    const symbolB = crypto.randomUUID()
+
+    const aSource = new Y.Doc({ guid: symbolA })
+    const aPage = createPageDocument({ ydoc: aSource, registry: testRegistry })
+    const aContainer = aPage.addNode('root', 'container', { label: 'A' })
+    aPage.addSymbolRef(`${aContainer}:children`, symbolB)
+    const aOwnState = Y.encodeStateAsUpdate(aSource)
+
+    const bSource = new Y.Doc({ guid: symbolB })
+    const bPage = createPageDocument({ ydoc: bSource, registry: testRegistry })
+    const bContainer = bPage.addNode('root', 'container', { label: 'B' })
+    bPage.addSymbolRef(`${bContainer}:children`, symbolA)
+    const bOwnState = Y.encodeStateAsUpdate(bSource)
+
+    const root = createDoc()
+    root.addSymbolRef('root', symbolA)
+    Y.applyUpdate(root.getSymbolDoc(symbolA)!, aOwnState)
+    const aInRoot = root.getSymbolPageDoc(symbolA)!
+    Y.applyUpdate(aInRoot.getSymbolDoc(symbolB)!, bOwnState)
+
+    render(<PageRenderer doc={root} registry={componentRegistry} />)
+
+    const labels = screen
+      .getAllByTestId('container-label')
+      .map((el) => el.textContent)
+    expect(labels).toEqual(['A', 'B', 'A', 'B'])
+  })
+
+  it('renders every duplicate ref to the same symbol inside an embedded symbol', () => {
+    const tSource = new Y.Doc({ guid: 'sym-t' })
+    const tDoc = createPageDocument({
+      ydoc: tSource,
+      registry: testRegistry,
+      documentId: 'sym-t',
+    })
+    tDoc.addNode('root', 'text', { content: 'TEASER' })
+    const tState = Y.encodeStateAsUpdate(tSource)
+
+    const aSource = new Y.Doc({ guid: 'sym-a' })
+    const aDoc = createPageDocument({
+      ydoc: aSource,
+      registry: testRegistry,
+      documentId: 'sym-a',
+    })
+    aDoc.addSymbolRef('root', 'sym-t')
+    aDoc.addSymbolRef('root', 'sym-t')
+    const aState = Y.encodeStateAsUpdate(aSource)
+
+    const d = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+      documentId: 'doc-d',
+    })
+    d.addSymbolRef('root', 'sym-a')
+    Y.applyUpdate(d.getSymbolDoc('sym-a')!, aState)
+    Y.applyUpdate(d.getSymbolDoc('sym-t')!, tState)
+
+    render(<PageRenderer doc={d} registry={componentRegistry} />)
+
+    expect(screen.getAllByText('TEASER')).toHaveLength(2)
+  })
+
+  it('renders a ref duplicated inside an embedded symbol', () => {
+    const tSource = new Y.Doc({ guid: 'sym-t2' })
+    const tDoc = createPageDocument({
+      ydoc: tSource,
+      registry: testRegistry,
+      documentId: 'sym-t2',
+    })
+    tDoc.addNode('root', 'text', { content: 'DUP' })
+    const tState = Y.encodeStateAsUpdate(tSource)
+
+    const aSource = new Y.Doc({ guid: 'sym-a2' })
+    const aDoc = createPageDocument({
+      ydoc: aSource,
+      registry: testRegistry,
+      documentId: 'sym-a2',
+    })
+    const refId = aDoc.addSymbolRef('root', 'sym-t2')
+    const aState = Y.encodeStateAsUpdate(aSource)
+
+    const d = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+      documentId: 'doc-d2',
+    })
+    d.addSymbolRef('root', 'sym-a2')
+    Y.applyUpdate(d.getSymbolDoc('sym-a2')!, aState)
+    Y.applyUpdate(d.getSymbolDoc('sym-t2')!, tState)
+
+    d.getSymbolPageDoc('sym-a2')!.duplicateNode(refId)
+
+    render(<PageRenderer doc={d} registry={componentRegistry} />)
+
+    expect(screen.getAllByText('DUP')).toHaveLength(2)
+  })
+
+  it('renders a symbol cycle bounded to one repeat without infinite recursion', () => {
+    const bSource = new Y.Doc({ guid: 'sym-b' })
+    const bDoc = createPageDocument({
+      ydoc: bSource,
+      registry: testRegistry,
+      documentId: 'sym-b',
+    })
+    bDoc.addNode('root', 'text', { content: 'B-content' })
+    bDoc.addSymbolRef('root', 'sym-a')
+    const bState = Y.encodeStateAsUpdate(bSource)
+
+    const a = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+      documentId: 'sym-a',
+    })
+    a.addNode('root', 'text', { content: 'A-content' })
+    a.addSymbolRef('root', 'sym-b')
+    Y.applyUpdate(a.getSymbolDoc('sym-b')!, bState)
+
+    render(<PageRenderer doc={a} registry={componentRegistry} />)
+
+    expect(screen.getAllByText('A-content')).toHaveLength(2)
+    expect(screen.getAllByText('B-content')).toHaveLength(2)
+  })
+
   it('should propagate resolver errors inside a symbol', async () => {
     const doc = createDoc()
 

@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { useAuthErrorMessage } from '#app/auth/use-auth-error-message.js'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
 import { FormActions } from '#app/ui/form-actions'
 import { Alert } from '#ui/alert'
@@ -36,6 +37,7 @@ interface PendingChange {
 export function ChangeEmailForm() {
   const intl = useIntl()
   const authClient = useAuthClient()
+  const resolveAuthError = useAuthErrorMessage()
   const { data: session } = useSession()
   const toast = useToast()
   const [pending, setPending] = useState<PendingChange | null>(null)
@@ -69,12 +71,12 @@ export function ChangeEmailForm() {
         },
         toErrorSchema: (error) =>
           fieldErrorSchema(
-            error.message ?? intl.formatMessage(messages.requestFailed),
+            resolveAuthError(error, messages.requestFailed),
             'newEmail',
           ),
       })
     },
-    [authClient, emailVerified, intl, reset, submit, toast],
+    [authClient, emailVerified, intl, reset, resolveAuthError, submit, toast],
   )
 
   return (

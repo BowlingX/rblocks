@@ -33,11 +33,11 @@ comment on table app_public.document_tree is E'@interface mode:single type:node_
 comment on column app_public.document_tree.id is 'Unique identifier for the tree node.';
 comment on column app_public.document_tree.parent_id is 'Reference to the parent node. Null for root-level nodes.';
 comment on column app_public.document_tree.document_id is 'Reference to the associated document. Required for document nodes, null for folders.';
-comment on column app_public.document_tree.path is E'@behavior -insert -update\nMaterialized path using node IDs for fast ancestor/descendant queries (ltree).';
+comment on column app_public.document_tree.path is E'@behavior -insert -update\nHierarchical path identifier for tree traversal.';
 comment on column app_public.document_tree.slug is 'URL-friendly identifier, unique among siblings (e.g. `about-us`, `landing.v2`). Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).';
-comment on column app_public.document_tree.slug_path is E'@behavior -insert -update\nMaterialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant''s slug path. Managed automatically by tree operations.';
+comment on column app_public.document_tree.slug_path is E'@behavior -insert -update\nSlug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.';
 comment on column app_public.document_tree.order_index is 'Fractional index string for sibling ordering, computed client-side.';
-comment on column app_public.document_tree.sort_path is E'@behavior -insert -update\nMaterialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.';
+comment on column app_public.document_tree.sort_path is E'@behavior -insert -update\nSort key for stable tree ordering.';
 comment on column app_public.document_tree.name is 'Display name of the document. Empty string when unset; UI falls back to the slug.';
 comment on column app_public.document_tree.type is 'Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.';
 comment on column app_public.document_tree.node_type is 'Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.';
@@ -103,6 +103,16 @@ grant select, insert, update, delete on app_public.document_tree to ":DB_ROLE_US
 
 --!include functions/document-tree-helpers.sql
 --!include functions/document-tree.sql
+--!include functions/document-orphan.sql
+
+drop trigger if exists _500_mark_document_orphan on app_public.document_tree;
+drop trigger if exists _500_clear_document_orphan on app_public.document_tree;
+create trigger _500_mark_document_orphan
+  after delete on app_public.document_tree
+  for each row execute function app_private.mark_document_orphan_on_tree_delete();
+create trigger _500_clear_document_orphan
+  after insert on app_public.document_tree
+  for each row execute function app_private.clear_document_orphan_on_tree_link();
 
 drop trigger if exists _900_graphql_insert on app_public.document_tree;
 drop trigger if exists _900_graphql_update on app_public.document_tree;

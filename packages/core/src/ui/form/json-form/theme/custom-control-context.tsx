@@ -7,7 +7,7 @@ export interface CustomControlProps<
   Options extends Record<string, unknown> = Record<string, unknown>,
 > {
   /** The current field value */
-  value: T
+  value: T | undefined
   /** Update the field value */
   onChange: (value: T) => void
   /** Call when the control gains focus */

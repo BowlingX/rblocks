@@ -15,6 +15,11 @@ type Document implements Node {
   """
   id: ID!
   rowId: UUID!
+
+  """
+  Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.
+  """
+  deletedAt: Datetime
   createdAt: Datetime!
   updatedAt: Datetime!
 
@@ -200,13 +205,16 @@ type DocumentPublishHistoryConnection {
 }
 
 """
-History of publish operations for documents. Stores the published content/metadata snapshot per publish plus an optional GC-compacted Yjs binary snapshot for editor-state rollback.
+History of publish operations for documents, with the published content and metadata snapshot per publish.
 """
 type DocumentPublishHistory implements Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """The user who performed this publish."""
+  publishedByUser: UserProfile
   rowId: UUID!
   documentId: UUID!
 
@@ -226,12 +234,12 @@ type DocumentPublishHistory implements Node {
   content: JSON
 
   """
-  Snapshot of the Yjs `meta` map (name, type, custom fields) at the moment of publish.
+  Metadata snapshot (name, type, custom fields) at the moment of publish.
   """
   metadata: JSON
 
   """
-  GC-compacted Yjs binary snapshot of the document at publish time. Use to restore the editor to this exact state. Null for unpublish entries (no live state to capture).
+  Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.
   """
   data: Base64EncodedBinary
   action: PublishHistoryAction!
@@ -247,6 +255,13 @@ type DocumentPublishHistory implements Node {
   Reads a single `DocumentVariant` that is related to this `DocumentPublishHistory`.
   """
   variant: DocumentVariant
+}
+
+"""Public profile of a referenced user."""
+type UserProfile {
+  rowId: String
+  name: String
+  image: String
 }
 
 """
@@ -270,6 +285,9 @@ type DocumentVariant implements Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """The user who published this variant."""
+  publishedByUser: UserProfile
   rowId: UUID!
   documentId: UUID!
   displayName: String!
@@ -277,15 +295,13 @@ type DocumentVariant implements Node {
   endAt: Datetime
 
   """
-  Fractional index string (generated client-side with `fractional-indexing`) — sibling ordering, mirrors the document_tree pattern. Higher key = higher priority at resolution time. The lowest-order_index row is treated as the "baseline" by code that needs a deterministic single variant per document.
+  Fractional index string for sibling ordering. Higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.
   """
   orderIndex: String!
   publishedData: JSON
   publishedMetadata: JSON
 
-  """
-  Symbols this variant's PUBLISHED content references. Frozen at publish time by apply_publish_content from current_symbol_refs. Per-variant — superseded the legacy app_public.document_link table.
-  """
+  """Symbols this variant's published content references."""
   publishedSymbolRefs: [UUID]!
   publishedAt: Datetime
   publishedBy: String
@@ -341,6 +357,9 @@ input DocumentPublishHistoryCondition {
   """Checks for equality with the object’s `documentId` field."""
   documentId: UUID
 
+  """Checks for equality with the object’s `variantId` field."""
+  variantId: UUID
+
   """Checks for equality with the object’s `createdAt` field."""
   createdAt: Datetime
 }
@@ -388,9 +407,7 @@ interface DocumentTree implements Node {
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -399,16 +416,14 @@ interface DocumentTree implements Node {
   slug: String
 
   """
-  Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations.
+  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
   """
   slugPath: String
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -546,9 +561,7 @@ interface SymbolTree implements Node {
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -557,16 +570,14 @@ interface SymbolTree implements Node {
   slug: String!
 
   """
-  Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations.
+  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
   """
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -702,9 +713,7 @@ interface TemplateTree implements Node {
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -712,17 +721,13 @@ interface TemplateTree implements Node {
   """
   slug: String!
 
-  """
-  Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations.
-  """
+  """Slug path for template resolution (URL-form, `/`-separated)."""
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -845,18 +850,17 @@ type PublishedTreeConnection {
   totalCount: Int!
 }
 
-"""
-Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here.
-"""
+"""The live (published) tree structure. URL resolution reads from here."""
 type PublishedTree implements Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
 
-  """
-  Ancestor chain for this row, ordered root → self. Pages tag themselves with `pageCacheTag(slugPath)` for each entry so invalidating any ancestor's slug cascades to every cached descendant.
-  """
+  """The user who last published this node."""
+  publishedByUser: UserProfile
+
+  """Ancestor chain for this row, ordered root → self."""
   breadcrumb(
     """Only read the first `n` values of the set."""
     first: Int
@@ -876,9 +880,7 @@ type PublishedTree implements Node {
   """
   activeVariant(at: Datetime, variantId: UUID): DocumentVariant
 
-  """
-  Matches the corresponding `document_tree.id` (1:1). Not a FK so the mirror can outlive the draft row in transient states.
-  """
+  """Matches the corresponding `document_tree.id` (1:1)."""
   rowId: UUID!
   parentId: UUID
   documentId: UUID
@@ -1004,18 +1006,37 @@ type PublishedTreeEdge {
 }
 
 """
-A publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish RPCs.
+The unit of editor intent that groups operations to apply atomically, like a git commit.
 """
 type Publish implements Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """All users who contributed to this publish."""
+  contributorProfiles(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): UserProfileConnection!
+
+  """The user who created this publish."""
+  createdByUser: UserProfile
+
+  """The user who submitted this publish."""
+  submittedByUser: UserProfile
   rowId: UUID!
 
-  """
-  Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. failed is terminal (no cancel; retryable ops carry back into the draft). The legacy cancelled value is no longer reachable.
-  """
+  """Lifecycle: draft → pending → applying → applied | failed."""
   status: PublishStatus!
 
   """Optional human description ("Q3 release", "Fix typo on /about")."""
@@ -1059,6 +1080,32 @@ type Publish implements Node {
   ): PublishOperationConnection!
 }
 
+"""A connection to a list of `UserProfile` values."""
+type UserProfileConnection {
+  """A list of `UserProfile` objects."""
+  nodes: [UserProfile]!
+
+  """
+  A list of edges which contains the `UserProfile` and cursor to aid in pagination.
+  """
+  edges: [UserProfileEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `UserProfile` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `UserProfile` edge in the connection."""
+type UserProfileEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `UserProfile` at the end of the edge."""
+  node: UserProfile
+}
+
 enum PublishStatus {
   draft
   pending
@@ -1087,9 +1134,7 @@ type PublishOperationConnection {
   totalCount: Int!
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 interface PublishOperation implements Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -1119,6 +1164,7 @@ interface PublishOperation implements Node {
 enum PublishTreeKind {
   document
   symbol
+  template
 }
 
 enum PublishOpKind {
@@ -1197,6 +1243,67 @@ enum Permission {
   document_publish
   publish_read
   audit_read
+}
+
+"""An input for mutations affecting `OrphanedDocument`"""
+input OrphanedDocumentInput {
+  documentId: UUID
+  deletedAt: Datetime
+  baselineVariantId: UUID
+  nodeId: UUID
+  lastKnownName: String
+  lastKnownSlugPath: String
+  tree: PublishTreeKind
+  wasPublished: Boolean
+  sourceKind: String
+  sourceOpId: UUID
+  deletedBy: String
+  parentNodeId: UUID
+}
+
+"""A connection to a list of `OrphanedDocument` values."""
+type OrphanedDocumentConnection {
+  """A list of `OrphanedDocument` objects."""
+  nodes: [OrphanedDocument]!
+
+  """
+  A list of edges which contains the `OrphanedDocument` and cursor to aid in pagination.
+  """
+  edges: [OrphanedDocumentEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `OrphanedDocument` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+type OrphanedDocument {
+  """The user who deleted this document."""
+  deletedByUser: UserProfile
+  documentId: UUID
+  deletedAt: Datetime
+  baselineVariantId: UUID
+  nodeId: UUID
+  lastKnownName: String
+  lastKnownSlugPath: String
+  tree: PublishTreeKind
+  wasPublished: Boolean
+  sourceKind: String
+  sourceOpId: UUID
+  deletedBy: String
+  parentNodeId: UUID
+}
+
+"""A `OrphanedDocument` edge in the connection."""
+type OrphanedDocumentEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `OrphanedDocument` at the end of the edge."""
+  node: OrphanedDocument
 }
 
 """A connection to a list of `Document` values."""
@@ -1450,7 +1557,7 @@ type AuditLogConnection {
 }
 
 """
-Audit trail for content management operations. Append-only; rows are written only by app_private.write_publish_audit (SECURITY DEFINER). Documents/symbols are audited at publish-apply time via the `publish` entity type. Templates are audited on direct edits.
+Audit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits.
 """
 interface AuditLog implements Node {
   """
@@ -1775,6 +1882,37 @@ input SubmitPublishInput {
   pOpIds: [UUID]
 }
 
+"""The output of our `revertSymbolPublishOperation` mutation."""
+type RevertSymbolPublishOperationPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `revertSymbolPublishOperation` mutation."""
+input RevertSymbolPublishOperationInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pOpId: UUID
+}
+
 """The output of our `renameSymbolNodeName` mutation."""
 type RenameSymbolNodeNamePayload {
   """
@@ -1902,6 +2040,40 @@ input MoveSymbolNodeInput {
   pNodeId: UUID
   pNewParentId: UUID
   pNewOrderIndex: String
+}
+
+"""The output of our `restoreDeletedSymbolNode` mutation."""
+type RestoreDeletedSymbolNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `restoreDeletedSymbolNode` mutation."""
+input RestoreDeletedSymbolNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetParentId: UUID
+  pNewSlug: String
+  pRestoreToRoot: Boolean
 }
 
 """The output of our `createSymbolWithDocument` mutation."""
@@ -2104,6 +2276,39 @@ input MoveTemplateNodeInput {
   pNewOrderIndex: String
 }
 
+"""The output of our `restoreDeletedTemplateNode` mutation."""
+type RestoreDeletedTemplateNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: TemplateTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `TemplateTree`. May be used by Relay 1."""
+  templateTreeEdge(
+    """The method to use when ordering `TemplateTree`."""
+    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TemplateTreeEdge
+}
+
+"""All input for the `restoreDeletedTemplateNode` mutation."""
+input RestoreDeletedTemplateNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetParentId: UUID
+  pNewSlug: String
+}
+
 """The output of our `addTemplateNode` mutation."""
 type AddTemplateNodePayload {
   """
@@ -2138,6 +2343,37 @@ input AddTemplateNodeInput {
   pDocumentId: UUID
   pOrderIndex: String
   pName: String
+}
+
+"""The output of our `revertPublishOperation` mutation."""
+type RevertPublishOperationPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `revertPublishOperation` mutation."""
+input RevertPublishOperationInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pOpId: UUID
 }
 
 """The output of our `renameTreeNodeName` mutation."""
@@ -2269,6 +2505,40 @@ input MoveTreeNodeInput {
   pNewOrderIndex: String
 }
 
+"""The output of our `restoreDeletedTreeNode` mutation."""
+type RestoreDeletedTreeNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentTree`. May be used by Relay 1."""
+  documentTreeEdge(
+    """The method to use when ordering `DocumentTree`."""
+    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentTreeEdge
+}
+
+"""All input for the `restoreDeletedTreeNode` mutation."""
+input RestoreDeletedTreeNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pTargetParentId: UUID
+  pNewSlug: String
+  pRestoreToRoot: Boolean
+}
+
 """The output of our `addTreeNode` mutation."""
 type AddTreeNodePayload {
   """
@@ -2336,6 +2606,38 @@ input CreateDocumentWithContentInput {
   clientMutationId: String
   pRowId: UUID
   pData: Base64EncodedBinary
+}
+
+"""The output of our `restoreDocumentContent` mutation."""
+type RestoreDocumentContentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: DocumentVariant
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `DocumentVariant`. May be used by Relay 1."""
+  documentVariantEdge(
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): DocumentVariantEdge
+}
+
+"""All input for the `restoreDocumentContent` mutation."""
+input RestoreDocumentContentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pHistoryId: UUID
+  pVariantId: UUID
 }
 
 """The output of our `createDocumentVariant` mutation."""
@@ -2722,6 +3024,12 @@ type DocumentVariantChangedPayload {
   variant: DocumentVariant
 }
 
+type DocumentContentRestoredPayload {
+  event: String!
+  id: UUID
+  variant: DocumentVariant
+}
+
 """The root query type which gives access points into the data universe."""
 type Query implements Node {
   """
@@ -2795,13 +3103,33 @@ type Query implements Node {
   """
   currentUserPermissions: [Permission]
 
+  """The user who deleted this document."""
+  orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
+
   """
-  Returns the current global draft publish, or null if none exists. Read-only; the draft is created lazily by the next tree-edit trigger or by the `currentDraftPublish` mutation.
+  Documents no longer referenced by any tree node, with their last-known identity. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Document/symbol orphans come from publish operations; template orphans (which never publish) from the deletion audit log.
+  """
+  orphanedDocuments(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): OrphanedDocumentConnection
+
+  """
+  Returns the current global draft publish, or null if none exists. Read-only.
   """
   draftPublish: Publish
 
   """
-  The most recently submitted publish (pending/applying/applied/failed), or null. Drives the editor in-flight loading state and the terminal-failure banner; a newer submission supersedes an older failure.
+  The most recently submitted publish (pending/applying/applied/failed), or null.
   """
   latestSubmittedPublish: Publish
 
@@ -2938,7 +3266,7 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
-  Resolves a URL path against the live (published) tree. The public renderer (service role, content_read_published) uses this; draft reads use resolve_tree_path. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).
+  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).
   """
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
@@ -3542,7 +3870,7 @@ type Mutation {
   ): DeleteTreeNodePayload
 
   """
-  Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant (lowest order_index). Wraps the op-log infrastructure for backward compatibility.
+  Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant.
   """
   publishDocument(
     """
@@ -3560,7 +3888,7 @@ type Mutation {
   ): CurrentDraftPublishPayload
 
   """
-  Submits a draft publish for immediate apply. p_op_ids null submits the whole draft (transitioned in place); an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. Enqueues the applyPublish worker job. Failed publishes are terminal and cannot be cancelled: retryable ops self-heal back into the draft via the carry-on-failure trigger, and poison-pilled ops (attempt_count = 3) are intentionally abandoned.
+  Submits a draft publish for immediate apply. p_op_ids null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.
   """
   submitPublish(
     """
@@ -3568,6 +3896,16 @@ type Mutation {
     """
     input: SubmitPublishInput!
   ): SubmitPublishPayload
+
+  """
+  Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.
+  """
+  revertSymbolPublishOperation(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RevertSymbolPublishOperationInput!
+  ): RevertSymbolPublishOperationPayload
 
   """
   Updates the display name of a symbol tree node (folder or symbol) without affecting its slug.
@@ -3610,8 +3948,16 @@ type Mutation {
   ): MoveSymbolNodePayload
 
   """
-  Creates a document + baseline variant + symbol_tree row atomically. Used by the editor when promoting an inline Y.Doc subdoc to a persisted symbol.
+  Restores a deleted symbol node and its subtree, relinking the surviving document.
   """
+  restoreDeletedSymbolNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreDeletedSymbolNodeInput!
+  ): RestoreDeletedSymbolNodePayload
+
+  """Creates a document, baseline variant, and symbol tree node atomically."""
   createSymbolWithDocument(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
@@ -3669,6 +4015,14 @@ type Mutation {
     input: MoveTemplateNodeInput!
   ): MoveTemplateNodePayload
 
+  """Restores a deleted template node, relinking the surviving document."""
+  restoreDeletedTemplateNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreDeletedTemplateNodeInput!
+  ): RestoreDeletedTemplateNodePayload
+
   """
   Creates a new template tree node (folder or template) under the given parent.
   """
@@ -3678,6 +4032,16 @@ type Mutation {
     """
     input: AddTemplateNodeInput!
   ): AddTemplateNodePayload
+
+  """
+  Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft.
+  """
+  revertPublishOperation(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RevertPublishOperationInput!
+  ): RevertPublishOperationPayload
 
   """
   Updates the display name of a tree node (folder or document) without affecting its slug.
@@ -3720,6 +4084,16 @@ type Mutation {
   ): MoveTreeNodePayload
 
   """
+  Restores a deleted page node and its subtree, re-creating the rows with their original ids and relinking the surviving documents. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, or `restoreToRoot` to re-home at the top level.
+  """
+  restoreDeletedTreeNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreDeletedTreeNodeInput!
+  ): RestoreDeletedTreeNodePayload
+
+  """
   Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `p_node_type` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.
   """
   addTreeNode(
@@ -3729,9 +4103,7 @@ type Mutation {
     input: AddTreeNodeInput!
   ): AddTreeNodePayload
 
-  """
-  Creates a document + its baseline variant in one call, seeding the variant's Yjs binary. Use this from the editor when minting a new page.
-  """
+  """Creates a document and its baseline variant in one call."""
   createDocumentWithContent(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
@@ -3740,7 +4112,17 @@ type Mutation {
   ): CreateDocumentWithContentPayload
 
   """
-  Creates a new variant of a document, seeded with the baseline variant's Yjs binary. Pass `p_variant_id` to pre-allocate the rowId client-side (used by optimistic-UI flows).
+  Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, p_variant_id selects which existing variant to restore into.
+  """
+  restoreDocumentContent(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RestoreDocumentContentInput!
+  ): RestoreDocumentContentPayload
+
+  """
+  Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side.
   """
   createDocumentVariant(
     """
@@ -3780,7 +4162,7 @@ type Mutation {
   ): QueueVariantPublishContentPayload
 
   """
-  Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant (see Rule D in append_to_current_publish).
+  Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant.
   """
   queueVariantUnpublish(
     """
@@ -3860,6 +4242,9 @@ type Subscription {
   document.
   """
   documentVariantChangedForDocument(documentId: UUID!): DocumentVariantChangedPayload
+
+  """Signal that a content restore landed for a document."""
+  documentContentRestored(documentId: UUID!): DocumentContentRestoredPayload
 }
 
 """A hierarchical page tree for organizing the site structure."""
@@ -3868,6 +4253,12 @@ type DocumentFolder implements DocumentTree & Node {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
 
   """
   The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
@@ -3885,9 +4276,7 @@ type DocumentFolder implements DocumentTree & Node {
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -3896,16 +4285,14 @@ type DocumentFolder implements DocumentTree & Node {
   slug: String
 
   """
-  Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations.
+  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
   """
   slugPath: String
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -3971,6 +4358,12 @@ type PageNode implements DocumentTree & Node {
   """
   id: ID!
 
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
   """
   The active variant for this page right now, falling back to the baseline if nothing is currently published. Null for folder rows.
   """
@@ -3992,9 +4385,7 @@ type PageNode implements DocumentTree & Node {
   """
   documentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -4003,16 +4394,14 @@ type PageNode implements DocumentTree & Node {
   slug: String
 
   """
-  Materialized slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated, matches what the public renderer receives in `params.catchAll`. Null for folder nodes — folders are URL-transparent and never contribute to a descendant's slug path. Managed automatically by tree operations.
+  Slug path for URL resolution (e.g. `products/about-us`). URL-form text — `/`-separated. Null for folder nodes.
   """
   slugPath: String
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -4096,6 +4485,12 @@ type SymbolFolder implements SymbolTree & Node {
   """
   id: ID!
 
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
   """
   The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
   """
@@ -4112,9 +4507,7 @@ type SymbolFolder implements SymbolTree & Node {
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -4123,16 +4516,14 @@ type SymbolFolder implements SymbolTree & Node {
   slug: String!
 
   """
-  Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations.
+  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
   """
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -4191,6 +4582,12 @@ type Symbol implements SymbolTree & Node {
   """
   id: ID!
 
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
   """
   The active variant for this symbol right now, falling back to the baseline if nothing is currently published. Null for folder rows.
   """
@@ -4212,9 +4609,7 @@ type Symbol implements SymbolTree & Node {
   """
   documentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -4223,16 +4618,14 @@ type Symbol implements SymbolTree & Node {
   slug: String!
 
   """
-  Materialized slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated. Managed automatically by tree operations.
+  Slug path for symbol resolution (e.g. `navigation/header`). URL-form text — `/`-separated.
   """
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -4306,15 +4699,19 @@ type TemplateFolder implements TemplateTree & Node {
   """
   id: ID!
 
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
   """Unique identifier for the template tree node."""
   rowId: UUID!
 
   """Reference to the parent node. Null for root-level nodes."""
   parentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -4322,17 +4719,13 @@ type TemplateFolder implements TemplateTree & Node {
   """
   slug: String!
 
-  """
-  Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations.
-  """
+  """Slug path for template resolution (URL-form, `/`-separated)."""
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -4391,6 +4784,12 @@ type Template implements TemplateTree & Node {
   """
   id: ID!
 
+  """The user who created this node."""
+  createdByUser: UserProfile
+
+  """The user who last modified this node."""
+  updatedByUser: UserProfile
+
   """Unique identifier for the template tree node."""
   rowId: UUID!
 
@@ -4402,9 +4801,7 @@ type Template implements TemplateTree & Node {
   """
   documentId: UUID
 
-  """
-  Materialized path using node IDs for fast ancestor/descendant queries (ltree).
-  """
+  """Hierarchical path identifier for tree traversal."""
   path: LTree!
 
   """
@@ -4412,17 +4809,13 @@ type Template implements TemplateTree & Node {
   """
   slug: String!
 
-  """
-  Materialized slug path for template resolution (URL-form, `/`-separated). Managed automatically by tree operations.
-  """
+  """Slug path for template resolution (URL-form, `/`-separated)."""
   slugPath: String!
 
   """Fractional index string for sibling ordering, computed client-side."""
   orderIndex: String!
 
-  """
-  Materialized depth-first sort key for stable tree ordering. Managed automatically by tree operations.
-  """
+  """Sort key for stable tree ordering."""
   sortPath: String!
 
   """
@@ -4485,16 +4878,30 @@ type AuditPublishDetail implements Node & AuditLog {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """All users who contributed to this publish."""
+  contributorProfiles(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): UserProfileConnection!
+
+  """The user who performed this action."""
+  user: UserProfile
   publishId: UUID
 
-  """
-  Snapshot of `publish.comment` at audit-write time. Denormalised here (rather than joined on `publish_id`) so the audit row survives deletion of the publish.
-  """
+  """The publish comment at the time it was applied."""
   comment: String
 
-  """
-  All editors who appended at least one op to this publish (preserved across dedup overrides). Denormalised from `publish.contributors` so the audit row survives deletion of the publish.
-  """
+  """All editors who contributed to this publish."""
   contributors: [String]!
   opCount: Int!
   appliedCount: Int!
@@ -4531,6 +4938,9 @@ type AuditTemplateDetail implements Node & AuditLog {
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
   """
   id: ID!
+
+  """The user who performed this action."""
+  user: UserProfile
   slug: String
   slugPath: String
   parentId: UUID
@@ -4558,9 +4968,7 @@ type AuditTemplateDetail implements Node & AuditLog {
   createdAt: Datetime!
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationAdd implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4568,14 +4976,25 @@ type PublishOperationAdd implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4607,9 +5026,7 @@ type PublishOperationAdd implements PublishOperation & Node {
   documentId: UUID
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationMove implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4617,14 +5034,25 @@ type PublishOperationMove implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4651,9 +5079,7 @@ type PublishOperationMove implements PublishOperation & Node {
   newOrderIndex: String!
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationRenameSlug implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4661,14 +5087,25 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4694,9 +5131,7 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   newSlug: String!
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationUpdateMetadata implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4704,14 +5139,25 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4738,9 +5184,7 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   type: String
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationDelete implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4748,14 +5192,25 @@ type PublishOperationDelete implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4780,9 +5235,7 @@ type PublishOperationDelete implements PublishOperation & Node {
   publish: Publish
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationPublishContent implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4790,14 +5243,25 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant
@@ -4822,9 +5286,7 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   publish: Publish
 }
 
-"""
-One operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.
-"""
+"""One operation within a publish."""
 type PublishOperationUnpublish implements PublishOperation & Node {
   """
   A globally unique identifier. Can be used in various places throughout the system to identify this single value.
@@ -4832,14 +5294,25 @@ type PublishOperationUnpublish implements PublishOperation & Node {
   id: ID!
 
   """
-  Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don't mutate an existing row's URL (add, publish_content, unpublish, symbol-tree ops).
+  Slug path the row had before this operation. Null for operations that don't change a URL (add, publish_content, unpublish, symbol-tree ops).
   """
   previousSlugPath: String
+
+  """
+  Symbol document id this operation touches. Null for non-symbol operations.
+  """
+  affectedSymbolId: UUID
+
+  """Page slug paths this operation touches. Null for non-page operations."""
+  affectedSlugPaths: [String]
+
+  """The user who created this operation."""
+  createdByUser: UserProfile
   symbolSource: SymbolTree
   documentSource: DocumentTree
 
   """
-  Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.
+  Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
   variant: DocumentVariant

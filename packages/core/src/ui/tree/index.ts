@@ -1,5 +1,6 @@
 export { Tree, type TreeProps } from './tree.js'
 export type { TreeDataSource, TreeNode } from './tree-data-source.js'
+export { withRootOption } from './adapters/with-root-option.js'
 export {
   type DropPosition,
   type TreeDropEvent,

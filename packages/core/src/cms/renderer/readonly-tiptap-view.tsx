@@ -25,7 +25,7 @@ import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useTiptapExtensions } from '#tiptap/extensions'
 import { usePortalContainer } from '#ui/theme'
 
-import { useRendererContext } from './context.js'
+import { isInsideSymbol, useRendererContext } from './context.js'
 import { useRichTextOverlayPosition } from './use-richtext-overlay-position.js'
 
 interface ReadonlyTiptapViewProps {
@@ -73,16 +73,18 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     [extensions],
   )
 
-  const { doc } = useRendererContext()
+  const { doc, symbolPath } = useRendererContext()
+  const editable = !isInsideSymbol(symbolPath)
   const iframeId = useIframeId()
   const isCanvasTransforming = useEditorStore((s) => s.isCanvasTransforming)
-  const isActive = useRichTextEditingStore(
+  const isActiveForField = useRichTextEditingStore(
     (s) =>
       s.isEditing &&
       s.iframeId === iframeId &&
       s.nodeId === nodeId &&
       s.fieldPath === fieldPath,
   )
+  const isActive = editable && isActiveForField
 
   const prevIsActiveRef = useRef<boolean | null>(null)
   useEffect(() => {
@@ -116,6 +118,19 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
     if (!isActive || !editor) return
     const ownerDoc = editor.view.dom.ownerDocument
     const controller = new AbortController()
+    const fieldNode = editor.view.dom.closest('[data-richtext-field]')
+    if (fieldNode) {
+      // Make sure that links, buttons or other elements do not react on any clicks while edited
+      // TODO: Block more events?
+      fieldNode.parentElement?.addEventListener(
+        'click',
+        (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+        },
+        { signal: controller.signal },
+      )
+    }
     ownerDoc.addEventListener(
       'keydown',
       (e) => {
@@ -168,7 +183,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
   return (
     <>
       <EditorContent
-        data-richtext-field={fieldPath}
+        data-richtext-field={editable ? fieldPath : undefined}
         editor={editor}
         style={isActive ? wrapperStyleActive : wrapperStyleInactive}
       />

@@ -13,25 +13,29 @@ import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
 
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
+import { type WorkspaceKind } from './use-workspace-kind.js'
 
 interface Props {
   ydoc: Y.Doc
-  documentTreeId: string
+  treeRowId: string
+  kind: WorkspaceKind
   documentId: string
+  variantId: string
   config: WorkspaceConfigValue
   children: ReactNode
 }
 
 export function SyncedDocumentProviders({
   ydoc,
-  documentTreeId,
+  treeRowId,
+  kind,
   documentId,
+  variantId,
   config,
   children,
 }: Props) {
   const [currentRoomSynced, setCurrentRoomSynced] = useState(false)
   useHocuspocusEvent('synced', () => setCurrentRoomSynced(true))
-
   useEffect(() => {
     setCurrentRoomSynced(false)
   }, [ydoc])
@@ -40,6 +44,7 @@ export function SyncedDocumentProviders({
   if (currentRoomSynced) hasEverSyncedRef.current = true
 
   const setActiveDocumentId = useDocumentSyncStore((s) => s.setActiveDocumentId)
+  const setActiveVariantId = useDocumentSyncStore((s) => s.setActiveVariantId)
   const setLifecycle = useDocumentSyncStore((s) => s.setLifecycle)
 
   useEffect(() => {
@@ -49,14 +54,29 @@ export function SyncedDocumentProviders({
       setLifecycle(hasEverSyncedRef.current ? 'switching' : 'loading')
     }
     setActiveDocumentId(documentId)
-    return () => setActiveDocumentId(null)
-  }, [currentRoomSynced, documentId, setActiveDocumentId, setLifecycle])
+    setActiveVariantId(variantId)
+    return () => {
+      setActiveDocumentId(null)
+      setActiveVariantId(null)
+    }
+  }, [
+    currentRoomSynced,
+    documentId,
+    variantId,
+    setActiveDocumentId,
+    setActiveVariantId,
+    setLifecycle,
+  ])
 
-  const { symbolStack, setSymbolStack } = useSymbolStackSync(documentTreeId)
+  const { symbolStack, setSymbolStack, fallbackToBase } = useSymbolStackSync(
+    treeRowId,
+    kind,
+  )
 
   const doc = useMemo(
-    () => createPageDocument({ ydoc, registry: config.schemaRegistry }),
-    [ydoc, config.schemaRegistry],
+    () =>
+      createPageDocument({ ydoc, registry: config.schemaRegistry, documentId }),
+    [ydoc, config.schemaRegistry, documentId],
   )
 
   const externalDataStore = useMemo(() => {
@@ -71,6 +91,7 @@ export function SyncedDocumentProviders({
       externalDataStore={externalDataStore}
       symbolStack={symbolStack}
       onSymbolStackChange={setSymbolStack}
+      onActivePathSymbolRemoved={fallbackToBase}
     >
       <DocumentTransitionEffects />
       {children}

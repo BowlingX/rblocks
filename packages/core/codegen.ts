@@ -15,8 +15,10 @@ const config: CodegenConfig = {
     'src/cms/document-tree/operations.ts',
     'src/cms/document-variants/operations.ts',
     'src/cms/publish/operations.ts',
+    'src/cms/restore/operations.ts',
     'src/cms/static/operations.ts',
     'src/cms/symbol-tree/operations.ts',
+    'src/cms/template-tree/operations.ts',
   ],
   ignoreNoDocuments: true,
   generates: {

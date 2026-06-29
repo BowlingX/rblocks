@@ -89,6 +89,7 @@ export const LoginForm = ({
       uiSchema={loginSchemaProps.uiSchema}
       validator={loginSchemaProps.validator}
       formData={formData}
+      liveValidate={false}
       extraErrors={extraErrors}
       onChange={handleChange}
       onSubmit={handleSubmit}

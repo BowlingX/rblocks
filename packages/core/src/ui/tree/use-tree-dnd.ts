@@ -68,6 +68,8 @@ interface UseTreeDndOptions<TNode extends TreeNode = TreeNode> {
    * Defaults to accepting node moves and component creates.
    */
   acceptDrag?: (types: readonly string[]) => boolean
+  /** Extra `dataTransfer` entries to write on drag start, keyed by MIME type. */
+  getNodeDragData?: (node: TNode) => Record<string, string>
 }
 
 const AUTO_EXPAND_DELAY = 1500
@@ -95,6 +97,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
     canDrop,
     dragMoveType = DRAG_TYPE_MOVE,
     acceptDrag = acceptNodeDrag,
+    getNodeDragData,
   } = options
 
   const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(
@@ -172,6 +175,17 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       event.dataTransfer.setData(dragMoveType, nodeId)
       event.dataTransfer.effectAllowed = 'move'
 
+      if (getNodeDragData) {
+        const node = getNodeData(nodeId)
+        const entries = Object.entries(node ? getNodeDragData(node) : {})
+        if (entries.length > 0) {
+          event.dataTransfer.effectAllowed = 'copyMove'
+          for (const [type, value] of entries) {
+            event.dataTransfer.setData(type, value)
+          }
+        }
+      }
+
       const element = event.currentTarget
       if (element) {
         const preview = createDragPreview(
@@ -189,6 +203,7 @@ export function useTreeDnd<TNode extends TreeNode = TreeNode>(
       getNodeData,
       onDragStartNode,
       dragMoveType,
+      getNodeDragData,
     ],
   )
 

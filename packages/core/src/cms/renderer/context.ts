@@ -8,6 +8,14 @@ export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   registry: ComponentRegistry<TRegistry>
   externalDataStore?: ExternalDataStore<TRegistry>
+  /** Symbol ids currently being rendered above this node, for cycle protection. */
+  symbolPath?: readonly string[]
+}
+
+export const EMPTY_SYMBOL_PATH: readonly string[] = []
+
+export function isInsideSymbol(symbolPath: readonly string[] | undefined) {
+  return (symbolPath ?? EMPTY_SYMBOL_PATH).length > 1
 }
 
 export const RendererContext =

@@ -43,7 +43,6 @@ interface JsonFormProps<T = unknown> extends Omit<
   | 'uiSchema'
   | 'noHtml5Validate'
   | 'validator'
-  | 'liveValidate'
   | 'showErrorList'
   | 'extraErrorsBlockSubmit'
 > {
@@ -95,6 +94,7 @@ function JsonFormInner<T>({
   onSubmit,
   onError,
   translateString,
+  liveValidate = true,
   ...rest
 }: JsonFormProps<T>) {
   const intl = useIntl()
@@ -160,7 +160,7 @@ function JsonFormInner<T>({
       extraErrors={extraErrors}
       noHtml5Validate
       validator={validator ?? ajvValidator}
-      liveValidate
+      liveValidate={liveValidate}
       focusOnFirstError
       showErrorList="top"
       extraErrorsBlockSubmit

@@ -1,2 +1,10 @@
 export * from './operations.js'
 export { useCreateSymbol } from './use-create-symbol.js'
+export { useCreateSymbolFolder } from './use-create-symbol-folder.js'
+export { useSymbolTree } from './use-symbol-tree.js'
+export { useSymbolNameMap } from './use-symbol-name-map.js'
+export { useSymbolStackFallback } from './use-symbol-stack-fallback.js'
+export {
+  createSymbolTreeDataSource,
+  type SymbolTreeNode,
+} from './data-source.js'

@@ -32,7 +32,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded with the baseline variant''s Yjs binary. Pass `p_variant_id` to pre-allocate the rowId client-side (used by optimistic-UI flows).';
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side.';
 
 grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
 

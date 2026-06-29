@@ -47,7 +47,7 @@ export interface JsonSchemaAnnotations {
 export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Placeholder text that is shown when the field is empty, for `booleans`, this will add another label next to the switch */
   placeholder?: string
-  /** Renders the field as non-editable (passes `ui:readonly` to RJSF). Cascades into nested objects/arrays. */
+  /** Renders the field as non-editable */
   readonly?: boolean
   /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
   yjs?: YjsFieldHandler

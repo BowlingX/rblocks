@@ -6,4 +6,5 @@ export const messages = defineMessages({
   symbol: { defaultMessage: 'Symbol' },
   workspaceLoading: { defaultMessage: 'Workspace loading' },
   workspace: { defaultMessage: 'Workspace' },
+  variantTooltip: { defaultMessage: 'Variant: {variant}' },
 })

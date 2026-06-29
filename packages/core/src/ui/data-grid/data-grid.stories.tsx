@@ -7,6 +7,7 @@ import preview from '#.storybook/preview'
 import type { RowSelectionState, SortingState } from './index.js'
 
 import { DataGrid, createDataGridColumns } from './data-grid.js'
+import { ExpandToggle } from './expand-toggle.js'
 
 interface DemoRow {
   id: string
@@ -56,6 +57,100 @@ const columns = createDataGridColumns<DemoRow>([
 ])
 
 const getRowId = (row: DemoRow) => row.id
+
+interface TokenRow {
+  id: string
+  token: string
+  action: string
+}
+
+const LONG_TOKEN = 'vQkjBC0KMVogw1NzCpEu6yT3rLxWqAdF9hPmZ'
+
+function makeTokenRows(count: number): Array<TokenRow> {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `token-${index}`,
+    token: `${LONG_TOKEN}${index}`,
+    action: index % 2 === 0 ? 'Published' : 'Unpublished',
+  }))
+}
+
+const tokenColumns = createDataGridColumns<TokenRow>([
+  {
+    id: 'token',
+    header: 'Published by',
+    size: 160,
+    enableSorting: false,
+    cell: ({ row }) => <span>{row.original.token}</span>,
+  },
+  {
+    id: 'action',
+    header: 'Action',
+    size: 120,
+    enableSorting: false,
+    cell: ({ row }) => <span>{row.original.action}</span>,
+  },
+])
+
+const getTokenRowId = (row: TokenRow) => row.id
+
+interface OrgRow {
+  id: string
+  name: string
+  team: string
+  headcount: number
+  subRows?: Array<OrgRow>
+}
+
+const orgData: Array<OrgRow> = [
+  {
+    id: 'eng',
+    name: 'Engineering',
+    team: 'Org',
+    headcount: 42,
+    subRows: [
+      {
+        id: 'eng-fe',
+        name: 'Frontend',
+        team: 'Engineering',
+        headcount: 12,
+        subRows: [
+          { id: 'eng-fe-web', name: 'Web', team: 'Frontend', headcount: 7 },
+          { id: 'eng-fe-app', name: 'Mobile', team: 'Frontend', headcount: 5 },
+        ],
+      },
+      { id: 'eng-be', name: 'Backend', team: 'Engineering', headcount: 18 },
+    ],
+  },
+  {
+    id: 'design',
+    name: 'Design',
+    team: 'Org',
+    headcount: 9,
+    subRows: [
+      { id: 'design-product', name: 'Product', team: 'Design', headcount: 5 },
+      { id: 'design-brand', name: 'Brand', team: 'Design', headcount: 4 },
+    ],
+  },
+]
+
+const orgColumns = createDataGridColumns<OrgRow>([
+  {
+    accessorKey: 'name',
+    header: 'Name',
+    size: 260,
+    cell: ({ row }) => (
+      <>
+        <ExpandToggle row={row} />
+        <span>{row.original.name}</span>
+      </>
+    ),
+  },
+  { accessorKey: 'team', header: 'Team', size: 140 },
+  { accessorKey: 'headcount', header: 'Headcount', size: 120 },
+])
+
+const getOrgRowId = (row: OrgRow) => row.id
+const getOrgSubRows = (row: OrgRow) => row.subRows
 
 function GridFrame({ children }: { children: ReactNode }) {
   return (
@@ -189,6 +284,105 @@ export const Sorting = meta.story({
 })
 
 /**
+ * Hierarchical (tree) data via TanStack's native expansion. Pass `getSubRows`
+ * and drop `<ExpandToggle row={row} />` at the start of a cell: it indents by
+ * depth and toggles children. With selection enabled, selecting a parent
+ * cascades to its descendants and a partial selection renders the parent
+ * indeterminate.
+ */
+export const Hierarchical = meta.story({
+  render: function Render() {
+    const [selection, setSelection] = useState<RowSelectionState>({})
+    return (
+      <GridFrame>
+        <DataGrid<OrgRow>
+          aria-label="Org"
+          columns={orgColumns}
+          data={orgData}
+          getRowId={getOrgRowId}
+          getSubRows={getOrgSubRows}
+          enableRowSelection
+          rowSelection={selection}
+          onRowSelectionChange={setSelection}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = canvas.getByRole('table')
+    const checkboxes = () =>
+      canvas.getAllByRole('checkbox', { name: /select row/iu })
+    const expandRow = async (label: string) => {
+      const row = canvas.getByText(label).closest('tr') as HTMLElement
+      await userEvent.click(
+        within(row).getByRole('button', { name: /expand row/iu }),
+      )
+    }
+
+    expect(table).toHaveAttribute('aria-rowcount', '2')
+
+    await expandRow('Engineering')
+    await waitFor(() =>
+      expect(Number(table.getAttribute('aria-rowcount'))).toBe(4),
+    )
+    await expandRow('Frontend')
+    await waitFor(() =>
+      expect(Number(table.getAttribute('aria-rowcount'))).toBe(6),
+    )
+    expect(canvas.getByText('Web')).toBeInTheDocument()
+
+    await userEvent.click(checkboxes()[2] as HTMLElement)
+    await waitFor(() => expect(checkboxes()[1]).toBePartiallyChecked())
+
+    await userEvent.click(checkboxes()[3] as HTMLElement)
+    await waitFor(() => {
+      expect(checkboxes()[1]).toBeChecked()
+      expect(checkboxes()[1]).not.toBePartiallyChecked()
+      expect(checkboxes()[0]).toBePartiallyChecked()
+    })
+
+    await userEvent.click(checkboxes()[1] as HTMLElement)
+    await waitFor(() => {
+      expect(checkboxes()[1]).not.toBeChecked()
+      expect(checkboxes()[2]).not.toBeChecked()
+      expect(checkboxes()[3]).not.toBeChecked()
+      expect(checkboxes()[0]).not.toBeChecked()
+      expect(checkboxes()[0]).not.toBePartiallyChecked()
+    })
+
+    await userEvent.click(checkboxes()[0] as HTMLElement)
+    await waitFor(() => {
+      expect(checkboxes()[0]).toBeChecked()
+      expect(checkboxes()[4]).toBeChecked()
+    })
+
+    await userEvent.click(checkboxes()[0] as HTMLElement)
+    await waitFor(() => {
+      expect(checkboxes()[2]).not.toBeChecked()
+      expect(checkboxes()[4]).not.toBeChecked()
+    })
+
+    await userEvent.click(checkboxes()[5] as HTMLElement)
+    await waitFor(() => expect(checkboxes()[5]).toBeChecked())
+
+    await expandRow('Design')
+    await waitFor(() =>
+      expect(Number(table.getAttribute('aria-rowcount'))).toBe(8),
+    )
+
+    await userEvent.click(checkboxes()[6] as HTMLElement)
+    await waitFor(() => expect(checkboxes()[5]).toBePartiallyChecked())
+
+    await userEvent.click(checkboxes()[7] as HTMLElement)
+    await waitFor(() => {
+      expect(checkboxes()[5]).not.toBeChecked()
+      expect(checkboxes()[5]).not.toBePartiallyChecked()
+    })
+  },
+})
+
+/**
  * Consumer-driven infinite scroll. The grid calls `onLoadMore` near the end;
  * the consumer appends a page and toggles `isLoadingMore` / `hasNextPage`.
  */
@@ -279,6 +473,37 @@ export const Resizing = meta.story({
         startWidth + 20,
       ),
     )
+  },
+})
+
+/**
+ * Long cell values truncate with an ellipsis when the column is narrower than
+ * the content. Truncation is anchored on the cell's `<span>`, so a single line
+ * of text ellipsizes at any column width.
+ */
+export const Truncation = meta.story({
+  render: () => (
+    <GridFrame>
+      <DataGrid<TokenRow>
+        aria-label="Publish history"
+        columns={tokenColumns}
+        data={makeTokenRows(20)}
+        getRowId={getTokenRowId}
+      />
+    </GridFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const cells = await canvas.findAllByText((content) =>
+      content.startsWith(LONG_TOKEN),
+    )
+    const span = cells[0] as HTMLElement
+
+    const style = getComputedStyle(span)
+    expect(style.textOverflow).toBe('ellipsis')
+    expect(style.whiteSpace).toBe('nowrap')
+    expect(style.overflowX).toBe('hidden')
+    expect(span.scrollWidth).toBeGreaterThan(span.clientWidth)
   },
 })
 

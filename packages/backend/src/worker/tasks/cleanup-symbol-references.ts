@@ -1,0 +1,83 @@
+import type { Task } from 'graphile-worker'
+
+import { createPageDocument } from '@rblocks/core/cms'
+
+import {
+  type CollabActor,
+  collabContextFromActor,
+} from '#hocuspocus/context.js'
+import { hocuspocus } from '#hocuspocus/instance.js'
+
+type Helpers = Parameters<Task<'cleanupSymbolReferences'>>[1]
+
+async function symbolStillDeleted(helpers: Helpers, symbolId: string) {
+  const { rows } = await helpers.query<{ deleted_at: Date | null }>(
+    'select deleted_at from app_public.document where id = $1',
+    [symbolId],
+  )
+  return Boolean(rows[0]?.deleted_at)
+}
+
+async function findEmbeddingVariantIds(helpers: Helpers, symbolId: string) {
+  const { rows } = await helpers.query<{ id: string }>(
+    `select v.id
+     from app_public.document_variant v
+     join app_public.document d on d.id = v.document_id
+     where v.current_symbol_refs @> array[$1::uuid]
+       and d.deleted_at is null`,
+    [symbolId],
+  )
+  return rows.map((r) => r.id)
+}
+
+async function stripSymbolFromVariant(
+  variantId: string,
+  symbolId: string,
+  actor: CollabActor,
+) {
+  const connection = await hocuspocus.openDirectConnection(
+    variantId,
+    collabContextFromActor(actor),
+  )
+  try {
+    await connection.transact((doc) => {
+      createPageDocument({ ydoc: doc, registry: {} }).removeSymbolRefs(symbolId)
+    })
+  } finally {
+    await connection.disconnect()
+  }
+}
+
+/**
+ * Strips a deleted symbol's `$symbol-ref` nodes out of every draft that still
+ * embeds it, so the change rides the normal publish workflow onto published
+ * pages. Skips if the symbol was restored before the job ran, and never touches
+ * variants whose own document is in Trash.
+ */
+export const cleanupSymbolReferences: Task<'cleanupSymbolReferences'> = async (
+  payload,
+  helpers,
+) => {
+  const { symbolId, actor } = payload
+
+  if (!(await symbolStillDeleted(helpers, symbolId))) return
+
+  const failures: string[] = []
+  for (const variantId of await findEmbeddingVariantIds(helpers, symbolId)) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      await stripSymbolFromVariant(variantId, symbolId, actor)
+    } catch (err) {
+      helpers.logger.error(
+        `cleanupSymbolReferences: failed to strip symbol ${symbolId} from variant ${variantId}: ${String(err)}`,
+      )
+      failures.push(variantId)
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(
+      `cleanupSymbolReferences: ${failures.length} variant(s) failed for symbol ${symbolId}`,
+    )
+  }
+}

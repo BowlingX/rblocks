@@ -2,7 +2,19 @@
 
 import { type ReactNode, createContext, use } from 'react'
 
-export type LeftPanelTab = 'tree' | 'pages'
+import { create } from 'zustand'
+
+export type LeftPanelTab = 'tree' | 'pages' | 'symbols' | 'templates'
+
+interface LeftPanelTabStore {
+  activeTab: LeftPanelTab
+  setActiveTab: (tab: LeftPanelTab) => void
+}
+
+export const useLeftPanelTabStore = create<LeftPanelTabStore>((set) => ({
+  activeTab: 'pages',
+  setActiveTab: (activeTab) => set({ activeTab }),
+}))
 
 export interface LeftPanelContextValue {
   activeTab: LeftPanelTab

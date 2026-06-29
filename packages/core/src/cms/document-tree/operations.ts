@@ -147,9 +147,14 @@ export const RenameTreeNodeMutation = graphql(`
 `)
 
 export const AddFolderMutation = graphql(`
-  mutation AddFolder($parentId: UUID, $name: String) {
+  mutation AddFolder($parentId: UUID, $name: String, $orderIndex: String) {
     addTreeNode(
-      input: { pParentId: $parentId, pName: $name, pNodeType: folder }
+      input: {
+        pParentId: $parentId
+        pName: $name
+        pNodeType: folder
+        pOrderIndex: $orderIndex
+      }
     ) {
       result {
         ...DocumentTreeRow

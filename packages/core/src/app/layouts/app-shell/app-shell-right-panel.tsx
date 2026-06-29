@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { useActiveDocumentId } from '#cms/document-tree'
+import { useWorkspaceKind } from '#app/routes/editor/use-workspace-kind.js'
 import { VariantsSettingsSection } from '#cms/document-variants'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
+import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { ComponentPropsForm } from '#editor/sidebar/component-props-form'
 import { DocumentMetaForm } from '#editor/sidebar/document-meta-form'
 import { useEditorStore } from '#editor/store.js'
@@ -22,11 +23,14 @@ export const AppShellRightPanel = () => {
   const intl = useIntl()
   const navigation = useDocumentNavigation()
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
-  const documentId = useActiveDocumentId()
+  const documentId = useDocumentSyncStore((s) => s.activeDocumentId)
+  const kind = useWorkspaceKind()
 
-  const [tab, setTab] = useState<InspectorTab>(
-    selectedNodeId ? 'selection' : 'document',
-  )
+  // Symbols carry no metadata schema; templates carry no variants.
+  const showMetadata = kind === 'document' || kind === 'template'
+  const showVariants = kind === 'document' || kind === 'symbol'
+
+  const [tab, setTab] = useState<InspectorTab>('selection')
   const prevSelectedNodeIdRef = useRef(selectedNodeId)
 
   useEffect(() => {
@@ -34,6 +38,14 @@ export const AppShellRightPanel = () => {
     prevSelectedNodeIdRef.current = selectedNodeId
     if (!prev && selectedNodeId) setTab('selection')
   }, [selectedNodeId])
+
+  useEffect(() => {
+    setTab((current) => {
+      if (current === 'document' && !showMetadata) return 'selection'
+      if (current === 'settings' && !showVariants) return 'selection'
+      return current
+    })
+  }, [showMetadata, showVariants])
 
   const handleTabChange = useCallback(
     (next: string) => setTab(next as InspectorTab),
@@ -63,24 +75,28 @@ export const AppShellRightPanel = () => {
             </div>
           )}
         </Tabs.Item>
-        <Tabs.Item
-          value="document"
-          label={intl.formatMessage(messages.documentTab)}
-        >
-          <DocumentMetaForm />
-        </Tabs.Item>
-        <Tabs.Item
-          value="settings"
-          label={intl.formatMessage(messages.settingsTab)}
-        >
-          {documentId ? (
-            <VariantsSettingsSection documentId={documentId} />
-          ) : (
-            <div className={styles['emptyTab']}>
-              <FormattedMessage defaultMessage="No document open." />
-            </div>
-          )}
-        </Tabs.Item>
+        {showMetadata && (
+          <Tabs.Item
+            value="document"
+            label={intl.formatMessage(messages.documentTab)}
+          >
+            <DocumentMetaForm />
+          </Tabs.Item>
+        )}
+        {showVariants && (
+          <Tabs.Item
+            value="settings"
+            label={intl.formatMessage(messages.settingsTab)}
+          >
+            {documentId ? (
+              <VariantsSettingsSection documentId={documentId} />
+            ) : (
+              <div className={styles['emptyTab']}>
+                <FormattedMessage defaultMessage="No document open." />
+              </div>
+            )}
+          </Tabs.Item>
+        )}
       </Tabs.Root>
     </ResizableSidebar>
   )

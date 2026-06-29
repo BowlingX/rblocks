@@ -66,9 +66,28 @@ create or replace function app_private.add_document_node_impl(
   p_name text default '',
   p_type text default null
 ) returns uuid as $$
+begin
+  return app_private.add_document_node_with_id_impl(
+    uuidv7(), p_parent_id, p_slug, p_node_type, p_document_id, p_order_index, p_name, p_type
+  );
+end;
+$$ language plpgsql volatile security definer;
+
+grant execute on function app_private.add_document_node_impl(uuid, text, app_public.document_tree_node_type, uuid, text, text, text) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.add_document_node_with_id_impl(
+  p_id uuid,
+  p_parent_id uuid,
+  p_slug text,
+  p_node_type app_public.document_tree_node_type,
+  p_document_id uuid,
+  p_order_index text,
+  p_name text,
+  p_type text
+) returns uuid as $$
 declare
-  new_id uuid := uuidv7();
-  id_label text := replace(new_id::text, '-', '_');
+  id_label text := replace(p_id::text, '-', '_');
   parent_path ltree;
   parent_sort_path text;
   new_path ltree;
@@ -95,13 +114,14 @@ begin
   insert into app_public.document_tree
     (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path, name, type, node_type, created_by, updated_by)
   values
-    (new_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, p_type, p_node_type, user_id, user_id);
+    (p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, p_type, p_node_type, user_id, user_id)
+  on conflict (id) do nothing;
 
-  return new_id;
+  return p_id;
 end;
 $$ language plpgsql volatile security definer;
 
-grant execute on function app_private.add_document_node_impl(uuid, text, app_public.document_tree_node_type, uuid, text, text, text) to ":DB_ROLE_USER";
+grant execute on function app_private.add_document_node_with_id_impl(uuid, uuid, text, app_public.document_tree_node_type, uuid, text, text, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.move_document_node_impl(

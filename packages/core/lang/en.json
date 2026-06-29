@@ -17,6 +17,9 @@
   "+bGYBe": {
     "defaultMessage": "Two-factor authentication enabled"
   },
+  "+j5xqF": {
+    "defaultMessage": "Deleted items"
+  },
   "+tUDPN": {
     "defaultMessage": "Sign in with passkey"
   },
@@ -35,6 +38,9 @@
   "/seaK6": {
     "defaultMessage": "Heading {level}"
   },
+  "0+dZ+x": {
+    "defaultMessage": "This document was restored to an earlier version."
+  },
   "08d23j": {
     "defaultMessage": "Text formatting"
   },
@@ -47,14 +53,23 @@
   "1DX5CO": {
     "defaultMessage": "At least 8 characters."
   },
+  "2E9pdT": {
+    "defaultMessage": "Pick a location."
+  },
   "2FVKCi": {
     "defaultMessage": "New email address"
+  },
+  "2XkSLC": {
+    "defaultMessage": "Could not rename the symbol. Please try again."
   },
   "2en0jY": {
     "defaultMessage": "Color picker"
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
+  },
+  "3JxaKs": {
+    "defaultMessage": "Template"
   },
   "3OGyhq": {
     "defaultMessage": "Session expired"
@@ -80,6 +95,9 @@
   "4PQ9vQ": {
     "defaultMessage": "(empty)"
   },
+  "4aal2m": {
+    "defaultMessage": "Detail"
+  },
   "4fHiNl": {
     "defaultMessage": "Duplicate"
   },
@@ -89,6 +107,12 @@
   "4oxUT5": {
     "defaultMessage": "Active until must be after active from."
   },
+  "4pJVaS": {
+    "defaultMessage": "Select row"
+  },
+  "4yEE8e": {
+    "defaultMessage": "Could not load the templates."
+  },
   "51ufy+": {
     "defaultMessage": "Active until"
   },
@@ -97,6 +121,9 @@
   },
   "577R2r": {
     "defaultMessage": "Invalid value"
+  },
+  "5OxwFz": {
+    "defaultMessage": "Could not reorder the symbol. Please try again."
   },
   "5UoW6K": {
     "defaultMessage": "Highlight"
@@ -113,6 +140,9 @@
   "5uf7XW": {
     "defaultMessage": "Could not add the document. Please try again."
   },
+  "69NTbn": {
+    "defaultMessage": "Choose a new slug"
+  },
   "6LGOui": {
     "defaultMessage": "Zoom to 100%"
   },
@@ -121,6 +151,9 @@
   },
   "7/ZrH1": {
     "defaultMessage": "Language updated"
+  },
+  "7Hux3L": {
+    "defaultMessage": "No items to display"
   },
   "7M8VZy": {
     "defaultMessage": "Reset View"
@@ -140,6 +173,9 @@
   "7tSUe8": {
     "defaultMessage": "Back to login"
   },
+  "8BaLs0": {
+    "defaultMessage": "Select all rows"
+  },
   "8HYfsO": {
     "defaultMessage": "Unnamed passkey"
   },
@@ -148,6 +184,9 @@
   },
   "8typ4g": {
     "defaultMessage": "Code block"
+  },
+  "8uIBg0": {
+    "defaultMessage": "Operation"
   },
   "8wag9P": {
     "defaultMessage": "Please enter your password."
@@ -164,6 +203,9 @@
   "9UZKR3": {
     "defaultMessage": "Verifying…"
   },
+  "9YBZ3J": {
+    "defaultMessage": "This document is no longer available — returning to the start."
+  },
   "9mePq4": {
     "defaultMessage": "Loading new document…"
   },
@@ -176,8 +218,14 @@
   "A3b7dX": {
     "defaultMessage": "A document with slug \"{slug}\" already exists at this level."
   },
+  "A3ptul": {
+    "defaultMessage": "Templates"
+  },
   "A6sL8J": {
     "defaultMessage": "Remember me"
+  },
+  "APGChM": {
+    "defaultMessage": "This item can only be placed inside a folder or at the top level."
   },
   "ASrBq8": {
     "defaultMessage": "Passkeys"
@@ -224,6 +272,9 @@
   "C81/uG": {
     "defaultMessage": "Logout"
   },
+  "CFzWm9": {
+    "defaultMessage": "Please verify your email address first."
+  },
   "CK0y5g": {
     "defaultMessage": "auto-generated"
   },
@@ -232,6 +283,9 @@
   },
   "CWCylI": {
     "defaultMessage": "If an account exists for this address, we’ve sent a link to reset your password."
+  },
+  "CZW+Da": {
+    "defaultMessage": "The email or password is incorrect."
   },
   "ChATeO": {
     "defaultMessage": "Change email"
@@ -263,11 +317,23 @@
   "E48Kyi": {
     "defaultMessage": "No matching components"
   },
+  "ECzNTO": {
+    "defaultMessage": "Pending operations"
+  },
+  "EO2f2y": {
+    "defaultMessage": "Could not reorder the template. Please try again."
+  },
+  "EYIw2M": {
+    "defaultMessage": "Clear selection"
+  },
   "EuKk9L": {
     "defaultMessage": "This document has no metadata schema."
   },
   "F1xUPr": {
     "defaultMessage": "Remove passkey {name}"
+  },
+  "FPni1F": {
+    "defaultMessage": "Create template"
   },
   "FazwRl": {
     "defaultMessage": "Try again"
@@ -278,11 +344,20 @@
   "G/yZLu": {
     "defaultMessage": "Remove"
   },
+  "G18mTN": {
+    "defaultMessage": "An account with this email already exists."
+  },
   "GMu0Br": {
     "defaultMessage": "Unlink Symbol"
   },
   "GNl2bl": {
     "defaultMessage": "Clear color"
+  },
+  "Ga4MM0": {
+    "defaultMessage": "Could not restore this item. It may need a new slug."
+  },
+  "Gts8j+": {
+    "defaultMessage": "No published versions yet."
   },
   "H/t1yl": {
     "defaultMessage": "Drop a component here"
@@ -290,8 +365,14 @@
   "HAlOn1": {
     "defaultMessage": "Name"
   },
+  "HWhnps": {
+    "defaultMessage": "Symbols"
+  },
   "HaRPzJ": {
     "defaultMessage": "Desktop preview"
+  },
+  "I7jgKq": {
+    "defaultMessage": "New symbol"
   },
   "IDm1Bv": {
     "defaultMessage": "Could not save the variants. Please try again."
@@ -301,6 +382,9 @@
   },
   "IJY3Nd": {
     "defaultMessage": "Search colors..."
+  },
+  "IfyZ6W": {
+    "defaultMessage": "This password is too short."
   },
   "IkgqwO": {
     "defaultMessage": "Email updated"
@@ -316,6 +400,9 @@
   },
   "JN6MSK": {
     "defaultMessage": "Set new password"
+  },
+  "JcxKqA": {
+    "defaultMessage": "Could not move the symbol. Please try again."
   },
   "JkS37H": {
     "defaultMessage": "Undo"
@@ -359,8 +446,17 @@
   "LCWnLX": {
     "defaultMessage": "Disable two-factor authentication"
   },
+  "Lanilk": {
+    "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
+  },
   "M77Nuo": {
     "defaultMessage": "Invalid credentials"
+  },
+  "MY9bC6": {
+    "defaultMessage": "Publishing this would create a duplicate URL on the live site."
+  },
+  "McnLsx": {
+    "defaultMessage": "When"
   },
   "Mfgs+g": {
     "defaultMessage": "TOTP QR code"
@@ -401,6 +497,9 @@
   "O1wsuH": {
     "defaultMessage": "Create Symbol"
   },
+  "OFTpvs": {
+    "defaultMessage": "Collapse row"
+  },
   "ORGv1Q": {
     "defaultMessage": "Created"
   },
@@ -416,6 +515,9 @@
   "PCSt5T": {
     "defaultMessage": "Preferences"
   },
+  "POJ46N": {
+    "defaultMessage": "Restoring…"
+  },
   "PZ/vAI": {
     "defaultMessage": "or use the + button above"
   },
@@ -428,6 +530,9 @@
   "Py189G": {
     "defaultMessage": "Security"
   },
+  "PypmE/": {
+    "defaultMessage": "This link is invalid or has expired."
+  },
   "QJPa8m": {
     "defaultMessage": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
   },
@@ -436,6 +541,15 @@
   },
   "QgDZLG": {
     "defaultMessage": "Could not load the document tree."
+  },
+  "Qlfpsz": {
+    "defaultMessage": "New slug"
+  },
+  "QlsDcr": {
+    "defaultMessage": "Action"
+  },
+  "Qp1beM": {
+    "defaultMessage": "Path"
   },
   "QpnPOl": {
     "defaultMessage": "Option {position}"
@@ -451,6 +565,12 @@
   },
   "RKRuF7": {
     "defaultMessage": "Start typing to search"
+  },
+  "RWVkTy": {
+    "defaultMessage": "Show options"
+  },
+  "RWoRpT": {
+    "defaultMessage": "The password you entered is incorrect."
   },
   "RbbiT3": {
     "defaultMessage": "Your password is incorrect."
@@ -473,11 +593,23 @@
   "SOGttA": {
     "defaultMessage": "Select parent node"
   },
+  "SPEUj3": {
+    "defaultMessage": "A symbol with slug \"{slug}\" already exists at this level."
+  },
   "SRR0mD": {
     "defaultMessage": "Display name is required."
   },
   "SZFgR1": {
     "defaultMessage": "Please enter a backup code."
+  },
+  "SZgqVM": {
+    "defaultMessage": "Enter a slug."
+  },
+  "ScwITu": {
+    "defaultMessage": "Restore deleted items"
+  },
+  "SgToND": {
+    "defaultMessage": "By"
   },
   "Srz+uU": {
     "defaultMessage": "Editor toolbar"
@@ -491,6 +623,9 @@
   "TDaF6J": {
     "defaultMessage": "Dismiss"
   },
+  "TkEsoc": {
+    "defaultMessage": "Version history"
+  },
   "TqSTI0": {
     "defaultMessage": "Enable"
   },
@@ -499,6 +634,15 @@
   },
   "U7pvDb": {
     "defaultMessage": "Could not publish the changes. Please try again."
+  },
+  "ULsJTk": {
+    "defaultMessage": "Published by"
+  },
+  "UOWviE": {
+    "defaultMessage": "No deleted items to restore."
+  },
+  "UaGiHn": {
+    "defaultMessage": "Resize column"
   },
   "Uzzhfy": {
     "defaultMessage": "Toggle dark mode"
@@ -521,8 +665,14 @@
   "W/5hwr": {
     "defaultMessage": "Something went wrong. Please try again."
   },
+  "W7J4Dh": {
+    "defaultMessage": "Could not create the symbol. Please try again."
+  },
   "WUV28A": {
     "defaultMessage": "Saving…"
+  },
+  "WvWTsM": {
+    "defaultMessage": "History…"
   },
   "X4ka0r": {
     "defaultMessage": "Could not send the reset email. Please try again."
@@ -536,17 +686,35 @@
   "Y09kHk": {
     "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
   },
+  "YD4qZU": {
+    "defaultMessage": "The original location no longer exists — choose where to restore this item."
+  },
+  "YZaTRP": {
+    "defaultMessage": "Pick a location…"
+  },
+  "YcZ6AO": {
+    "defaultMessage": "Deleted by"
+  },
   "YtxGgO": {
     "defaultMessage": "Connecting…"
   },
   "Yyp8xw": {
     "defaultMessage": "Reconnecting…"
   },
+  "Z78Ois": {
+    "defaultMessage": "Variant: {variant}"
+  },
+  "Z8NQih": {
+    "defaultMessage": "Could not load the symbol library."
+  },
   "ZQJoRa": {
     "defaultMessage": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
   },
   "Zmrie7": {
     "defaultMessage": "Two-factor authentication"
+  },
+  "a5msuh": {
+    "defaultMessage": "Yes"
   },
   "aEhjYg": {
     "defaultMessage": "Outline"
@@ -565,6 +733,9 @@
   },
   "ap1iCP": {
     "defaultMessage": "Untitled folder"
+  },
+  "ax205x": {
+    "defaultMessage": "Choose a variant"
   },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."
@@ -587,6 +758,9 @@
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
   },
+  "cuGhlV": {
+    "defaultMessage": "This template is no longer available — returning to the start."
+  },
   "cvBprO": {
     "defaultMessage": "Log in with your new address."
   },
@@ -598,6 +772,9 @@
   },
   "dChb0Y": {
     "defaultMessage": "Scan the QR code"
+  },
+  "dG6wgp": {
+    "defaultMessage": "An item with this slug already exists at this level."
   },
   "dOQCL8": {
     "defaultMessage": "Display name"
@@ -614,11 +791,17 @@
   "drh2NU": {
     "defaultMessage": "Bullet list"
   },
+  "dsDfPU": {
+    "defaultMessage": "Could not delete the template. Please try again."
+  },
   "e9nmYn": {
     "defaultMessage": "This device is already registered with a passkey for this account."
   },
   "eAxQYT": {
     "defaultMessage": "No document"
+  },
+  "eDy55B": {
+    "defaultMessage": "Last publish failed"
   },
   "eJfYup": {
     "defaultMessage": "E-Mail-Address"
@@ -626,11 +809,17 @@
   "eYOCdx": {
     "defaultMessage": "Could not log out. Please try again."
   },
+  "ejqA8E": {
+    "defaultMessage": "Publish history"
+  },
   "f1gRVw": {
     "defaultMessage": "moved to root"
   },
   "f8EiQ4": {
     "defaultMessage": "Hand tool"
+  },
+  "fF376U": {
+    "defaultMessage": "Current"
   },
   "fGrFXI": {
     "defaultMessage": "Inline code"
@@ -668,6 +857,12 @@
   "h9aBq7": {
     "defaultMessage": "Password changed"
   },
+  "hVYDVU": {
+    "defaultMessage": "Deleted variant"
+  },
+  "hWI142": {
+    "defaultMessage": "The variant for this version was deleted — choose a variant to restore its content into."
+  },
   "huWCKu": {
     "defaultMessage": "Sign out on other devices"
   },
@@ -683,6 +878,9 @@
   "iFsDVR": {
     "defaultMessage": "Loading"
   },
+  "iMPZ/6": {
+    "defaultMessage": "Top level"
+  },
   "ihE5mp": {
     "defaultMessage": "Empty canvas — drop a component to get started"
   },
@@ -691,6 +889,9 @@
   },
   "jAavL/": {
     "defaultMessage": "Open app"
+  },
+  "jCeQCs": {
+    "defaultMessage": "Couldn’t restore"
   },
   "jHJmjf": {
     "defaultMessage": "No results"
@@ -725,14 +926,26 @@
   "kO3T8e": {
     "defaultMessage": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
   },
+  "kfby99": {
+    "defaultMessage": "This password is too long."
+  },
   "kqso8P": {
     "defaultMessage": "Loading variants…"
+  },
+  "l5eE15": {
+    "defaultMessage": "This symbol is no longer available — returning to the start."
   },
   "l63K3T": {
     "defaultMessage": "Edit Symbol"
   },
   "l95YvM": {
     "defaultMessage": "No items"
+  },
+  "l9nFah": {
+    "defaultMessage": "This change conflicts with another pending publish. Refresh and try again."
+  },
+  "lGJaj2": {
+    "defaultMessage": "New template"
   },
   "lH8y+X": {
     "defaultMessage": "Strikethrough"
@@ -746,11 +959,20 @@
   "m0ZLfG": {
     "defaultMessage": "That code didn’t work. Please try again."
   },
+  "m8yUrm": {
+    "defaultMessage": "Choose a location"
+  },
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
   },
+  "nawoot": {
+    "defaultMessage": "This symbol is no longer available — returning to the document."
+  },
   "oJm2bE": {
     "defaultMessage": "Nothing pending. Edits you make will appear here."
+  },
+  "oLAGfo": {
+    "defaultMessage": "Could not add the template. Please try again."
   },
   "oNQMUn": {
     "defaultMessage": "Refresh external data"
@@ -761,6 +983,9 @@
   "oT3u80": {
     "defaultMessage": "Publish changes"
   },
+  "oUWADl": {
+    "defaultMessage": "No"
+  },
   "ogRMFK": {
     "defaultMessage": "No document open"
   },
@@ -770,8 +995,14 @@
   "p+kmJg": {
     "defaultMessage": "Reset your password"
   },
+  "pHczqv": {
+    "defaultMessage": "Restore into variant"
+  },
   "pKiROQ": {
     "defaultMessage": "Could not load passkeys. Please try again."
+  },
+  "pOSP8v": {
+    "defaultMessage": "That email address is invalid."
   },
   "pgMcaz": {
     "defaultMessage": "Save your backup codes"
@@ -781,6 +1012,9 @@
   },
   "phXGea": {
     "defaultMessage": "Nothing selected."
+  },
+  "q0+99k": {
+    "defaultMessage": "Select…"
   },
   "q5Xl0M": {
     "defaultMessage": "Verify"
@@ -818,6 +1052,15 @@
   "rbrahO": {
     "defaultMessage": "Close"
   },
+  "rvKi8+": {
+    "defaultMessage": "Could not rename the template. Please try again."
+  },
+  "rvirM2": {
+    "defaultMessage": "Location"
+  },
+  "rzbYbE": {
+    "defaultMessage": "Target"
+  },
   "s4yZXg": {
     "defaultMessage": "Signing in…"
   },
@@ -838,6 +1081,9 @@
   },
   "tJD2B0": {
     "defaultMessage": "Moved"
+  },
+  "tzMNF3": {
+    "defaultMessage": "Status"
   },
   "u2dnDo": {
     "defaultMessage": "Slot: \"{name}\""
@@ -860,14 +1106,26 @@
   "vBlT6y": {
     "defaultMessage": "Documents"
   },
+  "vLV/ZO": {
+    "defaultMessage": "Restoring a symbol whose parent was removed isn’t supported yet."
+  },
   "vXkuOR": {
     "defaultMessage": "Error message"
+  },
+  "vf+RDs": {
+    "defaultMessage": "unique-slug"
   },
   "voBl9K": {
     "defaultMessage": "Renamed slug"
   },
   "vzYPVX": {
     "defaultMessage": "Keyboard shortcuts"
+  },
+  "vzp+Zd": {
+    "defaultMessage": "Could not add the symbol. Please try again."
+  },
+  "w7tf2z": {
+    "defaultMessage": "Published"
   },
   "wFmAFC": {
     "defaultMessage": "Page"
@@ -890,6 +1148,9 @@
   "widiWd": {
     "defaultMessage": "Failed to create symbol."
   },
+  "wm4QpB": {
+    "defaultMessage": "Could not delete the symbol. Please try again."
+  },
   "wmirkP": {
     "defaultMessage": "Document"
   },
@@ -899,6 +1160,9 @@
   "x8GwKg": {
     "defaultMessage": "Enter the code from your app"
   },
+  "xGb4Yf": {
+    "defaultMessage": "Expand row"
+  },
   "xKNFjT": {
     "defaultMessage": "At least one variant is required."
   },
@@ -907,6 +1171,9 @@
   },
   "xo6xYn": {
     "defaultMessage": "Could not reset the password. Please try again."
+  },
+  "xpccQZ": {
+    "defaultMessage": "Could not create the template. Please try again."
   },
   "y1Z3or": {
     "defaultMessage": "Language"
@@ -920,6 +1187,9 @@
   "yiM5Wr": {
     "defaultMessage": "Passkey added"
   },
+  "ypCHIE": {
+    "defaultMessage": "A template with slug \"{slug}\" already exists at this level."
+  },
   "yuQ593": {
     "defaultMessage": "Account menu"
   },
@@ -932,7 +1202,10 @@
   "zWK+mf": {
     "defaultMessage": "Unpublish variant"
   },
-  "zhsBfu": {
-    "defaultMessage": "Could not cancel the publish. Please try again."
+  "zpPXXn": {
+    "defaultMessage": "Could not move the template. Please try again."
+  },
+  "zz6ObK": {
+    "defaultMessage": "Restore"
   }
 }

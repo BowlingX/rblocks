@@ -1,5 +1,4 @@
 export {
-  documentCacheTag,
   pageCacheTag,
   secondsUntilNextWindowFlip,
   symbolCacheTag,

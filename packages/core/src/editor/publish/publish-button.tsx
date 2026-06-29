@@ -1,18 +1,21 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import { Send } from 'lucide-react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { usePublishFlow } from '#cms/publish'
-import { Button } from '#ui/button'
+import { Badge } from '#ui/badge'
+import { Button, type ButtonProps } from '#ui/button'
 import { Popover } from '#ui/popover'
 import { Spinner } from '#ui/spinner'
 
 import { messages } from './publish-button.lang.js'
 import styles from './publish-button.module.css'
 import { PublishForm } from './publish-form.js'
+import { usePublishPopover } from './use-publish-popover.js'
+import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
 const POSITIONER_PROPS = { sideOffset: 8, align: 'end' as const }
 
@@ -23,7 +26,6 @@ interface PublishButtonProps {
 
 export function PublishButton({ disabled }: PublishButtonProps) {
   const intl = useIntl()
-  const [open, setOpen] = useState(false)
 
   const {
     draft,
@@ -31,9 +33,19 @@ export function PublishButton({ disabled }: PublishButtonProps) {
     submitting,
     inFlight,
     latestFailed,
+    submittedPublishId,
     error,
+    clearError,
     submitNow,
   } = usePublishFlow()
+
+  const { open, onOpenChange, close } = usePublishPopover({
+    latestFailedId: latestFailed?.rowId,
+    submittedPublishId,
+    clearError,
+  })
+
+  const { onRestoreDelete, restoringOpId, restoreError } = useRestoreDeleteOp()
 
   const popupProps = useMemo(
     () => ({
@@ -43,30 +55,18 @@ export function PublishButton({ disabled }: PublishButtonProps) {
     [intl],
   )
 
-  const close = useCallback(() => setOpen(false), [])
   const pendingCount =
     draft?.ops.filter((op) => op.status === 'pending').length ?? 0
+  const loadingTrigger = inFlight || submitting || loading
 
   return (
     <Popover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       renderTrigger={
-        <Button
-          variant="primary"
-          size="sm"
-          startIcon={inFlight ? <Spinner size="sm" /> : <Send size={14} />}
-          disabled={disabled || inFlight}
-        />
+        <TriggerButton disabled={disabled} loading={loadingTrigger} />
       }
-      triggerContent={
-        <>
-          <FormattedMessage defaultMessage="Publish" />
-          {pendingCount > 0 ? (
-            <span className={styles['badge']}>{pendingCount}</span>
-          ) : null}
-        </>
-      }
+      triggerContent={<TriggerLabel pendingCount={pendingCount} />}
       positionerProps={POSITIONER_PROPS}
       popupProps={popupProps}
     >
@@ -78,7 +78,41 @@ export function PublishButton({ disabled }: PublishButtonProps) {
         latestFailed={latestFailed}
         onSubmitNow={submitNow}
         onClose={close}
+        onRestoreDelete={onRestoreDelete}
+        restoringOpId={restoringOpId}
+        restoreError={restoreError}
       />
     </Popover>
+  )
+}
+
+function TriggerButton({
+  disabled,
+  loading,
+  ...rest
+}: ButtonProps & { loading: boolean }) {
+  return (
+    <Button
+      {...rest}
+      variant="primary"
+      size="sm"
+      startIcon={
+        loading ? <Spinner size="sm" tone="current" /> : <Send size={14} />
+      }
+      disabled={disabled || loading}
+    />
+  )
+}
+
+function TriggerLabel({ pendingCount }: { pendingCount: number }) {
+  return (
+    <span className={styles['triggerLabel']}>
+      <FormattedMessage defaultMessage="Publish" />
+      {pendingCount > 0 ? (
+        <Badge variant="info" shape="pill" solid>
+          {pendingCount}
+        </Badge>
+      ) : null}
+    </span>
   )
 }

@@ -1,9 +1,5 @@
 import { graphql } from '#gql'
 
-// documentSource / symbolSource are spread per-variant because the
-// interface-level field declaration doesn't dispatch to the per-variant
-// SQL plans (publish_operation_document_source / _symbol_source) in
-// polymorphic v5 — the spread duplication is the price.
 export const PublishOpFragment = graphql(`
   fragment PublishOp on PublishOperation {
     rowId
@@ -14,6 +10,10 @@ export const PublishOpFragment = graphql(`
     errorReason
     createdAt
     ... on PublishOperationAdd {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -44,6 +44,10 @@ export const PublishOpFragment = graphql(`
       addedNodeType: nodeType
     }
     ... on PublishOperationMove {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -74,6 +78,10 @@ export const PublishOpFragment = graphql(`
       previousSlugPath
     }
     ... on PublishOperationRenameSlug {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -103,6 +111,10 @@ export const PublishOpFragment = graphql(`
       previousSlugPath
     }
     ... on PublishOperationUpdateMetadata {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -133,6 +145,10 @@ export const PublishOpFragment = graphql(`
       previousSlugPath
     }
     ... on PublishOperationDelete {
+      createdByUser {
+        name
+        image
+      }
       deletedNode {
         rowId
         nodeType
@@ -144,6 +160,10 @@ export const PublishOpFragment = graphql(`
       previousSlugPath
     }
     ... on PublishOperationPublishContent {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -177,6 +197,10 @@ export const PublishOpFragment = graphql(`
       }
     }
     ... on PublishOperationUnpublish {
+      createdByUser {
+        name
+        image
+      }
       documentSource {
         __typename
         rowId
@@ -255,6 +279,8 @@ export const SubmitPublishMutation = graphql(`
       input: { pPublishId: $publishId, pOpIds: $opIds, pComment: $comment }
     ) {
       result {
+        rowId
+        submittedAt
         ...PublishWithOps
       }
     }
@@ -279,6 +305,8 @@ export const PublishChangedSubscription = graphql(`
       publish {
         rowId
         status
+        errorReason
+        submittedAt
       }
     }
   }
@@ -300,13 +328,6 @@ export const PublishOperationChangedSubscription = graphql(`
   }
 `)
 
-// Drives server-side cache invalidation in instrumentation.ts. We unmask the
-// applied ops, walk to documentSource.slugPath / variant.document.documentTrees
-// to derive `affectedSlugs` and `affectedVariants`. Delete and move ops also
-// emit the pre-apply path via `previousSlugPath` / `deletedNode.slugPath` so
-// the previously cached URL gets invalidated even after the row is gone or
-// has shifted underneath a new parent. Render-time breadcrumb tagging then
-// fans the invalidation out to every cached descendant of the affected node.
 export const HydratedPublishFragment = graphql(`
   fragment HydratedPublishOp on PublishOperation {
     __typename
@@ -353,30 +374,14 @@ export const HydratedPublishFragment = graphql(`
       }
     }
     ... on PublishOperationPublishContent {
-      variant {
-        rowId
-        document {
-          rowId
-          documentTrees {
-            nodes {
-              slugPath
-            }
-          }
-        }
-      }
+      targetId
+      affectedSlugPaths
+      affectedSymbolId
     }
     ... on PublishOperationUnpublish {
-      variant {
-        rowId
-        document {
-          rowId
-          documentTrees {
-            nodes {
-              slugPath
-            }
-          }
-        }
-      }
+      targetId
+      affectedSlugPaths
+      affectedSymbolId
     }
   }
 `)

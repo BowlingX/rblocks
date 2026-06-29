@@ -53,6 +53,22 @@ comment on function app_public.current_user_role() is 'Returns the role of the c
 grant execute on function app_public.current_user_role() to ":DB_ROLE_USER";
 grant execute on function app_public.current_user_role() to ":DB_ROLE_ANON";
 
+create or replace function app_private.current_actor_json() returns json
+stable parallel safe
+begin atomic
+  select json_build_object(
+    'id', current_setting('jwt.claims.user_id', true),
+    'email', current_setting('jwt.claims.email', true),
+    'name', current_setting('jwt.claims.name', true),
+    'role', current_setting('jwt.claims.role', true),
+    'permissions', current_setting('jwt.claims.permissions', true)
+  );
+end;
+
+comment on function app_private.current_actor_json() is 'JSON actor envelope (id/email/name/role/permissions from jwt.claims) handed to worker jobs that act on behalf of the current user (forceReloadRoom, cleanupSymbolReferences).';
+
+grant execute on function app_private.current_actor_json() to ":DB_ROLE_USER";
+
 create type app_public.permission as enum (
   'content_read', 'content_write', 'content_read_published',
   'document_publish', 'publish_read', 'audit_read'

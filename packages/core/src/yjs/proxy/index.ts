@@ -14,6 +14,7 @@ export {
   isRichTextPlaceholder,
 } from './richtext.js'
 export { isProseMirrorJson } from '#tiptap/json.js'
+export { cloneYValue } from './clone.js'
 export { isListContainer, resolveListSegment } from './list.js'
 export type {
   ConversionContext,

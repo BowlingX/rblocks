@@ -2,6 +2,10 @@
 
 import { useCallback, useState } from 'react'
 
+import { useIntl } from 'react-intl'
+
+import { messages } from './use-otp-verify.lang.js'
+
 /**
  * Verification state for an `OtpInput`: tracks the error message, an attempt
  * counter (use as `key` on the input so failed attempts clear and refocus it),
@@ -9,6 +13,7 @@ import { useCallback, useState } from 'react'
  * success.
  */
 export function useOtpVerify(verify: (code: string) => Promise<string | null>) {
+  const intl = useIntl()
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [verifying, setVerifying] = useState(false)
@@ -24,7 +29,7 @@ export function useOtpVerify(verify: (code: string) => Promise<string | null>) {
           setError(message)
           if (message) setAttempt((current) => current + 1)
         } catch {
-          setError('Something went wrong. Please try again.')
+          setError(intl.formatMessage(messages.genericError))
           setAttempt((current) => current + 1)
         } finally {
           setVerifying(false)
@@ -32,7 +37,7 @@ export function useOtpVerify(verify: (code: string) => Promise<string | null>) {
       }
       void run()
     },
-    [verify, verifying],
+    [intl, verify, verifying],
   )
 
   const reset = useCallback(() => {

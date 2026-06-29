@@ -6,11 +6,14 @@ create type app_public.document_status as enum (
 
 create table app_public.document (
   id         uuid primary key not null default uuidv7(),
+  deleted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 comment on table app_public.document is 'A page or symbol''s identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row.';
+comment on column app_public.document.deleted_at is 'Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.';
+create index document_deleted_at_idx on app_public.document (deleted_at) where deleted_at is not null;
 
 alter table app_public.document enable row level security;
 
@@ -63,7 +66,7 @@ create index document_variant_resolver_idx
   where status in ('published', 'changed');
 
 comment on table app_public.document_variant is E'@behavior -insert -update -delete\nA scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.';
-comment on column app_public.document_variant.order_index is 'Fractional index string (generated client-side with `fractional-indexing`) — sibling ordering, mirrors the document_tree pattern. Higher key = higher priority at resolution time. The lowest-order_index row is treated as the "baseline" by code that needs a deterministic single variant per document.';
+comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering. Higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.';
 -- Expose document_id as a filterable + orderable column so the editor can
 -- `documentVariants(condition: { documentId: $id })` without going through a
 -- Document → documentVariants relation. PostGraphile V5 attribute behaviors
@@ -71,7 +74,7 @@ comment on column app_public.document_variant.order_index is 'Fractional index s
 -- the Condition input type.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';
-comment on column app_public.document_variant.published_symbol_refs is 'Symbols this variant''s PUBLISHED content references. Frozen at publish time by apply_publish_content from current_symbol_refs. Per-variant — superseded the legacy app_public.document_link table.';
+comment on column app_public.document_variant.published_symbol_refs is 'Symbols this variant''s published content references.';
 
 comment on column app_public.document_variant.data is E'@behavior -attribute:select\nGC-compacted Yjs binary of the live editing state. Read by Hocuspocus via direct SQL and by the gated resolvedDocument resolver — never selected as a GraphQL field.';
 comment on column app_public.document_variant.current_content is E'@behavior -attribute:select\nDraft static content. Served only through the permission-gated resolvedDocument resolver, never as a raw field.';
@@ -222,7 +225,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_with_content(uuid, bytea) is 'Creates a document + its baseline variant in one call, seeding the variant''s Yjs binary. Use this from the editor when minting a new page.';
+comment on function app_public.create_document_with_content(uuid, bytea) is 'Creates a document and its baseline variant in one call.';
 
 grant execute on function app_public.create_document_with_content(uuid, bytea) to ":DB_ROLE_USER";
 
@@ -264,12 +267,12 @@ create index publish_history_document_idx on app_public.document_publish_history
 create index publish_history_variant_idx on app_public.document_publish_history(variant_id, created_at desc) where variant_id is not null;
 create index publish_history_publish_idx on app_public.document_publish_history(publish_id) where publish_id is not null;
 
-comment on table app_public.document_publish_history is 'History of publish operations for documents. Stores the published content/metadata snapshot per publish plus an optional GC-compacted Yjs binary snapshot for editor-state rollback.';
-comment on column app_public.document_publish_history.variant_id is 'The specific variant this history entry covers. Nullable for unpublish rows that don''t target a specific variant.';
+comment on table app_public.document_publish_history is 'History of publish operations for documents, with the published content and metadata snapshot per publish.';
+comment on column app_public.document_publish_history.variant_id is E'@behavior +attribute:filterBy\nThe specific variant this history entry covers. Nullable for unpublish rows that don''t target a specific variant.';
 comment on column app_public.document_publish_history.publish_id is 'The publish (if any) that produced this history row. Null for unpublish entries.';
 comment on column app_public.document_publish_history.content is 'The static content (root tree + props) that was published in this entry.';
-comment on column app_public.document_publish_history.metadata is 'Snapshot of the Yjs `meta` map (name, type, custom fields) at the moment of publish.';
-comment on column app_public.document_publish_history.data is 'GC-compacted Yjs binary snapshot of the document at publish time. Use to restore the editor to this exact state. Null for unpublish entries (no live state to capture).';
+comment on column app_public.document_publish_history.metadata is 'Metadata snapshot (name, type, custom fields) at the moment of publish.';
+comment on column app_public.document_publish_history.data is 'Binary snapshot of the document at publish time, used to restore it to this state. Null for unpublish entries.';
 
 alter table app_public.document_publish_history enable row level security;
 

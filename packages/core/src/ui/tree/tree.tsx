@@ -97,6 +97,8 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
    * Defaults to accepting node moves and component creates.
    */
   acceptDrag?: (types: readonly string[]) => boolean
+  /** Extra `dataTransfer` entries to write on drag start, keyed by MIME type. */
+  getNodeDragData?: (node: TNode) => Record<string, string>
   /** Read-only mode (no drag, no selection change) */
   readOnly?: boolean
   /** Render action buttons for a node (shown on hover/selection) */
@@ -140,6 +142,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   canDrop,
   dragMoveType,
   acceptDrag,
+  getNodeDragData,
   renderNodeActions,
   renderNodeLeading,
   readOnly = false,
@@ -335,6 +338,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     canDrop,
     dragMoveType,
     acceptDrag,
+    getNodeDragData,
   })
 
   const virtualItems = virtualizer.getVirtualItems()

@@ -23,6 +23,8 @@ export type SyncStatus = 'synced' | 'syncing'
 interface DocumentSyncState {
   /** Document currently mounted/visible in the editor. */
   activeDocumentId: string | null
+  /** Variant currently open in the editor (resolved `?v=` / baseline). */
+  activeVariantId: string | null
   /** Document the user wants to switch to (URL target). Null when it matches active. */
   pendingDocumentId: string | null
   /** Coarse lifecycle, derived from active/pending/connection. */
@@ -42,6 +44,7 @@ interface DocumentSyncState {
 
 interface DocumentSyncActions {
   setActiveDocumentId: (id: string | null) => void
+  setActiveVariantId: (id: string | null) => void
   setPendingDocumentId: (id: string | null) => void
   setLifecycle: (lifecycle: DocumentLifecycle) => void
   setConnectionStatus: (status: ConnectionStatus | null) => void
@@ -52,6 +55,7 @@ interface DocumentSyncActions {
 
 const initialState: DocumentSyncState = {
   activeDocumentId: null,
+  activeVariantId: null,
   pendingDocumentId: null,
   lifecycle: 'idle',
   connectionStatus: null,
@@ -64,6 +68,7 @@ export const useDocumentSyncStore = create<
 >((set) => ({
   ...initialState,
   setActiveDocumentId: (id) => set({ activeDocumentId: id }),
+  setActiveVariantId: (id) => set({ activeVariantId: id }),
   setPendingDocumentId: (id) => set({ pendingDocumentId: id }),
   setLifecycle: (lifecycle) => set({ lifecycle }),
   setConnectionStatus: (status) => set({ connectionStatus: status }),

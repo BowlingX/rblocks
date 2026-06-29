@@ -85,8 +85,9 @@ export function CreateSymbolDialog() {
       return submit(
         () => {
           // FIXME: Leaves symbol behind when creation does not succeed
-          const { symbolId, symbolDoc } =
+          const { symbolId, refNodeId, symbolDoc } =
             navigation.currentDoc.createSymbolFromNode(nodeId)
+          navigation.currentDoc.setNodeName(refNodeId, name)
           return createSymbol({
             symbolId,
             symbolDoc,

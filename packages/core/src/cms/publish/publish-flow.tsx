@@ -18,11 +18,11 @@ export function PublishFlow({
   children: ReactNode
   enabled: boolean
 }) {
-  const { refetch: refetchDraft, updateQuery } = useQuery(DraftPublishQuery, {
-    fetchPolicy: 'cache-first',
-    skip: !enabled,
-  })
-  const { refetch: refetchLatest } = useQuery(LatestSubmittedPublishQuery, {
+  const { refetch: refetchDraft, updateQuery: updateDraft } = useQuery(
+    DraftPublishQuery,
+    { fetchPolicy: 'cache-first', skip: !enabled },
+  )
+  const { updateQuery: updateLatest } = useQuery(LatestSubmittedPublishQuery, {
     fetchPolicy: 'cache-first',
     skip: !enabled,
   })
@@ -40,7 +40,7 @@ export function PublishFlow({
         return
       }
       if (op.publish?.status === 'draft') {
-        updateQuery(() => ({ draftPublish: op.publish ?? null }))
+        updateDraft(() => ({ draftPublish: op.publish ?? null }))
       } else {
         void refetchDraft()
       }
@@ -49,8 +49,30 @@ export function PublishFlow({
 
   useSubscription(PublishChangedSubscription, {
     skip: !enabled,
-    onData() {
-      void refetchLatest()
+    onData({ data }) {
+      const p = data.data?.publishChanged?.publish
+      if (!p?.submittedAt) return
+      const { rowId, status, errorReason, submittedAt } = p
+      updateLatest((prev) => {
+        const cur = prev?.latestSubmittedPublish
+        if (
+          cur &&
+          cur.rowId !== rowId &&
+          cur.submittedAt != null &&
+          submittedAt < cur.submittedAt
+        ) {
+          return
+        }
+        return {
+          latestSubmittedPublish: {
+            __typename: 'Publish',
+            rowId,
+            status,
+            errorReason: errorReason ?? null,
+            submittedAt,
+          },
+        }
+      })
     },
   })
 

@@ -20,6 +20,7 @@ import { createClient as createWsClient } from 'graphql-ws'
 import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.js'
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
+import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
 
 export interface ApolloClientProviderProps {
   graphqlUrl?: string
@@ -34,6 +35,22 @@ const PUBLISH_OP_VARIANTS = [
   'PublishOperationPublishContent',
   'PublishOperationUnpublish',
 ] as const
+
+interface NodesConnection {
+  nodes?: unknown[]
+}
+
+function mergeNodesConnection(
+  existing: NodesConnection | undefined,
+  incoming: NodesConnection,
+  { args }: { args: Record<string, unknown> | null },
+): NodesConnection {
+  if (!existing || !args?.['after']) return incoming
+  return {
+    ...incoming,
+    nodes: [...(existing.nodes ?? []), ...(incoming.nodes ?? [])],
+  }
+}
 
 function defaultGraphqlUrl() {
   if (typeof window === 'undefined') return '/api/graphql'
@@ -114,8 +131,23 @@ function createClient(uri: string) {
         Symbol: { keyFields: ['rowId'] },
         TemplateFolder: { keyFields: ['rowId'] },
         Template: { keyFields: ['rowId'] },
-        Document: { keyFields: ['rowId'] },
-        Publish: { keyFields: ['rowId'] },
+        Document: {
+          keyFields: ['rowId'],
+          fields: {
+            documentPublishHistories: {
+              keyArgs: ['orderBy', 'condition'],
+              merge: mergeNodesConnection,
+            },
+          },
+        },
+        DocumentPublishHistory: { keyFields: ['rowId'] },
+        OrphanedDocument: { keyFields: ['nodeId'] },
+        Publish: publishTypePolicy,
+        Query: {
+          fields: {
+            orphanedDocuments: { keyArgs: [], merge: mergeNodesConnection },
+          },
+        },
         ...Object.fromEntries(
           PUBLISH_OP_VARIANTS.map((t) => [t, { keyFields: ['rowId'] }]),
         ),

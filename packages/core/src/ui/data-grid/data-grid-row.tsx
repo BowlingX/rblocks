@@ -5,6 +5,7 @@ import { type CSSProperties, useMemo } from 'react'
 import type { Row } from '@tanstack/react-table'
 
 import { DataGridCell } from './data-grid-cell.js'
+import { isRowEffectivelySelected } from './parent-selection.js'
 import styles from './styles.module.css'
 
 interface DataGridRowProps<TData> {
@@ -20,7 +21,7 @@ export function DataGridRow<TData>({
   rowHeight,
   offsetY,
 }: DataGridRowProps<TData>) {
-  const isSelected = row.getIsSelected()
+  const isSelected = isRowEffectivelySelected(row)
   const style = useMemo<CSSProperties>(
     () => ({
       position: 'absolute',

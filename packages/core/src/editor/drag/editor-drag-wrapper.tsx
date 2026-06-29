@@ -15,6 +15,7 @@ import {
   createDragPreview,
   DRAG_TYPE_CREATE,
   DRAG_TYPE_MOVE,
+  DRAG_TYPE_SYMBOL_REF,
   readMoveSourceId,
 } from '#ui/dnd-constants'
 
@@ -67,6 +68,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
     draggedNodeId,
     draggedIframeId,
     draggedComponentType,
+    draggedSymbol,
   } = useEditorStore(
     useShallow((s) => ({
       transformedElementRef: s.transformedElementRef,
@@ -75,6 +77,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       draggedNodeId: s.draggedNodeId,
       draggedIframeId: s.draggedIframeId,
       draggedComponentType: s.draggedComponentType,
+      draggedSymbol: s.draggedSymbol,
     })),
   )
 
@@ -201,7 +204,16 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       if (source === 'none') return
 
       e.preventDefault()
-      e.dataTransfer.dropEffect = source === 'create' ? 'copy' : 'move'
+      const isCreate = source === 'create' || source === 'symbolCreate'
+      e.dataTransfer.dropEffect = isCreate ? 'copy' : 'move'
+
+      if (
+        source === 'symbolCreate' &&
+        draggedSymbol?.symbolId === doc.documentId
+      ) {
+        setDropTarget(null)
+        return
+      }
 
       if (!transformedElementRef) {
         setDropTarget(null)
@@ -213,7 +225,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         return
       }
 
-      if (source === 'create') {
+      if (isCreate) {
         const emptyRoot = getEmptyRootDropAtPoint(
           transformedElementRef,
           iframes,
@@ -290,9 +302,11 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       const draggedType =
         source === 'create'
           ? draggedComponentType
-          : draggedNodeId
-            ? doc.getNodeType(draggedNodeId)
-            : null
+          : source === 'symbolCreate'
+            ? NODE_TYPE_SYMBOL_REF
+            : draggedNodeId
+              ? doc.getNodeType(draggedNodeId)
+              : null
 
       if (
         draggedType &&
@@ -323,6 +337,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       draggedIframeId,
       draggedNodeId,
       draggedComponentType,
+      draggedSymbol,
       setDropTarget,
       doc,
     ],
@@ -368,6 +383,8 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       const { dropTarget: target } = state
 
       const componentType = e.dataTransfer.getData(DRAG_TYPE_CREATE)
+      const symbolRefId = e.dataTransfer.getData(DRAG_TYPE_SYMBOL_REF)
+      const symbolName = state.draggedSymbol?.name
       const effectiveDraggedNodeId = readMoveSourceId(
         e.dataTransfer,
         state.draggedNodeId,
@@ -384,6 +401,18 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
                 target.position,
                 componentType,
                 undefined,
+                target.slotName ?? undefined,
+              )
+            }
+          } else if (symbolRefId) {
+            if (target.nodeId === 'root') {
+              doc.addSymbolRef('root', symbolRefId, symbolName)
+            } else {
+              doc.addSymbolRefRelativeTo(
+                target.nodeId,
+                target.position,
+                symbolRefId,
+                symbolName,
                 target.slotName ?? undefined,
               )
             }

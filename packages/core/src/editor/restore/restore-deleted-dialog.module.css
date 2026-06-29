@@ -1,0 +1,32 @@
+@layer blocks.components {
+  .window {
+    width: min(46rem, 92vw);
+  }
+
+  .grid {
+    height: 22rem;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+  }
+
+  .path {
+    color: var(--blocks-muted-foreground);
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-xs);
+  }
+
+  .nameCell {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+    width: 100%;
+  }
+
+  .nameLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

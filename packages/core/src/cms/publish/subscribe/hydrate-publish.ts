@@ -146,21 +146,12 @@ function addVariantTargets(
   variantIds: Set<string>,
   symbolIds: Set<string>,
 ) {
-  const variant = op.variant
-  if (!variant) return
-  variantIds.add(variant.rowId)
-  const doc = variant.document
-  if (!doc) return
-  // Discriminate by the op's `tree` tag — set by `queue_variant_*` and the
-  // auto trigger via `tree_kind_for_document(document_id)`. More reliable
-  // than walking the back-relations on the document, which could change
-  // shape (e.g. a future symbol library promotion that adds a document_tree
-  // row to a symbol document).
+  if (op.targetId) variantIds.add(op.targetId)
   if (op.tree === 'symbol') {
-    symbolIds.add(doc.rowId)
+    if (op.affectedSymbolId) symbolIds.add(op.affectedSymbolId)
     return
   }
-  for (const tree of doc.documentTrees?.nodes ?? []) {
-    if (tree?.slugPath) slugs.add(tree.slugPath)
+  for (const slug of op.affectedSlugPaths ?? []) {
+    if (slug) slugs.add(slug)
   }
 }

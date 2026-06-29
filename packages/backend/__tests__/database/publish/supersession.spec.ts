@@ -5,7 +5,12 @@ import { describe, expect, test } from 'vitest'
 import { permissionsForRole } from '#lib/permissions.js'
 
 import { currentDraftId, withPublisher } from '../../helpers/publish.js'
-import { addTreeFolder, addTreeNode, moveTreeNode } from '../../helpers/tree.js'
+import {
+  addTreeFolder,
+  addTreeNode,
+  moveTreeNode,
+  primeDefaultVariantCache,
+} from '../../helpers/tree.js'
 
 interface OpRow {
   operation: string
@@ -216,6 +221,38 @@ describe('publish queue supersession', () => {
         )
         // Rule C catches the cross-target cascade (tree delete → variant content op).
         expect(contentAfter?.status).toBe('skipped')
+      }))
+
+    test('C3 — add symbol + delete symbol → publish_content op also skipped', () =>
+      withPublisher(async (client) => {
+        const symbolId = (
+          await client.query<{ id: string }>(`select uuidv7() as id`)
+        ).rows[0]!.id
+        const {
+          rows: [node],
+        } = await client.query<{ id: string }>(
+          `select id from app_public.create_symbol_with_document(
+             $1::uuid, $2::bytea, $3::text, $4::text, null
+           )`,
+          [symbolId, Buffer.from('sym'), 'C3 Symbol', 'c3-symbol'],
+        )
+        // Symbols publish their content via a content_hash change (editor sync),
+        // not the tree add — prime it so a pending publish_content op exists.
+        await primeDefaultVariantCache(client, symbolId, { hash: 'c3-hash' })
+
+        // The baseline variant shares the document id.
+        const variantId = symbolId
+
+        const before = await getVariantOps(client, variantId)
+        expect(before.content?.tree).toBe('symbol')
+        expect(before.content?.status).toBe('pending')
+
+        await client.query(`select app_public.delete_symbol_node($1)`, [
+          node!.id,
+        ])
+
+        const after = await getVariantOps(client, variantId)
+        expect(after.content?.status).toBe('skipped')
       }))
   })
 

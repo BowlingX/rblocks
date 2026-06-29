@@ -1,0 +1,55 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blocks-spacing-md);
+    color: var(--blocks-muted-foreground);
+    font-size: var(--blocks-font-size-sm);
+    text-align: center;
+  }
+
+  .skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+    padding: var(--blocks-spacing-sm);
+  }
+
+  .skeletonRow {
+    height: 1.5rem;
+    border-radius: var(--blocks-radius-sm);
+    background: var(--blocks-accent);
+    animation: blocks-treebrowser-pulse 1.4s ease-in-out infinite;
+  }
+
+  .skeletonRow:nth-child(2) {
+    width: 80%;
+  }
+  .skeletonRow:nth-child(3) {
+    width: 60%;
+  }
+
+  @keyframes blocks-treebrowser-pulse {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+}

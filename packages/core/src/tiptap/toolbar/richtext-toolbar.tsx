@@ -1,6 +1,13 @@
 'use client'
 
-import { Fragment, type ReactNode, memo, useMemo } from 'react'
+import {
+  Fragment,
+  type ReactNode,
+  memo,
+  useMemo,
+  useCallback,
+  MouseEvent,
+} from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -152,10 +159,15 @@ export const RichtextToolbar = memo(function RichtextToolbar({
     [editor, singleBlock, features],
   )
 
+  const onToolbarClick = useCallback((e: MouseEvent) => {
+    e.stopPropagation()
+  }, [])
+
   if (!editor || entries.length === 0) return null
 
   return (
     <Toolbar.Root
+      onClick={onToolbarClick}
       aria-label={ariaLabel ?? intl.formatMessage(messages.textFormatting)}
       className={className}
     >

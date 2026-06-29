@@ -32,6 +32,7 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
         doc,
         registry,
         externalDataStore,
+        symbolPath: [doc.documentId],
       }) as unknown as RendererContextValue<SchemaRegistry>,
     [doc, registry, externalDataStore],
   )

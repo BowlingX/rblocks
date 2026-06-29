@@ -10,11 +10,13 @@ import { scheduleAfterDomUpdate } from '#editor/utils.js'
 import { DocumentRoom } from '#sync/document-room.jsx'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
+import { type WorkspaceKind } from './use-workspace-kind.js'
 
 interface Props {
   variantId: string
   documentId: string
-  documentTreeId: string
+  treeRowId: string
+  kind: WorkspaceKind
   config: WorkspaceConfigValue
   children: ReactNode
 }
@@ -22,7 +24,8 @@ interface Props {
 export function DocumentRoomBoundary({
   variantId,
   documentId,
-  documentTreeId,
+  treeRowId,
+  kind,
   config,
   children,
 }: Props) {
@@ -44,8 +47,10 @@ export function DocumentRoomBoundary({
     <DocumentRoom id={variantId} document={ydoc}>
       <SyncedDocumentProviders
         ydoc={ydoc}
-        documentTreeId={documentTreeId}
+        treeRowId={treeRowId}
+        kind={kind}
         documentId={documentId}
+        variantId={variantId}
         config={config}
       >
         {children}

@@ -14,8 +14,12 @@ const spinner = cva({
       sm: styles['sm'],
       md: styles['md'],
     },
+    tone: {
+      muted: styles['muted'],
+      current: styles['current'],
+    },
   },
-  defaultVariants: { size: 'sm' },
+  defaultVariants: { size: 'sm', tone: 'muted' },
 })
 
 type SpinnerVariants = VariantProps<typeof spinner>
@@ -23,12 +27,12 @@ type SpinnerVariants = VariantProps<typeof spinner>
 interface SpinnerProps
   extends Omit<ComponentProps<'output'>, 'children'>, SpinnerVariants {}
 
-export function Spinner({ size, className, ...rest }: SpinnerProps) {
+export function Spinner({ size, tone, className, ...rest }: SpinnerProps) {
   const intl = useIntl()
   return (
     <output
       aria-label={intl.formatMessage(messages.loading)}
-      className={cx(spinner({ size }), className)}
+      className={cx(spinner({ size, tone }), className)}
       {...rest}
     >
       <LoaderCircle className={styles['icon']} />

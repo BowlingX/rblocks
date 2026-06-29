@@ -1,20 +1,26 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
-import { FileText, ListTree } from 'lucide-react'
+import { Component, FileText, LayoutTemplate, ListTree } from 'lucide-react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 import { useMatch, useNavigate } from 'react-router'
 
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { DocumentTree } from '#editor/sidebar/document-tree'
 import { StructureTree } from '#editor/sidebar/structure-tree'
+import { SymbolTree } from '#editor/sidebar/symbol-tree'
+import { TemplateTree } from '#editor/sidebar/template-tree'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
 
 import { AppShellLeftPanelHeaderSuffix } from './app-shell-left-panel-header-suffix.js'
 import { messages } from './app-shell-left-panel.lang.js'
-import { type LeftPanelTab, LeftPanelProvider } from './left-panel-context.js'
+import {
+  type LeftPanelTab,
+  LeftPanelProvider,
+  useLeftPanelTabStore,
+} from './left-panel-context.js'
 import styles from './styles.module.css'
 
 const EmptyTabBody = ({ message }: { message: string }) => (
@@ -24,6 +30,8 @@ const EmptyTabBody = ({ message }: { message: string }) => (
 const TAB_HEADERS: Record<LeftPanelTab, MessageDescriptor> = {
   pages: messages.documentsHeader,
   tree: messages.outlineHeader,
+  symbols: messages.symbolsHeader,
+  templates: messages.templatesHeader,
 }
 
 export const AppShellLeftPanel = () => {
@@ -31,32 +39,70 @@ export const AppShellLeftPanel = () => {
   const navigate = useNavigate()
   const navigation = useDocumentNavigation()
   const match = useMatch('/documents/:documentTreeId/*')
+  const symbolMatch = useMatch('/symbols/:symbolTreeId/*')
+  const templateMatch = useMatch('/templates/:templateTreeId/*')
   const activeDocumentTreeId = match?.params['documentTreeId'] ?? null
+  const activeSymbolTreeId = symbolMatch?.params['symbolTreeId'] ?? null
+  const activeTemplateTreeId = templateMatch?.params['templateTreeId'] ?? null
   const hasDocument = Boolean(navigation)
 
-  const [activeTab, setActiveTab] = useState<LeftPanelTab>('pages')
+  const activeTab = useLeftPanelTabStore((s) => s.activeTab)
+  const setActiveTab = useLeftPanelTabStore((s) => s.setActiveTab)
 
-  // If the document closes while the user is on the (now disabled) Tree tab,
-  // fall back to Pages so they aren't stranded on a disabled tab.
+  // Match the active tab to the route's workspace kind. Keyed on the kind (not
+  // the row id) so it follows deep-links and cross-kind navigation, but never
+  // yanks the user off Outline when switching between two same-kind nodes.
+  const routeTab: LeftPanelTab | null = activeSymbolTreeId
+    ? 'symbols'
+    : activeTemplateTreeId
+      ? 'templates'
+      : activeDocumentTreeId
+        ? 'pages'
+        : null
   useEffect(() => {
-    if (!hasDocument) {
-      setActiveTab((current) => (current === 'tree' ? 'pages' : current))
-    }
-  }, [hasDocument])
+    if (routeTab) setActiveTab(routeTab)
+  }, [routeTab, setActiveTab])
 
-  const handleTabChange = useCallback((next: string) => {
-    setActiveTab(next as LeftPanelTab)
-  }, [])
+  // Fall back to Pages when no document is open and they're stranded on the
+  // (now disabled) Outline tab.
+  useEffect(() => {
+    if (!hasDocument && activeTab === 'tree') {
+      setActiveTab('pages')
+    }
+  }, [hasDocument, activeTab, setActiveTab])
+
+  const handleTabChange = useCallback(
+    (next: string) => {
+      setActiveTab(next as LeftPanelTab)
+    },
+    [setActiveTab],
+  )
 
   const leftPanelContext = useMemo(
     () => ({ activeTab, setActiveTab }),
-    [activeTab],
+    [activeTab, setActiveTab],
   )
 
   const handleSelectDocument = useCallback(
     (rowId: string | null) => {
       if (!rowId) return
       navigate(`/documents/${rowId}`)
+    },
+    [navigate],
+  )
+
+  const handleSelectSymbol = useCallback(
+    (rowId: string | null) => {
+      if (!rowId) return
+      navigate(`/symbols/${rowId}`)
+    },
+    [navigate],
+  )
+
+  const handleSelectTemplate = useCallback(
+    (rowId: string | null) => {
+      if (!rowId) return
+      navigate(`/templates/${rowId}`)
     },
     [navigate],
   )
@@ -97,6 +143,26 @@ export const AppShellLeftPanel = () => {
             <DocumentTree
               selectedId={activeDocumentTreeId}
               onSelect={handleSelectDocument}
+            />
+          </Tabs.Item>
+          <Tabs.Item
+            value="symbols"
+            label={intl.formatMessage(messages.symbolsTab)}
+            icon={<Component />}
+          >
+            <SymbolTree
+              selectedId={activeSymbolTreeId}
+              onSelect={handleSelectSymbol}
+            />
+          </Tabs.Item>
+          <Tabs.Item
+            value="templates"
+            label={intl.formatMessage(messages.templatesTab)}
+            icon={<LayoutTemplate />}
+          >
+            <TemplateTree
+              selectedId={activeTemplateTreeId}
+              onSelect={handleSelectTemplate}
             />
           </Tabs.Item>
         </Tabs.Root>

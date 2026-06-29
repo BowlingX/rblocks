@@ -1,6 +1,8 @@
 import { run, type Runner, WorkerPreset } from 'graphile-worker'
 
 import { applyPublish } from './tasks/apply-publish.js'
+import { cleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
+import { forceReloadRoom } from './tasks/force-reload-room.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
 import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
 import { sendEmail } from './tasks/send-email.js'
@@ -21,6 +23,8 @@ export async function startWorker(connectionString: string): Promise<Runner> {
     },
     taskList: {
       applyPublish,
+      cleanupSymbolReferences,
+      forceReloadRoom,
       pruneDocumentPublishHistory,
       reapStuckPublishes,
       sendEmail,

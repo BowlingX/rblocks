@@ -115,15 +115,3 @@ export const DocumentVariantChangedForDocumentSubscription = graphql(`
     }
   }
 `)
-
-export const DocumentVariantChangedSubscription = graphql(`
-  subscription DocumentVariantChanged {
-    documentVariantChanged {
-      event
-      variant {
-        rowId
-        documentId
-      }
-    }
-  }
-`)

@@ -6,6 +6,8 @@ export const messages = defineMessages({
   colTarget: { defaultMessage: 'Target' },
   colDetail: { defaultMessage: 'Detail' },
   colTree: { defaultMessage: 'Tree' },
+  colBy: { defaultMessage: 'By' },
+  colActions: { defaultMessage: 'Actions' },
   empty: {
     defaultMessage: 'Nothing pending. Edits you make will appear here.',
   },

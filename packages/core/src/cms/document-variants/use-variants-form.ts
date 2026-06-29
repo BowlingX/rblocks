@@ -7,10 +7,13 @@ import { useIntl } from 'react-intl'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
+import { useToast } from '#ui/toast'
+
 import { type PendingChanges, diffVariants } from './diff-variants.js'
 import {
   CreateDocumentVariantMutation,
   DeleteDocumentVariantMutation,
+  FetchDocumentVariantsQuery,
   UpdateDocumentVariantSettingsMutation,
 } from './operations.js'
 import { useDocumentVariants } from './use-document-variants.js'
@@ -52,13 +55,13 @@ export interface VariantsFormController {
   isDirty: boolean
   loading: boolean
   saving: boolean
-  error: string | null
   save(): Promise<void>
   reset(): void
 }
 
 export function useVariantsForm(documentId: string): VariantsFormController {
   const intl = useIntl()
+  const toast = useToast()
   const { variants, loading } = useDocumentVariants(documentId, null)
 
   const serverFormData = useMemo(() => variantsToFormData(variants), [variants])
@@ -80,7 +83,6 @@ export function useVariantsForm(documentId: string): VariantsFormController {
   const isDirty = hasChanges(pending)
 
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const [updateMutation] = useMutation(UpdateDocumentVariantSettingsMutation)
   const [createMutation] = useMutation(CreateDocumentVariantMutation)
@@ -88,7 +90,9 @@ export function useVariantsForm(documentId: string): VariantsFormController {
 
   const save = useCallback(async () => {
     setSaving(true)
-    setError(null)
+    const refetchQueries = [
+      { query: FetchDocumentVariantsQuery, variables: { documentId } },
+    ]
     try {
       await Promise.all([
         ...pending.toUpdate.map((u) =>
@@ -102,7 +106,7 @@ export function useVariantsForm(documentId: string): VariantsFormController {
               clearEnd: u.clearEnd,
               orderIndex: u.orderIndex,
             },
-            refetchQueries: ['FetchDocumentVariants'],
+            refetchQueries,
             awaitRefetchQueries: true,
           }),
         ),
@@ -116,21 +120,24 @@ export function useVariantsForm(documentId: string): VariantsFormController {
               endAt: c.endAt,
               orderIndex: c.orderIndex,
             },
-            refetchQueries: ['FetchDocumentVariants'],
+            refetchQueries,
             awaitRefetchQueries: true,
           }),
         ),
         ...pending.toDelete.map((rowId) =>
           deleteMutation({
             variables: { variantId: rowId },
-            refetchQueries: ['FetchDocumentVariants'],
+            refetchQueries,
             awaitRefetchQueries: true,
           }),
         ),
       ])
       setEdits(null)
     } catch {
-      setError(intl.formatMessage(messages.saveFailed))
+      toast.add({
+        title: intl.formatMessage(messages.saveFailed),
+        type: 'error',
+      })
     } finally {
       setSaving(false)
     }
@@ -140,12 +147,12 @@ export function useVariantsForm(documentId: string): VariantsFormController {
     documentId,
     intl,
     pending,
+    toast,
     updateMutation,
   ])
 
   const reset = useCallback(() => {
     setEdits(null)
-    setError(null)
   }, [])
 
   return {
@@ -155,7 +162,6 @@ export function useVariantsForm(documentId: string): VariantsFormController {
     isDirty,
     loading,
     saving,
-    error,
     save,
     reset,
   }

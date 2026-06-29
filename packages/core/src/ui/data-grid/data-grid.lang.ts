@@ -5,4 +5,6 @@ export const messages = defineMessages({
   selectAll: { defaultMessage: 'Select all rows' },
   selectRow: { defaultMessage: 'Select row' },
   resizeColumn: { defaultMessage: 'Resize column' },
+  expandRow: { defaultMessage: 'Expand row' },
+  collapseRow: { defaultMessage: 'Collapse row' },
 })

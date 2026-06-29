@@ -23,7 +23,7 @@ create table app_public.audit_log (
   created_at  timestamptz not null default now()
 );
 
-comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@behavior -insert -update -delete\nAudit trail for content management operations. Append-only; rows are written only by app_private.write_publish_audit (SECURITY DEFINER). Documents/symbols are audited at publish-apply time via the `publish` entity type. Templates are audited on direct edits.';
+comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@behavior -insert -update -delete\nAudit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
 comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the publish.id. For template rows: the template_tree.id.';
@@ -51,8 +51,8 @@ create table app_public.audit_publish_detail (
 );
 
 comment on table app_public.audit_publish_detail is E'@behavior -insert -update -delete\nOne row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes.';
-comment on column app_public.audit_publish_detail.comment is 'Snapshot of `publish.comment` at audit-write time. Denormalised here (rather than joined on `publish_id`) so the audit row survives deletion of the publish.';
-comment on column app_public.audit_publish_detail.contributors is 'All editors who appended at least one op to this publish (preserved across dedup overrides). Denormalised from `publish.contributors` so the audit row survives deletion of the publish.';
+comment on column app_public.audit_publish_detail.comment is 'The publish comment at the time it was applied.';
+comment on column app_public.audit_publish_detail.contributors is 'All editors who contributed to this publish.';
 -- Hide the raw jsonb columns from GraphQL — consumers should use the typed
 -- treeChangesDetail / contentDiffsList fields surfaced by AuditPublishDetailPlugin.
 comment on column app_public.audit_publish_detail.tree_changes is E'@behavior -attribute:select\nPer-op summary of tree ops. Read via `AuditPublishDetail.treeChangesDetail` (typed).';

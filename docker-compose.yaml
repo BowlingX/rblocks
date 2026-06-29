@@ -17,3 +17,11 @@ services:
     ports:
       - '1025:1025'
       - '1080:1080'
+  # Only needed to run the backend across multiple instances: the Hocuspocus
+  # Redis extension syncs document edits + awareness between instances when
+  # REDIS_URL is set. No sticky sessions required. Single-instance dev can skip
+  # this service and leave REDIS_URL unset.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'

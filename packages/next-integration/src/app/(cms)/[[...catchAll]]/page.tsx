@@ -6,7 +6,6 @@ import type { Metadata } from 'next'
 import {
   StaticPageRenderer,
   createDocumentMetaResolver,
-  documentCacheTag,
   fetchDocumentBySlug,
   pageCacheTag,
   secondsUntilNextWindowFlip,
@@ -104,7 +103,6 @@ async function resolvePublishedPage(slug: string): Promise<ResolvedPage> {
 
   // FIXME: We can probably move that out to a helper function that can be called from the core package
   cacheTag(variantCacheTag(fetched.variant.rowId))
-  cacheTag(documentCacheTag(fetched.variant.documentId))
 
   for (const symbolId of fetched.inlinedSymbolIds) {
     cacheTag(symbolCacheTag(symbolId))

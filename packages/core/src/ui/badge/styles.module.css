@@ -1,0 +1,53 @@
+@layer blocks.components {
+  .root {
+    --badge-accent: var(--blocks-muted-foreground);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    padding: 0 var(--blocks-spacing-sm);
+    border: 1px solid color-mix(in oklch, var(--badge-accent) 35%, transparent);
+    border-radius: var(--blocks-radius-sm);
+    background-color: color-mix(
+      in oklch,
+      var(--badge-accent) 14%,
+      var(--blocks-card)
+    );
+    color: var(--badge-accent);
+    font-size: var(--blocks-font-size-xs);
+    font-weight: 500;
+    line-height: var(--blocks-line-height-tight);
+    white-space: nowrap;
+  }
+
+  .variantNeutral {
+    --badge-accent: var(--blocks-muted-foreground);
+  }
+
+  .variantInfo {
+    --badge-accent: var(--blocks-primary);
+  }
+
+  .variantSuccess {
+    --badge-accent: var(--blocks-success);
+  }
+
+  .variantWarning {
+    --badge-accent: var(--blocks-warning);
+  }
+
+  .variantDestructive {
+    --badge-accent: var(--blocks-destructive);
+  }
+
+  .shapePill {
+    justify-content: center;
+    min-width: 1.125rem;
+    padding-inline: var(--blocks-spacing-xs);
+    border-radius: 999px;
+  }
+
+  .solid {
+    background-color: var(--blocks-card);
+  }
+}

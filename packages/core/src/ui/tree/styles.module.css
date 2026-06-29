@@ -253,7 +253,7 @@
     top: -9999px;
     left: -9999px;
     background-color: var(--blocks-popover);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    box-shadow: 0 2px 8px light-dark(rgb(0 0 0 / 0.12), transparent);
     border-radius: var(--blocks-radius-sm);
     opacity: 0.95;
   }

@@ -73,6 +73,7 @@ export function getRichTextAtPoint(
   }
 
   if (!richTextElement || !nodeElement) return null
+  if (richTextElement.closest('[data-symbol-ref]')) return null
   const nodeId = nodeElement.dataset['nodeId']
   const fieldPath = richTextElement.dataset['richtextField']
 

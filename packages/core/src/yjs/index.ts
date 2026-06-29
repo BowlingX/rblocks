@@ -1,4 +1,5 @@
 export {
+  cloneYValue,
   type ConversionContext,
   createYMapProxy,
   getYTarget,

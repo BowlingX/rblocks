@@ -10,9 +10,12 @@ export {
   SelectHeader,
   createSelectColumn,
 } from './select-column.js'
+export { ExpandToggle } from './expand-toggle.js'
+export { createUserColumn } from './user-column.js'
 export type {
   CellContext,
   ColumnDef,
+  ExpandedState,
   HeaderContext,
   Row,
   RowSelectionState,

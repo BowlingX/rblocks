@@ -65,9 +65,6 @@ function FruitPicker({
     [id, onFocus, onBlur, disabled],
   )
 
-  // Anchor against the form's bounds when present — flies out the side of a
-  // narrow editor column. Returns undefined at the top level, so the popover
-  // falls back to default trigger-anchored positioning.
   const positionerProps = useFormAnchorPositioner(triggerRef)
 
   return (
@@ -85,7 +82,7 @@ function FruitPicker({
       <AsyncCombobox<string>
         search={searchFruits}
         resolve={resolveFruits}
-        value={value}
+        value={value ?? null}
         onValueChange={handleValueChange}
         placeholder="Search fruits…"
         clearable

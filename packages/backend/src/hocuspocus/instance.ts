@@ -1,13 +1,26 @@
-import { Hocuspocus } from '@hocuspocus/server'
+import { Redis as HocuspocusRedis } from '@hocuspocus/extension-redis'
+import { type Extension, Hocuspocus } from '@hocuspocus/server'
+import { Redis as IORedis } from 'ioredis'
 
+import { config } from '#config.js'
 import { auth } from '#lib/auth.js'
 
 import type { CollabContext } from './context.js'
 
 import { databaseExtension } from './persistence.js'
 
+function buildExtensions(): Extension[] {
+  const extensions: Extension[] = [databaseExtension]
+  if (config.REDIS_URL) {
+    extensions.push(
+      new HocuspocusRedis({ redis: new IORedis(config.REDIS_URL) }),
+    )
+  }
+  return extensions
+}
+
 export const hocuspocus = new Hocuspocus<CollabContext>({
-  extensions: [databaseExtension],
+  extensions: buildExtensions(),
   async onAuthenticate({ request }) {
     const session = await auth.api.getSession(request)
     if (!session) {

@@ -8,7 +8,11 @@
     padding: var(--blocks-spacing-sm) var(--blocks-spacing-md);
     border: 1px solid var(--alert-accent);
     border-radius: var(--blocks-radius-sm);
-    background-color: color-mix(in oklch, var(--alert-accent) 10%, transparent);
+    background-color: color-mix(
+      in oklch,
+      var(--alert-accent) 10%,
+      var(--blocks-card)
+    );
     color: var(--blocks-foreground);
     font-size: var(--blocks-font-size-sm);
     line-height: var(--blocks-line-height);

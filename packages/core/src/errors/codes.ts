@@ -11,6 +11,10 @@ import type { GraphQLFormattedError } from 'graphql'
  *     constraint pair. (Other surfaces — e.g. application-level
  *     `SafeError`s — can use any code without an entry.)
  *  3. The client reads the code via `getErrorCode(graphqlError)`.
+ *
+ * SQLSTATEs in the `BL*` class are app-defined (Blocks) — raised explicitly in
+ * PL/pgSQL via `using errcode = 'BL…'` for cases that have no fitting standard
+ * code, so they map by SQLSTATE alone (no message matching).
  */
 
 export const ErrorCode = {
@@ -19,6 +23,8 @@ export const ErrorCode = {
   InvalidTreeParent: 'INVALID_TREE_PARENT',
   PublishedUrlConflict: 'PUBLISHED_URL_CONFLICT',
   PublishOpConflict: 'PUBLISH_OP_CONFLICT',
+  RestoreParentMissing: 'RESTORE_PARENT_MISSING',
+  RestoreVariantMissing: 'RESTORE_VARIANT_MISSING',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -94,6 +100,19 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.InvalidTreeParent,
     message:
       'This item can only be placed inside a folder or at the top level.',
+  },
+  {
+    sqlstate: '23503',
+    messageIncludes: 'no longer exists; pass a target parent',
+    code: ErrorCode.RestoreParentMissing,
+    message:
+      'The original location no longer exists — choose where to restore this item.',
+  },
+  {
+    sqlstate: 'BL001',
+    code: ErrorCode.RestoreVariantMissing,
+    message:
+      'The variant for this version was deleted — choose a variant to restore its content into.',
   },
 ] as const
 

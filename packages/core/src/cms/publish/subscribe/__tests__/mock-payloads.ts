@@ -122,28 +122,26 @@ export function deleteOp(input: DeleteOpInput = {}): HydratedPublishOpFragment {
 interface VariantOpInput {
   variantId: string
   documentId: string
-  /** Page case: slug paths the embedding document_tree nodes resolve to. */
+  /** Page case: slug paths the op's document resolves to (security-definer). */
   slugPaths?: (string | null)[]
   /**
-   * Tree discriminator. `'symbol'` flips the hydrator to emit an
-   * `affectedSymbolIds` entry; `'document'` (default) walks `documentTrees`
-   * for slugs.
+   * Tree discriminator. `'symbol'` makes the hydrator emit an
+   * `affectedSymbolIds` entry (the document id); `'document'` (default) emits
+   * `affectedSlugs` from `affectedSlugPaths`.
    */
   tree?: PublishTreeKind
   status?: PublishOpStatus
 }
 
-function variantOpDocument(input: VariantOpInput) {
+function variantOpFields(input: VariantOpInput) {
+  const tree = input.tree ?? 'document'
+  const isSymbol = tree === 'symbol'
   return {
-    __typename: 'Document' as const,
-    rowId: input.documentId,
-    documentTrees: {
-      __typename: 'DocumentTreeConnection' as const,
-      nodes: (input.slugPaths ?? []).map((slugPath) => ({
-        __typename: 'PageNode' as const,
-        slugPath,
-      })),
-    },
+    status: input.status ?? 'applied',
+    tree,
+    targetId: input.variantId,
+    affectedSlugPaths: isSymbol ? null : (input.slugPaths ?? null),
+    affectedSymbolId: isSymbol ? input.documentId : null,
   }
 }
 
@@ -152,25 +150,13 @@ export function publishContentOp(
 ): HydratedPublishOpFragment {
   return {
     __typename: 'PublishOperationPublishContent',
-    status: input.status ?? 'applied',
-    tree: input.tree ?? 'document',
-    variant: {
-      __typename: 'DocumentVariant',
-      rowId: input.variantId,
-      document: variantOpDocument(input),
-    },
+    ...variantOpFields(input),
   }
 }
 
 export function unpublishOp(input: VariantOpInput): HydratedPublishOpFragment {
   return {
     __typename: 'PublishOperationUnpublish',
-    status: input.status ?? 'applied',
-    tree: input.tree ?? 'document',
-    variant: {
-      __typename: 'DocumentVariant',
-      rowId: input.variantId,
-      document: variantOpDocument(input),
-    },
+    ...variantOpFields(input),
   }
 }

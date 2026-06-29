@@ -16,6 +16,7 @@ import {
   type ProxyConfig,
   type YMapProxy,
   Ytree,
+  cloneYValue,
   createYMapProxy,
   isListContainer,
   processPendingFragments,
@@ -89,11 +90,22 @@ export type NodeData<TType extends string = string> =
   | SlotNodeData
   | SymbolRefNodeData
 
+export interface SymbolStore<TRegistry extends SchemaRegistry> {
+  symbols: Y.Map<Y.Doc>
+  pageDocs: Map<string, ReturnType<typeof createPageDocument<TRegistry>>>
+  readyListeners: Set<(symbolId: string) => void>
+  removedListeners: Set<(symbolId: string) => void>
+  rootDoc?: ReturnType<typeof createPageDocument<TRegistry>>
+}
+
 export interface PageDocumentConfig<TRegistry extends SchemaRegistry> {
   ydoc: Y.Doc
   registry: TRegistry
   /** Document type identifier, written to `meta.type` on first init when not already set. Top-level docs only. */
   type?: string
+  /** This document's own id. The room Y.Doc has a random guid, so self-reference checks need the real id. */
+  documentId?: string
+  symbolStore?: SymbolStore<TRegistry>
 }
 
 export const NODE_TYPE_SLOT = '$slot' as const
@@ -235,24 +247,32 @@ function remapSubtreeIds(
   return idMapping
 }
 
-function findSymbolPageDocDeep<T>(
-  symbolId: string,
-  symbolPageDocs: Map<string, T>,
-): T | null {
-  const direct = symbolPageDocs.get(symbolId)
-  if (direct) return direct
-  for (const child of symbolPageDocs.values()) {
-    if (child && typeof child === 'object' && 'getAllSymbolPageDocs' in child) {
-      const found = findSymbolPageDocDeep(
-        symbolId,
-        (
-          child as { getAllSymbolPageDocs: () => Map<string, T> }
-        ).getAllSymbolPageDocs(),
-      )
-      if (found) return found
+const PAGE_CONTENT_KEYS = ['structure', 'values', 'meta'] as const
+
+export function replacePageDocContent(target: Y.Doc, source: Y.Doc) {
+  for (const key of PAGE_CONTENT_KEYS) {
+    const targetMap = target.getMap<unknown>(key)
+    const sourceMap = source.getMap<unknown>(key)
+    targetMap.clear()
+    for (const [nodeKey, value] of sourceMap.entries()) {
+      targetMap.set(nodeKey, cloneYValue(value))
     }
   }
-  return null
+}
+
+export function restorePageContent(
+  target: Y.Doc,
+  source: Y.Doc,
+  deletedSymbolIds: Iterable<string>,
+) {
+  replacePageDocContent(target, source)
+  const page = createPageDocument({ ydoc: target, registry: {} })
+  let stripped = false
+  for (const symbolId of deletedSymbolIds) {
+    page.removeSymbolRefs(symbolId)
+    stripped = true
+  }
+  if (!stripped) page.reconcileSymbolsMap()
 }
 
 export function createPageDocument<TRegistry extends SchemaRegistry>(
@@ -264,12 +284,14 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
   const structure = ydoc.getMap<Y.Map<string>>('structure')
   const values: NodeValues = ydoc.getMap('values')
-  const symbols = ydoc.getMap<Y.Doc>('symbols')
+  const symbols = config.symbolStore?.symbols ?? ydoc.getMap<Y.Doc>('symbols')
   const meta = ydoc.getMap<unknown>('meta')
   if (initialType && !meta.get('type')) {
     meta.set('type', initialType)
   }
   const tree = new Ytree(structure, values)
+
+  const selfDocumentId = config.documentId ?? ydoc.guid
 
   const proxyConfig: ProxyConfig = { doc: ydoc }
 
@@ -477,11 +499,22 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     trackedOrigins: new Set([null, ySyncPluginKey]),
   })
 
-  const symbolPageDocs = new Map<
-    string,
-    ReturnType<typeof createPageDocument<TRegistry>>
-  >()
-  const symbolDocReadyListeners = new Set<(symbolId: string) => void>()
+  const symbolPageDocs =
+    config.symbolStore?.pageDocs ??
+    new Map<string, ReturnType<typeof createPageDocument<TRegistry>>>()
+  const symbolDocReadyListeners =
+    config.symbolStore?.readyListeners ?? new Set<(symbolId: string) => void>()
+  const symbolRemovedListeners =
+    config.symbolStore?.removedListeners ??
+    new Set<(symbolId: string) => void>()
+
+  const symbolStore: SymbolStore<TRegistry> = config.symbolStore ?? {
+    symbols,
+    pageDocs: symbolPageDocs,
+    readyListeners: symbolDocReadyListeners,
+    removedListeners: symbolRemovedListeners,
+  }
+  const ownsSymbolStore = !config.symbolStore
 
   function notifySymbolDocReady(symbolId: string) {
     for (const listener of symbolDocReadyListeners) {
@@ -489,51 +522,87 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     }
   }
 
+  function notifySymbolRemoved(symbolId: string) {
+    for (const listener of symbolRemovedListeners) {
+      listener(symbolId)
+    }
+  }
+
+  function registerReferencedSymbols(
+    page: ReturnType<typeof createPageDocument<TRegistry>>,
+  ) {
+    const owner = symbols.doc ?? ydoc
+    owner.transact(() => {
+      for (const sid of page.getReferencedSymbolIds()) {
+        if (sid === selfDocumentId) continue
+        if (!symbols.has(sid)) symbols.set(sid, new Y.Doc({ guid: sid }))
+      }
+    })
+  }
+
+  function symbolReferencedInRoom(symbolId: string) {
+    const docs = [symbolStore.rootDoc, ...symbolPageDocs.values()]
+    for (const candidate of docs) {
+      if (candidate?.getReferencedSymbolIds().includes(symbolId)) return true
+    }
+    return false
+  }
+
   function tryCreateSymbolPageDoc(symbolId: string) {
     if (symbolPageDocs.has(symbolId)) return
     const symbolYdoc = symbols.get(symbolId)
     if (!symbolYdoc) return
+    const create = () => {
+      if (symbolPageDocs.has(symbolId)) return
+      const page = createPageDocument({
+        ydoc: symbolYdoc,
+        registry,
+        symbolStore,
+      })
+      symbolPageDocs.set(symbolId, page)
+      registerReferencedSymbols(page)
+      symbolYdoc.getMap('values').observe(() => registerReferencedSymbols(page))
+      notifySymbolDocReady(symbolId)
+    }
     if (symbolYdoc.getMap('structure').size === 0) {
       symbolYdoc.on('update', function onUpdate() {
         if (symbolYdoc.getMap('structure').size > 0) {
           symbolYdoc.off('update', onUpdate)
-          if (!symbolPageDocs.has(symbolId)) {
-            symbolPageDocs.set(
-              symbolId,
-              createPageDocument({ ydoc: symbolYdoc, registry }),
-            )
-            notifySymbolDocReady(symbolId)
-          }
+          create()
         }
       })
       return
     }
-    symbolPageDocs.set(
-      symbolId,
-      createPageDocument({ ydoc: symbolYdoc, registry }),
-    )
-    notifySymbolDocReady(symbolId)
+    create()
   }
 
-  for (const symbolId of symbols.keys()) {
-    tryCreateSymbolPageDoc(symbolId)
-  }
-
-  symbols.observe((event) => {
-    for (const [key, change] of event.changes.keys) {
-      if (change.action === 'add') {
-        tryCreateSymbolPageDoc(key)
-      } else if (change.action === 'delete') {
-        symbolPageDocs.delete(key)
+  function placeRelativeTo(
+    targetId: string,
+    position: 'before' | 'after' | 'inside',
+    slotName: string | undefined,
+    createNode: (parentId: string) => string,
+  ) {
+    return ydoc.transact(() => {
+      const targetParent = tree.getNodeParentFromKey(targetId)
+      if (!targetParent) {
+        throw new Error(`Target node "${targetId}" has no parent`)
       }
-    }
-  })
+      const tempParent =
+        position === 'inside'
+          ? resolveInsideMoveTarget(targetId, slotName)
+          : targetParent
+      const nodeId = createNode(tempParent)
+      doc.moveNodeRelativeTo(nodeId, targetId, position, slotName)
+      return nodeId
+    })
+  }
 
   const doc = {
     tree,
     ydoc,
     registry,
     undoManager,
+    documentId: selfDocumentId,
 
     getName() {
       const value = meta.get('name')
@@ -785,20 +854,9 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       props?: Partial<InputPropsForType<TRegistry, TType>>,
       slotName?: SlotNamesOf<TRegistry, ComponentType> | (string & {}),
     ) {
-      return ydoc.transact(() => {
-        const targetParent = tree.getNodeParentFromKey(targetId)
-        if (!targetParent) {
-          throw new Error(`Target node "${targetId}" has no parent`)
-        }
-
-        const tempParent =
-          position === 'inside'
-            ? resolveInsideMoveTarget(targetId, slotName)
-            : targetParent
-        const nodeId = addNodeInternal(tempParent, type, props ?? {})
-        this.moveNodeRelativeTo(nodeId, targetId, position, slotName)
-        return nodeId
-      })
+      return placeRelativeTo(targetId, position, slotName, (parentId) =>
+        addNodeInternal(parentId, type, props ?? {}),
+      )
     },
 
     deleteNode(nodeId: string) {
@@ -832,18 +890,37 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       })
     },
 
-    addSymbolRef(parentId: string, symbolId: string) {
+    addSymbolRef(parentId: string, symbolId: string, name?: string) {
       return ydoc.transact(() => {
-        const symbolDoc = symbols.get(symbolId)
-        if (!symbolDoc) {
-          throw new Error(`Symbol "${symbolId}" not found`)
+        if (symbolId === selfDocumentId) {
+          throw new Error('Cannot reference a symbol within itself')
+        }
+
+        validateAllowedType(parentId, NODE_TYPE_SYMBOL_REF)
+
+        if (!symbols.has(symbolId)) {
+          symbols.set(symbolId, new Y.Doc({ guid: symbolId }))
         }
 
         const nodeId = tree.generateNodeKey()
         tree.createNode(parentId, nodeId, null)
-        values.set(nodeId, createSymbolRefNodeMap(symbolId))
+        const nodeMap = createSymbolRefNodeMap(symbolId)
+        values.set(nodeId, nodeMap)
+        if (name) nodeMapMeta(nodeMap).set('name', name)
         return nodeId
       })
+    },
+
+    addSymbolRefRelativeTo(
+      targetId: string,
+      position: 'before' | 'after' | 'inside',
+      symbolId: string,
+      name?: string,
+      slotName?: string,
+    ) {
+      return placeRelativeTo(targetId, position, slotName, (parentId) =>
+        this.addSymbolRef(parentId, symbolId, name),
+      )
     },
 
     createSymbolFromNode(nodeId: string) {
@@ -906,7 +983,6 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
         const symbolStructure = symbolYdoc.getMap<Y.Map<string>>('structure')
         const symbolValues = symbolYdoc.getMap<NodeMap | null>('values')
         const symbolTree = new Ytree(symbolStructure, symbolValues)
-        const symbolSymbols = symbolYdoc.getMap<Y.Doc>('symbols')
 
         const position = captureNodePosition(refNodeId)
         if (!position) throw new Error(`Node "${refNodeId}" has no parent`)
@@ -941,18 +1017,43 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
           newNodeIds.push(newId)
         }
 
-        for (const [
-          nestedSymbolId,
-          nestedSymbolYdoc,
-        ] of symbolSymbols.entries()) {
-          if (!symbols.has(nestedSymbolId)) {
-            const clonedDoc = new Y.Doc({ guid: nestedSymbolId })
-            Y.applyUpdate(clonedDoc, Y.encodeStateAsUpdate(nestedSymbolYdoc))
-            symbols.set(nestedSymbolId, clonedDoc)
-          }
-        }
+        registerReferencedSymbols(this)
 
         return newNodeIds
+      })
+    },
+
+    getReferencedSymbolIds() {
+      const ids = new Set<string>()
+      for (const nodeId of this.getAllNodeIds()) {
+        if (this.isSymbolRef(nodeId)) {
+          const sid = this.getSymbolRefId(nodeId)
+          if (sid) ids.add(sid)
+        }
+      }
+      return [...ids]
+    },
+
+    reconcileSymbolsMap() {
+      registerReferencedSymbols(this)
+    },
+
+    removeSymbolRefs(symbolId: string) {
+      return ydoc.transact(() => {
+        const targets: string[] = []
+        for (const nodeId of this.getAllNodeIds()) {
+          if (
+            this.isSymbolRef(nodeId) &&
+            this.getSymbolRefId(nodeId) === symbolId
+          ) {
+            targets.push(nodeId)
+          }
+        }
+        for (const nodeId of targets) this.deleteNode(nodeId)
+        if (symbols.has(symbolId) && !symbolReferencedInRoom(symbolId)) {
+          symbols.delete(symbolId)
+        }
+        return targets
       })
     },
 
@@ -971,6 +1072,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     getSymbolPageDoc(symbolId: string) {
+      const root = symbolStore.rootDoc
+      if (root && symbolId === root.documentId) return root
       return symbolPageDocs.get(symbolId) ?? null
     },
 
@@ -979,15 +1082,13 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     allDocs() {
-      const result = [doc]
-      for (const child of symbolPageDocs.values()) {
-        result.push(...(child.allDocs() as typeof result))
-      }
-      return result
+      return [doc, ...symbolPageDocs.values()]
     },
 
     findSymbolPageDoc(symbolId: string) {
-      return findSymbolPageDocDeep(symbolId, symbolPageDocs)
+      const root = symbolStore.rootDoc
+      if (root && symbolId === root.documentId) return root
+      return symbolPageDocs.get(symbolId) ?? null
     },
 
     onSymbolDocReady(callback: (symbolId: string) => void) {
@@ -996,6 +1097,14 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
     offSymbolDocReady(callback: (symbolId: string) => void) {
       symbolDocReadyListeners.delete(callback)
+    },
+
+    onSymbolRemoved(callback: (symbolId: string) => void) {
+      symbolRemovedListeners.add(callback)
+    },
+
+    offSymbolRemoved(callback: (symbolId: string) => void) {
+      symbolRemovedListeners.delete(callback)
     },
 
     isSymbolRef(nodeId: string) {
@@ -1010,6 +1119,25 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       if (nodeMapType(nodeMap) !== NODE_TYPE_SYMBOL_REF) return null
       return symbolRefId(nodeMap)
     },
+  }
+
+  if (ownsSymbolStore) {
+    symbolStore.rootDoc = doc
+    registerReferencedSymbols(doc)
+    for (const symbolId of symbols.keys()) {
+      tryCreateSymbolPageDoc(symbolId)
+    }
+    symbols.observe((event) => {
+      for (const [key, change] of event.changes.keys) {
+        if (change.action === 'add') {
+          tryCreateSymbolPageDoc(key)
+        } else if (change.action === 'delete') {
+          symbolPageDocs.delete(key)
+          notifySymbolRemoved(key)
+        }
+      }
+    })
+    values.observe(() => registerReferencedSymbols(doc))
   }
 
   return doc

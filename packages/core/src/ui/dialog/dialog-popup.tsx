@@ -15,9 +15,14 @@ const popup = cva({
       md: styles['md'],
       lg: styles['lg'],
     },
+    variant: {
+      surface: '',
+      bare: styles['bare'],
+    },
   },
   defaultVariants: {
     size: 'md',
+    variant: 'surface',
   },
 })
 
@@ -30,12 +35,16 @@ interface DialogPopupProps
 
 export function Popup({
   size,
+  variant,
   className,
   children,
   ...rest
 }: DialogPopupProps) {
   return (
-    <BaseDialog.Popup {...rest} className={popup({ size, class: className })}>
+    <BaseDialog.Popup
+      {...rest}
+      className={popup({ size, variant, class: className })}
+    >
       <div className={styles['content']}>{children}</div>
     </BaseDialog.Popup>
   )

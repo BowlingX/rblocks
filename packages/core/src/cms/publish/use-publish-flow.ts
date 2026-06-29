@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 
-import { useMutation, useQuery } from '@apollo/client/react'
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -52,7 +52,9 @@ interface UsePublishFlow {
   submitting: boolean
   inFlight: boolean
   latestFailed: FailedPublish | null
+  submittedPublishId: string | null
   error: string | null
+  clearError: () => void
   submitNow: (comment: string | null, opIds: string[]) => Promise<boolean>
 }
 
@@ -60,21 +62,21 @@ export function usePublishFlow(): UsePublishFlow {
   const intl = useIntl()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const [submitMutation] = useMutation(SubmitPublishMutation)
-
-  // Both caches are kept live by <PublishFlow> (mounted above the editor room),
-  // so this only reads them — no subscription here, which means a remounting
-  // consumer never opens a resubscribe gap.
-  const {
-    data,
-    loading,
-    refetch: refetchDraft,
-  } = useQuery(DraftPublishQuery, { fetchPolicy: 'cache-first' })
-  const { data: latestData, refetch: refetchLatest } = useQuery(
-    LatestSubmittedPublishQuery,
-    { fetchPolicy: 'cache-first' },
+  const [submittedPublishId, setSubmittedPublishId] = useState<string | null>(
+    null,
   )
+
+  const client = useApolloClient()
+  const [submitMutation] = useMutation(SubmitPublishMutation, {
+    fetchPolicy: 'no-cache',
+  })
+
+  const { data, loading } = useQuery(DraftPublishQuery, {
+    fetchPolicy: 'cache-first',
+  })
+  const { data: latestData } = useQuery(LatestSubmittedPublishQuery, {
+    fetchPolicy: 'cache-first',
+  })
 
   const publish = useFragment(PublishFragment, data?.draftPublish)
   const opRefs = useMemo(
@@ -105,19 +107,38 @@ export function usePublishFlow(): UsePublishFlow {
       if (!publishId || opIds.length === 0) return false
       setSubmitting(true)
       setError(null)
+      let submitted: { rowId: string; submittedAt?: string | null } | undefined
       try {
-        await submitMutation({ variables: { publishId, opIds, comment } })
-        await Promise.all([refetchDraft(), refetchLatest()])
-        return true
+        const res = await submitMutation({
+          variables: { publishId, opIds, comment },
+        })
+        submitted = res.data?.submitPublish?.result ?? undefined
       } catch {
         setError(intl.formatMessage(messages.publishFailed))
         return false
       } finally {
         setSubmitting(false)
       }
+      const submittedId = submitted?.rowId ?? publishId
+      setSubmittedPublishId(submittedId)
+      client.writeQuery({
+        query: LatestSubmittedPublishQuery,
+        data: {
+          latestSubmittedPublish: {
+            __typename: 'Publish',
+            rowId: submittedId,
+            status: 'pending',
+            errorReason: null,
+            submittedAt: submitted?.submittedAt ?? new Date().toISOString(),
+          },
+        },
+      })
+      return true
     },
-    [draft?.rowId, submitMutation, refetchDraft, refetchLatest, intl],
+    [draft?.rowId, submitMutation, client, intl],
   )
+
+  const clearError = useCallback(() => setError(null), [])
 
   return {
     draft,
@@ -125,7 +146,9 @@ export function usePublishFlow(): UsePublishFlow {
     submitting,
     inFlight,
     latestFailed,
+    submittedPublishId,
     error,
+    clearError,
     submitNow,
   }
 }

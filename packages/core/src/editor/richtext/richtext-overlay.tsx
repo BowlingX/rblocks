@@ -6,13 +6,46 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { usePortalContainer } from '#ui/theme'
 
+import { useDocumentNavigation } from '../document-navigation.js'
 import styles from './richtext-overlay.module.css'
 import { useRichTextEditingStore } from './richtext-store.js'
+
+/**
+ * Stops inline editing when the edited fragment is gone
+ */
+function useStopEditingWhenFragmentGone() {
+  const navigation = useDocumentNavigation()
+  const doc = navigation?.currentDoc ?? null
+  const { isEditing, nodeId, fieldPath, fragment, stopEditing } =
+    useRichTextEditingStore(
+      useShallow((s) => ({
+        isEditing: s.isEditing,
+        nodeId: s.nodeId,
+        fieldPath: s.fieldPath,
+        fragment: s.fragment,
+        stopEditing: s.stopEditing,
+      })),
+    )
+
+  useEffect(() => {
+    if (!isEditing || !doc || !nodeId || !fieldPath || !fragment) return
+    const { ydoc } = doc
+    const check = () => {
+      if (doc.getRichTextFragment(nodeId, fieldPath) !== fragment) {
+        stopEditing()
+      }
+    }
+    ydoc.on('afterTransaction', check)
+    return () => ydoc.off('afterTransaction', check)
+  }, [isEditing, doc, nodeId, fieldPath, fragment, stopEditing])
+}
 
 export const RichTextEditorOverlay = memo(function RichTextEditorOverlay() {
   const isEditing = useRichTextEditingStore((s) => s.isEditing)
   const stopEditing = useRichTextEditingStore((s) => s.stopEditing)
   const portalContainer = usePortalContainer()
+
+  useStopEditingWhenFragmentGone()
 
   useEffect(() => {
     if (!isEditing) return

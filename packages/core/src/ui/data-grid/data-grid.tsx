@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, memo, useMemo } from 'react'
 
 import type {
   ColumnDef,
+  ExpandedState,
   RowSelectionState,
   SortingState,
   TableOptions,
@@ -14,12 +15,12 @@ import { useIntl } from 'react-intl'
 
 import { DataGridHeader } from './data-grid-header.js'
 import { DataGridRow } from './data-grid-row.js'
+import { DataGridSkeleton } from './data-grid-skeleton.js'
 import { messages } from './data-grid.lang.js'
 import { SelectCell, SelectHeader } from './select-column.js'
 import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
-const DEFAULT_SKELETON_ROWS = 6
 const LOADING_MORE_SKELETON_ROWS = 3
 
 export type DataGridColumn<TData, TValue = unknown> = ColumnDef<TData, TValue>
@@ -43,7 +44,7 @@ export interface DataGridProps<TData> {
   getRowId?: TableOptions<TData>['getRowId']
   /** Enables row selection and auto-prepends a checkbox column with a select-all header. Pass a predicate to disable selection per row. Off by default. */
   enableRowSelection?: TableOptions<TData>['enableRowSelection']
-  /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. */
+  /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. Include only selected rows (value `true`) and omit deselected ones — passing `{ id: false }` entries breaks the select-all header's indeterminate state. */
   rowSelection?: RowSelectionState
   /** Initial selection for uncontrolled usage. Ignored when `rowSelection` is set. */
   defaultRowSelection?: RowSelectionState
@@ -59,6 +60,18 @@ export interface DataGridProps<TData> {
   onSortingChange?: (sorting: SortingState) => void
   /** Skip client-side sorting and only emit `onSortingChange`. Recommended with infinite scroll so sorting is not limited to already-loaded rows — the consumer refetches in the new order. */
   manualSorting?: boolean
+  /** Returns the child rows for a row, enabling hierarchical (tree) data. When set, the expanded row model is registered, rows with children become expandable, and `<ExpandToggle>` can be dropped into a cell. With hierarchical data, `getRowId` must return ids that are globally unique across the whole tree — expansion, selection, and virtual keys are all keyed by row id. */
+  getSubRows?: TableOptions<TData>['getSubRows']
+  /** Enables expand/collapse. Defaults to true when `getSubRows` is set; pass false to render the hierarchy collapsed and non-interactive. */
+  enableExpanding?: TableOptions<TData>['enableExpanding']
+  /** Whether selecting a parent cascades to its children and reflects an indeterminate state for partial selections. Defaults to true. */
+  enableSubRowSelection?: TableOptions<TData>['enableSubRowSelection']
+  /** Controlled expansion. A map keyed by `getRowId`, or `true` for all-expanded. When provided, expansion is controlled. */
+  expanded?: ExpandedState
+  /** Initial expansion for uncontrolled usage. Ignored when `expanded` is set. */
+  defaultExpanded?: ExpandedState
+  /** Called with the next resolved expansion state whenever it changes. Never receives an updater function. */
+  onExpandedChange?: (expanded: ExpandedState) => void
   /** Allows columns to be resized by dragging their right edge. On by default. */
   enableColumnResizing?: boolean
   /** Called when the user scrolls within `loadMoreThreshold` rows of the end, while `hasNextPage` is true and `isLoadingMore` is false. Should be referentially stable. */
@@ -89,33 +102,6 @@ export interface DataGridProps<TData> {
   className?: string
 }
 
-function DataGridSkeleton({
-  rowHeight,
-  width,
-  rows = DEFAULT_SKELETON_ROWS,
-}: {
-  rowHeight: number
-  width: number
-  rows?: number
-}) {
-  const keys = Array.from({ length: rows }, (_, index) => `skeleton-${index}`)
-  const containerStyle = useMemo<CSSProperties>(
-    () => ({ width, minWidth: '100%' }),
-    [width],
-  )
-  const rowStyle = useMemo<CSSProperties>(
-    () => ({ height: rowHeight }),
-    [rowHeight],
-  )
-  return (
-    <div className={styles['skeleton']} style={containerStyle} aria-hidden>
-      {keys.map((key) => (
-        <div key={key} className={styles['skeletonRow']} style={rowStyle} />
-      ))}
-    </div>
-  )
-}
-
 function DataGridImpl<TData>(props: DataGridProps<TData>) {
   const intl = useIntl()
   const {
@@ -135,6 +121,7 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
     rowVirtualizer,
     columnSizeVars,
     gridTemplate,
+    leafColumnIds,
     handleScrollRef,
     estimateRowSize,
     enableColumnResizing,
@@ -189,6 +176,9 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
           <DataGridSkeleton
             rowHeight={estimateRowSize}
             width={table.getTotalSize()}
+            columnIds={leafColumnIds}
+            gridTemplate={gridTemplate}
+            columnSizeVars={columnSizeVars}
           />
         ))}
       {showEmpty && (
@@ -202,6 +192,9 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
           <DataGridSkeleton
             rowHeight={estimateRowSize}
             width={table.getTotalSize()}
+            columnIds={leafColumnIds}
+            gridTemplate={gridTemplate}
+            columnSizeVars={columnSizeVars}
             rows={LOADING_MORE_SKELETON_ROWS}
           />
         ))}

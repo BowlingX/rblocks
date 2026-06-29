@@ -35,6 +35,12 @@
       "value": "Zwei-Faktor-Authentifizierung aktiviert"
     }
   ],
+  "+j5xqF": [
+    {
+      "type": 0,
+      "value": "Gelöschte Einträge"
+    }
+  ],
   "+tUDPN": [
     {
       "type": 0,
@@ -75,6 +81,12 @@
       "value": "level"
     }
   ],
+  "0+dZ+x": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument wurde auf eine frühere Version zurückgesetzt."
+    }
+  ],
   "08d23j": [
     {
       "type": 0,
@@ -97,6 +109,12 @@
     {
       "type": 0,
       "value": "Mindestens 8 Zeichen."
+    }
+  ],
+  "2E9pdT": [
+    {
+      "type": 0,
+      "value": "Wähle einen Speicherort."
     }
   ],
   "2FVKCi": [
@@ -165,6 +183,12 @@
       "value": "(leer)"
     }
   ],
+  "4aal2m": [
+    {
+      "type": 0,
+      "value": "Detail"
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
@@ -181,6 +205,12 @@
     {
       "type": 0,
       "value": "„Aktiv bis“ muss nach „Aktiv ab“ liegen."
+    }
+  ],
+  "4pJVaS": [
+    {
+      "type": 0,
+      "value": "Zeile auswählen"
     }
   ],
   "51ufy+": [
@@ -231,6 +261,12 @@
       "value": "Das Dokument konnte nicht hinzugefügt werden. Bitte versuche es erneut."
     }
   ],
+  "69NTbn": [
+    {
+      "type": 0,
+      "value": "Neuen Slug wählen"
+    }
+  ],
   "6LGOui": [
     {
       "type": 0,
@@ -247,6 +283,12 @@
     {
       "type": 0,
       "value": "Sprache aktualisiert"
+    }
+  ],
+  "7Hux3L": [
+    {
+      "type": 0,
+      "value": "Keine Einträge zum Anzeigen"
     }
   ],
   "7M8VZy": [
@@ -285,6 +327,12 @@
       "value": "Zurück zur Anmeldung"
     }
   ],
+  "8BaLs0": [
+    {
+      "type": 0,
+      "value": "Alle Zeilen auswählen"
+    }
+  ],
   "8HYfsO": [
     {
       "type": 0,
@@ -301,6 +349,12 @@
     {
       "type": 0,
       "value": "Codeblock"
+    }
+  ],
+  "8uIBg0": [
+    {
+      "type": 0,
+      "value": "Vorgang"
     }
   ],
   "8wag9P": [
@@ -331,6 +385,12 @@
     {
       "type": 0,
       "value": "Wird überprüft…"
+    }
+  ],
+  "9YBZ3J": [
+    {
+      "type": 0,
+      "value": "Dieses Dokument ist nicht mehr verfügbar – zurück zum Start."
     }
   ],
   "9mePq4": [
@@ -369,6 +429,12 @@
     {
       "type": 0,
       "value": "Angemeldet bleiben"
+    }
+  ],
+  "APGChM": [
+    {
+      "type": 0,
+      "value": "Dieses Element kann nur in einem Ordner oder auf oberster Ebene abgelegt werden."
     }
   ],
   "ASrBq8": [
@@ -487,6 +553,12 @@
       "value": "Abmelden"
     }
   ],
+  "CFzWm9": [
+    {
+      "type": 0,
+      "value": "Bitte bestätige zuerst deine E-Mail-Adresse."
+    }
+  ],
   "CK0y5g": [
     {
       "type": 0,
@@ -503,6 +575,12 @@
     {
       "type": 0,
       "value": "Falls ein Konto mit dieser Adresse existiert, haben wir dir einen Link zum Zurücksetzen deines Passworts geschickt."
+    }
+  ],
+  "CZW+Da": [
+    {
+      "type": 0,
+      "value": "E-Mail-Adresse oder Passwort ist falsch."
     }
   ],
   "ChATeO": [
@@ -565,6 +643,18 @@
       "value": "Keine passenden Komponenten"
     }
   ],
+  "ECzNTO": [
+    {
+      "type": 0,
+      "value": "Ausstehende Vorgänge"
+    }
+  ],
+  "EYIw2M": [
+    {
+      "type": 0,
+      "value": "Auswahl aufheben"
+    }
+  ],
   "EuKk9L": [
     {
       "type": 0,
@@ -603,6 +693,12 @@
       "value": "Entfernen"
     }
   ],
+  "G18mTN": [
+    {
+      "type": 0,
+      "value": "Mit dieser E-Mail-Adresse existiert bereits ein Konto."
+    }
+  ],
   "GMu0Br": [
     {
       "type": 0,
@@ -613,6 +709,18 @@
     {
       "type": 0,
       "value": "Farbe entfernen"
+    }
+  ],
+  "Ga4MM0": [
+    {
+      "type": 0,
+      "value": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
+    }
+  ],
+  "Gts8j+": [
+    {
+      "type": 0,
+      "value": "Noch keine veröffentlichten Versionen."
     }
   ],
   "H/t1yl": [
@@ -649,6 +757,12 @@
     {
       "type": 0,
       "value": "Farben suchen…"
+    }
+  ],
+  "IfyZ6W": [
+    {
+      "type": 0,
+      "value": "Dieses Passwort ist zu kurz."
     }
   ],
   "IkgqwO": [
@@ -765,10 +879,28 @@
       "value": "Zwei-Faktor-Authentifizierung deaktivieren"
     }
   ],
+  "Lanilk": [
+    {
+      "type": 0,
+      "value": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
+    }
+  ],
   "M77Nuo": [
     {
       "type": 0,
       "value": "Ungültige Anmeldedaten"
+    }
+  ],
+  "MY9bC6": [
+    {
+      "type": 0,
+      "value": "Durch das Veröffentlichen würde eine doppelte URL auf der Live-Website entstehen."
+    }
+  ],
+  "McnLsx": [
+    {
+      "type": 0,
+      "value": "Wann"
     }
   ],
   "Mfgs+g": [
@@ -849,6 +981,12 @@
       "value": "Symbol erstellen"
     }
   ],
+  "OFTpvs": [
+    {
+      "type": 0,
+      "value": "Zeile einklappen"
+    }
+  ],
   "ORGv1Q": [
     {
       "type": 0,
@@ -879,6 +1017,12 @@
       "value": "Präferenzen"
     }
   ],
+  "POJ46N": [
+    {
+      "type": 0,
+      "value": "Wird wiederhergestellt…"
+    }
+  ],
   "PZ/vAI": [
     {
       "type": 0,
@@ -903,6 +1047,12 @@
       "value": "Sicherheit"
     }
   ],
+  "PypmE/": [
+    {
+      "type": 0,
+      "value": "Dieser Link ist ungültig oder abgelaufen."
+    }
+  ],
   "QJPa8m": [
     {
       "type": 0,
@@ -919,6 +1069,24 @@
     {
       "type": 0,
       "value": "Der Dokumentenbaum konnte nicht geladen werden."
+    }
+  ],
+  "Qlfpsz": [
+    {
+      "type": 0,
+      "value": "Neuer Slug"
+    }
+  ],
+  "QlsDcr": [
+    {
+      "type": 0,
+      "value": "Aktion"
+    }
+  ],
+  "Qp1beM": [
+    {
+      "type": 0,
+      "value": "Pfad"
     }
   ],
   "QpnPOl": [
@@ -953,6 +1121,18 @@
     {
       "type": 0,
       "value": "Tippe, um zu suchen"
+    }
+  ],
+  "RWVkTy": [
+    {
+      "type": 0,
+      "value": "Optionen anzeigen"
+    }
+  ],
+  "RWoRpT": [
+    {
+      "type": 0,
+      "value": "Das eingegebene Passwort ist falsch."
     }
   ],
   "RbbiT3": [
@@ -1009,6 +1189,24 @@
       "value": "Bitte gib einen Backup-Code ein."
     }
   ],
+  "SZgqVM": [
+    {
+      "type": 0,
+      "value": "Gib einen Slug ein."
+    }
+  ],
+  "ScwITu": [
+    {
+      "type": 0,
+      "value": "Gelöschte Einträge wiederherstellen"
+    }
+  ],
+  "SgToND": [
+    {
+      "type": 0,
+      "value": "Von"
+    }
+  ],
   "Srz+uU": [
     {
       "type": 0,
@@ -1033,6 +1231,12 @@
       "value": "Schließen"
     }
   ],
+  "TkEsoc": [
+    {
+      "type": 0,
+      "value": "Versionsverlauf"
+    }
+  ],
   "TqSTI0": [
     {
       "type": 0,
@@ -1049,6 +1253,24 @@
     {
       "type": 0,
       "value": "Die Änderungen konnten nicht veröffentlicht werden. Bitte versuche es erneut."
+    }
+  ],
+  "ULsJTk": [
+    {
+      "type": 0,
+      "value": "Veröffentlicht von"
+    }
+  ],
+  "UOWviE": [
+    {
+      "type": 0,
+      "value": "Keine gelöschten Einträge zum Wiederherstellen."
+    }
+  ],
+  "UaGiHn": [
+    {
+      "type": 0,
+      "value": "Spaltenbreite ändern"
     }
   ],
   "Uzzhfy": [
@@ -1127,6 +1349,12 @@
       "value": "Wird gespeichert…"
     }
   ],
+  "WvWTsM": [
+    {
+      "type": 0,
+      "value": "Verlauf…"
+    }
+  ],
   "X4ka0r": [
     {
       "type": 0,
@@ -1151,6 +1379,24 @@
       "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
     }
   ],
+  "YD4qZU": [
+    {
+      "type": 0,
+      "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
+    }
+  ],
+  "YZaTRP": [
+    {
+      "type": 0,
+      "value": "Speicherort auswählen…"
+    }
+  ],
+  "YcZ6AO": [
+    {
+      "type": 0,
+      "value": "Gelöscht von"
+    }
+  ],
   "YtxGgO": [
     {
       "type": 0,
@@ -1163,6 +1409,16 @@
       "value": "Verbindung wird wiederhergestellt…"
     }
   ],
+  "Z78Ois": [
+    {
+      "type": 0,
+      "value": "Variante: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
   "ZQJoRa": [
     {
       "type": 0,
@@ -1173,6 +1429,12 @@
     {
       "type": 0,
       "value": "Zwei-Faktor-Authentifizierung"
+    }
+  ],
+  "a5msuh": [
+    {
+      "type": 0,
+      "value": "Ja"
     }
   ],
   "aEhjYg": [
@@ -1209,6 +1471,12 @@
     {
       "type": 0,
       "value": "Unbenannter Ordner"
+    }
+  ],
+  "ax205x": [
+    {
+      "type": 0,
+      "value": "Variante wählen"
     }
   ],
   "bJEU5f": [
@@ -1253,6 +1521,12 @@
       "value": "Popup umschalten"
     }
   ],
+  "cuGhlV": [
+    {
+      "type": 0,
+      "value": "Diese Vorlage ist nicht mehr verfügbar – zurück zum Start."
+    }
+  ],
   "cvBprO": [
     {
       "type": 0,
@@ -1275,6 +1549,12 @@
     {
       "type": 0,
       "value": "QR-Code scannen"
+    }
+  ],
+  "dG6wgp": [
+    {
+      "type": 0,
+      "value": "Auf dieser Ebene existiert bereits ein Element mit diesem Slug."
     }
   ],
   "dOQCL8": [
@@ -1319,6 +1599,12 @@
       "value": "Kein Dokument"
     }
   ],
+  "eDy55B": [
+    {
+      "type": 0,
+      "value": "Letzte Veröffentlichung fehlgeschlagen"
+    }
+  ],
   "eJfYup": [
     {
       "type": 0,
@@ -1331,6 +1617,12 @@
       "value": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
     }
   ],
+  "ejqA8E": [
+    {
+      "type": 0,
+      "value": "Veröffentlichungsverlauf"
+    }
+  ],
   "f1gRVw": [
     {
       "type": 0,
@@ -1341,6 +1633,12 @@
     {
       "type": 0,
       "value": "Hand-Werkzeug"
+    }
+  ],
+  "fF376U": [
+    {
+      "type": 0,
+      "value": "Aktuell"
     }
   ],
   "fGrFXI": [
@@ -1429,6 +1727,18 @@
       "value": "Passwort geändert"
     }
   ],
+  "hVYDVU": [
+    {
+      "type": 0,
+      "value": "Gelöschte Variante"
+    }
+  ],
+  "hWI142": [
+    {
+      "type": 0,
+      "value": "Die Variante für diese Version wurde gelöscht – wähle eine Variante, in die der Inhalt wiederhergestellt werden soll."
+    }
+  ],
   "huWCKu": [
     {
       "type": 0,
@@ -1459,6 +1769,12 @@
       "value": "Wird geladen"
     }
   ],
+  "iMPZ/6": [
+    {
+      "type": 0,
+      "value": "Oberste Ebene"
+    }
+  ],
   "ihE5mp": [
     {
       "type": 0,
@@ -1475,6 +1791,12 @@
     {
       "type": 0,
       "value": "App öffnen"
+    }
+  ],
+  "jCeQCs": [
+    {
+      "type": 0,
+      "value": "Wiederherstellung fehlgeschlagen"
     }
   ],
   "jHJmjf": [
@@ -1547,10 +1869,22 @@
       "value": "Deine E-Mail-Adresse ist zugleich dein Login. Bevor die Änderung wirksam wird, senden wir einen Bestätigungslink an deine aktuelle Adresse."
     }
   ],
+  "kfby99": [
+    {
+      "type": 0,
+      "value": "Dieses Passwort ist zu lang."
+    }
+  ],
   "kqso8P": [
     {
       "type": 0,
       "value": "Varianten werden geladen…"
+    }
+  ],
+  "l5eE15": [
+    {
+      "type": 0,
+      "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Start."
     }
   ],
   "l63K3T": [
@@ -1563,6 +1897,12 @@
     {
       "type": 0,
       "value": "Keine Einträge"
+    }
+  ],
+  "l9nFah": [
+    {
+      "type": 0,
+      "value": "Diese Änderung steht im Konflikt mit einer anderen ausstehenden Veröffentlichung. Lade neu und versuche es erneut."
     }
   ],
   "lH8y+X": [
@@ -1589,10 +1929,22 @@
       "value": "Dieser Code hat nicht funktioniert. Bitte versuche es erneut."
     }
   ],
+  "m8yUrm": [
+    {
+      "type": 0,
+      "value": "Speicherort wählen"
+    }
+  ],
   "mIlwdk": [
     {
       "type": 0,
       "value": "Änderungen lokal gespeichert"
+    }
+  ],
+  "nawoot": [
+    {
+      "type": 0,
+      "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
     }
   ],
   "oJm2bE": [
@@ -1619,6 +1971,12 @@
       "value": "Änderungen veröffentlichen"
     }
   ],
+  "oUWADl": [
+    {
+      "type": 0,
+      "value": "Nein"
+    }
+  ],
   "ogRMFK": [
     {
       "type": 0,
@@ -1637,10 +1995,22 @@
       "value": "Passwort zurücksetzen"
     }
   ],
+  "pHczqv": [
+    {
+      "type": 0,
+      "value": "In Variante wiederherstellen"
+    }
+  ],
   "pKiROQ": [
     {
       "type": 0,
       "value": "Passkeys konnten nicht geladen werden. Bitte versuche es erneut."
+    }
+  ],
+  "pOSP8v": [
+    {
+      "type": 0,
+      "value": "Diese E-Mail-Adresse ist ungültig."
     }
   ],
   "pgMcaz": [
@@ -1659,6 +2029,12 @@
     {
       "type": 0,
       "value": "Nichts ausgewählt."
+    }
+  ],
+  "q0+99k": [
+    {
+      "type": 0,
+      "value": "Auswählen…"
     }
   ],
   "q5Xl0M": [
@@ -1733,6 +2109,18 @@
       "value": "Schließen"
     }
   ],
+  "rvirM2": [
+    {
+      "type": 0,
+      "value": "Speicherort"
+    }
+  ],
+  "rzbYbE": [
+    {
+      "type": 0,
+      "value": "Ziel"
+    }
+  ],
   "s4yZXg": [
     {
       "type": 0,
@@ -1773,6 +2161,12 @@
     {
       "type": 0,
       "value": "Verschoben"
+    }
+  ],
+  "tzMNF3": [
+    {
+      "type": 0,
+      "value": "Status"
     }
   ],
   "u2dnDo": [
@@ -1825,10 +2219,22 @@
       "value": "Dokumente"
     }
   ],
+  "vLV/ZO": [
+    {
+      "type": 0,
+      "value": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
+    }
+  ],
   "vXkuOR": [
     {
       "type": 0,
       "value": "Fehlermeldung"
+    }
+  ],
+  "vf+RDs": [
+    {
+      "type": 0,
+      "value": "eindeutiger-slug"
     }
   ],
   "voBl9K": [
@@ -1841,6 +2247,12 @@
     {
       "type": 0,
       "value": "Tastaturkürzel"
+    }
+  ],
+  "w7tf2z": [
+    {
+      "type": 0,
+      "value": "Veröffentlicht"
     }
   ],
   "wFmAFC": [
@@ -1911,6 +2323,12 @@
       "value": "Gib den Code aus deiner App ein"
     }
   ],
+  "xGb4Yf": [
+    {
+      "type": 0,
+      "value": "Zeile ausklappen"
+    }
+  ],
   "xKNFjT": [
     {
       "type": 0,
@@ -1977,10 +2395,10 @@
       "value": "Veröffentlichung der Variante aufheben"
     }
   ],
-  "zhsBfu": [
+  "zz6ObK": [
     {
       "type": 0,
-      "value": "Die Veröffentlichung konnte nicht abgebrochen werden. Bitte versuche es erneut."
+      "value": "Wiederherstellen"
     }
   ]
 }

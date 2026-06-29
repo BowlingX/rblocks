@@ -1,7 +1,7 @@
 export { useDocumentTree, type DocumentTreeNode } from './use-document-tree.js'
+export { useDocumentTreeData } from './use-document-tree-data.js'
 export { useCreateDocument } from './use-create-document.js'
-export { SlugConflictError } from './tree-errors.js'
-export { FolderNameConflictError } from './folder-errors.js'
+export { FolderNameConflictError, SlugConflictError } from '#cms/tree-core'
 export {
   AddFolderMutation,
   DocumentTreeChangedSubscription,

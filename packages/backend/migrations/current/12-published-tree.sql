@@ -22,8 +22,8 @@ create table app_public.published_tree (
   )
 );
 
-comment on table app_public.published_tree is 'Mirror of the live/published tree structure. Independent from `document_tree` (the draft) — only updated when a publish is applied. URL resolution reads from here.';
-comment on column app_public.published_tree.id is 'Matches the corresponding `document_tree.id` (1:1). Not a FK so the mirror can outlive the draft row in transient states.';
+comment on table app_public.published_tree is 'The live (published) tree structure. URL resolution reads from here.';
+comment on column app_public.published_tree.id is 'Matches the corresponding `document_tree.id` (1:1).';
 comment on column app_public.published_tree.slug_path is 'Folders are URL-transparent, so folder rows have null slug_path.';
 comment on column app_public.published_tree.published_at is 'When this node was last applied to the mirror.';
 comment on column app_public.published_tree.published_by is 'The user whose publish caused the last apply.';
@@ -75,7 +75,7 @@ begin atomic
   where pt.slug_path = trim(both '/' from p_url_path);
 end;
 
-comment on function app_public.resolve_published_path(text) is 'Resolves a URL path against the live (published) tree. The public renderer (service role, content_read_published) uses this; draft reads use resolve_tree_path. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).';
+comment on function app_public.resolve_published_path(text) is 'Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).';
 
 grant execute on function app_public.resolve_published_path(text) to ":DB_ROLE_USER";
 
@@ -105,6 +105,6 @@ language sql stable as $$
   order by public.nlevel(pt.path);
 $$;
 
-comment on function app_public.published_tree_breadcrumb(app_public.published_tree) is 'Ancestor chain for this row, ordered root → self. Pages tag themselves with `pageCacheTag(slugPath)` for each entry so invalidating any ancestor''s slug cascades to every cached descendant.';
+comment on function app_public.published_tree_breadcrumb(app_public.published_tree) is 'Ancestor chain for this row, ordered root → self.';
 
 grant execute on function app_public.published_tree_breadcrumb(app_public.published_tree) to ":DB_ROLE_USER";

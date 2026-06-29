@@ -13,6 +13,7 @@ import { useIntl } from 'react-intl'
 import { Checkbox } from '#ui/form/checkbox'
 
 import { messages } from './data-grid.lang.js'
+import { isRowEffectivelySelected } from './parent-selection.js'
 import styles from './styles.module.css'
 
 export const SELECT_COLUMN_ID = '__select'
@@ -55,7 +56,7 @@ export function SelectCell<TData>({ row }: CellContext<TData, unknown>) {
         id={id}
         size="sm"
         aria-label={intl.formatMessage(messages.selectRow)}
-        checked={row.getIsSelected()}
+        checked={isRowEffectivelySelected(row)}
         disabled={!row.getCanSelect()}
         indeterminate={row.getIsSomeSelected()}
         onCheckedChange={handleChange}

@@ -36,7 +36,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px var(--blocks-spacing-xs);
     border-radius: var(--blocks-radius-sm);
     color: var(--blocks-muted-foreground);
   }

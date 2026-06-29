@@ -30,41 +30,32 @@ interface VariantsSettingsSectionProps {
 }
 
 interface FormActionsProps {
-  saveError: string | null
   saving: boolean
   isDirty: boolean
   onReset: () => void
 }
 
-function FormActions({
-  saveError,
-  saving,
-  isDirty,
-  onReset,
-}: FormActionsProps) {
+function FormActions({ saving, isDirty, onReset }: FormActionsProps) {
   const disabled = saving || !isDirty
   return (
-    <>
-      {saveError ? <Alert variant="destructive">{saveError}</Alert> : null}
-      <Panel.Footer>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onReset}
-          disabled={disabled}
-        >
-          <FormattedMessage defaultMessage="Reset" />
-        </Button>
-        <Button type="submit" variant="primary" size="sm" disabled={disabled}>
-          {saving ? (
-            <FormattedMessage defaultMessage="Saving…" />
-          ) : (
-            <FormattedMessage defaultMessage="Save" />
-          )}
-        </Button>
-      </Panel.Footer>
-    </>
+    <Panel.Footer>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onReset}
+        disabled={disabled}
+      >
+        <FormattedMessage defaultMessage="Reset" />
+      </Button>
+      <Button type="submit" variant="primary" size="sm" disabled={disabled}>
+        {saving ? (
+          <FormattedMessage defaultMessage="Saving…" />
+        ) : (
+          <FormattedMessage defaultMessage="Save" />
+        )}
+      </Button>
+    </Panel.Footer>
   )
 }
 
@@ -122,16 +113,8 @@ export function VariantsSettingsSection({
     documentId,
     activeId,
   )
-  const {
-    formData,
-    setFormData,
-    isDirty,
-    loading,
-    saving,
-    error: saveError,
-    save,
-    reset,
-  } = useVariantsForm(documentId)
+  const { formData, setFormData, isDirty, loading, saving, save, reset } =
+    useVariantsForm(documentId)
 
   const handleChange = useCallback(
     (event: IChangeEvent<VariantsArrayFormData>) => {
@@ -141,15 +124,8 @@ export function VariantsSettingsSection({
   )
 
   const actions = useMemo(
-    () => (
-      <FormActions
-        saveError={saveError}
-        saving={saving}
-        isDirty={isDirty}
-        onReset={reset}
-      />
-    ),
-    [saveError, saving, isDirty, reset],
+    () => <FormActions saving={saving} isDirty={isDirty} onReset={reset} />,
+    [saving, isDirty, reset],
   )
 
   const empty = formData.variants.length === 0

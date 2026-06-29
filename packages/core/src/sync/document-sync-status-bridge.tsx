@@ -12,8 +12,6 @@ import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 /**
  * Bridges the active room's Hocuspocus connection/sync status into the global
  * document sync store, so non-room UI (top bar, etc.) can read it directly.
- *
- * Must be rendered inside a `<DocumentRoom>`.
  */
 export function DocumentSyncStatusBridge() {
   const connection = useHocuspocusConnectionStatus()

@@ -38,6 +38,8 @@ begin
     -- the matching publish_content op, which has a different target_id).
     -- `name` carries through for publish_operation_deleted_node fallback when
     -- the page was never published (deleted_subtree_snapshot stays null).
+    -- The full final row (incl. order_index/type) is captured so the add+delete
+    -- cancel path can fold it onto the skipped add op for restore.
     perform app_private.append_to_current_publish(
       v_tree, 'delete', OLD.id, '{}'::jsonb,
       jsonb_build_object(
@@ -45,7 +47,9 @@ begin
         'name', OLD.name,
         'parent_id', OLD.parent_id,
         'node_type', OLD.node_type,
-        'document_id', OLD.document_id
+        'document_id', OLD.document_id,
+        'order_index', OLD.order_index,
+        'type', OLD.type
       )
     );
     return OLD;
@@ -144,6 +148,13 @@ begin
         'name', NEW.name
       )
     );
+    -- Unlike document_tree, symbols deliberately do NOT auto-queue a
+    -- publish_content here: a symbol's content snapshot (current_content) is
+    -- populated only when its Hocuspocus room syncs, which for the
+    -- createSymbolFromNode flow lands after this insert. The publish_content op
+    -- is queued by that sync (content_hash null->hash), so it never exists
+    -- before its content is ready — avoiding apply_publish_content's
+    -- "never synced" failure.
     return NEW;
   end if;
 
@@ -152,6 +163,8 @@ begin
     -- the matching publish_content op, which has a different target_id).
     -- `name` carries through for publish_operation_deleted_node fallback —
     -- symbol delete doesn't snapshot published_tree (no mirror row exists).
+    -- `order_index` lets the add+delete cancel path fold the final shape onto
+    -- the skipped add op for restore (symbols have no `type` column).
     perform app_private.append_to_current_publish(
       v_tree, 'delete', OLD.id, '{}'::jsonb,
       jsonb_build_object(
@@ -159,7 +172,8 @@ begin
         'name', OLD.name,
         'parent_id', OLD.parent_id,
         'node_type', OLD.node_type,
-        'document_id', OLD.document_id
+        'document_id', OLD.document_id,
+        'order_index', OLD.order_index
       )
     );
     return OLD;

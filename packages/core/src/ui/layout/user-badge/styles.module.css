@@ -1,0 +1,14 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

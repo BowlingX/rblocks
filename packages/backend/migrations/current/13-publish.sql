@@ -10,7 +10,7 @@ create type app_public.publish_op_kind as enum (
   'add', 'move', 'rename_slug', 'update_metadata', 'delete', 'publish_content', 'unpublish'
 );
 
-create type app_public.publish_tree_kind as enum ('document', 'symbol');
+create type app_public.publish_tree_kind as enum ('document', 'symbol', 'template');
 
 
 create table app_public.publish (
@@ -27,8 +27,8 @@ create table app_public.publish (
   updated_at   timestamptz not null default now()
 );
 
-comment on table app_public.publish is E'@behavior -insert -update -delete\nA publish = the unit of editor intent that groups one or more tree/content operations to apply atomically. Like a git commit. Mutated only via current_draft_publish / submit_publish RPCs.';
-comment on column app_public.publish.status is 'Lifecycle: draft (accumulating ops) → pending → applying → applied | failed. failed is terminal (no cancel; retryable ops carry back into the draft). The legacy cancelled value is no longer reachable.';
+comment on table app_public.publish is E'@behavior -insert -update -delete\nThe unit of editor intent that groups operations to apply atomically, like a git commit.';
+comment on column app_public.publish.status is 'Lifecycle: draft → pending → applying → applied | failed.';
 comment on column app_public.publish.comment is 'Optional human description ("Q3 release", "Fix typo on /about").';
 
 -- One global draft publish at a time. Anyone with the publisher role can
@@ -77,7 +77,7 @@ create table app_public.publish_operation (
   updated_at                timestamptz not null default now()
 );
 
-comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish. Dedup-keyed by (publish_id, tree, target_id, operation) — re-edits UPSERT the latest payload. Inserted by triggers, transitioned by the worker; no direct mutation.';
+comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
 comment on column app_public.publish_operation.target_id is 'For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
@@ -167,6 +167,39 @@ grant execute on function app_public.publish_operation_symbol_source(app_public.
 grant execute on function app_public.publish_operation_variant(app_public.publish_operation) to ":DB_ROLE_USER";
 
 
+create or replace function app_public.publish_operation_affected_slug_paths(
+  op app_public.publish_operation
+) returns text[]
+language sql stable security definer as $$
+  select array_agg(dt.slug_path)
+  from app_public.document_tree dt
+  where op.tree = 'document'
+    and op.operation in ('publish_content', 'unpublish')
+    and dt.slug_path is not null
+    and dt.document_id = (
+      select v.document_id from app_public.document_variant v where v.id = op.target_id
+    )
+$$;
+
+comment on function app_public.publish_operation_affected_slug_paths(app_public.publish_operation) is 'Page slug paths this operation touches. Null for non-page operations.';
+
+create or replace function app_public.publish_operation_affected_symbol_id(
+  op app_public.publish_operation
+) returns uuid
+language sql stable security definer as $$
+  select v.document_id
+  from app_public.document_variant v
+  where op.tree = 'symbol'
+    and op.operation in ('publish_content', 'unpublish')
+    and v.id = op.target_id
+$$;
+
+comment on function app_public.publish_operation_affected_symbol_id(app_public.publish_operation) is 'Symbol document id this operation touches. Null for non-symbol operations.';
+
+grant execute on function app_public.publish_operation_affected_slug_paths(app_public.publish_operation) to ":DB_ROLE_USER";
+grant execute on function app_public.publish_operation_affected_symbol_id(app_public.publish_operation) to ":DB_ROLE_USER";
+
+
 create or replace function app_public.publish_operation_previous_slug_path(
   op app_public.publish_operation
 ) returns text
@@ -208,7 +241,7 @@ begin
 end;
 $$;
 
-comment on function app_public.publish_operation_previous_slug_path(app_public.publish_operation) is 'Slug path the row had before this op applied. For move/rename_slug/update_metadata: composed from before_tree_state + the current ancestor chain. For delete: read from deleted_subtree_snapshot, or composed from expected_prior_state when the page was never published. Null for ops that don''t mutate an existing row''s URL (add, publish_content, unpublish, symbol-tree ops).';
+comment on function app_public.publish_operation_previous_slug_path(app_public.publish_operation) is 'Slug path the row had before this operation. Null for operations that don''t change a URL (add, publish_content, unpublish, symbol-tree ops).';
 
 create or replace function app_public.publish_operation_deleted_node(
   op app_public.publish_operation
@@ -249,12 +282,15 @@ begin
     end,
     'name',        coalesce(v_state->>'name', ''),
     'type',        null,
-    'node_type',   coalesce(v_state->>'node_type', 'document')
+    'node_type',   case
+      when v_state->>'node_type' = 'folder' then 'folder'
+      else 'document'
+    end
   ));
 end;
 $$;
 
-comment on function app_public.publish_operation_deleted_node(app_public.publish_operation) is 'Root of the deleted subtree. Reads from deleted_subtree_snapshot when populated; falls back to expected_prior_state otherwise (e.g. a page that was never published). Lets `PublishOperationDelete` carry the displayed name/slug/slugPath that the dangling `documentSource`/`symbolSource` FK can no longer resolve.';
+comment on function app_public.publish_operation_deleted_node(app_public.publish_operation) is 'Root of the deleted subtree, carrying its displayed name, slug, and slug path.';
 
 grant execute on function app_public.publish_operation_previous_slug_path(app_public.publish_operation) to ":DB_ROLE_USER";
 grant execute on function app_public.publish_operation_deleted_node(app_public.publish_operation) to ":DB_ROLE_USER";

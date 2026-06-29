@@ -7,9 +7,26 @@ create or replace function app_private.add_tree_node_impl(
   p_node_type text default null,
   p_name text default ''
 ) returns uuid as $$
+begin
+  return app_private.add_tree_node_with_id_impl(
+    p_table, uuidv7(), p_parent_id, p_slug, p_document_id, p_order_index, p_node_type, p_name
+  );
+end;
+$$ language plpgsql volatile security definer;
+
+
+create or replace function app_private.add_tree_node_with_id_impl(
+  p_table regclass,
+  p_id uuid,
+  p_parent_id uuid,
+  p_slug text,
+  p_document_id uuid,
+  p_order_index text,
+  p_node_type text,
+  p_name text
+) returns uuid as $$
 declare
-  new_id uuid := uuidv7();
-  id_label text := replace(new_id::text, '-', '_');
+  id_label text := replace(p_id::text, '-', '_');
   parent_path ltree;
   parent_slug_path text;
   parent_sort_path text;
@@ -42,18 +59,20 @@ begin
   if p_node_type is not null then
     execute format(
       'insert into %1$s (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path, node_type, name, created_by, updated_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::%1$s_node_type, $10, $11, $11)',
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::%1$s_node_type, $10, $11, $11)
+       on conflict (id) do nothing',
       p_table
-    ) using new_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_node_type, p_name, user_id;
+    ) using p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_node_type, p_name, user_id;
   else
     execute format(
       'insert into %s (id, parent_id, document_id, path, slug, slug_path, order_index, sort_path, name, created_by, updated_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)',
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+       on conflict (id) do nothing',
       p_table
-    ) using new_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, user_id;
+    ) using p_id, p_parent_id, p_document_id, new_path, p_slug, new_slug_path, p_order_index, new_sort_path, p_name, user_id;
   end if;
 
-  return new_id;
+  return p_id;
 end;
 $$ language plpgsql volatile security definer;
 
@@ -278,6 +297,7 @@ $$ language plpgsql volatile security definer;
 
 drop function if exists app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, jsonb);
 grant execute on function app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text) to ":DB_ROLE_USER";
+grant execute on function app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text) to ":DB_ROLE_USER";
 grant execute on function app_private.move_tree_node_impl(regclass, uuid, uuid, text) to ":DB_ROLE_USER";
 grant execute on function app_private.reorder_tree_node_impl(regclass, uuid, text) to ":DB_ROLE_USER";
 grant execute on function app_private.rename_tree_node_slug_impl(regclass, uuid, text) to ":DB_ROLE_USER";

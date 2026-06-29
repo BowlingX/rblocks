@@ -1,6 +1,25 @@
-import { createEvent, fireEvent } from 'storybook/test'
+import { createEvent, expect, fireEvent, waitFor, within } from 'storybook/test'
 
 import { getElementRect, getNodeScreenPosition } from '../utils.js'
+
+export async function awaitCanvasReady(
+  canvasElement: HTMLElement,
+  expectedNodeId: string,
+) {
+  const canvas = within(canvasElement)
+  const iframe = canvas.getByTestId<HTMLIFrameElement>('canvas-iframe')
+  const canvasContent = canvas.getByTestId<HTMLDivElement>(
+    'infinite-canvas-content',
+  )
+  await waitFor(() => {
+    const body = iframe.contentDocument?.body
+    expect(body).toBeTruthy()
+    expect(iframe.clientHeight).toBeGreaterThanOrEqual(body!.scrollHeight)
+    const pos = getNodeScreenPosition(canvasContent, iframe, expectedNodeId)
+    expect(pos).toBeTruthy()
+  })
+  return { iframe, canvasContent }
+}
 
 export type DropZone = 'before' | 'after' | 'inside'
 

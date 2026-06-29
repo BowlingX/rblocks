@@ -113,6 +113,10 @@
     &[data-type='error'] {
       border-inline-start: 3px solid var(--blocks-destructive);
     }
+
+    &[data-type='info'] {
+      border-inline-start: 3px solid var(--blocks-primary);
+    }
   }
 
   .content {

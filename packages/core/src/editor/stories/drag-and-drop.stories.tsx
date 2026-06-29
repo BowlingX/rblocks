@@ -1,111 +1,21 @@
 'use client'
 
-import type React from 'react'
-
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import {
-  type ComponentRegistry,
-  type SchemaRegistry,
-  createPageDocument,
-} from '#cms'
+import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
-import { defineComponent, field } from '#schema'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
 import { useEditorStore } from '../store.js'
 import { getNodeScreenPosition } from '../utils.js'
-import { getCanvasDropPoint, simulateDrag } from './dnd-test-utils.js'
-
-const bannerSchema = defineComponent({
-  type: 'banner',
-  displayLabel: 'Banner',
-  props: field.object({
-    text: field.string({ label: 'Text' }),
-  }),
-  defaultValues: () => ({ text: 'Banner' }),
-})
-
-const cardSchema = defineComponent({
-  type: 'card',
-  displayLabel: 'Card',
-  props: field.object({
-    label: field.string({ label: 'Label' }),
-  }),
-  defaultValues: () => ({ label: 'Card' }),
-})
-
-const sectionSchema = defineComponent({
-  type: 'section',
-  displayLabel: 'Section',
-  props: field.object({
-    title: field.string({ label: 'Title' }),
-  }),
-  defaultValues: () => ({ title: 'Section' }),
-  slots: {
-    content: { label: 'Content', allowedTypes: [bannerSchema, cardSchema] },
-  },
-})
-
-const storyRegistry = {
-  banner: bannerSchema,
-  card: cardSchema,
-  section: sectionSchema,
-} satisfies SchemaRegistry
-
-function Banner({ text }: { text: string }) {
-  return (
-    <div
-      style={{
-        padding: 16,
-        background: '#2563eb',
-        color: 'white',
-        textAlign: 'center',
-      }}
-    >
-      {text}
-    </div>
-  )
-}
-
-function Card({ label }: { label: string }) {
-  return (
-    <div
-      style={{
-        padding: 12,
-        background: 'white',
-        border: '1px solid #d1d5db',
-        borderRadius: 6,
-        margin: '4px 0',
-      }}
-    >
-      {label}
-    </div>
-  )
-}
-
-function Section({
-  title,
-  slots,
-}: {
-  title: string
-  slots: { content: React.ReactNode }
-}) {
-  return (
-    <section style={{ padding: 24, background: '#f3f4f6', margin: '8px 0' }}>
-      <h2 style={{ margin: 0 }}>{title}</h2>
-      {slots.content}
-    </section>
-  )
-}
-
-const storyComponentRegistry: ComponentRegistry<typeof storyRegistry> = {
-  banner: { schema: bannerSchema, component: Banner },
-  card: { schema: cardSchema, component: Card },
-  section: { schema: sectionSchema, component: Section },
-}
+import {
+  awaitCanvasReady,
+  getCanvasDropPoint,
+  simulateDrag,
+} from './dnd-test-utils.js'
+import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
 function createFlatDoc() {
   const ydoc = new Y.Doc()
@@ -139,25 +49,6 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
   render: ({ doc }) => <Editor registry={storyComponentRegistry} doc={doc} />,
 })
-
-async function awaitCanvasReady(
-  canvasElement: HTMLElement,
-  expectedNodeId: string,
-) {
-  const canvas = within(canvasElement)
-  const iframe = canvas.getByTestId<HTMLIFrameElement>('canvas-iframe')
-  const canvasContent = canvas.getByTestId<HTMLDivElement>(
-    'infinite-canvas-content',
-  )
-  await waitFor(() => {
-    const body = iframe.contentDocument?.body
-    expect(body).toBeTruthy()
-    expect(iframe.clientHeight).toBeGreaterThanOrEqual(body!.scrollHeight)
-    const pos = getNodeScreenPosition(canvasContent, iframe, expectedNodeId)
-    expect(pos).toBeTruthy()
-  })
-  return { iframe, canvasContent }
-}
 
 /**
  * Regression: dragging a node from the structure tree onto ITSELF in the

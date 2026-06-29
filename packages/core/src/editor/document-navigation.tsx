@@ -51,6 +51,8 @@ export interface DocumentNavigationProps {
   symbolStack?: string[]
   /** Called when the stack changes. Receives the new symbol-id list (after root). */
   onSymbolStackChange?: (symbolStack: string[]) => void
+  /** Called when a symbol on the active path is removed live; defaults to collapsing to the base. */
+  onActivePathSymbolRemoved?: () => void
   children: ReactNode
 }
 
@@ -73,6 +75,7 @@ export function DocumentNavigation({
   externalDataStore,
   symbolStack: controlledSymbolStack,
   onSymbolStackChange,
+  onActivePathSymbolRemoved,
   children,
 }: DocumentNavigationProps) {
   const [internalSymbolStack, setInternalSymbolStack] = useState<string[]>([])
@@ -97,23 +100,32 @@ export function DocumentNavigation({
   useEffect(() => {
     if (symbolStack.length === 0) return
     const stackSet = new Set(symbolStack)
-    const listener = (symbolId: string) => {
+    const readyListener = (symbolId: string) => {
       if (stackSet.has(symbolId)) {
         setSymbolReadyVersion((v) => v + 1)
       }
+    }
+    const removedListener = (symbolId: string) => {
+      if (!stackSet.has(symbolId)) return
+      if (onActivePathSymbolRemoved) onActivePathSymbolRemoved()
+      else setSymbolStack([])
     }
     const subscribed = new Set<PageDocument<SchemaRegistry>>()
     function subscribe(doc: PageDocument<SchemaRegistry>) {
       if (subscribed.has(doc)) return
       subscribed.add(doc)
-      doc.onSymbolDocReady(listener)
+      doc.onSymbolDocReady(readyListener)
+      doc.onSymbolRemoved(removedListener)
     }
     subscribe(rootDoc)
     for (const entry of stack) subscribe(entry.doc)
     return () => {
-      for (const doc of subscribed) doc.offSymbolDocReady(listener)
+      for (const doc of subscribed) {
+        doc.offSymbolDocReady(readyListener)
+        doc.offSymbolRemoved(removedListener)
+      }
     }
-  }, [rootDoc, symbolStack, stack])
+  }, [rootDoc, symbolStack, stack, setSymbolStack, onActivePathSymbolRemoved])
   const currentDoc = stack.at(-1)!.doc
   const loadingSymbol = stack.length - 1 < symbolStack.length
 

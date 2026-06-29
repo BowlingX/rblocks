@@ -202,9 +202,28 @@ describe('PageDocument Symbols', () => {
       expect(doc.getChildren('root')).toContain(refId)
     })
 
-    it('should throw for nonexistent symbol', () => {
-      expect(() => doc.addSymbolRef('root', 'nonexistent-id')).toThrow(
-        'Symbol "nonexistent-id" not found',
+    it('should create the subdoc when the symbol is not yet embedded', () => {
+      const symbolId = crypto.randomUUID()
+
+      const refId = doc.addSymbolRef('root', symbolId)
+
+      expect(doc.isSymbolRef(refId)).toBe(true)
+      expect(doc.getSymbolRefId(refId)).toBe(symbolId)
+      expect(doc.getSymbolDoc(symbolId)).not.toBeNull()
+    })
+
+    it('should set the node name when provided', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+      const { symbolId } = doc.createSymbolFromNode(textId)
+
+      const refId = doc.addSymbolRef('root', symbolId, 'My Symbol')
+
+      expect(doc.getNodeName(refId)).toBe('My Symbol')
+    })
+
+    it('should throw when referencing the containing document itself', () => {
+      expect(() => doc.addSymbolRef('root', ydoc.guid)).toThrow(
+        'Cannot reference a symbol within itself',
       )
     })
 
@@ -218,6 +237,35 @@ describe('PageDocument Symbols', () => {
       expect(ref1).not.toBe(ref2)
       expect(doc.getSymbolRefId(ref1)).toBe(symbolId)
       expect(doc.getSymbolRefId(ref2)).toBe(symbolId)
+    })
+  })
+
+  describe('addSymbolRefRelativeTo', () => {
+    it('should insert a symbol ref before a target node', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Source' })
+      const { symbolId, refNodeId } = doc.createSymbolFromNode(textId)
+      const anchorId = doc.addNode('root', 'text', { content: 'Anchor' })
+
+      const refId = doc.addSymbolRefRelativeTo(anchorId, 'before', symbolId)
+
+      expect(doc.isSymbolRef(refId)).toBe(true)
+      expect(doc.getChildren('root')).toEqual([refNodeId, refId, anchorId])
+    })
+
+    it('should insert a symbol ref after a target node and set its name', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Source' })
+      const { symbolId, refNodeId } = doc.createSymbolFromNode(textId)
+      const anchorId = doc.addNode('root', 'text', { content: 'Anchor' })
+
+      const refId = doc.addSymbolRefRelativeTo(
+        anchorId,
+        'after',
+        symbolId,
+        'Header',
+      )
+
+      expect(doc.getNodeName(refId)).toBe('Header')
+      expect(doc.getChildren('root')).toEqual([refNodeId, anchorId, refId])
     })
   })
 

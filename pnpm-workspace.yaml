@@ -55,6 +55,15 @@ minimumReleaseAgeExclude:
   - playwright@1.61.0
   - '@tanstack/react-virtual@3.14.3'
   - '@tanstack/virtual-core@3.17.1'
+  - '@fallow-cli/darwin-arm64@2.102.0'
+  - '@fallow-cli/darwin-x64@2.102.0'
+  - '@fallow-cli/linux-arm64-gnu@2.102.0'
+  - '@fallow-cli/linux-arm64-musl@2.102.0'
+  - '@fallow-cli/linux-x64-gnu@2.102.0'
+  - '@fallow-cli/linux-x64-musl@2.102.0'
+  - '@fallow-cli/win32-arm64-msvc@2.102.0'
+  - '@fallow-cli/win32-x64-msvc@2.102.0'
+  - fallow@2.102.0
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

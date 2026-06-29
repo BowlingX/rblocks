@@ -5,11 +5,6 @@ export function pageCacheTag(slug: string): string {
   return `page:${normaliseSlug(slug)}`
 }
 
-/** Per-document cache tag — invalidates every cached page for the document on any sibling-variant change (covers new variant windows taking over). */
-export function documentCacheTag(documentId: string): string {
-  return `document:${documentId}`
-}
-
 /** Per-symbol cache tag — pages embedding the symbol tag themselves so a symbol republish invalidates every consumer. */
 export function symbolCacheTag(symbolId: string): string {
   return `symbol:${symbolId}`

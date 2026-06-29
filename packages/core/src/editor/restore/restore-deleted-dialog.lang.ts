@@ -1,0 +1,19 @@
+import { defineMessages } from 'react-intl'
+
+export const messages = defineMessages({
+  title: { defaultMessage: 'Restore deleted items' },
+  gridLabel: { defaultMessage: 'Deleted items' },
+  colName: { defaultMessage: 'Name' },
+  colPath: { defaultMessage: 'Path' },
+  colKind: { defaultMessage: 'Type' },
+  colDeleted: { defaultMessage: 'Deleted' },
+  colDeletedBy: { defaultMessage: 'Deleted by' },
+  colPublished: { defaultMessage: 'Published' },
+  kindDocument: { defaultMessage: 'Page' },
+  kindSymbol: { defaultMessage: 'Symbol' },
+  kindTemplate: { defaultMessage: 'Template' },
+  publishedYes: { defaultMessage: 'Yes' },
+  publishedNo: { defaultMessage: 'No' },
+  empty: { defaultMessage: 'No deleted items to restore.' },
+  untitled: { defaultMessage: 'Untitled' },
+})

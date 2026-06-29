@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from 'react'
 
-import { useIntl } from 'react-intl'
 import { useSearchParams } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
@@ -20,6 +19,7 @@ import {
   ResetPasswordInvalidPanel,
 } from './reset-password-panels.js'
 import { messages } from './reset-password-screen.lang.js'
+import { useAuthErrorMessage } from './use-auth-error-message.js'
 import { type AuthActionResult, useAuthForm } from './use-auth-form.js'
 
 interface ResetPasswordScreenProps {
@@ -53,7 +53,7 @@ export function ResetPasswordScreen({
   onRequestReset,
   onResetComplete,
 }: ResetPasswordScreenProps) {
-  const intl = useIntl()
+  const resolveAuthError = useAuthErrorMessage()
   const [done, setDone] = useState(false)
   const [tokenRejected, setTokenRejected] = useState(false)
   const [resetLinkSent, setResetLinkSent] = useState(false)
@@ -75,13 +75,13 @@ export function ResetPasswordScreen({
           },
           toErrorSchema: (resetError) =>
             fieldErrorSchema(
-              resetError.message ?? intl.formatMessage(messages.resetFailed),
+              resolveAuthError(resetError, messages.resetFailed),
               'newPassword',
             ),
         },
       )
     },
-    [intl, onResetComplete, onResetPassword, submit, token],
+    [onResetComplete, onResetPassword, resolveAuthError, submit, token],
   )
 
   const handleRequestSubmit = useCallback(
@@ -90,11 +90,11 @@ export function ResetPasswordScreen({
         onSuccess: () => setResetLinkSent(true),
         toErrorSchema: (requestError) =>
           fieldErrorSchema(
-            requestError.message ?? intl.formatMessage(messages.resetFailed),
+            resolveAuthError(requestError, messages.resetFailed),
             'email',
           ),
       }),
-    [intl, onRequestReset, submit],
+    [onRequestReset, resolveAuthError, submit],
   )
 
   if (done) return <ResetPasswordDonePanel />

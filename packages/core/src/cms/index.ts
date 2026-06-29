@@ -1,5 +1,7 @@
 export {
   createPageDocument,
+  replacePageDocContent,
+  restorePageContent,
   type InternalNodeType,
   type NodeData,
   NODE_TYPE_SLOT,

@@ -26,7 +26,9 @@ import {
   type SchemaRegistry,
 } from '../document.js'
 import styles from '../renderer.module.css'
+import { symbolCycleExceeded } from '../symbol-cycle.js'
 import {
+  EMPTY_SYMBOL_PATH,
   RendererContext,
   type RendererContextValue,
   useRendererContext,
@@ -167,7 +169,9 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
 }: {
   nodeId: string
 }) {
-  const { doc, registry, externalDataStore } = useRendererContext()
+  const parentContext = useRendererContext()
+  const { doc, registry, externalDataStore } = parentContext
+  const ancestors = parentContext.symbolPath ?? EMPTY_SYMBOL_PATH
   const symbolId = doc.getSymbolRefId(nodeId)
 
   const symbolPageDoc = useSyncExternalStore(
@@ -186,6 +190,11 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
     useCallback(() => null, []),
   )
 
+  const nextPath = useMemo(
+    () => (symbolId ? [...ancestors, symbolId] : ancestors),
+    [ancestors, symbolId],
+  )
+
   const contextValue = useMemo(
     () =>
       symbolPageDoc
@@ -193,12 +202,14 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
             doc: symbolPageDoc,
             registry,
             externalDataStore,
+            symbolPath: nextPath,
           } as RendererContextValue<SchemaRegistry>)
         : null,
-    [symbolPageDoc, registry, externalDataStore],
+    [symbolPageDoc, registry, externalDataStore, nextPath],
   )
 
-  if (!contextValue) return null
+  if (!contextValue || (symbolId && symbolCycleExceeded(ancestors, symbolId)))
+    return null
 
   return (
     <div

@@ -6,6 +6,7 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { type IntlShape, useIntl } from 'react-intl'
 
+import { useAuthErrorMessage } from '#app/auth/use-auth-error-message.js'
 import { type AuthActionError, useAuthForm } from '#app/auth/use-auth-form.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
@@ -59,6 +60,7 @@ export function TwoFactorPasswordForm<T>({
   onSuccess,
 }: TwoFactorPasswordFormProps<T>) {
   const intl = useIntl()
+  const resolveAuthError = useAuthErrorMessage()
   const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
   const { formData, handleChange } = useJsonFormState(
     INITIAL_DATA,
@@ -76,12 +78,12 @@ export function TwoFactorPasswordForm<T>({
           fieldErrorSchema(
             error.code === 'INVALID_PASSWORD'
               ? intl.formatMessage(messages.passwordIncorrect)
-              : (error.message ?? intl.formatMessage(messages.genericError)),
+              : resolveAuthError(error),
             'password',
           ),
       })
     },
-    [action, intl, onSuccess, submit],
+    [action, intl, onSuccess, resolveAuthError, submit],
   )
 
   return (

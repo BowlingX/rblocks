@@ -1,5 +1,10 @@
 {
   "finding_counts": {
+    "packages/backend/__tests__/graphql/restore.spec.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "packages/backend/__tests__/helpers/utils.ts": {
       "complexity_moderate": {
         "count": 1
@@ -15,6 +20,11 @@
         "count": 1
       }
     },
+    "packages/backend/src/worker/tasks/cleanup-symbol-references.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "packages/backend/vite-database-env.ts": {
       "crap_moderate": {
         "count": 1
@@ -22,7 +32,7 @@
     },
     "packages/core/src/app/apollo/apollo-client-provider.tsx": {
       "crap_moderate": {
-        "count": 1
+        "count": 2
       }
     },
     "packages/core/src/app/auth/two-factor-login-form/backup-code-form.tsx": {
@@ -35,9 +45,49 @@
         "count": 1
       }
     },
+    "packages/core/src/app/breadcrumb/workspace-breadcrumb.tsx": {
+      "crap_high": {
+        "count": 2
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/app/layouts/app-layout/login-screen.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_moderate": {
         "count": 3
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-left-panel-header-suffix.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-left-panel.tsx": {
+      "complexity_high": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/layouts/app-shell/app-shell-right-panel.tsx": {
+      "complexity_high": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/app/routes/editor/editor-workspace-gate.tsx": {
+      "crap_moderate": {
+        "count": 1
       }
     },
     "packages/core/src/app/routes/editor/editor-workspace-provider.tsx": {
@@ -48,14 +98,14 @@
         "count": 1
       }
     },
-    "packages/core/src/app/routes/editor/guards/use-document-exists-guard.ts": {
+    "packages/core/src/app/routes/editor/guards/use-document-content-restored-guard.ts": {
       "crap_moderate": {
         "count": 1
       }
     },
     "packages/core/src/app/routes/editor/use-tree-node-meta.ts": {
       "crap_critical": {
-        "count": 1
+        "count": 3
       }
     },
     "packages/core/src/app/settings/security/passkey-wizard.tsx": {
@@ -64,11 +114,9 @@
       }
     },
     "packages/core/src/app/settings/security/two-factor-wizard.tsx": {
-      "crap_moderate": {
+      "complexity_moderate": {
         "count": 1
-      }
-    },
-    "packages/core/src/cms/cache-invalidation/register-cache-invalidations.ts": {
+      },
       "crap_moderate": {
         "count": 1
       }
@@ -76,7 +124,9 @@
     "packages/core/src/cms/document-tree/data-source.ts": {
       "crap_critical": {
         "count": 1
-      },
+      }
+    },
+    "packages/core/src/cms/document-tree/descriptor.ts": {
       "crap_moderate": {
         "count": 1
       }
@@ -87,17 +137,6 @@
       }
     },
     "packages/core/src/cms/document-tree/use-create-folder.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/cms/document-tree/use-document-tree.ts": {
-      "complexity_critical": {
-        "count": 2
-      },
-      "crap_critical": {
-        "count": 4
-      },
       "crap_moderate": {
         "count": 1
       }
@@ -117,7 +156,7 @@
     },
     "packages/core/src/cms/document.ts": {
       "crap_moderate": {
-        "count": 5
+        "count": 4
       }
     },
     "packages/core/src/cms/external-data/store.ts": {
@@ -133,14 +172,19 @@
     },
     "packages/core/src/cms/publish/publish-flow.tsx": {
       "crap_high": {
-        "count": 1
+        "count": 2
       }
     },
     "packages/core/src/cms/publish/use-publish-flow.ts": {
-      "crap_critical": {
+      "complexity_critical": {
         "count": 1
       },
-      "crap_moderate": {
+      "crap_critical": {
+        "count": 2
+      }
+    },
+    "packages/core/src/cms/renderer/readonly-tiptap-view.tsx": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -157,6 +201,49 @@
         "count": 1
       }
     },
+    "packages/core/src/cms/symbol-tree/data-source.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/symbol-tree/use-create-symbol-folder.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/symbol-tree/use-create-symbol.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/template-tree/data-source.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/template-tree/use-create-template-folder.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/template-tree/use-create-template.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/tree-core/create-tree-data-source.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/tree-core/use-tree.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 3
+      }
+    },
     "packages/core/src/editor/canvas/chrome-insets.ts": {
       "crap_moderate": {
         "count": 1
@@ -169,25 +256,20 @@
     },
     "packages/core/src/editor/drag/editor-drag-wrapper.tsx": {
       "complexity_critical": {
-        "count": 2
+        "count": 3
       },
       "crap_critical": {
-        "count": 2
-      },
-      "crap_high": {
-        "count": 1
+        "count": 3
       }
     },
     "packages/core/src/editor/event-layer/editor-event-layer.tsx": {
+      "complexity_high": {
+        "count": 1
+      },
       "crap_critical": {
         "count": 2
       },
       "crap_high": {
-        "count": 1
-      }
-    },
-    "packages/core/src/editor/event-layer/richtext-detection.ts": {
-      "crap_critical": {
         "count": 1
       }
     },
@@ -230,7 +312,7 @@
       }
     },
     "packages/core/src/editor/publish/publish-form.tsx": {
-      "crap_moderate": {
+      "crap_high": {
         "count": 1
       }
     },
@@ -242,19 +324,42 @@
         "count": 2
       }
     },
+    "packages/core/src/editor/publish/publish-ops-grid.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/editor/richtext/richtext-array-inline-edit.stories.tsx": {
       "crap_moderate": {
         "count": 1
       }
     },
-    "packages/core/src/editor/sidebar/document-tree/use-document-tree-view.ts": {
+    "packages/core/src/editor/richtext/richtext-overlay.tsx": {
       "crap_moderate": {
         "count": 1
       }
     },
+    "packages/core/src/editor/sidebar/component-props-form/component-props-form.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/editor/sidebar/structure-tree/structure-tree.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_critical": {
         "count": 1
+      }
+    },
+    "packages/core/src/editor/sidebar/tree-browser/tree-node-actions.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/sidebar/tree-browser/use-tree-browser-view.ts": {
+      "crap_moderate": {
+        "count": 2
       }
     },
     "packages/core/src/editor/store.ts": {
@@ -303,6 +408,9 @@
       }
     },
     "packages/core/src/ui/canvas/hooks/useCanvasGestures.ts": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_high": {
         "count": 1
       },
@@ -322,6 +430,9 @@
       }
     },
     "packages/core/src/ui/canvas/infinite-canvas.tsx": {
+      "complexity_critical": {
+        "count": 1
+      },
       "crap_high": {
         "count": 2
       },
@@ -340,7 +451,74 @@
       }
     },
     "packages/core/src/ui/component-preview/component-preview.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/data-grid-header-cell.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/data-grid.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/parent-selection.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/use-data-grid.ts": {
+      "complexity_high": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/data-grid/use-infinite-scroll.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/color-picker/color-picker.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/color-picker/use-color-value.ts": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/combobox/async-combobox.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/combobox/combobox.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/input/input.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/json-form.tsx": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -358,8 +536,36 @@
         "count": 3
       }
     },
+    "packages/core/src/ui/form/json-form/theme/fields/richtext-field.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/theme/templates/object-field/object-field.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/ui/form/json-form/theme/templates/object-field/root-object.tsx": {
       "complexity_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
         "count": 1
       },
       "crap_high": {
@@ -371,18 +577,29 @@
         "count": 2
       }
     },
+    "packages/core/src/ui/form/json-form/theme/widgets/radio-widget.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/form/json-form/theme/widgets/select-widget.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/ui/form/select/select.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_moderate": {
         "count": 1
       }
     },
     "packages/core/src/ui/form/tree-select/tree-select-trigger.tsx": {
-      "crap_moderate": {
+      "complexity_moderate": {
         "count": 1
-      }
-    },
-    "packages/core/src/ui/form/tree-select/tree-select.tsx": {
-      "crap_high": {
+      },
+      "crap_moderate": {
         "count": 1
       }
     },
@@ -392,6 +609,9 @@
       }
     },
     "packages/core/src/ui/layout/resizable-sidebar/resizable-sidebar.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      },
       "crap_moderate": {
         "count": 1
       }
@@ -404,9 +624,35 @@
         "count": 1
       }
     },
+    "packages/core/src/ui/layout/user-badge/user-badge.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/popover/conditional-form-popover.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/ui/text/text.tsx": {
       "crap_moderate": {
         "count": 1
+      }
+    },
+    "packages/core/src/ui/tree/tree-context.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/tree/tree-dnd-geometry.ts": {
+      "complexity_critical": {
+        "count": 1
+      },
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 3
       }
     },
     "packages/core/src/ui/tree/tree-item.tsx": {
@@ -414,9 +660,6 @@
         "count": 1
       },
       "crap_critical": {
-        "count": 1
-      },
-      "crap_high": {
         "count": 1
       }
     },
@@ -431,37 +674,55 @@
       }
     },
     "packages/core/src/ui/tree/tree.tsx": {
-      "crap_critical": {
+      "complexity_critical": {
         "count": 1
       },
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/tree/use-scroll-to-selection.ts": {
       "crap_high": {
         "count": 1
       }
     },
-    "packages/core/src/ui/tree/use-flat-tree.ts": {
+    "packages/core/src/ui/tree/use-tree-auto-scroll.ts": {
       "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/ui/tree/use-tree-check-selection.ts": {
+      "complexity_moderate": {
         "count": 1
       }
     },
     "packages/core/src/ui/tree/use-tree-dnd.ts": {
-      "complexity_critical": {
+      "complexity_moderate": {
         "count": 1
       },
       "crap_critical": {
-        "count": 2
+        "count": 3
       },
       "crap_high": {
         "count": 1
+      }
+    },
+    "packages/core/src/ui/tree/use-tree-item-handlers.ts": {
+      "complexity_moderate": {
+        "count": 1
       },
-      "crap_moderate": {
-        "count": 4
+      "crap_high": {
+        "count": 1
       }
     },
     "packages/core/src/ui/tree/use-tree-keyboard.ts": {
-      "complexity_critical": {
+      "complexity_high": {
         "count": 1
       },
-      "crap_critical": {
+      "complexity_moderate": {
+        "count": 1
+      },
+      "crap_high": {
         "count": 1
       }
     },
@@ -491,42 +752,25 @@
       "crap_critical": {
         "count": 1
       }
-    },
-    "packages/core/src/ui/data-grid/data-grid.tsx": {
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/data-grid/data-grid-header-cell.tsx": {
-      "crap_critical": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/data-grid/use-data-grid.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/data-grid/use-infinite-scroll.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
     }
   },
   "runtime_coverage_findings": [],
   "target_keys": [
     "packages/core/src/ui/form/json-form/json-schema.ts:complexity",
+    "packages/core/src/ui/form/json-form/theme/fields/richtext-field.tsx:complexity",
+    "packages/core/src/ui/form/color-picker/color-picker.tsx:complexity",
+    "packages/core/src/ui/form/json-form/theme/templates/array-field/array-field-template.tsx:complexity",
     "packages/core/src/tiptap/json.ts:high impact",
-    "packages/core/src/ui/tree/use-tree-keyboard.ts:complexity",
+    "packages/core/src/ui/tree/tree.tsx:complexity",
+    "packages/core/src/cms/tree-core/compute-drop-target.ts:high impact",
     "packages/core/src/ui/form/json-form/theme/templates/object-field/utils.ts:untested risk",
-    "packages/core/src/cms/document-tree/data-source.ts:untested risk",
+    "packages/core/src/app/routes/editor/use-tree-node-meta.ts:untested risk",
     "packages/core/src/editor/publish/publish-op-format.tsx:untested risk",
+    "packages/core/src/ui/form/json-form/theme/templates/field-template.tsx:complexity",
     "packages/core/src/schema/component.ts:complexity",
     "packages/core/src/cms/external-data/store.ts:complexity",
-    "packages/core/src/ui/tree/use-tree-dnd.ts:complexity",
+    "packages/core/src/ui/form/json-form/theme/templates/base-input-template.tsx:complexity",
+    "packages/core/src/ui/canvas/infinite-canvas.tsx:complexity",
     "packages/core/src/yjs/ytree.ts:complexity"
   ]
 }

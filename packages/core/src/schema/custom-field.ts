@@ -28,7 +28,7 @@ type CompatibleControlNames<
   V,
 > = keyof R extends infer K
   ? K extends string
-    ? R[K] extends { value: infer CV }
+    ? R[K] extends { value: (infer CV) | undefined }
       ? [V] extends [CV]
         ? [CV] extends [V]
           ? K

@@ -3,7 +3,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .muted {
     color: var(--blocks-muted-foreground);
+  }
+
+  .current {
+    color: currentColor;
   }
 
   .sm {

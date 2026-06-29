@@ -46,7 +46,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) is 'Creates a document + baseline variant + symbol_tree row atomically. Used by the editor when promoting an inline Y.Doc subdoc to a persisted symbol.';
+comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) is 'Creates a document, baseline variant, and symbol tree node atomically.';
 
 grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) to ":DB_ROLE_USER";
 
@@ -148,6 +148,43 @@ $$ language sql volatile strict;
 comment on function app_public.delete_symbol_node(uuid) is 'Deletes a symbol tree node. All descendant nodes are removed via cascade.';
 
 grant execute on function app_public.delete_symbol_node(uuid) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.enqueue_symbol_ref_cleanup()
+returns trigger security definer language plpgsql as $$
+begin
+  -- Folder rows have no document; only orphaned symbol documents need cleanup.
+  if OLD.document_id is null then
+    return OLD;
+  end if;
+  -- System / cascade sessions have no actor for the direct connection: skip.
+  if app_public.current_user_id() is null then
+    return OLD;
+  end if;
+  -- Runs after `_500_mark_document_orphan`; only act once the document is
+  -- actually orphaned (not still referenced by another tree node).
+  if not exists (
+    select 1 from app_public.document
+    where id = OLD.document_id and deleted_at is not null
+  ) then
+    return OLD;
+  end if;
+
+  perform graphile_worker.add_job(
+    'cleanupSymbolReferences',
+    json_build_object(
+      'symbolId', OLD.document_id,
+      'actor', app_private.current_actor_json()
+    ),
+    job_key := 'cleanup-symbol-refs:' || OLD.document_id,
+    job_key_mode := 'replace'
+  );
+
+  return OLD;
+end;
+$$;
+
+comment on function app_private.enqueue_symbol_ref_cleanup() is 'After a symbol tree node is deleted and its document orphaned, enqueues a worker job to strip the symbol''s references out of every embedding draft.';
 
 
 create or replace function app_public.symbol_children(

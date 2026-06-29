@@ -24,3 +24,29 @@ export const Medium = meta.story({
     size: 'md',
   },
 })
+
+/**
+ * `tone="current"` inherits the surrounding text color so the spinner stays
+ * legible on colored surfaces (e.g. inside a primary button).
+ */
+export const OnColoredSurface = meta.story({
+  args: {
+    size: 'sm',
+    tone: 'current',
+  },
+  decorators: [
+    (Story) => (
+      <div
+        style={{
+          display: 'inline-flex',
+          padding: '0.5rem',
+          borderRadius: 'var(--blocks-radius-sm)',
+          background: 'var(--blocks-primary)',
+          color: 'var(--blocks-primary-foreground)',
+        }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
+})

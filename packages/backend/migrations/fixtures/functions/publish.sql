@@ -94,29 +94,37 @@ begin
       and operation <> 'delete'
       and status = 'pending';
 
-    -- Rule C: a document-typed tree delete also skips the publish_content op
-    -- on every variant of the wrapped document (different target_id, so
-    -- Rule A misses them; target_id is variant.id, the FK keeps them visible
-    -- via document_variant.document_id).
-    if p_tree = 'document'
-       and (p_expected_prior_state->>'node_type') = 'document' then
-      v_doc_id := nullif(p_expected_prior_state->>'document_id', '')::uuid;
-      if v_doc_id is not null then
-        update app_public.publish_operation po
-        set status = 'skipped',
-            error_reason = 'superseded by tree delete of wrapping node',
-            updated_at = now()
-        from app_public.document_variant v
-        where po.publish_id = v_publish_id
-          and po.operation = 'publish_content'
-          and po.target_id = v.id
-          and v.document_id = v_doc_id
-          and po.status = 'pending';
-      end if;
+    -- Rule C: a leaf tree delete (document or symbol) also skips the
+    -- publish_content op on every variant of the wrapped document (different
+    -- target_id, so Rule A misses them; target_id is variant.id, reachable
+    -- via document_variant.document_id). Folder deletes carry no document_id,
+    -- so the guard naturally excludes them.
+    v_doc_id := nullif(p_expected_prior_state->>'document_id', '')::uuid;
+    if v_doc_id is not null then
+      update app_public.publish_operation po
+      set status = 'skipped',
+          error_reason = 'superseded by tree delete of wrapping node',
+          updated_at = now()
+      from app_public.document_variant v
+      where po.publish_id = v_publish_id
+        and po.operation = 'publish_content'
+        and po.target_id = v.id
+        and v.document_id = v_doc_id
+        and po.status = 'pending';
     end if;
 
     if v_has_prior_add then
-      -- add+delete cancels: don't insert the delete itself.
+      -- add+delete cancels: don't insert the delete itself. But fold the final
+      -- pre-delete state (captured by the delete trigger) onto the now-skipped
+      -- add op's payload, so a restore reflects intervening update_metadata /
+      -- move / rename_slug instead of the stale create-time payload. The add
+      -- payload is never read by apply_op_add (it re-reads the live row) and is
+      -- hidden from GraphQL, so this only feeds the restore path.
+      update app_public.publish_operation
+      set payload = payload || coalesce(p_expected_prior_state, '{}'::jsonb),
+          updated_at = now()
+      where publish_id = v_publish_id and tree = p_tree
+        and target_id = p_target_id and operation = 'add';
       return v_publish_id;
     end if;
   end if;
@@ -197,12 +205,11 @@ create or replace function app_private.cleanup_publish_ops(
 begin
   -- Rule A + C combined: any (tree, target_id) that has a pending delete
   -- forces all other pending ops on that same target to skipped. Plus a
-  -- pending document-typed delete cascades to skip the publish_content op
-  -- on the wrapping document.
+  -- pending leaf-node delete (document or symbol) cascades to skip the
+  -- publish_content op on the wrapping document.
   with deletes as (
     select po.tree, po.target_id,
-           nullif(po.expected_prior_state->>'document_id', '')::uuid as doc_id,
-           (po.expected_prior_state->>'node_type') as node_type
+           nullif(po.expected_prior_state->>'document_id', '')::uuid as doc_id
     from app_public.publish_operation po
     where po.publish_id = p_publish_id
       and po.operation = 'delete'
@@ -219,7 +226,7 @@ begin
     and (
       (po.tree = d.tree and po.target_id = d.target_id and po.operation <> 'delete')
       or (
-        d.node_type = 'document' and d.doc_id is not null
+        d.doc_id is not null
         and po.operation = 'publish_content'
         and po.target_id = v.id
       )
@@ -255,7 +262,7 @@ begin atomic
   select * from app_public.publish where status = 'draft' limit 1;
 end;
 
-comment on function app_public.draft_publish() is 'Returns the current global draft publish, or null if none exists. Read-only; the draft is created lazily by the next tree-edit trigger or by the `currentDraftPublish` mutation.';
+comment on function app_public.draft_publish() is 'Returns the current global draft publish, or null if none exists. Read-only.';
 grant execute on function app_public.draft_publish() to ":DB_ROLE_USER";
 
 
@@ -268,7 +275,7 @@ begin atomic
   limit 1;
 end;
 
-comment on function app_public.latest_submitted_publish() is 'The most recently submitted publish (pending/applying/applied/failed), or null. Drives the editor in-flight loading state and the terminal-failure banner; a newer submission supersedes an older failure.';
+comment on function app_public.latest_submitted_publish() is 'The most recently submitted publish (pending/applying/applied/failed), or null.';
 grant execute on function app_public.latest_submitted_publish() to ":DB_ROLE_USER";
 
 
@@ -368,7 +375,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.queue_variant_unpublish(uuid) is 'Adds an unpublish op for the given document variant to the caller''s draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant (see Rule D in append_to_current_publish).';
+comment on function app_public.queue_variant_unpublish(uuid) is 'Adds an unpublish op for the given document variant to the caller''s draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant.';
 grant execute on function app_public.queue_variant_unpublish(uuid) to ":DB_ROLE_USER";
 
 
@@ -489,7 +496,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. p_op_ids null submits the whole draft (transitioned in place); an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. Enqueues the applyPublish worker job. Failed publishes are terminal and cannot be cancelled: retryable ops self-heal back into the draft via the carry-on-failure trigger, and poison-pilled ops (attempt_count = 3) are intentionally abandoned.';
+comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. p_op_ids null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[]) to ":DB_ROLE_USER";
 
 

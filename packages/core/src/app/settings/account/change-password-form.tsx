@@ -7,6 +7,7 @@ import type { IChangeEvent } from '@rjsf/core'
 import { useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
+import { useAuthErrorMessage } from '#app/auth/use-auth-error-message.js'
 import { useAuthForm } from '#app/auth/use-auth-form.js'
 import { FormActions } from '#app/ui/form-actions'
 import {
@@ -32,6 +33,7 @@ const INITIAL_DATA: ChangePasswordFormData = {
 export function ChangePasswordForm() {
   const intl = useIntl()
   const authClient = useAuthClient()
+  const resolveAuthError = useAuthErrorMessage()
   const toast = useToast()
   const { extraErrors, submitting, clearExtraErrors, submit } = useAuthForm()
   const { formData, handleChange, reset, formKey } = useJsonFormState(
@@ -67,13 +69,13 @@ export function ChangePasswordForm() {
               )
             }
             return fieldErrorSchema(
-              error.message ?? intl.formatMessage(messages.changeFailed),
+              resolveAuthError(error, messages.changeFailed),
             )
           },
         },
       )
     },
-    [authClient, intl, reset, submit, toast],
+    [authClient, intl, reset, resolveAuthError, submit, toast],
   )
 
   return (

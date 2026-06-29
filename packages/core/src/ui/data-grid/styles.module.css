@@ -111,7 +111,7 @@
     }
   }
 
-  .headerCell:hover .resizeHandle {
+  .headerCell:hover .resizeHandle:not([data-resizing]) {
     background-color: var(--blocks-border);
   }
 
@@ -145,9 +145,15 @@
   .cell {
     display: flex;
     align-items: center;
+    gap: var(--blocks-spacing-xs);
     min-width: 0;
     height: 100%;
     padding-inline: var(--blocks-spacing-sm);
+    overflow: hidden;
+  }
+
+  .cell > span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -183,6 +189,26 @@
     background-color: var(--blocks-accent);
   }
 
+  .expandToggle {
+    flex-shrink: 0;
+  }
+
+  .expandToggleIcon {
+    width: var(--blocks-font-size-sm);
+    height: var(--blocks-font-size-sm);
+    transition: transform var(--blocks-transition-fast);
+  }
+
+  .expandToggle[data-expanded] .expandToggleIcon {
+    transform: rotate(90deg);
+  }
+
+  .expandPlaceholder {
+    display: inline-block;
+    inline-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
   .empty {
     display: flex;
     align-items: center;
@@ -198,8 +224,21 @@
   }
 
   .skeletonRow {
-    margin: var(--blocks-spacing-xs) var(--blocks-spacing-sm);
-    border-radius: var(--blocks-radius-xs);
+    display: grid;
+    align-items: center;
+    border-block-end: 1px solid var(--blocks-border);
+  }
+
+  .skeletonCell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-inline: var(--blocks-spacing-sm);
+  }
+
+  .skeletonBar {
+    height: 0.7em;
+    border-radius: 999px;
     background: linear-gradient(
       90deg,
       var(--blocks-muted),

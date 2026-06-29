@@ -1,13 +1,16 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   type ColumnSizingState,
+  type ExpandedState,
   type OnChangeFn,
   type RowSelectionState,
   type SortingState,
+  type Table,
   getCoreRowModel,
+  getExpandedRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
@@ -16,6 +19,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { DataGridProps } from './data-grid.js'
 
 import { getColumnSizeVars } from './column-size-vars.js'
+import { syncParentSelection } from './parent-selection.js'
 import { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 import { useInfiniteScroll } from './use-infinite-scroll.js'
 
@@ -23,22 +27,22 @@ function useControllableTableState<T>(
   controlled: T | undefined,
   defaultValue: T,
   onChange: ((value: T) => void) | undefined,
+  normalize?: (next: T) => T,
 ): [T, OnChangeFn<T>] {
   const [internal, setInternal] = useState<T>(defaultValue)
   const value = controlled ?? internal
-  const valueRef = useRef(value)
-  valueRef.current = value
   const isControlled = controlled !== undefined
   const handleChange = useCallback<OnChangeFn<T>>(
     (updater) => {
-      const next =
+      const resolved =
         typeof updater === 'function'
-          ? (updater as (old: T) => T)(valueRef.current)
+          ? (updater as (old: T) => T)(value)
           : updater
+      const next = normalize ? normalize(resolved) : resolved
       if (!isControlled) setInternal(next)
       onChange?.(next)
     },
-    [isControlled, onChange],
+    [value, isControlled, onChange, normalize],
   )
   return [value, handleChange]
 }
@@ -57,6 +61,12 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     defaultSorting,
     onSortingChange,
     manualSorting = false,
+    getSubRows,
+    enableExpanding,
+    enableSubRowSelection,
+    expanded,
+    defaultExpanded,
+    onExpandedChange,
     enableColumnResizing = true,
     onLoadMore,
     hasNextPage = false,
@@ -67,18 +77,32 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
   } = props
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const tableRef = useRef<Table<TData> | null>(null)
 
+  const normalizeSelection = useCallback((next: RowSelectionState) => {
+    const copy = { ...next }
+    const table = tableRef.current
+    if (table) syncParentSelection(table.getCoreRowModel().rows, copy)
+    return copy
+  }, [])
   const [selectionState, handleSelectionChange] =
     useControllableTableState<RowSelectionState>(
       rowSelection,
       defaultRowSelection ?? {},
       onRowSelectionChange,
+      normalizeSelection,
     )
   const [sortingState, handleSortingChange] =
     useControllableTableState<SortingState>(
       sorting,
       defaultSorting ?? [],
       onSortingChange,
+    )
+  const [expandedState, handleExpandedChange] =
+    useControllableTableState<ExpandedState>(
+      expanded,
+      defaultExpanded ?? {},
+      onExpandedChange,
     )
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
 
@@ -96,21 +120,31 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     state: {
       rowSelection: selectionState,
       sorting: sortingState,
+      expanded: expandedState,
       columnSizing,
     },
     getRowId,
     enableRowSelection,
+    enableSubRowSelection,
     enableSorting,
     manualSorting,
+    enableExpanding,
     enableColumnResizing,
     columnResizeMode: 'onChange',
+    getSubRows,
     onRowSelectionChange: handleSelectionChange,
     onSortingChange: handleSortingChange,
+    onExpandedChange: handleExpandedChange,
     onColumnSizingChange: setColumnSizing,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel:
       enableSorting && !manualSorting ? getSortedRowModel() : undefined,
+    getExpandedRowModel: getSubRows ? getExpandedRowModel() : undefined,
   })
+
+  useEffect(() => {
+    tableRef.current = table
+  }, [table])
 
   const rows = table.getRowModel().rows
 
@@ -139,8 +173,8 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     [rowVirtualizer],
   )
 
-  const gridTemplate = `${table
-    .getVisibleLeafColumns()
+  const leafColumns = table.getVisibleLeafColumns()
+  const gridTemplate = `${leafColumns
     .map((column) => `var(--col-${column.id}-size)`)
     .join(' ')} minmax(0, 1fr)`
 
@@ -150,6 +184,7 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     rowVirtualizer,
     columnSizeVars: getColumnSizeVars(table),
     gridTemplate,
+    leafColumnIds: leafColumns.map((column) => column.id),
     handleScrollRef,
     estimateRowSize,
     enableColumnResizing,

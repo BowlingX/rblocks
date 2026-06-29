@@ -1,8 +1,6 @@
 import { useCallback } from 'react'
 
 import { useMutation } from '@apollo/client/react'
-import { generateKeyBetween } from 'fractional-indexing'
-import * as Y from 'yjs'
 
 import type { FragmentType } from '#gql/fragment-masking.js'
 import type {
@@ -10,28 +8,17 @@ import type {
   DocumentTreeRowFragment as DocumentTreeRow,
 } from '#gql/graphql.js'
 
+import { encodeBlankDocBase64 } from '#cms/encode-doc.js'
+import { hasGraphQLErrorCode, SlugConflictError } from '#cms/tree-core'
 import { ErrorCode } from '#errors'
-import { makeYDoc } from '#yjs'
 
-import { hasGraphQLErrorCode } from './has-graphql-error-code.js'
 import {
   AddTreeNodeMutation,
   CreateDocumentMutation,
   DocumentTreeRowFragment,
   FetchSubtreeQuery,
 } from './operations.js'
-import { SlugConflictError } from './tree-errors.js'
-
-function encodeDocBase64(type?: string | null) {
-  using ydoc = makeYDoc()
-  if (type) {
-    ydoc.getMap<unknown>('meta').set('type', type)
-  }
-  const update = Y.encodeStateAsUpdate(ydoc)
-  let binary = ''
-  for (const byte of update) binary += String.fromCodePoint(byte)
-  return btoa(binary)
-}
+import { useNextOrderIndex } from './use-next-order-index.js'
 
 type DocumentTreeRowRef = FragmentType<typeof DocumentTreeRowFragment>
 
@@ -70,6 +57,7 @@ function rethrowAsSlugConflict(error: unknown, slug: string): never {
 export function useCreateDocument() {
   const [createDocumentMutation] = useMutation(CreateDocumentMutation)
   const [addTreeNodeMutation] = useMutation(AddTreeNodeMutation)
+  const nextOrderIndex = useNextOrderIndex()
 
   return useCallback(
     async (input: CreateDocumentInput): Promise<CreateDocumentResult> => {
@@ -77,14 +65,23 @@ export function useCreateDocument() {
       const treeParentId = input.parentId ?? null
 
       await createDocumentMutation({
-        variables: { rowId: documentId, data: encodeDocBase64(input.type) },
+        variables: {
+          rowId: documentId,
+          data: encodeBlankDocBase64(input.type),
+        },
       })
 
       const result = await addTreeNodeMutation({
-        variables: buildAddTreeNodeVariables(input, documentId, treeParentId),
+        variables: buildAddTreeNodeVariables(
+          input,
+          documentId,
+          treeParentId,
+          nextOrderIndex(treeParentId),
+        ),
         refetchQueries: [
           { query: FetchSubtreeQuery, variables: { rootId: treeParentId } },
         ],
+        awaitRefetchQueries: true,
       }).catch((error) => rethrowAsSlugConflict(error, input.slug))
 
       const row = readCreatedRow(result)
@@ -94,7 +91,7 @@ export function useCreateDocument() {
         slug: row.slug ?? input.slug,
       }
     },
-    [createDocumentMutation, addTreeNodeMutation],
+    [createDocumentMutation, addTreeNodeMutation, nextOrderIndex],
   )
 }
 
@@ -102,11 +99,12 @@ function buildAddTreeNodeVariables(
   input: CreateDocumentInput,
   documentId: string,
   treeParentId: string | null,
+  orderIndex: string,
 ) {
   return {
     parentId: treeParentId,
     slug: input.slug,
-    orderIndex: generateKeyBetween(null, null),
+    orderIndex,
     documentId,
     name: input.name,
     type: input.type ?? null,

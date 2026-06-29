@@ -22,11 +22,6 @@ export function Provider({
   )
 }
 
-/**
- * Stable toast manager for firing notifications (`add`, `close`, `update`,
- * `promise`) without subscribing the caller to toast-list changes. Use
- * base-ui's `useToastManager` only where the live list is needed (`Toaster`).
- */
 export function useToast() {
   const manager = use(ToastManagerContext)
   if (!manager) {

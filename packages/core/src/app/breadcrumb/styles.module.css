@@ -2,4 +2,9 @@
   .root {
     max-width: min(100%, 32rem);
   }
+
+  .variant {
+    color: var(--blocks-muted-foreground);
+    font-weight: 400;
+  }
 }

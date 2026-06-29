@@ -6,11 +6,20 @@ import { useNavigate } from 'react-router'
 
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
+import { TrashButton } from '#editor/restore'
 import { AddComponentPopover } from '#editor/sidebar/add-component-popover'
 import {
   CreateDocumentPopover,
   CreateFolderPopover,
 } from '#editor/sidebar/document-tree'
+import {
+  CreateSymbolFolderPopover,
+  CreateSymbolPopover,
+} from '#editor/sidebar/symbol-tree'
+import {
+  CreateTemplateFolderPopover,
+  CreateTemplatePopover,
+} from '#editor/sidebar/template-tree'
 
 import { useLeftPanel } from './left-panel-context.js'
 import styles from './styles.module.css'
@@ -22,9 +31,23 @@ export function AppShellLeftPanelHeaderSuffix() {
   const navigate = useNavigate()
   const anchorRef = useRef<HTMLDivElement | null>(null)
 
-  const handleCreated = useCallback(
+  const handleCreatedDocument = useCallback(
     ({ documentTreeRowId }: { documentTreeRowId: string }) => {
       navigate(`/documents/${documentTreeRowId}`)
+    },
+    [navigate],
+  )
+
+  const handleCreatedSymbol = useCallback(
+    ({ symbolTreeRowId }: { symbolTreeRowId: string }) => {
+      navigate(`/symbols/${symbolTreeRowId}`)
+    },
+    [navigate],
+  )
+
+  const handleCreatedTemplate = useCallback(
+    ({ templateTreeRowId }: { templateTreeRowId: string }) => {
+      navigate(`/templates/${templateTreeRowId}`)
     },
     [navigate],
   )
@@ -32,8 +55,38 @@ export function AppShellLeftPanelHeaderSuffix() {
   if (activeTab === 'pages') {
     return (
       <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
+        <TrashButton />
         <CreateFolderPopover anchor={anchorRef} />
-        <CreateDocumentPopover anchor={anchorRef} onCreated={handleCreated} />
+        <CreateDocumentPopover
+          anchor={anchorRef}
+          onCreated={handleCreatedDocument}
+        />
+      </div>
+    )
+  }
+
+  if (activeTab === 'symbols') {
+    return (
+      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
+        <TrashButton />
+        <CreateSymbolFolderPopover anchor={anchorRef} />
+        <CreateSymbolPopover
+          anchor={anchorRef}
+          onCreated={handleCreatedSymbol}
+        />
+      </div>
+    )
+  }
+
+  if (activeTab === 'templates') {
+    return (
+      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
+        <TrashButton />
+        <CreateTemplateFolderPopover anchor={anchorRef} />
+        <CreateTemplatePopover
+          anchor={anchorRef}
+          onCreated={handleCreatedTemplate}
+        />
       </div>
     )
   }

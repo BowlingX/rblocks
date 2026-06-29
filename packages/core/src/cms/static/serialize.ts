@@ -8,6 +8,8 @@ import { serializeWithFragments } from '#yjs'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
+import { symbolCycleExceeded } from '../symbol-cycle.js'
+
 export function collectSymbolRefs(nodes: StaticNode[]): string[] {
   const ids: string[] = []
   const stack: StaticNode[] = []
@@ -28,20 +30,28 @@ export function collectSymbolRefs(nodes: StaticNode[]): string[] {
 export function inlineSymbols(
   nodes: StaticNode[],
   symbolMap: Map<string, StaticDocument>,
+  ancestors: readonly string[] = [],
 ): StaticNode[] {
   return nodes.map((node) => {
     if (node.type === NODE_TYPE_SYMBOL_REF && node.symbolId) {
-      const symbolDoc = symbolMap.get(node.symbolId)
-      if (symbolDoc) {
+      const symbolId = node.symbolId
+      const symbolDoc = symbolMap.get(symbolId)
+      if (symbolDoc && !symbolCycleExceeded(ancestors, symbolId)) {
         return {
           ...node,
-          children: inlineSymbols(symbolDoc.root, symbolMap),
+          children: inlineSymbols(symbolDoc.root, symbolMap, [
+            ...ancestors,
+            symbolId,
+          ]),
         }
       }
+      return { ...node, children: [] }
     }
     return {
       ...node,
-      children: node.children ? inlineSymbols(node.children, symbolMap) : [],
+      children: node.children
+        ? inlineSymbols(node.children, symbolMap, ancestors)
+        : [],
     }
   })
 }

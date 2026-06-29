@@ -15,6 +15,11 @@ const op = (overrides: Partial<PublishOp>): PublishOp =>
     status: 'pending',
     errorReason: null,
     createdAt: new Date(0).toISOString(),
+    createdByUser: {
+      __typename: 'UserProfile',
+      name: 'Ada Lovelace',
+      image: null,
+    },
     documentSource: null,
     symbolSource: null,
     __typename: 'PublishOperationPublishContent',
@@ -68,6 +73,17 @@ async function selectRowsAndSubmit(
   return rowCheckboxes
 }
 
+const slugCollisionFailure = {
+  rowId: crypto.randomUUID(),
+  errorReason: 'Slug already in use',
+}
+
+async function expectFailedBanner(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  expect(await canvas.findByText(/last publish failed/iu)).toBeInTheDocument()
+  return canvas
+}
+
 export const Empty: Story = {
   args: {
     draft: draft([]),
@@ -116,6 +132,10 @@ export const PartialSelection: Story = {
       { deselectIndex: 0, expected: 2 },
     )
     expect(rowCheckboxes[0]).not.toBeChecked()
+    const selectAll = within(canvasElement).getByRole('checkbox', {
+      name: 'Select all rows',
+    })
+    expect(selectAll).toBePartiallyChecked()
   },
 }
 
@@ -166,19 +186,28 @@ export const Submitting: Story = {
 export const FailedBanner: Story = {
   args: {
     draft: draft([]),
-    latestFailed: {
-      rowId: crypto.randomUUID(),
-      errorReason: 'Slug already in use',
-    },
+    latestFailed: slugCollisionFailure,
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    expect(await canvas.findByText(/last publish failed/iu)).toBeInTheDocument()
+    const canvas = await expectFailedBanner(canvasElement)
     expect(canvas.getByText('Slug already in use')).toBeInTheDocument()
     // Terminal failure: no cancel / abort / dismiss / publish affordance.
     expect(
       canvas.queryByRole('button', { name: /cancel|abort|dismiss|publish/iu }),
     ).toBeNull()
+  },
+}
+
+export const FailedBannerWithPendingOps: Story = {
+  args: {
+    draft: draft([op({ operation: 'add' }), op({ operation: 'move' })]),
+    latestFailed: slugCollisionFailure,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await expectFailedBanner(canvasElement)
+    expect(
+      canvas.getByRole('button', { name: 'Publish now' }),
+    ).toBeInTheDocument()
   },
 }
 
@@ -199,5 +228,32 @@ export const WithDeletedOp: Story = {
         },
       } as Partial<PublishOp>),
     ]),
+  },
+}
+
+export const RestoreDeletedOp: Story = {
+  args: {
+    draft: draft([
+      op({
+        operation: 'delete',
+        __typename: 'PublishOperationDelete',
+        deletedNode: {
+          __typename: 'PublishedTree',
+          rowId: crypto.randomUUID(),
+          nodeType: 'document',
+          name: 'Winter Campaign Landing',
+          slug: 'winter-campaign',
+          slugPath: 'campaigns/winter-campaign',
+          documentId: crypto.randomUUID(),
+        },
+      } as Partial<PublishOp>),
+    ]),
+    onRestoreDelete: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const restore = await canvas.findByRole('button', { name: 'Restore' })
+    await userEvent.click(restore)
+    await waitFor(() => expect(args.onRestoreDelete).toHaveBeenCalled())
   },
 }

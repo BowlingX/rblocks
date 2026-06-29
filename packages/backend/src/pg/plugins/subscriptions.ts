@@ -127,6 +127,11 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         id: UUID
         variant: DocumentVariant
       }
+      type DocumentContentRestoredPayload {
+        event: String!
+        id: UUID
+        variant: DocumentVariant
+      }
 
       extend type Subscription {
         """
@@ -167,6 +172,13 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         documentVariantChangedForDocument(
           documentId: UUID!
         ): DocumentVariantChangedPayload
+
+        """
+        Signal that a content restore landed for a document.
+        """
+        documentContentRestored(
+          documentId: UUID!
+        ): DocumentContentRestoredPayload
       }
     `,
     objects: {
@@ -204,6 +216,14 @@ export const SubscriptionsPlugin = extendSchema((build) => {
             ),
             plan: passthroughPlan,
           },
+          documentContentRestored: {
+            subscribePlan: subscribeForArg(
+              'content_restored:doc:$1',
+              'documentId',
+              'content_read',
+            ),
+            plan: passthroughPlan,
+          },
         },
       },
       DocumentTreeChangedPayload: {
@@ -218,6 +238,9 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         plans: makePayloadPlans(publishOperation, 'operation'),
       },
       DocumentVariantChangedPayload: {
+        plans: makePayloadPlans(documentVariant, 'variant'),
+      },
+      DocumentContentRestoredPayload: {
         plans: makePayloadPlans(documentVariant, 'variant'),
       },
     },

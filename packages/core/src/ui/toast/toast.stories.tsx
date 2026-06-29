@@ -29,7 +29,7 @@ function AddToastButton({
   type,
 }: {
   label: string
-  type?: 'success' | 'error'
+  type?: 'success' | 'error' | 'info'
 }) {
   const toast = useToast()
   return (
@@ -55,13 +55,15 @@ export const Default = meta.story({
 })
 
 /**
- * Success and error variants, styled via the toast `type`.
+ * Success, error, and info variants, styled via the toast `type`. Info is used
+ * for low-key notices such as redirecting away from a removed document.
  */
 export const Types = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 8 }}>
       <AddToastButton label="Success" type="success" />
       <AddToastButton label="Error" type="error" />
+      <AddToastButton label="Info" type="info" />
     </div>
   ),
 })
