@@ -117,6 +117,12 @@
       "value": "Wähle einen Speicherort."
     }
   ],
+  "2Era3X": [
+    {
+      "type": 0,
+      "value": "Bitte wähle eine Vorlage aus."
+    }
+  ],
   "2FVKCi": [
     {
       "type": 0,
@@ -133,6 +139,12 @@
     {
       "type": 0,
       "value": "Symbol"
+    }
+  ],
+  "3JxaKs": [
+    {
+      "type": 0,
+      "value": "Vorlage"
     }
   ],
   "3OGyhq": [
@@ -673,6 +685,12 @@
     {
       "type": 0,
       "value": " entfernen"
+    }
+  ],
+  "FDHrXx": [
+    {
+      "type": 0,
+      "value": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
     }
   ],
   "FazwRl": [
@@ -1349,6 +1367,12 @@
       "value": "Wird gespeichert…"
     }
   ],
+  "WV86p5": [
+    {
+      "type": 0,
+      "value": "Vorlage auswählen…"
+    }
+  ],
   "WvWTsM": [
     {
       "type": 0,
@@ -1441,6 +1465,12 @@
     {
       "type": 0,
       "value": "Gliederung"
+    }
+  ],
+  "aH4De2": [
+    {
+      "type": 0,
+      "value": "Quelle"
     }
   ],
   "aI80kg": [
@@ -1561,6 +1591,12 @@
     {
       "type": 0,
       "value": "Anzeigename"
+    }
+  ],
+  "dQvZ+J": [
+    {
+      "type": 0,
+      "value": "Vorlage verwenden"
     }
   ],
   "dVGBSo": [

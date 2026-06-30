@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 
+import type { WatchQueryFetchPolicy } from '@apollo/client'
+
 import { useQuery } from '@apollo/client/react'
 
 import type { TreeNode } from '#/ui/tree/tree-data-source.js'
@@ -10,14 +12,18 @@ export function useTreeData<
   TOps extends TreeOperations,
   TRow extends TreeRowLike,
   TNode extends TreeNode,
->(descriptor: TreeDescriptor<TOps, TRow, TNode>, rootId?: string) {
+>(
+  descriptor: TreeDescriptor<TOps, TRow, TNode>,
+  rootId?: string,
+  fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network',
+) {
   const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
 
   const { data, loading, subscribeToMore } = useQuery(
     descriptor.operations.fetchSubtree,
     {
       variables: queryVars,
-      fetchPolicy: 'cache-first',
+      fetchPolicy,
     },
   )
 

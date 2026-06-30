@@ -434,6 +434,30 @@ export type AuditTreeChanges = {
   updateMetadata: Array<AuditTreeChange>;
 };
 
+/** All input for the `createDocumentFromTemplate` mutation. */
+export type CreateDocumentFromTemplateInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pRowId?: InputMaybe<Scalars['UUID']['input']>;
+  pTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `createDocumentFromTemplate` mutation. */
+export type CreateDocumentFromTemplatePayload = {
+  __typename?: 'CreateDocumentFromTemplatePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CreateFromTemplateResult>;
+};
+
 /** All input for the create `Document` mutation. */
 export type CreateDocumentInput = {
   /**
@@ -533,6 +557,12 @@ export type CreateDocumentWithContentPayload = {
 /** The output of our `createDocumentWithContent` mutation. */
 export type CreateDocumentWithContentPayloadDocumentVariantEdgeArgs = {
   orderBy?: Array<DocumentVariantOrderBy>;
+};
+
+export type CreateFromTemplateResult = {
+  __typename?: 'CreateFromTemplateResult';
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  type?: Maybe<Scalars['String']['output']>;
 };
 
 /** All input for the `createSymbolWithDocument` mutation. */
@@ -1319,6 +1349,8 @@ export type Mutation = {
   addTreeNode?: Maybe<AddTreeNodePayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
+  /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
+  createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
   /** Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. */
@@ -1415,6 +1447,12 @@ export type MutationAddTreeNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
   input: CreateDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateDocumentFromTemplateArgs = {
+  input: CreateDocumentFromTemplateInput;
 };
 
 
@@ -1981,9 +2019,9 @@ export type PublishOperation = {
 /** One operation within a publish. */
 export type PublishOperationAdd = Node & PublishOperation & {
   __typename?: 'PublishOperationAdd';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2062,9 +2100,9 @@ export type PublishOperationConnection = {
 /** One operation within a publish. */
 export type PublishOperationDelete = Node & PublishOperation & {
   __typename?: 'PublishOperationDelete';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2106,9 +2144,9 @@ export type PublishOperationEdge = {
 /** One operation within a publish. */
 export type PublishOperationMove = Node & PublishOperation & {
   __typename?: 'PublishOperationMove';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2155,9 +2193,9 @@ export type PublishOperationOrderBy =
 /** One operation within a publish. */
 export type PublishOperationPublishContent = Node & PublishOperation & {
   __typename?: 'PublishOperationPublishContent';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2190,9 +2228,9 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationRenameSlug = Node & PublishOperation & {
   __typename?: 'PublishOperationRenameSlug';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2226,9 +2264,9 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUnpublish = Node & PublishOperation & {
   __typename?: 'PublishOperationUnpublish';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2261,9 +2299,9 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   __typename?: 'PublishOperationUpdateMetadata';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -4468,6 +4506,14 @@ export type CreateDocumentMutationVariables = Exact<{
 
 export type CreateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
+export type CreateDocumentFromTemplateMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  templateId: Scalars['UUID']['input'];
+}>;
+
+
+export type CreateDocumentFromTemplateMutation = { __typename?: 'Mutation', createDocumentFromTemplate?: { __typename?: 'CreateDocumentFromTemplatePayload', result?: { __typename?: 'CreateFromTemplateResult', documentId?: string | null, type?: string | null } | null } | null };
+
 export type RenameTreeNodeMutationVariables = Exact<{
   rowId: Scalars['UUID']['input'];
   name: Scalars['String']['input'];
@@ -5328,6 +5374,7 @@ export const MoveTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"O
 export const ReorderTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"ReorderTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"newOrderIndex"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"reorderTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"newOrderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}}]}}]}}]}}]} as unknown as DocumentNode<ReorderTreeNodeMutation, ReorderTreeNodeMutationVariables>;
 export const DeleteTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeleteTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deleteTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"}}]}}]}}]} as unknown as DocumentNode<DeleteTreeNodeMutation, DeleteTreeNodeMutationVariables>;
 export const CreateDocumentDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDocument"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"data"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Base64EncodedBinary"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentWithContent"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pData"},"value":{"kind":"Variable","name":{"kind":"Name","value":"data"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocumentMutation, CreateDocumentMutationVariables>;
+export const CreateDocumentFromTemplateDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateDocumentFromTemplate"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"templateId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentFromTemplate"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pRowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pTemplateId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"templateId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentId"}},{"kind":"Field","name":{"kind":"Name","value":"type"}}]}}]}}]}}]} as unknown as DocumentNode<CreateDocumentFromTemplateMutation, CreateDocumentFromTemplateMutationVariables>;
 export const RenameTreeNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RenameTreeNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"renameTreeNodeName"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DocumentTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DocumentTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]} as unknown as DocumentNode<RenameTreeNodeMutation, RenameTreeNodeMutationVariables>;
 export const AddFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DocumentTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DocumentTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]} as unknown as DocumentNode<AddFolderMutation, AddFolderMutationVariables>;
 export const DocumentTreeChangedDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"subscription","name":{"kind":"Name","value":"DocumentTreeChanged"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"documentTreeChanged"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"event"}},{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"row"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"DocumentTreeRow"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"DocumentTreeRow"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DocumentTree"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"orderIndex"}},{"kind":"Field","name":{"kind":"Name","value":"sortPath"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"PageNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"type"}},{"kind":"Field","name":{"kind":"Name","value":"documentId"}}]}}]}}]} as unknown as DocumentNode<DocumentTreeChangedSubscription, DocumentTreeChangedSubscriptionVariables>;

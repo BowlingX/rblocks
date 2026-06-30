@@ -1,19 +1,17 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
-import { hasGraphQLErrorCode, SlugConflictError } from '#cms/tree-core'
 import {
   CreateNodeJsonForm,
-  slugify,
   useCreateNodeForm,
+  useNodeErrorSchema,
+  useNodeFormData,
 } from '#editor/create-node'
-import { ErrorCode } from '#errors'
-import { fieldErrorSchema } from '#ui/form/json-form'
 
 import {
   buildCreateDocumentSchemaProps,
@@ -42,13 +40,6 @@ interface CreateTypedNodeFormProps<TResult> {
   messages: CreateTypedNodeMessages
 }
 
-function isSlugConflict(error: unknown) {
-  return (
-    error instanceof SlugConflictError ||
-    hasGraphQLErrorCode(error, ErrorCode.SlugConflict)
-  )
-}
-
 /**
  * Shared "create a named, slugged node" form. With `documentTypes` it also
  * shows a type picker (documents + templates); pass `[]` for type-less nodes
@@ -67,43 +58,23 @@ export function CreateTypedNodeForm<TResult>({
     () => buildCreateDocumentSchemaProps(intl, documentTypes),
     [intl, documentTypes],
   )
-  const [formData, setFormData] = useState<CreateDocumentFormData>(() => ({
-    name: '',
-    slug: '',
-    ...(requiresType ? { type: documentTypes[0]!.type } : {}),
-  }))
+  const { formData, applyChange } = useNodeFormData<CreateDocumentFormData>(
+    () => ({
+      name: '',
+      slug: '',
+      ...(requiresType ? { type: documentTypes[0]!.type } : {}),
+    }),
+  )
   const { extraErrors, submitting, clearExtraErrors, submit } =
     useCreateNodeForm()
-  const slugOverriddenRef = useRef(false)
-
-  const errorSchema = useCallback(
-    (error: unknown) => {
-      if (isSlugConflict(error)) {
-        return fieldErrorSchema(
-          intl.formatMessage(messages.slugConflict, { slug: formData.slug }),
-          'slug',
-        )
-      }
-      return fieldErrorSchema(intl.formatMessage(messages.createFailed), 'name')
-    },
-    [intl, messages, formData.slug],
-  )
+  const errorSchema = useNodeErrorSchema(messages, formData.slug)
 
   const handleChange = useCallback(
     (event: IChangeEvent<CreateDocumentFormData>) => {
-      setFormData((prev) => {
-        const next = { ...prev, ...event.formData }
-        if (next.slug !== prev.slug && next.slug !== slugify(prev.name)) {
-          slugOverriddenRef.current = true
-        }
-        if (!slugOverriddenRef.current) {
-          next.slug = slugify(next.name)
-        }
-        return next
-      })
+      if (event.formData) applyChange(event.formData)
       clearExtraErrors()
     },
-    [clearExtraErrors],
+    [applyChange, clearExtraErrors],
   )
 
   const handleSubmit = useCallback(

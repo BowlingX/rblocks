@@ -1,0 +1,7 @@
+@layer blocks.components {
+  .loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--blocks-spacing-lg);
+  }
+}

@@ -136,6 +136,19 @@ export const CreateDocumentMutation = graphql(`
   }
 `)
 
+export const CreateDocumentFromTemplateMutation = graphql(`
+  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {
+    createDocumentFromTemplate(
+      input: { pRowId: $rowId, pTemplateId: $templateId }
+    ) {
+      result {
+        documentId
+        type
+      }
+    }
+  }
+`)
+
 export const RenameTreeNodeMutation = graphql(`
   mutation RenameTreeNode($rowId: UUID!, $name: String!) {
     renameTreeNodeName(input: { pNodeId: $rowId, pNewName: $name }) {

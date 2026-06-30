@@ -1787,6 +1787,37 @@ input DeleteTreeNodeInput {
   pNodeId: UUID!
 }
 
+"""The output of our `createDocumentFromTemplate` mutation."""
+type CreateDocumentFromTemplatePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: CreateFromTemplateResult
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+}
+
+type CreateFromTemplateResult {
+  documentId: UUID
+  type: String
+}
+
+"""All input for the `createDocumentFromTemplate` mutation."""
+input CreateDocumentFromTemplateInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pRowId: UUID
+  pTemplateId: UUID
+}
+
 """The output of our `publishDocument` mutation."""
 type PublishDocumentPayload {
   """
@@ -3868,6 +3899,16 @@ type Mutation {
     """
     input: DeleteTreeNodeInput!
   ): DeleteTreeNodePayload
+
+  """
+  Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type.
+  """
+  createDocumentFromTemplate(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateDocumentFromTemplateInput!
+  ): CreateDocumentFromTemplatePayload
 
   """
   Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant.

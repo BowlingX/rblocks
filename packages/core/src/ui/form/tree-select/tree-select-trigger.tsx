@@ -18,6 +18,7 @@ import {
   MultiValueTrigger,
   SingleValueTrigger,
 } from './parts.js'
+import styles from './styles.module.css'
 
 interface TreeSelectFieldProps {
   multiple: boolean
@@ -65,6 +66,9 @@ export function TreeSelectField({
 }: TreeSelectFieldProps) {
   const inert = disabled || readOnly
 
+  const hasValue = multiple ? selectedIds.length > 0 : singleLabel !== null
+  const showClear = clearable && hasValue
+
   const handleKeyDown = useCallback<KeyDownHandler>(
     (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -101,9 +105,9 @@ export function TreeSelectField({
         />
       )}
 
-      {clearable && (
+      {showClear && (
         <IconButton
-          className={fieldClear()}
+          className={fieldClear({ class: styles['clear'] })}
           aria-label={clearLabel}
           onClick={onClear}
           disabled={inert}

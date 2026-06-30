@@ -245,6 +245,44 @@ $$;
 
 grant execute on function app_private.baseline_variant_id(uuid) to ":DB_ROLE_USER";
 
+
+create type app_public.create_from_template_result as (
+  document_id uuid,
+  type        text
+);
+
+create or replace function app_public.create_document_from_template(
+  p_row_id uuid,
+  p_template_id uuid
+) returns app_public.create_from_template_result as $$
+declare
+  v_data bytea;
+  v_type text;
+  v_result app_public.create_from_template_result;
+begin
+  perform app_private.assert_content_write();
+
+  select dv.data, dv.current_metadata->>'type'
+    into v_data, v_type
+  from app_public.document_variant dv
+  where dv.id = app_private.baseline_variant_id(p_template_id);
+
+  if v_data is null then
+    raise exception 'Template % not found', p_template_id using errcode = 'no_data_found';
+  end if;
+
+  perform app_public.create_document_with_content(p_row_id, v_data);
+
+  v_result.document_id := p_row_id;
+  v_result.type := v_type;
+  return v_result;
+end;
+$$ language plpgsql volatile security definer;
+
+comment on function app_public.create_document_from_template(uuid, uuid) is 'Creates a document by copying the baseline content of an existing template, returning the new document id and the template''s page type.';
+
+grant execute on function app_public.create_document_from_template(uuid, uuid) to ":DB_ROLE_USER";
+
 --!include functions/document-variants.sql
 
 

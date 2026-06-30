@@ -5,6 +5,7 @@ import { useMutation } from '@apollo/client/react'
 import type { FragmentType } from '#gql/fragment-masking.js'
 import type {
   AddTreeNodeMutation as AddTreeNodeMutationResult,
+  CreateDocumentFromTemplateMutation as CreateDocumentFromTemplateResult,
   DocumentTreeRowFragment as DocumentTreeRow,
 } from '#gql/graphql.js'
 
@@ -14,6 +15,7 @@ import { ErrorCode } from '#errors'
 
 import {
   AddTreeNodeMutation,
+  CreateDocumentFromTemplateMutation,
   CreateDocumentMutation,
   DocumentTreeRowFragment,
   FetchSubtreeQuery,
@@ -35,6 +37,7 @@ interface CreateDocumentInput {
   slug: string
   parentId?: string | null
   type?: string | null
+  templateId?: string | null
 }
 
 interface CreateDocumentResult {
@@ -56,24 +59,41 @@ function rethrowAsSlugConflict(error: unknown, slug: string): never {
  */
 export function useCreateDocument() {
   const [createDocumentMutation] = useMutation(CreateDocumentMutation)
+  const [createFromTemplateMutation] = useMutation(
+    CreateDocumentFromTemplateMutation,
+  )
   const [addTreeNodeMutation] = useMutation(AddTreeNodeMutation)
   const nextOrderIndex = useNextOrderIndex()
+
+  const seedBaseline = useCallback(
+    async (documentId: string, input: CreateDocumentInput) => {
+      const fallbackType = input.type ?? null
+      if (!input.templateId) {
+        await createDocumentMutation({
+          variables: {
+            rowId: documentId,
+            data: encodeBlankDocBase64(fallbackType),
+          },
+        })
+        return fallbackType
+      }
+      const created = await createFromTemplateMutation({
+        variables: { rowId: documentId, templateId: input.templateId },
+      })
+      return readTemplateType(created)
+    },
+    [createDocumentMutation, createFromTemplateMutation],
+  )
 
   return useCallback(
     async (input: CreateDocumentInput): Promise<CreateDocumentResult> => {
       const documentId = crypto.randomUUID()
       const treeParentId = input.parentId ?? null
-
-      await createDocumentMutation({
-        variables: {
-          rowId: documentId,
-          data: encodeBlankDocBase64(input.type),
-        },
-      })
+      const type = await seedBaseline(documentId, input)
 
       const result = await addTreeNodeMutation({
         variables: buildAddTreeNodeVariables(
-          input,
+          { ...input, type },
           documentId,
           treeParentId,
           nextOrderIndex(treeParentId),
@@ -91,8 +111,14 @@ export function useCreateDocument() {
         slug: row.slug ?? input.slug,
       }
     },
-    [createDocumentMutation, addTreeNodeMutation, nextOrderIndex],
+    [seedBaseline, addTreeNodeMutation, nextOrderIndex],
   )
+}
+
+function readTemplateType(result: {
+  data?: CreateDocumentFromTemplateResult | null
+}): string | null {
+  return result.data?.createDocumentFromTemplate?.result?.type ?? null
 }
 
 function buildAddTreeNodeVariables(

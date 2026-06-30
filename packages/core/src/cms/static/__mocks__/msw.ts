@@ -438,6 +438,30 @@ export type AuditTreeChanges = {
   updateMetadata: Array<AuditTreeChange>;
 };
 
+/** All input for the `createDocumentFromTemplate` mutation. */
+export type CreateDocumentFromTemplateInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pRowId?: InputMaybe<Scalars['UUID']['input']>;
+  pTemplateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `createDocumentFromTemplate` mutation. */
+export type CreateDocumentFromTemplatePayload = {
+  __typename?: 'CreateDocumentFromTemplatePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CreateFromTemplateResult>;
+};
+
 /** All input for the create `Document` mutation. */
 export type CreateDocumentInput = {
   /**
@@ -537,6 +561,12 @@ export type CreateDocumentWithContentPayload = {
 /** The output of our `createDocumentWithContent` mutation. */
 export type CreateDocumentWithContentPayloadDocumentVariantEdgeArgs = {
   orderBy?: Array<DocumentVariantOrderBy>;
+};
+
+export type CreateFromTemplateResult = {
+  __typename?: 'CreateFromTemplateResult';
+  documentId?: Maybe<Scalars['UUID']['output']>;
+  type?: Maybe<Scalars['String']['output']>;
 };
 
 /** All input for the `createSymbolWithDocument` mutation. */
@@ -1329,6 +1359,8 @@ export type Mutation = {
   addTreeNode?: Maybe<AddTreeNodePayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
+  /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
+  createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
   /** Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. */
@@ -1425,6 +1457,12 @@ export type MutationAddTreeNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationCreateDocumentArgs = {
   input: CreateDocumentInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateDocumentFromTemplateArgs = {
+  input: CreateDocumentFromTemplateInput;
 };
 
 
@@ -1995,9 +2033,9 @@ export type PublishOperation = {
 /** One operation within a publish. */
 export type PublishOperationAdd = Node & PublishOperation & {
   __typename?: 'PublishOperationAdd';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2076,9 +2114,9 @@ export type PublishOperationConnection = {
 /** One operation within a publish. */
 export type PublishOperationDelete = Node & PublishOperation & {
   __typename?: 'PublishOperationDelete';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2120,9 +2158,9 @@ export type PublishOperationEdge = {
 /** One operation within a publish. */
 export type PublishOperationMove = Node & PublishOperation & {
   __typename?: 'PublishOperationMove';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2170,9 +2208,9 @@ export enum PublishOperationOrderBy {
 /** One operation within a publish. */
 export type PublishOperationPublishContent = Node & PublishOperation & {
   __typename?: 'PublishOperationPublishContent';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2205,9 +2243,9 @@ export type PublishOperationPublishContent = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationRenameSlug = Node & PublishOperation & {
   __typename?: 'PublishOperationRenameSlug';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2241,9 +2279,9 @@ export type PublishOperationRenameSlug = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUnpublish = Node & PublishOperation & {
   __typename?: 'PublishOperationUnpublish';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -2276,9 +2314,9 @@ export type PublishOperationUnpublish = Node & PublishOperation & {
 /** One operation within a publish. */
 export type PublishOperationUpdateMetadata = Node & PublishOperation & {
   __typename?: 'PublishOperationUpdateMetadata';
-  /** Page slug paths a publish_content/unpublish op touches. Resolved security-definer so cache invalidation can hydrate them after the variant flips to draft. Null for non-page ops. */
+  /** Page slug paths this operation touches. Null for non-page operations. */
   affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
-  /** Symbol document id a publish_content/unpublish op touches, so pages embedding the symbol revalidate after an unpublish. Resolved security-definer for the same reason as affected_slug_paths. Null for non-symbol ops. */
+  /** Symbol document id this operation touches. Null for non-symbol operations. */
   affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   appliedAt?: Maybe<Scalars['Datetime']['output']>;
   attemptCount: Scalars['Int']['output'];
@@ -4467,6 +4505,14 @@ export type CreateDocumentMutationVariables = Exact<{
 
 export type CreateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
+export type CreateDocumentFromTemplateMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  templateId: Scalars['UUID']['input'];
+}>;
+
+
+export type CreateDocumentFromTemplateMutation = { __typename?: 'Mutation', createDocumentFromTemplate?: { __typename?: 'CreateDocumentFromTemplatePayload', result?: { __typename?: 'CreateFromTemplateResult', documentId?: string | null, type?: string | null } | null } | null };
+
 export type RenameTreeNodeMutationVariables = Exact<{
   rowId: Scalars['UUID']['input'];
   name: Scalars['String']['input'];
@@ -5733,6 +5779,28 @@ export const mockDeleteTreeNodeMutationBlocks = (resolver: GraphQLResponseResolv
 export const mockCreateDocumentMutationBlocks = (resolver: GraphQLResponseResolver<CreateDocumentMutation, CreateDocumentMutationVariables>, options?: RequestHandlerOptions) =>
   blocks.mutation<CreateDocumentMutation, CreateDocumentMutationVariables>(
     'CreateDocument',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCreateDocumentFromTemplateMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { rowId, templateId } = variables;
+ *     return HttpResponse.json({
+ *       data: { createDocumentFromTemplate }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCreateDocumentFromTemplateMutationBlocks = (resolver: GraphQLResponseResolver<CreateDocumentFromTemplateMutation, CreateDocumentFromTemplateMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateDocumentFromTemplateMutation, CreateDocumentFromTemplateMutationVariables>(
+    'CreateDocumentFromTemplate',
     resolver,
     options
   )

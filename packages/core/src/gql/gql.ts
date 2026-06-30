@@ -23,6 +23,7 @@ type Documents = {
     "\n  mutation ReorderTreeNode($nodeId: UUID!, $newOrderIndex: String!) {\n    reorderTreeNode(\n      input: { pNodeId: $nodeId, pNewOrderIndex: $newOrderIndex }\n    ) {\n      result {\n        rowId\n        orderIndex\n        sortPath\n      }\n    }\n  }\n": typeof types.ReorderTreeNodeDocument,
     "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n    deleteTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.DeleteTreeNodeDocument,
     "\n  mutation CreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.CreateDocumentDocument,
+    "\n  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {\n    createDocumentFromTemplate(\n      input: { pRowId: $rowId, pTemplateId: $templateId }\n    ) {\n      result {\n        documentId\n        type\n      }\n    }\n  }\n": typeof types.CreateDocumentFromTemplateDocument,
     "\n  mutation RenameTreeNode($rowId: UUID!, $name: String!) {\n    renameTreeNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.RenameTreeNodeDocument,
     "\n  mutation AddFolder($parentId: UUID, $name: String, $orderIndex: String) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pName: $name\n        pNodeType: folder\n        pOrderIndex: $orderIndex\n      }\n    ) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.AddFolderDocument,
     "\n  subscription DocumentTreeChanged {\n    documentTreeChanged {\n      event\n      id\n      row {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.DocumentTreeChangedDocument,
@@ -91,6 +92,7 @@ const documents: Documents = {
     "\n  mutation ReorderTreeNode($nodeId: UUID!, $newOrderIndex: String!) {\n    reorderTreeNode(\n      input: { pNodeId: $nodeId, pNewOrderIndex: $newOrderIndex }\n    ) {\n      result {\n        rowId\n        orderIndex\n        sortPath\n      }\n    }\n  }\n": types.ReorderTreeNodeDocument,
     "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n    deleteTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.DeleteTreeNodeDocument,
     "\n  mutation CreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.CreateDocumentDocument,
+    "\n  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {\n    createDocumentFromTemplate(\n      input: { pRowId: $rowId, pTemplateId: $templateId }\n    ) {\n      result {\n        documentId\n        type\n      }\n    }\n  }\n": types.CreateDocumentFromTemplateDocument,
     "\n  mutation RenameTreeNode($rowId: UUID!, $name: String!) {\n    renameTreeNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.RenameTreeNodeDocument,
     "\n  mutation AddFolder($parentId: UUID, $name: String, $orderIndex: String) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pName: $name\n        pNodeType: folder\n        pOrderIndex: $orderIndex\n      }\n    ) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.AddFolderDocument,
     "\n  subscription DocumentTreeChanged {\n    documentTreeChanged {\n      event\n      id\n      row {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.DocumentTreeChangedDocument,
@@ -200,6 +202,10 @@ export function graphql(source: "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {\n    createDocumentFromTemplate(\n      input: { pRowId: $rowId, pTemplateId: $templateId }\n    ) {\n      result {\n        documentId\n        type\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {\n    createDocumentFromTemplate(\n      input: { pRowId: $rowId, pTemplateId: $templateId }\n    ) {\n      result {\n        documentId\n        type\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

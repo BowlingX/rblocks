@@ -84,6 +84,22 @@ const mixedUnionArraySchema = defineComponent({
   }),
 })
 
+const enumBranchDiscriminatedUnionSchema = defineComponent({
+  type: 'enumBranchDiscriminatedUnion',
+  props: field.object({
+    source: field.discriminatedUnion('useTemplate', [
+      field.object({
+        useTemplate: z.literal(false),
+        type: field.enum({ options: ['a', 'b'] }),
+      }),
+      field.object({
+        useTemplate: z.literal(true),
+        templateId: field.string(),
+      }),
+    ]),
+  }),
+})
+
 describe('PropsOf', () => {
   it('does not include slots when none are defined', () => {
     type Props = PropsOf<typeof noSlotsSchema>
@@ -161,6 +177,22 @@ describe('PropsOf', () => {
         : false
       : never
     assertType<EveryBranchHasId>(true as const)
+  })
+
+  it('types a discriminatedUnion field whose branch contains an enum', () => {
+    type Props = PropsOf<typeof enumBranchDiscriminatedUnionSchema>
+    type Source = Props['source']
+    type Flag = Source extends { useTemplate: infer F } ? F : 'NOT_TYPED'
+    assertType<Flag>(true as boolean)
+
+    // The blank branch's `type` enum survives instead of collapsing to ReactNode.
+    type BlankType =
+      Extract<Source, { useTemplate: false }> extends {
+        type: infer U
+      }
+        ? U
+        : 'NOT_TYPED'
+    assertType<BlankType>('a' as 'a' | 'b')
   })
 
   it('does not augment a mixed union (object + primitive)', () => {

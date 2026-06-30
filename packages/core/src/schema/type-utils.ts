@@ -16,13 +16,19 @@ export interface ZodExternalField<TData = unknown> {
   readonly [externalDataPhantom]: TData
 }
 
+type TransformRichTextField<T> = T extends (infer U)[]
+  ? TransformRichText<U>[]
+  : T extends object
+    ? { [K in keyof T]: TransformRichText<T[K]> }
+    : T
+
+// The reverse `ProseMirrorNode extends T` check matches richtext exactly: a bare
+// `T extends ProseMirrorNode` also captures any object with a `type` field.
 type TransformRichText<T> = T extends ProseMirrorNode
-  ? ReactNode
-  : T extends (infer U)[]
-    ? TransformRichText<U>[]
-    : T extends object
-      ? { [K in keyof T]: TransformRichText<T[K]> }
-      : T
+  ? ProseMirrorNode extends T
+    ? ReactNode
+    : TransformRichTextField<T>
+  : TransformRichTextField<T>
 
 type UnwrapZodModifiers<T> =
   T extends z.ZodOptional<infer U>

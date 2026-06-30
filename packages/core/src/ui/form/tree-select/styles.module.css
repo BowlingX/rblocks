@@ -1,4 +1,8 @@
 @layer blocks.components {
+  [data-invalid] .clear {
+    margin-inline-end: var(--blocks-spacing-md);
+  }
+
   .positioner {
     outline: none;
     z-index: 1;

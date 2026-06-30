@@ -14,31 +14,30 @@ export interface DocumentTypeOption {
   displayLabel?: string
 }
 
-export function buildCreateDocumentDefinition(
-  intl: IntlShape,
-  documentTypes: readonly DocumentTypeOption[],
-) {
-  const name = field
+export function documentNameField(intl: IntlShape) {
+  return field
     .string({
       label: intl.formatMessage(messages.nameLabel),
       placeholder: intl.formatMessage(messages.namePlaceholder),
     })
     .min(1, { message: intl.formatMessage(messages.nameRequired) })
-  const slug = field
+}
+
+export function documentSlugField(intl: IntlShape) {
+  return field
     .string({
       label: intl.formatMessage(messages.slugLabel),
       placeholder: intl.formatMessage(messages.slugPlaceholder),
     })
     .min(1, { message: intl.formatMessage(messages.slugRequired) })
+}
 
-  if (documentTypes.length === 0) {
-    return defineComponent({
-      type: 'createDocument',
-      props: field.object({ name, slug }),
-    })
-  }
-
-  const type = field.enum({
+export function documentTypeField(
+  intl: IntlShape,
+  documentTypes: readonly DocumentTypeOption[],
+) {
+  if (documentTypes.length === 0) return null
+  return field.enum({
     label: intl.formatMessage(messages.typeLabel),
     widget: 'select',
     options: documentTypes.map((schema) => ({
@@ -46,6 +45,22 @@ export function buildCreateDocumentDefinition(
       label: schema.displayLabel ?? schema.type,
     })),
   })
+}
+
+export function buildCreateDocumentDefinition(
+  intl: IntlShape,
+  documentTypes: readonly DocumentTypeOption[],
+) {
+  const name = documentNameField(intl)
+  const slug = documentSlugField(intl)
+  const type = documentTypeField(intl, documentTypes)
+
+  if (!type) {
+    return defineComponent({
+      type: 'createDocument',
+      props: field.object({ name, slug }),
+    })
+  }
 
   return defineComponent({
     type: 'createDocument',

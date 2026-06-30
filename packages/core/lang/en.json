@@ -56,6 +56,9 @@
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
+  "2Era3X": {
+    "defaultMessage": "Please select a template."
+  },
   "2FVKCi": {
     "defaultMessage": "New email address"
   },
@@ -331,6 +334,9 @@
   },
   "F1xUPr": {
     "defaultMessage": "Remove passkey {name}"
+  },
+  "FDHrXx": {
+    "defaultMessage": "Start from a blank document type, or create from an existing template."
   },
   "FPni1F": {
     "defaultMessage": "Create template"
@@ -671,6 +677,9 @@
   "WUV28A": {
     "defaultMessage": "Saving…"
   },
+  "WV86p5": {
+    "defaultMessage": "Select a template…"
+  },
   "WvWTsM": {
     "defaultMessage": "History…"
   },
@@ -718,6 +727,9 @@
   },
   "aEhjYg": {
     "defaultMessage": "Outline"
+  },
+  "aH4De2": {
+    "defaultMessage": "Source"
   },
   "aI80kg": {
     "defaultMessage": "Properties"
@@ -778,6 +790,9 @@
   },
   "dOQCL8": {
     "defaultMessage": "Display name"
+  },
+  "dQvZ+J": {
+    "defaultMessage": "Use template"
   },
   "dVGBSo": {
     "defaultMessage": "Active variant"
