@@ -104,6 +104,20 @@ export const QueueVariantPublishContentMutation = graphql(`
   }
 `)
 
+export const DocumentVariantChangedSubscription = graphql(`
+  subscription DocumentVariantChanged {
+    documentVariantChanged {
+      event
+      id
+      variant {
+        rowId
+        affectedSlugPaths
+        affectedSymbolId
+      }
+    }
+  }
+`)
+
 export const DocumentVariantChangedForDocumentSubscription = graphql(`
   subscription DocumentVariantChangedForDocument($documentId: UUID!) {
     documentVariantChangedForDocument(documentId: $documentId) {

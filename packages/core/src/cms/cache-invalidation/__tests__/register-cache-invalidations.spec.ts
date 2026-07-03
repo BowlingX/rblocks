@@ -9,6 +9,7 @@ import {
 } from '../../static/cache.js'
 import {
   handlePublishApplied,
+  handleVariantChanged,
   makePostInvalidator,
 } from '../register-cache-invalidations.js'
 
@@ -77,6 +78,77 @@ describe('handlePublishApplied', () => {
     ).resolves.toBeUndefined()
     expect(invalidateTags).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+})
+
+describe('handleVariantChanged', () => {
+  test('posts variant + page tags for a page-variant settings event', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    await handleVariantChanged(
+      {
+        event: 'update',
+        id: VARIANT,
+        variant: {
+          rowId: VARIANT,
+          affectedSlugPaths: [SLUG],
+          affectedSymbolId: null,
+        },
+      },
+      { invalidateTags },
+    )
+    expect(invalidateTags).toHaveBeenCalledWith([
+      variantCacheTag(VARIANT),
+      pageCacheTag(SLUG),
+    ])
+  })
+
+  test('posts variant + symbol tags for a symbol-variant settings event', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    await handleVariantChanged(
+      {
+        event: 'update',
+        id: VARIANT,
+        variant: {
+          rowId: VARIANT,
+          affectedSlugPaths: null,
+          affectedSymbolId: SYMBOL,
+        },
+      },
+      { invalidateTags },
+    )
+    expect(invalidateTags).toHaveBeenCalledWith([
+      variantCacheTag(VARIANT),
+      symbolCacheTag(SYMBOL),
+    ])
+  })
+
+  test('falls back to the payload id when the row is hidden or deleted', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    await handleVariantChanged(
+      { event: 'delete', id: VARIANT, variant: null },
+      { invalidateTags },
+    )
+    expect(invalidateTags).toHaveBeenCalledWith([variantCacheTag(VARIANT)])
+  })
+
+  test('filters null slug entries', async () => {
+    const invalidateTags = vi.fn(async () => {})
+    await handleVariantChanged(
+      {
+        event: 'update',
+        id: VARIANT,
+        variant: {
+          rowId: VARIANT,
+          affectedSlugPaths: [null, SLUG],
+          affectedSymbolId: null,
+        },
+      },
+      { invalidateTags },
+    )
+    expect(invalidateTags).toHaveBeenCalledWith([
+      variantCacheTag(VARIANT),
+      pageCacheTag(SLUG),
+    ])
   })
 })
 

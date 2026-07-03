@@ -1,6 +1,11 @@
-import type { PoolClient } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 
-import { becomeOwner, becomeUser, withRootDb } from './utils.js'
+import { config } from '#config.js'
+import { permissionsForRole } from '#lib/permissions.js'
+import { applyPublish } from '#worker/tasks/apply-publish.js'
+
+import { becomeOwner, becomeUser, openTestClient, withRootDb } from './utils.js'
+import { buildPoolHelpers } from './worker-helpers.js'
 
 export async function withPublisher<T>(
   fn: (client: PoolClient) => Promise<T>,
@@ -15,6 +20,81 @@ export async function withPublisher<T>(
     )
     return fn(client)
   })
+}
+
+/**
+ * Session-scoped publisher identity + row tracking for specs that seed
+ * committed fixtures in beforeAll and tear them down in afterAll (unlike
+ * `withPublisher`, whose transaction rolls back).
+ */
+export function createPublishTestContext(userId: string) {
+  const tracked: { table: string; id: string }[] = []
+  const track = (table: string, id: string) => {
+    tracked.push({ table, id })
+  }
+  const becomePublisher = async (client: PoolClient) => {
+    await client.query(
+      `select set_config('role', $1, false),
+              set_config('jwt.claims.user_id', $2, false),
+              set_config('jwt.claims.role', 'publisher', false),
+              set_config('jwt.claims.permissions', $3, false)`,
+      [config.DB_ROLE_USER, userId, permissionsForRole('publisher').join(' ')],
+    )
+  }
+  return {
+    track,
+    becomePublisher,
+    async withPublisherSession(
+      pool: Pool,
+      fn: (client: PoolClient) => Promise<void>,
+    ) {
+      await pool.query(
+        `insert into app_auth."user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
+         values ($1, $1, $2, true, 'publisher', now(), now())
+         on conflict (id) do update set role = 'publisher'`,
+        [userId, `${userId}@test.com`],
+      )
+      await using handle = await openTestClient()
+      await becomePublisher(handle.client)
+      await fn(handle.client)
+    },
+    async submitAndApply(client: PoolClient, pool: Pool) {
+      const {
+        rows: [draft],
+      } = await client.query<{ id: string }>(
+        `select * from app_public.current_draft_publish()`,
+      )
+      const publishId = draft!.id
+      track('publish', publishId)
+      await client.query(`select app_public.submit_publish($1, null)`, [
+        publishId,
+      ])
+      await applyPublish({ publishId }, buildPoolHelpers(pool))
+      return publishId
+    },
+    async dispose() {
+      await using handle = await openTestClient()
+      const { client } = handle
+      await becomeOwner(client)
+      for (const { table, id } of [...tracked].reverse()) {
+        await client.query(`delete from app_public.${table} where id = $1`, [
+          id,
+        ])
+      }
+      await client.query(`delete from app_auth."user" where id = $1`, [userId])
+    },
+  }
+}
+
+export async function baselineVariantId(
+  client: PoolClient,
+  documentId: string,
+): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    `select app_private.baseline_variant_id($1) as id`,
+    [documentId],
+  )
+  return rows[0]!.id
 }
 
 export async function currentDraftId(client: PoolClient): Promise<string> {

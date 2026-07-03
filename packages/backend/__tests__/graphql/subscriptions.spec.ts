@@ -5,6 +5,7 @@ import {
   createTestUser,
   loginTestUser,
   openOwnerClient,
+  serviceBearerHeaders,
   setUserRole,
   setup,
 } from '../helpers/utils.js'
@@ -12,17 +13,44 @@ import {
   expectPublishCreateEvent,
   openWsSubscriber,
   startWsServer,
-  type PublishChangedPayload,
   type SubscriptionMessage,
   type WsTestServer,
 } from '../helpers/ws.js'
 
 setup()
 
+function nextWithin<T>(stream: {
+  next(): Promise<SubscriptionMessage<T>>
+}): Promise<SubscriptionMessage<T>> {
+  return Promise.race([
+    stream.next(),
+    sleep(2000).then(() => {
+      throw new Error('timeout waiting for subscription message')
+    }) as Promise<SubscriptionMessage<T>>,
+  ])
+}
+
 describe('GraphQL subscriptions end-to-end', () => {
   let serverHandle: WsTestServer
   let publisherCookie: string
   let userCookie: string
+
+  async function expectSubscriptionRejected(
+    upgradeHeaders: Record<string, string>,
+    query: string,
+    variables?: Record<string, unknown>,
+  ) {
+    await using subscriber = await openWsSubscriber(
+      serverHandle.port,
+      upgradeHeaders,
+    )
+    const stream = subscriber.subscribe(query, variables)
+    const msg = await nextWithin(stream)
+
+    expect(['error', 'next']).toContain(msg.type)
+    const errors = msg.payload?.errors as { message?: string }[] | undefined
+    expect(errors?.[0]?.message).toMatch(/Authentication required/iu)
+  }
 
   beforeAll(async () => {
     serverHandle = await startWsServer()
@@ -63,49 +91,118 @@ describe('GraphQL subscriptions end-to-end', () => {
   })
 
   test('publishChanged rejects a plain user lacking publish_read', async () => {
-    await using subscriber = await openWsSubscriber(serverHandle.port, {
-      Cookie: userCookie,
-    })
-    const stream = subscriber.subscribe<PublishChangedPayload>(
+    await expectSubscriptionRejected(
+      { Cookie: userCookie },
       `subscription { publishChanged { event publish { rowId status } } }`,
     )
-
-    const msg = await Promise.race([
-      stream.next(),
-      sleep(2000).then(() => {
-        throw new Error('timeout waiting for error')
-      }) as Promise<SubscriptionMessage<PublishChangedPayload>>,
-    ])
-
-    expect(['error', 'next']).toContain(msg.type)
-    const errors = msg.payload?.errors as { message?: string }[] | undefined
-    expect(errors?.[0]?.message).toMatch(/Authentication required/iu)
   })
 
   test('publishChanged rejects anonymous subscribers before any event leaks', async () => {
-    await using subscriber = await openWsSubscriber(serverHandle.port, {})
-    const stream = subscriber.subscribe<PublishChangedPayload>(
+    await expectSubscriptionRejected(
+      {},
       `subscription { publishChanged { event publish { rowId status } } }`,
     )
+  })
 
-    const msg = await Promise.race([
-      stream.next(),
-      sleep(2000).then(() => {
-        throw new Error('timeout waiting for error')
-      }) as Promise<SubscriptionMessage<PublishChangedPayload>>,
-    ])
+  test('variant channels deliver hydrated events to a published-only bearer subscriber (global + scoped)', async () => {
+    type VariantChangedPayload = {
+      documentVariantChanged: {
+        event: string
+        id: string
+        variant: {
+          rowId: string
+          affectedSlugPaths: (string | null)[] | null
+          affectedSymbolId: string | null
+        } | null
+      } | null
+    }
+    type ScopedVariantChangedPayload = {
+      documentVariantChangedForDocument: {
+        event: string
+        id: string
+        variant: { rowId: string } | null
+      } | null
+    }
 
-    expect(['error', 'next']).toContain(msg.type)
-    const errors =
-      msg.type === 'error'
-        ? (msg.payload?.errors as { message?: string }[] | undefined)
-        : (msg.payload?.errors as { message?: string }[] | undefined)
-    expect(errors?.[0]?.message).toMatch(/Authentication required/iu)
+    const headers = await serviceBearerHeaders()
+    await using owner = await openOwnerClient()
+    const {
+      rows: [doc],
+    } = await owner.client.query<{ id: string }>(
+      `insert into app_public.document default values returning id`,
+    )
+    const documentId = doc!.id
+
+    try {
+      await owner.client.query(
+        `insert into app_public.document_variant (id, document_id, display_name, data, status)
+         values ($1, $1, 'WS Test', ''::bytea, 'published')`,
+        [documentId],
+      )
+
+      await using subscriber = await openWsSubscriber(
+        serverHandle.port,
+        headers,
+      )
+      const globalStream = subscriber.subscribe<VariantChangedPayload>(
+        `subscription {
+          documentVariantChanged {
+            event
+            id
+            variant { rowId affectedSlugPaths affectedSymbolId }
+          }
+        }`,
+      )
+      const scopedStream = subscriber.subscribe<ScopedVariantChangedPayload>(
+        `subscription Sub($documentId: UUID!) {
+          documentVariantChangedForDocument(documentId: $documentId) {
+            event
+            id
+            variant { rowId }
+          }
+        }`,
+        { documentId },
+      )
+      await sleep(100)
+
+      await owner.client.query(
+        `update app_public.document_variant set order_index = 'x0' where id = $1`,
+        [documentId],
+      )
+
+      const [globalMsg, scopedMsg] = await Promise.all([
+        nextWithin(globalStream),
+        nextWithin(scopedStream),
+      ])
+
+      expect(globalMsg.type).toBe('next')
+      const payload = globalMsg.payload?.data?.documentVariantChanged
+      expect(payload?.event).toBe('update')
+      expect(payload?.id).toBe(documentId)
+      expect(payload?.variant?.rowId).toBe(documentId)
+
+      expect(scopedMsg.type).toBe('next')
+      const scoped = scopedMsg.payload?.data?.documentVariantChangedForDocument
+      expect(scoped?.event).toBe('update')
+      expect(scoped?.variant?.rowId).toBe(documentId)
+    } finally {
+      await owner.client.query(
+        `delete from app_public.document where id = $1`,
+        [documentId],
+      )
+    }
+  })
+
+  test('documentVariantChanged rejects anonymous subscribers', async () => {
+    await expectSubscriptionRejected(
+      {},
+      `subscription { documentVariantChanged { event id } }`,
+    )
   })
 
   test('documentVariantChangedForDocument rejects anonymous subscribers', async () => {
-    await using subscriber = await openWsSubscriber(serverHandle.port, {})
-    const stream = subscriber.subscribe(
+    await expectSubscriptionRejected(
+      {},
       `subscription Sub($documentId: UUID!) {
         documentVariantChangedForDocument(documentId: $documentId) {
           event
@@ -114,16 +211,5 @@ describe('GraphQL subscriptions end-to-end', () => {
       }`,
       { documentId: '00000000-0000-0000-0000-000000000000' },
     )
-
-    const msg = await Promise.race([
-      stream.next(),
-      sleep(2000).then(() => {
-        throw new Error('timeout waiting for error')
-      }) as Promise<SubscriptionMessage>,
-    ])
-
-    expect(['error', 'next']).toContain(msg.type)
-    const errors = msg.payload?.errors as { message?: string }[] | undefined
-    expect(errors?.[0]?.message).toMatch(/Authentication required/iu)
   })
 })

@@ -124,6 +124,9 @@ grant execute on function app_public.delete_document_variant(uuid) to ":DB_ROLE_
 -- column-level grants to read every column of its return row; anon
 -- callers still hit the column-grant fence when they read fields off the
 -- returned record.
+--
+-- A null p_at means now(): GraphQL clients pass `at: null` explicitly, which
+-- bypasses the SQL default and would otherwise exclude every scheduled variant.
 create or replace function app_public.resolve_active_variant(
   p_document_id uuid,
   p_at          timestamptz default now()
@@ -134,15 +137,15 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   where v.document_id = p_document_id
     and v.status in ('published', 'changed')
     and v.published_data is not null
-    and (v.start_at is null or v.start_at <= p_at)
-    and (v.end_at   is null or v.end_at   >  p_at)
+    and (v.start_at is null or v.start_at <= coalesce(p_at, now()))
+    and (v.end_at   is null or v.end_at   >  coalesce(p_at, now()))
   order by v.order_index desc,
            v.start_at    desc nulls last,
            v.id
   limit 1
 $$;
 
-comment on function app_public.resolve_active_variant(uuid, timestamptz) is 'Returns the published variant for a document whose schedule window contains the given moment (defaults to now()). Null when no variant matches.';
+comment on function app_public.resolve_active_variant(uuid, timestamptz) is 'Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.';
 
 grant execute on function app_public.resolve_active_variant(uuid, timestamptz) to ":DB_ROLE_USER";
 

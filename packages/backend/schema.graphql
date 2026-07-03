@@ -286,6 +286,16 @@ type DocumentVariant implements Node {
   """
   id: ID!
 
+  """
+  Symbol document id this variant belongs to. Null for non-symbol documents.
+  """
+  affectedSymbolId: UUID
+
+  """
+  Live page slug paths this variant's document is published under. Null for non-page documents.
+  """
+  affectedSlugPaths: [String]
+
   """The user who published this variant."""
   publishedByUser: UserProfile
   rowId: UUID!
@@ -3302,7 +3312,7 @@ type Query implements Node {
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
-  Returns the published variant for a document whose schedule window contains the given moment (defaults to now()). Null when no variant matches.
+  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
   """
   resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
 

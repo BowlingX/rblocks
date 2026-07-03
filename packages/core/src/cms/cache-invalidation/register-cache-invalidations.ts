@@ -1,8 +1,11 @@
 import type {
+  DocumentVariantChangedSubscription,
+  DocumentVariantChangedSubscriptionVariables,
   PublishChangedSubscription,
   PublishChangedSubscriptionVariables,
 } from '#gql/graphql.js'
 
+import { DocumentVariantChangedSubscription as VariantDoc } from '../document-variants/operations.js'
 import { PublishChangedSubscription as PublishDoc } from '../publish/operations.js'
 import {
   createServiceTokenClient,
@@ -68,12 +71,46 @@ export function registerCacheInvalidations(
     complete: () => {},
   })
 
+  const unsubVariant = subscriber.subscribe<
+    DocumentVariantChangedSubscription,
+    DocumentVariantChangedSubscriptionVariables
+  >(VariantDoc, {} as DocumentVariantChangedSubscriptionVariables, {
+    next: (data) => {
+      const payload = data.documentVariantChanged
+      if (!payload) return
+      void handleVariantChanged(payload, { invalidateTags })
+    },
+    error: (err) => {
+      console.error('[blocks] documentVariantChanged subscription error:', err)
+    },
+    complete: () => {},
+  })
+
   return {
     async [Symbol.asyncDispose]() {
       unsubPublish()
+      unsubVariant()
       await subscriber[Symbol.asyncDispose]()
     },
   }
+}
+
+export async function handleVariantChanged(
+  payload: NonNullable<
+    DocumentVariantChangedSubscription['documentVariantChanged']
+  >,
+  ctx: Pick<HandleContext, 'invalidateTags'>,
+): Promise<void> {
+  const tags: string[] = []
+  const variantId = payload.variant?.rowId ?? payload.id
+  if (variantId) tags.push(variantCacheTag(variantId))
+  for (const slug of payload.variant?.affectedSlugPaths ?? []) {
+    if (slug) tags.push(pageCacheTag(slug))
+  }
+  if (payload.variant?.affectedSymbolId) {
+    tags.push(symbolCacheTag(payload.variant.affectedSymbolId))
+  }
+  await ctx.invalidateTags(tags)
 }
 
 export interface HandleContext {

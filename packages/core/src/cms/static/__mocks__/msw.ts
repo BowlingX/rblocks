@@ -1174,6 +1174,10 @@ export enum DocumentTreeOrderBy {
 /** A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index. */
 export type DocumentVariant = Node & {
   __typename?: 'DocumentVariant';
+  /** Live page slug paths this variant's document is published under. Null for non-page documents. */
+  affectedSlugPaths?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** Symbol document id this variant belongs to. Null for non-symbol documents. */
+  affectedSymbolId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['Datetime']['output'];
   displayName: Scalars['String']['output'];
   /** Reads a single `Document` that is related to this `DocumentVariant`. */
@@ -2633,7 +2637,7 @@ export type Query = Node & {
   query: Query;
   /** Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches). */
   resolveActiveOrDraftVariant?: Maybe<DocumentVariant>;
-  /** Returns the published variant for a document whose schedule window contains the given moment (defaults to now()). Null when no variant matches. */
+  /** Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches. */
   resolveActiveVariant?: Maybe<DocumentVariant>;
   /** Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants. */
   resolveDefaultVariant?: Maybe<DocumentVariant>;
@@ -4615,6 +4619,11 @@ export type QueueVariantPublishContentMutation = { __typename?: 'Mutation', queu
       | { __typename?: 'PublishOperationUpdateMetadata', rowId: string }
      | null } | null };
 
+export type DocumentVariantChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DocumentVariantChangedSubscription = { __typename?: 'Subscription', documentVariantChanged?: { __typename?: 'DocumentVariantChangedPayload', event: string, id?: string | null, variant?: { __typename?: 'DocumentVariant', rowId: string, affectedSlugPaths?: Array<string | null> | null, affectedSymbolId?: string | null } | null } | null };
+
 export type DocumentVariantChangedForDocumentSubscriptionVariables = Exact<{
   documentId: Scalars['UUID']['input'];
 }>;
@@ -5981,6 +5990,7 @@ export const mockQueueVariantPublishContentMutationBlocks = (resolver: GraphQLRe
     resolver,
     options
   )
+
 
 
 /**

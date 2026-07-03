@@ -17,36 +17,42 @@ import { extendSchema, gql } from 'postgraphile/utils'
 import type { AppPgSettings } from '../types.js'
 
 import { UnauthenticatedError } from '../../lib/graphql-errors.js'
-import { claimHasPermission } from '../../lib/permissions.js'
+import {
+  claimHasPermission,
+  CONTENT_READ_PERMISSIONS,
+} from '../../lib/permissions.js'
 
 type Payload = { id: string; event: string }
 
 function assertPermission(
   settings: AppPgSettings | null,
-  permission: Permission,
+  permission: Permission | readonly Permission[],
 ) {
-  if (!claimHasPermission(settings?.['jwt.claims.permissions'], permission)) {
+  const permissions = typeof permission === 'string' ? [permission] : permission
+  const claim = settings?.['jwt.claims.permissions']
+  if (!permissions.some((p) => claimHasPermission(claim, p))) {
     throw new UnauthenticatedError()
   }
 }
 
-const subscribe = (topic: string, permission: Permission) => () => {
-  const pgSubscriber = context().get('pgSubscriber')
-  const $topic = lambda(
-    context().get('pgSettings'),
-    (settings: AppPgSettings | null): string => {
-      assertPermission(settings, permission)
-      return topic
-    },
-    true,
-  )
-  return listen(pgSubscriber, $topic, jsonParse)
-}
+const subscribe =
+  (topic: string, permission: Permission | readonly Permission[]) => () => {
+    const pgSubscriber = context().get('pgSubscriber')
+    const $topic = lambda(
+      context().get('pgSettings'),
+      (settings: AppPgSettings | null): string => {
+        assertPermission(settings, permission)
+        return topic
+      },
+      true,
+    )
+    return listen(pgSubscriber, $topic, jsonParse)
+  }
 
 function subscribeForArg(
   template: string,
   argName: string,
-  permission: Permission,
+  permission: Permission | readonly Permission[],
 ) {
   return (_root: Step, fieldArgs: FieldArgs) => {
     const $arg = fieldArgs.getRaw(argName)
@@ -205,14 +211,17 @@ export const SubscriptionsPlugin = extendSchema((build) => {
             plan: passthroughPlan,
           },
           documentVariantChanged: {
-            subscribePlan: subscribe('document_variant:all', 'content_read'),
+            subscribePlan: subscribe(
+              'document_variant:all',
+              CONTENT_READ_PERMISSIONS,
+            ),
             plan: passthroughPlan,
           },
           documentVariantChangedForDocument: {
             subscribePlan: subscribeForArg(
               'document_variant:doc:$1',
               'documentId',
-              'content_read',
+              CONTENT_READ_PERMISSIONS,
             ),
             plan: passthroughPlan,
           },

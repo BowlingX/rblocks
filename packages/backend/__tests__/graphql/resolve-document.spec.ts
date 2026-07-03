@@ -139,6 +139,14 @@ function readResolved(node: unknown) {
   return (node as { resolvedDocument?: unknown }).resolvedDocument
 }
 
+function titleOf(node: { resolvedDocument?: unknown } | null | undefined) {
+  const resolved = node?.resolvedDocument as
+    | { root: Array<{ props: { title: string } }> }
+    | null
+    | undefined
+  return resolved?.root?.[0]?.props?.title
+}
+
 const ResolvePageQuery = graphql(`
   query ResolvePage($slugPath: String!) {
     resolvePage(slugPath: $slugPath) {
@@ -374,21 +382,7 @@ describe('resolve document e2e', () => {
     }
   })
 
-  describe('variant-aware resolution', () => {
-    const ResolvePublishedPageAtQuery = graphql(`
-      query ResolvePublishedPageAt($slugPath: String!, $at: Datetime) {
-        resolvePublishedPage(slugPath: $slugPath, at: $at) {
-          __typename
-          slugPath
-          resolvedDocument(at: $at)
-          activeVariant(at: $at) {
-            rowId
-            displayName
-          }
-        }
-      }
-    `)
-
+  describe('draft variant resolution (variantId)', () => {
     const ResolvePageWithVariantQuery = graphql(`
       query ResolvePageWithVariant($slugPath: String!, $variantId: UUID) {
         resolvePage(slugPath: $slugPath, variantId: $variantId) {
@@ -406,7 +400,8 @@ describe('resolve document e2e', () => {
       const pool = getDbPool()
       // Insert christmas variant directly (test is running as schema owner;
       // create_document_variant goes through the authenticated path which the
-      // raw pool can't satisfy). Window covers "now".
+      // raw pool can't satisfy). Published copy differs from its draft content
+      // so the variantId path proves current_content wins.
       const { rows } = await pool.query<{ id: string }>(
         `insert into app_public.document_variant
            (document_id, display_name, start_at, end_at,
@@ -442,49 +437,6 @@ describe('resolve document e2e', () => {
       )
     })
 
-    test('resolvePublishedPage with at inside window returns the active non-default variant', async () => {
-      const result = await runAuthenticatedGraphQLQuery(
-        ResolvePublishedPageAtQuery,
-        serviceHeaders,
-        {
-          slugPath: 'e2e-resolve',
-          at: new Date().toISOString(),
-        },
-      )
-      expect(result.errors).toBeUndefined()
-      const node = result.data?.resolvePublishedPage
-      expect(node?.__typename).toBe('PublishedTree')
-      const resolved = node?.resolvedDocument as
-        | { root: Array<{ props: { title: string } }> }
-        | undefined
-      expect(resolved?.root?.[0]?.props?.title).toBe('CHRISTMAS')
-      const active = node?.activeVariant
-      expect(active?.rowId).toBe(christmasVariantId)
-      expect(active?.displayName).toBe('Christmas')
-    })
-
-    test('resolvePublishedPage with at outside window falls back to baseline', async () => {
-      const result = await runAuthenticatedGraphQLQuery(
-        ResolvePublishedPageAtQuery,
-        serviceHeaders,
-        {
-          slugPath: 'e2e-resolve',
-          at: new Date(Date.now() + 86_400_000).toISOString(),
-        },
-      )
-      expect(result.errors).toBeUndefined()
-      const node = result.data?.resolvePublishedPage
-      const resolved = node?.resolvedDocument as
-        | { root: Array<{ props: { title: string } }> }
-        | undefined
-      expect(resolved?.root?.[0]?.props?.title).not.toBe('CHRISTMAS')
-      const active = node?.activeVariant
-      // Baseline variant — the one with the lowest order_index ('a0' from
-      // create_document_with_content) — which is distinct from the christmas
-      // variant (order_index 'b0').
-      expect(active?.rowId).not.toBe(christmasVariantId)
-    })
-
     test('resolvePage with variantId returns the draft variant content', async () => {
       const pool = getDbPool()
       // Christmas variant's draft content differs from its published copy.
@@ -518,6 +470,231 @@ describe('resolve document e2e', () => {
         node?.__typename === 'PageNode' ? node.resolvedDocument : undefined
       ) as { root: Array<{ props: { title: string } }> } | undefined
       expect(resolved?.root?.[0]?.props?.title).toBe('CHRISTMAS-DRAFT')
+    })
+  })
+
+  describe('scheduled takeover (baseline with end date + scheduled variant)', () => {
+    const ResolveScheduledPageAtQuery = graphql(`
+      query ResolveScheduledPageAt($slugPath: String!, $at: Datetime) {
+        resolvePublishedPage(slugPath: $slugPath, at: $at) {
+          __typename
+          resolvedDocument(at: $at)
+          activeVariant(at: $at) {
+            rowId
+            displayName
+          }
+        }
+      }
+    `)
+
+    const SLUG = 'e2e-schedule'
+    const SCHEDULED_START = '2030-06-01T12:00:00Z'
+    const BASELINE_END = '2030-06-01T13:00:00Z'
+    const SCHEDULED_END = '2030-06-01T18:00:00Z'
+
+    const BEFORE_START = '2030-06-01T10:00:00Z'
+    const DURING_OVERLAP = '2030-06-01T12:30:00Z'
+    const AFTER_BASELINE_END = '2030-06-01T14:00:00Z'
+    const AFTER_ALL_WINDOWS = '2030-06-01T19:00:00Z'
+
+    let scheduleDocId: string
+    let schedulePageId: string
+    let scheduleBaselineId: string
+    let scheduledVariantId: string
+    let draftVariantId: string
+
+    beforeAll(async () => {
+      const binary = createTestDocument()
+      scheduleDocId = crypto.randomUUID()
+      await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation ScheduleCreateDoc(
+            $rowId: UUID!
+            $data: Base64EncodedBinary!
+          ) {
+            createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
+              result {
+                documentId
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        { rowId: scheduleDocId, data: Buffer.from(binary).toString('base64') },
+      )
+      const addPage = await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation ScheduleAddPage($slug: String!, $documentId: UUID) {
+            addTreeNode(input: { pSlug: $slug, pDocumentId: $documentId }) {
+              result {
+                rowId
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        { slug: SLUG, documentId: scheduleDocId },
+      )
+      schedulePageId = (
+        addPage.data as { addTreeNode: { result: { rowId: string } } }
+      ).addTreeNode.result.rowId
+
+      const { staticDoc, symbolRefs, metadata } = serializeFromBinary(
+        Buffer.from(binary),
+      )
+      const pool = getDbPool()
+      await pool.query(
+        `update app_public.document_variant
+         set current_content = $1::jsonb,
+             current_metadata = $2::jsonb,
+             current_symbol_refs = $3::uuid[],
+             content_hash = $4
+         where id = app_private.baseline_variant_id($5)`,
+        [
+          JSON.stringify(staticDoc),
+          JSON.stringify(metadata),
+          symbolRefs,
+          contentHash({ content: staticDoc, metadata }),
+          scheduleDocId,
+        ],
+      )
+      await runAuthenticatedGraphQLQuery(
+        graphql(`
+          mutation SchedulePublish($documentId: UUID!) {
+            publishDocument(input: { pDocumentId: $documentId }) {
+              result {
+                rowId
+              }
+            }
+          }
+        `),
+        publisherHeaders,
+        { documentId: scheduleDocId },
+      )
+
+      const baseline = await pool.query<{ id: string }>(
+        `update app_public.document_variant
+         set end_at = $1
+         where id = app_private.baseline_variant_id($2)
+         returning id`,
+        [BASELINE_END, scheduleDocId],
+      )
+      scheduleBaselineId = baseline.rows[0]!.id
+
+      const scheduled = await pool.query<{ id: string }>(
+        `insert into app_public.document_variant
+           (document_id, display_name, start_at, end_at,
+            order_index, data, published_data, published_at, status)
+         values ($1, 'Scheduled', $2, $3,
+                 'm0', '\\x'::bytea, $4::jsonb, now(), 'published')
+         returning id`,
+        [
+          scheduleDocId,
+          SCHEDULED_START,
+          SCHEDULED_END,
+          JSON.stringify({
+            root: [
+              {
+                id: 's',
+                type: 'Hero',
+                props: { title: 'SCHEDULED' },
+                children: [],
+              },
+            ],
+          }),
+        ],
+      )
+      scheduledVariantId = scheduled.rows[0]!.id
+
+      // Unpublished variant with the highest order_index and an open-ended
+      // window — must never win resolution.
+      const draft = await pool.query<{ id: string }>(
+        `insert into app_public.document_variant
+           (document_id, display_name, start_at, order_index, data, status)
+         values ($1, 'Draft schedule', $2, 'z0', '\\x'::bytea, 'draft')
+         returning id`,
+        [scheduleDocId, SCHEDULED_START],
+      )
+      draftVariantId = draft.rows[0]!.id
+    })
+
+    afterAll(async () => {
+      const pool = getDbPool()
+      await pool.query(`delete from app_public.document_tree where id = $1`, [
+        schedulePageId,
+      ])
+      await pool.query(`delete from app_public.document where id = $1`, [
+        scheduleDocId,
+      ])
+    })
+
+    async function resolveAt(at: string) {
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolveScheduledPageAtQuery,
+        serviceHeaders,
+        { slugPath: SLUG, at },
+      )
+      expect(result.errors).toBeUndefined()
+      return result.data?.resolvePublishedPage
+    }
+
+    test('before the scheduled window the baseline resolves', async () => {
+      const node = await resolveAt(BEFORE_START)
+      expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+      expect(titleOf(node)).toBe('Welcome to Our Site')
+    })
+
+    test('an explicit null at resolves at the current time instead of excluding scheduled variants', async () => {
+      // fetchDocumentBySlug always sends `at: null`; PostGraphile forwards it
+      // as SQL NULL, which must behave like now() (the windows here lie in
+      // 2030, so "now" resolves the baseline despite its end date).
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolveScheduledPageAtQuery,
+        serviceHeaders,
+        { slugPath: SLUG, at: null },
+      )
+      expect(result.errors).toBeUndefined()
+      const node = result.data?.resolvePublishedPage
+      expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+      expect(titleOf(node)).toBe('Welcome to Our Site')
+    })
+
+    test('while both windows overlap the higher order_index wins', async () => {
+      const node = await resolveAt(DURING_OVERLAP)
+      expect(node?.activeVariant?.rowId).toBe(scheduledVariantId)
+      expect(titleOf(node)).toBe('SCHEDULED')
+    })
+
+    test('reordering the baseline above the scheduled variant flips the overlap winner', async () => {
+      const pool = getDbPool()
+      await pool.query(
+        `update app_public.document_variant set order_index = 'z9' where id = $1`,
+        [scheduleBaselineId],
+      )
+      try {
+        const node = await resolveAt(DURING_OVERLAP)
+        expect(node?.activeVariant?.rowId).toBe(scheduleBaselineId)
+        expect(titleOf(node)).toBe('Welcome to Our Site')
+      } finally {
+        await pool.query(
+          `update app_public.document_variant set order_index = 'a0' where id = $1`,
+          [scheduleBaselineId],
+        )
+      }
+    })
+
+    test('after the baseline end date the published scheduled variant takes over', async () => {
+      const node = await resolveAt(AFTER_BASELINE_END)
+      expect(node?.activeVariant?.rowId).toBe(scheduledVariantId)
+      expect(titleOf(node)).toBe('SCHEDULED')
+    })
+
+    test('an unpublished variant cannot take over — the page stops resolving once every published window lapsed', async () => {
+      const node = await resolveAt(AFTER_ALL_WINDOWS)
+      expect(node?.__typename).toBe('PublishedTree')
+      expect(node?.activeVariant?.rowId).not.toBe(draftVariantId)
+      expect(node?.activeVariant).toBeNull()
+      expect(node?.resolvedDocument).toBeNull()
     })
   })
 })

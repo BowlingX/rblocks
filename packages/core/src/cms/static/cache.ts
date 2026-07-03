@@ -1,6 +1,6 @@
 import type { FetchedDocumentVariant } from './fetch.js'
 
-/** Per-slug cache tag — invalidated when content for that slug republishes. */
+/** Per-slug cache tag — invalidated when content for that slug republishes or a live variant settings change affects its document. */
 export function pageCacheTag(slug: string): string {
   return `page:${normaliseSlug(slug)}`
 }
@@ -10,7 +10,7 @@ export function symbolCacheTag(symbolId: string): string {
   return `symbol:${symbolId}`
 }
 
-/** Per-variant cache tag — invalidates all pages rendering the variant on settings changes (start_at/end_at/display_name/order_index/delete). */
+/** Per-variant cache tag — invalidated on publish apply and on live settings events (start_at/end_at/display_name/order_index/delete) via the documentVariantChanged subscription. */
 export function variantCacheTag(variantId: string): string {
   return `variant:${variantId}`
 }

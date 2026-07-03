@@ -67,6 +67,11 @@ const BEARER_PERMISSIONS: readonly Permission[] = [
   'publish_read',
 ]
 
+export const CONTENT_READ_PERMISSIONS: readonly Permission[] = [
+  'content_read',
+  'content_read_published',
+]
+
 export function permissionsForRole(name: string): string[] {
   const granted = new Set<string>()
   for (const part of name.split(',')) {
