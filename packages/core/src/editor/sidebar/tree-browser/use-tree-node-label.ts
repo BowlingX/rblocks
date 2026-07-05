@@ -6,7 +6,7 @@ import { useIntl } from 'react-intl'
 
 import { messages } from './tree-browser.lang.js'
 
-interface LabelledNode {
+export interface LabelledNode {
   name: string
   slug: string | null
 }

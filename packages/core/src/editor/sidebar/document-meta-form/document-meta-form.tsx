@@ -14,6 +14,7 @@ import {
 } from '#editor/document-sync-store.js'
 import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
 
+import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
 import { messages } from './document-meta-form.lang.js'
 import styles from './styles.module.css'
@@ -96,15 +97,17 @@ export const DocumentMetaForm = memo(function DocumentMetaForm() {
   }
 
   return (
-    <YjsFormProvider proxy={metaFieldsProxy}>
-      <JsonForm
-        formData={selectFormData(pendingFormData, currentJson)}
-        schema={convertedSchema.jsonSchema}
-        uiSchema={convertedSchema.uiSchema}
-        validator={convertedSchema.validator}
-        onChange={handleChange}
-      />
-    </YjsFormProvider>
+    <FormCustomControls>
+      <YjsFormProvider proxy={metaFieldsProxy}>
+        <JsonForm
+          formData={selectFormData(pendingFormData, currentJson)}
+          schema={convertedSchema.jsonSchema}
+          uiSchema={convertedSchema.uiSchema}
+          validator={convertedSchema.validator}
+          onChange={handleChange}
+        />
+      </YjsFormProvider>
+    </FormCustomControls>
   )
 })
 

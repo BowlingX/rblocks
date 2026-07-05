@@ -35,6 +35,7 @@ export function useTreeItemHandlers({
     enableDragDrop,
     readOnly,
     onSelectChange,
+    canSelect,
     onHoverChange,
     onRename,
     canRenameById,
@@ -76,6 +77,12 @@ export function useTreeItemHandlers({
         }, RENAME_CLICK_DELAY)
         return
       }
+      if (canSelect && !canSelect(node.id)) {
+        setFocusedId(node.id)
+        if (node.hasChildren) toggleExpanded(node.id)
+        treeRef.current?.focus()
+        return
+      }
       setSelectedId(node.id)
       setFocusedId(node.id)
       onSelectChange?.(node.id)
@@ -84,14 +91,17 @@ export function useTreeItemHandlers({
     [
       cancelPendingRename,
       canRenameById,
+      canSelect,
       isEditing,
       isSelected,
       node.id,
+      node.hasChildren,
       onRename,
       onSelectChange,
       setEditingId,
       setFocusedId,
       setSelectedId,
+      toggleExpanded,
       treeRef,
     ],
   )

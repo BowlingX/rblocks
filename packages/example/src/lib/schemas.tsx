@@ -1,5 +1,6 @@
 import type { PropsOf } from '@rblocks/core/schema'
 
+import { link } from '@rblocks/core/fields'
 import { defineComponent, field } from '@rblocks/core/schema'
 
 export const textSchema = defineComponent({
@@ -16,6 +17,7 @@ export const sectionSchema = defineComponent({
   type: 'section',
   props: field.object({
     title: field.string({ label: 'Title' }),
+    moreLink: link({ label: 'More link' }),
   }),
   slots: {
     children: { label: 'Content', allowedTypes: [textSchema] },

@@ -1,10 +1,12 @@
 export {
   type CustomControlProps,
   CustomControlProvider,
+  type CustomControls,
   defineCustomControls,
   type ExternalDataContextValue,
   ExternalDataProvider,
   JsonForm,
+  useCustomControlContext,
   useExternalDataContext,
   useYjsFormContext,
   type YjsFormContextValue,

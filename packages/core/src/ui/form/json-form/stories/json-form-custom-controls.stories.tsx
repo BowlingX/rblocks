@@ -129,10 +129,50 @@ function ToggleControl({
   )
 }
 
+interface Coordinates {
+  lat: number
+  lng: number
+}
+
+function CoordinatesControl({
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+  id,
+  disabled,
+}: CustomControlProps<Coordinates>) {
+  const current = value ?? { lat: 0, lng: 0 }
+  return (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <input
+        id={id}
+        type="number"
+        aria-label="Latitude"
+        value={current.lat}
+        disabled={disabled}
+        onChange={(e) => onChange({ ...current, lat: Number(e.target.value) })}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
+      <input
+        type="number"
+        aria-label="Longitude"
+        value={current.lng}
+        disabled={disabled}
+        onChange={(e) => onChange({ ...current, lng: Number(e.target.value) })}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
+    </div>
+  )
+}
+
 const customControls = defineCustomControls({
   countryPicker: CountryPicker,
   countryMultiPicker: CountryMultiPicker,
   subscribed: ToggleControl,
+  coordinates: CoordinatesControl,
 })
 
 const customField = createCustomField<typeof customControls>()
@@ -248,6 +288,64 @@ export const MinimalAccessibleControl = meta.story({
     await waitFor(() => {
       expect(toggle.getAttribute('aria-checked')).toBe('true')
     })
+  },
+})
+
+const objectControlForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'customObject',
+    props: field.object({
+      coordinates: customField(
+        field.object({ lat: field.number(), lng: field.number() }),
+        {
+          label: 'Coordinates',
+          description: 'Location of the store',
+          control: { name: 'coordinates' },
+        },
+      ),
+    }),
+  }),
+)
+
+/**
+ * Object-valued custom control: the control receives the whole object as its
+ * value instead of RJSF rendering one input per property.
+ */
+export const ObjectValuedControl = meta.story({
+  render: function Render() {
+    const [formData, setFormData] = useState({
+      coordinates: { lat: 52.52, lng: 13.405 },
+    })
+    return (
+      <CustomControlProvider controls={customControls}>
+        <JsonForm
+          schema={objectControlForm.jsonSchema}
+          uiSchema={objectControlForm.uiSchema}
+          validator={objectControlForm.validator}
+          formData={formData}
+          onChange={(data) => setFormData(data.formData as typeof formData)}
+        />
+      </CustomControlProvider>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    // The custom control replaces the default per-property object rendering.
+    const lat = await canvas.findByRole('spinbutton', { name: 'Latitude' })
+    expect(lat).toHaveValue(52.52)
+    expect(canvas.queryByText('lat')).toBeNull()
+
+    await userEvent.clear(lat)
+    await userEvent.type(lat, '48.13')
+    await waitFor(() => {
+      expect(canvas.getByRole('spinbutton', { name: 'Latitude' })).toHaveValue(
+        48.13,
+      )
+    })
+    expect(canvas.getByRole('spinbutton', { name: 'Longitude' })).toHaveValue(
+      13.405,
+    )
   },
 })
 

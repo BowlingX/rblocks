@@ -1,3 +1,4 @@
+import { link } from '@rblocks/core/fields'
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { MousePointerClick } from 'lucide-react'
 
@@ -25,7 +26,16 @@ export const ctaSchema = defineComponent({
       },
     }),
     primaryButtonText: field.string({ label: 'Primary Button Text' }),
+    primaryButtonLink: link({
+      label: 'Primary Button Link',
+      description: 'Document the primary button navigates to',
+    }),
     secondaryButtonText: field.string({ label: 'Secondary Button Text' }),
+    relatedPages: link({
+      multiple: true,
+      label: 'Related Pages',
+      description: 'Documents shown as related links below the buttons',
+    }),
   }),
 })
 

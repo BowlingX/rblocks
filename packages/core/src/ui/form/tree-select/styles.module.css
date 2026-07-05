@@ -16,4 +16,32 @@
     max-height: min(20rem, var(--available-height));
     overflow: hidden;
   }
+
+  .fieldShield {
+    display: contents;
+  }
+
+  /* Chips stay clickable above the overlay trigger; empty space between them
+     falls through to it so the whole field opens the popover. */
+  .chipsArea {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+
+    & > * {
+      pointer-events: auto;
+    }
+  }
+
+  .overlayTrigger {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    padding-inline-start: 0.625rem;
+  }
+
+  .trailing {
+    position: relative;
+    z-index: 1;
+  }
 }

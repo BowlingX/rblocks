@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl'
 
 import type { ComponentRegistry, ResolveAction, SchemaRegistry } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
+import type { CustomControls } from '#ui/form/json-form'
 
 import '#style.css'
 import { ApolloClientProvider } from '#app/apollo'
@@ -35,13 +36,15 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   resolve?: ResolveAction
+  /** Custom form controls referenced by component/metadata schemas via `createCustomField`. */
+  customControls?: CustomControls
   /** Loads consumer message catalogs for a locale, merged into the app messages. */
   loadMessages?: LoadMessages
 }
 
 type ShellProps = Pick<
   Props,
-  'componentRegistry' | 'documentTypeRegistry' | 'resolve'
+  'componentRegistry' | 'documentTypeRegistry' | 'resolve' | 'customControls'
 >
 
 function deriveSchemaRegistry(
@@ -58,6 +61,7 @@ const Shell = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  customControls,
 }: ShellProps) => {
   const intl = useIntl()
   const resolvedComponents = useMemo(
@@ -76,8 +80,9 @@ const Shell = ({
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
       resolve,
+      customControls,
     }),
-    [resolvedComponents, resolvedDocumentTypes, resolve],
+    [resolvedComponents, resolvedDocumentTypes, resolve, customControls],
   )
 
   return (
@@ -92,6 +97,7 @@ export const Main = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  customControls,
   loadMessages,
   ...authProps
 }: Props) => {
@@ -109,6 +115,7 @@ export const Main = ({
                   componentRegistry={componentRegistry}
                   documentTypeRegistry={documentTypeRegistry}
                   resolve={resolve}
+                  customControls={customControls}
                 />
                 <Toaster />
                 <SessionExpired />

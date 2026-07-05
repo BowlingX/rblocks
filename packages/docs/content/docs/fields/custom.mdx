@@ -42,15 +42,32 @@ whose value type matches the field.
 
 ## Providing controls to the form
 
-Wrap the application with `CustomControlProvider` so the renderer can resolve
-control names to components.
+In the editor application, pass the controls to `Main` — component and
+document-metadata schemas then resolve them in the inspector. Built-in
+`blocks:*` controls (like the [`link`](./link) field's tree picker) are always
+available and win on name collision.
+
+```tsx
+import { Main } from '@rblocks/core/app'
+
+const App = () => (
+  <Main
+    componentRegistry={componentRegistry}
+    customControls={customControls}
+    {...otherProps}
+  />
+)
+```
+
+For a standalone `JsonForm`, wrap it with `CustomControlProvider` so the
+renderer can resolve control names to components.
 
 ```tsx
 import { CustomControlProvider } from '@rblocks/core/ui/form/json-form'
 
 const App = () => (
   <CustomControlProvider controls={customControls}>
-    {/* The editor application */}
+    {/* A standalone JsonForm */}
   </CustomControlProvider>
 )
 ```

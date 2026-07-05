@@ -243,6 +243,12 @@
       "value": "Ungültiger Wert"
     }
   ],
+  "5AuMx2": [
+    {
+      "type": 0,
+      "value": "Dokument auswählen…"
+    }
+  ],
   "5UoW6K": [
     {
       "type": 0,
@@ -1647,6 +1653,12 @@
       "value": "E-Mail-Adresse"
     }
   ],
+  "eWEURO": [
+    {
+      "type": 0,
+      "value": "Dokumente auswählen…"
+    }
+  ],
   "eYOCdx": [
     {
       "type": 0,
@@ -1975,6 +1987,16 @@
     {
       "type": 0,
       "value": "Änderungen lokal gespeichert"
+    }
+  ],
+  "nAC6CH": [
+    {
+      "type": 1,
+      "value": "path"
+    },
+    {
+      "type": 0,
+      "value": " (fehlt)"
     }
   ],
   "nawoot": [

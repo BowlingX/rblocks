@@ -125,6 +125,9 @@
   "577R2r": {
     "defaultMessage": "Invalid value"
   },
+  "5AuMx2": {
+    "defaultMessage": "Select a document…"
+  },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
   },
@@ -821,6 +824,9 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Address"
   },
+  "eWEURO": {
+    "defaultMessage": "Select documents…"
+  },
   "eYOCdx": {
     "defaultMessage": "Could not log out. Please try again."
   },
@@ -979,6 +985,9 @@
   },
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
+  },
+  "nAC6CH": {
+    "defaultMessage": "{path} (missing)"
   },
   "nawoot": {
     "defaultMessage": "This symbol is no longer available — returning to the document."

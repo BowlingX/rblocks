@@ -340,6 +340,145 @@ export const MultiSelection = meta.story({
 })
 
 /**
+ * Multi-select squeezed into a narrow column (like the editor inspector): the
+ * trailing buttons must stay inside the field bounds, and the whole field
+ * surface — not just the space next to the chips — opens the popover.
+ */
+export const MultiNarrow = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['home'])
+    return (
+      <div style={{ width: 150 }}>
+        <TreeSelect
+          multiple
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick pages…"
+          clearable
+          value={value}
+          onValueChange={setValue}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    const chevron = canvas.getByRole('button', { name: /show options/iu })
+    const field = chevron.parentElement!
+    const fieldRect = field.getBoundingClientRect()
+    const chevronRect = chevron.getBoundingClientRect()
+    expect(chevronRect.right).toBeLessThanOrEqual(fieldRect.right + 0.5)
+    expect(chevronRect.bottom).toBeLessThanOrEqual(fieldRect.bottom + 0.5)
+
+    const clear = canvas.getByRole('button', { name: /clear/iu })
+    const clearRect = clear.getBoundingClientRect()
+    expect(clearRect.right).toBeLessThanOrEqual(fieldRect.right + 0.5)
+    expect(clearRect.bottom).toBeLessThanOrEqual(fieldRect.bottom + 0.5)
+
+    // The overlay trigger spans the entire field.
+    const trigger = canvas.getByRole('button', { name: /pick pages/iu })
+    const triggerRect = trigger.getBoundingClientRect()
+    expect(triggerRect.width).toBeGreaterThanOrEqual(fieldRect.width - 2)
+    expect(triggerRect.height).toBeGreaterThanOrEqual(fieldRect.height - 2)
+
+    await userEvent.click(trigger)
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toBeInTheDocument()
+    })
+  },
+})
+
+const isPageSelectable = (node: StaticDataSourceNode) =>
+  node.id !== 'pages' && node.id !== 'assets'
+
+/**
+ * Independent multi-select: each node toggles on its own (no cascade, no
+ * compact collapsing), `isNodeSelectable` hides the checkbox on folder rows,
+ * and ids missing from the tree render as removable chips via
+ * `getMissingNodeLabel`.
+ */
+export const MultiIndependent = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['missing-1'])
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+          width: 360,
+        }}
+      >
+        <TreeSelect
+          multiple
+          selectionMode="independent"
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          isNodeSelectable={isPageSelectable}
+          getMissingNodeLabel={() => 'Deleted page (missing)'}
+          defaultExpandedIds={defaultExpandedIds}
+          placeholder="Pick pages…"
+          value={value}
+          onValueChange={setValue}
+        />
+        <p
+          style={{
+            fontSize: '0.75rem',
+            color: 'var(--blocks-muted-foreground)',
+          }}
+        >
+          Value: {value.length > 0 ? value.join(', ') : '∅'}
+        </p>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    // A selected id that no longer resolves renders as a labelled chip.
+    expect(canvas.getByText('Deleted page (missing)')).toBeInTheDocument()
+
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /pick pages/iu }),
+    )
+    await waitFor(() => {
+      expect(body.getByRole('tree')).toBeInTheDocument()
+    })
+
+    // Folder rows are not selectable, so they render no checkbox.
+    expect(body.queryByRole('checkbox', { name: 'Pages' })).toBeNull()
+
+    // Checking a parent page affects neither its children nor its ancestors.
+    await userEvent.click(await body.findByRole('checkbox', { name: 'Blog' }))
+    await waitFor(() => {
+      expect(body.getByRole('checkbox', { name: 'Blog' })).toBeChecked()
+    })
+    expect(body.getByRole('checkbox', { name: 'First post' })).not.toBeChecked()
+
+    await userEvent.click(body.getByRole('checkbox', { name: 'First post' }))
+    await waitFor(() => {
+      expect(
+        canvas.getByText('Value: missing-1, blog, post-1'),
+      ).toBeInTheDocument()
+    })
+
+    // The missing id is individually removable.
+    await userEvent.click(
+      canvas.getByRole('button', { name: /remove deleted page/iu }),
+    )
+    await waitFor(() => {
+      expect(canvas.getByText('Value: blog, post-1')).toBeInTheDocument()
+    })
+  },
+})
+
+/**
  * Disabled trigger.
  */
 export const Disabled = meta.story({

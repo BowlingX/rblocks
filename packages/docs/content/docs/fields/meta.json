@@ -12,6 +12,7 @@
     "union",
     "discriminated-union",
     "external",
+    "link",
     "custom"
   ]
 }

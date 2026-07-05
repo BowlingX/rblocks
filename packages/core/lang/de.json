@@ -239,6 +239,9 @@
   "577R2r": {
     "defaultMessage": "Ungültiger Wert"
   },
+  "5AuMx2": {
+    "defaultMessage": "Dokument auswählen…"
+  },
   "A3b7dX": {
     "defaultMessage": "Ein Dokument mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
   },
@@ -412,6 +415,9 @@
   },
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
+  },
+  "eWEURO": {
+    "defaultMessage": "Dokumente auswählen…"
   },
   "ejqA8E": {
     "defaultMessage": "Veröffentlichungsverlauf"
@@ -670,6 +676,9 @@
   },
   "mIlwdk": {
     "defaultMessage": "Änderungen lokal gespeichert"
+  },
+  "nAC6CH": {
+    "defaultMessage": "{path} (fehlt)"
   },
   "Mtkgev": {
     "defaultMessage": "Eingabe leeren"

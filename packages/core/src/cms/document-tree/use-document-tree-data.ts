@@ -26,11 +26,14 @@ export function useDocumentTreeData(
 ) {
   const queryVars = useMemo(() => ({ rootId: rootId ?? null }), [rootId])
 
-  const { data, loading, subscribeToMore } = useQuery(FetchSubtreeQuery, {
-    variables: queryVars,
-    fetchPolicy,
-    skip,
-  })
+  const { data, loading, error, subscribeToMore } = useQuery(
+    FetchSubtreeQuery,
+    {
+      variables: queryVars,
+      fetchPolicy,
+      skip,
+    },
+  )
 
   const allNodes = useMemo<TreeNodes>(
     () => unmaskRows(data?.fetchSubtree?.nodes ?? []),
@@ -42,5 +45,5 @@ export function useDocumentTreeData(
     return createDocumentTreeDataSource(allNodes)
   }, [data, allNodes])
 
-  return { queryVars, loading, subscribeToMore, allNodes, dataSource }
+  return { queryVars, loading, error, subscribeToMore, allNodes, dataSource }
 }

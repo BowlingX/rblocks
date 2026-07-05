@@ -25,19 +25,19 @@ export interface CustomControlProps<
   options?: Options
 }
 
-type CustomControlsInput = Record<
+export type CustomControls = Record<
   string,
   // oxlint-disable-next-line typescript/no-explicit-any
   ComponentType<CustomControlProps<any, any>>
 >
 
-const CustomControlContext = createContext<CustomControlsInput | null>(null)
+const CustomControlContext = createContext<CustomControls | null>(null)
 
 export function useCustomControlContext() {
   return use(CustomControlContext)
 }
 
-export function defineCustomControls<const M extends CustomControlsInput>(
+export function defineCustomControls<const M extends CustomControls>(
   controls: M,
 ) {
   return controls
@@ -48,7 +48,7 @@ export function CustomControlProvider({
   controls,
 }: {
   children: ReactNode
-  controls: CustomControlsInput
+  controls: CustomControls
 }) {
   return (
     <CustomControlContext value={controls}>{children}</CustomControlContext>

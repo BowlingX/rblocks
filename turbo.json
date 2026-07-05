@@ -17,7 +17,7 @@
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "lint-ts": {
-      "dependsOn": ["build-lib"],
+      "dependsOn": ["build-lib", "^build-lib"],
       "inputs": ["src/**", "tsconfig.json", ".storybook/**/*.ts"],
       "outputs": []
     },

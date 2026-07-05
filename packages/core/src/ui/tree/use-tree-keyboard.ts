@@ -35,6 +35,8 @@ interface UseTreeKeyboardOptions {
   scrollToIndex: (index: number) => void
   /** Callback when selection changes */
   onSelectChange?: (id: string | null) => void
+  /** Restrict which nodes can be selected; unselectable nodes toggle expansion instead */
+  canSelect?: (id: string) => boolean
   /**
    * Custom action for Enter/Space on the focused node. When provided it
    * replaces the default select behaviour (used e.g. by checkable trees to
@@ -65,6 +67,7 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
     collapse,
     scrollToIndex,
     onSelectChange,
+    canSelect,
     onNodeActivate,
     getNodeById,
     getNodeIndex,
@@ -107,9 +110,28 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
       onNodeActivate(focusedId)
       return
     }
+    if (canSelect && !canSelect(focusedId)) {
+      const node = getNodeById(focusedId)
+      if (!node?.hasChildren) return
+      if (node.isExpanded) {
+        collapse(focusedId)
+      } else {
+        expand(focusedId)
+      }
+      return
+    }
     setSelectedId(focusedId)
     onSelectChange?.(focusedId)
-  }, [focusedId, onNodeActivate, setSelectedId, onSelectChange])
+  }, [
+    focusedId,
+    onNodeActivate,
+    canSelect,
+    getNodeById,
+    expand,
+    collapse,
+    setSelectedId,
+    onSelectChange,
+  ])
 
   const expandFocused = useCallback(() => {
     const currentNode = focusedId ? getNodeById(focusedId) : null

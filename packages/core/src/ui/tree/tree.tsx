@@ -56,6 +56,11 @@ export interface TreeProps<TNode extends TreeNode = TreeNode> {
   /** Callback when selection changes */
   onSelectChange?: (nodeId: string | null) => void
   /**
+   * Restrict which nodes can be selected. Clicking or activating an
+   * unselectable node toggles its expansion instead of moving the selection.
+   */
+  canSelect?: (nodeId: string) => boolean
+  /**
    * Custom action for Enter/Space (or Enter from the search box) on the focused
    * node. Overrides the default select behaviour — e.g. checkable trees pass a
    * toggle so the keyboard ticks the row's checkbox instead of selecting it.
@@ -128,6 +133,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   getNodeIcon: getNodeIconFromNode,
   selectedId: controlledSelectedId,
   onSelectChange,
+  canSelect,
   onNodeActivate,
   hoveredId: controlledHoveredId,
   onHoverChange,
@@ -302,6 +308,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
     collapse,
     scrollToIndex,
     onSelectChange: handleSelectChange,
+    canSelect,
     onNodeActivate,
     getNodeById,
     getNodeIndex,
@@ -362,6 +369,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
       readOnly={readOnly}
       onDrop={onDrop}
       onSelectChange={handleSelectChange}
+      canSelect={canSelect}
       onHoverChange={handleHoverChange}
       onRename={onRename}
       canRenameById={canRenameById}

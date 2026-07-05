@@ -19,4 +19,9 @@ export {
   type UseTreeCheckSelectionOptions,
   useTreeCheckSelection,
 } from './use-tree-check-selection.js'
+export {
+  type TreeIndependentSelection,
+  type UseTreeIndependentSelectionOptions,
+  useTreeIndependentSelection,
+} from './use-tree-independent-selection.js'
 export type { FlatTreeNode } from './use-flat-tree.js'

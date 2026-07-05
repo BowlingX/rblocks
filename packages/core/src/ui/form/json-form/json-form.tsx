@@ -23,6 +23,7 @@ import { useExtraErrorsFocus } from './theme/use-extra-errors-focus.js'
 export {
   type CustomControlProps,
   CustomControlProvider,
+  type CustomControls,
   defineCustomControls,
   useCustomControlContext,
 } from './theme/custom-control-context.js'

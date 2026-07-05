@@ -2,7 +2,11 @@
 
 import { useCallback } from 'react'
 
-import { type TreeNode, useTreeCheckSelection } from '#ui/tree'
+import {
+  type TreeNode,
+  useTreeCheckSelection,
+  useTreeIndependentSelection,
+} from '#ui/tree'
 
 import type { TreeSelectProps } from './tree-select.js'
 
@@ -15,6 +19,7 @@ type SingleShape = {
 }
 
 type MultiShape = {
+  selectionMode?: 'cascade' | 'independent'
   value?: string[]
   defaultValue?: string[]
   onValueChange?: (value: string[]) => void
@@ -24,17 +29,19 @@ const NO_IDS: string[] = []
 
 /**
  * Coordinate single- vs multi-select state for {@link TreeSelect}: single uses a
- * controllable id, multi uses the cascading checkbox selection. Returns one flat
- * surface so the component does not branch on `multiple` for every concern.
+ * controllable id, multi uses the cascading or independent checkbox selection.
+ * Returns one flat surface so the component does not branch on `multiple` for
+ * every concern.
  */
 export function useTreeSelectState<TNode extends TreeNode>(
   props: TreeSelectProps<TNode>,
   rootId: string,
 ) {
-  const { dataSource, getNodeLabel } = props
+  const { dataSource, getNodeLabel, getMissingNodeLabel } = props
   const multiple = props.multiple === true
   const singleProps = props as unknown as SingleShape
   const multiProps = props as unknown as MultiShape
+  const independentMode = multiple && multiProps.selectionMode === 'independent'
 
   const single = useSingleSelect(
     multiple,
@@ -43,9 +50,9 @@ export function useTreeSelectState<TNode extends TreeNode>(
     singleProps.onValueChange,
   )
 
-  const selection = useTreeCheckSelection(
+  const cascade = useTreeCheckSelection(
     dataSource,
-    multiple
+    multiple && !independentMode
       ? {
           rootId,
           value: multiProps.value,
@@ -55,12 +62,25 @@ export function useTreeSelectState<TNode extends TreeNode>(
       : { rootId },
   )
 
+  const independent = useTreeIndependentSelection(
+    independentMode
+      ? {
+          value: multiProps.value,
+          defaultValue: multiProps.defaultValue,
+          onValueChange: multiProps.onValueChange,
+        }
+      : {},
+  )
+
+  const selection = independentMode ? independent : cascade
+
   const resolveLabel = useCallback(
     (nodeId: string) => {
       const node = dataSource.getNode(nodeId)
-      return node ? getNodeLabel(node) : nodeId
+      if (node) return getNodeLabel(node)
+      return getMissingNodeLabel ? getMissingNodeLabel(nodeId) : nodeId
     },
-    [dataSource, getNodeLabel],
+    [dataSource, getNodeLabel, getMissingNodeLabel],
   )
 
   const singleValue = single.value

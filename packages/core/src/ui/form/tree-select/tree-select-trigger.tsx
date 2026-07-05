@@ -3,6 +3,7 @@
 import { type Ref, useCallback } from 'react'
 
 import { Popover } from '@base-ui/react/popover'
+import { cx } from 'cva'
 import { ChevronDown, X } from 'lucide-react'
 
 import {
@@ -107,7 +108,9 @@ export function TreeSelectField({
 
       {showClear && (
         <IconButton
-          className={fieldClear({ class: styles['clear'] })}
+          className={fieldClear({
+            class: cx(styles['clear'], styles['trailing']),
+          })}
           aria-label={clearLabel}
           onClick={onClear}
           disabled={inert}
@@ -121,7 +124,7 @@ export function TreeSelectField({
       <Popover.Trigger
         disabled={disabled}
         aria-label={toggleLabel}
-        className={fieldTrigger()}
+        className={fieldTrigger({ class: styles['trailing'] })}
         onKeyDown={handleKeyDown}
         tabIndex={-1}
       >

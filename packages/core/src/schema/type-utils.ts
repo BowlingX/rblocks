@@ -86,17 +86,23 @@ type InferFieldWithExternals<T> =
     ? T extends z.ZodType
       ? ExternalField<TData, z.infer<T>>
       : ExternalField<TData>
-    : T extends z.ZodArray<infer TItem>
-      ? AddStableIdToArrayItem<TItem, InferFieldWithExternals<TItem>>[]
-      : T extends z.ZodDiscriminatedUnion<infer Options>
-        ? InferDiscriminatedUnionOptions<Options>
-        : T extends z.ZodUnion<infer Options>
-          ? InferUnionOptions<Options>
-          : T extends z.ZodObject<infer S extends z.ZodRawShape>
-            ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
-            : T extends z.ZodType
-              ? z.infer<T>
-              : unknown
+    : T extends z.ZodOptional<infer U>
+      ? InferFieldWithExternals<U> | undefined
+      : T extends z.ZodNullable<infer U>
+        ? InferFieldWithExternals<U> | null
+        : T extends z.ZodDefault<infer U>
+          ? Exclude<InferFieldWithExternals<U>, undefined>
+          : T extends z.ZodArray<infer TItem>
+            ? AddStableIdToArrayItem<TItem, InferFieldWithExternals<TItem>>[]
+            : T extends z.ZodDiscriminatedUnion<infer Options>
+              ? InferDiscriminatedUnionOptions<Options>
+              : T extends z.ZodUnion<infer Options>
+                ? InferUnionOptions<Options>
+                : T extends z.ZodObject<infer S extends z.ZodRawShape>
+                  ? { [K in keyof S]: InferFieldWithExternals<S[K]> }
+                  : T extends z.ZodType
+                    ? z.infer<T>
+                    : unknown
 
 type UnionToIntersection<U> = (
   U extends unknown ? (x: U) => void : never

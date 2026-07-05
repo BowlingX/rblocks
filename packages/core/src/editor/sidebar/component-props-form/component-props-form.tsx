@@ -24,6 +24,7 @@ import {
 } from '#ui/form/json-form'
 
 import { useEditorStore } from '../../store.js'
+import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
 
 export function useStoreExternalData<TRegistry extends SchemaRegistry>(
@@ -158,23 +159,25 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
   return (
     <>
       {currentSelectedTypeProps && (
-        <ExternalDataProvider
-          externalData={externalData}
-          onRefreshField={handleRefreshField}
-          staleFields={staleFields}
-          hasExternalFields={hasExternalFields}
-          onRefreshNode={handleRefreshNode}
-        >
-          <YjsFormProvider proxy={node?.props ?? null}>
-            <JsonForm
-              formData={formData}
-              schema={currentSelectedTypeProps.jsonSchema}
-              uiSchema={currentSelectedTypeProps.uiSchema}
-              validator={currentSelectedTypeProps.validator}
-              onChange={handleChange}
-            />
-          </YjsFormProvider>
-        </ExternalDataProvider>
+        <FormCustomControls>
+          <ExternalDataProvider
+            externalData={externalData}
+            onRefreshField={handleRefreshField}
+            staleFields={staleFields}
+            hasExternalFields={hasExternalFields}
+            onRefreshNode={handleRefreshNode}
+          >
+            <YjsFormProvider proxy={node?.props ?? null}>
+              <JsonForm
+                formData={formData}
+                schema={currentSelectedTypeProps.jsonSchema}
+                uiSchema={currentSelectedTypeProps.uiSchema}
+                validator={currentSelectedTypeProps.validator}
+                onChange={handleChange}
+              />
+            </YjsFormProvider>
+          </ExternalDataProvider>
+        </FormCustomControls>
       )}
     </>
   )

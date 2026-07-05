@@ -13,6 +13,8 @@ import {
   fieldValueTextClass,
 } from '#ui/form/field-trigger.js'
 
+import styles from './styles.module.css'
+
 export type KeyDownHandler = (event: KeyboardEvent<HTMLElement>) => void
 
 const TreeSelectChip = memo(function TreeSelectChip({
@@ -87,21 +89,23 @@ export function MultiValueTrigger({
   onRemove?: (nodeId: string) => void
 }) {
   return (
-    <div className={fieldChips()}>
-      {selectedIds.map((nodeId) => (
-        <TreeSelectChip
-          key={nodeId}
-          nodeId={nodeId}
-          label={resolveLabel(nodeId)}
-          removeLabel={removeLabel}
-          onRemove={onRemove}
-        />
-      ))}
+    <>
+      <div className={fieldChips({ class: styles['chipsArea'] })}>
+        {selectedIds.map((nodeId) => (
+          <TreeSelectChip
+            key={nodeId}
+            nodeId={nodeId}
+            label={resolveLabel(nodeId)}
+            removeLabel={removeLabel}
+            onRemove={onRemove}
+          />
+        ))}
+      </div>
       <Popover.Trigger
         id={id}
         disabled={disabled}
         aria-label={placeholderText}
-        className={fieldValue()}
+        className={fieldValue({ class: styles['overlayTrigger'] })}
         onKeyDown={onKeyDown}
       >
         {selectedIds.length === 0 ? (
@@ -110,6 +114,6 @@ export function MultiValueTrigger({
           </span>
         ) : null}
       </Popover.Trigger>
-    </div>
+    </>
   )
 }
