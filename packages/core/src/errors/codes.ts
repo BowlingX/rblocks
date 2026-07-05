@@ -25,6 +25,11 @@ export const ErrorCode = {
   PublishOpConflict: 'PUBLISH_OP_CONFLICT',
   RestoreParentMissing: 'RESTORE_PARENT_MISSING',
   RestoreVariantMissing: 'RESTORE_VARIANT_MISSING',
+  AssetUploadState: 'ASSET_UPLOAD_STATE',
+  AssetPendingLimit: 'ASSET_PENDING_LIMIT',
+  AssetMimeForbidden: 'ASSET_MIME_FORBIDDEN',
+  AssetTooLarge: 'ASSET_TOO_LARGE',
+  StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
 } as const
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -113,6 +118,28 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.RestoreVariantMissing,
     message:
       'The variant for this version was deleted — choose a variant to restore its content into.',
+  },
+  {
+    sqlstate: 'BL002',
+    code: ErrorCode.AssetUploadState,
+    message: 'This upload is not in a state that allows this operation.',
+  },
+  {
+    sqlstate: 'BL003',
+    code: ErrorCode.AssetPendingLimit,
+    message: 'Too many uploads in progress — finish or cancel some first.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'asset_tree_slug_unique_per_parent',
+    code: ErrorCode.SlugConflict,
+    message: 'An asset with this filename already exists in this folder.',
+  },
+  {
+    sqlstate: '23505',
+    constraint: 'asset_tree_slug_path_unique',
+    code: ErrorCode.SlugConflict,
+    message: 'An asset with this path already exists.',
   },
 ] as const
 

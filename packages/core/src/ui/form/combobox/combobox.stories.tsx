@@ -321,6 +321,53 @@ export const MultiSelectBackspace = meta.story({
 })
 
 /**
+ * Creatable multi-select — typing a value that matches no option offers an
+ * "Add …" entry that commits the typed text as a new value (e.g. tag input)
+ */
+export const Creatable = meta.story({
+  render: function Render() {
+    const [value, setValue] = useState<string[]>(['red'])
+    const options = value.map((tag) => ({ value: tag, label: tag }))
+    return (
+      <Combobox<ComboboxOption<string>, true>
+        placeholder="Add tags…"
+        options={options}
+        value={value}
+        onValueChange={setValue}
+        multiple
+        creatable
+        emptyMessage={null}
+        inputProps={inputLabel}
+      />
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+
+    const input = canvas.getByRole('combobox')
+    await userEvent.click(input)
+    await userEvent.type(input, 'sunset')
+
+    const addOption = await body.findByRole('option', { name: 'Add "sunset"' })
+    await userEvent.click(addOption)
+
+    await waitFor(() => {
+      expect(canvas.getByText('sunset')).toBeInTheDocument()
+      expect(canvas.getAllByRole('button', { name: 'Remove' })).toHaveLength(2)
+    })
+
+    await userEvent.type(input, 'red')
+    await waitFor(() => {
+      expect(body.getByRole('option', { name: 'red' })).toBeInTheDocument()
+      expect(
+        body.queryByRole('option', { name: 'Add "red"' }),
+      ).not.toBeInTheDocument()
+    })
+  },
+})
+
+/**
  * Combobox inside a Field — the Field label provides the accessible name
  */
 export const WithField = meta.story({

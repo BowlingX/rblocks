@@ -1,4 +1,10 @@
 {
+  "+0zv6g": [
+    {
+      "type": 0,
+      "value": "Bild"
+    }
+  ],
   "+1phjc": [
     {
       "type": 0,
@@ -111,6 +117,18 @@
       "value": "Mindestens 8 Zeichen."
     }
   ],
+  "1EYCdR": [
+    {
+      "type": 0,
+      "value": "Tags"
+    }
+  ],
+  "1Ia8qN": [
+    {
+      "type": 0,
+      "value": "Wird verarbeitet"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -133,6 +151,12 @@
     {
       "type": 0,
       "value": "Farbwähler"
+    }
+  ],
+  "2gva1W": [
+    {
+      "type": 0,
+      "value": "Asset löschen"
     }
   ],
   "3HepmQ": [
@@ -165,10 +189,28 @@
       "value": "Ohne Titel"
     }
   ],
+  "3xkLyH": [
+    {
+      "type": 0,
+      "value": "Dateigröße"
+    }
+  ],
   "4/aFfy": [
     {
       "type": 0,
       "value": "Baum"
+    }
+  ],
+  "418agk": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  ],
+  "42rMfw": [
+    {
+      "type": 0,
+      "value": "ISO"
     }
   ],
   "42vyuV": [
@@ -219,6 +261,12 @@
       "value": "„Aktiv bis“ muss nach „Aktiv ab“ liegen."
     }
   ],
+  "4pEjhJ": [
+    {
+      "type": 0,
+      "value": "Assets durchsuchen…"
+    }
+  ],
   "4pJVaS": [
     {
       "type": 0,
@@ -249,6 +297,12 @@
       "value": "Dokument auswählen…"
     }
   ],
+  "5Dh2Di": [
+    {
+      "type": 0,
+      "value": "Original herunterladen"
+    }
+  ],
   "5UoW6K": [
     {
       "type": 0,
@@ -277,6 +331,12 @@
     {
       "type": 0,
       "value": "Das Dokument konnte nicht hinzugefügt werden. Bitte versuche es erneut."
+    }
+  ],
+  "62nsdy": [
+    {
+      "type": 0,
+      "value": "Erneut versuchen"
     }
   ],
   "69NTbn": [
@@ -357,10 +417,22 @@
       "value": "Unbenannter Passkey"
     }
   ],
+  "8ILyTU": [
+    {
+      "type": 0,
+      "value": "Ordner"
+    }
+  ],
   "8b7JuR": [
     {
       "type": 0,
       "value": "Inspektor"
+    }
+  ],
+  "8kRuVQ": [
+    {
+      "type": 0,
+      "value": "Tags hinzufügen…"
     }
   ],
   "8typ4g": [
@@ -379,6 +451,12 @@
     {
       "type": 0,
       "value": "Bitte gib dein Passwort ein."
+    }
+  ],
+  "8ys1JJ": [
+    {
+      "type": 0,
+      "value": "Keine Assets gefunden."
     }
   ],
   "9+Ddtu": [
@@ -459,6 +537,12 @@
     {
       "type": 0,
       "value": "Passkeys"
+    }
+  ],
+  "AZd0Bt": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
   "Ac+ezE": [
@@ -559,6 +643,12 @@
       "value": "Dokument-Metadaten werden geladen"
     }
   ],
+  "Bw+8EW": [
+    {
+      "type": 0,
+      "value": "Die Upload-Konfiguration konnte nicht geladen werden. Bitte versuche es erneut."
+    }
+  ],
   "Bz/qc/": [
     {
       "type": 0,
@@ -613,6 +703,12 @@
       "value": "Wird geändert…"
     }
   ],
+  "Cnm0QA": [
+    {
+      "type": 0,
+      "value": "In Warteschlange"
+    }
+  ],
   "CxfKLC": [
     {
       "type": 0,
@@ -655,6 +751,16 @@
       "value": "Fett"
     }
   ],
+  "Dza45S": [
+    {
+      "type": 1,
+      "value": "fileName"
+    },
+    {
+      "type": 0,
+      "value": " wurde bereits hinzugefügt."
+    }
+  ],
   "E48Kyi": [
     {
       "type": 0,
@@ -691,6 +797,12 @@
     {
       "type": 0,
       "value": " entfernen"
+    }
+  ],
+  "F38z7A": [
+    {
+      "type": 0,
+      "value": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
   "FDHrXx": [
@@ -741,6 +853,12 @@
       "value": "Dieser Eintrag konnte nicht wiederhergestellt werden. Möglicherweise wird ein neuer Slug benötigt."
     }
   ],
+  "GgXBPh": [
+    {
+      "type": 0,
+      "value": "Alternativtext"
+    }
+  ],
   "Gts8j+": [
     {
       "type": 0,
@@ -753,6 +871,12 @@
       "value": "Komponente hier ablegen"
     }
   ],
+  "H2dli1": [
+    {
+      "type": 0,
+      "value": "Asset-Name"
+    }
+  ],
   "HAlOn1": [
     {
       "type": 0,
@@ -763,6 +887,12 @@
     {
       "type": 0,
       "value": "Desktop-Vorschau"
+    }
+  ],
+  "HuEUEK": [
+    {
+      "type": 0,
+      "value": "Assets nach Name, Alternativtext oder Tags durchsuchen"
     }
   ],
   "IDm1Bv": [
@@ -783,6 +913,12 @@
       "value": "Farben suchen…"
     }
   ],
+  "IZFEUg": [
+    {
+      "type": 0,
+      "value": "Fertig"
+    }
+  ],
   "IfyZ6W": [
     {
       "type": 0,
@@ -799,6 +935,12 @@
     {
       "type": 0,
       "value": "Slug"
+    }
+  ],
+  "J6ywQ3": [
+    {
+      "type": 0,
+      "value": "Kamera"
     }
   ],
   "J9E+D7": [
@@ -903,6 +1045,18 @@
       "value": "Zwei-Faktor-Authentifizierung deaktivieren"
     }
   ],
+  "LDZ9O2": [
+    {
+      "type": 0,
+      "value": "Diese Datei überschreitet die maximal zulässige Größe."
+    }
+  ],
+  "LDtvDj": [
+    {
+      "type": 0,
+      "value": "Dieser Dateityp wird nicht akzeptiert."
+    }
+  ],
   "Lanilk": [
     {
       "type": 0,
@@ -919,6 +1073,12 @@
     {
       "type": 0,
       "value": "Durch das Veröffentlichen würde eine doppelte URL auf der Live-Website entstehen."
+    }
+  ],
+  "MZpd+6": [
+    {
+      "type": 0,
+      "value": "Wird analysiert"
     }
   ],
   "McnLsx": [
@@ -945,6 +1105,12 @@
       "value": "Eingabe leeren"
     }
   ],
+  "N7ZHMN": [
+    {
+      "type": 0,
+      "value": "Noch keine Tags. Tippe, um einen hinzuzufügen."
+    }
+  ],
   "N97nmG": [
     {
       "type": 0,
@@ -955,6 +1121,12 @@
     {
       "type": 0,
       "value": "Optionen"
+    }
+  ],
+  "NHv+H6": [
+    {
+      "type": 0,
+      "value": "Assets…"
     }
   ],
   "NIynnB": [
@@ -1063,6 +1235,12 @@
     {
       "type": 0,
       "value": "Wird geprüft…"
+    }
+  ],
+  "PiZbK/": [
+    {
+      "type": 0,
+      "value": "Dateityp"
     }
   ],
   "Py189G": [
@@ -1255,6 +1433,18 @@
       "value": "Schließen"
     }
   ],
+  "TREF5U": [
+    {
+      "type": 0,
+      "value": "Kameradetails"
+    }
+  ],
+  "ThZMaA": [
+    {
+      "type": 0,
+      "value": "Abmessungen"
+    }
+  ],
   "TkEsoc": [
     {
       "type": 0,
@@ -1297,6 +1487,18 @@
       "value": "Spaltenbreite ändern"
     }
   ],
+  "UdLgQh": [
+    {
+      "type": 0,
+      "value": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
+    }
+  ],
+  "Us7LYd": [
+    {
+      "type": 0,
+      "value": "Beschreibe das Asset für Screenreader"
+    }
+  ],
   "Uzzhfy": [
     {
       "type": 0,
@@ -1307,6 +1509,12 @@
     {
       "type": 0,
       "value": "Passwort vergessen?"
+    }
+  ],
+  "VC9Ivy": [
+    {
+      "type": 0,
+      "value": "Das Umbenennen des Assets ist fehlgeschlagen."
     }
   ],
   "VCHJad": [
@@ -1355,6 +1563,12 @@
       "value": " wird wirksam, sobald du sie dort bestätigst und die neue Adresse verifizierst."
     }
   ],
+  "Vo93gC": [
+    {
+      "type": 0,
+      "value": "Asset bearbeiten"
+    }
+  ],
   "VzzYJk": [
     {
       "type": 0,
@@ -1391,6 +1605,12 @@
       "value": "Die E-Mail zum Zurücksetzen konnte nicht gesendet werden. Bitte versuche es erneut."
     }
   ],
+  "XHYdTL": [
+    {
+      "type": 0,
+      "value": "Zu viele laufende Uploads — schließe zuerst einige ab oder brich sie ab."
+    }
+  ],
   "XMUL1w": [
     {
       "type": 0,
@@ -1401,6 +1621,12 @@
     {
       "type": 0,
       "value": "Optionen konnten nicht geladen werden"
+    }
+  ],
+  "XuOjHZ": [
+    {
+      "type": 0,
+      "value": "Belichtung"
     }
   ],
   "Y09kHk": [
@@ -1503,6 +1729,12 @@
       "value": "Fortfahren"
     }
   ],
+  "agOXPD": [
+    {
+      "type": 0,
+      "value": "Größe"
+    }
+  ],
   "ap1iCP": [
     {
       "type": 0,
@@ -1525,6 +1757,12 @@
     {
       "type": 0,
       "value": "Formular"
+    }
+  ],
+  "bfa6lq": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht angelegt werden. Bitte versuche es erneut."
     }
   ],
   "buCyWO": [
@@ -1573,6 +1811,12 @@
     {
       "type": 0,
       "value": "Zurück"
+    }
+  ],
+  "d1uESJ": [
+    {
+      "type": 0,
+      "value": "Assets"
     }
   ],
   "d9nbYn": [
@@ -1757,6 +2001,12 @@
       "value": " gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
     }
   ],
+  "gyrIEl": [
+    {
+      "type": 0,
+      "value": "Datei"
+    }
+  ],
   "h/HeZb": [
     {
       "type": 0,
@@ -1785,6 +2035,12 @@
     {
       "type": 0,
       "value": "Die Variante für diese Version wurde gelöscht – wähle eine Variante, in die der Inhalt wiederhergestellt werden soll."
+    }
+  ],
+  "hsYvDX": [
+    {
+      "type": 0,
+      "value": "Wird hochgeladen"
     }
   ],
   "huWCKu": [
@@ -1821,6 +2077,42 @@
     {
       "type": 0,
       "value": "Oberste Ebene"
+    }
+  ],
+  "iMo1MH": [
+    {
+      "type": 0,
+      "value": "Asset-Metadaten"
+    }
+  ],
+  "iNyg2a": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " überschreitet die maximale Größe von "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
+  "iO050q": [
+    {
+      "type": 0,
+      "value": "Unkategorisiert"
+    }
+  ],
+  "iXNbPf": [
+    {
+      "type": 0,
+      "value": "Umbenennen"
     }
   ],
   "ihE5mp": [
@@ -1905,6 +2197,12 @@
       "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
     }
   ],
+  "kBJUtE": [
+    {
+      "type": 0,
+      "value": "Video"
+    }
+  ],
   "kNLPWW": [
     {
       "type": 0,
@@ -1927,6 +2225,38 @@
     {
       "type": 0,
       "value": "Varianten werden geladen…"
+    }
+  ],
+  "l/OqLB": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Asset"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Assets"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "l5eE15": [
@@ -1965,16 +2295,34 @@
       "value": "Folge der Aufforderung deines Browsers, um den Passkey zu erstellen…"
     }
   ],
+  "leiRV9": [
+    {
+      "type": 0,
+      "value": "Das Speichern der Asset-Metadaten ist fehlgeschlagen."
+    }
+  ],
   "lhYegh": [
     {
       "type": 0,
       "value": "Ordner hinzufügen"
     }
   ],
+  "lziheh": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht umbenannt werden. Bitte versuche es erneut."
+    }
+  ],
   "m0ZLfG": [
     {
       "type": 0,
       "value": "Dieser Code hat nicht funktioniert. Bitte versuche es erneut."
+    }
+  ],
+  "m3Lt/m": [
+    {
+      "type": 0,
+      "value": "Die Ordner konnten nicht geladen werden."
     }
   ],
   "m8yUrm": [
@@ -1999,10 +2347,22 @@
       "value": " (fehlt)"
     }
   ],
+  "nMwGMj": [
+    {
+      "type": 0,
+      "value": "Aufgenommen"
+    }
+  ],
   "nawoot": [
     {
       "type": 0,
       "value": "Dieses Symbol ist nicht mehr verfügbar – zurück zum Dokument."
+    }
+  ],
+  "o1ZNnE": [
+    {
+      "type": 0,
+      "value": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
     }
   ],
   "oJm2bE": [
@@ -2035,6 +2395,12 @@
       "value": "Nein"
     }
   ],
+  "obFEg1": [
+    {
+      "type": 0,
+      "value": "Blende"
+    }
+  ],
   "ogRMFK": [
     {
       "type": 0,
@@ -2047,10 +2413,22 @@
       "value": "Die Anfrage hat das Zeitlimit überschritten oder wurde abgebrochen. Bitte versuche es erneut."
     }
   ],
+  "owsFpi": [
+    {
+      "type": 0,
+      "value": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
+    }
+  ],
   "p+kmJg": [
     {
       "type": 0,
       "value": "Passwort zurücksetzen"
+    }
+  ],
+  "p4N05H": [
+    {
+      "type": 0,
+      "value": "Hochladen"
     }
   ],
   "pHczqv": [
@@ -2173,6 +2551,12 @@
       "value": "Speicherort"
     }
   ],
+  "rxehLG": [
+    {
+      "type": 0,
+      "value": "Die Verarbeitung auf dem Server ist fehlgeschlagen."
+    }
+  ],
   "rzbYbE": [
     {
       "type": 0,
@@ -2183,6 +2567,38 @@
     {
       "type": 0,
       "value": "Anmeldung läuft…"
+    }
+  ],
+  "s88ium": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Ergebnis"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Ergebnisse"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "sYryBa": [
@@ -2215,10 +2631,28 @@
       "value": "Die Varianten konnten nicht geladen werden. Bitte versuche es erneut."
     }
   ],
+  "tFQdah": [
+    {
+      "type": 0,
+      "value": "Der Dateispeicher ist auf diesem Server nicht konfiguriert."
+    }
+  ],
   "tJD2B0": [
     {
       "type": 0,
       "value": "Verschoben"
+    }
+  ],
+  "tOhfn5": [
+    {
+      "type": 0,
+      "value": "Upload abbrechen"
+    }
+  ],
+  "tsx/60": [
+    {
+      "type": 0,
+      "value": "Das Asset konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
   "tzMNF3": [
@@ -2245,6 +2679,12 @@
     {
       "type": 0,
       "value": "Ich habe diese Codes gespeichert"
+    }
+  ],
+  "uMbKNQ": [
+    {
+      "type": 0,
+      "value": "Brennweite"
     }
   ],
   "uXKvtQ": [
@@ -2281,6 +2721,12 @@
     {
       "type": 0,
       "value": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
+    }
+  ],
+  "vXCeIi": [
+    {
+      "type": 0,
+      "value": "Fehlgeschlagen"
     }
   ],
   "vXkuOR": [
@@ -2331,6 +2777,20 @@
       "value": "Zwei-Faktor-Authentifizierung deaktiviert"
     }
   ],
+  "wWFMPS": [
+    {
+      "type": 0,
+      "value": "\""
+    },
+    {
+      "type": 1,
+      "value": "value"
+    },
+    {
+      "type": 0,
+      "value": "\" hinzufügen"
+    }
+  ],
   "wbU4tD": [
     {
       "type": 0,
@@ -2355,6 +2815,12 @@
     {
       "type": 0,
       "value": " gesendet"
+    }
+  ],
+  "we4Lby": [
+    {
+      "type": 0,
+      "value": "Info"
     }
   ],
   "widiWd": [
@@ -2405,6 +2871,24 @@
       "value": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."
     }
   ],
+  "xrk6zg": [
+    {
+      "type": 0,
+      "value": "Aktualisiert"
+    }
+  ],
+  "xyET3x": [
+    {
+      "type": 0,
+      "value": "Dateien hierher ziehen und ablegen"
+    }
+  ],
+  "xyu/IQ": [
+    {
+      "type": 0,
+      "value": "Objektiv"
+    }
+  ],
   "y1Z3or": [
     {
       "type": 0,
@@ -2415,6 +2899,20 @@
     {
       "type": 0,
       "value": "Dein Passwort wurde geändert und du wurdest auf allen Geräten abgemeldet. Melde dich mit deinem neuen Passwort an."
+    }
+  ],
+  "yLUQDb": [
+    {
+      "type": 0,
+      "value": "Nach "
+    },
+    {
+      "type": 1,
+      "value": "folder"
+    },
+    {
+      "type": 0,
+      "value": " verschoben"
     }
   ],
   "yRdZwO": [

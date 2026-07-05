@@ -5,16 +5,16 @@ import type {
 } from 'postgraphile/@dataplan/pg'
 
 import { jsonParse, type JSONParseStep } from 'postgraphile/@dataplan/json'
-import {
-  context,
-  lambda,
-  listen,
-  type FieldArgs,
-  type Step,
-} from 'postgraphile/grafast'
+import { context, lambda, listen, type Step } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 
-import type { AppPgSettings } from '../types.js'
+import type {
+  SubscriptionAssetChangedByIdArgs,
+  SubscriptionDocumentContentRestoredArgs,
+  SubscriptionDocumentVariantChangedForDocumentArgs,
+} from '#gql-types.js'
+
+import type { AppPgSettings, TypedFieldArgs } from '../types.js'
 
 import { UnauthenticatedError } from '../../lib/graphql-errors.js'
 import {
@@ -49,12 +49,12 @@ const subscribe =
     return listen(pgSubscriber, $topic, jsonParse)
   }
 
-function subscribeForArg(
+function subscribeForArg<TArgs extends Record<string, string>>(
   template: string,
-  argName: string,
+  argName: keyof TArgs & string,
   permission: Permission | readonly Permission[],
 ) {
-  return (_root: Step, fieldArgs: FieldArgs) => {
+  return (_root: Step, fieldArgs: TypedFieldArgs<TArgs>) => {
     const $arg = fieldArgs.getRaw(argName)
     const $topic = lambda(
       { settings: context().get('pgSettings'), value: $arg },
@@ -100,6 +100,8 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const documentVariant = r['document_variant']
   const publish = r['publish']
   const publishOperation = r['publish_operation']
+  const asset = r['asset']
+  const assetTree = r['asset_tree']
 
   return {
     typeDefs: gql`
@@ -137,6 +139,16 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         event: String!
         id: UUID
         variant: DocumentVariant
+      }
+      type AssetChangedPayload {
+        event: String!
+        id: UUID
+        asset: Asset
+      }
+      type AssetTreeChangedPayload {
+        event: String!
+        id: UUID
+        row: AssetTree
       }
 
       extend type Subscription {
@@ -185,6 +197,21 @@ export const SubscriptionsPlugin = extendSchema((build) => {
         documentContentRestored(
           documentId: UUID!
         ): DocumentContentRestoredPayload
+
+        """
+        Event stream for asset rows (insert/update/delete).
+        """
+        assetChanged: AssetChangedPayload
+
+        """
+        Event stream for a single asset, scoped by id.
+        """
+        assetChangedById(assetId: UUID!): AssetChangedPayload
+
+        """
+        Event stream for asset_tree rows (insert/update/delete).
+        """
+        assetTreeChanged: AssetTreeChangedPayload
       }
     `,
     objects: {
@@ -218,19 +245,37 @@ export const SubscriptionsPlugin = extendSchema((build) => {
             plan: passthroughPlan,
           },
           documentVariantChangedForDocument: {
-            subscribePlan: subscribeForArg(
-              'document_variant:doc:$1',
-              'documentId',
-              CONTENT_READ_PERMISSIONS,
-            ),
+            subscribePlan:
+              subscribeForArg<SubscriptionDocumentVariantChangedForDocumentArgs>(
+                'document_variant:doc:$1',
+                'documentId',
+                CONTENT_READ_PERMISSIONS,
+              ),
             plan: passthroughPlan,
           },
           documentContentRestored: {
-            subscribePlan: subscribeForArg(
-              'content_restored:doc:$1',
-              'documentId',
-              'content_read',
+            subscribePlan:
+              subscribeForArg<SubscriptionDocumentContentRestoredArgs>(
+                'content_restored:doc:$1',
+                'documentId',
+                'content_read',
+              ),
+            plan: passthroughPlan,
+          },
+          assetChanged: {
+            subscribePlan: subscribe('asset:all', 'asset_read'),
+            plan: passthroughPlan,
+          },
+          assetChangedById: {
+            subscribePlan: subscribeForArg<SubscriptionAssetChangedByIdArgs>(
+              'asset:id:$1',
+              'assetId',
+              'asset_read',
             ),
+            plan: passthroughPlan,
+          },
+          assetTreeChanged: {
+            subscribePlan: subscribe('asset_tree:all', 'asset_read'),
             plan: passthroughPlan,
           },
         },
@@ -252,6 +297,8 @@ export const SubscriptionsPlugin = extendSchema((build) => {
       DocumentContentRestoredPayload: {
         plans: makePayloadPlans(documentVariant, 'variant'),
       },
+      AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },
+      AssetTreeChangedPayload: { plans: makePayloadPlans(assetTree, 'row') },
     },
   }
 }, 'SubscriptionsPlugin')

@@ -1253,6 +1253,8 @@ enum Permission {
   document_publish
   publish_read
   audit_read
+  asset_read
+  asset_write
 }
 
 """An input for mutations affecting `OrphanedDocument`"""
@@ -1314,6 +1316,121 @@ type OrphanedDocumentEdge {
 
   """The `OrphanedDocument` at the end of the edge."""
   node: OrphanedDocument
+}
+
+"""A connection to a list of `AssetTree` values."""
+type AssetTreeConnection {
+  """A list of `AssetTree` objects."""
+  nodes: [AssetTree]!
+
+  """
+  A list of edges which contains the `AssetTree` and cursor to aid in pagination.
+  """
+  edges: [AssetTreeEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `AssetTree` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""
+A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
+"""
+interface AssetTree implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier for the asset tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for asset resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `asset`."""
+  nodeType: AssetTreeNodeType!
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `AssetTree` that is related to this `AssetTree`."""
+  parent: AssetTree
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  childAssetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection!
+}
+
+enum AssetTreeNodeType {
+  folder
+  asset
+}
+
+"""A `AssetTree` edge in the connection."""
+type AssetTreeEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `AssetTree` at the end of the edge."""
+  node: AssetTree
+}
+
+"""
+Sort field for the asset gallery listing. `natural` follows the tree order (sibling order indexes).
+"""
+enum AssetGallerySort {
+  natural
+  name
+  size
+  content_type
+  created_at
 }
 
 """A connection to a list of `Document` values."""
@@ -1647,6 +1764,54 @@ enum AuditLogOrderBy {
   CREATED_AT_DESC
 }
 
+"""
+A condition to be used against `AssetTree` object types. All fields are tested
+for equality and combined with a logical ‘and.’
+"""
+input AssetTreeCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `parentId` field."""
+  parentId: UUID
+
+  """Checks for equality with the object’s `path` field."""
+  path: LTree
+
+  """Checks for equality with the object’s `slug` field."""
+  slug: String
+
+  """Checks for equality with the object’s `slugPath` field."""
+  slugPath: String
+
+  """Checks for equality with the object’s `orderIndex` field."""
+  orderIndex: String
+
+  """Checks for equality with the object’s `sortPath` field."""
+  sortPath: String
+}
+
+"""Methods to use when ordering `AssetTree`."""
+enum AssetTreeOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  PARENT_ID_ASC
+  PARENT_ID_DESC
+  PATH_ASC
+  PATH_DESC
+  SLUG_ASC
+  SLUG_DESC
+  SLUG_PATH_ASC
+  SLUG_PATH_DESC
+  ORDER_INDEX_ASC
+  ORDER_INDEX_DESC
+  SORT_PATH_ASC
+  SORT_PATH_DESC
+}
+
 """A connection to a list of `DocumentVariant` values."""
 type DocumentVariantConnection {
   """A list of `DocumentVariant` objects."""
@@ -1698,13 +1863,235 @@ enum DocumentVariantOrderBy {
   DOCUMENT_ID_DESC
 }
 
-"""The output of our `deleteDocumentVariant` mutation."""
-type DeleteDocumentVariantPayload {
+"""A connection to a list of `Asset` values."""
+type AssetConnection {
+  """A list of `Asset` objects."""
+  nodes: [Asset]!
+
+  """
+  A list of edges which contains the `Asset` and cursor to aid in pagination.
+  """
+  edges: [AssetEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `Asset` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""
+A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.
+"""
+interface Asset implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier of the asset, used as the upload key."""
+  rowId: UUID!
+
+  """Lifecycle state of the upload pipeline."""
+  state: AssetState!
+
+  """
+  Media category discriminating the concrete asset type. Fixed at upload start.
+  """
+  category: AssetCategory!
+
+  """
+  MIME type. Declared at upload start, replaced by the server-detected type during processing.
+  """
+  contentType: String!
+
+  """Original client filename, for display and downloads only."""
+  originalFilename: String!
+
+  """Byte size verified at finalize. Null until verified."""
+  sizeBytes: BigInt
+
+  """Storage ETag captured at finalize. Null until verified."""
+  etag: String
+
+  """
+  Alternative text. Seeded by the classifier when empty; user edits are never overwritten.
+  """
+  altText: String
+
+  """Search tags. Seeded by the classifier when empty, user-editable."""
+  tags: [String]!
+
+  """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
+  customMetadata: JSON!
+
+  """Progress of the automatic alt-text/tag classification."""
+  classificationStatus: AssetClassificationStatus!
+
+  """Classifier provider (e.g. `anthropic`). Null when not classified."""
+  classificationProvider: String
+
+  """Classifier model. Null when not classified."""
+  classificationModel: String
+
+  """When classification completed. Null when not classified."""
+  classifiedAt: Datetime
+
+  """Machine-readable failure reason. Null unless `failed`."""
+  errorReason: AssetErrorReason
+
+  """
+  Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.
+  """
+  deletedAt: Datetime
+
+  """User who started the upload."""
+  createdBy: String
+
+  """User who last modified the asset."""
+  updatedBy: String
+
+  """When the upload was started."""
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  assetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection!
+
+  """
+  Signed rendition URL sized for gallery tiles (WebP). Null unless the asset is a ready image and image delivery is configured.
+  """
+  thumbnailUrl: String
+
+  """
+  Signed rendition URL sized for detail previews (WebP). Null unless the asset is a ready image and image delivery is configured.
+  """
+  previewUrl: String
+
+  """
+  Time-limited URL of the original file. Null until the upload is verified or when storage is not configured.
+  """
+  downloadUrl: String
+
+  """
+  Human-readable highlights from the file's embedded metadata. Null before processing or when the file carries no recognizable photo tags.
+  """
+  exif: AssetExif
+}
+
+"""
+Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads.
+"""
+enum AssetState {
+  pending
+  uploaded
+  processing
+  ready
+  failed
+  expired
+}
+
+"""Media category of an asset, fixed at upload start."""
+enum AssetCategory {
+  image
+  video
+  other
+}
+
+"""
+A signed eight-byte integer. The upper big integer values are greater than the
+max value for a JavaScript number. Therefore all big integers will be output as
+strings and not numbers.
+"""
+scalar BigInt
+
+"""
+Progress of the automatic classification. `skipped` when no classifier is configured or the type is not classifiable.
+"""
+enum AssetClassificationStatus {
+  pending
+  completed
+  failed
+  skipped
+}
+
+"""
+Why an asset entered the `failed` state: the uploaded bytes exceeded the size
+limit, the file content did not match its declared type, or processing crashed
+(`processing_error` is retryable).
+"""
+enum AssetErrorReason {
+  too_large
+  mime_mismatch
+  processing_error
+}
+
+"""A `Asset` edge in the connection."""
+type AssetEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `Asset` at the end of the edge."""
+  node: Asset
+}
+
+"""
+A condition to be used against `Asset` object types. All fields are tested for equality and combined with a logical ‘and.’
+"""
+input AssetCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `category` field."""
+  category: AssetCategory
+
+  """Checks for equality with the object’s `contentType` field."""
+  contentType: String
+
+  """Checks for equality with the object’s `deletedAt` field."""
+  deletedAt: Datetime
+
+  """Checks for equality with the object’s `createdAt` field."""
+  createdAt: Datetime
+}
+
+"""Methods to use when ordering `Asset`."""
+enum AssetOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  CREATED_AT_ASC
+  CREATED_AT_DESC
+}
+
+"""The output of our `deleteAssetNode` mutation."""
+type DeleteAssetNodePayload {
   """
   The exact same `clientMutationId` that was provided in the mutation input,
   unchanged and unused. May be used by a client to track mutations.
   """
   clientMutationId: String
+  result: UUID
 
   """
   Our root query field type. Allows us to run any query from our mutation payload.
@@ -1712,14 +2099,14 @@ type DeleteDocumentVariantPayload {
   query: Query
 }
 
-"""All input for the `deleteDocumentVariant` mutation."""
-input DeleteDocumentVariantInput {
+"""All input for the `deleteAssetNode` mutation."""
+input DeleteAssetNodeInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
   """
   clientMutationId: String
-  pVariantId: UUID
+  pNodeId: UUID!
 }
 
 """The output of our `deleteSymbolNode` mutation."""
@@ -1795,6 +2182,30 @@ input DeleteTreeNodeInput {
   """
   clientMutationId: String
   pNodeId: UUID!
+}
+
+"""The output of our `deleteDocumentVariant` mutation."""
+type DeleteDocumentVariantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+}
+
+"""All input for the `deleteDocumentVariant` mutation."""
+input DeleteDocumentVariantInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pVariantId: UUID
 }
 
 """The output of our `createDocumentFromTemplate` mutation."""
@@ -1921,6 +2332,171 @@ input SubmitPublishInput {
   pPublishId: UUID
   pComment: String
   pOpIds: [UUID]
+}
+
+"""The output of our `renameAssetNodeName` mutation."""
+type RenameAssetNodeNamePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `renameAssetNodeName` mutation."""
+input RenameAssetNodeNameInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pNewName: String!
+}
+
+"""The output of our `renameAssetNodeSlug` mutation."""
+type RenameAssetNodeSlugPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `renameAssetNodeSlug` mutation."""
+input RenameAssetNodeSlugInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pNewSlug: String!
+}
+
+"""The output of our `reorderAssetNode` mutation."""
+type ReorderAssetNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `reorderAssetNode` mutation."""
+input ReorderAssetNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID!
+  pNewOrderIndex: String!
+}
+
+"""The output of our `moveAssetNode` mutation."""
+type MoveAssetNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `moveAssetNode` mutation."""
+input MoveAssetNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pNodeId: UUID
+  pNewParentId: UUID
+  pNewOrderIndex: String
+}
+
+"""The output of our `addAssetNode` mutation."""
+type AddAssetNodePayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: AssetTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `AssetTree`. May be used by Relay 1."""
+  assetTreeEdge(
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetTreeEdge
+}
+
+"""All input for the `addAssetNode` mutation."""
+input AddAssetNodeInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pParentId: UUID
+  pSlug: String
+  pNodeType: AssetTreeNodeType
+  pAssetId: UUID
+  pOrderIndex: String
+  pName: String
 }
 
 """The output of our `revertSymbolPublishOperation` mutation."""
@@ -2847,6 +3423,40 @@ input QueueVariantUnpublishInput {
   pVariantId: UUID
 }
 
+"""The output of our `updateAssetMetadata` mutation."""
+type UpdateAssetMetadataPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: Asset
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `Asset`. May be used by Relay 1."""
+  assetEdge(
+    """The method to use when ordering `Asset`."""
+    orderBy: [AssetOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): AssetEdge
+}
+
+"""All input for the `updateAssetMetadata` mutation."""
+input UpdateAssetMetadataInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pAssetId: UUID
+  pAltText: String
+  pTags: [String]
+  pCustomMetadata: JSON
+}
+
 """The output of our create `Document` mutation."""
 type CreateDocumentPayload {
   """
@@ -3071,6 +3681,85 @@ type DocumentContentRestoredPayload {
   variant: DocumentVariant
 }
 
+type AssetChangedPayload {
+  event: String!
+  id: UUID
+  asset: Asset
+}
+
+type AssetTreeChangedPayload {
+  event: String!
+  id: UUID
+  row: AssetTree
+}
+
+input CreateAssetUploadInput {
+  """Parent folder; null places the asset at the tree root."""
+  parentId: UUID
+  slug: String!
+  name: String
+  filename: String!
+  contentType: String!
+  sizeBytes: BigInt!
+  orderIndex: String
+}
+
+input AssetUploadPartInput {
+  partNumber: Int!
+  etag: String!
+}
+
+type AssetUploadConfig {
+  acceptedMimeTypes: [String!]!
+  maxBytesImage: BigInt!
+  maxBytesVideo: BigInt!
+  maxBytesOther: BigInt!
+  maxBytesSvg: BigInt!
+}
+
+type AssetUploadPart {
+  partNumber: Int!
+  size: BigInt!
+  etag: String!
+}
+
+type CreateAssetUploadPayload {
+  asset: Asset
+  method: String!
+  url: String!
+  headers: JSON!
+  expiresAt: Datetime!
+}
+
+type CreateAssetMultipartUploadPayload {
+  asset: Asset
+  uploadId: String!
+
+  """The upload key to echo in part and completion calls (the asset id)."""
+  key: String!
+}
+
+type SignAssetPartPayload {
+  url: String!
+  expiresAt: Datetime!
+}
+
+type CompleteAssetMultipartUploadPayload {
+  asset: Asset
+}
+
+type AbortAssetUploadPayload {
+  asset: Asset
+}
+
+type FinalizeAssetUploadPayload {
+  asset: Asset
+}
+
+type RetryAssetProcessingPayload {
+  asset: Asset
+}
+
 """The root query type which gives access points into the data universe."""
 type Query implements Node {
   """
@@ -3173,6 +3862,70 @@ type Query implements Node {
   The most recently submitted publish (pending/applying/applied/failed), or null.
   """
   latestSubmittedPublish: Publish
+
+  """
+  Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes.
+  """
+  assetChildren(
+    pParentId: UUID
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Resolves a slash-separated path (e.g. `marketing/hero.png`) to an asset tree node.
+  """
+  resolveAssetPath(pUrlPath: String!): AssetTree
+
+  """
+  Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`.
+  """
+  assetFolderSubtree(
+    pRootId: UUID
+    pMaxDepth: Int
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Returns all asset tree nodes in a subtree as a flat list, ordered for depth-first traversal.
+  """
+  fetchAssetSubtree(
+    pRootId: UUID
+    pMaxDepth: Int
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
 
   """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
@@ -3312,6 +4065,28 @@ type Query implements Node {
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
+  Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.
+  """
+  assetGalleryNodes(
+    pParentId: UUID
+    pSearch: String
+    pSort: AssetGallerySort
+    pDesc: Boolean
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
   Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
   """
   resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
@@ -3325,6 +4100,20 @@ type Query implements Node {
   Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
   """
   resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
+
+  """Reads a single `AssetFolder` using its globally unique `ID`."""
+  assetFolderById(
+    """
+    The globally unique `ID` to be used in selecting a single `AssetFolder`.
+    """
+    id: ID!
+  ): AssetFolder
+
+  """Reads a single `AssetNode` using its globally unique `ID`."""
+  assetNodeById(
+    """The globally unique `ID` to be used in selecting a single `AssetNode`."""
+    id: ID!
+  ): AssetNode
 
   """Reads a single `SymbolFolder` using its globally unique `ID`."""
   symbolFolderById(
@@ -3433,6 +4222,28 @@ type Query implements Node {
     """
     id: ID!
   ): PublishOperationUnpublish
+
+  """Reads a single `ImageAsset` using its globally unique `ID`."""
+  imageAssetById(
+    """
+    The globally unique `ID` to be used in selecting a single `ImageAsset`.
+    """
+    id: ID!
+  ): ImageAsset
+
+  """Reads a single `VideoAsset` using its globally unique `ID`."""
+  videoAssetById(
+    """
+    The globally unique `ID` to be used in selecting a single `VideoAsset`.
+    """
+    id: ID!
+  ): VideoAsset
+
+  """Reads a single `FileAsset` using its globally unique `ID`."""
+  fileAssetById(
+    """The globally unique `ID` to be used in selecting a single `FileAsset`."""
+    id: ID!
+  ): FileAsset
 
   """Reads a single `Document` using its globally unique `ID`."""
   documentById(
@@ -3664,6 +4475,35 @@ type Query implements Node {
     orderBy: [AuditLogOrderBy!] = [PRIMARY_KEY_ASC]
   ): AuditLogConnection
 
+  """Reads and enables pagination through a set of `AssetTree`."""
+  assetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection
+
   """Reads and enables pagination through a set of `SymbolTree`."""
   symbolTrees(
     """Only read the first `n` values of the set."""
@@ -3838,6 +4678,35 @@ type Query implements Node {
     orderBy: [PublishOperationOrderBy!] = [PRIMARY_KEY_ASC]
   ): PublishOperationConnection
 
+  """Reads and enables pagination through a set of `Asset`."""
+  assets(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetCondition
+
+    """The method to use when ordering `Asset`."""
+    orderBy: [AssetOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetConnection
+
   """
   Resolves a page by its URL slug path (e.g. `products/widgets`).
   Returns the published mirror row at the given moment. Requires the
@@ -3866,6 +4735,12 @@ type Query implements Node {
   (defaults to the baseline). Requires authentication.
   """
   resolveSymbol(slugPath: String!, variantId: UUID): SymbolTree
+
+  """Accepted MIME types and per-category size limits in bytes."""
+  assetUploadConfig: AssetUploadConfig!
+
+  """Parts uploaded so far for a resumable multipart upload."""
+  assetUploadParts(assetId: UUID!, uploadId: String!): [AssetUploadPart!]!
 }
 
 """
@@ -3873,14 +4748,14 @@ The root mutation type which contains root level fields which mutate data.
 """
 type Mutation {
   """
-  Deletes a variant; refuses to remove a document's last remaining variant.
+  Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted.
   """
-  deleteDocumentVariant(
+  deleteAssetNode(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
     """
-    input: DeleteDocumentVariantInput!
-  ): DeleteDocumentVariantPayload
+    input: DeleteAssetNodeInput!
+  ): DeleteAssetNodePayload
 
   """
   Deletes a symbol tree node. All descendant nodes are removed via cascade.
@@ -3909,6 +4784,16 @@ type Mutation {
     """
     input: DeleteTreeNodeInput!
   ): DeleteTreeNodePayload
+
+  """
+  Deletes a variant; refuses to remove a document's last remaining variant.
+  """
+  deleteDocumentVariant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteDocumentVariantInput!
+  ): DeleteDocumentVariantPayload
 
   """
   Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type.
@@ -3947,6 +4832,56 @@ type Mutation {
     """
     input: SubmitPublishInput!
   ): SubmitPublishPayload
+
+  """
+  Updates the display name of an asset tree node (folder or asset) without affecting its slug.
+  """
+  renameAssetNodeName(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RenameAssetNodeNameInput!
+  ): RenameAssetNodeNamePayload
+
+  """
+  Renames the slug of an asset tree node. Updates the `slugPath` for the node and all its descendants.
+  """
+  renameAssetNodeSlug(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: RenameAssetNodeSlugInput!
+  ): RenameAssetNodeSlugPayload
+
+  """
+  Updates the order index of an asset tree node to change its position among siblings.
+  """
+  reorderAssetNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: ReorderAssetNodeInput!
+  ): ReorderAssetNodePayload
+
+  """
+  Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle.
+  """
+  moveAssetNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: MoveAssetNodeInput!
+  ): MoveAssetNodePayload
+
+  """
+  Creates a new asset tree node (folder or asset) under the given parent. Asset nodes are normally created by the upload mutations.
+  """
+  addAssetNode(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: AddAssetNodeInput!
+  ): AddAssetNodePayload
 
   """
   Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.
@@ -4222,6 +5157,16 @@ type Mutation {
     input: QueueVariantUnpublishInput!
   ): QueueVariantUnpublishPayload
 
+  """
+  Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields.
+  """
+  updateAssetMetadata(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateAssetMetadataInput!
+  ): UpdateAssetMetadataPayload
+
   """Creates a single `Document`."""
   createDocument(
     """
@@ -4261,6 +5206,56 @@ type Mutation {
     """
     input: DeleteDocumentInput!
   ): DeleteDocumentPayload
+
+  """
+  Registers a pending asset and presigns a single PUT upload. Confirm
+  with `finalizeAssetUpload`.
+  """
+  createAssetUpload(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateAssetUploadInput!
+  ): CreateAssetUploadPayload
+
+  """
+  Registers a pending asset for a multipart upload. Sign parts with
+  `signAssetPart`, then `completeAssetMultipartUpload` and
+  `finalizeAssetUpload`.
+  """
+  createAssetMultipartUpload(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateAssetUploadInput!
+  ): CreateAssetMultipartUploadPayload
+
+  """Presigns the upload of a single multipart part."""
+  signAssetPart(assetId: UUID!, uploadId: String!, partNumber: Int!): SignAssetPartPayload
+
+  """
+  Completes the multipart upload in storage; verification happens in
+  `finalizeAssetUpload`.
+  """
+  completeAssetMultipartUpload(assetId: UUID!, uploadId: String!, parts: [AssetUploadPartInput!]!): CompleteAssetMultipartUploadPayload
+
+  """
+  Cancels an in-flight upload and schedules cleanup of already
+  transferred bytes.
+  """
+  abortAssetUpload(assetId: UUID!): AbortAssetUploadPayload
+
+  """
+  Verifies the uploaded bytes and moves the asset to `uploaded`,
+  enqueueing processing. Idempotent.
+  """
+  finalizeAssetUpload(assetId: UUID!): FinalizeAssetUploadPayload
+
+  """
+  Re-enqueues processing for a `failed` asset whose bytes were already
+  verified.
+  """
+  retryAssetProcessing(assetId: UUID!): RetryAssetProcessingPayload
 }
 
 """
@@ -4296,6 +5291,41 @@ type Subscription {
 
   """Signal that a content restore landed for a document."""
   documentContentRestored(documentId: UUID!): DocumentContentRestoredPayload
+
+  """Event stream for asset rows (insert/update/delete)."""
+  assetChanged: AssetChangedPayload
+
+  """Event stream for a single asset, scoped by id."""
+  assetChangedById(assetId: UUID!): AssetChangedPayload
+
+  """Event stream for asset_tree rows (insert/update/delete)."""
+  assetTreeChanged: AssetTreeChangedPayload
+}
+
+type AssetExif {
+  """Camera make and model, e.g. "FUJIFILM X-T5"."""
+  camera: String
+
+  """Lens model, e.g. "XF23mmF1.4 R"."""
+  lens: String
+
+  """Aperture as an f-number, e.g. "f/1.4"."""
+  aperture: String
+
+  """Exposure time, e.g. "1/250 s"."""
+  exposure: String
+
+  """ISO sensitivity, e.g. "320"."""
+  iso: String
+
+  """Focal length, e.g. "23.0 mm"."""
+  focalLength: String
+
+  """
+  Capture timestamp as recorded by the camera, without timezone
+  normalization. Clients format it for display.
+  """
+  capturedAt: String
 }
 
 """A hierarchical page tree for organizing the site structure."""
@@ -5386,4 +6416,523 @@ type PublishOperationUnpublish implements PublishOperation & Node {
 
   """Reads a single `Publish` that is related to this `PublishOperation`."""
   publish: Publish
+}
+
+"""
+A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
+"""
+type AssetFolder implements AssetTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier for the asset tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for asset resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `asset`."""
+  nodeType: AssetTreeNodeType!
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `AssetTree` that is related to this `AssetTree`."""
+  parent: AssetTree
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  childAssetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+}
+
+"""
+A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
+"""
+type AssetNode implements AssetTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier for the asset tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Reference to the asset. Required for asset nodes, null for folders."""
+  assetId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for asset resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `asset`."""
+  nodeType: AssetTreeNodeType!
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Asset` that is related to this `AssetTree`."""
+  asset: Asset
+
+  """Reads a single `AssetTree` that is related to this `AssetTree`."""
+  parent: AssetTree
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  childAssetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+}
+
+"""
+A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.
+"""
+type ImageAsset implements Asset & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier of the asset, used as the upload key."""
+  rowId: UUID!
+
+  """Lifecycle state of the upload pipeline."""
+  state: AssetState!
+
+  """
+  Media category discriminating the concrete asset type. Fixed at upload start.
+  """
+  category: AssetCategory!
+
+  """
+  MIME type. Declared at upload start, replaced by the server-detected type during processing.
+  """
+  contentType: String!
+
+  """Original client filename, for display and downloads only."""
+  originalFilename: String!
+
+  """Byte size verified at finalize. Null until verified."""
+  sizeBytes: BigInt
+
+  """Storage ETag captured at finalize. Null until verified."""
+  etag: String
+
+  """Pixel width. Null before processing."""
+  width: Int
+
+  """Pixel height. Null before processing."""
+  height: Int
+
+  """Base64 ThumbHash preview placeholder. Null before processing."""
+  thumbhash: String
+
+  """Hex SHA-256 of the content. Null before processing."""
+  sha256: String
+
+  """
+  Alternative text. Seeded by the classifier when empty; user edits are never overwritten.
+  """
+  altText: String
+
+  """Search tags. Seeded by the classifier when empty, user-editable."""
+  tags: [String]!
+
+  """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
+  customMetadata: JSON!
+
+  """Progress of the automatic alt-text/tag classification."""
+  classificationStatus: AssetClassificationStatus!
+
+  """Classifier provider (e.g. `anthropic`). Null when not classified."""
+  classificationProvider: String
+
+  """Classifier model. Null when not classified."""
+  classificationModel: String
+
+  """When classification completed. Null when not classified."""
+  classifiedAt: Datetime
+
+  """Machine-readable failure reason. Null unless `failed`."""
+  errorReason: AssetErrorReason
+
+  """
+  Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.
+  """
+  deletedAt: Datetime
+
+  """User who started the upload."""
+  createdBy: String
+
+  """User who last modified the asset."""
+  updatedBy: String
+
+  """When the upload was started."""
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  assetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+  thumbnailUrl: String
+  previewUrl: String
+  downloadUrl: String
+  exif: AssetExif
+}
+
+"""
+A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.
+"""
+type VideoAsset implements Asset & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier of the asset, used as the upload key."""
+  rowId: UUID!
+
+  """Lifecycle state of the upload pipeline."""
+  state: AssetState!
+
+  """
+  Media category discriminating the concrete asset type. Fixed at upload start.
+  """
+  category: AssetCategory!
+
+  """
+  MIME type. Declared at upload start, replaced by the server-detected type during processing.
+  """
+  contentType: String!
+
+  """Original client filename, for display and downloads only."""
+  originalFilename: String!
+
+  """Byte size verified at finalize. Null until verified."""
+  sizeBytes: BigInt
+
+  """Storage ETag captured at finalize. Null until verified."""
+  etag: String
+
+  """Pixel width. Null before processing."""
+  width: Int
+
+  """Pixel height. Null before processing."""
+  height: Int
+
+  """Duration in seconds. Null before processing."""
+  durationSeconds: Float
+
+  """
+  Alternative text. Seeded by the classifier when empty; user edits are never overwritten.
+  """
+  altText: String
+
+  """Search tags. Seeded by the classifier when empty, user-editable."""
+  tags: [String]!
+
+  """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
+  customMetadata: JSON!
+
+  """Progress of the automatic alt-text/tag classification."""
+  classificationStatus: AssetClassificationStatus!
+
+  """Classifier provider (e.g. `anthropic`). Null when not classified."""
+  classificationProvider: String
+
+  """Classifier model. Null when not classified."""
+  classificationModel: String
+
+  """When classification completed. Null when not classified."""
+  classifiedAt: Datetime
+
+  """Machine-readable failure reason. Null unless `failed`."""
+  errorReason: AssetErrorReason
+
+  """
+  Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.
+  """
+  deletedAt: Datetime
+
+  """User who started the upload."""
+  createdBy: String
+
+  """User who last modified the asset."""
+  updatedBy: String
+
+  """When the upload was started."""
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  assetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+  thumbnailUrl: String
+  previewUrl: String
+  downloadUrl: String
+  exif: AssetExif
+}
+
+"""
+A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.
+"""
+type FileAsset implements Asset & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier of the asset, used as the upload key."""
+  rowId: UUID!
+
+  """Lifecycle state of the upload pipeline."""
+  state: AssetState!
+
+  """
+  Media category discriminating the concrete asset type. Fixed at upload start.
+  """
+  category: AssetCategory!
+
+  """
+  MIME type. Declared at upload start, replaced by the server-detected type during processing.
+  """
+  contentType: String!
+
+  """Original client filename, for display and downloads only."""
+  originalFilename: String!
+
+  """Byte size verified at finalize. Null until verified."""
+  sizeBytes: BigInt
+
+  """Storage ETag captured at finalize. Null until verified."""
+  etag: String
+
+  """Hex SHA-256 of the content. Null before processing."""
+  sha256: String
+
+  """
+  Alternative text. Seeded by the classifier when empty; user edits are never overwritten.
+  """
+  altText: String
+
+  """Search tags. Seeded by the classifier when empty, user-editable."""
+  tags: [String]!
+
+  """App-defined metadata as JSON, stored verbatim (max 64 KiB)."""
+  customMetadata: JSON!
+
+  """Progress of the automatic alt-text/tag classification."""
+  classificationStatus: AssetClassificationStatus!
+
+  """Classifier provider (e.g. `anthropic`). Null when not classified."""
+  classificationProvider: String
+
+  """Classifier model. Null when not classified."""
+  classificationModel: String
+
+  """When classification completed. Null when not classified."""
+  classifiedAt: Datetime
+
+  """Machine-readable failure reason. Null unless `failed`."""
+  errorReason: AssetErrorReason
+
+  """
+  Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window.
+  """
+  deletedAt: Datetime
+
+  """User who started the upload."""
+  createdBy: String
+
+  """User who last modified the asset."""
+  updatedBy: String
+
+  """When the upload was started."""
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  assetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+  thumbnailUrl: String
+  previewUrl: String
+  downloadUrl: String
+  exif: AssetExif
 }

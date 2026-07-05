@@ -11,6 +11,7 @@ import { grafserv } from 'postgraphile/grafserv/hono/v4'
 
 import type { auth } from './lib/auth.js'
 
+import { registerAssetDownloadRoute } from './assets/download-route.js'
 import { config } from './config.js'
 
 type AuthApi = (typeof auth)['api']
@@ -58,6 +59,8 @@ export function createApp(
   app.on(['POST', 'GET'], '/api/auth/*', (c) => {
     return auth.handler(c.req.raw)
   })
+
+  registerAssetDownloadRoute(app)
 
   const serv = pgl.createServ((servConfig) => {
     if (!upgradeWebSocket) {

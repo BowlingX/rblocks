@@ -1,0 +1,73 @@
+@layer blocks.components {
+  .tabbedDialogBody {
+    padding: 0;
+    min-height: 0;
+    height: min(40rem, calc(100vh - 6rem));
+  }
+
+  .tabPanel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-md);
+    padding: var(--blocks-spacing-lg) var(--blocks-spacing-md);
+  }
+
+  .imageFrame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .imageOverlay {
+    position: absolute;
+    inset-block-start: var(--blocks-spacing-sm);
+    inset-inline-end: var(--blocks-spacing-sm);
+    display: flex;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .preview {
+    width: 100%;
+    max-height: 30rem;
+    object-fit: contain;
+    border-radius: var(--blocks-radius-sm);
+    background-size: cover;
+    background-position: center;
+    background-color: var(--blocks-input-bg);
+  }
+
+  .previewFallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 12rem;
+    border: 1px dashed var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
+    background-color: var(--blocks-input-bg);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
+    margin: 0;
+  }
+
+  .fact {
+    display: contents;
+
+    & dd {
+      margin: 0;
+      min-width: 0;
+    }
+  }
+
+  .formActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--blocks-spacing-sm);
+    margin-top: var(--blocks-spacing-md);
+  }
+}

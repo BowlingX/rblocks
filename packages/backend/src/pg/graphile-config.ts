@@ -12,6 +12,7 @@ import { PostGraphileAmberPreset } from 'postgraphile/presets/amber'
 import type { AppPgSettings } from './types.js'
 
 import { config } from '../config.js'
+import { resolveAllowedOrigin } from '../lib/allowed-host.js'
 import { auth, SESSION_TOKEN_COOKIE } from '../lib/auth.js'
 import {
   FORBIDDEN_CODE,
@@ -21,10 +22,14 @@ import {
   UnauthenticatedError,
 } from '../lib/graphql-errors.js'
 import { DEFAULT_ROLE, permissionsFromScope } from '../lib/permissions.js'
+import { AssetDeliveryPlugin } from './plugins/assets/delivery.js'
+import { AssetExifPlugin } from './plugins/assets/exif.js'
+import { AssetsPlugin } from './plugins/assets/index.js'
 import { AuditPublishDetailPlugin } from './plugins/audit-publish-detail.js'
 import { PublishOperationExtensionPlugin } from './plugins/publish-operation-extension.js'
 import { ResolveDocumentPlugin } from './plugins/resolve-document.js'
 import { SubscriptionsPlugin } from './plugins/subscriptions.js'
+import { TsvectorCodecPlugin } from './plugins/tsvector-codec.js'
 import 'postgraphile/grafserv/hono/v4'
 import 'postgraphile/grafserv/node'
 
@@ -197,12 +202,21 @@ function getHeaders(requestContext: Partial<Grafast.RequestContext>) {
   const nodeHeaders = requestContext.node?.req.headers
   if (nodeHeaders) return new Headers(nodeHeaders as HeadersInit)
 
-  // We might have a websocket request
   const wsRequest = requestContext.ws?.request as HonoRequest | undefined
   const wsHeaders = wsRequest?.raw.headers
   if (wsHeaders) return wsHeaders
 
   return null
+}
+
+function getRequestOrigin(
+  requestContext: Partial<Grafast.RequestContext>,
+  headers: Headers,
+): string | null {
+  const rawUrl =
+    requestContext.honov4?.ctx?.req.raw.url ??
+    (requestContext.ws?.request as HonoRequest | undefined)?.raw.url
+  return resolveAllowedOrigin(headers, rawUrl ?? undefined)
 }
 
 export function createPreset<
@@ -211,10 +225,14 @@ export function createPreset<
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
     plugins: [
+      TsvectorCodecPlugin,
       ResolveDocumentPlugin,
       AuditPublishDetailPlugin,
       SubscriptionsPlugin,
       PublishOperationExtensionPlugin,
+      AssetsPlugin,
+      AssetDeliveryPlugin,
+      AssetExifPlugin,
     ],
     pgServices: [
       makePgService({
@@ -237,14 +255,15 @@ export function createPreset<
         if (!headers) {
           return { pgSettings: args.contextValue?.pgSettings }
         }
+        const requestOrigin = getRequestOrigin(requestContext, headers)
         const basePg = args.contextValue?.pgSettings
         const settings =
           (await sessionPgSettings(headers, authInstance, basePg)) ??
           (await bearerPgSettings(headers, authInstance, basePg))
-        if (settings) return { pgSettings: settings }
+        if (settings) return { pgSettings: settings, requestOrigin }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()
-        return { pgSettings: anonPgSettings(basePg) }
+        return { pgSettings: anonPgSettings(basePg), requestOrigin }
       },
     },
   }

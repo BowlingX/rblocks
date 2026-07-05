@@ -2,6 +2,8 @@
 
 import { type ReactNode, createContext, use } from 'react'
 
+import type { z } from 'zod'
+
 import type { ComponentRegistry, ResolveAction, SchemaRegistry } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
@@ -12,8 +14,11 @@ export interface WorkspaceConfigValue {
   componentRegistry: ComponentRegistry<SchemaRegistry>
   /** Optional registry of document-type schemas. When non-empty, top-level documents must pick a type at creation. */
   documentTypeRegistry?: DocumentTypeRegistry
+  /** Optional extra fields for the asset metadata form, flat-merged after the built-in `altText`/`tags` fields. */
+  assetMetadataSchema?: z.ZodObject<z.ZodRawShape>
+  /** external data resolver */
   resolve?: ResolveAction
-  /** Custom form controls available to component/metadata schemas, merged with the built-in `blocks:*` controls. */
+  /** Custom form controls available to component, document-meta, and asset-metadata schemas, merged with the built-in `blocks:*` controls. */
   customControls?: CustomControls
 }
 

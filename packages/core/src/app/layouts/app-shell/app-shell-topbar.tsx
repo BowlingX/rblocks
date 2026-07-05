@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { WorkspaceBreadcrumb } from '#app/breadcrumb'
+import { AssetGalleryDialog } from '#cms/assets/gallery'
 import { PublishButton } from '#editor/publish'
 import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { Topbar } from '#ui/layout/topbar'
@@ -19,12 +20,19 @@ const noop = () => {}
 export const AppShellTopbar = () => {
   const intl = useIntl()
   const { can } = useCurrentUserPermissions()
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const openGallery = useCallback(() => setGalleryOpen(true), [])
 
   const logoMenus = useMemo<MenubarMenu[]>(
     () => [
       {
         label: 'Blocks',
         items: [
+          {
+            label: intl.formatMessage(messages.assets),
+            onClick: openGallery,
+            disabled: !can('asset_read'),
+          },
           {
             label: intl.formatMessage(messages.settings),
             onClick: noop,
@@ -43,20 +51,27 @@ export const AppShellTopbar = () => {
         ],
       },
     ],
-    [intl],
+    [intl, can, openGallery],
   )
 
   return (
-    <Topbar
-      menubar={<Menubar menus={logoMenus} />}
-      actions={<WorkspaceBreadcrumb />}
-      trailing={
-        <>
-          <AppShellSyncStatus />
-          <PublishButton disabled={!can('document_publish')} />
-          <AppShellUserMenu />
-        </>
-      }
-    />
+    <>
+      <Topbar
+        menubar={<Menubar menus={logoMenus} />}
+        actions={<WorkspaceBreadcrumb />}
+        trailing={
+          <>
+            <AppShellSyncStatus />
+            <PublishButton disabled={!can('document_publish')} />
+            <AppShellUserMenu />
+          </>
+        }
+      />
+      <AssetGalleryDialog
+        open={galleryOpen}
+        onOpenChange={setGalleryOpen}
+        readOnly={!can('asset_write')}
+      />
+    </>
   )
 }

@@ -1,4 +1,7 @@
 {
+  "+0zv6g": {
+    "defaultMessage": "Image"
+  },
   "+1phjc": {
     "defaultMessage": "Field path"
   },
@@ -53,6 +56,12 @@
   "1DX5CO": {
     "defaultMessage": "At least 8 characters."
   },
+  "1EYCdR": {
+    "defaultMessage": "Tags"
+  },
+  "1Ia8qN": {
+    "defaultMessage": "Processing"
+  },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
@@ -67,6 +76,9 @@
   },
   "2en0jY": {
     "defaultMessage": "Color picker"
+  },
+  "2gva1W": {
+    "defaultMessage": "Delete asset"
   },
   "3HepmQ": {
     "defaultMessage": "Symbol"
@@ -83,8 +95,17 @@
   "3kbIhS": {
     "defaultMessage": "Untitled"
   },
+  "3xkLyH": {
+    "defaultMessage": "File size"
+  },
   "4/aFfy": {
     "defaultMessage": "Tree"
+  },
+  "418agk": {
+    "defaultMessage": "Could not delete the folder. Please try again."
+  },
+  "42rMfw": {
+    "defaultMessage": "ISO"
   },
   "42vyuV": {
     "defaultMessage": "This reset link is invalid or has expired. Please request a new one."
@@ -110,6 +131,9 @@
   "4oxUT5": {
     "defaultMessage": "Active until must be after active from."
   },
+  "4pEjhJ": {
+    "defaultMessage": "Search assets…"
+  },
   "4pJVaS": {
     "defaultMessage": "Select row"
   },
@@ -128,6 +152,9 @@
   "5AuMx2": {
     "defaultMessage": "Select a document…"
   },
+  "5Dh2Di": {
+    "defaultMessage": "Download original"
+  },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
   },
@@ -145,6 +172,9 @@
   },
   "5uf7XW": {
     "defaultMessage": "Could not add the document. Please try again."
+  },
+  "62nsdy": {
+    "defaultMessage": "Retry"
   },
   "69NTbn": {
     "defaultMessage": "Choose a new slug"
@@ -185,8 +215,14 @@
   "8HYfsO": {
     "defaultMessage": "Unnamed passkey"
   },
+  "8ILyTU": {
+    "defaultMessage": "Folders"
+  },
   "8b7JuR": {
     "defaultMessage": "Inspector"
+  },
+  "8kRuVQ": {
+    "defaultMessage": "Add tags…"
   },
   "8typ4g": {
     "defaultMessage": "Code block"
@@ -196,6 +232,9 @@
   },
   "8wag9P": {
     "defaultMessage": "Please enter your password."
+  },
+  "8ys1JJ": {
+    "defaultMessage": "No assets found."
   },
   "9+Ddtu": {
     "defaultMessage": "Next"
@@ -236,6 +275,9 @@
   "ASrBq8": {
     "defaultMessage": "Passkeys"
   },
+  "AZd0Bt": {
+    "defaultMessage": "Could not move the folder. Please try again."
+  },
   "Ac+ezE": {
     "defaultMessage": "Queuing…"
   },
@@ -272,6 +314,9 @@
   "BrD/YS": {
     "defaultMessage": "Loading document metadata"
   },
+  "Bw+8EW": {
+    "defaultMessage": "Could not load the upload configuration. Please try again."
+  },
   "Bz/qc/": {
     "defaultMessage": "Align right"
   },
@@ -299,6 +344,9 @@
   "Cn839n": {
     "defaultMessage": "Changing…"
   },
+  "Cnm0QA": {
+    "defaultMessage": "Queued"
+  },
   "CxfKLC": {
     "defaultMessage": "Pages"
   },
@@ -320,6 +368,9 @@
   "Dkkmwm": {
     "defaultMessage": "Bold"
   },
+  "Dza45S": {
+    "defaultMessage": "{fileName} was already added."
+  },
   "E48Kyi": {
     "defaultMessage": "No matching components"
   },
@@ -337,6 +388,9 @@
   },
   "F1xUPr": {
     "defaultMessage": "Remove passkey {name}"
+  },
+  "F38z7A": {
+    "defaultMessage": "Could not move the asset. Please try again."
   },
   "FDHrXx": {
     "defaultMessage": "Start from a blank document type, or create from an existing template."
@@ -365,11 +419,17 @@
   "Ga4MM0": {
     "defaultMessage": "Could not restore this item. It may need a new slug."
   },
+  "GgXBPh": {
+    "defaultMessage": "Alternative text"
+  },
   "Gts8j+": {
     "defaultMessage": "No published versions yet."
   },
   "H/t1yl": {
     "defaultMessage": "Drop a component here"
+  },
+  "H2dli1": {
+    "defaultMessage": "Asset name"
   },
   "HAlOn1": {
     "defaultMessage": "Name"
@@ -379,6 +439,9 @@
   },
   "HaRPzJ": {
     "defaultMessage": "Desktop preview"
+  },
+  "HuEUEK": {
+    "defaultMessage": "Search assets by name, alt text or tags"
   },
   "I7jgKq": {
     "defaultMessage": "New symbol"
@@ -392,6 +455,9 @@
   "IJY3Nd": {
     "defaultMessage": "Search colors..."
   },
+  "IZFEUg": {
+    "defaultMessage": "Ready"
+  },
   "IfyZ6W": {
     "defaultMessage": "This password is too short."
   },
@@ -400,6 +466,9 @@
   },
   "IoDlcd": {
     "defaultMessage": "Slug"
+  },
+  "J6ywQ3": {
+    "defaultMessage": "Camera"
   },
   "J9E+D7": {
     "defaultMessage": "Node actions"
@@ -455,6 +524,12 @@
   "LCWnLX": {
     "defaultMessage": "Disable two-factor authentication"
   },
+  "LDZ9O2": {
+    "defaultMessage": "This file exceeds the maximum allowed size."
+  },
+  "LDtvDj": {
+    "defaultMessage": "This file type is not accepted."
+  },
   "Lanilk": {
     "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
   },
@@ -463,6 +538,9 @@
   },
   "MY9bC6": {
     "defaultMessage": "Publishing this would create a duplicate URL on the live site."
+  },
+  "MZpd+6": {
+    "defaultMessage": "Analyzing"
   },
   "McnLsx": {
     "defaultMessage": "When"
@@ -476,11 +554,17 @@
   "Mtkgev": {
     "defaultMessage": "clear input"
   },
+  "N7ZHMN": {
+    "defaultMessage": "No tags yet. Start typing to add one."
+  },
   "N97nmG": {
     "defaultMessage": "Backup codes copied"
   },
   "NDV5Mq": {
     "defaultMessage": "Options"
+  },
+  "NHv+H6": {
+    "defaultMessage": "Assets…"
   },
   "NIynnB": {
     "defaultMessage": "Current password"
@@ -535,6 +619,9 @@
   },
   "PfxzLv": {
     "defaultMessage": "Checking…"
+  },
+  "PiZbK/": {
+    "defaultMessage": "File type"
   },
   "Py189G": {
     "defaultMessage": "Security"
@@ -632,6 +719,12 @@
   "TDaF6J": {
     "defaultMessage": "Dismiss"
   },
+  "TREF5U": {
+    "defaultMessage": "Camera details"
+  },
+  "ThZMaA": {
+    "defaultMessage": "Dimensions"
+  },
   "TkEsoc": {
     "defaultMessage": "Version history"
   },
@@ -653,11 +746,20 @@
   "UaGiHn": {
     "defaultMessage": "Resize column"
   },
+  "UdLgQh": {
+    "defaultMessage": "This upload is not in a state that allows this operation."
+  },
+  "Us7LYd": {
+    "defaultMessage": "Describe the asset for screen readers"
+  },
   "Uzzhfy": {
     "defaultMessage": "Toggle dark mode"
   },
   "V/JHlm": {
     "defaultMessage": "Forgot password?"
+  },
+  "VC9Ivy": {
+    "defaultMessage": "Renaming the asset failed."
   },
   "VCHJad": {
     "defaultMessage": "New folder"
@@ -667,6 +769,9 @@
   },
   "VdfJA7": {
     "defaultMessage": "We sent a confirmation link to <strong>{currentEmail}</strong> (your current address). The change to <strong>{newEmail}</strong> takes effect after you confirm it there and verify the new address."
+  },
+  "Vo93gC": {
+    "defaultMessage": "Edit asset"
   },
   "VzzYJk": {
     "defaultMessage": "Create"
@@ -689,11 +794,17 @@
   "X4ka0r": {
     "defaultMessage": "Could not send the reset email. Please try again."
   },
+  "XHYdTL": {
+    "defaultMessage": "Too many uploads in progress — finish or cancel some first."
+  },
   "XMUL1w": {
     "defaultMessage": "Object"
   },
   "XmmG72": {
     "defaultMessage": "Could not load options"
+  },
+  "XuOjHZ": {
+    "defaultMessage": "Exposure"
   },
   "Y09kHk": {
     "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
@@ -746,6 +857,9 @@
   "acrOoz": {
     "defaultMessage": "Continue"
   },
+  "agOXPD": {
+    "defaultMessage": "Size"
+  },
   "ap1iCP": {
     "defaultMessage": "Untitled folder"
   },
@@ -757,6 +871,9 @@
   },
   "baRFiF": {
     "defaultMessage": "Form"
+  },
+  "bfa6lq": {
+    "defaultMessage": "Could not add the folder. Please try again."
   },
   "buCyWO": {
     "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
@@ -781,6 +898,9 @@
   },
   "cyR7Kh": {
     "defaultMessage": "Back"
+  },
+  "d1uESJ": {
+    "defaultMessage": "Assets"
   },
   "d9nbYn": {
     "defaultMessage": "No passkeys yet. Passkeys let you sign in without a password."
@@ -869,6 +989,9 @@
   "gjKB4B": {
     "defaultMessage": "We sent a verification link to <strong>{newEmail}</strong>. The change takes effect once you confirm it there."
   },
+  "gyrIEl": {
+    "defaultMessage": "File"
+  },
   "h/HeZb": {
     "defaultMessage": "Choose a new password"
   },
@@ -883,6 +1006,9 @@
   },
   "hWI142": {
     "defaultMessage": "The variant for this version was deleted — choose a variant to restore its content into."
+  },
+  "hsYvDX": {
+    "defaultMessage": "Uploading"
   },
   "huWCKu": {
     "defaultMessage": "Sign out on other devices"
@@ -901,6 +1027,18 @@
   },
   "iMPZ/6": {
     "defaultMessage": "Top level"
+  },
+  "iMo1MH": {
+    "defaultMessage": "Asset metadata"
+  },
+  "iNyg2a": {
+    "defaultMessage": "{name} exceeds the maximum size of {max}."
+  },
+  "iO050q": {
+    "defaultMessage": "Uncategorized"
+  },
+  "iXNbPf": {
+    "defaultMessage": "Rename"
   },
   "ihE5mp": {
     "defaultMessage": "Empty canvas — drop a component to get started"
@@ -941,6 +1079,9 @@
   "k0I9qa": {
     "defaultMessage": "Empty outline — drop a component to add it"
   },
+  "kBJUtE": {
+    "defaultMessage": "Video"
+  },
   "kNLPWW": {
     "defaultMessage": "Add Item"
   },
@@ -952,6 +1093,9 @@
   },
   "kqso8P": {
     "defaultMessage": "Loading variants…"
+  },
+  "l/OqLB": {
+    "defaultMessage": "{count, plural, one {# asset} other {# assets}}"
   },
   "l5eE15": {
     "defaultMessage": "This symbol is no longer available — returning to the start."
@@ -974,11 +1118,20 @@
   "lRpHBD": {
     "defaultMessage": "Follow your browser’s prompt to create the passkey…"
   },
+  "leiRV9": {
+    "defaultMessage": "Saving the asset metadata failed."
+  },
   "lhYegh": {
     "defaultMessage": "Add folder"
   },
+  "lziheh": {
+    "defaultMessage": "Could not rename the folder. Please try again."
+  },
   "m0ZLfG": {
     "defaultMessage": "That code didn’t work. Please try again."
+  },
+  "m3Lt/m": {
+    "defaultMessage": "Could not load folders."
   },
   "m8yUrm": {
     "defaultMessage": "Choose a location"
@@ -989,8 +1142,14 @@
   "nAC6CH": {
     "defaultMessage": "{path} (missing)"
   },
+  "nMwGMj": {
+    "defaultMessage": "Captured"
+  },
   "nawoot": {
     "defaultMessage": "This symbol is no longer available — returning to the document."
+  },
+  "o1ZNnE": {
+    "defaultMessage": "Could not reorder the folder. Please try again."
   },
   "oJm2bE": {
     "defaultMessage": "Nothing pending. Edits you make will appear here."
@@ -1010,14 +1169,23 @@
   "oUWADl": {
     "defaultMessage": "No"
   },
+  "obFEg1": {
+    "defaultMessage": "Aperture"
+  },
   "ogRMFK": {
     "defaultMessage": "No document open"
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
   },
+  "owsFpi": {
+    "defaultMessage": "The file content does not match its file type."
+  },
   "p+kmJg": {
     "defaultMessage": "Reset your password"
+  },
+  "p4N05H": {
+    "defaultMessage": "Upload"
   },
   "pHczqv": {
     "defaultMessage": "Restore into variant"
@@ -1082,11 +1250,17 @@
   "rvirM2": {
     "defaultMessage": "Location"
   },
+  "rxehLG": {
+    "defaultMessage": "Processing failed on the server."
+  },
   "rzbYbE": {
     "defaultMessage": "Target"
   },
   "s4yZXg": {
     "defaultMessage": "Signing in…"
+  },
+  "s88ium": {
+    "defaultMessage": "{count, plural, one {# result} other {# results}}"
   },
   "sYryBa": {
     "defaultMessage": "Confirmation email sent"
@@ -1103,8 +1277,17 @@
   "tActYl": {
     "defaultMessage": "Could not load the variants. Please try again."
   },
+  "tFQdah": {
+    "defaultMessage": "File storage is not configured on this server."
+  },
   "tJD2B0": {
     "defaultMessage": "Moved"
+  },
+  "tOhfn5": {
+    "defaultMessage": "Cancel upload"
+  },
+  "tsx/60": {
+    "defaultMessage": "Could not delete the asset. Please try again."
   },
   "tzMNF3": {
     "defaultMessage": "Status"
@@ -1114,6 +1297,9 @@
   },
   "uH62QS": {
     "defaultMessage": "I saved these codes"
+  },
+  "uMbKNQ": {
+    "defaultMessage": "Focal length"
   },
   "uXKvtQ": {
     "defaultMessage": "Justify"
@@ -1132,6 +1318,9 @@
   },
   "vLV/ZO": {
     "defaultMessage": "Restoring a symbol whose parent was removed isn’t supported yet."
+  },
+  "vXCeIi": {
+    "defaultMessage": "Failed"
   },
   "vXkuOR": {
     "defaultMessage": "Error message"
@@ -1160,6 +1349,9 @@
   "wS3NwB": {
     "defaultMessage": "Two-factor authentication disabled"
   },
+  "wWFMPS": {
+    "defaultMessage": "Add \"{value}\""
+  },
   "wbU4tD": {
     "defaultMessage": "Unpublished"
   },
@@ -1168,6 +1360,9 @@
   },
   "we/HN6": {
     "defaultMessage": "Reset link sent to {email}"
+  },
+  "we4Lby": {
+    "defaultMessage": "Info"
   },
   "widiWd": {
     "defaultMessage": "Failed to create symbol."
@@ -1199,11 +1394,23 @@
   "xpccQZ": {
     "defaultMessage": "Could not create the template. Please try again."
   },
+  "xrk6zg": {
+    "defaultMessage": "Updated"
+  },
+  "xyET3x": {
+    "defaultMessage": "Drag and drop files here"
+  },
+  "xyu/IQ": {
+    "defaultMessage": "Lens"
+  },
   "y1Z3or": {
     "defaultMessage": "Language"
   },
   "yKtHhI": {
     "defaultMessage": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."
+  },
+  "yLUQDb": {
+    "defaultMessage": "Moved to {folder}"
   },
   "yRdZwO": {
     "defaultMessage": "Go to login"

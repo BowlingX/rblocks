@@ -1,8 +1,10 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
+import { type CSSProperties, type HTMLAttributes, useMemo } from 'react'
 
 import type { Row } from '@tanstack/react-table'
+
+import { cx } from 'cva'
 
 import { DataGridCell } from './data-grid-cell.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
@@ -13,6 +15,7 @@ interface DataGridRowProps<TData> {
   gridTemplate: string
   rowHeight: number
   offsetY: number
+  rowProps?: HTMLAttributes<HTMLTableRowElement>
 }
 
 export function DataGridRow<TData>({
@@ -20,10 +23,12 @@ export function DataGridRow<TData>({
   gridTemplate,
   rowHeight,
   offsetY,
+  rowProps,
 }: DataGridRowProps<TData>) {
   const isSelected = isRowEffectivelySelected(row)
   const style = useMemo<CSSProperties>(
     () => ({
+      ...rowProps?.style,
       position: 'absolute',
       insetBlockStart: 0,
       insetInlineStart: 0,
@@ -32,11 +37,12 @@ export function DataGridRow<TData>({
       transform: `translateY(${offsetY}px)`,
       gridTemplateColumns: gridTemplate,
     }),
-    [gridTemplate, rowHeight, offsetY],
+    [gridTemplate, rowHeight, offsetY, rowProps?.style],
   )
   return (
     <tr
-      className={styles['row']}
+      {...rowProps}
+      className={cx(styles['row'], rowProps?.className)}
       style={style}
       aria-selected={row.getCanSelect() ? isSelected : undefined}
       data-selected={isSelected || undefined}

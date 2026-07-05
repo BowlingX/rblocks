@@ -4,20 +4,24 @@ import {
   type Permission,
   type StaticDocument,
 } from '@rblocks/core/cms/static'
-import { loadOneWithPgClient, type PgClient } from 'postgraphile/@dataplan/pg'
 import {
-  context,
-  lambda,
-  list,
-  type FieldArgs,
-  type Step,
-} from 'postgraphile/grafast'
+  loadOneWithPgClient,
+  type PgClient,
+  type PgCodecWithAttributes,
+  type PgResource,
+} from 'postgraphile/@dataplan/pg'
+import { context, lambda, type Step } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
+
+import type {
+  PageNodeResolvedDocumentArgs,
+  QueryResolvePageArgs,
+} from '#gql-types.js'
 
 import { claimHasPermission } from '#lib/permissions.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 
-import type { AppPgSettings } from '../types.js'
+import type { AppPgSettings, TypedFieldArgs } from '../types.js'
 
 type VariantStrategy =
   | { kind: 'published'; at: Date }
@@ -63,10 +67,9 @@ async function loadVariantsForDocs(
     })
     return rows
   }
-  // Draft: prefer the requested variantId when it belongs to the document;
-  // otherwise fall back to the baseline (lowest order_index) so symbol
-  // children of a page resolve to *their own* baseline even when the page
-  // is being previewed with a non-baseline variantId.
+  // Falling back to the baseline lets symbol children of a page resolve to
+  // *their own* baseline even when the page is previewed with a non-baseline
+  // variantId.
   const { rows } = await client.query<ResolvedVariantRow>({
     text: `with requested as (
              select doc_id,
@@ -161,29 +164,26 @@ async function resolveDocumentJson(
   }
 
   const symbolMap = await fetchSymbolsRecursive(client, directRefs, strategy)
-  // Inlined symbol IDs = transitive set of every symbol document successfully
-  // resolved during the walk. Equivalent to the set of keys in symbolMap.
   return {
     root: inlineSymbols(pageDoc.root, symbolMap),
     inlinedSymbolIds: [...symbolMap.keys()],
   }
 }
 
-function parseAt(raw: unknown): Date {
+function parseAt(raw: string | null | undefined): Date {
   if (raw == null) return new Date()
-  if (raw instanceof Date) return raw
-  const d = new Date(raw as string)
+  const d = new Date(raw)
   return Number.isNaN(d.getTime()) ? new Date() : d
 }
 
-function strategyFromArgs(at: unknown, variantId: unknown): VariantStrategy {
+function strategyFromArgs(
+  at: string | null | undefined,
+  variantId: string | null | undefined,
+): VariantStrategy {
   if (variantId != null) {
     return {
       kind: 'draft',
-      variantId:
-        typeof variantId === 'string' && variantId.length > 0
-          ? variantId
-          : null,
+      variantId: variantId.length > 0 ? variantId : null,
     }
   }
   return { kind: 'published', at: parseAt(at) }
@@ -197,32 +197,31 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
     build.input.pgRegistry.pgResources['published_tree']
   const executor = documentTreeResource!.executor
 
-  // One factory across PageNode/Symbol/PublishedTree keeps the permission gate
-  // single-source rather than repeating it per field.
   function makeFieldPlan<T>(
     empty: T,
     project: (resolved: ResolvedDocumentJson) => T,
   ) {
     return (
-      $record: { get(key: 'document_id'): Step<unknown> },
-      fieldArgs: FieldArgs,
+      $record: { get(key: 'document_id'): Step<string | null> },
+      fieldArgs: TypedFieldArgs<PageNodeResolvedDocumentArgs>,
     ) => {
-      const $documentId = $record.get('document_id')
-      const $at = fieldArgs.getRaw(['at'])
-      const $variantId = fieldArgs.getRaw(['variantId'])
       return loadOneWithPgClient(
         executor,
-        list([$documentId, $at, $variantId, permissionClaimStep()]),
+        [
+          $record.get('document_id'),
+          fieldArgs.getRaw('at'),
+          fieldArgs.getRaw('variantId'),
+          permissionClaimStep(),
+        ],
         (client, batch) =>
           Promise.all(
             batch.map(async ([documentId, at, variantId, permissions]) => {
               if (!documentId) return empty
               const strategy = strategyFromArgs(at, variantId)
-              if (!permissionsAllow(permissions as string, strategy))
-                return empty
+              if (!permissionsAllow(permissions, strategy)) return empty
               const resolved = await resolveDocumentJson(
                 client,
-                documentId as string,
+                documentId,
                 strategy,
               )
               return resolved ? project(resolved) : empty
@@ -240,6 +239,26 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
     [],
     (resolved) => resolved.inlinedSymbolIds,
   )
+
+  function resolveBySlugPath<
+    R extends PgResource<string, PgCodecWithAttributes>,
+  >(resource: R | undefined, fieldName: string, resolveFunction: string) {
+    if (!resource) throw new Error(`pgResource missing for ${fieldName}`)
+    return (
+      _$root: Step,
+      fieldArgs: TypedFieldArgs<Pick<QueryResolvePageArgs, 'slugPath'>>,
+    ) => {
+      const $id = loadOneWithPgClient(
+        executor,
+        fieldArgs.getRaw('slugPath'),
+        (client, slugPaths) =>
+          Promise.all(
+            slugPaths.map((s) => resolvePathId(client, s, resolveFunction)),
+          ),
+      )
+      return resource.get({ id: $id })
+    }
+  }
 
   return {
     typeDefs: gql`
@@ -322,70 +341,26 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
     objects: {
       Query: {
         plans: {
-          // fallow-ignore-next-line code-duplication
-          resolvePublishedPage(_$root, fieldArgs) {
-            const $slugPath = fieldArgs.getRaw(['slugPath'])
-            const $id = loadOneWithPgClient(
-              executor,
-              $slugPath,
-              (client, slugPaths) =>
-                Promise.all(
-                  slugPaths.map((s) =>
-                    resolvePathId(
-                      client,
-                      s,
-                      'app_public.resolve_published_path',
-                    ),
-                  ),
-                ),
-            )
-            return publishedTreeResource!.get({ id: $id })
-          },
-          // fallow-ignore-next-line code-duplication
-          resolvePage(_$root, fieldArgs) {
-            const $slugPath = fieldArgs.getRaw(['slugPath'])
-            const $id = loadOneWithPgClient(
-              executor,
-              $slugPath,
-              (client, slugPaths) =>
-                Promise.all(
-                  slugPaths.map((s) =>
-                    resolvePathId(client, s, 'app_public.resolve_tree_path'),
-                  ),
-                ),
-            )
-            return documentTreeResource!.get({ id: $id })
-          },
-          // fallow-ignore-next-line code-duplication
-          resolvePublishedSymbol(_$root, fieldArgs) {
-            const $slugPath = fieldArgs.getRaw(['slugPath'])
-            const $id = loadOneWithPgClient(
-              executor,
-              $slugPath,
-              (client, slugPaths) =>
-                Promise.all(
-                  slugPaths.map((s) =>
-                    resolvePathId(client, s, 'app_public.resolve_symbol_path'),
-                  ),
-                ),
-            )
-            return symbolTreeResource!.get({ id: $id })
-          },
-          // fallow-ignore-next-line code-duplication
-          resolveSymbol(_$root, fieldArgs) {
-            const $slugPath = fieldArgs.getRaw(['slugPath'])
-            const $id = loadOneWithPgClient(
-              executor,
-              $slugPath,
-              (client, slugPaths) =>
-                Promise.all(
-                  slugPaths.map((s) =>
-                    resolvePathId(client, s, 'app_public.resolve_symbol_path'),
-                  ),
-                ),
-            )
-            return symbolTreeResource!.get({ id: $id })
-          },
+          resolvePublishedPage: resolveBySlugPath(
+            publishedTreeResource,
+            'resolvePublishedPage',
+            'app_public.resolve_published_path',
+          ),
+          resolvePage: resolveBySlugPath(
+            documentTreeResource,
+            'resolvePage',
+            'app_public.resolve_tree_path',
+          ),
+          resolvePublishedSymbol: resolveBySlugPath(
+            symbolTreeResource,
+            'resolvePublishedSymbol',
+            'app_public.resolve_symbol_path',
+          ),
+          resolveSymbol: resolveBySlugPath(
+            symbolTreeResource,
+            'resolveSymbol',
+            'app_public.resolve_symbol_path',
+          ),
         },
       },
       PageNode: {

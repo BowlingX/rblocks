@@ -2,6 +2,7 @@ import { defineMessages } from 'react-intl'
 
 export const messages = defineMessages({
   clear: { defaultMessage: 'Clear' },
+  createOption: { defaultMessage: 'Add "{value}"' },
   remove: { defaultMessage: 'Remove' },
   togglePopup: { defaultMessage: 'Toggle popup' },
   options: { defaultMessage: 'Options' },

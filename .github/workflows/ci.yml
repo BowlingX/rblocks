@@ -117,6 +117,13 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
+      # Service containers cannot override the image command, which MinIO needs.
+      - name: Start MinIO
+        run: >-
+          docker run -d --name minio -p 9010:9000
+          -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin
+          minio/minio:latest server /data
+
       - run: pnpm test-db-ci
 
       - name: Upload test results

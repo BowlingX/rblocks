@@ -1,6 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+
+import type { TreeStoreApi } from './tree-store.js'
+
+import { setsEqual } from './set-equals.js'
 
 interface UseControlledTreeSyncOptions {
+  store: TreeStoreApi
   controlledSelectedId?: string | null
   controlledHoveredId?: string | null
   controlledExpandedIds?: Set<string>
@@ -16,10 +21,15 @@ interface UseControlledTreeSyncOptions {
 }
 
 /**
- * Mirror controlled props into the tree store and notify parents of
- * uncontrolled editing/expanded changes.
+ * Mirror controlled props into the tree store and report store-initiated
+ * editing/expanded changes back to the parent. The notify effects read the
+ * live store value (not the render snapshot): the apply effects run first in
+ * the same commit, so a store value that merely echoes the controlled prop is
+ * recognized and never reported back — a stale snapshot would chase the prop
+ * one commit behind and oscillate forever.
  */
 export function useControlledTreeSync({
+  store,
   controlledSelectedId,
   controlledHoveredId,
   controlledExpandedIds,
@@ -57,15 +67,32 @@ export function useControlledTreeSync({
     }
   }, [controlledEditingId, setEditingId])
 
+  const previousEditingIdRef = useRef(editingId)
   useEffect(() => {
-    if (onEditingIdChange && controlledEditingId === undefined) {
-      onEditingIdChange(editingId)
+    if (!onEditingIdChange) return
+    const current = store.getState().editingId
+    const previous = previousEditingIdRef.current
+    previousEditingIdRef.current = current
+    if (previous === current) return
+    if (controlledEditingId !== undefined && current === controlledEditingId) {
+      return
     }
-  }, [editingId, onEditingIdChange, controlledEditingId])
+    onEditingIdChange(current)
+  }, [editingId, onEditingIdChange, controlledEditingId, store])
 
+  const previousExpandedIdsRef = useRef(expandedIds)
   useEffect(() => {
-    if (onExpandedChange && !controlledExpandedIds) {
-      onExpandedChange(expandedIds)
+    if (!onExpandedChange) return
+    const current = store.getState().expandedIds
+    const previous = previousExpandedIdsRef.current
+    previousExpandedIdsRef.current = current
+    if (previous === current) return
+    if (
+      controlledExpandedIds !== undefined &&
+      setsEqual(current, controlledExpandedIds)
+    ) {
+      return
     }
-  }, [expandedIds, onExpandedChange, controlledExpandedIds])
+    onExpandedChange(current)
+  }, [expandedIds, onExpandedChange, controlledExpandedIds, store])
 }

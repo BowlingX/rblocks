@@ -1,0 +1,149 @@
+import type { Task } from 'graphile-worker'
+
+import { assetCategoryForMime, assetMimeEntry } from '@rblocks/core/cms/assets'
+import { fileTypeFromBuffer } from 'file-type'
+
+import type { ExtractedMetadata } from '#lib/assets/metadata/types.js'
+
+import { getClassifier } from '#lib/assets/classification/index.js'
+import { extractFileMetadata } from '#lib/assets/metadata/file.js'
+import { extractImageMetadata } from '#lib/assets/metadata/image.js'
+import { extractVideoMetadata } from '#lib/assets/metadata/video.js'
+import { getStorage } from '#lib/storage/index.js'
+
+interface AssetProcessingRow {
+  storage_key: string
+  content_type: string
+}
+
+const SNIFF_BYTES = 4096
+
+async function sniffContentType(
+  head: Uint8Array,
+  declaredMime: string,
+): Promise<string | null> {
+  const detected = await fileTypeFromBuffer(head)
+  if (!detected) return null
+  const declaredCategory = assetCategoryForMime(declaredMime)
+  const detectedCategory = assetCategoryForMime(detected.mime)
+  if (detectedCategory == null || detectedCategory !== declaredCategory) {
+    return null
+  }
+  return detected.mime
+}
+
+interface ProcessedContent {
+  metadata: ExtractedMetadata
+  contentType: string
+}
+
+async function processContent(
+  asset: AssetProcessingRow,
+): Promise<ProcessedContent | null> {
+  const declaredMime = asset.content_type
+  const category = assetCategoryForMime(declaredMime) ?? 'other'
+  const extension = asset.storage_key.split('.').pop() ?? 'bin'
+
+  if (category === 'video') {
+    const head = await getStorage().getRangeBytes(
+      asset.storage_key,
+      0,
+      SNIFF_BYTES - 1,
+    )
+    const contentType = await sniffContentType(head, declaredMime)
+    if (!contentType) return null
+    const url = await getStorage().getReadUrl(asset.storage_key, {
+      expiresInSeconds: 300,
+    })
+    return { metadata: await extractVideoMetadata(url), contentType }
+  }
+
+  const bytes = await getStorage().getBytes(asset.storage_key)
+  let contentType = declaredMime
+  // Non-sniffable types (svg) skip magic-byte detection; the metadata
+  // extraction itself rejects content sharp cannot parse as the type.
+  if (assetMimeEntry(declaredMime)?.sniffable !== false) {
+    const detected = await sniffContentType(
+      bytes.subarray(0, SNIFF_BYTES),
+      declaredMime,
+    )
+    if (!detected) return null
+    contentType = detected
+  }
+
+  const metadata =
+    category === 'other'
+      ? await extractFileMetadata(bytes, extension)
+      : await extractImageMetadata(bytes, extension)
+  return { metadata, contentType }
+}
+
+export const processAsset: Task<'processAsset'> = async (
+  { assetId },
+  helpers,
+) => {
+  const { rows: claimed } = await helpers.query<{ started: boolean }>(
+    `select app_private.start_asset_processing($1) as started`,
+    [assetId],
+  )
+  if (!claimed[0]?.started) {
+    helpers.logger.info(`processAsset: ${assetId} is not processable, skipping`)
+    return
+  }
+
+  const { rows } = await helpers.query<AssetProcessingRow>(
+    `select storage_key, content_type from app_public.asset
+     where id = $1 and state = 'processing'`,
+    [assetId],
+  )
+  const asset = rows[0]
+  if (!asset) return
+
+  try {
+    const content = await processContent(asset)
+    if (!content) {
+      await helpers.query(
+        `select app_private.fail_asset_upload_internal($1, 'mime_mismatch', true)`,
+        [assetId],
+      )
+      helpers.logger.warn(
+        `processAsset: ${assetId} failed content sniffing (declared ${asset.content_type})`,
+      )
+      return
+    }
+
+    const { metadata, contentType } = content
+    const classify = metadata.kind === 'image' && getClassifier() != null
+    const { rows: finished } = await helpers.query<{ id: string | null }>(
+      `select id from app_private.finish_asset_processing($1, $2, $3, $4, $5, $6, $7, $8, $9) as asset
+       where asset.id is not null`,
+      [
+        assetId,
+        contentType,
+        metadata.kind === 'other' ? null : metadata.width,
+        metadata.kind === 'other' ? null : metadata.height,
+        metadata.kind === 'video' ? metadata.durationSeconds : null,
+        metadata.exif,
+        metadata.kind === 'image' ? metadata.thumbhash : null,
+        metadata.kind === 'video' ? null : metadata.sha256,
+        classify,
+      ],
+    )
+    if (!finished[0]) {
+      helpers.logger.info(
+        `processAsset: ${assetId} left processing before completion, skipping`,
+      )
+    }
+  } catch (error) {
+    if (helpers.job.attempts >= helpers.job.max_attempts) {
+      await helpers.query(
+        `select app_private.fail_asset_upload_internal($1, 'processing_error', false)`,
+        [assetId],
+      )
+      helpers.logger.error(
+        `processAsset: ${assetId} failed permanently: ${String(error)}`,
+      )
+    }
+    throw error
+  }
+}

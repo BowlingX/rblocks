@@ -43,6 +43,10 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
   return betterAuth({
     appName: config.APP_NAME,
     basePath: '/api/auth',
+    baseURL: {
+      allowedHosts: config.ALLOWED_HOSTS as string[],
+      fallback: config.AUTH_AUDIENCE,
+    },
     database: pool,
     emailAndPassword: {
       enabled: true,

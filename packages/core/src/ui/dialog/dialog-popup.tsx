@@ -14,6 +14,7 @@ const popup = cva({
       sm: styles['sm'],
       md: styles['md'],
       lg: styles['lg'],
+      xl: styles['xl'],
     },
     variant: {
       surface: '',

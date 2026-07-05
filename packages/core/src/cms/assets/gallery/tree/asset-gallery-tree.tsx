@@ -1,0 +1,155 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+
+import { cx } from 'cva'
+import { Folder, Images } from 'lucide-react'
+import { useIntl } from 'react-intl'
+
+import { acceptAssetMoveDrag, DRAG_TYPE_ASSET_MOVE } from '#ui/dnd-constants'
+import { Text } from '#ui/text'
+import { Tree } from '#ui/tree'
+
+import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
+
+import { GALLERY_ROOT_ID } from '../gallery-state.js'
+import styles from '../styles.module.css'
+import { AssetFolderActions } from './asset-folder-actions.js'
+import { AssetGalleryTreeHeader } from './asset-gallery-tree-header.js'
+import { messages } from './asset-gallery-tree.lang.js'
+import {
+  type GalleryTreeNode,
+  useAssetGalleryTree,
+} from './use-asset-gallery-tree.js'
+
+export interface AssetGalleryTreeProps {
+  /** Selected folder row ID; `null` selects the synthetic "Uncategorized" root. */
+  selectedFolderId: string | null
+  /** Called with the folder row ID, or `null` when "Uncategorized" is chosen. */
+  onSelectFolder: (id: string | null) => void
+  /** Called when an asset row from the grid is dropped onto a folder (`null` = root level; `parentName` = target folder name). */
+  onDropAsset: (
+    nodeRowId: string,
+    parentId: string | null,
+    parentName: string | null,
+  ) => void
+  /** Hides folder management (create, rename, delete, drag & drop). */
+  readOnly?: boolean
+  /** Dims and disables the panel, e.g. while files are uploading so queued files keep their target folder. */
+  dimmed?: boolean
+}
+
+const canRenameFolder = (node: GalleryTreeNode) => node.nodeType === 'folder'
+
+export function AssetGalleryTree({
+  selectedFolderId,
+  onSelectFolder,
+  onDropAsset,
+  readOnly = false,
+  dimmed = false,
+}: AssetGalleryTreeProps) {
+  const intl = useIntl()
+  const tree = useAssetGalleryTree({ onDropAsset })
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const interactive = !readOnly && !dimmed
+
+  const handleSelectChange = useCallback(
+    (nodeId: string | null) => {
+      onSelectFolder(
+        nodeId === null || nodeId === GALLERY_ROOT_ID ? null : nodeId,
+      )
+    },
+    [onSelectFolder],
+  )
+
+  const { dataSource } = tree
+  useEffect(() => {
+    if (!dataSource || !selectedFolderId) return
+    if (!dataSource.getNode(selectedFolderId)) {
+      onSelectFolder(null)
+    }
+  }, [dataSource, selectedFolderId, onSelectFolder])
+
+  const getNodeLabel = useCallback(
+    (node: GalleryTreeNode) =>
+      node.nodeType === 'root'
+        ? intl.formatMessage(messages.uncategorized)
+        : node.name,
+    [intl],
+  )
+
+  const getNodeIcon = useCallback(
+    (node: GalleryTreeNode) =>
+      node.nodeType === 'root' ? <Images /> : <Folder />,
+    [],
+  )
+
+  const startRename = useCallback((nodeId: string) => setEditingId(nodeId), [])
+
+  const renderNodeActions = useCallback(
+    (nodeId: string) => {
+      if (nodeId === GALLERY_ROOT_ID) return null
+      return (
+        <AssetFolderActions
+          nodeId={nodeId}
+          onRename={startRename}
+          onDelete={tree.deleteNode}
+        />
+      )
+    },
+    [startRename, tree.deleteNode],
+  )
+
+  const { expandNode } = tree
+  const handleFolderCreated = useCallback(
+    (result: CreateAssetFolderResult) => {
+      if (result.parentId) expandNode(result.parentId)
+    },
+    [expandNode],
+  )
+
+  return (
+    <section
+      aria-label={intl.formatMessage(messages.folders)}
+      inert={dimmed || undefined}
+      className={cx(styles['treePanel'], dimmed && styles['treePanelDimmed'])}
+    >
+      <AssetGalleryTreeHeader
+        dataSource={tree.dataSource}
+        getNodeLabel={getNodeLabel}
+        selectedFolderId={selectedFolderId}
+        onFolderCreated={handleFolderCreated}
+        readOnly={readOnly}
+      />
+      {tree.dataSource ? (
+        <Tree
+          dataSource={tree.dataSource}
+          getNodeLabel={getNodeLabel}
+          getNodeIcon={getNodeIcon}
+          selectedId={selectedFolderId ?? GALLERY_ROOT_ID}
+          onSelectChange={handleSelectChange}
+          expandedIds={tree.expandedIds}
+          onExpandedChange={tree.onExpandedChange}
+          enableDragDrop={!readOnly}
+          onDrop={tree.handleDrop}
+          canDrag={tree.canDrag}
+          canDrop={tree.canDrop}
+          dragMoveType={DRAG_TYPE_ASSET_MOVE}
+          acceptDrag={acceptAssetMoveDrag}
+          readOnly={!interactive}
+          editingId={editingId}
+          onEditingIdChange={setEditingId}
+          onRename={tree.renameNode}
+          canRename={canRenameFolder}
+          renderNodeActions={interactive ? renderNodeActions : undefined}
+        />
+      ) : (
+        !tree.loading && (
+          <Text variant="secondary" size="sm">
+            {intl.formatMessage(messages.emptyFolders)}
+          </Text>
+        )
+      )}
+    </section>
+  )
+}

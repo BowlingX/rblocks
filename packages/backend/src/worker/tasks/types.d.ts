@@ -17,6 +17,21 @@ interface CleanupSymbolReferencesPayload {
   actor: import('../../hocuspocus/context.js').CollabActor
 }
 
+interface ProcessAssetPayload {
+  assetId: string
+}
+
+interface ClassifyAssetPayload {
+  assetId: string
+}
+
+interface DeleteAssetObjectsPayload {
+  keys: string[]
+}
+
+interface ReapAssetUploadsPayload {}
+interface PurgeDeletedAssetsPayload {}
+
 declare namespace GraphileWorker {
   interface Tasks {
     applyPublish: ApplyPublishPayload
@@ -25,5 +40,10 @@ declare namespace GraphileWorker {
     forceReloadRoom: ForceReloadRoomPayload
     cleanupSymbolReferences: CleanupSymbolReferencesPayload
     sendEmail: import('../../emails/registry.js').SendEmailPayload
+    processAsset: ProcessAssetPayload
+    classifyAsset: ClassifyAssetPayload
+    deleteAssetObjects: DeleteAssetObjectsPayload
+    reapAssetUploads: ReapAssetUploadsPayload
+    purgeDeletedAssets: PurgeDeletedAssetsPayload
   }
 }

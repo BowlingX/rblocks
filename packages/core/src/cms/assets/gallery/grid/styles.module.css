@@ -1,0 +1,49 @@
+@layer blocks.components {
+  .thumb {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: 3.5rem;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--blocks-radius-sm);
+    background-color: color-mix(
+      in oklch,
+      var(--blocks-muted-foreground) 6%,
+      transparent
+    );
+    background-size: cover;
+    background-position: center;
+  }
+
+  .thumbImage {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .thumbIcon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--blocks-muted-foreground);
+  }
+
+  .activatableRow {
+    cursor: pointer;
+  }
+
+  .uploadStatus {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .uploadProgress {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

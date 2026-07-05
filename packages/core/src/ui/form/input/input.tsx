@@ -42,11 +42,13 @@ export function Input({
 
   const handleClear = useCallback(() => {
     if (inputRef.current) {
-      setNativeInputValue(inputRef.current, '')
+      if (value === undefined) {
+        setNativeInputValue(inputRef.current, '')
+      }
       inputRef.current.focus()
     }
     onClear?.()
-  }, [onClear])
+  }, [onClear, value])
 
   const hasValue = value === undefined ? Boolean(defaultValue) : Boolean(value)
   const showClear = clearable && hasValue

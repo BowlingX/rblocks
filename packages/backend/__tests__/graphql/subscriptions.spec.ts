@@ -83,7 +83,7 @@ describe('GraphQL subscriptions end-to-end', () => {
       { Cookie: publisherCookie },
       'subs-trigger',
     )
-    // The critical assertion: with ws-context auth wired up, the row resolves.
+    // A null row here means ws-context auth is not wired up (hidden by RLS).
     expect(message.payload?.data?.publishChanged?.publish).not.toBeNull()
     expect(message.payload?.data?.publishChanged?.publish?.status).toBe(
       'pending',
@@ -210,6 +210,78 @@ describe('GraphQL subscriptions end-to-end', () => {
         }
       }`,
       { documentId: '00000000-0000-0000-0000-000000000000' },
+    )
+  })
+
+  test('assetChanged delivers events with a resolved asset row (global + by id)', async () => {
+    type AssetChangedPayload = {
+      assetChanged: {
+        event: string
+        id: string
+        asset: { rowId: string; state: string } | null
+      } | null
+    }
+    type ScopedAssetChangedPayload = {
+      assetChangedById: {
+        event: string
+        id: string
+        asset: { rowId: string; state: string } | null
+      } | null
+    }
+
+    const assetId = crypto.randomUUID()
+    await using owner = await openOwnerClient()
+
+    try {
+      await using subscriber = await openWsSubscriber(serverHandle.port, {
+        Cookie: userCookie,
+      })
+      const globalStream = subscriber.subscribe<AssetChangedPayload>(
+        `subscription { assetChanged { event id asset { rowId state } } }`,
+      )
+      const scopedStream = subscriber.subscribe<ScopedAssetChangedPayload>(
+        `subscription Sub($assetId: UUID!) {
+          assetChangedById(assetId: $assetId) { event id asset { rowId state } }
+        }`,
+        { assetId },
+      )
+      await sleep(100)
+
+      await owner.client.query(
+        `insert into app_public.asset (id, storage_key, content_type, category, original_filename)
+         values ($1, $2, 'image/png', 'image', 'sub-test.png')`,
+        [assetId, `test/${assetId}.png`],
+      )
+
+      const [globalMsg, scopedMsg] = await Promise.all([
+        nextWithin(globalStream),
+        nextWithin(scopedStream),
+      ])
+
+      expect(globalMsg.type).toBe('next')
+      const payload = globalMsg.payload?.data?.assetChanged
+      expect(payload?.event).toBe('create')
+      expect(payload?.asset).toMatchObject({ rowId: assetId, state: 'pending' })
+
+      expect(scopedMsg.type).toBe('next')
+      expect(scopedMsg.payload?.data?.assetChangedById?.asset?.rowId).toBe(
+        assetId,
+      )
+    } finally {
+      await owner.client.query(`delete from app_public.asset where id = $1`, [
+        assetId,
+      ])
+    }
+  })
+
+  test('assetChanged and assetTreeChanged reject anonymous subscribers', async () => {
+    await expectSubscriptionRejected(
+      {},
+      `subscription { assetChanged { event id } }`,
+    )
+    await expectSubscriptionRejected(
+      {},
+      `subscription { assetTreeChanged { event id } }`,
     )
   })
 })

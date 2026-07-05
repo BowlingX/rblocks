@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#gql-types.js": {
+      "types": "./src/gql/types.ts",
+      "development": "./src/gql/types.ts",
+      "default": "./dist/gql/types.js"
+    },
     "#gql/*.js": {
       "types": "./__tests__/gql/*.ts",
       "development": "./__tests__/gql/*.ts",
@@ -43,6 +48,9 @@
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
+    "@aws-sdk/client-s3": "^3.1079.0",
+    "@aws-sdk/s3-request-presigner": "^3.1079.0",
     "@better-auth/oauth-provider": "^1.6.11",
     "@better-auth/passkey": "^1.6.11",
     "@better-auth/utils": "^0.4.0",
@@ -55,6 +63,9 @@
     "@hono/node-server": "^2.0.4",
     "@rblocks/core": "workspace:*",
     "better-auth": "^1.6.11",
+    "exiftool-vendored": "^36.0.0",
+    "ffprobe-static": "^3.1.0",
+    "file-type": "^22.0.1",
     "graphile-migrate": "2.0.0-rc.3",
     "graphile-worker": "^0.17.2",
     "graphql": "^16.13.2",
@@ -68,6 +79,8 @@
     "react-dom": "^19.2.7",
     "react-email": "^6.6.0",
     "react-intl": "^10.1.14",
+    "sharp": "^0.35.3",
+    "thumbhash": "^0.1.1",
     "tsx": "^4.21.0",
     "ws": "^8.21.0",
     "yjs": "^13.6.30",
@@ -81,6 +94,7 @@
     "@react-email/ui": "^6.6.0",
     "@simplewebauthn/server": "^13.3.0",
     "@swc/plugin-formatjs": "9.12.1",
+    "@types/ffprobe-static": "^2.0.3",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.16.0",
     "@types/react": "^19.2.17",
@@ -92,5 +106,8 @@
     "vite": "^8.1.0",
     "vite-node": "^6.0.0",
     "vitest": "^4.1.9"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

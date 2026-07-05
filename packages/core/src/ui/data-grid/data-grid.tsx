@@ -1,6 +1,12 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, memo, useMemo } from 'react'
+import {
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  memo,
+  useMemo,
+} from 'react'
 
 import type {
   ColumnDef,
@@ -94,8 +100,14 @@ export interface DataGridProps<TData> {
   emptyState?: ReactNode
   /** Content shown during the initial load when `data` is empty. Defaults to skeleton rows. */
   loadingState?: ReactNode
+  /** Number of skeleton rows rendered during the initial load. Defaults to 6. */
+  skeletonRows?: number
   /** Content rendered after the last row while `isLoadingMore` is true. Defaults to a few skeleton rows. */
   loadingMoreState?: ReactNode
+  /** Number of skeleton rows appended while `isLoadingMore` is true. Defaults to 3. */
+  loadingMoreSkeletonRows?: number
+  /** Extra attributes merged onto a row's `<tr>`, e.g. `draggable` + `onDragStart` to make rows drag sources. Positioning styles and row classes always win over returned values. */
+  getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement> | undefined
   /** Accessible label for the grid. */
   'aria-label'?: string
   /** Additional class name on the scroll container. */
@@ -110,7 +122,10 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
     isLoadingMore = false,
     emptyState,
     loadingState,
+    skeletonRows,
     loadingMoreState,
+    loadingMoreSkeletonRows = LOADING_MORE_SKELETON_ROWS,
+    getRowProps,
     'aria-label': ariaLabel,
     className,
   } = props
@@ -164,6 +179,7 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
                   gridTemplate={gridTemplate}
                   rowHeight={estimateRowSize}
                   offsetY={virtualItem.start}
+                  rowProps={getRowProps?.(row.original)}
                 />
               )
             })}
@@ -179,6 +195,7 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
             columnIds={leafColumnIds}
             gridTemplate={gridTemplate}
             columnSizeVars={columnSizeVars}
+            rows={skeletonRows}
           />
         ))}
       {showEmpty && (
@@ -195,7 +212,7 @@ function DataGridImpl<TData>(props: DataGridProps<TData>) {
             columnIds={leafColumnIds}
             gridTemplate={gridTemplate}
             columnSizeVars={columnSizeVars}
-            rows={LOADING_MORE_SKELETON_ROWS}
+            rows={loadingMoreSkeletonRows}
           />
         ))}
     </div>

@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const config = parseEnv(process.env, {
   TRUSTED_ORIGINS: z.array(z.string()),
+  ALLOWED_HOSTS: z.array(z.string()),
   DATABASE_URL: z.string(),
   OWNER_DATABASE_URL: z.string(),
   REDIS_URL: z.string().optional(),
@@ -26,4 +27,53 @@ export const config = parseEnv(process.env, {
   EMAIL_FROM: z.string().default('Blocks <no-reply@localhost>'),
   PASSKEY_RP_ID: z.string().optional(),
   PASSKEY_ORIGINS: z.array(z.string()).optional(),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().default('auto'),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: z.boolean().default(true),
+  S3_PUBLIC_URL: z.string().optional(),
+  IMGPROXY_URL: z.string().optional(),
+  IMGPROXY_KEY: z
+    .string()
+    .regex(/^[0-9a-f]+$/u)
+    .optional(),
+  IMGPROXY_SALT: z
+    .string()
+    .regex(/^[0-9a-f]+$/u)
+    .optional(),
+  ASSET_THUMBNAIL_SIZE: z.coerce.number().int().positive().default(640),
+  ASSET_PREVIEW_SIZE: z.coerce.number().int().positive().default(1600),
+  ASSET_UPLOAD_URL_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  ASSET_DOWNLOAD_URL_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(300),
+  ASSET_MAX_BYTES_IMAGE: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(50 * 1024 * 1024),
+  ASSET_MAX_BYTES_VIDEO: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(2 * 1024 * 1024 * 1024),
+  ASSET_MAX_BYTES_OTHER: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(100 * 1024 * 1024),
+  ASSET_MAX_BYTES_SVG: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(2 * 1024 * 1024),
+  ASSET_PENDING_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
+  ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
 })

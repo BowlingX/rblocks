@@ -7,11 +7,10 @@ import { useMutation } from '@apollo/client/react'
 import type { TemplateTreeRowFragment as TemplateTreeRow } from '#gql/graphql.js'
 
 import {
-  FolderNameConflictError,
-  hasGraphQLErrorCode,
+  requireCreatedRowId,
+  throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
-import { ErrorCode } from '#errors'
 
 import {
   AddTemplateFolderMutation,
@@ -62,20 +61,15 @@ export function useCreateTemplateFolder() {
           { query: FetchTemplateSubtreeQuery, variables: { rootId: parentId } },
         ],
         awaitRefetchQueries: true,
-      }).catch((error) => {
-        if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) {
-          throw new FolderNameConflictError(input.name)
-        }
-        throw error
-      })
+      }).catch((error) => throwFolderCreateError(error, input.name))
 
-      const rowId = (
+      const rowId = requireCreatedRowId(
         result.data?.addTemplateNode?.result as
           | { rowId?: string }
           | null
-          | undefined
-      )?.rowId
-      if (!rowId) throw new Error('addTemplateNode returned no result')
+          | undefined,
+        'addTemplateNode',
+      )
       return { templateTreeRowId: rowId }
     },
     [addFolderMutation, nextOrderIndex],

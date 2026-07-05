@@ -1,5 +1,7 @@
 import { createStore } from 'zustand'
 
+import { setsEqual } from './set-equals.js'
+
 export interface TreeState {
   /** Set of expanded node IDs */
   expandedIds: Set<string>
@@ -76,9 +78,11 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
       }),
 
     setExpanded: (nodeIds) =>
-      set(() => ({
-        expandedIds: new Set(nodeIds),
-      })),
+      set((state) => {
+        const newSet = new Set(nodeIds)
+        if (setsEqual(newSet, state.expandedIds)) return state
+        return { expandedIds: newSet }
+      }),
 
     expand: (nodeId) =>
       set((state) => {
@@ -96,6 +100,7 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
 
     expandAncestors: (nodeIds) =>
       set((state) => {
+        if (nodeIds.every((id) => state.expandedIds.has(id))) return state
         const newSet = new Set(state.expandedIds)
         for (const id of nodeIds) {
           newSet.add(id)

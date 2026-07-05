@@ -1,9 +1,14 @@
 import { run, type Runner, WorkerPreset } from 'graphile-worker'
 
 import { applyPublish } from './tasks/apply-publish.js'
+import { classifyAsset } from './tasks/classify-asset.js'
 import { cleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
+import { deleteAssetObjects } from './tasks/delete-asset-objects.js'
 import { forceReloadRoom } from './tasks/force-reload-room.js'
+import { processAsset } from './tasks/process-asset.js'
 import { pruneDocumentPublishHistory } from './tasks/prune-document-publish-history.js'
+import { purgeDeletedAssets } from './tasks/purge-deleted-assets.js'
+import { reapAssetUploads } from './tasks/reap-asset-uploads.js'
 import { reapStuckPublishes } from './tasks/reap-stuck-publishes.js'
 import { sendEmail } from './tasks/send-email.js'
 
@@ -23,15 +28,22 @@ export async function startWorker(connectionString: string): Promise<Runner> {
     },
     taskList: {
       applyPublish,
+      classifyAsset,
       cleanupSymbolReferences,
+      deleteAssetObjects,
       forceReloadRoom,
+      processAsset,
       pruneDocumentPublishHistory,
+      purgeDeletedAssets,
+      reapAssetUploads,
       reapStuckPublishes,
       sendEmail,
     },
     crontab: [
       '*/5 * * * * reapStuckPublishes',
       '0 3 * * * pruneDocumentPublishHistory',
+      '*/15 * * * * reapAssetUploads',
+      '30 3 * * * purgeDeletedAssets',
     ].join('\n'),
   })
 

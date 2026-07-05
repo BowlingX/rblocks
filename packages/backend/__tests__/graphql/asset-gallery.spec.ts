@@ -1,0 +1,244 @@
+import { randomUUID } from 'node:crypto'
+import { beforeAll, describe, expect, test } from 'vitest'
+
+import { graphql } from '#gql/gql.js'
+
+import { seedAssetRow } from '../helpers/storage.js'
+import {
+  createTestUser,
+  loginTestUser,
+  openOwnerClient,
+  runAnonymousGraphQLQuery,
+  runAuthenticatedGraphQLQuery,
+  setup,
+} from '../helpers/utils.js'
+
+setup()
+
+const GalleryAddAssetNodeMutation = graphql(`
+  mutation GalleryAddAssetNode(
+    $parentId: UUID
+    $slug: String!
+    $nodeType: AssetTreeNodeType
+    $assetId: UUID
+    $orderIndex: String
+    $name: String
+  ) {
+    addAssetNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pNodeType: $nodeType
+        pAssetId: $assetId
+        pOrderIndex: $orderIndex
+        pName: $name
+      }
+    ) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
+const AssetGalleryNodesQuery = graphql(`
+  query AssetGalleryNodes(
+    $parentId: UUID
+    $search: String
+    $sort: AssetGallerySort
+    $desc: Boolean
+    $first: Int
+    $after: Cursor
+  ) {
+    assetGalleryNodes(
+      pParentId: $parentId
+      pSearch: $search
+      pSort: $sort
+      pDesc: $desc
+      first: $first
+      after: $after
+    ) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        rowId
+        slug
+        name
+      }
+    }
+  }
+`)
+
+async function seedReadyAssets(count: number): Promise<string[]> {
+  const ids = Array.from({ length: count }, () => randomUUID())
+  await using owner = await openOwnerClient()
+  for (const id of ids) {
+    // oxlint-disable-next-line no-await-in-loop
+    await seedAssetRow(owner.client, {
+      id,
+      state: 'ready',
+      storageKey: `test/${id}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+    })
+  }
+  return ids
+}
+
+describe('asset gallery GraphQL', () => {
+  let authHeaders: Headers
+
+  beforeAll(async () => {
+    const user = await createTestUser('asset-gallery@test.com')
+    const { headers } = await loginTestUser(user.id)
+    authHeaders = headers
+  })
+
+  async function createNode(variables: {
+    parentId?: string | null
+    slug: string
+    nodeType: 'folder' | 'asset'
+    assetId?: string
+    orderIndex?: string
+    name?: string
+  }): Promise<string> {
+    const result = await runAuthenticatedGraphQLQuery(
+      GalleryAddAssetNodeMutation,
+      authHeaders,
+      variables,
+    )
+    expect(result.errors).toBeUndefined()
+    return result.data!.addAssetNode!.result!.rowId
+  }
+
+  test('paginates sorted folder listings without dropping or repeating rows', async () => {
+    const folderId = await createNode({
+      slug: 'gallery-pages',
+      nodeType: 'folder',
+      name: 'Gallery Pages',
+    })
+    const names = ['name-a', 'name-b', 'name-c', 'name-d', 'name-e']
+    const assetIds = await seedReadyAssets(names.length)
+    const created: string[] = []
+    for (const [index, name] of names.entries()) {
+      // oxlint-disable-next-line no-await-in-loop
+      const rowId = await createNode({
+        parentId: folderId,
+        slug: `${name}.png`,
+        nodeType: 'asset',
+        assetId: assetIds[index]!,
+        orderIndex: `a${index}`,
+        name,
+      })
+      created.push(rowId)
+    }
+
+    const fetchPage = async (after: string | null) => {
+      const result = await runAuthenticatedGraphQLQuery(
+        AssetGalleryNodesQuery,
+        authHeaders,
+        { parentId: folderId, sort: 'name', desc: false, first: 2, after },
+      )
+      expect(result.errors).toBeUndefined()
+      return result.data!.assetGalleryNodes!
+    }
+
+    const pageOne = await fetchPage(null)
+    expect(pageOne.totalCount).toBe(5)
+    expect(pageOne.nodes).toHaveLength(2)
+    expect(pageOne.pageInfo.hasNextPage).toBe(true)
+
+    const pageTwo = await fetchPage(pageOne.pageInfo.endCursor ?? null)
+    expect(pageTwo.nodes).toHaveLength(2)
+    expect(pageTwo.pageInfo.hasNextPage).toBe(true)
+
+    const pageThree = await fetchPage(pageTwo.pageInfo.endCursor ?? null)
+    expect(pageThree.nodes).toHaveLength(1)
+    expect(pageThree.pageInfo.hasNextPage).toBe(false)
+
+    const rowIds = [...pageOne.nodes, ...pageTwo.nodes, ...pageThree.nodes].map(
+      (node) => node!.rowId,
+    )
+    expect(new Set(rowIds).size).toBe(pageOne.totalCount)
+    expect(rowIds).toEqual(created)
+
+    const descending = await runAuthenticatedGraphQLQuery(
+      AssetGalleryNodesQuery,
+      authHeaders,
+      { parentId: folderId, sort: 'name', desc: true, first: 5 },
+    )
+    expect(
+      descending.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+    ).toEqual([...created].reverse())
+
+    const natural = await runAuthenticatedGraphQLQuery(
+      AssetGalleryNodesQuery,
+      authHeaders,
+      { parentId: folderId, sort: 'natural', desc: false, first: 5 },
+    )
+    expect(
+      natural.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+    ).toEqual(created)
+
+    const naturalDesc = await runAuthenticatedGraphQLQuery(
+      AssetGalleryNodesQuery,
+      authHeaders,
+      { parentId: folderId, sort: 'natural', desc: true, first: 5 },
+    )
+    expect(
+      naturalDesc.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+    ).toEqual([...created].reverse())
+  })
+
+  test('search returns flat matches across folders', async () => {
+    const folderOne = await createNode({
+      slug: 'aurora-one',
+      nodeType: 'folder',
+    })
+    const folderTwo = await createNode({
+      slug: 'aurora-two',
+      nodeType: 'folder',
+    })
+    const [dawnAsset, duskAsset] = await seedReadyAssets(2)
+    const dawnNode = await createNode({
+      parentId: folderOne,
+      slug: 'aurora-dawn.png',
+      nodeType: 'asset',
+      assetId: dawnAsset!,
+      name: 'Aurora Dawn',
+    })
+    const duskNode = await createNode({
+      parentId: folderTwo,
+      slug: 'aurora-dusk.png',
+      nodeType: 'asset',
+      assetId: duskAsset!,
+      name: 'Aurora Dusk',
+    })
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetGalleryNodesQuery,
+      authHeaders,
+      { parentId: folderOne, search: 'aurora', sort: 'name', desc: false },
+    )
+    expect(result.errors).toBeUndefined()
+    const connection = result.data!.assetGalleryNodes!
+    expect(connection.totalCount).toBe(2)
+    expect(connection.nodes.map((node) => node!.rowId)).toEqual([
+      dawnNode,
+      duskNode,
+    ])
+  })
+
+  test('anonymous requests surface UNAUTHENTICATED', async () => {
+    const result = await runAnonymousGraphQLQuery(AssetGalleryNodesQuery)
+
+    expect(Array.isArray(result.errors)).toBe(true)
+    const [error] = (result.errors ?? []) as {
+      extensions?: { code?: string }
+    }[]
+    expect(error?.extensions?.code).toBe('UNAUTHENTICATED')
+  })
+})

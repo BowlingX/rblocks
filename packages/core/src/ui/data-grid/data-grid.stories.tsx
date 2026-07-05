@@ -526,6 +526,7 @@ export const Empty = meta.story({
 
 /**
  * Initial loading state shows skeleton rows while the first page is fetched.
+ * `skeletonRows` controls how many are rendered (default 6).
  */
 export const Loading = meta.story({
   render: () => (
@@ -536,7 +537,15 @@ export const Loading = meta.story({
         data={[]}
         getRowId={getRowId}
         isLoading
+        skeletonRows={4}
       />
     </GridFrame>
   ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const skeleton = canvasElement.querySelector('div[aria-hidden="true"]')
+      expect(skeleton).not.toBeNull()
+      expect(skeleton?.children).toHaveLength(4)
+    })
+  },
 })

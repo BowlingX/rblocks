@@ -121,6 +121,89 @@
         "count": 1
       }
     },
+    "packages/core/src/cms/assets/gallery/gallery-grid-section.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "complexity_critical": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/asset-gallery-dialog-content.tsx": {
+      "complexity_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/edit/asset-edit-form-actions.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/edit/asset-image-panel.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/edit/asset-info-panel.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/grid/asset-grid.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/grid/asset-thumbnail-cell.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/grid/upload-cells.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/tree/asset-gallery-tree.stories.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/tree/asset-gallery-tree.tsx": {
+      "crap_high": {
+        "count": 1
+      },
+      "complexity_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/tree/create-asset-folder-form.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/use-asset-gallery-items.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/use-gallery-uploads.ts": {
+      "crap_moderate": {
+        "count": 3
+      }
+    },
     "packages/core/src/cms/document-tree/data-source.ts": {
       "crap_critical": {
         "count": 1

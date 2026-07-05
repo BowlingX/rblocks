@@ -10,7 +10,16 @@ const logger = {
   scope: () => logger,
 } as unknown as JobHelpers['logger']
 
-export function buildPoolHelpers(pool: Pool): JobHelpers {
+export interface PoolHelperOptions {
+  addJob?: JobHelpers['addJob']
+  attempts?: number
+  maxAttempts?: number
+}
+
+export function buildPoolHelpers(
+  pool: Pool,
+  options: PoolHelperOptions = {},
+): JobHelpers {
   return {
     logger,
     job: {
@@ -20,8 +29,8 @@ export function buildPoolHelpers(pool: Pool): JobHelpers {
       payload: {},
       priority: 0,
       run_at: new Date(),
-      attempts: 0,
-      max_attempts: 1,
+      attempts: options.attempts ?? 0,
+      max_attempts: options.maxAttempts ?? 1,
       last_error: null,
       created_at: new Date(),
       updated_at: new Date(),
@@ -43,7 +52,34 @@ export function buildPoolHelpers(pool: Pool): JobHelpers {
         client.release()
       }
     },
-    addJob: async () => undefined as never,
+    addJob: options.addJob ?? (async () => undefined as never),
+    addJobs: async (
+      specs: {
+        identifier: string
+        payload: unknown
+        jobKey?: string
+        maxAttempts?: number
+        queueName?: string
+      }[],
+    ) => {
+      for (const spec of specs) {
+        // oxlint-disable-next-line no-await-in-loop
+        await pool.query(
+          `select graphile_worker.add_job(
+             $1, payload => $2::json, job_key => $3, max_attempts => $4,
+             queue_name => $5, job_key_mode => 'replace'
+           )`,
+          [
+            spec.identifier,
+            JSON.stringify(spec.payload),
+            spec.jobKey ?? null,
+            spec.maxAttempts ?? null,
+            spec.queueName ?? null,
+          ],
+        )
+      }
+      return []
+    },
     abortSignal: new AbortController().signal,
   } as unknown as JobHelpers
 }

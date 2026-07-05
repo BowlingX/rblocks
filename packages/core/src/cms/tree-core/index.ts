@@ -8,6 +8,10 @@ export {
 } from './compute-drop-target.js'
 export { computeSortPath } from './compute-sort-path.js'
 export { createTreeDataSource } from './create-tree-data-source.js'
+export {
+  requireCreatedRowId,
+  throwFolderCreateError,
+} from './create-folder-result.js'
 export { FolderNameConflictError } from './folder-errors.js'
 export { SlugConflictError } from './slug-errors.js'
 export { hasGraphQLErrorCode } from './has-graphql-error-code.js'

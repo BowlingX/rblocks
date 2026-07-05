@@ -1,0 +1,252 @@
+import type { PoolClient } from 'pg'
+
+import { randomUUID } from 'node:crypto'
+import { describe, expect, test } from 'vitest'
+
+import { becomeUser, withRootDb } from '../helpers/utils.js'
+
+interface SearchAssetSeed {
+  filename?: string
+  altText?: string | null
+  tags?: string[]
+}
+
+async function seedSearchAsset(
+  client: PoolClient,
+  seed: SearchAssetSeed = {},
+): Promise<string> {
+  const id = randomUUID()
+  await client.query(
+    `insert into app_public.asset
+       (id, state, storage_key, content_type, category, original_filename, size_bytes, alt_text, tags)
+     values ($1, 'ready', $2, 'image/png', 'image', $3, 100, $4, $5)`,
+    [
+      id,
+      `test/${id}.png`,
+      seed.filename ?? 'file',
+      seed.altText ?? null,
+      seed.tags ?? [],
+    ],
+  )
+  return id
+}
+
+async function searchTextOf(
+  client: PoolClient,
+  assetId: string,
+): Promise<string> {
+  const { rows } = await client.query<{ text: string }>(
+    `select search_text::text as text from app_public.asset where id = $1`,
+    [assetId],
+  )
+  return rows[0]!.text
+}
+
+async function assetMatches(
+  client: PoolClient,
+  assetId: string,
+  term: string,
+): Promise<boolean> {
+  const { rows } = await client.query<{ matched: boolean }>(
+    `select search_text @@ app_private.asset_search_query($2) as matched
+     from app_public.asset where id = $1`,
+    [assetId, term],
+  )
+  return rows[0]!.matched
+}
+
+async function addAssetNode(
+  client: PoolClient,
+  slug: string,
+  assetId: string,
+  name: string,
+): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.add_asset_node(null, $1, 'asset', $2, 'a0', $3)`,
+    [slug, assetId, name],
+  )
+  return rows[0]!.id
+}
+
+describe('asset.search_text trigger', () => {
+  test('insert populates the vector from filename, tags and alt text', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client, {
+        filename: 'campaign',
+        altText: 'sunset over the beach',
+        tags: ['marketing', 'launch'],
+      })
+
+      const text = await searchTextOf(client, assetId)
+      expect(text).toMatch(/'campaign':\d+C/u)
+      expect(text).toMatch(/'marketing':\d+B/u)
+      expect(text).toMatch(/'launch':\d+B/u)
+      expect(text).toMatch(/'sunset':\d+(?:\s|$)/u)
+      expect(text).toMatch(/'beach':\d+(?:\s|$)/u)
+    }))
+
+  test('updates of searchable columns recompute the vector', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client, { filename: 'briefing' })
+
+      await client.query(
+        `update app_public.asset set original_filename = 'keynote' where id = $1`,
+        [assetId],
+      )
+      let text = await searchTextOf(client, assetId)
+      expect(text).toMatch(/'keynote':\d+C/u)
+      expect(text).not.toContain("'briefing'")
+
+      await client.query(
+        `update app_public.asset set alt_text = 'harbor at dawn' where id = $1`,
+        [assetId],
+      )
+      text = await searchTextOf(client, assetId)
+      expect(text).toMatch(/'harbor':\d+(?:\s|$)/u)
+
+      await client.query(
+        `update app_public.asset set tags = array['press'] where id = $1`,
+        [assetId],
+      )
+      text = await searchTextOf(client, assetId)
+      expect(text).toMatch(/'press':\d+B/u)
+    }))
+
+  test('updates of unrelated columns leave the vector untouched', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client, {
+        filename: 'stable',
+        tags: ['fixed'],
+      })
+      const before = await searchTextOf(client, assetId)
+
+      await client.query(
+        `update app_public.asset set width = 640, height = 480 where id = $1`,
+        [assetId],
+      )
+
+      expect(await searchTextOf(client, assetId)).toBe(before)
+    }))
+})
+
+describe('asset_tree search sync', () => {
+  test('node create, rename and delete flow into the linked asset vector', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client)
+      await becomeUser(client)
+
+      expect(await assetMatches(client, assetId, 'banner')).toBe(false)
+
+      const nodeId = await addAssetNode(
+        client,
+        'brochure.png',
+        assetId,
+        'Hero Banner',
+      )
+      expect(await assetMatches(client, assetId, 'hero banner')).toBe(true)
+      expect(await assetMatches(client, assetId, 'brochure')).toBe(true)
+      expect(await searchTextOf(client, assetId)).toMatch(/'banner':\d+A/u)
+
+      await client.query(
+        `select app_public.rename_asset_node_name($1, 'Sunset Glow')`,
+        [nodeId],
+      )
+      expect(await assetMatches(client, assetId, 'banner')).toBe(false)
+      expect(await assetMatches(client, assetId, 'sunset')).toBe(true)
+
+      await client.query(
+        `select app_public.rename_asset_node_slug($1, 'coastline.png')`,
+        [nodeId],
+      )
+      expect(await assetMatches(client, assetId, 'coastline')).toBe(true)
+      expect(await assetMatches(client, assetId, 'brochure')).toBe(false)
+
+      await client.query(`select app_public.delete_asset_node($1)`, [nodeId])
+      expect(await assetMatches(client, assetId, 'sunset')).toBe(false)
+      expect(await assetMatches(client, assetId, 'coastline')).toBe(false)
+      expect(await assetMatches(client, assetId, 'file')).toBe(true)
+    }))
+
+  test('an asset referenced by two nodes aggregates both names', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client)
+      await becomeUser(client)
+
+      await addAssetNode(client, 'winter-ref.png', assetId, 'Winter Catalog')
+      const secondId = await addAssetNode(
+        client,
+        'alpine-ref.png',
+        assetId,
+        'Alpine Poster',
+      )
+
+      expect(await assetMatches(client, assetId, 'winter')).toBe(true)
+      expect(await assetMatches(client, assetId, 'alpine')).toBe(true)
+
+      await client.query(`select app_public.delete_asset_node($1)`, [secondId])
+      expect(await assetMatches(client, assetId, 'alpine')).toBe(false)
+      expect(await assetMatches(client, assetId, 'winter')).toBe(true)
+    }))
+})
+
+describe('asset_search_query', () => {
+  test('builds a prefix AND query from the tokenized input', () =>
+    withRootDb(async (client) => {
+      const { rows } = await client.query<{ q: string }>(
+        `select app_private.asset_search_query('hero im')::text as q`,
+      )
+      expect(rows[0]!.q).toBe("'hero':* & 'im':*")
+
+      const match = await client.query<{ m: boolean }>(
+        `select to_tsvector('simple', 'hero image')
+           @@ app_private.asset_search_query('hero im') as m`,
+      )
+      expect(match.rows[0]!.m).toBe(true)
+
+      const miss = await client.query<{ m: boolean }>(
+        `select to_tsvector('simple', 'hero image')
+           @@ app_private.asset_search_query('hero imx') as m`,
+      )
+      expect(miss.rows[0]!.m).toBe(false)
+    }))
+
+  test('treats tsquery syntax in the input as plain tokens', () =>
+    withRootDb(async (client) => {
+      const inputs = [
+        "hero's",
+        'hero & image',
+        'image:*',
+        '(hero',
+        'hero | image',
+      ]
+      const results = await client.query<{ q: string | null }>(
+        `select app_private.asset_search_query(input)::text as q
+         from unnest($1::text[]) as input`,
+        [inputs],
+      )
+      expect(results.rows).toHaveLength(inputs.length)
+      for (const row of results.rows) {
+        expect(row.q).not.toBeNull()
+      }
+
+      const { rows } = await client.query<{ m: boolean }>(
+        `select to_tsvector('simple', 'hero image')
+           @@ app_private.asset_search_query('hero & (image:*)') as m`,
+      )
+      expect(rows[0]!.m).toBe(true)
+    }))
+
+  test('returns null when the input has no lexemes', () =>
+    withRootDb(async (client) => {
+      const { rows } = await client.query<{
+        empty: boolean
+        blank: boolean
+        punctuation: boolean
+      }>(
+        `select app_private.asset_search_query('') is null as empty,
+                app_private.asset_search_query('   ') is null as blank,
+                app_private.asset_search_query('&&& :::') is null as punctuation`,
+      )
+      expect(rows[0]).toEqual({ empty: true, blank: true, punctuation: true })
+    }))
+})

@@ -9,7 +9,6 @@ import * as Y from 'yjs'
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
 import {
-  DocumentTreeNodeType,
   type FetchSubtreeQuery,
   mockFetchSubtreeQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
@@ -39,7 +38,7 @@ const treeRows: MockTreeRow[] = [
     orderIndex: 'a0',
     sortPath: 'a0',
     name: 'Home',
-    nodeType: DocumentTreeNodeType.Document,
+    nodeType: 'document',
     slugPath: 'home',
     type: null,
     documentId: HOME_DOCUMENT_ID,
@@ -52,7 +51,7 @@ const treeRows: MockTreeRow[] = [
     orderIndex: 'a1',
     sortPath: 'a1',
     name: 'Products',
-    nodeType: DocumentTreeNodeType.Folder,
+    nodeType: 'folder',
   },
   {
     __typename: 'PageNode',
@@ -62,7 +61,7 @@ const treeRows: MockTreeRow[] = [
     orderIndex: 'a0',
     sortPath: 'a1.a0',
     name: 'Widgets',
-    nodeType: DocumentTreeNodeType.Document,
+    nodeType: 'document',
     slugPath: 'products/widgets',
     type: null,
     documentId: WIDGETS_DOCUMENT_ID,

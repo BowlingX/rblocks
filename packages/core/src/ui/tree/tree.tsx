@@ -228,6 +228,7 @@ function TreeImpl<TNode extends TreeNode = TreeNode>({
   )
 
   useControlledTreeSync({
+    store,
     controlledSelectedId,
     controlledHoveredId,
     controlledExpandedIds,

@@ -5,7 +5,7 @@ import { Hono } from 'hono'
 import { Pool, type PoolClient } from 'pg'
 import { postgraphile } from 'postgraphile'
 import { print } from 'postgraphile/graphql'
-import { afterAll, beforeAll } from 'vitest'
+import { afterAll, beforeAll, expect } from 'vitest'
 
 import { createApp } from '#app.js'
 import { config } from '#config.js'
@@ -168,6 +168,16 @@ export function runAuthenticatedGraphQLQuery<TData, TVariables>(
   variables?: TVariables,
 ) {
   return runGraphQLQuery({ query, variables, headers })
+}
+
+export function firstAssetNode<TNode>(result: {
+  errors?: unknown[]
+  data?: { assets?: { nodes: readonly TNode[] } | null } | null
+}): NonNullable<TNode> {
+  expect(result.errors).toBeUndefined()
+  const node = result.data?.assets?.nodes[0]
+  expect(node).toBeDefined()
+  return node!
 }
 
 export function runAnonymousGraphQLQuery<TData, TVariables>(

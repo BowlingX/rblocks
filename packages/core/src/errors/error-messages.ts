@@ -30,5 +30,22 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
       defaultMessage:
         'The variant for this version was deleted — choose a variant to restore its content into.',
     },
+    ASSET_UPLOAD_STATE: {
+      defaultMessage:
+        'This upload is not in a state that allows this operation.',
+    },
+    ASSET_PENDING_LIMIT: {
+      defaultMessage:
+        'Too many uploads in progress — finish or cancel some first.',
+    },
+    ASSET_MIME_FORBIDDEN: {
+      defaultMessage: 'This file type is not accepted.',
+    },
+    ASSET_TOO_LARGE: {
+      defaultMessage: 'This file exceeds the maximum allowed size.',
+    },
+    STORAGE_NOT_CONFIGURED: {
+      defaultMessage: 'File storage is not configured on this server.',
+    },
     generic: { defaultMessage: 'Something went wrong. Please try again.' },
   })

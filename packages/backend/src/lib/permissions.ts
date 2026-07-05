@@ -8,10 +8,12 @@ import {
 } from 'better-auth/plugins/admin/access'
 
 const content = ['read', 'write', 'read_published'] as const
+const asset = ['read', 'write'] as const
 
 const statement = {
   ...defaultStatements,
   content,
+  asset,
   document: ['publish'],
   publish: ['read'],
   audit: ['read'],
@@ -22,6 +24,7 @@ export const ac = createAccessControl(statement)
 export const user = ac.newRole({
   ...userAc.statements,
   content,
+  asset,
   document: [],
   publish: [],
   audit: [],
@@ -30,6 +33,7 @@ export const user = ac.newRole({
 export const publisher = ac.newRole({
   ...userAc.statements,
   content,
+  asset,
   document: ['publish'],
   publish: ['read'],
   audit: [],
@@ -38,6 +42,7 @@ export const publisher = ac.newRole({
 export const admin = ac.newRole({
   ...adminAc.statements,
   content,
+  asset,
   document: ['publish'],
   publish: ['read'],
   audit: ['read'],
@@ -60,6 +65,8 @@ const APP_PERMISSIONS: readonly Permission[] = [
   'document_publish',
   'publish_read',
   'audit_read',
+  'asset_read',
+  'asset_write',
 ]
 
 const BEARER_PERMISSIONS: readonly Permission[] = [

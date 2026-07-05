@@ -5,6 +5,7 @@ const scalars = {
   Datetime: 'string',
   Cursor: 'string',
   Base64EncodedBinary: 'string',
+  BigInt: 'string',
   LTree: 'string',
   JSON: 'unknown',
 }
@@ -12,6 +13,9 @@ const scalars = {
 const config: CodegenConfig = {
   schema: '../backend/schema.graphql',
   documents: [
+    'src/cms/asset-tree/operations.ts',
+    'src/cms/assets/gallery/operations.ts',
+    'src/cms/assets/upload/operations.ts',
     'src/cms/document-tree/operations.ts',
     'src/cms/document-variants/operations.ts',
     'src/cms/publish/operations.ts',
@@ -35,6 +39,7 @@ const config: CodegenConfig = {
       plugins: ['typescript', 'typescript-operations', 'typescript-msw'],
       config: {
         link: { name: 'blocks', endpoint: '/api/graphql' },
+        enumsAsTypes: true,
         scalars,
       },
     },

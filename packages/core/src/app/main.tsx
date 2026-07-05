@@ -36,7 +36,9 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   resolve?: ResolveAction
-  /** Custom form controls referenced by component/metadata schemas via `createCustomField`. */
+  /** Additional metadata schema merged into the asset edit form. */
+  assetMetadataSchema?: WorkspaceConfigValue['assetMetadataSchema']
+  /** Custom form controls referenced by component, document-meta, and asset-metadata schemas via `createCustomField`. */
   customControls?: CustomControls
   /** Loads consumer message catalogs for a locale, merged into the app messages. */
   loadMessages?: LoadMessages
@@ -44,7 +46,11 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
 
 type ShellProps = Pick<
   Props,
-  'componentRegistry' | 'documentTypeRegistry' | 'resolve' | 'customControls'
+  | 'componentRegistry'
+  | 'documentTypeRegistry'
+  | 'resolve'
+  | 'assetMetadataSchema'
+  | 'customControls'
 >
 
 function deriveSchemaRegistry(
@@ -61,6 +67,7 @@ const Shell = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  assetMetadataSchema,
   customControls,
 }: ShellProps) => {
   const intl = useIntl()
@@ -80,9 +87,16 @@ const Shell = ({
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
       resolve,
+      assetMetadataSchema,
       customControls,
     }),
-    [resolvedComponents, resolvedDocumentTypes, resolve, customControls],
+    [
+      resolvedComponents,
+      resolvedDocumentTypes,
+      resolve,
+      assetMetadataSchema,
+      customControls,
+    ],
   )
 
   return (
@@ -97,6 +111,7 @@ export const Main = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  assetMetadataSchema,
   customControls,
   loadMessages,
   ...authProps
@@ -115,6 +130,7 @@ export const Main = ({
                   componentRegistry={componentRegistry}
                   documentTypeRegistry={documentTypeRegistry}
                   resolve={resolve}
+                  assetMetadataSchema={assetMetadataSchema}
                   customControls={customControls}
                 />
                 <Toaster />

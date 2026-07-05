@@ -15,6 +15,12 @@ export type Scalars = {
   Float: { input: number; output: number; }
   /** Binary data encoded using Base64 */
   Base64EncodedBinary: { input: string; output: string; }
+  /**
+   * A signed eight-byte integer. The upper big integer values are greater than the
+   * max value for a JavaScript number. Therefore all big integers will be output as
+   * strings and not numbers.
+   */
+  BigInt: { input: string; output: string; }
   /** A location in a connection that can be used for resuming pagination. */
   Cursor: { input: string; output: string; }
   /**
@@ -31,6 +37,47 @@ export type Scalars = {
   LTree: { input: string; output: string; }
   /** A universally unique identifier as defined by [RFC 4122](https://tools.ietf.org/html/rfc4122). */
   UUID: { input: string; output: string; }
+};
+
+export type AbortAssetUploadPayload = {
+  __typename?: 'AbortAssetUploadPayload';
+  asset?: Maybe<Asset>;
+};
+
+/** All input for the `addAssetNode` mutation. */
+export type AddAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pAssetId?: InputMaybe<Scalars['UUID']['input']>;
+  pName?: InputMaybe<Scalars['String']['input']>;
+  pNodeType?: InputMaybe<AssetTreeNodeType>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The output of our `addAssetNode` mutation. */
+export type AddAssetNodePayload = {
+  __typename?: 'AddAssetNodePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `addAssetNode` mutation. */
+export type AddAssetNodePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
 };
 
 /** All input for the `addSymbolNode` mutation. */
@@ -142,15 +189,430 @@ export type AddTreeNodePayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
 };
 
-export enum AuditAction {
-  PublishApplied = 'PUBLISH_APPLIED',
-  PublishCancelled = 'PUBLISH_CANCELLED',
-  PublishFailed = 'PUBLISH_FAILED',
-  TemplateCreated = 'TEMPLATE_CREATED',
-  TemplateDeleted = 'TEMPLATE_DELETED',
-  TemplateMoved = 'TEMPLATE_MOVED',
-  TemplateUpdated = 'TEMPLATE_UPDATED'
-}
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type Asset = {
+  /** Alternative text. Seeded by the classifier when empty; user edits are never overwritten. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  assetTrees: AssetTreeConnection;
+  /** Media category discriminating the concrete asset type. Fixed at upload start. */
+  category: AssetCategory;
+  /** Classifier model. Null when not classified. */
+  classificationModel?: Maybe<Scalars['String']['output']>;
+  /** Classifier provider (e.g. `anthropic`). Null when not classified. */
+  classificationProvider?: Maybe<Scalars['String']['output']>;
+  /** Progress of the automatic alt-text/tag classification. */
+  classificationStatus: AssetClassificationStatus;
+  /** When classification completed. Null when not classified. */
+  classifiedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** MIME type. Declared at upload start, replaced by the server-detected type during processing. */
+  contentType: Scalars['String']['output'];
+  /** When the upload was started. */
+  createdAt: Scalars['Datetime']['output'];
+  /** User who started the upload. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata as JSON, stored verbatim (max 64 KiB). */
+  customMetadata: Scalars['JSON']['output'];
+  /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
+  deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** Time-limited URL of the original file. Null until the upload is verified or when storage is not configured. */
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Machine-readable failure reason. Null unless `failed`. */
+  errorReason?: Maybe<AssetErrorReason>;
+  /** Storage ETag captured at finalize. Null until verified. */
+  etag?: Maybe<Scalars['String']['output']>;
+  /** Human-readable highlights from the file's embedded metadata. Null before processing or when the file carries no recognizable photo tags. */
+  exif?: Maybe<AssetExif>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Original client filename, for display and downloads only. */
+  originalFilename: Scalars['String']['output'];
+  /** Signed rendition URL sized for detail previews (WebP). Null unless the asset is a ready image and image delivery is configured. */
+  previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Unique identifier of the asset, used as the upload key. */
+  rowId: Scalars['UUID']['output'];
+  /** Byte size verified at finalize. Null until verified. */
+  sizeBytes?: Maybe<Scalars['BigInt']['output']>;
+  /** Lifecycle state of the upload pipeline. */
+  state: AssetState;
+  /** Search tags. Seeded by the classifier when empty, user-editable. */
+  tags: Array<Maybe<Scalars['String']['output']>>;
+  /** Signed rendition URL sized for gallery tiles (WebP). Null unless the asset is a ready image and image delivery is configured. */
+  thumbnailUrl?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified the asset. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type AssetAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Media category of an asset, fixed at upload start. */
+export type AssetCategory =
+  | 'image'
+  | 'other'
+  | 'video';
+
+export type AssetChangedPayload = {
+  __typename?: 'AssetChangedPayload';
+  asset?: Maybe<Asset>;
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+};
+
+/** Progress of the automatic classification. `skipped` when no classifier is configured or the type is not classifiable. */
+export type AssetClassificationStatus =
+  | 'completed'
+  | 'failed'
+  | 'pending'
+  | 'skipped';
+
+/** A condition to be used against `Asset` object types. All fields are tested for equality and combined with a logical ‘and.’ */
+export type AssetCondition = {
+  /** Checks for equality with the object’s `category` field. */
+  category?: InputMaybe<AssetCategory>;
+  /** Checks for equality with the object’s `contentType` field. */
+  contentType?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `createdAt` field. */
+  createdAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `deletedAt` field. */
+  deletedAt?: InputMaybe<Scalars['Datetime']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** A connection to a list of `Asset` values. */
+export type AssetConnection = {
+  __typename?: 'AssetConnection';
+  /** A list of edges which contains the `Asset` and cursor to aid in pagination. */
+  edges: Array<Maybe<AssetEdge>>;
+  /** A list of `Asset` objects. */
+  nodes: Array<Maybe<Asset>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `Asset` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `Asset` edge in the connection. */
+export type AssetEdge = {
+  __typename?: 'AssetEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `Asset` at the end of the edge. */
+  node?: Maybe<Asset>;
+};
+
+/**
+ * Why an asset entered the `failed` state: the uploaded bytes exceeded the size
+ * limit, the file content did not match its declared type, or processing crashed
+ * (`processing_error` is retryable).
+ */
+export type AssetErrorReason =
+  | 'mime_mismatch'
+  | 'processing_error'
+  | 'too_large';
+
+export type AssetExif = {
+  __typename?: 'AssetExif';
+  /** Aperture as an f-number, e.g. "f/1.4". */
+  aperture?: Maybe<Scalars['String']['output']>;
+  /** Camera make and model, e.g. "FUJIFILM X-T5". */
+  camera?: Maybe<Scalars['String']['output']>;
+  /**
+   * Capture timestamp as recorded by the camera, without timezone
+   * normalization. Clients format it for display.
+   */
+  capturedAt?: Maybe<Scalars['String']['output']>;
+  /** Exposure time, e.g. "1/250 s". */
+  exposure?: Maybe<Scalars['String']['output']>;
+  /** Focal length, e.g. "23.0 mm". */
+  focalLength?: Maybe<Scalars['String']['output']>;
+  /** ISO sensitivity, e.g. "320". */
+  iso?: Maybe<Scalars['String']['output']>;
+  /** Lens model, e.g. "XF23mmF1.4 R". */
+  lens?: Maybe<Scalars['String']['output']>;
+};
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetFolder = AssetTree & Node & {
+  __typename?: 'AssetFolder';
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  childAssetTrees: AssetTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the asset or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `asset`. */
+  nodeType: AssetTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `AssetTree` that is related to this `AssetTree`. */
+  parent?: Maybe<AssetTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Hierarchical path identifier for tree traversal. */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the asset tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Slug path for asset resolution (URL-form, `/`-separated). */
+  slugPath: Scalars['String']['output'];
+  /** Sort key for stable tree ordering. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetFolderChildAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+/** Sort field for the asset gallery listing. `natural` follows the tree order (sibling order indexes). */
+export type AssetGallerySort =
+  | 'content_type'
+  | 'created_at'
+  | 'name'
+  | 'natural'
+  | 'size';
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetNode = AssetTree & Node & {
+  __typename?: 'AssetNode';
+  /** Reads a single `Asset` that is related to this `AssetTree`. */
+  asset?: Maybe<Asset>;
+  /** Reference to the asset. Required for asset nodes, null for folders. */
+  assetId?: Maybe<Scalars['UUID']['output']>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  childAssetTrees: AssetTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the asset or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `asset`. */
+  nodeType: AssetTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `AssetTree` that is related to this `AssetTree`. */
+  parent?: Maybe<AssetTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Hierarchical path identifier for tree traversal. */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the asset tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Slug path for asset resolution (URL-form, `/`-separated). */
+  slugPath: Scalars['String']['output'];
+  /** Sort key for stable tree ordering. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetNodeChildAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+/** Methods to use when ordering `Asset`. */
+export type AssetOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
+
+/** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
+export type AssetState =
+  | 'expired'
+  | 'failed'
+  | 'pending'
+  | 'processing'
+  | 'ready'
+  | 'uploaded';
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetTree = {
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  childAssetTrees: AssetTreeConnection;
+  createdAt: Scalars['Datetime']['output'];
+  /** User who created this node. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Display name of the asset or folder. Empty string when unset; UI falls back to the slug. */
+  name: Scalars['String']['output'];
+  /** Node type discriminator: `folder` or `asset`. */
+  nodeType: AssetTreeNodeType;
+  /** Fractional index string for sibling ordering, computed client-side. */
+  orderIndex: Scalars['String']['output'];
+  /** Reads a single `AssetTree` that is related to this `AssetTree`. */
+  parent?: Maybe<AssetTree>;
+  /** Reference to the parent node. Null for root-level nodes. */
+  parentId?: Maybe<Scalars['UUID']['output']>;
+  /** Hierarchical path identifier for tree traversal. */
+  path: Scalars['LTree']['output'];
+  /** Unique identifier for the asset tree node. */
+  rowId: Scalars['UUID']['output'];
+  /** URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric). */
+  slug: Scalars['String']['output'];
+  /** Slug path for asset resolution (URL-form, `/`-separated). */
+  slugPath: Scalars['String']['output'];
+  /** Sort key for stable tree ordering. */
+  sortPath: Scalars['String']['output'];
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified this node. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A hierarchical tree for organizing media assets. Tree position is independent of the storage key. */
+export type AssetTreeChildAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type AssetTreeChangedPayload = {
+  __typename?: 'AssetTreeChangedPayload';
+  event: Scalars['String']['output'];
+  id?: Maybe<Scalars['UUID']['output']>;
+  row?: Maybe<AssetTree>;
+};
+
+/**
+ * A condition to be used against `AssetTree` object types. All fields are tested
+ * for equality and combined with a logical ‘and.’
+ */
+export type AssetTreeCondition = {
+  /** Checks for equality with the object’s `orderIndex` field. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `parentId` field. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `path` field. */
+  path?: InputMaybe<Scalars['LTree']['input']>;
+  /** Checks for equality with the object’s `rowId` field. */
+  rowId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `slug` field. */
+  slug?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `slugPath` field. */
+  slugPath?: InputMaybe<Scalars['String']['input']>;
+  /** Checks for equality with the object’s `sortPath` field. */
+  sortPath?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A connection to a list of `AssetTree` values. */
+export type AssetTreeConnection = {
+  __typename?: 'AssetTreeConnection';
+  /** A list of edges which contains the `AssetTree` and cursor to aid in pagination. */
+  edges: Array<Maybe<AssetTreeEdge>>;
+  /** A list of `AssetTree` objects. */
+  nodes: Array<Maybe<AssetTree>>;
+  /** Information to aid in pagination. */
+  pageInfo: PageInfo;
+  /** The count of *all* `AssetTree` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** A `AssetTree` edge in the connection. */
+export type AssetTreeEdge = {
+  __typename?: 'AssetTreeEdge';
+  /** A cursor for use in pagination. */
+  cursor?: Maybe<Scalars['Cursor']['output']>;
+  /** The `AssetTree` at the end of the edge. */
+  node?: Maybe<AssetTree>;
+};
+
+export type AssetTreeNodeType =
+  | 'asset'
+  | 'folder';
+
+/** Methods to use when ordering `AssetTree`. */
+export type AssetTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_ASC'
+  | 'SLUG_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
+
+export type AssetUploadConfig = {
+  __typename?: 'AssetUploadConfig';
+  acceptedMimeTypes: Array<Scalars['String']['output']>;
+  maxBytesImage: Scalars['BigInt']['output'];
+  maxBytesOther: Scalars['BigInt']['output'];
+  maxBytesSvg: Scalars['BigInt']['output'];
+  maxBytesVideo: Scalars['BigInt']['output'];
+};
+
+export type AssetUploadPart = {
+  __typename?: 'AssetUploadPart';
+  etag: Scalars['String']['output'];
+  partNumber: Scalars['Int']['output'];
+  size: Scalars['BigInt']['output'];
+};
+
+export type AssetUploadPartInput = {
+  etag: Scalars['String']['input'];
+  partNumber: Scalars['Int']['input'];
+};
+
+export type AuditAction =
+  | 'PUBLISH_APPLIED'
+  | 'PUBLISH_CANCELLED'
+  | 'PUBLISH_FAILED'
+  | 'TEMPLATE_CREATED'
+  | 'TEMPLATE_DELETED'
+  | 'TEMPLATE_MOVED'
+  | 'TEMPLATE_UPDATED';
 
 /**
  * Per-document content + metadata diff captured at publish-apply time.
@@ -166,10 +628,9 @@ export type AuditContentDiff = {
   documentId: Scalars['UUID']['output'];
 };
 
-export enum AuditEntityType {
-  Publish = 'publish',
-  Template = 'template'
-}
+export type AuditEntityType =
+  | 'publish'
+  | 'template';
 
 /** Audit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits. */
 export type AuditLog = {
@@ -227,19 +688,18 @@ export type AuditLogEdge = {
 };
 
 /** Methods to use when ordering `AuditLog`. */
-export enum AuditLogOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC'
-}
+export type AuditLogOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
 /** One row per applied publish. Summarises which docs were affected, who contributed, and a diff for content publishes. */
 export type AuditPublishDetail = AuditLog & Node & {
@@ -324,19 +784,18 @@ export type AuditPublishDetailEdge = {
 };
 
 /** Methods to use when ordering `AuditPublishDetail`. */
-export enum AuditPublishDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC'
-}
+export type AuditPublishDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
 /** Detail data for template direct-edit audit entries. */
 export type AuditTemplateDetail = AuditLog & Node & {
@@ -406,19 +865,18 @@ export type AuditTemplateDetailEdge = {
 };
 
 /** Methods to use when ordering `AuditTemplateDetail`. */
-export enum AuditTemplateDetailOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  EntityIdAsc = 'ENTITY_ID_ASC',
-  EntityIdDesc = 'ENTITY_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  UserIdAsc = 'USER_ID_ASC',
-  UserIdDesc = 'USER_ID_DESC'
-}
+export type AuditTemplateDetailOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'ENTITY_ID_ASC'
+  | 'ENTITY_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'USER_ID_ASC'
+  | 'USER_ID_DESC';
 
 /** A single tree-shape change captured in a publish (rename, move, etc). */
 export type AuditTreeChange = {
@@ -436,6 +894,39 @@ export type AuditTreeChanges = {
   move: Array<AuditTreeChange>;
   renameSlug: Array<AuditTreeChange>;
   updateMetadata: Array<AuditTreeChange>;
+};
+
+export type CompleteAssetMultipartUploadPayload = {
+  __typename?: 'CompleteAssetMultipartUploadPayload';
+  asset?: Maybe<Asset>;
+};
+
+export type CreateAssetMultipartUploadPayload = {
+  __typename?: 'CreateAssetMultipartUploadPayload';
+  asset?: Maybe<Asset>;
+  /** The upload key to echo in part and completion calls (the asset id). */
+  key: Scalars['String']['output'];
+  uploadId: Scalars['String']['output'];
+};
+
+export type CreateAssetUploadInput = {
+  contentType: Scalars['String']['input'];
+  filename: Scalars['String']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Parent folder; null places the asset at the tree root. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  sizeBytes: Scalars['BigInt']['input'];
+  slug: Scalars['String']['input'];
+};
+
+export type CreateAssetUploadPayload = {
+  __typename?: 'CreateAssetUploadPayload';
+  asset?: Maybe<Asset>;
+  expiresAt: Scalars['Datetime']['output'];
+  headers: Scalars['JSON']['output'];
+  method: Scalars['String']['output'];
+  url: Scalars['String']['output'];
 };
 
 /** All input for the `createDocumentFromTemplate` mutation. */
@@ -632,6 +1123,29 @@ export type CurrentDraftPublishPayload = {
 /** The output of our `currentDraftPublish` mutation. */
 export type CurrentDraftPublishPayloadPublishEdgeArgs = {
   orderBy?: Array<PublishOrderBy>;
+};
+
+/** All input for the `deleteAssetNode` mutation. */
+export type DeleteAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `deleteAssetNode` mutation. */
+export type DeleteAssetNodePayload = {
+  __typename?: 'DeleteAssetNodePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Scalars['UUID']['output']>;
 };
 
 /** All input for the `deleteDocumentById` mutation. */
@@ -960,13 +1474,12 @@ export type DocumentInput = {
 };
 
 /** Methods to use when ordering `Document`. */
-export enum DocumentOrderBy {
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC'
-}
+export type DocumentOrderBy =
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
 /** Represents an update to a `Document`. Fields that are set will be updated. */
 export type DocumentPatch = {
@@ -1039,23 +1552,21 @@ export type DocumentPublishHistoryEdge = {
 };
 
 /** Methods to use when ordering `DocumentPublishHistory`. */
-export enum DocumentPublishHistoryOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC'
-}
+export type DocumentPublishHistoryOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
-export enum DocumentStatus {
-  Changed = 'changed',
-  Draft = 'draft',
-  Published = 'published'
-}
+export type DocumentStatus =
+  | 'changed'
+  | 'draft'
+  | 'published';
 
 /** A hierarchical page tree for organizing the site structure. */
 export type DocumentTree = {
@@ -1149,27 +1660,25 @@ export type DocumentTreeEdge = {
   node?: Maybe<DocumentTree>;
 };
 
-export enum DocumentTreeNodeType {
-  Document = 'document',
-  Folder = 'folder'
-}
+export type DocumentTreeNodeType =
+  | 'document'
+  | 'folder';
 
 /** Methods to use when ordering `DocumentTree`. */
-export enum DocumentTreeOrderBy {
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC'
-}
+export type DocumentTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index. */
 export type DocumentVariant = Node & {
@@ -1243,15 +1752,190 @@ export type DocumentVariantEdge = {
 };
 
 /** Methods to use when ordering `DocumentVariant`. */
-export enum DocumentVariantOrderBy {
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC'
-}
+export type DocumentVariantOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type FileAsset = Asset & Node & {
+  __typename?: 'FileAsset';
+  /** Alternative text. Seeded by the classifier when empty; user edits are never overwritten. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  assetTrees: AssetTreeConnection;
+  /** Media category discriminating the concrete asset type. Fixed at upload start. */
+  category: AssetCategory;
+  /** Classifier model. Null when not classified. */
+  classificationModel?: Maybe<Scalars['String']['output']>;
+  /** Classifier provider (e.g. `anthropic`). Null when not classified. */
+  classificationProvider?: Maybe<Scalars['String']['output']>;
+  /** Progress of the automatic alt-text/tag classification. */
+  classificationStatus: AssetClassificationStatus;
+  /** When classification completed. Null when not classified. */
+  classifiedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** MIME type. Declared at upload start, replaced by the server-detected type during processing. */
+  contentType: Scalars['String']['output'];
+  /** When the upload was started. */
+  createdAt: Scalars['Datetime']['output'];
+  /** User who started the upload. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata as JSON, stored verbatim (max 64 KiB). */
+  customMetadata: Scalars['JSON']['output'];
+  /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
+  deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Machine-readable failure reason. Null unless `failed`. */
+  errorReason?: Maybe<AssetErrorReason>;
+  /** Storage ETag captured at finalize. Null until verified. */
+  etag?: Maybe<Scalars['String']['output']>;
+  exif?: Maybe<AssetExif>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Original client filename, for display and downloads only. */
+  originalFilename: Scalars['String']['output'];
+  previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Unique identifier of the asset, used as the upload key. */
+  rowId: Scalars['UUID']['output'];
+  /** Hex SHA-256 of the content. Null before processing. */
+  sha256?: Maybe<Scalars['String']['output']>;
+  /** Byte size verified at finalize. Null until verified. */
+  sizeBytes?: Maybe<Scalars['BigInt']['output']>;
+  /** Lifecycle state of the upload pipeline. */
+  state: AssetState;
+  /** Search tags. Seeded by the classifier when empty, user-editable. */
+  tags: Array<Maybe<Scalars['String']['output']>>;
+  thumbnailUrl?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified the asset. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type FileAssetAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+export type FinalizeAssetUploadPayload = {
+  __typename?: 'FinalizeAssetUploadPayload';
+  asset?: Maybe<Asset>;
+};
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type ImageAsset = Asset & Node & {
+  __typename?: 'ImageAsset';
+  /** Alternative text. Seeded by the classifier when empty; user edits are never overwritten. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  assetTrees: AssetTreeConnection;
+  /** Media category discriminating the concrete asset type. Fixed at upload start. */
+  category: AssetCategory;
+  /** Classifier model. Null when not classified. */
+  classificationModel?: Maybe<Scalars['String']['output']>;
+  /** Classifier provider (e.g. `anthropic`). Null when not classified. */
+  classificationProvider?: Maybe<Scalars['String']['output']>;
+  /** Progress of the automatic alt-text/tag classification. */
+  classificationStatus: AssetClassificationStatus;
+  /** When classification completed. Null when not classified. */
+  classifiedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** MIME type. Declared at upload start, replaced by the server-detected type during processing. */
+  contentType: Scalars['String']['output'];
+  /** When the upload was started. */
+  createdAt: Scalars['Datetime']['output'];
+  /** User who started the upload. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata as JSON, stored verbatim (max 64 KiB). */
+  customMetadata: Scalars['JSON']['output'];
+  /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
+  deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Machine-readable failure reason. Null unless `failed`. */
+  errorReason?: Maybe<AssetErrorReason>;
+  /** Storage ETag captured at finalize. Null until verified. */
+  etag?: Maybe<Scalars['String']['output']>;
+  exif?: Maybe<AssetExif>;
+  /** Pixel height. Null before processing. */
+  height?: Maybe<Scalars['Int']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Original client filename, for display and downloads only. */
+  originalFilename: Scalars['String']['output'];
+  previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Unique identifier of the asset, used as the upload key. */
+  rowId: Scalars['UUID']['output'];
+  /** Hex SHA-256 of the content. Null before processing. */
+  sha256?: Maybe<Scalars['String']['output']>;
+  /** Byte size verified at finalize. Null until verified. */
+  sizeBytes?: Maybe<Scalars['BigInt']['output']>;
+  /** Lifecycle state of the upload pipeline. */
+  state: AssetState;
+  /** Search tags. Seeded by the classifier when empty, user-editable. */
+  tags: Array<Maybe<Scalars['String']['output']>>;
+  /** Base64 ThumbHash preview placeholder. Null before processing. */
+  thumbhash?: Maybe<Scalars['String']['output']>;
+  thumbnailUrl?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified the asset. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+  /** Pixel width. Null before processing. */
+  width?: Maybe<Scalars['Int']['output']>;
+};
+
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type ImageAssetAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+/** All input for the `moveAssetNode` mutation. */
+export type MoveAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex?: InputMaybe<Scalars['String']['input']>;
+  pNewParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveAssetNode` mutation. */
+export type MoveAssetNodePayload = {
+  __typename?: 'MoveAssetNodePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `moveAssetNode` mutation. */
+export type MoveAssetNodePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
 
 /** All input for the `moveSymbolNode` mutation. */
 export type MoveSymbolNodeInput = {
@@ -1355,12 +2039,35 @@ export type MoveTreeNodePayloadDocumentTreeEdgeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type Mutation = {
   __typename?: 'Mutation';
+  /**
+   * Cancels an in-flight upload and schedules cleanup of already
+   * transferred bytes.
+   */
+  abortAssetUpload?: Maybe<AbortAssetUploadPayload>;
+  /** Creates a new asset tree node (folder or asset) under the given parent. Asset nodes are normally created by the upload mutations. */
+  addAssetNode?: Maybe<AddAssetNodePayload>;
   /** Creates a new symbol tree node (folder or symbol) under the given parent. */
   addSymbolNode?: Maybe<AddSymbolNodePayload>;
   /** Creates a new template tree node (folder or template) under the given parent. */
   addTemplateNode?: Maybe<AddTemplateNodePayload>;
   /** Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `p_node_type` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s. */
   addTreeNode?: Maybe<AddTreeNodePayload>;
+  /**
+   * Completes the multipart upload in storage; verification happens in
+   * `finalizeAssetUpload`.
+   */
+  completeAssetMultipartUpload?: Maybe<CompleteAssetMultipartUploadPayload>;
+  /**
+   * Registers a pending asset for a multipart upload. Sign parts with
+   * `signAssetPart`, then `completeAssetMultipartUpload` and
+   * `finalizeAssetUpload`.
+   */
+  createAssetMultipartUpload?: Maybe<CreateAssetMultipartUploadPayload>;
+  /**
+   * Registers a pending asset and presigns a single PUT upload. Confirm
+   * with `finalizeAssetUpload`.
+   */
+  createAssetUpload?: Maybe<CreateAssetUploadPayload>;
   /** Creates a single `Document`. */
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
@@ -1373,6 +2080,8 @@ export type Mutation = {
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
+  /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
+  deleteAssetNode?: Maybe<DeleteAssetNodePayload>;
   /** Deletes a single `Document` using a unique key. */
   deleteDocument?: Maybe<DeleteDocumentPayload>;
   /** Deletes a single `Document` using its globally unique id. */
@@ -1385,6 +2094,13 @@ export type Mutation = {
   deleteTemplateNode?: Maybe<DeleteTemplateNodePayload>;
   /** Deletes a page node. All descendant nodes are removed via cascade. */
   deleteTreeNode?: Maybe<DeleteTreeNodePayload>;
+  /**
+   * Verifies the uploaded bytes and moves the asset to `uploaded`,
+   * enqueueing processing. Idempotent.
+   */
+  finalizeAssetUpload?: Maybe<FinalizeAssetUploadPayload>;
+  /** Moves an asset tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
+  moveAssetNode?: Maybe<MoveAssetNodePayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
   /** Moves a template tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
@@ -1399,6 +2115,10 @@ export type Mutation = {
   queueVariantPublishContent?: Maybe<QueueVariantPublishContentPayload>;
   /** Adds an unpublish op for the given document variant to the caller's draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant. */
   queueVariantUnpublish?: Maybe<QueueVariantUnpublishPayload>;
+  /** Updates the display name of an asset tree node (folder or asset) without affecting its slug. */
+  renameAssetNodeName?: Maybe<RenameAssetNodeNamePayload>;
+  /** Renames the slug of an asset tree node. Updates the `slugPath` for the node and all its descendants. */
+  renameAssetNodeSlug?: Maybe<RenameAssetNodeSlugPayload>;
   /** Updates the display name of a symbol tree node (folder or symbol) without affecting its slug. */
   renameSymbolNodeName?: Maybe<RenameSymbolNodeNamePayload>;
   /** Renames the slug of a symbol tree node. Updates the `slugPath` for the node and all its descendants. */
@@ -1411,6 +2131,8 @@ export type Mutation = {
   renameTreeNodeName?: Maybe<RenameTreeNodeNamePayload>;
   /** Renames the slug of a page node. Updates the `slugPath` for the node and all its descendants. */
   renameTreeNodeSlug?: Maybe<RenameTreeNodeSlugPayload>;
+  /** Updates the order index of an asset tree node to change its position among siblings. */
+  reorderAssetNode?: Maybe<ReorderAssetNodePayload>;
   /** Updates the order index of a symbol tree node to change its position among siblings. */
   reorderSymbolNode?: Maybe<ReorderSymbolNodePayload>;
   /** Updates the order index of a template tree node to change its position among siblings. */
@@ -1425,18 +2147,39 @@ export type Mutation = {
   restoreDeletedTreeNode?: Maybe<RestoreDeletedTreeNodePayload>;
   /** Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, p_variant_id selects which existing variant to restore into. */
   restoreDocumentContent?: Maybe<RestoreDocumentContentPayload>;
+  /**
+   * Re-enqueues processing for a `failed` asset whose bytes were already
+   * verified.
+   */
+  retryAssetProcessing?: Maybe<RetryAssetProcessingPayload>;
   /** Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft. */
   revertPublishOperation?: Maybe<RevertPublishOperationPayload>;
   /** Reverts an applied symbol-tree operation, queuing the inverse operation into the draft. */
   revertSymbolPublishOperation?: Maybe<RevertSymbolPublishOperationPayload>;
+  /** Presigns the upload of a single multipart part. */
+  signAssetPart?: Maybe<SignAssetPartPayload>;
   /** Submits a draft publish for immediate apply. p_op_ids null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit. */
   submitPublish?: Maybe<SubmitPublishPayload>;
+  /** Replaces the user-editable metadata of an asset: alt text (null clears it), tags and custom fields. */
+  updateAssetMetadata?: Maybe<UpdateAssetMetadataPayload>;
   /** Updates a single `Document` using a unique key and a patch. */
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
   updateDocumentById?: Maybe<UpdateDocumentPayload>;
   /** Updates display_name / start_at / end_at / order_index for a variant. Use p_clear_start / p_clear_end to set null (omitting the field keeps the existing value). p_order_index null means "leave unchanged". */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationAbortAssetUploadArgs = {
+  assetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationAddAssetNodeArgs = {
+  input: AddAssetNodeInput;
 };
 
 
@@ -1455,6 +2198,26 @@ export type MutationAddTemplateNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationAddTreeNodeArgs = {
   input: AddTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCompleteAssetMultipartUploadArgs = {
+  assetId: Scalars['UUID']['input'];
+  parts: Array<AssetUploadPartInput>;
+  uploadId: Scalars['String']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateAssetMultipartUploadArgs = {
+  input: CreateAssetUploadInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateAssetUploadArgs = {
+  input: CreateAssetUploadInput;
 };
 
 
@@ -1495,6 +2258,12 @@ export type MutationCurrentDraftPublishArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationDeleteAssetNodeArgs = {
+  input: DeleteAssetNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteDocumentArgs = {
   input: DeleteDocumentInput;
 };
@@ -1527,6 +2296,18 @@ export type MutationDeleteTemplateNodeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationDeleteTreeNodeArgs = {
   input: DeleteTreeNodeInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationFinalizeAssetUploadArgs = {
+  assetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveAssetNodeArgs = {
+  input: MoveAssetNodeInput;
 };
 
 
@@ -1573,6 +2354,18 @@ export type MutationQueueVariantUnpublishArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRenameAssetNodeNameArgs = {
+  input: RenameAssetNodeNameInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationRenameAssetNodeSlugArgs = {
+  input: RenameAssetNodeSlugInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRenameSymbolNodeNameArgs = {
   input: RenameSymbolNodeNameInput;
 };
@@ -1605,6 +2398,12 @@ export type MutationRenameTreeNodeNameArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationRenameTreeNodeSlugArgs = {
   input: RenameTreeNodeSlugInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationReorderAssetNodeArgs = {
+  input: ReorderAssetNodeInput;
 };
 
 
@@ -1651,6 +2450,12 @@ export type MutationRestoreDocumentContentArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationRetryAssetProcessingArgs = {
+  assetId: Scalars['UUID']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationRevertPublishOperationArgs = {
   input: RevertPublishOperationInput;
 };
@@ -1663,8 +2468,22 @@ export type MutationRevertSymbolPublishOperationArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
+export type MutationSignAssetPartArgs = {
+  assetId: Scalars['UUID']['input'];
+  partNumber: Scalars['Int']['input'];
+  uploadId: Scalars['String']['input'];
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
 export type MutationSubmitPublishArgs = {
   input: SubmitPublishInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationUpdateAssetMetadataArgs = {
+  input: UpdateAssetMetadataInput;
 };
 
 
@@ -1861,14 +2680,15 @@ export type PageNodeResolvedDocumentArgs = {
  * from the generated schema. Underscore-separated (resource_action) to satisfy
  * GraphQL enum naming.
  */
-export enum Permission {
-  AuditRead = 'audit_read',
-  ContentRead = 'content_read',
-  ContentReadPublished = 'content_read_published',
-  ContentWrite = 'content_write',
-  DocumentPublish = 'document_publish',
-  PublishRead = 'publish_read'
-}
+export type Permission =
+  | 'asset_read'
+  | 'asset_write'
+  | 'audit_read'
+  | 'content_read'
+  | 'content_read_published'
+  | 'content_write'
+  | 'document_publish'
+  | 'publish_read';
 
 /** The unit of editor intent that groups operations to apply atomically, like a git commit. */
 export type Publish = Node & {
@@ -1991,27 +2811,24 @@ export type PublishEdge = {
   node?: Maybe<Publish>;
 };
 
-export enum PublishHistoryAction {
-  Publish = 'publish',
-  Unpublish = 'unpublish'
-}
+export type PublishHistoryAction =
+  | 'publish'
+  | 'unpublish';
 
-export enum PublishOpKind {
-  Add = 'add',
-  Delete = 'delete',
-  Move = 'move',
-  PublishContent = 'publish_content',
-  RenameSlug = 'rename_slug',
-  Unpublish = 'unpublish',
-  UpdateMetadata = 'update_metadata'
-}
+export type PublishOpKind =
+  | 'add'
+  | 'delete'
+  | 'move'
+  | 'publish_content'
+  | 'rename_slug'
+  | 'unpublish'
+  | 'update_metadata';
 
-export enum PublishOpStatus {
-  Applied = 'applied',
-  Failed = 'failed',
-  Pending = 'pending',
-  Skipped = 'skipped'
-}
+export type PublishOpStatus =
+  | 'applied'
+  | 'failed'
+  | 'pending'
+  | 'skipped';
 
 /** One operation within a publish. */
 export type PublishOperation = {
@@ -2197,17 +3014,16 @@ export type PublishOperationMove = Node & PublishOperation & {
 };
 
 /** Methods to use when ordering `PublishOperation`. */
-export enum PublishOperationOrderBy {
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  PublishIdAsc = 'PUBLISH_ID_ASC',
-  PublishIdDesc = 'PUBLISH_ID_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  TargetIdAsc = 'TARGET_ID_ASC',
-  TargetIdDesc = 'TARGET_ID_DESC'
-}
+export type PublishOperationOrderBy =
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'PUBLISH_ID_ASC'
+  | 'PUBLISH_ID_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'TARGET_ID_ASC'
+  | 'TARGET_ID_DESC';
 
 /** One operation within a publish. */
 export type PublishOperationPublishContent = Node & PublishOperation & {
@@ -2353,32 +3169,29 @@ export type PublishOperationUpdateMetadata = Node & PublishOperation & {
 };
 
 /** Methods to use when ordering `Publish`. */
-export enum PublishOrderBy {
-  CreatedAtAsc = 'CREATED_AT_ASC',
-  CreatedAtDesc = 'CREATED_AT_DESC',
-  CreatedByAsc = 'CREATED_BY_ASC',
-  CreatedByDesc = 'CREATED_BY_DESC',
-  Natural = 'NATURAL',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC'
-}
+export type PublishOrderBy =
+  | 'CREATED_AT_ASC'
+  | 'CREATED_AT_DESC'
+  | 'CREATED_BY_ASC'
+  | 'CREATED_BY_DESC'
+  | 'NATURAL'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC';
 
-export enum PublishStatus {
-  Applied = 'applied',
-  Applying = 'applying',
-  Cancelled = 'cancelled',
-  Draft = 'draft',
-  Failed = 'failed',
-  Pending = 'pending'
-}
+export type PublishStatus =
+  | 'applied'
+  | 'applying'
+  | 'cancelled'
+  | 'draft'
+  | 'failed'
+  | 'pending';
 
-export enum PublishTreeKind {
-  Document = 'document',
-  Symbol = 'symbol',
-  Template = 'template'
-}
+export type PublishTreeKind =
+  | 'document'
+  | 'symbol'
+  | 'template';
 
 /** The live (published) tree structure. URL resolution reads from here. */
 export type PublishedTree = Node & {
@@ -2511,27 +3324,44 @@ export type PublishedTreeEdge = {
 };
 
 /** Methods to use when ordering `PublishedTree`. */
-export enum PublishedTreeOrderBy {
-  DocumentIdAsc = 'DOCUMENT_ID_ASC',
-  DocumentIdDesc = 'DOCUMENT_ID_DESC',
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC'
-}
+export type PublishedTreeOrderBy =
+  | 'DOCUMENT_ID_ASC'
+  | 'DOCUMENT_ID_DESC'
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** The root query type which gives access points into the data universe. */
 export type Query = Node & {
   __typename?: 'Query';
+  /** Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
+  assetChildren?: Maybe<AssetTreeConnection>;
+  /** Reads a single `AssetFolder` using its globally unique `ID`. */
+  assetFolderById?: Maybe<AssetFolder>;
+  /** Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`. */
+  assetFolderSubtree?: Maybe<AssetTreeConnection>;
+  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
+  assetGalleryNodes?: Maybe<AssetTreeConnection>;
+  /** Reads a single `AssetNode` using its globally unique `ID`. */
+  assetNodeById?: Maybe<AssetNode>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  assetTrees?: Maybe<AssetTreeConnection>;
+  /** Accepted MIME types and per-category size limits in bytes. */
+  assetUploadConfig: AssetUploadConfig;
+  /** Parts uploaded so far for a resumable multipart upload. */
+  assetUploadParts: Array<AssetUploadPart>;
+  /** Reads and enables pagination through a set of `Asset`. */
+  assets?: Maybe<AssetConnection>;
   /** Reads and enables pagination through a set of `AuditLog`. */
   auditLogs?: Maybe<AuditLogConnection>;
   /** Get a single `AuditPublishDetail`. */
@@ -2580,16 +3410,22 @@ export type Query = Node & {
   documents?: Maybe<DocumentConnection>;
   /** Returns the current global draft publish, or null if none exists. Read-only. */
   draftPublish?: Maybe<Publish>;
+  /** Returns all asset tree nodes in a subtree as a flat list, ordered for depth-first traversal. */
+  fetchAssetSubtree?: Maybe<AssetTreeConnection>;
   /** Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `max_depth` to limit traversal depth. */
   fetchSubtree?: Maybe<DocumentTreeConnection>;
   /** Returns all symbol tree nodes in a subtree as a flat list, ordered for depth-first traversal. */
   fetchSymbolSubtree?: Maybe<SymbolTreeConnection>;
   /** Returns all template tree nodes in a subtree as a flat list, ordered for depth-first traversal. */
   fetchTemplateSubtree?: Maybe<TemplateTreeConnection>;
+  /** Reads a single `FileAsset` using its globally unique `ID`. */
+  fileAssetById?: Maybe<FileAsset>;
   /** Returns true if the current session holds the named permission (e.g. `document_publish`). */
   hasPermission?: Maybe<Scalars['Boolean']['output']>;
   /** The root query type must be a `Node` to work well with Relay 1 mutations. This just resolves to `query`. */
   id: Scalars['ID']['output'];
+  /** Reads a single `ImageAsset` using its globally unique `ID`. */
+  imageAssetById?: Maybe<ImageAsset>;
   /** Returns true if the current session has an authenticated user. */
   isAuthenticated?: Maybe<Scalars['Boolean']['output']>;
   /** The most recently submitted publish (pending/applying/applied/failed), or null. */
@@ -2639,6 +3475,8 @@ export type Query = Node & {
   resolveActiveOrDraftVariant?: Maybe<DocumentVariant>;
   /** Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches. */
   resolveActiveVariant?: Maybe<DocumentVariant>;
+  /** Resolves a slash-separated path (e.g. `marketing/hero.png`) to an asset tree node. */
+  resolveAssetPath?: Maybe<AssetTree>;
   /** Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants. */
   resolveDefaultVariant?: Maybe<DocumentVariant>;
   /**
@@ -2692,6 +3530,82 @@ export type Query = Node & {
   templateTrees?: Maybe<TemplateTreeConnection>;
   /** Returns the direct children of a page node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   treeChildren?: Maybe<DocumentTreeConnection>;
+  /** Reads a single `VideoAsset` using its globally unique `ID`. */
+  videoAssetById?: Maybe<VideoAsset>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetChildrenArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetFolderByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetFolderSubtreeArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetGalleryNodesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+  pSort?: InputMaybe<AssetGallerySort>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetNodeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetUploadPartsArgs = {
+  assetId: Scalars['UUID']['input'];
+  uploadId: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetOrderBy>>;
 };
 
 
@@ -2846,6 +3760,16 @@ export type QueryDocumentsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryFetchAssetSubtreeArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryFetchSubtreeArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -2876,8 +3800,20 @@ export type QueryFetchTemplateSubtreeArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryFileAssetByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryHasPermissionArgs = {
   pPermission?: InputMaybe<Permission>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryImageAssetByIdArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -3025,6 +3961,12 @@ export type QueryResolveActiveVariantArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryResolveAssetPathArgs = {
+  pUrlPath: Scalars['String']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryResolveDefaultVariantArgs = {
   pAt?: InputMaybe<Scalars['Datetime']['input']>;
   pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
@@ -3157,6 +4099,12 @@ export type QueryTreeChildrenArgs = {
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+
+/** The root query type which gives access points into the data universe. */
+export type QueryVideoAssetByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
 /** All input for the `queuePublishContent` mutation. */
 export type QueuePublishContentInput = {
   /**
@@ -3248,6 +4196,70 @@ export type QueueVariantUnpublishPayload = {
 /** The output of our `queueVariantUnpublish` mutation. */
 export type QueueVariantUnpublishPayloadPublishOperationEdgeArgs = {
   orderBy?: Array<PublishOperationOrderBy>;
+};
+
+/** All input for the `renameAssetNodeName` mutation. */
+export type RenameAssetNodeNameInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewName: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `renameAssetNodeName` mutation. */
+export type RenameAssetNodeNamePayload = {
+  __typename?: 'RenameAssetNodeNamePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `renameAssetNodeName` mutation. */
+export type RenameAssetNodeNamePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
+};
+
+/** All input for the `renameAssetNodeSlug` mutation. */
+export type RenameAssetNodeSlugInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewSlug: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `renameAssetNodeSlug` mutation. */
+export type RenameAssetNodeSlugPayload = {
+  __typename?: 'RenameAssetNodeSlugPayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `renameAssetNodeSlug` mutation. */
+export type RenameAssetNodeSlugPayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
 };
 
 /** All input for the `renameSymbolNodeName` mutation. */
@@ -3440,6 +4452,38 @@ export type RenameTreeNodeSlugPayload = {
 /** The output of our `renameTreeNodeSlug` mutation. */
 export type RenameTreeNodeSlugPayloadDocumentTreeEdgeArgs = {
   orderBy?: Array<DocumentTreeOrderBy>;
+};
+
+/** All input for the `reorderAssetNode` mutation. */
+export type ReorderAssetNodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pNewOrderIndex: Scalars['String']['input'];
+  pNodeId: Scalars['UUID']['input'];
+};
+
+/** The output of our `reorderAssetNode` mutation. */
+export type ReorderAssetNodePayload = {
+  __typename?: 'ReorderAssetNodePayload';
+  /** An edge for our `AssetTree`. May be used by Relay 1. */
+  assetTreeEdge?: Maybe<AssetTreeEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<AssetTree>;
+};
+
+
+/** The output of our `reorderAssetNode` mutation. */
+export type ReorderAssetNodePayloadAssetTreeEdgeArgs = {
+  orderBy?: Array<AssetTreeOrderBy>;
 };
 
 /** All input for the `reorderSymbolNode` mutation. */
@@ -3671,6 +4715,11 @@ export type RestoreDocumentContentPayloadDocumentVariantEdgeArgs = {
   orderBy?: Array<DocumentVariantOrderBy>;
 };
 
+export type RetryAssetProcessingPayload = {
+  __typename?: 'RetryAssetProcessingPayload';
+  asset?: Maybe<Asset>;
+};
+
 /** All input for the `revertPublishOperation` mutation. */
 export type RevertPublishOperationInput = {
   /**
@@ -3733,6 +4782,12 @@ export type RevertSymbolPublishOperationPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
+export type SignAssetPartPayload = {
+  __typename?: 'SignAssetPartPayload';
+  expiresAt: Scalars['Datetime']['output'];
+  url: Scalars['String']['output'];
+};
+
 /** All input for the `submitPublish` mutation. */
 export type SubmitPublishInput = {
   /**
@@ -3769,6 +4824,12 @@ export type SubmitPublishPayloadPublishEdgeArgs = {
 /** The root subscription type: contains realtime events you can subscribe to with the `subscription` operation. */
 export type Subscription = {
   __typename?: 'Subscription';
+  /** Event stream for asset rows (insert/update/delete). */
+  assetChanged?: Maybe<AssetChangedPayload>;
+  /** Event stream for a single asset, scoped by id. */
+  assetChangedById?: Maybe<AssetChangedPayload>;
+  /** Event stream for asset_tree rows (insert/update/delete). */
+  assetTreeChanged?: Maybe<AssetTreeChangedPayload>;
   /** Signal that a content restore landed for a document. */
   documentContentRestored?: Maybe<DocumentContentRestoredPayload>;
   /** Event stream for document_tree rows (insert/update/delete). */
@@ -3791,6 +4852,12 @@ export type Subscription = {
   symbolTreeChanged?: Maybe<SymbolTreeChangedPayload>;
   /** Event stream for template_tree rows (insert/update/delete). */
   templateTreeChanged?: Maybe<TemplateTreeChangedPayload>;
+};
+
+
+/** The root subscription type: contains realtime events you can subscribe to with the `subscription` operation. */
+export type SubscriptionAssetChangedByIdArgs = {
+  assetId: Scalars['UUID']['input'];
 };
 
 
@@ -4051,31 +5118,29 @@ export type SymbolTreeEdge = {
   node?: Maybe<SymbolTree>;
 };
 
-export enum SymbolTreeNodeType {
-  Folder = 'folder',
-  Symbol = 'symbol'
-}
+export type SymbolTreeNodeType =
+  | 'folder'
+  | 'symbol';
 
 /** Methods to use when ordering `SymbolTree`. */
-export enum SymbolTreeOrderBy {
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SlugAsc = 'SLUG_ASC',
-  SlugDesc = 'SLUG_DESC',
-  SlugPathAsc = 'SLUG_PATH_ASC',
-  SlugPathDesc = 'SLUG_PATH_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC'
-}
+export type SymbolTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_ASC'
+  | 'SLUG_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
 
 /** A hierarchical tree for organizing page templates. */
 export type Template = Node & TemplateTree & {
@@ -4277,31 +5342,63 @@ export type TemplateTreeEdge = {
   node?: Maybe<TemplateTree>;
 };
 
-export enum TemplateTreeNodeType {
-  Folder = 'folder',
-  Template = 'template'
-}
+export type TemplateTreeNodeType =
+  | 'folder'
+  | 'template';
 
 /** Methods to use when ordering `TemplateTree`. */
-export enum TemplateTreeOrderBy {
-  Natural = 'NATURAL',
-  OrderIndexAsc = 'ORDER_INDEX_ASC',
-  OrderIndexDesc = 'ORDER_INDEX_DESC',
-  ParentIdAsc = 'PARENT_ID_ASC',
-  ParentIdDesc = 'PARENT_ID_DESC',
-  PathAsc = 'PATH_ASC',
-  PathDesc = 'PATH_DESC',
-  PrimaryKeyAsc = 'PRIMARY_KEY_ASC',
-  PrimaryKeyDesc = 'PRIMARY_KEY_DESC',
-  RowIdAsc = 'ROW_ID_ASC',
-  RowIdDesc = 'ROW_ID_DESC',
-  SlugAsc = 'SLUG_ASC',
-  SlugDesc = 'SLUG_DESC',
-  SlugPathAsc = 'SLUG_PATH_ASC',
-  SlugPathDesc = 'SLUG_PATH_DESC',
-  SortPathAsc = 'SORT_PATH_ASC',
-  SortPathDesc = 'SORT_PATH_DESC'
-}
+export type TemplateTreeOrderBy =
+  | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
+  | 'PARENT_ID_ASC'
+  | 'PARENT_ID_DESC'
+  | 'PATH_ASC'
+  | 'PATH_DESC'
+  | 'PRIMARY_KEY_ASC'
+  | 'PRIMARY_KEY_DESC'
+  | 'ROW_ID_ASC'
+  | 'ROW_ID_DESC'
+  | 'SLUG_ASC'
+  | 'SLUG_DESC'
+  | 'SLUG_PATH_ASC'
+  | 'SLUG_PATH_DESC'
+  | 'SORT_PATH_ASC'
+  | 'SORT_PATH_DESC';
+
+/** All input for the `updateAssetMetadata` mutation. */
+export type UpdateAssetMetadataInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pAltText?: InputMaybe<Scalars['String']['input']>;
+  pAssetId?: InputMaybe<Scalars['UUID']['input']>;
+  pCustomMetadata?: InputMaybe<Scalars['JSON']['input']>;
+  pTags?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+/** The output of our `updateAssetMetadata` mutation. */
+export type UpdateAssetMetadataPayload = {
+  __typename?: 'UpdateAssetMetadataPayload';
+  /** An edge for our `Asset`. May be used by Relay 1. */
+  assetEdge?: Maybe<AssetEdge>;
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<Asset>;
+};
+
+
+/** The output of our `updateAssetMetadata` mutation. */
+export type UpdateAssetMetadataPayloadAssetEdgeArgs = {
+  orderBy?: Array<AssetOrderBy>;
+};
 
 /** All input for the `updateDocumentById` mutation. */
 export type UpdateDocumentByIdInput = {
@@ -4416,6 +5513,334 @@ export type UserProfileEdge = {
   /** The `UserProfile` at the end of the edge. */
   node?: Maybe<UserProfile>;
 };
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type VideoAsset = Asset & Node & {
+  __typename?: 'VideoAsset';
+  /** Alternative text. Seeded by the classifier when empty; user edits are never overwritten. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** Reads and enables pagination through a set of `AssetTree`. */
+  assetTrees: AssetTreeConnection;
+  /** Media category discriminating the concrete asset type. Fixed at upload start. */
+  category: AssetCategory;
+  /** Classifier model. Null when not classified. */
+  classificationModel?: Maybe<Scalars['String']['output']>;
+  /** Classifier provider (e.g. `anthropic`). Null when not classified. */
+  classificationProvider?: Maybe<Scalars['String']['output']>;
+  /** Progress of the automatic alt-text/tag classification. */
+  classificationStatus: AssetClassificationStatus;
+  /** When classification completed. Null when not classified. */
+  classifiedAt?: Maybe<Scalars['Datetime']['output']>;
+  /** MIME type. Declared at upload start, replaced by the server-detected type during processing. */
+  contentType: Scalars['String']['output'];
+  /** When the upload was started. */
+  createdAt: Scalars['Datetime']['output'];
+  /** User who started the upload. */
+  createdBy?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata as JSON, stored verbatim (max 64 KiB). */
+  customMetadata: Scalars['JSON']['output'];
+  /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
+  deletedAt?: Maybe<Scalars['Datetime']['output']>;
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Duration in seconds. Null before processing. */
+  durationSeconds?: Maybe<Scalars['Float']['output']>;
+  /** Machine-readable failure reason. Null unless `failed`. */
+  errorReason?: Maybe<AssetErrorReason>;
+  /** Storage ETag captured at finalize. Null until verified. */
+  etag?: Maybe<Scalars['String']['output']>;
+  exif?: Maybe<AssetExif>;
+  /** Pixel height. Null before processing. */
+  height?: Maybe<Scalars['Int']['output']>;
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** Original client filename, for display and downloads only. */
+  originalFilename: Scalars['String']['output'];
+  previewUrl?: Maybe<Scalars['String']['output']>;
+  /** Unique identifier of the asset, used as the upload key. */
+  rowId: Scalars['UUID']['output'];
+  /** Byte size verified at finalize. Null until verified. */
+  sizeBytes?: Maybe<Scalars['BigInt']['output']>;
+  /** Lifecycle state of the upload pipeline. */
+  state: AssetState;
+  /** Search tags. Seeded by the classifier when empty, user-editable. */
+  tags: Array<Maybe<Scalars['String']['output']>>;
+  thumbnailUrl?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['Datetime']['output'];
+  /** User who last modified the asset. */
+  updatedBy?: Maybe<Scalars['String']['output']>;
+  /** Pixel width. Null before processing. */
+  width?: Maybe<Scalars['Int']['output']>;
+};
+
+
+/** A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata. */
+export type VideoAssetAssetTreesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<AssetTreeCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
+};
+
+type AssetTreeRow_AssetFolder_Fragment = { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType };
+
+type AssetTreeRow_AssetNode_Fragment = { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType };
+
+export type AssetTreeRowFragment =
+  | AssetTreeRow_AssetFolder_Fragment
+  | AssetTreeRow_AssetNode_Fragment
+;
+
+export type FetchAssetFolderSubtreeQueryVariables = Exact<{
+  rootId?: InputMaybe<Scalars['UUID']['input']>;
+}>;
+
+
+export type FetchAssetFolderSubtreeQuery = { __typename?: 'Query', assetFolderSubtree?: { __typename?: 'AssetTreeConnection', nodes: Array<
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null> } | null };
+
+export type AddAssetNodeMutationVariables = Exact<{
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  assetId?: InputMaybe<Scalars['UUID']['input']>;
+  nodeType?: InputMaybe<AssetTreeNodeType>;
+}>;
+
+
+export type AddAssetNodeMutation = { __typename?: 'Mutation', addAssetNode?: { __typename?: 'AddAssetNodePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null } | null };
+
+export type AddAssetFolderMutationVariables = Exact<{
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type AddAssetFolderMutation = { __typename?: 'Mutation', addAssetNode?: { __typename?: 'AddAssetNodePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null } | null };
+
+export type MoveAssetNodeMutationVariables = Exact<{
+  nodeId?: InputMaybe<Scalars['UUID']['input']>;
+  newParentId?: InputMaybe<Scalars['UUID']['input']>;
+  newOrderIndex?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type MoveAssetNodeMutation = { __typename?: 'Mutation', moveAssetNode?: { __typename?: 'MoveAssetNodePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null } | null };
+
+export type ReorderAssetNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+  newOrderIndex: Scalars['String']['input'];
+}>;
+
+
+export type ReorderAssetNodeMutation = { __typename?: 'Mutation', reorderAssetNode?: { __typename?: 'ReorderAssetNodePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string, orderIndex: string, sortPath: string }
+      | { __typename?: 'AssetNode', rowId: string, orderIndex: string, sortPath: string }
+     | null } | null };
+
+export type DeleteAssetNodeMutationVariables = Exact<{
+  nodeId: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteAssetNodeMutation = { __typename?: 'Mutation', deleteAssetNode?: { __typename?: 'DeleteAssetNodePayload', result?: string | null } | null };
+
+export type RenameAssetNodeMutationVariables = Exact<{
+  rowId: Scalars['UUID']['input'];
+  name: Scalars['String']['input'];
+}>;
+
+
+export type RenameAssetNodeMutation = { __typename?: 'Mutation', renameAssetNodeName?: { __typename?: 'RenameAssetNodeNamePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null } | null };
+
+export type AssetTreeChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AssetTreeChangedSubscription = { __typename?: 'Subscription', assetTreeChanged?: { __typename?: 'AssetTreeChangedPayload', event: string, id?: string | null, row?:
+      | { __typename?: 'AssetFolder', rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+      | { __typename?: 'AssetNode', assetId?: string | null, rowId: string, parentId?: string | null, slug: string, slugPath: string, orderIndex: string, sortPath: string, name: string, nodeType: AssetTreeNodeType }
+     | null } | null };
+
+type AssetGalleryAsset_FileAsset_Fragment = { __typename?: 'FileAsset', rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null };
+
+type AssetGalleryAsset_ImageAsset_Fragment = { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null };
+
+type AssetGalleryAsset_VideoAsset_Fragment = { __typename?: 'VideoAsset', width?: number | null, height?: number | null, durationSeconds?: number | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null };
+
+export type AssetGalleryAssetFragment =
+  | AssetGalleryAsset_FileAsset_Fragment
+  | AssetGalleryAsset_ImageAsset_Fragment
+  | AssetGalleryAsset_VideoAsset_Fragment
+;
+
+export type AssetGalleryItemFragment = { __typename?: 'AssetNode', rowId: string, parentId?: string | null, slug: string, name: string, orderIndex: string, asset?:
+    | { __typename?: 'FileAsset', rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+    | { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+    | { __typename?: 'VideoAsset', width?: number | null, height?: number | null, durationSeconds?: number | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+   | null };
+
+export type AssetGalleryNodesQueryVariables = Exact<{
+  folderId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  sort?: InputMaybe<AssetGallerySort>;
+  desc?: InputMaybe<Scalars['Boolean']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+}>;
+
+
+export type AssetGalleryNodesQuery = { __typename?: 'Query', assetGalleryNodes?: { __typename?: 'AssetTreeConnection', totalCount: number, nodes: Array<
+      | { __typename?: 'AssetFolder' }
+      | { __typename?: 'AssetNode', rowId: string, parentId?: string | null, slug: string, name: string, orderIndex: string, asset?:
+          | { __typename?: 'FileAsset', rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+          | { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+          | { __typename?: 'VideoAsset', width?: number | null, height?: number | null, durationSeconds?: number | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+         | null }
+     | null>, pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null } } | null };
+
+export type UpdateAssetMetadataMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+  altText?: InputMaybe<Scalars['String']['input']>;
+  tags?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
+  customMetadata?: InputMaybe<Scalars['JSON']['input']>;
+}>;
+
+
+export type UpdateAssetMetadataMutation = { __typename?: 'Mutation', updateAssetMetadata?: { __typename?: 'UpdateAssetMetadataPayload', result?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+      | { __typename?: 'ImageAsset', width?: number | null, height?: number | null, thumbhash?: string | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+      | { __typename?: 'VideoAsset', width?: number | null, height?: number | null, durationSeconds?: number | null, rowId: string, state: AssetState, classificationStatus: AssetClassificationStatus, category: AssetCategory, contentType: string, originalFilename: string, sizeBytes?: string | null, altText?: string | null, tags: Array<string | null>, customMetadata: unknown, createdAt: string, updatedAt: string, thumbnailUrl?: string | null, previewUrl?: string | null, downloadUrl?: string | null, exif?: { __typename?: 'AssetExif', camera?: string | null, lens?: string | null, aperture?: string | null, exposure?: string | null, iso?: string | null, focalLength?: string | null, capturedAt?: string | null } | null }
+     | null } | null };
+
+type AssetUploadAsset_FileAsset_Fragment = { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string };
+
+type AssetUploadAsset_ImageAsset_Fragment = { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string };
+
+type AssetUploadAsset_VideoAsset_Fragment = { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string };
+
+export type AssetUploadAssetFragment =
+  | AssetUploadAsset_FileAsset_Fragment
+  | AssetUploadAsset_ImageAsset_Fragment
+  | AssetUploadAsset_VideoAsset_Fragment
+;
+
+export type AssetUploadConfigQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AssetUploadConfigQuery = { __typename?: 'Query', assetUploadConfig: { __typename?: 'AssetUploadConfig', acceptedMimeTypes: Array<string>, maxBytesImage: string, maxBytesVideo: string, maxBytesOther: string, maxBytesSvg: string } };
+
+export type AssetUploadPartsQueryVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+  uploadId: Scalars['String']['input'];
+}>;
+
+
+export type AssetUploadPartsQuery = { __typename?: 'Query', assetUploadParts: Array<{ __typename?: 'AssetUploadPart', partNumber: number, size: string, etag: string }> };
+
+export type CreateAssetUploadMutationVariables = Exact<{
+  input: CreateAssetUploadInput;
+}>;
+
+
+export type CreateAssetUploadMutation = { __typename?: 'Mutation', createAssetUpload?: { __typename?: 'CreateAssetUploadPayload', method: string, url: string, headers: unknown, expiresAt: string, asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type CreateAssetMultipartUploadMutationVariables = Exact<{
+  input: CreateAssetUploadInput;
+}>;
+
+
+export type CreateAssetMultipartUploadMutation = { __typename?: 'Mutation', createAssetMultipartUpload?: { __typename?: 'CreateAssetMultipartUploadPayload', uploadId: string, key: string, asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type SignAssetPartMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+  uploadId: Scalars['String']['input'];
+  partNumber: Scalars['Int']['input'];
+}>;
+
+
+export type SignAssetPartMutation = { __typename?: 'Mutation', signAssetPart?: { __typename?: 'SignAssetPartPayload', url: string } | null };
+
+export type CompleteAssetMultipartUploadMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+  uploadId: Scalars['String']['input'];
+  parts: Array<AssetUploadPartInput> | AssetUploadPartInput;
+}>;
+
+
+export type CompleteAssetMultipartUploadMutation = { __typename?: 'Mutation', completeAssetMultipartUpload?: { __typename?: 'CompleteAssetMultipartUploadPayload', asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type AbortAssetUploadMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+}>;
+
+
+export type AbortAssetUploadMutation = { __typename?: 'Mutation', abortAssetUpload?: { __typename?: 'AbortAssetUploadPayload', asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type FinalizeAssetUploadMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+}>;
+
+
+export type FinalizeAssetUploadMutation = { __typename?: 'Mutation', finalizeAssetUpload?: { __typename?: 'FinalizeAssetUploadPayload', asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type RetryAssetProcessingMutationVariables = Exact<{
+  assetId: Scalars['UUID']['input'];
+}>;
+
+
+export type RetryAssetProcessingMutation = { __typename?: 'Mutation', retryAssetProcessing?: { __typename?: 'RetryAssetProcessingPayload', asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, contentType: string, originalFilename: string }
+     | null } | null };
+
+export type AssetChangedSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AssetChangedSubscription = { __typename?: 'Subscription', assetChanged?: { __typename?: 'AssetChangedPayload', event: string, id?: string | null, asset?:
+      | { __typename?: 'FileAsset', rowId: string, state: AssetState, errorReason?: AssetErrorReason | null, classificationStatus: AssetClassificationStatus }
+      | { __typename?: 'ImageAsset', rowId: string, state: AssetState, errorReason?: AssetErrorReason | null, classificationStatus: AssetClassificationStatus }
+      | { __typename?: 'VideoAsset', rowId: string, state: AssetState, errorReason?: AssetErrorReason | null, classificationStatus: AssetClassificationStatus }
+     | null } | null };
 
 type DocumentTreeRow_DocumentFolder_Fragment = { __typename?: 'DocumentFolder', rowId: string, parentId?: string | null, slug?: string | null, orderIndex: string, sortPath: string, name: string, nodeType: DocumentTreeNodeType };
 
@@ -5637,6 +7062,403 @@ export type CreateTemplateDocumentMutationVariables = Exact<{
 export type CreateTemplateDocumentMutation = { __typename?: 'Mutation', createDocumentWithContent?: { __typename?: 'CreateDocumentWithContentPayload', result?: { __typename?: 'DocumentVariant', documentId: string } | null } | null };
 
 const blocks = graphql.link('/api/graphql')
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockFetchAssetFolderSubtreeQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { rootId } = variables;
+ *     return HttpResponse.json({
+ *       data: { assetFolderSubtree }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockFetchAssetFolderSubtreeQueryBlocks = (resolver: GraphQLResponseResolver<FetchAssetFolderSubtreeQuery, FetchAssetFolderSubtreeQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<FetchAssetFolderSubtreeQuery, FetchAssetFolderSubtreeQueryVariables>(
+    'FetchAssetFolderSubtree',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAddAssetNodeMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { parentId, slug, orderIndex, name, assetId, nodeType } = variables;
+ *     return HttpResponse.json({
+ *       data: { addAssetNode }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAddAssetNodeMutationBlocks = (resolver: GraphQLResponseResolver<AddAssetNodeMutation, AddAssetNodeMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<AddAssetNodeMutation, AddAssetNodeMutationVariables>(
+    'AddAssetNode',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAddAssetFolderMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { parentId, slug, name, orderIndex } = variables;
+ *     return HttpResponse.json({
+ *       data: { addAssetNode }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAddAssetFolderMutationBlocks = (resolver: GraphQLResponseResolver<AddAssetFolderMutation, AddAssetFolderMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<AddAssetFolderMutation, AddAssetFolderMutationVariables>(
+    'AddAssetFolder',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockMoveAssetNodeMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { nodeId, newParentId, newOrderIndex } = variables;
+ *     return HttpResponse.json({
+ *       data: { moveAssetNode }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockMoveAssetNodeMutationBlocks = (resolver: GraphQLResponseResolver<MoveAssetNodeMutation, MoveAssetNodeMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<MoveAssetNodeMutation, MoveAssetNodeMutationVariables>(
+    'MoveAssetNode',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockReorderAssetNodeMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { nodeId, newOrderIndex } = variables;
+ *     return HttpResponse.json({
+ *       data: { reorderAssetNode }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockReorderAssetNodeMutationBlocks = (resolver: GraphQLResponseResolver<ReorderAssetNodeMutation, ReorderAssetNodeMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<ReorderAssetNodeMutation, ReorderAssetNodeMutationVariables>(
+    'ReorderAssetNode',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockDeleteAssetNodeMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { nodeId } = variables;
+ *     return HttpResponse.json({
+ *       data: { deleteAssetNode }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockDeleteAssetNodeMutationBlocks = (resolver: GraphQLResponseResolver<DeleteAssetNodeMutation, DeleteAssetNodeMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<DeleteAssetNodeMutation, DeleteAssetNodeMutationVariables>(
+    'DeleteAssetNode',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockRenameAssetNodeMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { rowId, name } = variables;
+ *     return HttpResponse.json({
+ *       data: { renameAssetNodeName }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockRenameAssetNodeMutationBlocks = (resolver: GraphQLResponseResolver<RenameAssetNodeMutation, RenameAssetNodeMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<RenameAssetNodeMutation, RenameAssetNodeMutationVariables>(
+    'RenameAssetNode',
+    resolver,
+    options
+  )
+
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAssetGalleryNodesQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { folderId, search, sort, desc, first, after } = variables;
+ *     return HttpResponse.json({
+ *       data: { assetGalleryNodes }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAssetGalleryNodesQueryBlocks = (resolver: GraphQLResponseResolver<AssetGalleryNodesQuery, AssetGalleryNodesQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AssetGalleryNodesQuery, AssetGalleryNodesQueryVariables>(
+    'AssetGalleryNodes',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockUpdateAssetMetadataMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId, altText, tags, customMetadata } = variables;
+ *     return HttpResponse.json({
+ *       data: { updateAssetMetadata }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockUpdateAssetMetadataMutationBlocks = (resolver: GraphQLResponseResolver<UpdateAssetMetadataMutation, UpdateAssetMetadataMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<UpdateAssetMetadataMutation, UpdateAssetMetadataMutationVariables>(
+    'UpdateAssetMetadata',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAssetUploadConfigQueryBlocks(
+ *   ({ query, variables }) => {
+ *     return HttpResponse.json({
+ *       data: { assetUploadConfig }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAssetUploadConfigQueryBlocks = (resolver: GraphQLResponseResolver<AssetUploadConfigQuery, AssetUploadConfigQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AssetUploadConfigQuery, AssetUploadConfigQueryVariables>(
+    'AssetUploadConfig',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAssetUploadPartsQueryBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId, uploadId } = variables;
+ *     return HttpResponse.json({
+ *       data: { assetUploadParts }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAssetUploadPartsQueryBlocks = (resolver: GraphQLResponseResolver<AssetUploadPartsQuery, AssetUploadPartsQueryVariables>, options?: RequestHandlerOptions) =>
+  blocks.query<AssetUploadPartsQuery, AssetUploadPartsQueryVariables>(
+    'AssetUploadParts',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCreateAssetUploadMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { input } = variables;
+ *     return HttpResponse.json({
+ *       data: { createAssetUpload }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCreateAssetUploadMutationBlocks = (resolver: GraphQLResponseResolver<CreateAssetUploadMutation, CreateAssetUploadMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateAssetUploadMutation, CreateAssetUploadMutationVariables>(
+    'CreateAssetUpload',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCreateAssetMultipartUploadMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { input } = variables;
+ *     return HttpResponse.json({
+ *       data: { createAssetMultipartUpload }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCreateAssetMultipartUploadMutationBlocks = (resolver: GraphQLResponseResolver<CreateAssetMultipartUploadMutation, CreateAssetMultipartUploadMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CreateAssetMultipartUploadMutation, CreateAssetMultipartUploadMutationVariables>(
+    'CreateAssetMultipartUpload',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockSignAssetPartMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId, uploadId, partNumber } = variables;
+ *     return HttpResponse.json({
+ *       data: { signAssetPart }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockSignAssetPartMutationBlocks = (resolver: GraphQLResponseResolver<SignAssetPartMutation, SignAssetPartMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<SignAssetPartMutation, SignAssetPartMutationVariables>(
+    'SignAssetPart',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockCompleteAssetMultipartUploadMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId, uploadId, parts } = variables;
+ *     return HttpResponse.json({
+ *       data: { completeAssetMultipartUpload }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockCompleteAssetMultipartUploadMutationBlocks = (resolver: GraphQLResponseResolver<CompleteAssetMultipartUploadMutation, CompleteAssetMultipartUploadMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<CompleteAssetMultipartUploadMutation, CompleteAssetMultipartUploadMutationVariables>(
+    'CompleteAssetMultipartUpload',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockAbortAssetUploadMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId } = variables;
+ *     return HttpResponse.json({
+ *       data: { abortAssetUpload }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockAbortAssetUploadMutationBlocks = (resolver: GraphQLResponseResolver<AbortAssetUploadMutation, AbortAssetUploadMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<AbortAssetUploadMutation, AbortAssetUploadMutationVariables>(
+    'AbortAssetUpload',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockFinalizeAssetUploadMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId } = variables;
+ *     return HttpResponse.json({
+ *       data: { finalizeAssetUpload }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockFinalizeAssetUploadMutationBlocks = (resolver: GraphQLResponseResolver<FinalizeAssetUploadMutation, FinalizeAssetUploadMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<FinalizeAssetUploadMutation, FinalizeAssetUploadMutationVariables>(
+    'FinalizeAssetUpload',
+    resolver,
+    options
+  )
+
+/**
+ * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))
+ * @param options Options object to customize the behavior of the mock. ([see more](https://mswjs.io/docs/api/graphql#handler-options))
+ * @see https://mswjs.io/docs/basics/response-resolver
+ * @example
+ * mockRetryAssetProcessingMutationBlocks(
+ *   ({ query, variables }) => {
+ *     const { assetId } = variables;
+ *     return HttpResponse.json({
+ *       data: { retryAssetProcessing }
+ *     })
+ *   },
+ *   requestOptions
+ * )
+ */
+export const mockRetryAssetProcessingMutationBlocks = (resolver: GraphQLResponseResolver<RetryAssetProcessingMutation, RetryAssetProcessingMutationVariables>, options?: RequestHandlerOptions) =>
+  blocks.mutation<RetryAssetProcessingMutation, RetryAssetProcessingMutationVariables>(
+    'RetryAssetProcessing',
+    resolver,
+    options
+  )
+
 
 /**
  * @param resolver A function that accepts [resolver arguments](https://mswjs.io/docs/api/graphql#resolver-argument) and must always return the instruction on what to do with the intercepted request. ([see more](https://mswjs.io/docs/concepts/response-resolver#resolver-instructions))

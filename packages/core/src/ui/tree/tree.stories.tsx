@@ -401,6 +401,112 @@ export const AutoExpandOnSelection = meta.story({
 })
 
 /**
+ * Controlled expansion: the parent owns `expandedIds` and hears about
+ * store-initiated changes (chevron, keyboard, drag auto-expand) via
+ * `onExpandedChange`. A later parent-driven Set update must preserve nodes the
+ * user expanded manually (regression: internal changes were swallowed in
+ * controlled mode, so the next parent update collapsed them).
+ */
+export const ControlledExpansion = meta.story({
+  render: function ControlledExpansionStory() {
+    const staticNodes = useMemo<StaticTreeNode[]>(
+      () => [
+        {
+          id: 'documents',
+          label: 'Documents',
+          icon: <Folder />,
+          children: [{ id: 'report', label: 'Report.pdf', icon: <File /> }],
+        },
+        {
+          id: 'images',
+          label: 'Images',
+          icon: <Folder />,
+          children: [{ id: 'photo', label: 'Photo.jpg', icon: <File /> }],
+        },
+      ],
+      [],
+    )
+    const dataSource = useMemo(
+      () => createStaticDataSource(staticNodes),
+      [staticNodes],
+    )
+    const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set())
+
+    const getNodeLabel = useCallback(
+      (node: StaticDataSourceNode) => node.label,
+      [],
+    )
+    const getNodeIcon = useCallback(
+      (node: StaticDataSourceNode) => node.icon,
+      [],
+    )
+    const handleExpandImages = useCallback(() => {
+      setExpandedIds((prev) => new Set([...prev, 'images']))
+    }, [])
+
+    return (
+      <div
+        style={{
+          height: 400,
+          width: 300,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <Button
+          variant="secondary"
+          data-testid="expand-images"
+          onClick={handleExpandImages}
+        >
+          Expand Images
+        </Button>
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <Tree
+            dataSource={dataSource}
+            getNodeLabel={getNodeLabel}
+            getNodeIcon={getNodeIcon}
+            expandedIds={expandedIds}
+            onExpandedChange={setExpandedIds}
+          />
+        </div>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('tree')
+
+    const documentsRow = await canvas.findByRole('treeitem', {
+      name: /Documents/u,
+    })
+    await userEvent.click(
+      within(documentsRow).getByRole('button', { name: 'Expand' }),
+    )
+    await canvas.findByRole('treeitem', { name: /Report/u })
+
+    await userEvent.click(canvas.getByTestId('expand-images'))
+    await canvas.findByRole('treeitem', { name: /Photo/u })
+    await waitFor(() =>
+      expect(
+        canvas
+          .getByRole('treeitem', { name: /Images/u })
+          .getAttribute('aria-expanded'),
+      ).toBe('true'),
+    )
+
+    expect(
+      canvas
+        .getByRole('treeitem', { name: /Documents/u })
+        .getAttribute('aria-expanded'),
+    ).toBe('true')
+    expect(
+      canvas.getByRole('treeitem', { name: /Report/u }),
+    ).toBeInTheDocument()
+  },
+})
+
+/**
  * Tests that tree items re-render when node data changes.
  * This verifies the useTreeNodeData hook and subscribeToNode integration.
  */

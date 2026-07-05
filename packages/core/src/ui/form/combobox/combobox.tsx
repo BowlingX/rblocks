@@ -4,11 +4,14 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react'
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
+import { cx } from 'cva'
+import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import {
@@ -37,6 +40,16 @@ const isItemEqualToValue = <V,>(a: ComboboxOption<V>, b: ComboboxOption<V>) =>
   a.value === b.value
 
 const itemToStringLabel = <V,>(item: ComboboxOption<V>) => item.label
+
+interface CreatableEntry<Value> extends Option<Value, string> {
+  creatable: true
+}
+
+function isCreatableEntry<Value>(
+  item: ComboboxOption<Value>,
+): item is CreatableEntry<Value> {
+  return 'creatable' in item && item.creatable === true
+}
 
 export type ComboboxOption<Value = string> = Option<Value, string>
 
@@ -79,6 +92,8 @@ interface ComboboxProps<
   statusMessage?: ReactNode
   /** Message shown when no options match. Defaults to the `noResults` UI string. Set to `null` to hide. */
   emptyMessage?: ReactNode
+  /** Offers an "Add …" entry for input that matches no option, committing the typed text as a new value. String values only; ignores option groups. */
+  creatable?: [Value] extends [string] ? boolean : never
 }
 
 export function Combobox<
@@ -101,6 +116,7 @@ export function Combobox<
   emptyMessage,
   inputProps,
   className,
+  creatable,
 }: ComboboxProps<TOption, Multiple, Value>) {
   const intl = useIntl()
   const portalContainer = usePortalContainer()
@@ -114,6 +130,43 @@ export function Combobox<
     () => flattenOptions(options as readonly ComboboxOptions<Value>[]),
     [options],
   )
+
+  const [query, setQuery] = useState('')
+  const { contains } = BaseCombobox.useFilter()
+
+  const creatableItems = useMemo(() => {
+    if (!creatable) return null
+    const trimmed = query.trim()
+    const visible = trimmed
+      ? flatItems.filter((item) => contains(item.label, trimmed))
+      : [...flatItems]
+    const lowered = trimmed.toLowerCase()
+    const hasExact = flatItems.some(
+      (item) => item.label.toLowerCase() === lowered,
+    )
+    if (trimmed && !hasExact) {
+      const entry: CreatableEntry<Value> = {
+        value: trimmed as Value,
+        label: trimmed,
+        creatable: true,
+      }
+      visible.push(entry)
+    }
+    return visible
+  }, [creatable, query, flatItems, contains])
+
+  const handleInputValueChange = useCallback(
+    (nextValue: string) => setQuery(nextValue),
+    [],
+  )
+
+  const creatableRootProps = creatable
+    ? ({
+        filter: null,
+        inputValue: query,
+        onInputValueChange: handleInputValueChange,
+      } as const)
+    : undefined
 
   const hasGroups = useMemo(
     () =>
@@ -177,7 +230,8 @@ export function Combobox<
   return (
     <BaseCombobox.Root<ComboboxOption<Value>, Multiple>
       id={id}
-      items={groupedItems ?? flatItems}
+      items={creatableItems ?? groupedItems ?? flatItems}
+      {...creatableRootProps}
       value={
         rootValue as
           | (ComboboxOption<Value> & ComboboxOption<Value>[])
@@ -250,7 +304,7 @@ export function Combobox<
               className={styles['list']}
               aria-label={intl.formatMessage(messages.options)}
             >
-              {hasGroups
+              {!creatableItems && hasGroups
                 ? (group: BaseUIGroup<Value>) => (
                     <BaseCombobox.Group key={group.value} items={group.items}>
                       {group.value && (
@@ -267,9 +321,26 @@ export function Combobox<
                       </BaseCombobox.Collection>
                     </BaseCombobox.Group>
                   )
-                : (item: ComboboxOption<Value>) => (
-                    <OptionItem item={item} key={String(item.value)} />
-                  )}
+                : (item: ComboboxOption<Value>) =>
+                    isCreatableEntry(item) ? (
+                      <BaseCombobox.Item
+                        key={`create:${String(item.value)}`}
+                        className={cx(
+                          styles['item'],
+                          styles['itemWithStartContent'],
+                        )}
+                        value={item}
+                      >
+                        <Plus className={styles['iconSmall']} />
+                        <span className={styles['itemText']}>
+                          {intl.formatMessage(messages.createOption, {
+                            value: item.label,
+                          })}
+                        </span>
+                      </BaseCombobox.Item>
+                    ) : (
+                      <OptionItem item={item} key={String(item.value)} />
+                    )}
             </BaseCombobox.List>
           </BaseCombobox.Popup>
         </BaseCombobox.Positioner>

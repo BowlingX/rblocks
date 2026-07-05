@@ -1,0 +1,41 @@
+@layer blocks.components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blocks-spacing-sm);
+    padding: var(--blocks-spacing-lg);
+    border: 1.5px dashed var(--blocks-border);
+    border-radius: var(--blocks-radius-lg);
+    background-color: color-mix(
+      in oklch,
+      var(--blocks-muted-foreground) 4%,
+      transparent
+    );
+    text-align: center;
+    transition:
+      border-color var(--blocks-transition-fast),
+      background-color var(--blocks-transition-fast);
+  }
+
+  .root[data-dragging] {
+    border-color: var(--blocks-primary);
+    background-color: color-mix(
+      in oklch,
+      var(--blocks-primary) 10%,
+      transparent
+    );
+  }
+
+  .root[data-disabled] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .icon {
+    inline-size: 2rem;
+    block-size: 2rem;
+    color: var(--blocks-muted-foreground);
+  }
+}

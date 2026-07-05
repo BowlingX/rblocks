@@ -1,0 +1,57 @@
+'use client'
+
+import { useMemo } from 'react'
+
+import { useIntl } from 'react-intl'
+
+import type { TreeDataSource } from '#ui/tree'
+
+import { Text } from '#ui/text'
+
+import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
+import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
+
+import styles from '../styles.module.css'
+import { AssetFolderParentProvider } from './asset-folder-parent-control.js'
+import { messages } from './asset-gallery-tree.lang.js'
+import { CreateAssetFolderPopover } from './create-asset-folder-popover.js'
+
+interface AssetGalleryTreeHeaderProps {
+  dataSource: TreeDataSource<GalleryTreeNode> | null | undefined
+  getNodeLabel: (node: GalleryTreeNode) => string
+  /** Preselected parent for the create-folder popover's location field. */
+  selectedFolderId: string | null
+  onFolderCreated: (result: CreateAssetFolderResult) => void
+  readOnly: boolean
+}
+
+export function AssetGalleryTreeHeader({
+  dataSource,
+  getNodeLabel,
+  selectedFolderId,
+  onFolderCreated,
+  readOnly,
+}: AssetGalleryTreeHeaderProps) {
+  const intl = useIntl()
+
+  const parentSelectContext = useMemo(
+    () => (dataSource ? { source: dataSource, getNodeLabel } : null),
+    [dataSource, getNodeLabel],
+  )
+
+  return (
+    <div className={styles['treePanelHeader']}>
+      <Text variant="secondary" size="sm">
+        {intl.formatMessage(messages.folders)}
+      </Text>
+      {readOnly || !parentSelectContext ? null : (
+        <AssetFolderParentProvider value={parentSelectContext}>
+          <CreateAssetFolderPopover
+            parentId={selectedFolderId}
+            onCreated={onFolderCreated}
+          />
+        </AssetFolderParentProvider>
+      )}
+    </div>
+  )
+}

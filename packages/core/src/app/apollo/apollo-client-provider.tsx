@@ -123,8 +123,15 @@ function createClient(uri: string) {
         TemplateTree: ['TemplateFolder', 'Template'],
         AuditLog: ['AuditPublishDetail', 'AuditTemplateDetail'],
         PublishOperation: [...PUBLISH_OP_VARIANTS],
+        Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
+        AssetTree: ['AssetFolder', 'AssetNode'],
       },
       typePolicies: {
+        ImageAsset: { keyFields: ['rowId'] },
+        VideoAsset: { keyFields: ['rowId'] },
+        FileAsset: { keyFields: ['rowId'] },
+        AssetFolder: { keyFields: ['rowId'] },
+        AssetNode: { keyFields: ['rowId'] },
         DocumentFolder: { keyFields: ['rowId'] },
         PageNode: { keyFields: ['rowId'] },
         SymbolFolder: { keyFields: ['rowId'] },
@@ -146,6 +153,10 @@ function createClient(uri: string) {
         Query: {
           fields: {
             orphanedDocuments: { keyArgs: [], merge: mergeNodesConnection },
+            assetGalleryNodes: {
+              keyArgs: ['pParentId', 'pSearch', 'pSort', 'pDesc'],
+              merge: mergeNodesConnection,
+            },
           },
         },
         ...Object.fromEntries(

@@ -1,6 +1,6 @@
 {
   "extends": ["../../.oxlintrc.json"],
-  "ignorePatterns": ["dist"],
+  "ignorePatterns": ["dist", "src/gql/**"],
   "overrides": [
     {
       "files": [

@@ -6,6 +6,7 @@ export const DRAG_TYPE_DOC_MOVE = 'application/x-blocks-doc-move'
 export const DRAG_TYPE_SYMBOL_MOVE = 'application/x-blocks-symbol-move'
 export const DRAG_TYPE_SYMBOL_REF = 'application/x-blocks-symbol-ref'
 export const DRAG_TYPE_TEMPLATE_MOVE = 'application/x-blocks-template-move'
+export const DRAG_TYPE_ASSET_MOVE = 'application/x-blocks-asset-move'
 
 export type DragSource =
   | 'none'
@@ -44,6 +45,7 @@ export const acceptNodeDrag = acceptsDragTypes(DRAG_TYPE_MOVE, DRAG_TYPE_CREATE)
 export const acceptDocMoveDrag = acceptsDragTypes(DRAG_TYPE_DOC_MOVE)
 export const acceptSymbolMoveDrag = acceptsDragTypes(DRAG_TYPE_SYMBOL_MOVE)
 export const acceptTemplateMoveDrag = acceptsDragTypes(DRAG_TYPE_TEMPLATE_MOVE)
+export const acceptAssetMoveDrag = acceptsDragTypes(DRAG_TYPE_ASSET_MOVE)
 
 export function createDragPreview(label: string) {
   const container = document.createElement('div')

@@ -7,11 +7,10 @@ import { useMutation } from '@apollo/client/react'
 import type { SymbolTreeRowFragment as SymbolTreeRow } from '#gql/graphql.js'
 
 import {
-  FolderNameConflictError,
-  hasGraphQLErrorCode,
+  requireCreatedRowId,
+  throwFolderCreateError,
   useNextOrderIndex,
 } from '#cms/tree-core'
-import { ErrorCode } from '#errors'
 
 import {
   AddSymbolFolderMutation,
@@ -62,20 +61,15 @@ export function useCreateSymbolFolder() {
           { query: FetchSymbolSubtreeQuery, variables: { rootId: parentId } },
         ],
         awaitRefetchQueries: true,
-      }).catch((error) => {
-        if (hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict)) {
-          throw new FolderNameConflictError(input.name)
-        }
-        throw error
-      })
+      }).catch((error) => throwFolderCreateError(error, input.name))
 
-      const rowId = (
+      const rowId = requireCreatedRowId(
         result.data?.addSymbolNode?.result as
           | { rowId?: string }
           | null
-          | undefined
-      )?.rowId
-      if (!rowId) throw new Error('addSymbolNode returned no result')
+          | undefined,
+        'addSymbolNode',
+      )
       return { symbolTreeRowId: rowId }
     },
     [addFolderMutation, nextOrderIndex],

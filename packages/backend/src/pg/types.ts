@@ -1,6 +1,14 @@
+import type { Step } from 'postgraphile/grafast'
+
 import type { RoleName } from '#lib/permissions.js'
 
 export type SessionRole = RoleName | 'service'
+
+// Not grafast's FieldArgs<TArgs>: its `$arg` sugar properties make it
+// unassignable from the untyped FieldArgs the plans map provides.
+export interface TypedFieldArgs<TArgs> {
+  getRaw<TKey extends keyof TArgs & string>(path: TKey): Step<TArgs[TKey]>
+}
 
 export interface AppPgSettings extends Record<string, string | undefined> {
   role?: string
@@ -9,4 +17,12 @@ export interface AppPgSettings extends Record<string, string | undefined> {
   'jwt.claims.name'?: string
   'jwt.claims.role'?: SessionRole
   'jwt.claims.permissions'?: string
+}
+
+declare global {
+  namespace Grafast {
+    interface Context {
+      requestOrigin?: string | null
+    }
+  }
 }
