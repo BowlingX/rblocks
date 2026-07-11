@@ -34,6 +34,11 @@
     cursor: pointer;
   }
 
+  .disabledRow {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
   .uploadStatus {
     display: flex;
     flex: 1;

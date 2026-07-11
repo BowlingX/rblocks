@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import type { RowSelectionState } from '@tanstack/react-table'
+
 import { useQuery } from '@apollo/client/react'
 import { Upload } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -11,6 +13,10 @@ import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import { Button } from '#ui/button'
 import { useToast } from '#ui/toast'
 
+import type {
+  AssetGalleryPickerConfig,
+  AssetGridSelection,
+} from './gallery-selection.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
 import { AssetUploadConfigQuery } from '../upload/operations.js'
@@ -18,7 +24,9 @@ import { AssetGalleryBrowser } from './asset-gallery-browser.js'
 import { messages } from './asset-gallery-dialog.lang.js'
 import { AssetGalleryUploadScope } from './asset-gallery-upload-scope.js'
 import { AssetEditDialog } from './edit/asset-edit-dialog.js'
+import { makeIsSelectable } from './gallery-selection.js'
 import { buildGalleryVariables, DEFAULT_GALLERY_SORT } from './gallery-state.js'
+import styles from './styles.module.css'
 import { useAssetGalleryItems } from './use-asset-gallery-items.js'
 import { useAssetGalleryRefresh } from './use-asset-gallery-refresh.js'
 import { useAssetGalleryState } from './use-asset-gallery-state.js'
@@ -28,6 +36,8 @@ import { useMoveAssetToFolder } from './use-move-asset-to-folder.js'
 export interface AssetGalleryDialogContentProps {
   subscribeToChanges?: boolean
   readOnly?: boolean
+  /** When set, the gallery is a picker: management is disabled, rows become selectable, and a confirm bar is shown. */
+  picker?: AssetGalleryPickerConfig & { onCancel: () => void }
 }
 
 function maxOrderIndex(
@@ -43,9 +53,12 @@ function maxOrderIndex(
 export function AssetGalleryDialogContent({
   subscribeToChanges = true,
   readOnly = false,
+  picker,
 }: AssetGalleryDialogContentProps) {
   const intl = useIntl()
   const toast = useToast()
+
+  const effectiveReadOnly = readOnly || Boolean(picker)
 
   const { state, isSearching, selectFolder, setSearch, setSort } =
     useAssetGalleryState()
@@ -73,7 +86,7 @@ export function AssetGalleryDialogContent({
 
   const { data: configData, error: configError } = useQuery(
     AssetUploadConfigQuery,
-    { skip: readOnly },
+    { skip: effectiveReadOnly },
   )
   const uploadConfig = configData?.assetUploadConfig
 
@@ -89,11 +102,13 @@ export function AssetGalleryDialogContent({
 
   const folderIdRef = useRef(state.folderId)
   const seedOrderIndexRef = useRef<string | null>(null)
+  const itemsRef = useRef(items)
   useEffect(() => {
     folderIdRef.current = state.folderId
   }, [state.folderId])
   useEffect(() => {
     seedOrderIndexRef.current = maxOrderIndex(items)
+    itemsRef.current = items
   }, [items])
   const getParentId = useCallback(() => folderIdRef.current, [])
   const getSeedOrderIndex = useCallback(() => seedOrderIndexRef.current, [])
@@ -114,6 +129,81 @@ export function AssetGalleryDialogContent({
     [deleteAsset],
   )
 
+  const pickerAccept = picker?.accept
+  const pickerMaxSelectable = picker?.maxSelectable
+  const pickerDisabledAssetIds = picker?.disabledAssetIds
+  const isSelectable = useMemo(
+    () => makeIsSelectable(pickerAccept, pickerDisabledAssetIds),
+    [pickerAccept, pickerDisabledAssetIds],
+  )
+
+  const [selectedItems, setSelectedItems] = useState<
+    AssetGalleryItemFragment[]
+  >([])
+  const pickSelection = useMemo<RowSelectionState>(() => {
+    const map: RowSelectionState = {}
+    for (const item of selectedItems) map[item.rowId] = true
+    return map
+  }, [selectedItems])
+
+  const handlePickSelectionChange = useCallback(
+    (next: RowSelectionState) => {
+      setSelectedItems((prev) => {
+        const byId = new Map(prev.map((item) => [item.rowId, item]))
+        for (const item of itemsRef.current) {
+          if (next[item.rowId]) byId.set(item.rowId, item)
+        }
+        const merged = [...byId.values()].filter((item) => next[item.rowId])
+        return pickerMaxSelectable != null &&
+          merged.length > pickerMaxSelectable
+          ? prev
+          : merged
+      })
+    },
+    [pickerMaxSelectable],
+  )
+
+  const pickerOnConfirm = picker?.onConfirm
+  const handlePickSingle = useCallback(
+    (item: AssetGalleryItemFragment) => pickerOnConfirm?.([item]),
+    [pickerOnConfirm],
+  )
+  const handleConfirmMulti = useCallback(
+    () => pickerOnConfirm?.(selectedItems),
+    [pickerOnConfirm, selectedItems],
+  )
+
+  const selection = useMemo<AssetGridSelection | undefined>(() => {
+    if (!picker) return
+    if (picker.mode === 'single') return { mode: 'single', isSelectable }
+    const atCap =
+      pickerMaxSelectable != null && selectedItems.length >= pickerMaxSelectable
+    const isRowSelectable = atCap
+      ? (item: AssetGalleryItemFragment) =>
+          Boolean(pickSelection[item.rowId]) && (isSelectable?.(item) ?? true)
+      : isSelectable
+    return {
+      mode: 'multi',
+      isSelectable: isRowSelectable,
+      selectAll: pickerMaxSelectable == null,
+      rowSelection: pickSelection,
+      onRowSelectionChange: handlePickSelectionChange,
+    }
+  }, [
+    picker,
+    isSelectable,
+    pickSelection,
+    handlePickSelectionChange,
+    pickerMaxSelectable,
+    selectedItems.length,
+  ])
+
+  const activateAsset = picker
+    ? picker.mode === 'single'
+      ? handlePickSingle
+      : undefined
+    : openEdit
+
   const renderBrowser = useCallback(
     (upload?: AssetGalleryUpload) => (
       <AssetGalleryBrowser
@@ -129,13 +219,14 @@ export function AssetGalleryDialogContent({
         hasNextPage={hasNextPage}
         onLoadMore={loadMore}
         onDropAsset={moveAsset}
-        onEditAsset={openEdit}
-        onDeleteAsset={readOnly ? undefined : handleDeleteAsset}
-        onActivateAsset={openEdit}
-        readOnly={readOnly}
+        onEditAsset={picker ? undefined : openEdit}
+        onDeleteAsset={effectiveReadOnly ? undefined : handleDeleteAsset}
+        onActivateAsset={activateAsset}
+        selection={selection}
+        readOnly={effectiveReadOnly}
         upload={upload}
         toolbarActions={
-          readOnly ? null : (
+          effectiveReadOnly ? null : (
             <Button
               variant="secondary"
               size="sm"
@@ -163,7 +254,10 @@ export function AssetGalleryDialogContent({
       loadMore,
       moveAsset,
       openEdit,
-      readOnly,
+      picker,
+      activateAsset,
+      selection,
+      effectiveReadOnly,
       handleDeleteAsset,
       intl,
     ],
@@ -171,7 +265,7 @@ export function AssetGalleryDialogContent({
 
   return (
     <>
-      {uploadConfig && !readOnly ? (
+      {uploadConfig && !effectiveReadOnly ? (
         <AssetGalleryUploadScope
           config={uploadConfig}
           getParentId={getParentId}
@@ -186,11 +280,37 @@ export function AssetGalleryDialogContent({
       ) : (
         renderBrowser()
       )}
+      {picker?.mode === 'multi' ? (
+        <div className={styles['pickerFooter']}>
+          <span className={styles['pickerCount']}>
+            {pickerMaxSelectable == null
+              ? intl.formatMessage(messages.pickerSelected, {
+                  count: selectedItems.length,
+                })
+              : intl.formatMessage(messages.pickerSelectedOfMax, {
+                  count: selectedItems.length,
+                  max: pickerMaxSelectable,
+                })}
+          </span>
+          <Button variant="ghost" size="sm" onClick={picker.onCancel}>
+            {intl.formatMessage(messages.pickerCancel)}
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleConfirmMulti}
+            disabled={selectedItems.length === 0}
+          >
+            {intl.formatMessage(messages.pickerConfirm, {
+              count: selectedItems.length,
+            })}
+          </Button>
+        </div>
+      ) : null}
       <AssetEditDialog
         item={editItem}
         open={editOpen}
         onOpenChange={setEditOpen}
-        readOnly={readOnly}
+        readOnly={effectiveReadOnly}
       />
     </>
   )

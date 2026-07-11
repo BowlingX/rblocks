@@ -4,7 +4,7 @@ import { serverConfig } from '@/config'
 
 const RENDER_SCOPE = 'content:read_published'
 
-const tokenClient = createServiceTokenClient({
+export const serviceTokenClient = createServiceTokenClient({
   authUrl: serverConfig.BLOCKS_AUTH_URL,
   graphqlUrl: serverConfig.BLOCKS_GRAPHQL_URL,
   clientId: serverConfig.BLOCKS_OAUTH_CLIENT_ID,
@@ -13,5 +13,5 @@ const tokenClient = createServiceTokenClient({
 })
 
 export function getServiceToken() {
-  return tokenClient.getAccessToken()
+  return serviceTokenClient.getAccessToken()
 }

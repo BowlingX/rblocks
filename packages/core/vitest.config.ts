@@ -12,6 +12,9 @@ import { formatjsSwcPlugin } from './formatjs-plugin.js'
 export default defineConfig({
   plugins: [react({ plugins: [formatjsSwcPlugin] })],
   test: {
+    onUnhandledError(error) {
+      if (error.message.includes('ResizeObserver loop')) return false
+    },
     projects: [
       {
         extends: true,

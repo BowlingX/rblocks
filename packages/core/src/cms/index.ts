@@ -15,10 +15,12 @@ export {
   type ComponentNodeData,
 } from './document.js'
 export {
+  composeResolveAction,
   createExternalDataStore,
   type ExternalDataStore,
   type ExternalDataStoreConfig,
   type ExternalFieldEntry,
+  type ExternalPreview,
   type ExternalResolver,
   type ExternalResolverRegistry,
   isDescriptorInScope,
@@ -26,6 +28,7 @@ export {
   type ResolveAction,
   type ResolveRequest,
   type ResolveResponse,
+  wrapResolverInput,
 } from './external-data/index.js'
 export {
   type ComponentRegistry,

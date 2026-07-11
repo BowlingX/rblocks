@@ -12,11 +12,7 @@ import { TotpQrCode } from './totp-qr-code.js'
 import { messages } from './two-factor-steps.lang.js'
 
 function totpSecret(totpURI: string) {
-  try {
-    return new URL(totpURI).searchParams.get('secret')
-  } catch {
-    return null
-  }
+  return URL.parse(totpURI)?.searchParams.get('secret')
 }
 
 interface ScanStepProps {

@@ -95,19 +95,6 @@
     }
   }
 
-  /* Hidden radio input - visually hidden but accessible */
-  .radio {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   /* Radio indicator - not rendered visually, just for accessibility */
   .radioIndicator {
     display: none;

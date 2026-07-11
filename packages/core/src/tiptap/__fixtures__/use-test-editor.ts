@@ -2,7 +2,11 @@
 
 import { useEditor } from '@tiptap/react'
 
-import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  SingleBlockConfig,
+} from '#schema'
 
 import { useTiptapExtensions } from '#tiptap/extensions'
 
@@ -10,6 +14,9 @@ interface UseTestEditorParams {
   initialHtml?: string
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
+  assets?: RichTextAssetsMeta | null
+  slashHint?: string | null
+  placeholder?: string | null
 }
 
 /**
@@ -21,8 +28,17 @@ export function useTestEditor({
   initialHtml = '<p>Lorem ipsum dolor sit amet</p>',
   singleBlock = null,
   features,
+  assets = null,
+  slashHint = null,
+  placeholder = null,
 }: UseTestEditorParams = {}) {
-  const extensions = useTiptapExtensions({ singleBlock, features })
+  const extensions = useTiptapExtensions({
+    singleBlock,
+    features,
+    assets,
+    slashHint,
+    placeholder,
+  })
   return useEditor({
     extensions,
     content: initialHtml,

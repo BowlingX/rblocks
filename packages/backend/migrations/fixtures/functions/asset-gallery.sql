@@ -2,7 +2,9 @@ create or replace function app_public.asset_gallery_nodes(
   p_parent_id uuid default null,
   p_search text default null,
   p_sort app_public.asset_gallery_sort default 'natural',
-  p_desc boolean default false
+  p_desc boolean default false,
+  p_category app_public.asset_category[] default null,
+  p_mime text[] default null
 ) returns setof app_public.asset_tree
 stable parallel safe rows 100
 begin atomic
@@ -12,6 +14,8 @@ begin atomic
   where dt.node_type = 'asset'
     and a.deleted_at is null
     and a.state not in ('pending', 'expired')
+    and (p_category is null or a.category = any(p_category))
+    and (p_mime is null or a.content_type = any(p_mime))
     and case
       when nullif(trim(p_search), '') is null
         then dt.parent_id is not distinct from p_parent_id
@@ -31,9 +35,11 @@ begin atomic
     dt.id asc;
 end;
 
-comment on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean) is 'Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.';
+comment on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.';
 
-grant execute on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean) to ":DB_ROLE_USER";
+drop function if exists app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean);
+
+grant execute on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.asset_folder_subtree(

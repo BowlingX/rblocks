@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse, delay, graphql, http } from 'msw'
+import { HttpResponse, delay, http } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -19,10 +18,13 @@ import {
   mockAssetGalleryNodesQueryBlocks,
   mockAssetUploadConfigQueryBlocks,
   mockCreateAssetUploadMutationBlocks,
-  mockFetchAssetFolderSubtreeQueryBlocks,
   mockFinalizeAssetUploadMutationBlocks,
   mockUpdateAssetMetadataMutationBlocks,
 } from '../../static/__mocks__/msw.js'
+import {
+  baseGalleryStoryHandlers,
+  createGalleryStoryClient,
+} from './__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryDialog } from './asset-gallery-dialog.js'
 
 type GalleryNodes = NonNullable<
@@ -142,24 +144,8 @@ function listedRootItems() {
   ]
 }
 
-const blocksLink = graphql.link('/api/graphql')
-
 const handlers = [
-  blocksLink.operation(({ operationName }) =>
-    operationName === 'AssetTreeChanged'
-      ? HttpResponse.json({ data: { assetTreeChanged: null } })
-      : undefined,
-  ),
-  mockFetchAssetFolderSubtreeQueryBlocks(() =>
-    HttpResponse.json({
-      data: {
-        assetFolderSubtree: {
-          __typename: 'AssetTreeConnection' as const,
-          nodes: folders,
-        },
-      },
-    }),
-  ),
+  ...baseGalleryStoryHandlers(folders),
   mockAssetGalleryNodesQueryBlocks(({ variables }) => {
     gallerySpy(variables)
     const listed = listedRootItems()
@@ -260,22 +246,7 @@ const handlers = [
   }),
 ]
 
-const storyClient = new ApolloClient({
-  link: new HttpLink({ uri: '/api/graphql' }),
-  cache: new InMemoryCache({
-    possibleTypes: {
-      Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
-      AssetTree: ['AssetFolder', 'AssetNode'],
-    },
-    typePolicies: {
-      ImageAsset: { keyFields: ['rowId'] },
-      VideoAsset: { keyFields: ['rowId'] },
-      FileAsset: { keyFields: ['rowId'] },
-      AssetFolder: { keyFields: ['rowId'] },
-      AssetNode: { keyFields: ['rowId'] },
-    },
-  }),
-})
+const storyClient = createGalleryStoryClient()
 
 const workspaceConfig: WorkspaceConfigValue = {
   schemaRegistry: {},
@@ -679,5 +650,126 @@ export const RejectsForbiddenType = meta.story({
       ).toBeInTheDocument(),
     )
     await expect(body.queryByText('archive.zip')).not.toBeInTheDocument()
+  },
+})
+
+const pickerConfirmSpy = fn()
+
+function PickerHost({
+  mode = 'multi',
+  maxSelectable,
+  disabledAssetIds,
+}: {
+  mode?: 'single' | 'multi'
+  maxSelectable?: number
+  disabledAssetIds?: string[]
+}) {
+  const [open, setOpen] = useState(true)
+  return (
+    <AssetGalleryDialog
+      open={open}
+      onOpenChange={setOpen}
+      subscribeToChanges={false}
+      picker={{
+        mode,
+        maxSelectable,
+        disabledAssetIds,
+        onConfirm: pickerConfirmSpy,
+      }}
+    />
+  )
+}
+
+function rowCheckbox(body: ReturnType<typeof within>, name: string) {
+  const row = body.getByText(name).closest('tr')
+  if (!row) throw new Error(`row for ${name} not found`)
+  return within(row).getByRole('checkbox', { name: 'Select row' })
+}
+
+/**
+ * In multi-picker mode the footer shows the selection against the cap and
+ * rows beyond the cap become non-selectable until something is unchecked.
+ */
+export const MultiPickerCap = meta.story({
+  render: () => <PickerHost maxSelectable={1} />,
+  play: async ({ canvasElement }) => {
+    pickerConfirmSpy.mockClear()
+    const body = await awaitGallery(canvasElement)
+
+    const sunset = rowCheckbox(body, 'Sunset')
+    const harbor = rowCheckbox(body, 'Harbor')
+    expect(body.getByText('0 of 1 selected')).toBeInTheDocument()
+    expect(
+      body.queryByRole('checkbox', { name: 'Select all rows' }),
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(sunset)
+    await waitFor(() =>
+      expect(body.getByText('1 of 1 selected')).toBeInTheDocument(),
+    )
+    await waitFor(() => expect(harbor).toHaveAttribute('aria-disabled', 'true'))
+
+    await userEvent.click(sunset)
+    await waitFor(() =>
+      expect(harbor).not.toHaveAttribute('aria-disabled', 'true'),
+    )
+
+    await userEvent.click(sunset)
+    await userEvent.click(body.getByRole('button', { name: 'Add 1 asset' }))
+    await waitFor(() => {
+      expect(pickerConfirmSpy).toHaveBeenCalledWith([
+        expect.objectContaining({ rowId: 'node-sunset' }),
+      ])
+    })
+  },
+})
+
+/**
+ * In single mode the currently picked asset is disabled, so "change" can only
+ * resolve to a different asset; clicking any other row confirms immediately.
+ */
+export const SinglePickerDisabledCurrent = meta.story({
+  render: () => (
+    <PickerHost mode="single" disabledAssetIds={['asset-sunset']} />
+  ),
+  play: async ({ canvasElement }) => {
+    pickerConfirmSpy.mockClear()
+    const body = await awaitGallery(canvasElement)
+
+    const sunsetRow = body.getByText('Sunset').closest('tr')
+    expect(sunsetRow).toHaveAttribute('aria-disabled', 'true')
+
+    await userEvent.click(body.getByText('Sunset'))
+    expect(pickerConfirmSpy).not.toHaveBeenCalled()
+
+    await userEvent.click(body.getByText('Harbor'))
+    await waitFor(() => {
+      expect(pickerConfirmSpy).toHaveBeenCalledWith([
+        expect.objectContaining({ rowId: 'node-harbor' }),
+      ])
+    })
+  },
+})
+
+/**
+ * Assets already picked in the field arrive as `disabledAssetIds` and render
+ * non-selectable, so remaining capacity always maps to genuinely new assets.
+ */
+export const MultiPickerDisabledPicked = meta.story({
+  render: () => (
+    <PickerHost maxSelectable={2} disabledAssetIds={['asset-harbor']} />
+  ),
+  play: async ({ canvasElement }) => {
+    pickerConfirmSpy.mockClear()
+    const body = await awaitGallery(canvasElement)
+
+    expect(rowCheckbox(body, 'Harbor')).toHaveAttribute('aria-disabled', 'true')
+    const sunset = rowCheckbox(body, 'Sunset')
+    expect(sunset).not.toHaveAttribute('aria-disabled', 'true')
+
+    await userEvent.click(sunset)
+    await waitFor(() =>
+      expect(body.getByText('1 of 2 selected')).toBeInTheDocument(),
+    )
   },
 })

@@ -35,11 +35,27 @@ export function ListToggleGroup({
   const intl = useIntl()
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }): { value: readonly ListValue[] } => {
-      if (!ed) return { value: [] }
-      if (ed.isActive('bulletList')) return { value: ['bullet'] }
-      if (ed.isActive('orderedList')) return { value: ['ordered'] }
-      return { value: [] }
+    selector: ({
+      editor: ed,
+    }): {
+      value: readonly ListValue[]
+      canBullet: boolean
+      canOrdered: boolean
+    } => {
+      if (!ed) return { value: [], canBullet: false, canOrdered: false }
+      // Disabled features unregister their command — guard by rendered items
+      const edCan = ed.can()
+      const can = {
+        canBullet: items.includes('bulletList')
+          ? edCan.toggleBulletList()
+          : false,
+        canOrdered: items.includes('orderedList')
+          ? edCan.toggleOrderedList()
+          : false,
+      }
+      if (ed.isActive('bulletList')) return { value: ['bullet'], ...can }
+      if (ed.isActive('orderedList')) return { value: ['ordered'], ...can }
+      return { value: [], ...can }
     },
   })
 
@@ -73,6 +89,7 @@ export function ListToggleGroup({
                 value="bullet"
                 icon={<List />}
                 aria-label={intl.formatMessage(messages.bulletList)}
+                disabled={!state?.canBullet}
               />
             }
           />
@@ -84,6 +101,7 @@ export function ListToggleGroup({
                 value="ordered"
                 icon={<ListOrdered />}
                 aria-label={intl.formatMessage(messages.orderedList)}
+                disabled={!state?.canOrdered}
               />
             }
           />

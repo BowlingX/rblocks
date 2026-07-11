@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { testRegistry } from './__tests__/fixtures.js'
-import { createPageDocument } from './document.js'
+import {
+  createPageDocument,
+  type PageDocument,
+  type SchemaRegistry,
+} from './document.js'
 
 type TestDoc = ReturnType<typeof createPageDocument<typeof testRegistry>>
 
-function addSymbol(doc: TestDoc, content: string) {
+function addSymbol(doc: PageDocument<SchemaRegistry>, content: string) {
   return doc.createSymbolFromNode(doc.addNode('root', 'text', { content }))
     .symbolId
 }

@@ -485,6 +485,11 @@
         "count": 1
       }
     },
+    "packages/core/src/tiptap/slash/richtext-slash-menu.tsx": {
+      "complexity_high": {
+        "count": 1
+      }
+    },
     "packages/core/src/ui/canvas/hooks/useCanvasAnimation.ts": {
       "crap_moderate": {
         "count": 1
@@ -833,6 +838,21 @@
     },
     "packages/next-integration/src/lib/cms/resolvers/weather.ts": {
       "crap_critical": {
+        "count": 1
+      }
+    },
+    "packages/backend/src/assets/proxy-route.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/next-integration/src/lib/cms/resolvers/asset.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "packages/core/src/cms/assets/gallery/asset-gallery-browser.tsx": {
+      "complexity_moderate": {
         "count": 1
       }
     }

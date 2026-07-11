@@ -6,8 +6,8 @@ import { File, Film, Image } from 'lucide-react'
 
 import type { AssetGalleryAssetFragment as AssetGalleryAssetData } from '#gql/graphql.js'
 
+import { thumbhashToDataUrl } from '../../thumbhash-placeholder.js'
 import styles from './styles.module.css'
-import { thumbhashToDataUrl } from './thumbhash-placeholder.js'
 
 export function assetCategoryIcon(
   category: AssetGalleryAssetData['category'] | null | undefined,

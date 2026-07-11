@@ -1,0 +1,68 @@
+import type { Editor } from '@tiptap/core'
+
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  RichTextToolbarItem,
+  SingleBlockConfig,
+} from '#schema'
+
+export interface CapabilitiesParams {
+  singleBlock?: SingleBlockConfig | null
+  features?: RichTextFieldMeta['features']
+  assets?: RichTextAssetsMeta | null
+}
+
+export interface CapabilityProbe {
+  hasMark: (name: string) => boolean
+  hasNode: (name: string) => boolean
+  hasExtension: (name: string) => boolean
+}
+
+export function probeEditor(editor: Editor | null): CapabilityProbe {
+  if (!editor) {
+    return {
+      hasMark: () => true,
+      hasNode: () => true,
+      hasExtension: () => true,
+    }
+  }
+  return {
+    hasMark: (name) => Object.hasOwn(editor.schema.marks, name),
+    hasNode: (name) => Object.hasOwn(editor.schema.nodes, name),
+    hasExtension: (name) =>
+      editor.extensionManager.extensions.some((ext) => ext.name === name),
+  }
+}
+
+type Availability = (
+  probe: CapabilityProbe,
+  params: CapabilitiesParams,
+) => boolean
+
+const ITEM_AVAILABILITY: Readonly<Record<RichTextToolbarItem, Availability>> = {
+  bold: (p) => p.hasMark('bold'),
+  italic: (p) => p.hasMark('italic'),
+  strike: (p) => p.hasMark('strike'),
+  code: (p) => p.hasMark('code'),
+  highlight: (p) => p.hasMark('highlight'),
+  bulletList: (p) => p.hasNode('bulletList'),
+  orderedList: (p) => p.hasNode('orderedList'),
+  blockquote: (p) => p.hasNode('blockquote'),
+  codeBlock: (p) => p.hasNode('codeBlock'),
+  tags: (p) => p.hasNode('heading') || p.hasNode('paragraph'),
+  alignLeft: (p) => p.hasExtension('textAlign'),
+  alignCenter: (p) => p.hasExtension('textAlign'),
+  alignRight: (p) => p.hasExtension('textAlign'),
+  alignJustify: (p) => p.hasExtension('textAlign'),
+  assetLink: (p, { assets }) => !!assets && p.hasMark('assetLink'),
+  separator: () => true,
+}
+
+export function isItemAvailable(
+  item: RichTextToolbarItem,
+  probe: CapabilityProbe,
+  params: CapabilitiesParams,
+): boolean {
+  return ITEM_AVAILABILITY[item](probe, params)
+}

@@ -2,9 +2,9 @@ import type { Hono } from 'hono'
 
 import { z } from 'zod'
 
-import { config } from '#config.js'
 import { getStorage, isStorageConfigured } from '#lib/storage/index.js'
-import { pool } from '#pg/pool.js'
+import { servicePgSettings } from '#pg/pg-settings.js'
+import { withAppPgClient } from '#pg/with-app-pg-client.js'
 
 interface AssetDownloadInfo {
   storage_key: string
@@ -26,26 +26,14 @@ function contentDisposition(filename: string): string {
 async function fetchDownloadInfo(
   id: string,
 ): Promise<AssetDownloadInfo | null> {
-  const client = await pool.connect()
-  try {
-    await client.query('begin')
-    await client.query({
-      text: 'select set_config($1, $2, true)',
-      values: ['role', config.DB_ROLE_USER],
-    })
-    const { rows } = await client.query<AssetDownloadInfo>({
+  const { rows } = await withAppPgClient(servicePgSettings(), (client) =>
+    client.query<AssetDownloadInfo>({
       text: `select storage_key, content_type, original_filename, size_bytes, etag
              from app_private.get_asset_download_info($1)`,
       values: [id],
-    })
-    await client.query('commit')
-    return rows[0] ?? null
-  } catch (error) {
-    await client.query('rollback')
-    throw error
-  } finally {
-    client.release()
-  }
+    }),
+  )
+  return rows[0] ?? null
 }
 
 export function registerAssetDownloadRoute(app: Hono) {

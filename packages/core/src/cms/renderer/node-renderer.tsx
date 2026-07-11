@@ -16,7 +16,10 @@ import type {
 
 import { getYTarget } from '#yjs'
 
-import type { NodeExternalData } from '../external-data/index.js'
+import type {
+  ExternalPreview,
+  NodeExternalData,
+} from '../external-data/index.js'
 import type { ComponentRegistryEntry } from './types.js'
 
 import {
@@ -69,6 +72,7 @@ function useProcessedProps(
   entry: ComponentRegistryEntry | null | undefined,
   externalData: NodeExternalData | undefined,
   schemaWithExternal: SchemaWithExternal | undefined,
+  previews: Record<string, ExternalPreview> | undefined,
 ) {
   const renderRichText = useCallback(
     (
@@ -94,8 +98,9 @@ function useProcessedProps(
       rendered,
       externalData,
       schemaWithExternal?.externalFields,
+      previews,
     )
-  }, [node, entry, externalData, schemaWithExternal, renderRichText])
+  }, [node, entry, externalData, schemaWithExternal, previews, renderRichText])
 }
 
 // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
@@ -132,6 +137,7 @@ export const NodeRenderer = memo(function NodeRenderer({
     entry,
     externalData,
     schemaWithExternal,
+    externalDataStore?.previews,
   )
 
   if (!node) return null

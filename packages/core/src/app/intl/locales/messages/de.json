@@ -11,6 +11,24 @@
       "value": "Feldpfad"
     }
   ],
+  "+D7NsB": [
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": " von "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": " ausgewählt"
+    }
+  ],
   "+OgHbq": [
     {
       "type": 0,
@@ -77,6 +95,46 @@
       "value": "Suche läuft…"
     }
   ],
+  "/TJQCc": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Assets hinzufügen"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Asset hinzufügen"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Assets hinzufügen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "/seaK6": [
     {
       "type": 0,
@@ -111,6 +169,12 @@
       "value": "Suchen…"
     }
   ],
+  "0t8z1W": [
+    {
+      "type": 0,
+      "value": "Assets hinzufügen"
+    }
+  ],
   "1DX5CO": [
     {
       "type": 0,
@@ -127,6 +191,12 @@
     {
       "type": 0,
       "value": "Wird verarbeitet"
+    }
+  ],
+  "1WRNbs": [
+    {
+      "type": 0,
+      "value": "Schreibe etwas, tippe '/' für Befehle…"
     }
   ],
   "2E9pdT": [
@@ -545,6 +615,12 @@
       "value": "Der Ordner konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
+  "AaCOZ8": [
+    {
+      "type": 0,
+      "value": "Asset wählen"
+    }
+  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -817,6 +893,12 @@
       "value": "Erneut versuchen"
     }
   ],
+  "FeZ3P6": [
+    {
+      "type": 0,
+      "value": "Block einfügen"
+    }
+  ],
   "G/0FQ6": [
     {
       "type": 0,
@@ -965,6 +1047,46 @@
     {
       "type": 0,
       "value": "Rückgängig"
+    }
+  ],
+  "Jn8RtE": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Keine Assets ausgewählt"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Asset ausgewählt"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Assets ausgewählt"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "JybpsB": [
@@ -1789,6 +1911,12 @@
       "value": "Blocktyp"
     }
   ],
+  "catxSO": [
+    {
+      "type": 0,
+      "value": "Asset entfernen"
+    }
+  ],
   "cl4pKG": [
     {
       "type": 0,
@@ -1817,6 +1945,18 @@
     {
       "type": 0,
       "value": "Assets"
+    }
+  ],
+  "d3ql3t": [
+    {
+      "type": 0,
+      "value": "Asset-Verknüpfung entfernen"
+    }
+  ],
+  "d8X+n5": [
+    {
+      "type": 0,
+      "value": "Asset ändern"
     }
   ],
   "d9nbYn": [
@@ -1921,6 +2061,12 @@
       "value": "auf oberste Ebene verschoben"
     }
   ],
+  "f5IQQs": [
+    {
+      "type": 0,
+      "value": "Asset auswählen"
+    }
+  ],
   "f8EiQ4": [
     {
       "type": 0,
@@ -1999,6 +2145,12 @@
     {
       "type": 0,
       "value": " gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
+    }
+  ],
+  "gmzkU9": [
+    {
+      "type": 0,
+      "value": "Asset verlinken"
     }
   ],
   "gyrIEl": [

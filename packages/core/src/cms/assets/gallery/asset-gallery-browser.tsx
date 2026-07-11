@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
+import type { AssetGridSelection } from './gallery-selection.js'
 import type {
   AssetGallerySortState,
   AssetGalleryViewState,
@@ -43,6 +44,8 @@ export interface AssetGalleryBrowserProps {
   onDeleteAsset?: (item: AssetGalleryItemFragment) => void
   /** Called when a row is clicked, e.g. to open the asset or pick it. */
   onActivateAsset?: (item: AssetGalleryItemFragment) => void
+  /** Picker selection wiring; enables checkbox selection (multi) and disables non-matching rows. */
+  selection?: AssetGridSelection
   /** Hides all management affordances (folder actions, row actions, dragging). */
   readOnly?: boolean
   /** Trailing toolbar slot, e.g. the upload button. */
@@ -72,6 +75,7 @@ export function AssetGalleryBrowser({
   onEditAsset,
   onDeleteAsset,
   onActivateAsset,
+  selection,
   readOnly,
   toolbarActions,
   upload,
@@ -109,6 +113,7 @@ export function AssetGalleryBrowser({
           onEditAsset={onEditAsset}
           onDeleteAsset={onDeleteAsset}
           onActivateAsset={onActivateAsset}
+          selection={selection}
           readOnly={readOnly}
           isSearching={isSearching}
           upload={upload}

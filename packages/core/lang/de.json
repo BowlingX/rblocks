@@ -5,6 +5,9 @@
   "+1phjc": {
     "defaultMessage": "Feldpfad"
   },
+  "+D7NsB": {
+    "defaultMessage": "{count} von {max} ausgewählt"
+  },
   "+OgHbq": {
     "defaultMessage": "Passkey entfernt"
   },
@@ -38,6 +41,9 @@
   "/Mzoqv": {
     "defaultMessage": "Suche läuft…"
   },
+  "/TJQCc": {
+    "defaultMessage": "{count, plural, =0 {Assets hinzufügen} one {# Asset hinzufügen} other {# Assets hinzufügen}}"
+  },
   "/seaK6": {
     "defaultMessage": "Überschrift {level}"
   },
@@ -53,6 +59,9 @@
   "0BUTMv": {
     "defaultMessage": "Suchen…"
   },
+  "0t8z1W": {
+    "defaultMessage": "Assets hinzufügen"
+  },
   "1DX5CO": {
     "defaultMessage": "Mindestens 8 Zeichen."
   },
@@ -61,6 +70,9 @@
   },
   "1Ia8qN": {
     "defaultMessage": "Wird verarbeitet"
+  },
+  "1WRNbs": {
+    "defaultMessage": "Schreibe etwas, tippe '/' für Befehle…"
   },
   "2E9pdT": {
     "defaultMessage": "Wähle einen Speicherort."
@@ -142,6 +154,9 @@
   },
   "577R2r": {
     "defaultMessage": "Ungültiger Wert"
+  },
+  "5AuMx2": {
+    "defaultMessage": "Dokument auswählen…"
   },
   "5Dh2Di": {
     "defaultMessage": "Original herunterladen"
@@ -263,14 +278,14 @@
   "AZd0Bt": {
     "defaultMessage": "Der Ordner konnte nicht verschoben werden. Bitte versuche es erneut."
   },
+  "AaCOZ8": {
+    "defaultMessage": "Asset wählen"
+  },
   "Ac+ezE": {
     "defaultMessage": "Wird eingereiht…"
   },
   "AcAA5x": {
     "defaultMessage": "Komponenten"
-  },
-  "5AuMx2": {
-    "defaultMessage": "Dokument auswählen…"
   },
   "Af5zIY": {
     "defaultMessage": "Kontoeinstellungen"
@@ -365,9 +380,6 @@
   "ECzNTO": {
     "defaultMessage": "Ausstehende Vorgänge"
   },
-  "eWEURO": {
-    "defaultMessage": "Dokumente auswählen…"
-  },
   "EYIw2M": {
     "defaultMessage": "Auswahl aufheben"
   },
@@ -385,6 +397,9 @@
   },
   "FazwRl": {
     "defaultMessage": "Erneut versuchen"
+  },
+  "FeZ3P6": {
+    "defaultMessage": "Block einfügen"
   },
   "G/0FQ6": {
     "defaultMessage": "Das Dokument konnte nicht verschoben werden. Bitte versuche es erneut."
@@ -461,6 +476,9 @@
   "JkS37H": {
     "defaultMessage": "Rückgängig"
   },
+  "Jn8RtE": {
+    "defaultMessage": "{count, plural, =0 {Keine Assets ausgewählt} one {# Asset ausgewählt} other {# Assets ausgewählt}}"
+  },
   "JybpsB": {
     "defaultMessage": "Authenticator-Code verwenden"
   },
@@ -526,9 +544,6 @@
   },
   "Mgc+TB": {
     "defaultMessage": "z. B. MacBook Touch ID"
-  },
-  "nAC6CH": {
-    "defaultMessage": "{path} (fehlt)"
   },
   "Mtkgev": {
     "defaultMessage": "Eingabe leeren"
@@ -857,6 +872,9 @@
   "cWW2tS": {
     "defaultMessage": "Blocktyp"
   },
+  "catxSO": {
+    "defaultMessage": "Asset entfernen"
+  },
   "cl4pKG": {
     "defaultMessage": "Popup umschalten"
   },
@@ -871,6 +889,12 @@
   },
   "d1uESJ": {
     "defaultMessage": "Assets"
+  },
+  "d3ql3t": {
+    "defaultMessage": "Asset-Verknüpfung entfernen"
+  },
+  "d8X+n5": {
+    "defaultMessage": "Asset ändern"
   },
   "d9nbYn": {
     "defaultMessage": "Noch keine Passkeys. Mit Passkeys kannst du dich ohne Passwort anmelden."
@@ -911,6 +935,9 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
   },
+  "eWEURO": {
+    "defaultMessage": "Dokumente auswählen…"
+  },
   "eYOCdx": {
     "defaultMessage": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
   },
@@ -919,6 +946,9 @@
   },
   "f1gRVw": {
     "defaultMessage": "auf oberste Ebene verschoben"
+  },
+  "f5IQQs": {
+    "defaultMessage": "Asset auswählen"
   },
   "f8EiQ4": {
     "defaultMessage": "Hand-Werkzeug"
@@ -952,6 +982,9 @@
   },
   "gjKB4B": {
     "defaultMessage": "Wir haben einen Verifizierungslink an <strong>{newEmail}</strong> gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
+  },
+  "gmzkU9": {
+    "defaultMessage": "Asset verlinken"
   },
   "gyrIEl": {
     "defaultMessage": "Datei"
@@ -1099,6 +1132,9 @@
   },
   "mIlwdk": {
     "defaultMessage": "Änderungen lokal gespeichert"
+  },
+  "nAC6CH": {
+    "defaultMessage": "{path} (fehlt)"
   },
   "nMwGMj": {
     "defaultMessage": "Aufgenommen"

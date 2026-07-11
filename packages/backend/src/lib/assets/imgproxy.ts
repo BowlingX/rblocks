@@ -1,12 +1,7 @@
+import { format, type ImgproxyOptions } from '@rblocks/core/cms/assets'
 import { createHmac } from 'node:crypto'
 
 import { config } from '../../config.js'
-
-export interface ImgproxyTransform {
-  width: number
-  height: number
-  resize?: 'fit' | 'fill'
-}
 
 export function isImgproxyConfigured(): boolean {
   return Boolean(
@@ -19,13 +14,14 @@ export function isImgproxyConfigured(): boolean {
 
 export function buildImgproxyUrl(
   storageKey: string,
-  transform: ImgproxyTransform,
+  options: ImgproxyOptions = new Map(),
 ): string {
+  const segments = [...options.values()]
+  if (!options.has('f')) segments.push(format('webp'))
   const source = Buffer.from(`s3://${config.S3_BUCKET}/${storageKey}`).toString(
     'base64url',
   )
-  const resize = transform.resize ?? 'fit'
-  const path = `/rs:${resize}:${transform.width}:${transform.height}/f:webp/${source}`
+  const path = `/${[...segments, source].join('/')}`
   const signature = createHmac(
     'sha256',
     Buffer.from(config.IMGPROXY_KEY!, 'hex'),

@@ -286,6 +286,23 @@ function DualExternalComponent({
   )
 }
 
+const mixedSchema = defineComponent({
+  type: 'mixed',
+  props: field.object({
+    details: field.external(productsInput),
+    body: field.richtext({ assets: { image: { widths: [400] } } }),
+  }),
+})
+
+function MixedComponent({ details, body }: PropsOf<typeof mixedSchema>) {
+  return (
+    <div data-testid="mixed">
+      <span data-testid="mixed-price">{details.data?.price}</span>
+      <div data-testid="mixed-body">{body}</div>
+    </div>
+  )
+}
+
 const testSchemaRegistry = {
   text: textSchema,
   richblock: richTextSchema,
@@ -295,6 +312,7 @@ const testSchemaRegistry = {
   unionblock: unionSchema,
   promo: promoSchema,
   dual: dualExternalSchema,
+  mixed: mixedSchema,
 } satisfies SchemaRegistry
 
 const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
@@ -306,6 +324,7 @@ const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
   unionblock: { schema: unionSchema, component: UnionBlockComponent },
   promo: { schema: promoSchema, component: PromoComponent },
   dual: { schema: dualExternalSchema, component: DualExternalComponent },
+  mixed: { schema: mixedSchema, component: MixedComponent },
 }
 
 function doc(root: StaticDocument['root']): StaticDocument {
@@ -435,6 +454,81 @@ describe('StaticPageRenderer', () => {
     expect(screen.getByTestId('product-name')).toHaveTextContent('Widget')
     expect(screen.getByTestId('product-sku')).toHaveTextContent('ABC-123')
     expect(screen.getByTestId('product-price')).toHaveTextContent('42 EUR')
+  })
+
+  it('renders a component combining external fields and richtext with assets', async () => {
+    const productResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map(() => ({ price: 42, currency: 'EUR' })),
+    )
+    const assetResolver = vi.fn<ExternalResolver>(async (inputs) =>
+      inputs.map((input) => {
+        const { value } = input as {
+          value: { id: string; kind: string }[]
+        }
+        return value.map((marker) => ({
+          id: marker.id,
+          kind: marker.kind,
+          mimeType: 'image/png',
+          width: 800,
+          height: 500,
+          thumbhash: null,
+          src: `signed/${marker.id}`,
+          sources: [{ width: 400, url: `signed/${marker.id}/400` }],
+          downloadUrl: null,
+          altText: 'Rich asset',
+          customMetadata: null,
+        }))
+      }),
+    )
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'mixed',
+        props: {
+          details: { sku: 'ABC-123' },
+          body: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'Mixed body' }],
+              },
+              {
+                type: 'asset',
+                attrs: {
+                  id: 'a1b2c3d4-1234-4abc-8def-1234567890ab',
+                  kind: 'image',
+                  width: 800,
+                  height: 500,
+                  thumbhash: null,
+                },
+              },
+            ],
+          },
+        },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveActionFrom({
+        products: productResolver,
+        'blocks:asset': assetResolver,
+      }),
+    })
+    const { container } = await renderAsync(jsx)
+
+    expect(screen.getByTestId('mixed-price')).toHaveTextContent('42')
+    expect(screen.getByTestId('mixed-body')).toHaveTextContent('Mixed body')
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toBe(
+      'signed/a1b2c3d4-1234-4abc-8def-1234567890ab',
+    )
+    expect(img?.getAttribute('alt')).toBe('Rich asset')
+    expect(assetResolver).toHaveBeenCalledTimes(1)
   })
 
   it('renders error state when resolver fails', async () => {

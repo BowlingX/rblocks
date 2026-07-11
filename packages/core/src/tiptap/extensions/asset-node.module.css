@@ -1,0 +1,24 @@
+.image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.video {
+  display: block;
+  max-width: 100%;
+}
+
+.assetLink {
+  color: var(--blocks-primary);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.selectedNode {
+  outline: 2px solid var(--blocks-primary);
+  outline-offset: 2px;
+}

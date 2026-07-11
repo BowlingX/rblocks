@@ -8,6 +8,8 @@ import {
   useMemo,
 } from 'react'
 
+import type { Row } from '@tanstack/react-table'
+
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
@@ -20,6 +22,7 @@ import {
 } from '#ui/data-grid'
 import { DRAG_TYPE_ASSET_MOVE, createDragPreview } from '#ui/dnd-constants'
 
+import type { AssetGridSelection } from '../gallery-selection.js'
 import type { AssetGallerySortState } from '../gallery-state.js'
 import type { GalleryUploadRow } from '../gallery-upload-row.js'
 
@@ -117,6 +120,8 @@ export interface AssetGridProps {
   onRetryUpload?: (row: GalleryUploadRow) => void
   /** Called when a row is clicked, e.g. to open the asset or pick it. */
   onActivate?: (item: AssetGalleryItemData) => void
+  /** Picker selection wiring. In multi mode a checkbox column is added; non-selectable rows are disabled. */
+  selection?: AssetGridSelection
   /** Hides row actions and disables row dragging. */
   readOnly?: boolean
   /** Content shown when there are no rows and nothing is loading. */
@@ -146,6 +151,7 @@ export function AssetGrid({
   onCancelUpload,
   onRetryUpload,
   onActivate,
+  selection,
   readOnly = false,
   emptyState,
   'aria-label': ariaLabel,
@@ -242,6 +248,11 @@ export function AssetGrid({
     (row: AssetGridRow) => {
       if (isUploadRow(row)) return
       const rowProps: HTMLAttributes<HTMLTableRowElement> = {}
+      if (selection?.isSelectable && !selection.isSelectable(row)) {
+        rowProps.className = styles['disabledRow']
+        rowProps['aria-disabled'] = true
+        return rowProps
+      }
       if (onActivate) {
         rowProps.onClick = () => onActivate(row)
         rowProps.className = styles['activatableRow']
@@ -252,7 +263,23 @@ export function AssetGrid({
       }
       return rowProps
     },
-    [onActivate, readOnly, handleDragStart],
+    [onActivate, readOnly, handleDragStart, selection],
+  )
+
+  const selectionProps = useMemo(
+    () =>
+      selection?.mode === 'multi'
+        ? {
+            enableRowSelection: (row: Row<AssetGridRow>) =>
+              !isUploadRow(row.original) &&
+              (selection.isSelectable?.(row.original) ?? true),
+            enableSelectAll: selection.selectAll ?? true,
+            enableMultiRowSelection: true,
+            rowSelection: selection.rowSelection,
+            onRowSelectionChange: selection.onRowSelectionChange,
+          }
+        : undefined,
+    [selection],
   )
 
   const actions = useMemo<AssetGridActions>(
@@ -267,6 +294,7 @@ export function AssetGrid({
         columns={columns}
         data={data}
         getRowId={gridRowId}
+        {...selectionProps}
         manualSorting
         sorting={sorting}
         onSortingChange={handleSortingChange}

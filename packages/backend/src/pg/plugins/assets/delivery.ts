@@ -1,11 +1,10 @@
+import { imgproxyTransform } from '@rblocks/core/cms/assets'
 import { context, lambda, list, type Step } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 
 import { config } from '#config.js'
+import { isReadyImage, toDownloadUrl } from '#lib/assets/delivery.js'
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
-import { isStorageConfigured } from '#lib/storage/index.js'
-
-const DOWNLOADABLE_STATES = new Set(['uploaded', 'processing', 'ready'])
 
 type DeliverySpec = readonly [key: string, state: string, category: string]
 type DownloadSpec = readonly [
@@ -35,16 +34,15 @@ function downloadSpec($asset: AssetStep) {
 }
 
 function toImgproxyUrl(size: number) {
+  const options = imgproxyTransform().resize({
+    type: 'fit',
+    width: size,
+    height: size,
+  }).modifiers
   return ([key, state, category]: DeliverySpec) =>
-    isImgproxyConfigured() && state === 'ready' && category === 'image'
-      ? buildImgproxyUrl(key, { width: size, height: size })
+    isImgproxyConfigured() && isReadyImage(state, category)
+      ? buildImgproxyUrl(key, options)
       : null
-}
-
-function toDownloadUrl([origin, id, state]: DownloadSpec) {
-  return origin && isStorageConfigured() && DOWNLOADABLE_STATES.has(state)
-    ? `${origin}/api/assets/${id}/download`
-    : null
 }
 
 const plans = {
@@ -61,7 +59,9 @@ const plans = {
     )
   },
   downloadUrl($asset: AssetStep) {
-    return lambda(downloadSpec($asset), toDownloadUrl)
+    return lambda(downloadSpec($asset), ([origin, id, state]: DownloadSpec) =>
+      toDownloadUrl(origin, id, state),
+    )
   },
 }
 

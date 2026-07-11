@@ -14,6 +14,8 @@ import { RadioGroup } from '@base-ui/react/radio-group'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 
+import { VisuallyHidden } from '#ui/visually-hidden'
+
 import styles from './styles.module.css'
 
 type Option<Value> = {
@@ -204,14 +206,17 @@ export function RadioSegmentButtons<
           }),
           children: (
             <>
-              <Radio.Root
-                value={String(option.value)}
-                disabled={option.disabled}
-                className={styles['radio']}
-                {...(disabled ? { tabIndex: -1 } : {})}
+              <VisuallyHidden
+                render={
+                  <Radio.Root
+                    value={String(option.value)}
+                    disabled={option.disabled}
+                    {...(disabled ? { tabIndex: -1 } : {})}
+                  />
+                }
               >
                 <Radio.Indicator className={styles['radioIndicator']} />
-              </Radio.Root>
+              </VisuallyHidden>
               <span className={styles['labelText']}>{option.label}</span>
             </>
           ),

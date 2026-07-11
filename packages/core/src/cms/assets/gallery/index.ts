@@ -7,6 +7,11 @@ export {
   type AssetGalleryDialogProps,
 } from './asset-gallery-dialog.js'
 export type {
+  AssetGalleryPickerConfig,
+  AssetGridSelection,
+  AssetSelectionMode,
+} from './gallery-selection.js'
+export type {
   AssetGallerySortField,
   AssetGallerySortState,
   AssetGalleryViewState,

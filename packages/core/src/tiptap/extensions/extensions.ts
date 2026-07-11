@@ -1,4 +1,8 @@
-import { Node as TiptapNode, type Extensions } from '@tiptap/core'
+import {
+  Node as TiptapNode,
+  type AnyExtension,
+  type Extensions,
+} from '@tiptap/core'
 import { Highlight } from '@tiptap/extension-highlight'
 import { Image } from '@tiptap/extension-image'
 import { TextAlign } from '@tiptap/extension-text-align'
@@ -11,6 +15,8 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { AssetLinkMark } from './asset-link-mark.js'
+import { AssetNode } from './asset-node.js'
 import extensionStyles from './extensions.module.css'
 
 /**
@@ -139,6 +145,10 @@ export interface BuildExtensionsOptions {
   nodeClasses?: RichTextNodeClasses | null
   singleBlock?: SingleBlockConfig | null
   features?: EnabledFeatures
+  /** Replacement asset-node extension, e.g. the client variant with a React node view. */
+  assetNode?: AnyExtension
+  /** Replacement asset-link mark, e.g. the client variant with editor affordance styling. */
+  assetLinkMark?: AnyExtension
   /**
    * Enable Tiptap's built-in undo/redo. Default: false.
    *
@@ -209,6 +219,8 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     nodeClasses,
     singleBlock,
     features = ALL_ENABLED,
+    assetNode,
+    assetLinkMark,
     undoRedo = false,
   } = options
 
@@ -224,6 +236,10 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     Image.configure({
       HTMLAttributes: nc.image ? { class: nc.image } : {},
     }),
+  )
+  exts.push(assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)))
+  exts.push(
+    assetLinkMark ?? AssetLinkMark.configure(classOrEmpty(nc.assetLink)),
   )
   exts.push(...buildOptionalExtensions(features))
   return exts

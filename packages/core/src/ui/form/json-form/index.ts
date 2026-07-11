@@ -16,7 +16,7 @@ export {
   type ConvertedSchema,
   componentSchemaToFormSchemaProps,
   type EmptyValue,
-} from './json-schema.js'
+} from './json-schema/index.js'
 export { fieldErrorSchema } from './field-error-schema.js'
 export { useFormNavigationOptional } from './theme/form-navigation-context.js'
 export { useFormSubmitState } from './use-form-submit-state.js'

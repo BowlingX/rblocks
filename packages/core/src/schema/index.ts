@@ -2,7 +2,7 @@ export {
   type ConvertedSchema,
   componentSchemaToFormSchemaProps,
   createFormSchemaProps,
-} from '#ui/form/json-form/json-schema.js'
+} from '#ui/form/json-form/json-schema'
 export type {
   ComponentSchemaInput,
   DefaultSlotChild,
@@ -24,7 +24,7 @@ export type {
   InferRegistryType,
 } from './custom-field.js'
 export { createCustomField } from './custom-field.js'
-export { field } from './fields.js'
+export { field } from './fields/index.js'
 export type {
   ImageField,
   ProseMirrorJSON,
@@ -37,7 +37,7 @@ export {
   proseMirrorNodeSchema,
   yjsRichTextHandler,
 } from './prosemirror.js'
-export { cms } from './registry.js'
+export { cms, registerCmsMeta } from './registry.js'
 export type {
   AdapterContext,
   ResolverAdapter,
@@ -85,6 +85,7 @@ export type {
   EnumOption,
   ExternalField,
   ExternalFieldMeta,
+  ExternalFieldSelect,
   ExternalFieldStatus,
   ExternalRefetchMode,
   ExtractPresetValue,
@@ -92,6 +93,7 @@ export type {
   NumberFieldMeta,
   ObjectFieldMeta,
   RichTextAlignItem,
+  RichTextAssetsMeta,
   RichTextBlockItem,
   RichTextFieldMeta,
   RichTextListItem,

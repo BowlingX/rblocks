@@ -24,6 +24,7 @@ import {
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
 import { type SchemaRegistry, createPageDocument } from '../document.js'
 import {
+  type ExternalPreview,
   type ExternalResolver,
   type ExternalResolverRegistry,
   type ResolveAction,
@@ -208,6 +209,18 @@ const unionArraySchema = defineComponent({
   }),
 })
 
+const selectiveSchema = defineComponent({
+  type: 'selective',
+  props: field.object({
+    details: field.external(productsInput, {
+      select: (resolved) => {
+        if (resolved === 'bad') throw new Error('select failed')
+        return `selected:${String(resolved)}`
+      },
+    }),
+  }),
+})
+
 const testRegistry = {
   text: textSchema,
   product: productSchema,
@@ -220,16 +233,19 @@ const testRegistry = {
   union: unionSchema,
   unionAlways: unionAlwaysSchema,
   unionArray: unionArraySchema,
+  selective: selectiveSchema,
 } satisfies SchemaRegistry
 
 function setup(
   resolvers: Record<string, ExternalResolver> | ExternalResolverRegistry,
+  previews?: Record<string, ExternalPreview>,
 ) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: testRegistry })
   const store = createExternalDataStore({
     doc,
     resolve: resolveActionFrom(resolvers),
+    previews,
   })
   return { ydoc, doc, store }
 }
@@ -1784,6 +1800,195 @@ describe('ExternalDataStore', () => {
       })
 
       expect(imageResolver).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('descriptor select', () => {
+    it('applies select to resolved data', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'ok'),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      const nodeId = doc.addNode('root', 'selective', {
+        details: { sku: 'GOOD' },
+      })
+
+      store.fetchAll([nodeId])
+      await flush()
+
+      const entry = store.getFieldData(nodeId, 'details')
+      expect(entry?.status).toBe('resolved')
+      expect(entry?.data).toBe('selected:ok')
+    })
+
+    it('marks the item as error when select throws and keeps siblings resolved', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map((i) =>
+          (i as { sku: string }).sku === 'BAD' ? 'bad' : 'ok',
+        ),
+      )
+      const { doc, store } = setup({ products: resolver })
+
+      const goodId = doc.addNode('root', 'selective', {
+        details: { sku: 'GOOD' },
+      })
+      const badId = doc.addNode('root', 'selective', {
+        details: { sku: 'BAD' },
+      })
+
+      store.fetchAll([goodId, badId])
+      await flush()
+
+      expect(store.getFieldData(goodId, 'details')?.status).toBe('resolved')
+      expect(store.getFieldData(goodId, 'details')?.data).toBe('selected:ok')
+
+      const failed = store.getFieldData(badId, 'details')
+      expect(failed?.status).toBe('error')
+      expect(failed?.data).toBeUndefined()
+      expect(failed?.error).toBeInstanceOf(Error)
+      expect((failed?.error as Error | undefined)?.message).toBe(
+        'select failed',
+      )
+    })
+  })
+
+  describe('previews', () => {
+    const skuPreview: ExternalPreview = (value) =>
+      `p:${(value as { sku: string }).sku}`
+
+    it('shows select-projected preview data while the resolver is in flight', async () => {
+      let release = () => {}
+      const resolver = vi.fn<ExternalResolver>(
+        (inputs) =>
+          new Promise((res) => {
+            release = () => res(inputs.map(() => 'ok'))
+          }),
+      )
+      const { doc, store } = setup(
+        { products: resolver },
+        { products: skuPreview },
+      )
+
+      const nodeId = doc.addNode('root', 'selective', {
+        details: { sku: 'V1' },
+      })
+
+      store.fetchAll([nodeId])
+
+      const loading = store.getFieldData(nodeId, 'details')
+      expect(loading?.status).toBe('loading')
+      expect(loading?.data).toBe('selected:p:V1')
+
+      await vi.advanceTimersByTimeAsync(0)
+      release()
+      await flush()
+
+      const resolved = store.getFieldData(nodeId, 'details')
+      expect(resolved?.status).toBe('resolved')
+      expect(resolved?.data).toBe('selected:ok')
+    })
+
+    it('replaces stale data with the new input’s preview on a swap', async () => {
+      const releases: Array<() => void> = []
+      const resolver = vi.fn<ExternalResolver>(
+        (inputs) =>
+          new Promise((res) => {
+            releases.push(() =>
+              res(inputs.map((i) => `for-${(i as { sku: string }).sku}`)),
+            )
+          }),
+      )
+      const { doc, store } = setup(
+        { products: resolver },
+        { products: skuPreview },
+      )
+
+      const nodeId = doc.addNode('root', 'selective', {
+        details: { sku: 'V1' },
+      })
+      store.fetchAll([nodeId])
+      await flush()
+      releases[0]!()
+      await flush()
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe(
+        'selected:for-V1',
+      )
+
+      doc.updateNode(nodeId, { details: { sku: 'V2' } })
+      store.refreshNode(nodeId)
+      await vi.advanceTimersByTimeAsync(0)
+
+      const swapped = store.getFieldData(nodeId, 'details')
+      expect(swapped?.status).toBe('loading')
+      expect(swapped?.data).toBe('selected:p:V2')
+
+      releases[1]!()
+      await flush()
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe(
+        'selected:for-V2',
+      )
+    })
+
+    it('keeps the loading entry data-less when the preview throws', async () => {
+      const resolver = vi.fn<ExternalResolver>(async (inputs) =>
+        inputs.map(() => 'ok'),
+      )
+      const { doc, store } = setup(
+        { products: resolver },
+        {
+          products: () => {
+            throw new Error('preview boom')
+          },
+        },
+      )
+
+      const nodeId = doc.addNode('root', 'selective', {
+        details: { sku: 'V1' },
+      })
+      store.fetchAll([nodeId])
+
+      const loading = store.getFieldData(nodeId, 'details')
+      expect(loading?.status).toBe('loading')
+      expect(loading?.data).toBeUndefined()
+
+      await flush()
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('selected:ok')
+    })
+  })
+
+  describe("refetch 'always' error entries", () => {
+    it('does not retry an unchanged input after an error, but retries when it changes', async () => {
+      let down = true
+      const resolver = vi.fn<ExternalResolver>(async (inputs) => {
+        if (down) throw new Error('down')
+        return inputs.map((i) => `price-${(i as { sku: string }).sku}`)
+      })
+      const { doc, store } = setup({ products: resolver })
+
+      store.observe({ debounceMs: 0 })
+
+      const nodeId = doc.addNode('root', 'alwaysRefetch', {
+        name: 'Widget',
+        details: { sku: 'V1' },
+      })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+      expect(store.getFieldData(nodeId, 'details')?.status).toBe('error')
+
+      doc.updateNode(nodeId, { name: 'Renamed', details: { sku: 'V1' } })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledOnce()
+
+      down = false
+      doc.updateNode(nodeId, { name: 'Renamed', details: { sku: 'V2' } })
+      await flush()
+
+      expect(resolver).toHaveBeenCalledTimes(2)
+      expect(store.getFieldData(nodeId, 'details')?.status).toBe('resolved')
+      expect(store.getFieldData(nodeId, 'details')?.data).toBe('price-V2')
     })
   })
 })

@@ -65,6 +65,9 @@ export function FieldTemplate<
 
   const isExternalField = !!(uiOptions as Record<string, unknown>)['external']
   const isCustomControl = uiOptions.widget === 'CustomControlWidget'
+  const labelPosition = (uiOptions as Record<string, unknown>)[
+    'labelPosition'
+  ] as 'side' | 'top' | undefined
 
   return (
     <WrapIfAdditionalTemplate
@@ -100,6 +103,7 @@ export function FieldTemplate<
           helperText={rawDescription}
           // NOTE: Potentially revisit this
           controlId={isCustomControl ? id : undefined}
+          labelPosition={labelPosition}
           onBlur={handleBlur}
           suffix={
             isExternalField ? (

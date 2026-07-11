@@ -1,13 +1,15 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type {
+  RichTextFieldMeta,
   RichTextToolbarAtomFor,
   RichTextToolbarEntryFor,
   RichTextToolbarGroupFor,
   ValidateRichTextToolbar,
 } from './types.js'
 
-import { field } from './fields.js'
+import { field } from './fields/index.js'
+import { getFieldMeta } from './schema-utils.js'
 
 type IsValid<T extends readonly unknown[]> =
   ValidateRichTextToolbar<T> extends T ? true : false
@@ -50,6 +52,32 @@ describe('RichTextToolbarAtomFor', () => {
       RichTextToolbarAtomFor<{ tag: 'heading' }>
     >()
     expectTypeOf<'bulletList'>().not.toExtend<
+      RichTextToolbarAtomFor<{ tag: 'heading' }>
+    >()
+  })
+
+  it('never allows the removed asset block item', () => {
+    expectTypeOf<'asset'>().not.toExtend<RichTextToolbarAtomFor<undefined>>()
+    expectTypeOf<'asset'>().not.toExtend<
+      RichTextToolbarAtomFor<{ tag: 'inline' }>
+    >()
+    expectTypeOf<'asset'>().not.toExtend<
+      RichTextToolbarAtomFor<{ tag: 'paragraph' }>
+    >()
+    expectTypeOf<'asset'>().not.toExtend<
+      RichTextToolbarAtomFor<{ tag: 'heading' }>
+    >()
+  })
+
+  it('allows assetLink in every mode', () => {
+    expectTypeOf<'assetLink'>().toExtend<RichTextToolbarAtomFor<undefined>>()
+    expectTypeOf<'assetLink'>().toExtend<
+      RichTextToolbarAtomFor<{ tag: 'inline' }>
+    >()
+    expectTypeOf<'assetLink'>().toExtend<
+      RichTextToolbarAtomFor<{ tag: 'paragraph' }>
+    >()
+    expectTypeOf<'assetLink'>().toExtend<
       RichTextToolbarAtomFor<{ tag: 'heading' }>
     >()
   })
@@ -219,5 +247,44 @@ describe('field.richtext features', () => {
       features: [['bulletList']],
     })
     expect(schema).toBeDefined()
+  })
+
+  it('accepts the assetLink item and config in any mode', () => {
+    const schema = field.richtext({
+      features: ['bold', 'assetLink'],
+      assets: {
+        accept: ['image'],
+        image: { widths: [640], transform: { build: () => 'q:80' } },
+      },
+    })
+    const inlineSchema = field.richtext({
+      singleBlock: { tag: 'inline' },
+      features: ['bold', 'assetLink'],
+      assets: { accept: ['other'] },
+    })
+    expect(schema).toBeDefined()
+    expect(inlineSchema).toBeDefined()
+  })
+
+  it('serializes the assets transform into the meta', () => {
+    const schema = field.richtext({
+      assets: { image: { transform: { build: () => 'rs:fill:0:300' } } },
+    })
+    const meta = getFieldMeta(schema) as RichTextFieldMeta
+    expect(meta.assets?.image?.transform).toBe('rs:fill:0:300')
+  })
+
+  it('rejects the removed asset block item everywhere', () => {
+    const schema = field.richtext({
+      // @ts-expect-error the asset block item is no longer a toolbar feature
+      features: ['bold', 'asset'],
+    })
+    const singleBlockSchema = field.richtext({
+      singleBlock: { tag: 'paragraph' },
+      // @ts-expect-error the asset block item is no longer a toolbar feature
+      features: ['asset'],
+    })
+    expect(schema).toBeDefined()
+    expect(singleBlockSchema).toBeDefined()
   })
 })

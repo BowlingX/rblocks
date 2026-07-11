@@ -15,6 +15,7 @@ import { useIntl } from 'react-intl'
 
 import type {
   RichTextAlignItem,
+  RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextListItem,
   RichTextToolbarItem,
@@ -23,6 +24,7 @@ import type {
 
 import { Toolbar } from '#ui/toolbar'
 
+import { AssetLinkButton } from './asset-link-button.js'
 import {
   type ResolvedEntry,
   type ResolvedGroup,
@@ -45,6 +47,7 @@ interface RichtextToolbarProps {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
+  assets?: RichTextAssetsMeta | null
   /** Aria label for the toolbar root. */
   'aria-label'?: string
   className?: string
@@ -53,6 +56,7 @@ interface RichtextToolbarProps {
 interface RenderContext {
   editor: Editor
   singleBlock: SingleBlockConfig | null | undefined
+  assets: RichTextAssetsMeta | null | undefined
 }
 
 type AtomRenderer = (ctx: RenderContext) => ReactNode
@@ -73,6 +77,9 @@ const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
   highlight: ({ editor }) => <HighlightButton editor={editor} />,
   blockquote: ({ editor }) => <BlockquoteButton editor={editor} />,
   codeBlock: ({ editor }) => <CodeBlockButton editor={editor} />,
+  assetLink: ({ editor, assets }) => (
+    <AssetLinkButton editor={editor} assets={assets} />
+  ),
 }
 
 function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {
@@ -150,13 +157,14 @@ export const RichtextToolbar = memo(function RichtextToolbar({
   editor,
   singleBlock,
   features,
+  assets,
   'aria-label': ariaLabel,
   className,
 }: RichtextToolbarProps) {
   const intl = useIntl()
   const entries = useMemo(
-    () => getRichtextCapabilities(editor, { singleBlock, features }),
-    [editor, singleBlock, features],
+    () => getRichtextCapabilities(editor, { singleBlock, features, assets }),
+    [editor, singleBlock, features, assets],
   )
 
   const onToolbarClick = useCallback((e: MouseEvent) => {
@@ -171,7 +179,7 @@ export const RichtextToolbar = memo(function RichtextToolbar({
       aria-label={ariaLabel ?? intl.formatMessage(messages.textFormatting)}
       className={className}
     >
-      {renderEntries(entries, { editor, singleBlock })}
+      {renderEntries(entries, { editor, singleBlock, assets })}
     </Toolbar.Root>
   )
 })

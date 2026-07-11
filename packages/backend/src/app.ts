@@ -12,13 +12,15 @@ import { grafserv } from 'postgraphile/grafserv/hono/v4'
 import type { auth } from './lib/auth.js'
 
 import { registerAssetDownloadRoute } from './assets/download-route.js'
+import { registerAssetProxyRoute } from './assets/proxy-route.js'
 import { config } from './config.js'
 
 type AuthApi = (typeof auth)['api']
 
 interface AuthInstance {
   handler: (typeof auth)['handler']
-  api: Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
+  api: Pick<AuthApi, 'getSession'> &
+    Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
 }
 
 export function createApp(
@@ -61,6 +63,7 @@ export function createApp(
   })
 
   registerAssetDownloadRoute(app)
+  registerAssetProxyRoute(app, auth)
 
   const serv = pgl.createServ((servConfig) => {
     if (!upgradeWebSocket) {

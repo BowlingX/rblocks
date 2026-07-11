@@ -7,16 +7,8 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
-import {
-  EditorEventLayer,
-  EditorIframe,
-  EditorVisualOverlay,
-  RichTextEditorOverlay,
-  UndoManagerProvider,
-  useEditorStore,
-  useRichTextEditingStore,
-} from '#editor'
-import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
+import { useEditorStore, useRichTextEditingStore } from '#editor'
+import { CanvasRichtextStoryShell } from '#editor/richtext/__fixtures__/canvas-story-shell.jsx'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -95,24 +87,13 @@ function Harness() {
   }
 
   return (
-    <UndoManagerProvider undoManager={undoManager}>
-      <EditorCanvasProvider>
-        <EditorVisualOverlay />
-        <div style={{ width: '100vw', height: '100vh' }}>
-          <EditorCanvas>
-            <RichTextEditorOverlay />
-            <EditorEventLayer doc={setup.doc} />
-            <div style={{ padding: 32 }}>
-              <EditorIframe id={iframeId} style={{ width: 600 }}>
-                <div style={{ padding: 24 }}>
-                  <PageRenderer doc={setup.doc} registry={storyRegistry} />
-                </div>
-              </EditorIframe>
-            </div>
-          </EditorCanvas>
-        </div>
-      </EditorCanvasProvider>
-    </UndoManagerProvider>
+    <CanvasRichtextStoryShell
+      doc={setup.doc}
+      undoManager={undoManager}
+      iframeId={iframeId}
+    >
+      <PageRenderer doc={setup.doc} registry={storyRegistry} />
+    </CanvasRichtextStoryShell>
   )
 }
 

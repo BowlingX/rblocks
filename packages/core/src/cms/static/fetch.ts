@@ -1,7 +1,3 @@
-import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
-
-import { type ExecutionResult, print } from 'graphql'
-
 import type {
   FetchDraftPageBySlugQuery,
   FetchDraftPageBySlugQueryVariables,
@@ -19,6 +15,10 @@ import { useFragment, type FragmentType } from '#gql/fragment-masking.js'
 import type { StaticDocument } from './types.js'
 
 import {
+  executeGraphQL,
+  type ExecuteGraphQLOptions,
+} from '../execute-graphql.js'
+import {
   FetchDraftPageBySlugQuery as DraftPageDoc,
   FetchDraftSymbolBySlugQuery as DraftSymbolDoc,
   FetchedVariantFragment,
@@ -26,17 +26,11 @@ import {
   FetchPublishedSymbolBySlugQuery as PublishedSymbolDoc,
 } from './operations.js'
 
-export interface FetchOptions {
-  /** Override the GraphQL endpoint (defaults to `process.env.BLOCKS_GRAPHQL_URL` or `/api/graphql`). */
-  endpoint?: string
-  /** Auth header for draft/published reads. */
-  authToken?: string
+export interface FetchOptions extends ExecuteGraphQLOptions {
   /** Variant time-window selector. Defaults to `now()` server-side. */
   at?: Date
   /** Draft variant rowId. Implies draft mode; requires correctly scoped `authToken` to satisfy RLS. */
   variantId?: string
-  /** Forwarded to `fetch()` */
-  fetchInit?: RequestInit
 }
 
 export type FetchedDocumentVariant = Omit<
@@ -66,52 +60,6 @@ export interface FetchedDocument {
 }
 
 type VariantRef = FragmentType<typeof FetchedVariantFragment> | null | undefined
-
-function endpointOf(options?: FetchOptions): string {
-  if (options?.endpoint) return options.endpoint
-  const fromEnv =
-    typeof process === 'undefined'
-      ? null
-      : (process.env['BLOCKS_GRAPHQL_URL'] ?? null)
-  return fromEnv ?? '/api/graphql'
-}
-
-async function executeGraphQL<TData, TVars>(
-  document: TypedDocumentNode<TData, TVars>,
-  variables: TVars,
-  options?: FetchOptions,
-): Promise<TData> {
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    accept: 'application/json',
-  }
-  if (options?.authToken) {
-    headers['authorization'] = `Bearer ${options.authToken}`
-  }
-  const init: RequestInit = {
-    ...options?.fetchInit,
-    method: 'POST',
-    headers: {
-      ...headers,
-      ...(options?.fetchInit?.headers as Record<string, string> | undefined),
-    },
-    body: JSON.stringify({ query: print(document), variables }),
-  }
-  const response = await fetch(endpointOf(options), init)
-  if (!response.ok) {
-    throw new Error(`GraphQL request failed: ${response.status}`)
-  }
-  const json = (await response.json()) as ExecutionResult<TData>
-  if (json.errors?.length) {
-    throw new Error(
-      `GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`,
-    )
-  }
-  if (!json.data) {
-    throw new Error('GraphQL response missing data')
-  }
-  return json.data
-}
 
 function buildResult(
   resolvedDocument: unknown,

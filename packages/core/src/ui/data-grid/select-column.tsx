@@ -65,7 +65,9 @@ export function SelectCell<TData>({ row }: CellContext<TData, unknown>) {
   )
 }
 
-export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
+export function createSelectColumn<TData>(
+  enableSelectAll = true,
+): ColumnDef<TData, unknown> {
   return {
     id: SELECT_COLUMN_ID,
     size: SELECT_COLUMN_WIDTH,
@@ -73,7 +75,7 @@ export function createSelectColumn<TData>(): ColumnDef<TData, unknown> {
     maxSize: SELECT_COLUMN_WIDTH,
     enableResizing: false,
     enableSorting: false,
-    header: SelectHeader,
+    header: enableSelectAll ? SelectHeader : undefined,
     cell: SelectCell,
   }
 }

@@ -1,3 +1,4 @@
+import { imgproxyTransform } from '@rblocks/core/cms/assets'
 import { createHmac } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
@@ -5,6 +6,14 @@ import { config } from '#config.js'
 import { buildImgproxyUrl, isImgproxyConfigured } from '#lib/assets/imgproxy.js'
 
 const STORAGE_KEY = '2024/06/hero.png'
+
+function fitSquare(size: number) {
+  return imgproxyTransform().resize({
+    type: 'fit',
+    width: size,
+    height: size,
+  }).modifiers
+}
 
 function imgproxyBase(): string {
   return config.IMGPROXY_URL!.replace(/\/+$/u, '')
@@ -30,7 +39,7 @@ describe('buildImgproxyUrl', () => {
   })
 
   test('builds a signed fit-resize webp url under the imgproxy base', () => {
-    const url = buildImgproxyUrl(STORAGE_KEY, { width: 640, height: 640 })
+    const url = buildImgproxyUrl(STORAGE_KEY, fitSquare(640))
 
     expect(url.startsWith(`${imgproxyBase()}/`)).toBe(true)
     const { signature, path } = splitUrl(url)
@@ -42,7 +51,7 @@ describe('buildImgproxyUrl', () => {
   })
 
   test('embeds the s3 source as reversible base64url', () => {
-    const url = buildImgproxyUrl(STORAGE_KEY, { width: 640, height: 640 })
+    const url = buildImgproxyUrl(STORAGE_KEY, fitSquare(640))
 
     const encoded = splitUrl(url).path.split('/').at(-1)!
     expect(encoded).toMatch(/^[\w-]+$/u)
@@ -52,7 +61,7 @@ describe('buildImgproxyUrl', () => {
   })
 
   test('signs the salted path with the hex-decoded key', () => {
-    const url = buildImgproxyUrl(STORAGE_KEY, { width: 640, height: 640 })
+    const url = buildImgproxyUrl(STORAGE_KEY, fitSquare(640))
 
     const { signature, path } = splitUrl(url)
     expect(signature).toMatch(/^[\w-]+$/u)
@@ -60,11 +69,11 @@ describe('buildImgproxyUrl', () => {
   })
 
   test('honors the fill resize mode', () => {
-    const url = buildImgproxyUrl(STORAGE_KEY, {
-      width: 320,
-      height: 180,
-      resize: 'fill',
-    })
+    const url = buildImgproxyUrl(
+      STORAGE_KEY,
+      imgproxyTransform().resize({ type: 'fill', width: 320, height: 180 })
+        .modifiers,
+    )
 
     const { signature, path } = splitUrl(url)
     expect(path.startsWith('/rs:fill:320:180/f:webp/')).toBe(true)

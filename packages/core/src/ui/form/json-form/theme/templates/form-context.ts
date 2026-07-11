@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /**
  * Generic configuration to control certain ui/behavior of the form and it's widgets
  */
@@ -12,5 +14,5 @@ export interface FormContextType {
   plainRoot?: boolean
 
   /** rendered before the root object's title (e.g. a back button) */
-  rootHeaderPrefix?: import('react').ReactNode
+  rootHeaderPrefix?: ReactNode
 }

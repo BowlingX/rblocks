@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 
-interface VirtualElement {
+export interface VirtualElement {
   getBoundingClientRect: () => DOMRect
   getClientRects?: () => DOMRectList
 }

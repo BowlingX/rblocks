@@ -64,14 +64,18 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
 
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }): { value: readonly AlignValue[] } => {
-      if (!ed) return { value: allowed.has('left') ? ['left'] : [] }
+    selector: ({
+      editor: ed,
+    }): { value: readonly AlignValue[]; canAlign: boolean } => {
+      if (!ed)
+        return { value: allowed.has('left') ? ['left'] : [], canAlign: false }
+      if (!ed.can().setTextAlign('left')) return { value: [], canAlign: false }
       for (const align of ['center', 'right', 'justify'] as const) {
         if (ed.isActive({ textAlign: align })) {
-          return { value: allowed.has(align) ? [align] : [] }
+          return { value: allowed.has(align) ? [align] : [], canAlign: true }
         }
       }
-      return { value: allowed.has('left') ? ['left'] : [] }
+      return { value: allowed.has('left') ? ['left'] : [], canAlign: true }
     },
   })
 
@@ -99,6 +103,7 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
                 value={cfg.value}
                 icon={cfg.icon}
                 aria-label={intl.formatMessage(cfg.label)}
+                disabled={!state?.canAlign}
               />
             }
           />

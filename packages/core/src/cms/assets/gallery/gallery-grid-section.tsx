@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 
+import type { AssetGridSelection } from './gallery-selection.js'
 import type { AssetGallerySortState } from './gallery-state.js'
 import type { AssetGalleryUpload } from './gallery-upload-row.js'
 
@@ -24,6 +25,7 @@ export interface GalleryGridSectionProps {
   onEditAsset?: (item: AssetGalleryItemFragment) => void
   onDeleteAsset?: (item: AssetGalleryItemFragment) => void
   onActivateAsset?: (item: AssetGalleryItemFragment) => void
+  selection?: AssetGridSelection
   readOnly?: boolean
   isSearching: boolean
   upload?: AssetGalleryUpload
@@ -46,6 +48,7 @@ export function GalleryGridSection({
   onEditAsset,
   onDeleteAsset,
   onActivateAsset,
+  selection,
   readOnly,
   isSearching,
   upload,
@@ -68,6 +71,7 @@ export function GalleryGridSection({
         onEdit={onEditAsset}
         onDelete={onDeleteAsset}
         onActivate={onActivateAsset}
+        selection={selection}
         readOnly={readOnly}
         uploadRows={activeUpload?.rows}
         onCancelUpload={upload?.onCancel}

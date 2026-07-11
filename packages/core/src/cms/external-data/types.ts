@@ -27,6 +27,9 @@ export type ExternalResolver = (
 
 export type ExternalResolverRegistry = Record<string, ExternalResolver>
 
+/** Synthesizes preliminary loading-entry data from the plain field value + `resolverConfig`, shown until the resolver responds. */
+export type ExternalPreview = (value: unknown, config: unknown) => unknown
+
 export interface ExternalFieldEntry extends ExternalField<unknown, unknown> {
   inputKey: string
 }
@@ -57,6 +60,7 @@ export type Batches = Map<
 export interface ExternalDataStoreConfig<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
   resolve: ResolveAction
+  previews?: Record<string, ExternalPreview>
   debounceMs?: number
 }
 

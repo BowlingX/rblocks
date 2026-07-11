@@ -14,7 +14,7 @@ import {
   isDescriptorInScope,
   pathKey,
   processPropsForRender,
-  renderStaticRichText,
+  wrapResolverInput,
 } from '#cms'
 import {
   type ComponentSchemaInput,
@@ -28,6 +28,7 @@ import {
   createCachedResolve,
   resolveExternalFields,
 } from './resolve-external-fields.js'
+import { createStaticRichTextRender } from './static-richtext.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -105,7 +106,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
     node.props,
     schema.props,
     '',
-    renderStaticRichText,
+    createStaticRichTextRender(cachedResolve),
   )
 
   const schemaWithExternal = schema as ComponentSchemaInput & {
@@ -122,8 +123,13 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
 
   if (externalFields?.length && resolve) {
     const fieldResolverMap: Record<string, string> = {}
+    const fieldConfigMap: Record<string, unknown> = {}
     for (const descriptor of externalFields) {
-      fieldResolverMap[pathKey(descriptor.path)] = descriptor.resolver
+      const key = pathKey(descriptor.path)
+      fieldResolverMap[key] = descriptor.resolver
+      if (descriptor.resolverConfig != null) {
+        fieldConfigMap[key] = descriptor.resolverConfig
+      }
     }
     const boundResolve = resolve
 
@@ -134,8 +140,12 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
       'use server'
       const resolverName = fieldResolverMap[fieldPath]
       if (!resolverName) throw new Error(`No resolver for field "${fieldPath}"`)
+      const config = fieldConfigMap[fieldPath]
       const responses = await boundResolve([
-        { resolver: resolverName, inputs: [input] },
+        {
+          resolver: resolverName,
+          inputs: [config == null ? input : { value: input, config }],
+        },
       ])
       const response = responses[0]
       if (response?.error !== undefined) throw new Error(response.error)
@@ -200,7 +210,10 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
             | Record<string, unknown>
             | undefined
           if (inputValue) {
-            cachedResolve(descriptor.resolver, inputValue).catch(() => {})
+            cachedResolve(
+              descriptor.resolver,
+              wrapResolverInput(descriptor, inputValue),
+            ).catch(() => {})
           }
         }
       }

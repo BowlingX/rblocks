@@ -1,0 +1,118 @@
+@layer blocks.components {
+  .thumb {
+    display: block;
+    inline-size: 4rem;
+    block-size: 4rem;
+    object-fit: cover;
+    border-radius: var(--blocks-radius-md);
+    background-size: cover;
+    background-position: center;
+    border: 1px solid var(--blocks-border);
+  }
+
+  .thumbIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: var(--blocks-radius-md);
+    border: 1px solid var(--blocks-border);
+    color: var(--blocks-muted-foreground);
+    background: var(--blocks-muted);
+  }
+
+  .thumbIcon > svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .single {
+    display: flex;
+    padding-block-start: var(--blocks-spacing-sm);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blocks-spacing-sm);
+    padding-block-start: var(--blocks-spacing-sm);
+  }
+
+  .chip {
+    position: relative;
+  }
+
+  .chipRemove {
+    position: absolute;
+    inset-block-start: -0.375rem;
+    inset-inline-end: -0.375rem;
+  }
+
+  .thumbAction {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--blocks-radius-md);
+    background: color-mix(in oklch, var(--blocks-foreground) 55%, transparent);
+    color: var(--blocks-background);
+    opacity: 0;
+    transition: opacity var(--blocks-transition-fast);
+    pointer-events: none;
+  }
+
+  .thumbAction > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  @media (hover: hover) {
+    .thumbButton:not([data-disabled]):hover .thumbAction {
+      opacity: 1;
+    }
+  }
+
+  .thumbButton:focus-visible .thumbAction {
+    opacity: 1;
+  }
+}
+
+@layer blocks.modifiers {
+  .tile {
+    display: flex;
+    flex-direction: column;
+    inline-size: 4rem;
+    block-size: 4rem;
+    padding: var(--blocks-spacing-xs);
+    border: 1.5px dashed var(--blocks-border);
+    border-radius: var(--blocks-radius-md);
+    font-size: var(--blocks-font-size-xs);
+    white-space: normal;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .tile > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .thumbButton {
+    position: relative;
+    display: flex;
+    inline-size: 4rem;
+    block-size: 4rem;
+    padding: 0;
+    border: none;
+    border-color: var(--blocks-border);
+    background: none;
+    border-radius: var(--blocks-radius-md);
+  }
+
+  .thumbButton[data-disabled] {
+    opacity: 1;
+  }
+}

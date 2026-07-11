@@ -1,0 +1,22 @@
+'use client'
+
+import { defineCustomControls } from '#ui/form/json-form'
+
+import {
+  ASSET_CONTROL_NAME,
+  ASSET_LIST_CONTROL_NAME,
+} from '../asset/control-names.js'
+import { AssetListPickerControl } from './asset-list-picker-control.js'
+import { AssetPickerControl } from './asset-picker-control.js'
+
+/**
+ * Asset picker controls, kept in a module separate from `builtinControls`
+ * because they pull in the asset gallery — whose own metadata editor consumes
+ * `builtinControls`. Merged into editor forms alongside `builtinControls`.
+ */
+export const assetControls = defineCustomControls({
+  [ASSET_CONTROL_NAME]: AssetPickerControl,
+  [ASSET_LIST_CONTROL_NAME]: AssetListPickerControl,
+})
+
+export type AssetControls = typeof assetControls

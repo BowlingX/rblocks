@@ -1,10 +1,15 @@
 'use client'
 
-import { lazy } from 'react'
+import type { ComponentProps } from 'react'
+import { lazy, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import type { AssetGalleryItemFragment } from '#gql/graphql.js'
+
 import { Dialog } from '#ui/dialog'
+
+import type { AssetGalleryPickerConfig } from './gallery-selection.js'
 
 import { messages } from './asset-gallery-dialog.lang.js'
 import styles from './styles.module.css'
@@ -25,32 +30,60 @@ export interface AssetGalleryDialogProps {
   subscribeToChanges?: boolean
   /** Hides all management affordances (upload, folder actions, edit, delete, drag & drop). */
   readOnly?: boolean
+  /**
+   * Turns the gallery into a picker: management is disabled, rows become
+   * selectable and confirming resolves the chosen assets. The dialog closes
+   * itself on confirm or cancel.
+   */
+  picker?: AssetGalleryPickerConfig
+  /** Focus target when the dialog closes; defaults to the previously focused element. */
+  finalFocus?: ComponentProps<typeof Dialog.LazyWindow>['finalFocus']
 }
 
 /**
  * Modal asset gallery: browse folders, search, sort and organize assets,
- * upload into the selected folder and edit asset metadata. Nested dialogs
- * handle uploads and editing.
+ * upload into the selected folder and edit asset metadata. With `picker` set it
+ * becomes a single- or multi-select asset picker. Nested dialogs handle uploads
+ * and editing.
  */
 export function AssetGalleryDialog({
   open,
   onOpenChange,
   subscribeToChanges = true,
   readOnly = false,
+  picker,
+  finalFocus,
 }: AssetGalleryDialogProps) {
   const intl = useIntl()
+
+  const contentPicker = useMemo(
+    () =>
+      picker
+        ? {
+            ...picker,
+            onConfirm: (items: AssetGalleryItemFragment[]) => {
+              picker.onConfirm(items)
+              onOpenChange(false)
+            },
+            onCancel: () => onOpenChange(false),
+          }
+        : undefined,
+    [picker, onOpenChange],
+  )
 
   return (
     <Dialog.LazyWindow
       open={open}
       onOpenChange={onOpenChange}
-      title={intl.formatMessage(messages.title)}
+      title={intl.formatMessage(picker ? messages.pickerTitle : messages.title)}
       size="xl"
       bodyClassName={styles['body']}
+      finalFocus={finalFocus}
     >
       <AssetGalleryDialogContent
         subscribeToChanges={subscribeToChanges}
         readOnly={readOnly}
+        picker={contentPicker}
       />
     </Dialog.LazyWindow>
   )

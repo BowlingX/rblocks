@@ -50,12 +50,16 @@ export interface DataGridProps<TData> {
   getRowId?: TableOptions<TData>['getRowId']
   /** Enables row selection and auto-prepends a checkbox column with a select-all header. Pass a predicate to disable selection per row. Off by default. */
   enableRowSelection?: TableOptions<TData>['enableRowSelection']
+  /** Whether the selection column shows a select-all header checkbox. On by default; pass false when the selectable count is capped and select-all would mislead. */
+  enableSelectAll?: boolean
   /** Controlled selection map keyed by `getRowId`. When provided, selection is controlled. Include only selected rows (value `true`) and omit deselected ones — passing `{ id: false }` entries breaks the select-all header's indeterminate state. */
   rowSelection?: RowSelectionState
   /** Initial selection for uncontrolled usage. Ignored when `rowSelection` is set. */
   defaultRowSelection?: RowSelectionState
   /** Called with the next resolved selection map whenever selection changes. Never receives an updater function. */
   onRowSelectionChange?: (selection: RowSelectionState) => void
+  /** Whether more than one row may be selected at once. Defaults to true; pass false for single-select (picker) mode. */
+  enableMultiRowSelection?: TableOptions<TData>['enableMultiRowSelection']
   /** Enables sortable column headers. On by default; individual columns opt out with `enableSorting: false`. */
   enableSorting?: boolean
   /** Controlled sorting state. When provided, sorting is controlled. */

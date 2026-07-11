@@ -216,7 +216,7 @@ export type Asset = {
   customMetadata: Scalars['JSON']['output'];
   /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** Time-limited URL of the original file. Null until the upload is verified or when storage is not configured. */
+  /** Stable public URL of the original file, streamed through the backend. Null until the upload is verified or when storage is not configured. */
   downloadUrl?: Maybe<Scalars['String']['output']>;
   /** Machine-readable failure reason. Null unless `failed`. */
   errorReason?: Maybe<AssetErrorReason>;
@@ -300,6 +300,48 @@ export type AssetConnection = {
   pageInfo: PageInfo;
   /** The count of *all* `Asset` you could get from the connection. */
   totalCount: Scalars['Int']['output'];
+};
+
+export type AssetDeliveryRow = {
+  __typename?: 'AssetDeliveryRow';
+  /** Alternative text as stored on the asset. Null when unset. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata JSON stored on the asset. */
+  customMetadata?: Maybe<Scalars['JSON']['output']>;
+  /**
+   * Stable public download URL of the original file. Null until the upload
+   * is verified or when storage is not configured.
+   */
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Intrinsic pixel height. Null for non-images or before processing. */
+  height?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['UUID']['output'];
+  /** Media category of the asset (image, video or other). */
+  kind: AssetCategory;
+  /** Detected MIME type. Null before processing. */
+  mimeType?: Maybe<Scalars['String']['output']>;
+  /**
+   * One imgproxy-signed rendition URL per requested width, ascending. Empty
+   * unless the asset is a ready image and image delivery is configured.
+   */
+  sources: Array<AssetDeliverySource>;
+  /**
+   * Default (largest) imgproxy-signed rendition URL. Null unless the asset
+   * is a ready image and image delivery is configured.
+   */
+  src?: Maybe<Scalars['String']['output']>;
+  /** Base64 ThumbHash placeholder. Null before processing. */
+  thumbhash?: Maybe<Scalars['String']['output']>;
+  /** Intrinsic pixel width. Null for non-images or before processing. */
+  width?: Maybe<Scalars['Int']['output']>;
+};
+
+export type AssetDeliverySource = {
+  __typename?: 'AssetDeliverySource';
+  /** Imgproxy-signed URL for this width. Safe to embed in public pages. */
+  url: Scalars['String']['output'];
+  /** Target width in pixels of this rendition. */
+  width: Scalars['Int']['output'];
 };
 
 /** A `Asset` edge in the connection. */
@@ -457,6 +499,24 @@ export type AssetOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
+
+export type AssetPreview = {
+  __typename?: 'AssetPreview';
+  altText?: Maybe<Scalars['String']['output']>;
+  customMetadata?: Maybe<Scalars['JSON']['output']>;
+  height?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['UUID']['output'];
+  kind: AssetCategory;
+  /** Detected MIME type. Null before processing. */
+  mimeType?: Maybe<Scalars['String']['output']>;
+  /**
+   * Display name of the asset's tree node. Null when the asset is not
+   * placed in the tree.
+   */
+  name?: Maybe<Scalars['String']['output']>;
+  thumbhash?: Maybe<Scalars['String']['output']>;
+  width?: Maybe<Scalars['Int']['output']>;
+};
 
 /** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
 export type AssetState =
@@ -1905,6 +1965,22 @@ export type ImageAssetAssetTreesArgs = {
   orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
 };
 
+export type ImageDeliveryInput = {
+  /**
+   * Raw imgproxy processing options applied to every rendition (e.g.
+   * `rs:fill:0:400/q:80`), validated against the transform modifier
+   * schemas server-side. A per-rendition `w:` segment is appended after
+   * these, and the output format defaults to `f:webp` when no format
+   * option is given. Invalid options fail the request.
+   */
+  transform?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Responsive widths (px). The largest becomes the default `src`; all
+   * become `sources` entries. Defaults to a standard responsive set.
+   */
+  widths?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 /** All input for the `moveAssetNode` mutation. */
 export type MoveAssetNodeInput = {
   /**
@@ -3347,14 +3423,27 @@ export type Query = Node & {
   __typename?: 'Query';
   /** Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   assetChildren?: Maybe<AssetTreeConnection>;
+  /**
+   * Resolves a batch of assets to imgproxy-signed, secret-free delivery
+   * rows for static rendering. Unknown and soft-deleted ids are skipped, so
+   * the result may be shorter than `ids`; callers map back by `id`.
+   * `src`/`sources` are populated only for ready image assets.
+   */
+  assetDelivery: Array<AssetDeliveryRow>;
   /** Reads a single `AssetFolder` using its globally unique `ID`. */
   assetFolderById?: Maybe<AssetFolder>;
   /** Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`. */
   assetFolderSubtree?: Maybe<AssetTreeConnection>;
-  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
+  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
   assetGalleryNodes?: Maybe<AssetTreeConnection>;
   /** Reads a single `AssetNode` using its globally unique `ID`. */
   assetNodeById?: Maybe<AssetNode>;
+  /**
+   * Resolves a batch of assets to lightweight previews (tree node name plus
+   * layout hints and mutable metadata) for the picker and editor
+   * enrichment. Unknown and soft-deleted ids are skipped.
+   */
+  assetPreviews: Array<AssetPreview>;
   /** Reads and enables pagination through a set of `AssetTree`. */
   assetTrees?: Maybe<AssetTreeConnection>;
   /** Accepted MIME types and per-category size limits in bytes. */
@@ -3546,6 +3635,13 @@ export type QueryAssetChildrenArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAssetDeliveryArgs = {
+  ids: Array<Scalars['UUID']['input']>;
+  image?: InputMaybe<ImageDeliveryInput>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAssetFolderByIdArgs = {
   id: Scalars['ID']['input'];
 };
@@ -3566,7 +3662,9 @@ export type QueryAssetGalleryNodesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pCategory?: InputMaybe<Array<InputMaybe<AssetCategory>>>;
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pMime?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
   pSearch?: InputMaybe<Scalars['String']['input']>;
   pSort?: InputMaybe<AssetGallerySort>;
@@ -3576,6 +3674,12 @@ export type QueryAssetGalleryNodesArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAssetNodeByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetPreviewsArgs = {
+  ids: Array<Scalars['UUID']['input']>;
 };
 
 
@@ -5637,6 +5741,46 @@ export type AssetGalleryNodesQuery = { __typename?: 'Query', assetGalleryNodes?:
       | { __typename?: 'AssetNode', rowId: string, slug: string, name: string }
      | null> } | null };
 
+export type AssetGalleryNodesByCategoryQueryVariables = Exact<{
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  category?: InputMaybe<Array<InputMaybe<AssetCategory>> | InputMaybe<AssetCategory>>;
+  mime?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>>;
+}>;
+
+
+export type AssetGalleryNodesByCategoryQuery = { __typename?: 'Query', assetGalleryNodes?: { __typename?: 'AssetTreeConnection', nodes: Array<
+      | { __typename?: 'AssetFolder', rowId: string, slug: string }
+      | { __typename?: 'AssetNode', rowId: string, slug: string }
+     | null> } | null };
+
+export type AssetDeliveryBatchQueryVariables = Exact<{
+  ids: Array<Scalars['UUID']['input']> | Scalars['UUID']['input'];
+  image?: InputMaybe<ImageDeliveryInput>;
+}>;
+
+
+export type AssetDeliveryBatchQuery = { __typename?: 'Query', assetDelivery: Array<{ __typename?: 'AssetDeliveryRow', id: string, kind: AssetCategory, mimeType?: string | null, width?: number | null, height?: number | null, thumbhash?: string | null, src?: string | null, downloadUrl?: string | null, altText?: string | null, customMetadata?: unknown | null, sources: Array<{ __typename?: 'AssetDeliverySource', width: number, url: string }> }> };
+
+export type AssetPreviewsBatchQueryVariables = Exact<{
+  ids: Array<Scalars['UUID']['input']> | Scalars['UUID']['input'];
+}>;
+
+
+export type AssetPreviewsBatchQuery = { __typename?: 'Query', assetPreviews: Array<{ __typename?: 'AssetPreview', id: string, name?: string | null, kind: AssetCategory, mimeType?: string | null, width?: number | null, height?: number | null, thumbhash?: string | null, altText?: string | null, customMetadata?: unknown | null }> };
+
+export type AddDeliveryAssetNodeMutationVariables = Exact<{
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug: Scalars['String']['input'];
+  assetId: Scalars['UUID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type AddDeliveryAssetNodeMutation = { __typename?: 'Mutation', addAssetNode?: { __typename?: 'AddAssetNodePayload', result?:
+      | { __typename?: 'AssetFolder', rowId: string }
+      | { __typename?: 'AssetNode', rowId: string }
+     | null } | null };
+
 export type AddAssetNodeMutationVariables = Exact<{
   parentId?: InputMaybe<Scalars['UUID']['input']>;
   slug: Scalars['String']['input'];
@@ -6531,6 +6675,10 @@ export const AssetDeliveryDocument = {"kind":"Document","definitions":[{"kind":"
 export const AssetExifDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AssetExif"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assets"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"condition"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"rowId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"rowId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"exif"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"camera"}},{"kind":"Field","name":{"kind":"Name","value":"lens"}},{"kind":"Field","name":{"kind":"Name","value":"aperture"}},{"kind":"Field","name":{"kind":"Name","value":"exposure"}},{"kind":"Field","name":{"kind":"Name","value":"iso"}},{"kind":"Field","name":{"kind":"Name","value":"focalLength"}},{"kind":"Field","name":{"kind":"Name","value":"capturedAt"}}]}}]}}]}}]}}]} as unknown as DocumentNode<AssetExifQuery, AssetExifQueryVariables>;
 export const GalleryAddAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"GalleryAddAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTreeNodeType"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<GalleryAddAssetNodeMutation, GalleryAddAssetNodeMutationVariables>;
 export const AssetGalleryNodesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AssetGalleryNodes"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"search"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"sort"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AssetGallerySort"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"desc"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Boolean"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetGalleryNodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"Argument","name":{"kind":"Name","value":"pSearch"},"value":{"kind":"Variable","name":{"kind":"Name","value":"search"}}},{"kind":"Argument","name":{"kind":"Name","value":"pSort"},"value":{"kind":"Variable","name":{"kind":"Name","value":"sort"}}},{"kind":"Argument","name":{"kind":"Name","value":"pDesc"},"value":{"kind":"Variable","name":{"kind":"Name","value":"desc"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"totalCount"}},{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}}]}},{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]} as unknown as DocumentNode<AssetGalleryNodesQuery, AssetGalleryNodesQueryVariables>;
+export const AssetGalleryNodesByCategoryDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AssetGalleryNodesByCategory"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"category"}},"type":{"kind":"ListType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AssetCategory"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"mime"}},"type":{"kind":"ListType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetGalleryNodes"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"Argument","name":{"kind":"Name","value":"pCategory"},"value":{"kind":"Variable","name":{"kind":"Name","value":"category"}}},{"kind":"Argument","name":{"kind":"Name","value":"pMime"},"value":{"kind":"Variable","name":{"kind":"Name","value":"mime"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"nodes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}}]}}]}}]}}]} as unknown as DocumentNode<AssetGalleryNodesByCategoryQuery, AssetGalleryNodesByCategoryQueryVariables>;
+export const AssetDeliveryBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AssetDeliveryBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ids"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"image"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ImageDeliveryInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetDelivery"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"ids"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ids"}}},{"kind":"Argument","name":{"kind":"Name","value":"image"},"value":{"kind":"Variable","name":{"kind":"Name","value":"image"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"mimeType"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}},{"kind":"Field","name":{"kind":"Name","value":"src"}},{"kind":"Field","name":{"kind":"Name","value":"sources"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"url"}}]}},{"kind":"Field","name":{"kind":"Name","value":"downloadUrl"}},{"kind":"Field","name":{"kind":"Name","value":"altText"}},{"kind":"Field","name":{"kind":"Name","value":"customMetadata"}}]}}]}}]} as unknown as DocumentNode<AssetDeliveryBatchQuery, AssetDeliveryBatchQueryVariables>;
+export const AssetPreviewsBatchDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"AssetPreviewsBatch"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"ids"}},"type":{"kind":"NonNullType","type":{"kind":"ListType","type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"assetPreviews"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"ids"},"value":{"kind":"Variable","name":{"kind":"Name","value":"ids"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"mimeType"}},{"kind":"Field","name":{"kind":"Name","value":"width"}},{"kind":"Field","name":{"kind":"Name","value":"height"}},{"kind":"Field","name":{"kind":"Name","value":"thumbhash"}},{"kind":"Field","name":{"kind":"Name","value":"altText"}},{"kind":"Field","name":{"kind":"Name","value":"customMetadata"}}]}}]}}]} as unknown as DocumentNode<AssetPreviewsBatchQuery, AssetPreviewsBatchQueryVariables>;
+export const AddDeliveryAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddDeliveryAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"asset"}},{"kind":"ObjectField","name":{"kind":"Name","value":"pAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<AddDeliveryAssetNodeMutation, AddDeliveryAssetNodeMutationVariables>;
 export const AddAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"AddAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"AssetTreeNodeType"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeType"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pAssetId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"assetId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pOrderIndex"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderIndex"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pName"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}},{"kind":"Field","name":{"kind":"Name","value":"nodeType"}},{"kind":"Field","name":{"kind":"Name","value":"assetId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}}]} as unknown as DocumentNode<AddAssetNodeMutation, AddAssetNodeMutationVariables>;
 export const MoveAssetNodeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"MoveAssetNode"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"newParentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"moveAssetNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"newParentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"parentId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<MoveAssetNodeMutation, MoveAssetNodeMutationVariables>;
 export const RenameAssetNodeSlugDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RenameAssetNodeSlug"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"newSlug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"renameAssetNodeSlug"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"nodeId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNewSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"newSlug"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}},{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"AssetNode"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<RenameAssetNodeSlugMutation, RenameAssetNodeSlugMutationVariables>;

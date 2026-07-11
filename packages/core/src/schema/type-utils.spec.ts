@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { PropsOf } from './type-utils.js'
 
 import { defineComponent } from './component.js'
-import { field } from './fields.js'
+import { field } from './fields/index.js'
 
 const noSlotsSchema = defineComponent({
   type: 'text',

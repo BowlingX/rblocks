@@ -1,10 +1,14 @@
+import { isValidElement } from 'react'
+
 import type { ExternalField, ExternalFieldDescriptor } from '#schema'
 
 import type {
   ExternalFieldEntry,
+  ExternalPreview,
   NodeExternalData,
 } from '../external-data/index.js'
 
+import { inputCacheKey, toPlainInput } from '../external-data/entry.js'
 import { matchesWildcardPath, pathKey } from '../wildcard-paths.js'
 
 type Slot = ExternalField<unknown, unknown>
@@ -19,6 +23,32 @@ interface CachedWrap {
 interface WrapCtx {
   fields: ExternalFieldDescriptor[]
   externalData: NodeExternalData | undefined
+  previews: Record<string, ExternalPreview> | undefined
+}
+
+// Renders the preview synchronously during the first paint and right after an
+// input swap — before the store's debounced fetch has produced an entry.
+function previewSlot(
+  field: ExternalFieldDescriptor,
+  preview: ExternalPreview,
+  rawValue: unknown,
+): Slot {
+  const input = toPlainInput(rawValue)
+  let data: unknown
+  try {
+    const raw = preview(input, field.resolverConfig)
+    data = field.select ? field.select(raw, input) : raw
+  } catch {
+    data = undefined
+  }
+  return { input, status: 'loading', data, error: undefined }
+}
+
+function entryMatches(
+  entry: ExternalFieldEntry | undefined,
+  rawValue: unknown,
+): boolean {
+  return !!entry && entry.inputKey === inputCacheKey(toPlainInput(rawValue))
 }
 
 const wrapCache = new WeakMap<object, CachedWrap>()
@@ -28,8 +58,10 @@ function buildSlot(
   existing: unknown,
   entry: ExternalFieldEntry | undefined,
 ): Slot | undefined {
+  // A cleared/absent value has no slot even if a resolved entry lingers in the
+  // store (e.g. a nullable asset field cleared back to null).
+  if (existing == null) return undefined
   if (!entry) {
-    if (existing == null) return undefined
     return {
       input: existing,
       status: 'loading',
@@ -79,19 +111,36 @@ function findMatchingField(
   return undefined
 }
 
+function wrapMatchedField(
+  rawValue: unknown,
+  field: ExternalFieldDescriptor,
+  entry: ExternalFieldEntry | undefined,
+  ctx: WrapCtx,
+): unknown {
+  const preview = ctx.previews?.[field.resolver]
+  if (preview && rawValue != null && !entryMatches(entry, rawValue)) {
+    return previewSlot(field, preview, rawValue)
+  }
+  return buildSlot(rawValue, entry) ?? rawValue
+}
+
 function wrapField(
   rawValue: unknown,
   path: string[],
   ctx: WrapCtx,
   parentEntries: EntryRecord,
 ): unknown {
-  if (findMatchingField(ctx.fields, path)) {
+  const field = findMatchingField(ctx.fields, path)
+  if (field) {
     const key = pathKey(path)
     const entry = ctx.externalData?.[key]
     parentEntries.set(key, entry)
-    return buildSlot(rawValue, entry) ?? rawValue
+    return wrapMatchedField(rawValue, field, entry, ctx)
   }
   if (rawValue === null || typeof rawValue !== 'object') return rawValue
+  // Rendered richtext values are React elements — walking them would recurse
+  // through cyclic fiber references.
+  if (isValidElement(rawValue)) return rawValue
   return wrapContainer(rawValue, path, ctx, parentEntries)
 }
 
@@ -143,9 +192,10 @@ export function mergeExternalData(
   props: Record<string, unknown>,
   externalData?: NodeExternalData,
   externalFields?: ExternalFieldDescriptor[],
+  previews?: Record<string, ExternalPreview>,
 ): Record<string, unknown> {
   if (!externalFields?.length) return props
-  const ctx: WrapCtx = { fields: externalFields, externalData }
+  const ctx: WrapCtx = { fields: externalFields, externalData, previews }
   const root: EntryRecord = new Map()
   const result = wrapContainer(props, [], ctx, root)
   return result as Record<string, unknown>

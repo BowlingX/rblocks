@@ -6,7 +6,11 @@ import type { Editor } from '@tiptap/core'
 
 import { BubbleMenu } from '@tiptap/react/menus'
 
-import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  SingleBlockConfig,
+} from '#schema'
 
 import { RichtextToolbar } from '#tiptap/toolbar'
 
@@ -23,6 +27,7 @@ interface RichtextBubbleMenuProps extends Pick<
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
+  assets?: RichTextAssetsMeta | null
   /**
    * DOM element (or factory) the menu is appended to. Pass
    * `usePortalContainer()` so the toolbar inherits theme scope and
@@ -46,6 +51,7 @@ export function RichtextBubbleMenu({
   editor,
   singleBlock,
   features,
+  assets,
   appendTo,
   getReferencedVirtualElement,
   shouldShow,
@@ -71,6 +77,7 @@ export function RichtextBubbleMenu({
         editor={editor}
         singleBlock={singleBlock}
         features={features}
+        assets={assets}
       />
     </BubbleMenu>
   )

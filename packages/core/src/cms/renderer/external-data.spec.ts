@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -27,6 +29,10 @@ function resolvedEntry(input: unknown, data: unknown): ExternalFieldEntry {
     error: undefined,
     inputKey: JSON.stringify(input),
   }
+}
+
+function loadingEntry(input: unknown, data: unknown): ExternalFieldEntry {
+  return { ...resolvedEntry(input, data), status: 'loading' }
 }
 
 const SINGLE_FIELD = field(['weather'], 'weather')
@@ -67,6 +73,17 @@ describe('mergeExternalData', () => {
       data: { temperature: 10, condition: 'cloudy' },
       error: undefined,
     })
+  })
+
+  it('drops a stale resolved entry when the value is cleared to null', () => {
+    const props = { weather: null }
+    const data: NodeExternalData = {
+      weather: resolvedEntry({ city: 'Berlin' }, { temperature: 10 }),
+    }
+
+    const result = mergeExternalData(props, data, [SINGLE_FIELD])
+
+    expect(result['weather']).toBeNull()
   })
 
   it('only clones the spine to the modified leaf', () => {
@@ -121,6 +138,22 @@ describe('mergeExternalData', () => {
     )
   })
 
+  it('passes preliminary data through on a loading entry', () => {
+    const props = { weather: { city: 'Berlin' } }
+    const data: NodeExternalData = {
+      weather: loadingEntry({ city: 'Berlin' }, { temperature: 8 }),
+    }
+
+    const result = mergeExternalData(props, data, [SINGLE_FIELD])
+
+    expect(result['weather']).toEqual({
+      input: { city: 'Berlin' },
+      status: 'loading',
+      data: { temperature: 8 },
+      error: undefined,
+    })
+  })
+
   it('falls back to a loading slot when the entry is missing but a value exists', () => {
     const props = { weather: { city: 'NYC' } }
 
@@ -138,5 +171,134 @@ describe('mergeExternalData', () => {
     const props = { other: 'unrelated' }
     const result = mergeExternalData(props, undefined, [SINGLE_FIELD])
     expect(result).toBe(props)
+  })
+
+  it('passes rendered richtext React elements through without walking them', () => {
+    const body = createElement('div', {}, 'rendered richtext')
+    const entry = resolvedEntry({ city: 'Berlin' }, { temp: 21 })
+    const props = {
+      weather: { city: 'Berlin' },
+      body,
+      nested: { deep: body },
+    }
+    const result = mergeExternalData(props, { weather: entry }, [SINGLE_FIELD])
+    expect(result['body']).toBe(body)
+    expect((result['nested'] as { deep: unknown }).deep).toBe(body)
+    expect(result['weather']).toMatchObject({ status: 'resolved' })
+  })
+
+  describe('previews', () => {
+    const previews = {
+      weather: (value: unknown, config: unknown) => ({
+        forecast: `for-${(value as { city: string }).city}`,
+        config,
+      }),
+    }
+
+    it('renders preview data on the first pass, before any entry exists', () => {
+      const props = { weather: { city: 'Berlin' } }
+
+      const result = mergeExternalData(
+        props,
+        undefined,
+        [SINGLE_FIELD],
+        previews,
+      )
+
+      expect(result['weather']).toEqual({
+        input: { city: 'Berlin' },
+        status: 'loading',
+        data: { forecast: 'for-Berlin', config: undefined },
+        error: undefined,
+      })
+    })
+
+    it('applies the descriptor select to the preview', () => {
+      const props = { weather: { city: 'Berlin' } }
+      const withSelect = {
+        ...SINGLE_FIELD,
+        select: (raw: unknown) => (raw as { forecast: string }).forecast,
+      }
+
+      const result = mergeExternalData(props, undefined, [withSelect], previews)
+
+      expect((result['weather'] as { data: unknown }).data).toBe('for-Berlin')
+    })
+
+    it('prefers the new input’s preview over a stale entry after a swap', () => {
+      const props = { weather: { city: 'Paris' } }
+      const data: NodeExternalData = {
+        weather: resolvedEntry({ city: 'Berlin' }, { temperature: 10 }),
+      }
+
+      const result = mergeExternalData(props, data, [SINGLE_FIELD], previews)
+
+      expect(result['weather']).toMatchObject({
+        status: 'loading',
+        data: { forecast: 'for-Paris' },
+      })
+    })
+
+    it('keeps a matching resolved entry over the preview', () => {
+      const props = { weather: { city: 'Berlin' } }
+      const data: NodeExternalData = {
+        weather: resolvedEntry({ city: 'Berlin' }, { temperature: 10 }),
+      }
+
+      const result = mergeExternalData(props, data, [SINGLE_FIELD], previews)
+
+      expect(result['weather']).toMatchObject({
+        status: 'resolved',
+        data: { temperature: 10 },
+      })
+    })
+
+    it('keeps stale entry data for fields without a preview', () => {
+      const props = { weather: { city: 'Paris' } }
+      const data: NodeExternalData = {
+        weather: resolvedEntry({ city: 'Berlin' }, { temperature: 10 }),
+      }
+
+      const result = mergeExternalData(props, data, [SINGLE_FIELD])
+
+      expect(result['weather']).toMatchObject({
+        status: 'resolved',
+        data: { temperature: 10 },
+      })
+    })
+
+    it('renders a data-less loading slot when the preview throws', () => {
+      const props = { weather: { city: 'Berlin' } }
+      const throwing = {
+        weather: () => {
+          throw new Error('preview boom')
+        },
+      }
+
+      const result = mergeExternalData(
+        props,
+        undefined,
+        [SINGLE_FIELD],
+        throwing,
+      )
+
+      expect(result['weather']).toEqual({
+        input: { city: 'Berlin' },
+        status: 'loading',
+        data: undefined,
+        error: undefined,
+      })
+    })
+
+    it('still yields no slot for a cleared value', () => {
+      const props = { weather: null }
+      const data: NodeExternalData = {
+        weather: resolvedEntry({ city: 'Berlin' }, { temperature: 10 }),
+      }
+
+      const result = mergeExternalData(props, data, [SINGLE_FIELD], previews)
+
+      expect(result['weather']).toBeNull()
+    })
   })
 })

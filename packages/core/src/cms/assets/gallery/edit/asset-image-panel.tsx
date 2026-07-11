@@ -9,7 +9,7 @@ import type { AssetGalleryAssetFragment } from '#gql/graphql.js'
 import { Button } from '#ui/button'
 import { Text } from '#ui/text'
 
-import { thumbhashToDataUrl } from '../grid/thumbhash-placeholder.js'
+import { thumbhashToDataUrl } from '../../thumbhash-placeholder.js'
 import { messages } from './asset-edit-dialog.lang.js'
 import styles from './styles.module.css'
 

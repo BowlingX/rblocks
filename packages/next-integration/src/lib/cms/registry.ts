@@ -1,6 +1,7 @@
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 
 import { Article } from './components/Article'
+import { AssetShowcase } from './components/AssetShowcase'
 import { Banner } from './components/Banner'
 import { ContentBlock } from './components/ContentBlock'
 import { Cta } from './components/Cta'
@@ -19,6 +20,7 @@ import { TestimonialGrid } from './components/TestimonialGrid'
 import { TwoColumns } from './components/TwoColumns'
 import { Weather } from './components/Weather'
 import { articleSchema } from './schemas/article.schema'
+import { assetShowcaseSchema } from './schemas/asset-showcase.schema'
 import { bannerSchema } from './schemas/banner.schema'
 import { contentBlockSchema } from './schemas/content-block.schema'
 import { ctaSchema } from './schemas/cta.schema'
@@ -39,6 +41,7 @@ import { weatherSchema } from './schemas/weather.schema'
 
 export const schemaRegistry = {
   article: articleSchema,
+  assetShowcase: assetShowcaseSchema,
   banner: bannerSchema,
   contentBlock: contentBlockSchema,
   hero: heroSchema,
@@ -62,6 +65,7 @@ export type AppSchemaRegistry = typeof schemaRegistry
 
 export const componentRegistry: ComponentRegistry<AppSchemaRegistry> = {
   article: { schema: articleSchema, component: Article },
+  assetShowcase: { schema: assetShowcaseSchema, component: AssetShowcase },
   banner: { schema: bannerSchema, component: Banner },
   contentBlock: { schema: contentBlockSchema, component: ContentBlock },
   hero: { schema: heroSchema, component: Hero },

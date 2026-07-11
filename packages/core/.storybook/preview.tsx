@@ -4,6 +4,7 @@ import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'
 import { definePreview, type Decorator } from '@storybook/react-vite'
+import { HttpResponse, http } from 'msw'
 import { initialize, mswLoader } from 'msw-storybook-addon'
 import addonRtl from 'storybook-addon-rtl'
 
@@ -14,7 +15,22 @@ import { ThemeProvider } from '#ui/theme'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
 
-initialize({ onUnhandledRequest: 'bypass' })
+function assetPlaceholderSvg(id: string) {
+  let hue = 0
+  for (const char of id) hue = (hue * 31 + (char.codePointAt(0) ?? 0)) % 360
+  const stopA = `hsl(${hue} 70% 55%)`
+  const stopB = `hsl(${(hue + 60) % 360} 70% 40%)`
+  const sun = `hsl(${hue} 80% 85%)`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${stopA}"/><stop offset="1" stop-color="${stopB}"/></linearGradient></defs><rect width="128" height="128" fill="url(#g)"/><circle cx="96" cy="36" r="14" fill="${sun}"/></svg>`
+}
+
+initialize({ onUnhandledRequest: 'bypass' }, [
+  http.get('*/api/assets/:id/proxy/*', ({ params }) =>
+    HttpResponse.text(assetPlaceholderSvg(String(params['id'])), {
+      headers: { 'Content-Type': 'image/svg+xml' },
+    }),
+  ),
+])
 
 function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches

@@ -1,3 +1,4 @@
+import { imgproxyTransform } from '@rblocks/core/fields'
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
 import { File } from 'lucide-react'
 
@@ -26,6 +27,13 @@ export const articleSchema = defineComponent({
   props: field.object({
     content: field.richtext({
       label: 'Content',
+      assets: {
+        accept: ['image', 'video', 'other'],
+        image: {
+          widths: [640, 1280],
+          transform: imgproxyTransform().format('webp').quality(80),
+        },
+      },
     }),
   }),
 })

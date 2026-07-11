@@ -12,17 +12,15 @@ import {
   PageRenderer,
   createPageDocument,
 } from '#cms'
-import {
-  EditorEventLayer,
-  EditorIframe,
-  EditorVisualOverlay,
-  RichTextEditorOverlay,
-  UndoManagerProvider,
-  useRichTextEditingStore,
-} from '#editor'
-import { EditorCanvas, EditorCanvasProvider } from '#editor/canvas'
+import { useRichTextEditingStore } from '#editor'
 import { defineComponent, field, type PropsOf } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+
+import {
+  startInlineEditing,
+  waitForCanvasIframe,
+} from './__fixtures__/canvas-play.js'
+import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
 
 const arraySchema = defineComponent({
   type: 'richTextList',
@@ -82,24 +80,13 @@ const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
 
 function StoryWrapper() {
   return (
-    <UndoManagerProvider undoManager={storyUndoManager}>
-      <EditorCanvasProvider>
-        <EditorVisualOverlay />
-        <div style={{ width: '100vw', height: '100vh' }}>
-          <EditorCanvas>
-            <RichTextEditorOverlay />
-            <EditorEventLayer doc={setup.doc} />
-            <div style={{ padding: 32 }}>
-              <EditorIframe id={IFRAME_ID} style={{ width: 600 }}>
-                <div style={{ padding: 24 }}>
-                  <PageRenderer doc={setup.doc} registry={componentRegistry} />
-                </div>
-              </EditorIframe>
-            </div>
-          </EditorCanvas>
-        </div>
-      </EditorCanvasProvider>
-    </UndoManagerProvider>
+    <CanvasRichtextStoryShell
+      doc={setup.doc}
+      undoManager={storyUndoManager}
+      iframeId={IFRAME_ID}
+    >
+      <PageRenderer doc={setup.doc} registry={componentRegistry} />
+    </CanvasRichtextStoryShell>
   )
 }
 
@@ -124,42 +111,6 @@ function fragmentText(fieldPath: string) {
   return fragment?.toString() ?? ''
 }
 
-function screenCenter(iframeEl: HTMLIFrameElement, editor: HTMLElement) {
-  const innerRect = editor.getBoundingClientRect()
-  const iframeRect = iframeEl.getBoundingClientRect()
-  return {
-    x: iframeRect.left + innerRect.left + innerRect.width / 2,
-    y: iframeRect.top + innerRect.top + innerRect.height / 2,
-  }
-}
-
-function dispatchDblClickAt(target: EventTarget, x: number, y: number) {
-  for (const type of ['mousedown', 'mouseup', 'click'] as const) {
-    target.dispatchEvent(
-      new MouseEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX: x,
-        clientY: y,
-        button: 0,
-        detail: 1,
-      }),
-    )
-  }
-  target.dispatchEvent(
-    new MouseEvent('dblclick', {
-      bubbles: true,
-      cancelable: true,
-      view: window,
-      clientX: x,
-      clientY: y,
-      button: 0,
-      detail: 2,
-    }),
-  )
-}
-
 /**
  * Reorders a richtext array, then double-clicks the moved item and types into
  * it. Asserts the inline editor edits the moved item's own fragment, not the
@@ -168,14 +119,7 @@ function dispatchDblClickAt(target: EventTarget, x: number, y: number) {
 export const EditsMovedArrayItem = meta.story({
   render: () => <StoryWrapper />,
   play: async ({ canvasElement }) => {
-    const iframeEl = await waitFor(
-      () => {
-        const el = canvasElement.querySelector<HTMLIFrameElement>('iframe')
-        if (!el?.contentDocument) throw new Error('iframe not mounted')
-        return el
-      },
-      { timeout: 5000 },
-    )
+    const iframeEl = await waitForCanvasIframe(canvasElement)
     const iframeDoc = iframeEl.contentDocument!
 
     await waitFor(
@@ -217,37 +161,10 @@ export const EditsMovedArrayItem = meta.story({
 
     const movedFieldPath = `items.${charlieId}.body`
 
-    const movedEditor = await waitFor(
-      () => {
-        const movedField = iframeDoc.querySelector<HTMLElement>(
-          `[data-richtext-field="${movedFieldPath}"]`,
-        )
-        const editor = movedField?.querySelector<HTMLElement>('.ProseMirror')
-        if (!editor) throw new Error('moved editor element missing')
-        return editor
-      },
-      { timeout: 5000 },
-    )
-
-    const editable = await waitFor(
-      () => {
-        const active = iframeDoc.querySelector<HTMLElement>(
-          `[data-richtext-field="${movedFieldPath}"] [contenteditable="true"]`,
-        )
-        if (active) return active
-
-        const { x, y } = screenCenter(iframeEl, movedEditor)
-        const target =
-          canvasElement.ownerDocument.elementFromPoint(x, y) ?? window
-        dispatchDblClickAt(target, x, y)
-
-        const el = iframeDoc.querySelector<HTMLElement>(
-          `[data-richtext-field="${movedFieldPath}"] [contenteditable="true"]`,
-        )
-        if (!el) throw new Error('moved item did not become editable')
-        return el
-      },
-      { timeout: 8000, interval: 250 },
+    const editable = await startInlineEditing(
+      canvasElement,
+      iframeEl,
+      movedFieldPath,
     )
 
     expect(useRichTextEditingStore.getState().fieldPath).toBe(movedFieldPath)

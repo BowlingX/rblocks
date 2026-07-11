@@ -4,6 +4,7 @@ import type { ResolveAction } from '@rblocks/core/cms'
 
 import { Main } from '@rblocks/core/app'
 
+import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
 
@@ -18,6 +19,7 @@ export function CmsApp({ resolve }: Props) {
       componentRegistry={componentRegistry}
       documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}
+      assetMetadataSchema={assetMetadataSchema}
     />
   )
 }

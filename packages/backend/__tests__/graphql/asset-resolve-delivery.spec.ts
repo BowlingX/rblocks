@@ -1,0 +1,298 @@
+import { createHmac, randomUUID } from 'node:crypto'
+import { beforeAll, describe, expect, test } from 'vitest'
+
+import { config } from '#config.js'
+import { graphql } from '#gql/gql.js'
+
+import { seedAssetRow } from '../helpers/storage.js'
+import {
+  createTestUser,
+  loginTestUser,
+  openOwnerClient,
+  runAuthenticatedGraphQLQuery,
+  setup,
+} from '../helpers/utils.js'
+
+setup()
+
+const AssetDeliveryBatchQuery = graphql(`
+  query AssetDeliveryBatch($ids: [UUID!]!, $image: ImageDeliveryInput) {
+    assetDelivery(ids: $ids, image: $image) {
+      id
+      kind
+      mimeType
+      width
+      height
+      thumbhash
+      src
+      sources {
+        width
+        url
+      }
+      downloadUrl
+      altText
+      customMetadata
+    }
+  }
+`)
+
+const AssetPreviewsBatchQuery = graphql(`
+  query AssetPreviewsBatch($ids: [UUID!]!) {
+    assetPreviews(ids: $ids) {
+      id
+      name
+      kind
+      mimeType
+      width
+      height
+      thumbhash
+      altText
+      customMetadata
+    }
+  }
+`)
+
+const AddAssetNodeMutation = graphql(`
+  mutation AddDeliveryAssetNode(
+    $parentId: UUID
+    $slug: String!
+    $assetId: UUID!
+    $name: String
+  ) {
+    addAssetNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pNodeType: asset
+        pAssetId: $assetId
+        pName: $name
+      }
+    ) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
+function signedDeliveryUrl(
+  storageKey: string,
+  width: number,
+  transform = '',
+): string {
+  const source = Buffer.from(`s3://${config.S3_BUCKET}/${storageKey}`).toString(
+    'base64url',
+  )
+  const segments = [transform, `w:${width}`, 'f:webp'].filter(Boolean)
+  const path = `/${segments.join('/')}/${source}`
+  const signature = createHmac(
+    'sha256',
+    Buffer.from(config.IMGPROXY_KEY!, 'hex'),
+  )
+    .update(Buffer.from(config.IMGPROXY_SALT!, 'hex'))
+    .update(path)
+    .digest('base64url')
+  return `${config.IMGPROXY_URL!.replace(/\/+$/u, '')}/${signature}${path}`
+}
+
+async function setImageMetadata(
+  id: string,
+  meta: {
+    width: number
+    height: number
+    thumbhash: string
+    altText: string
+    customMetadata: Record<string, unknown>
+  },
+): Promise<void> {
+  await using owner = await openOwnerClient()
+  await owner.client.query(
+    `update app_public.asset
+       set width = $2, height = $3, thumbhash = $4, alt_text = $5, custom_metadata = $6::jsonb
+     where id = $1`,
+    [
+      id,
+      meta.width,
+      meta.height,
+      meta.thumbhash,
+      meta.altText,
+      JSON.stringify(meta.customMetadata),
+    ],
+  )
+}
+
+describe('asset delivery + previews batch queries', () => {
+  let authHeaders: Headers
+  const imageId = randomUUID()
+  const imageKey = `test/${imageId}.png`
+  const fileId = randomUUID()
+  const pendingId = randomUUID()
+  const deletedId = randomUUID()
+  const customMetadata = { copyright: 'ACME', credit: 'Jane Doe' }
+
+  beforeAll(async () => {
+    const user = await createTestUser('asset-resolve@test.com')
+    const { headers } = await loginTestUser(user.id)
+    authHeaders = headers
+
+    await using owner = await openOwnerClient()
+    await seedAssetRow(owner.client, {
+      id: imageId,
+      state: 'ready',
+      storageKey: imageKey,
+      contentType: 'image/png',
+      sizeBytes: 100,
+    })
+    await seedAssetRow(owner.client, {
+      id: fileId,
+      state: 'ready',
+      storageKey: `test/${fileId}.pdf`,
+      contentType: 'application/pdf',
+      sizeBytes: 100,
+    })
+    await seedAssetRow(owner.client, {
+      id: pendingId,
+      state: 'pending',
+      storageKey: `test/${pendingId}.png`,
+      contentType: 'image/png',
+    })
+    await seedAssetRow(owner.client, {
+      id: deletedId,
+      state: 'ready',
+      storageKey: `test/${deletedId}.png`,
+      contentType: 'image/png',
+      sizeBytes: 100,
+      deletedAt: new Date().toISOString(),
+    })
+
+    await setImageMetadata(imageId, {
+      width: 4032,
+      height: 3024,
+      thumbhash: 'abc123',
+      altText: 'A ready photo',
+      customMetadata,
+    })
+  })
+
+  test('ready images resolve to signed responsive sources gated on requested widths', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      { ids: [imageId], image: { widths: [400, 800] } },
+    )
+    expect(result.errors).toBeUndefined()
+    const rows = result.data!.assetDelivery
+    expect(rows).toHaveLength(1)
+    const row = rows[0]!
+    expect(row.kind).toBe('image')
+    expect(row.mimeType).toBe('image/png')
+    expect(row.width).toBe(4032)
+    expect(row.height).toBe(3024)
+    expect(row.thumbhash).toBe('abc123')
+    expect(row.altText).toBe('A ready photo')
+    expect(row.customMetadata).toEqual(customMetadata)
+    expect(row.sources.map((s) => s!.width)).toEqual([400, 800])
+    expect(row.sources[0]!.url).toBe(signedDeliveryUrl(imageKey, 400))
+    expect(row.sources[1]!.url).toBe(signedDeliveryUrl(imageKey, 800))
+    expect(row.src).toBe(signedDeliveryUrl(imageKey, 800))
+    expect(row.downloadUrl).toContain(`/api/assets/${imageId}/download`)
+  })
+
+  test('raw imgproxy transform options are threaded into every rendition', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        ids: [imageId],
+        image: { widths: [400], transform: 'rs:fill:0:300/q:70' },
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const row = result.data!.assetDelivery[0]!
+    expect(row.sources[0]!.url).toBe(
+      signedDeliveryUrl(imageKey, 400, 'rs:fill:0:300/q:70'),
+    )
+  })
+
+  test('a width in the transform is replaced by the rendition width, not duplicated', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      {
+        ids: [imageId],
+        image: { widths: [400], transform: 'w:200' },
+      },
+    )
+    expect(result.errors).toBeUndefined()
+    const row = result.data!.assetDelivery[0]!
+    expect(row.sources[0]!.url).toBe(signedDeliveryUrl(imageKey, 400))
+  })
+
+  test('transform options outside the allowlist fail the request', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      { ids: [imageId], image: { transform: 'raw:1' } },
+    )
+    expect(result.errors).toBeDefined()
+  })
+
+  test('non-image and pending assets get null src and empty sources', async () => {
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      { ids: [fileId, pendingId] },
+    )
+    expect(result.errors).toBeUndefined()
+    const byId = new Map(result.data!.assetDelivery.map((r) => [r!.id, r!]))
+
+    const file = byId.get(fileId)!
+    expect(file.kind).toBe('other')
+    expect(file.src).toBeNull()
+    expect(file.sources).toEqual([])
+    expect(file.downloadUrl).toContain(`/api/assets/${fileId}/download`)
+
+    const pending = byId.get(pendingId)!
+    expect(pending.src).toBeNull()
+    expect(pending.sources).toEqual([])
+    expect(pending.downloadUrl).toBeNull()
+  })
+
+  test('deleted and unknown ids are skipped', async () => {
+    const unknownId = randomUUID()
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      authHeaders,
+      { ids: [imageId, deletedId, unknownId] },
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data!.assetDelivery.map((r) => r!.id)).toEqual([imageId])
+  })
+
+  test('previews carry the tree node name plus layout and mutable metadata', async () => {
+    const node = await runAuthenticatedGraphQLQuery(
+      AddAssetNodeMutation,
+      authHeaders,
+      { slug: 'delivery-photo.png', assetId: imageId, name: 'Delivery Photo' },
+    )
+    expect(node.errors).toBeUndefined()
+
+    const previews = await runAuthenticatedGraphQLQuery(
+      AssetPreviewsBatchQuery,
+      authHeaders,
+      { ids: [imageId, deletedId] },
+    )
+    expect(previews.errors).toBeUndefined()
+    const rows = previews.data!.assetPreviews
+    expect(rows.map((r) => r!.id)).toEqual([imageId])
+    const row = rows[0]!
+    expect(row.name).toBe('Delivery Photo')
+    expect(row.kind).toBe('image')
+    expect(row.mimeType).toBe('image/png')
+    expect(row.width).toBe(4032)
+    expect(row.height).toBe(3024)
+    expect(row.thumbhash).toBe('abc123')
+    expect(row.altText).toBe('A ready photo')
+    expect(row.customMetadata).toEqual(customMetadata)
+  })
+})

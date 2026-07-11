@@ -72,6 +72,39 @@ const AssetGalleryNodesQuery = graphql(`
   }
 `)
 
+const AssetGalleryByCategoryQuery = graphql(`
+  query AssetGalleryNodesByCategory(
+    $parentId: UUID
+    $category: [AssetCategory]
+    $mime: [String]
+  ) {
+    assetGalleryNodes(
+      pParentId: $parentId
+      pCategory: $category
+      pMime: $mime
+    ) {
+      nodes {
+        rowId
+        slug
+      }
+    }
+  }
+`)
+
+async function seedReadyAssetOfType(contentType: string): Promise<string> {
+  const id = randomUUID()
+  const ext = contentType === 'application/pdf' ? 'pdf' : 'png'
+  await using owner = await openOwnerClient()
+  await seedAssetRow(owner.client, {
+    id,
+    state: 'ready',
+    storageKey: `test/${id}.${ext}`,
+    contentType,
+    sizeBytes: 100,
+  })
+  return id
+}
+
 async function seedReadyAssets(count: number): Promise<string[]> {
   const ids = Array.from({ length: count }, () => randomUUID())
   await using owner = await openOwnerClient()
@@ -230,6 +263,52 @@ describe('asset gallery GraphQL', () => {
       dawnNode,
       duskNode,
     ])
+  })
+
+  test('category and mime filters restrict the listing server-side', async () => {
+    const folderId = await createNode({
+      slug: 'typed-folder',
+      nodeType: 'folder',
+    })
+    const imageAsset = await seedReadyAssetOfType('image/png')
+    const pdfAsset = await seedReadyAssetOfType('application/pdf')
+    const imageNode = await createNode({
+      parentId: folderId,
+      slug: 'photo.png',
+      nodeType: 'asset',
+      assetId: imageAsset,
+      name: 'Photo',
+    })
+    const pdfNode = await createNode({
+      parentId: folderId,
+      slug: 'doc.pdf',
+      nodeType: 'asset',
+      assetId: pdfAsset,
+      name: 'Doc',
+    })
+
+    const byCategory = async (
+      category: ('image' | 'video' | 'other')[] | null,
+      mime: string[] | null = null,
+    ) => {
+      const result = await runAuthenticatedGraphQLQuery(
+        AssetGalleryByCategoryQuery,
+        authHeaders,
+        { parentId: folderId, category, mime },
+      )
+      expect(result.errors).toBeUndefined()
+      return result
+        .data!.assetGalleryNodes!.nodes.map((n) => n!.rowId)
+        .toSorted()
+    }
+
+    expect(await byCategory(null)).toEqual([imageNode, pdfNode].toSorted())
+    expect(await byCategory(['image'])).toEqual([imageNode])
+    expect(await byCategory(['other'])).toEqual([pdfNode])
+    expect(await byCategory(['image', 'other'])).toEqual(
+      [imageNode, pdfNode].toSorted(),
+    )
+    expect(await byCategory(null, ['application/pdf'])).toEqual([pdfNode])
   })
 
   test('anonymous requests surface UNAUTHENTICATED', async () => {

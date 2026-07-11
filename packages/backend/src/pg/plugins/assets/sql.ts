@@ -1,12 +1,66 @@
 import type { PgClient } from 'postgraphile/@dataplan/pg'
 
-import type { AssetErrorReason } from '#gql-types.js'
+import type { AssetCategory, AssetErrorReason } from '#gql-types.js'
 
 export interface AssetRow {
   id: string
   state: string
   storage_key: string
   content_type: string
+}
+
+export interface AssetDeliveryRow {
+  id: string
+  category: AssetCategory
+  state: string
+  content_type: string
+  storage_key: string
+  width: number | null
+  height: number | null
+  thumbhash: string | null
+  alt_text: string | null
+  custom_metadata: unknown
+}
+
+export interface AssetPreviewRow {
+  id: string
+  name: string | null
+  category: AssetCategory
+  state: string
+  content_type: string | null
+  width: number | null
+  height: number | null
+  thumbhash: string | null
+  alt_text: string | null
+  custom_metadata: unknown
+}
+
+export async function assetDeliveryRows(
+  client: PgClient,
+  ids: readonly string[],
+): Promise<readonly AssetDeliveryRow[]> {
+  if (ids.length === 0) return []
+  const { rows } = await client.query<AssetDeliveryRow>({
+    text: `select id, category, state, content_type, storage_key,
+                  width, height, thumbhash, alt_text, custom_metadata
+           from app_private.asset_delivery($1::uuid[])`,
+    values: [ids],
+  })
+  return rows
+}
+
+export async function assetPreviewRows(
+  client: PgClient,
+  ids: readonly string[],
+): Promise<readonly AssetPreviewRow[]> {
+  if (ids.length === 0) return []
+  const { rows } = await client.query<AssetPreviewRow>({
+    text: `select id, name, category, state, content_type, width, height,
+                  thumbhash, alt_text, custom_metadata
+           from app_private.asset_previews($1::uuid[])`,
+    values: [ids],
+  })
+  return rows
 }
 
 export interface AssetUploadInfo {

@@ -214,7 +214,7 @@ export type Asset = {
   customMetadata: Scalars['JSON']['output'];
   /** Soft-delete marker set when the last tree node is removed; cleared on re-link. Purged after the retention window. */
   deletedAt?: Maybe<Scalars['Datetime']['output']>;
-  /** Time-limited URL of the original file. Null until the upload is verified or when storage is not configured. */
+  /** Stable public URL of the original file, streamed through the backend. Null until the upload is verified or when storage is not configured. */
   downloadUrl?: Maybe<Scalars['String']['output']>;
   /** Machine-readable failure reason. Null unless `failed`. */
   errorReason?: Maybe<AssetErrorReason>;
@@ -298,6 +298,48 @@ export type AssetConnection = {
   pageInfo: PageInfo;
   /** The count of *all* `Asset` you could get from the connection. */
   totalCount: Scalars['Int']['output'];
+};
+
+export type AssetDeliveryRow = {
+  __typename?: 'AssetDeliveryRow';
+  /** Alternative text as stored on the asset. Null when unset. */
+  altText?: Maybe<Scalars['String']['output']>;
+  /** App-defined metadata JSON stored on the asset. */
+  customMetadata?: Maybe<Scalars['JSON']['output']>;
+  /**
+   * Stable public download URL of the original file. Null until the upload
+   * is verified or when storage is not configured.
+   */
+  downloadUrl?: Maybe<Scalars['String']['output']>;
+  /** Intrinsic pixel height. Null for non-images or before processing. */
+  height?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['UUID']['output'];
+  /** Media category of the asset (image, video or other). */
+  kind: AssetCategory;
+  /** Detected MIME type. Null before processing. */
+  mimeType?: Maybe<Scalars['String']['output']>;
+  /**
+   * One imgproxy-signed rendition URL per requested width, ascending. Empty
+   * unless the asset is a ready image and image delivery is configured.
+   */
+  sources: Array<AssetDeliverySource>;
+  /**
+   * Default (largest) imgproxy-signed rendition URL. Null unless the asset
+   * is a ready image and image delivery is configured.
+   */
+  src?: Maybe<Scalars['String']['output']>;
+  /** Base64 ThumbHash placeholder. Null before processing. */
+  thumbhash?: Maybe<Scalars['String']['output']>;
+  /** Intrinsic pixel width. Null for non-images or before processing. */
+  width?: Maybe<Scalars['Int']['output']>;
+};
+
+export type AssetDeliverySource = {
+  __typename?: 'AssetDeliverySource';
+  /** Imgproxy-signed URL for this width. Safe to embed in public pages. */
+  url: Scalars['String']['output'];
+  /** Target width in pixels of this rendition. */
+  width: Scalars['Int']['output'];
 };
 
 /** A `Asset` edge in the connection. */
@@ -455,6 +497,24 @@ export type AssetOrderBy =
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
   | 'ROW_ID_DESC';
+
+export type AssetPreview = {
+  __typename?: 'AssetPreview';
+  altText?: Maybe<Scalars['String']['output']>;
+  customMetadata?: Maybe<Scalars['JSON']['output']>;
+  height?: Maybe<Scalars['Int']['output']>;
+  id: Scalars['UUID']['output'];
+  kind: AssetCategory;
+  /** Detected MIME type. Null before processing. */
+  mimeType?: Maybe<Scalars['String']['output']>;
+  /**
+   * Display name of the asset's tree node. Null when the asset is not
+   * placed in the tree.
+   */
+  name?: Maybe<Scalars['String']['output']>;
+  thumbhash?: Maybe<Scalars['String']['output']>;
+  width?: Maybe<Scalars['Int']['output']>;
+};
 
 /** Upload lifecycle: `pending` → `uploaded` → `processing` → `ready` or `failed`; `expired` marks reaped stale uploads. */
 export type AssetState =
@@ -1903,6 +1963,22 @@ export type ImageAssetAssetTreesArgs = {
   orderBy?: InputMaybe<Array<AssetTreeOrderBy>>;
 };
 
+export type ImageDeliveryInput = {
+  /**
+   * Raw imgproxy processing options applied to every rendition (e.g.
+   * `rs:fill:0:400/q:80`), validated against the transform modifier
+   * schemas server-side. A per-rendition `w:` segment is appended after
+   * these, and the output format defaults to `f:webp` when no format
+   * option is given. Invalid options fail the request.
+   */
+  transform?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Responsive widths (px). The largest becomes the default `src`; all
+   * become `sources` entries. Defaults to a standard responsive set.
+   */
+  widths?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 /** All input for the `moveAssetNode` mutation. */
 export type MoveAssetNodeInput = {
   /**
@@ -3345,14 +3421,27 @@ export type Query = Node & {
   __typename?: 'Query';
   /** Returns the direct children of an asset tree node, ordered by `orderIndex`. Pass `null` to get root-level nodes. */
   assetChildren?: Maybe<AssetTreeConnection>;
+  /**
+   * Resolves a batch of assets to imgproxy-signed, secret-free delivery
+   * rows for static rendering. Unknown and soft-deleted ids are skipped, so
+   * the result may be shorter than `ids`; callers map back by `id`.
+   * `src`/`sources` are populated only for ready image assets.
+   */
+  assetDelivery: Array<AssetDeliveryRow>;
   /** Reads a single `AssetFolder` using its globally unique `ID`. */
   assetFolderById?: Maybe<AssetFolder>;
   /** Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`. */
   assetFolderSubtree?: Maybe<AssetTreeConnection>;
-  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
+  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
   assetGalleryNodes?: Maybe<AssetTreeConnection>;
   /** Reads a single `AssetNode` using its globally unique `ID`. */
   assetNodeById?: Maybe<AssetNode>;
+  /**
+   * Resolves a batch of assets to lightweight previews (tree node name plus
+   * layout hints and mutable metadata) for the picker and editor
+   * enrichment. Unknown and soft-deleted ids are skipped.
+   */
+  assetPreviews: Array<AssetPreview>;
   /** Reads and enables pagination through a set of `AssetTree`. */
   assetTrees?: Maybe<AssetTreeConnection>;
   /** Accepted MIME types and per-category size limits in bytes. */
@@ -3544,6 +3633,13 @@ export type QueryAssetChildrenArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAssetDeliveryArgs = {
+  ids: Array<Scalars['UUID']['input']>;
+  image?: InputMaybe<ImageDeliveryInput>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAssetFolderByIdArgs = {
   id: Scalars['ID']['input'];
 };
@@ -3564,7 +3660,9 @@ export type QueryAssetGalleryNodesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  pCategory?: InputMaybe<Array<InputMaybe<AssetCategory>>>;
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pMime?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
   pSearch?: InputMaybe<Scalars['String']['input']>;
   pSort?: InputMaybe<AssetGallerySort>;
@@ -3574,6 +3672,12 @@ export type QueryAssetGalleryNodesArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAssetNodeByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetPreviewsArgs = {
+  ids: Array<Scalars['UUID']['input']>;
 };
 
 

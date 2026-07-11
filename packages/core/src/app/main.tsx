@@ -2,13 +2,15 @@
 
 import { ComponentProps, lazy, useMemo } from 'react'
 
+import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
 import type { ComponentRegistry, ResolveAction, SchemaRegistry } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
-import type { CustomControls } from '#ui/form/json-form'
 
 import '#style.css'
+import type { CustomControls } from '#ui/form/json-form'
+
 import { ApolloClientProvider } from '#app/apollo'
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { LanguageProvider, type LoadMessages } from '#app/intl'
@@ -23,6 +25,15 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { composeResolveAction } from '#cms'
+import { DEFAULT_ASSET_PROXY_BASE } from '#cms/assets'
+import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
+import {
+  ASSET_RESOLVER_NAME,
+  createEditorAssetPreview,
+  createEditorAssetResolver,
+} from '#fields'
+import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
 
@@ -36,6 +47,11 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   componentRegistry: RegistryInput<ComponentRegistry>
   documentTypeRegistry?: RegistryInput<DocumentTypeRegistry>
   resolve?: ResolveAction
+  /**
+   * Base URL of the backend asset routes (proxy/download) used by asset fields
+   * in the editor. Defaults to `<baseURL origin>/api/assets`, else `/api/assets`.
+   */
+  assetProxyBasePath?: string
   /** Additional metadata schema merged into the asset edit form. */
   assetMetadataSchema?: WorkspaceConfigValue['assetMetadataSchema']
   /** Custom form controls referenced by component, document-meta, and asset-metadata schemas via `createCustomField`. */
@@ -51,7 +67,7 @@ type ShellProps = Pick<
   | 'resolve'
   | 'assetMetadataSchema'
   | 'customControls'
->
+> & { assetProxyBasePath: string }
 
 function deriveSchemaRegistry(
   componentRegistry: ComponentRegistry,
@@ -67,6 +83,7 @@ const Shell = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  assetProxyBasePath,
   assetMetadataSchema,
   customControls,
 }: ShellProps) => {
@@ -81,19 +98,40 @@ const Shell = ({
       resolveRegistryInput(documentTypeRegistry, { intl }),
     [documentTypeRegistry, intl],
   )
+  const apolloClient = useApolloClient()
+  const editorResolve = useMemo<ResolveAction>(
+    () =>
+      composeResolveAction(resolve, {
+        [ASSET_RESOLVER_NAME]: createEditorAssetResolver({
+          proxyBase: assetProxyBasePath,
+          fetchPreviews: createAssetPreviewsFetch(apolloClient),
+        }),
+      }),
+    [resolve, assetProxyBasePath, apolloClient],
+  )
+  const previews = useMemo(
+    () => ({
+      [ASSET_RESOLVER_NAME]: createEditorAssetPreview({
+        proxyBase: assetProxyBasePath,
+      }),
+    }),
+    [assetProxyBasePath],
+  )
   const workspaceConfig = useMemo<WorkspaceConfigValue>(
     () => ({
       schemaRegistry: deriveSchemaRegistry(resolvedComponents),
       componentRegistry: resolvedComponents,
       documentTypeRegistry: resolvedDocumentTypes,
-      resolve,
+      resolve: editorResolve,
+      previews,
       assetMetadataSchema,
       customControls,
     }),
     [
       resolvedComponents,
       resolvedDocumentTypes,
-      resolve,
+      editorResolve,
+      previews,
       assetMetadataSchema,
       customControls,
     ],
@@ -101,9 +139,16 @@ const Shell = ({
 
   return (
     <WorkspaceConfigProvider value={workspaceConfig}>
-      <Provider />
+      <AssetProxyBaseProvider base={assetProxyBasePath}>
+        <Provider />
+      </AssetProxyBaseProvider>
     </WorkspaceConfigProvider>
   )
+}
+
+function deriveProxyBase(baseURL?: string): string {
+  const parsed = baseURL ? URL.parse(baseURL) : null
+  return parsed ? `${parsed.origin}/api/assets` : DEFAULT_ASSET_PROXY_BASE
 }
 
 export const Main = ({
@@ -111,11 +156,14 @@ export const Main = ({
   componentRegistry,
   documentTypeRegistry,
   resolve,
+  assetProxyBasePath,
   assetMetadataSchema,
   customControls,
   loadMessages,
   ...authProps
 }: Props) => {
+  const resolvedAssetProxyBase =
+    assetProxyBasePath ?? deriveProxyBase(authProps.baseURL)
   return (
     <AuthClientProvider {...authProps}>
       <ApolloClientProvider graphqlUrl={graphqlUrl}>
@@ -130,6 +178,7 @@ export const Main = ({
                   componentRegistry={componentRegistry}
                   documentTypeRegistry={documentTypeRegistry}
                   resolve={resolve}
+                  assetProxyBasePath={resolvedAssetProxyBase}
                   assetMetadataSchema={assetMetadataSchema}
                   customControls={customControls}
                 />

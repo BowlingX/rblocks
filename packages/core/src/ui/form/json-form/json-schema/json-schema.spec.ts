@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { defineComponent, defineResolverInput, field } from '#schema'
 
-import { componentSchemaToFormSchemaProps } from './json-schema.js'
+import { componentSchemaToFormSchemaProps } from './index.js'
 
 describe('componentSchemaToFormSchemaProps', () => {
   describe('discriminated unions', () => {
@@ -300,6 +300,31 @@ describe('componentSchemaToFormSchemaProps', () => {
       expect(uiSchema['scheduledAt']?.['ui:readonly']).toBe(true)
       expect(uiSchema['scheduledAt']?.['ui:widget']).toBe('DatetimeWidget')
       expect(uiSchema['tags']?.['ui:readonly']).toBe(true)
+    })
+
+    it('emits labelPosition into ui:options when set', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          hero: field.string({ label: 'Hero', labelPosition: 'top' }),
+          plain: field.string({ label: 'Plain' }),
+          group: field.object({
+            nested: field.string({ label: 'Nested', labelPosition: 'top' }),
+          }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['hero']?.['ui:options']).toEqual(
+        expect.objectContaining({ labelPosition: 'top' }),
+      )
+      expect(
+        uiSchema['plain']?.['ui:options']?.['labelPosition'],
+      ).toBeUndefined()
+      expect(uiSchema['group']?.['nested']?.['ui:options']).toEqual(
+        expect.objectContaining({ labelPosition: 'top' }),
+      )
     })
 
     it('respects copyable:false on ArrayFieldMeta', () => {

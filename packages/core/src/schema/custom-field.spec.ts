@@ -5,7 +5,7 @@ import type { CustomControlProps } from '#ui/form/json-form/theme/custom-control
 import { defineCustomControls } from '#ui/form/json-form/theme/custom-control-context.jsx'
 
 import { createCustomField } from './custom-field.js'
-import { field } from './fields.js'
+import { field } from './fields/index.js'
 
 function StringControl(_props: CustomControlProps<string>) {
   return null
@@ -61,6 +61,15 @@ describe('createCustomField', () => {
         label: 'Test',
         // @ts-expect-error - number control is not compatible with string field
         control: { name: 'numberControl' },
+      })
+      assertType<ReturnType<typeof field.string>>(result)
+    })
+
+    it('accepts labelPosition in meta', () => {
+      const result = customField(field.string(), {
+        label: 'Test',
+        labelPosition: 'top',
+        control: { name: 'stringControl' },
       })
       assertType<ReturnType<typeof field.string>>(result)
     })

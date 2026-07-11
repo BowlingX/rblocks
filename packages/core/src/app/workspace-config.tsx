@@ -4,7 +4,12 @@ import { type ReactNode, createContext, use } from 'react'
 
 import type { z } from 'zod'
 
-import type { ComponentRegistry, ResolveAction, SchemaRegistry } from '#cms'
+import type {
+  ComponentRegistry,
+  ExternalPreview,
+  ResolveAction,
+  SchemaRegistry,
+} from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
 import type { CustomControls } from '#ui/form/json-form'
 
@@ -18,6 +23,8 @@ export interface WorkspaceConfigValue {
   assetMetadataSchema?: z.ZodObject<z.ZodRawShape>
   /** external data resolver */
   resolve?: ResolveAction
+  /** Per-resolver synchronous preview builders shown by the editor store while a resolve is in flight. */
+  previews?: Record<string, ExternalPreview>
   /** Custom form controls available to component, document-meta, and asset-metadata schemas, merged with the built-in `blocks:*` controls. */
   customControls?: CustomControls
 }

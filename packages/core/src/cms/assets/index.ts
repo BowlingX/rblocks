@@ -43,3 +43,38 @@ export function assetCategoryForMime(mime: string): AssetCategory | null {
 export function assetExtensionForMime(mime: string): string | null {
   return assetMimeEntry(mime)?.extension ?? null
 }
+
+export {
+  type AssetDeliveryConfig,
+  type AssetKind,
+  DEFAULT_IMAGE_DELIVERY_WIDTHS,
+  type ImageDeliveryConfig,
+  type ImageDeliveryConfigInput,
+  type ImageTransformInput,
+  serializeImageDeliveryConfig,
+  serializeImageTransform,
+} from './delivery-config.js'
+export {
+  dpr,
+  format,
+  type ImgproxyFormat,
+  type ImgproxyOptions,
+  ImgproxyTransform,
+  imgproxyTransform,
+  type ImgproxyResizeOptions,
+  type ImgproxyResizeType,
+  parseImgproxyOptions,
+  quality,
+  resize,
+  width,
+} from './imgproxy.js'
+export {
+  DEFAULT_ASSET_PROXY_BASE,
+  type ImageProxyResult,
+  assetDownloadUrl,
+  assetProxyUrl,
+  assetThumbOptions,
+  imageProxySources,
+  resolveDeliveryWidths,
+} from './proxy-url.js'
+export { thumbhashToDataUrl } from './thumbhash-placeholder.js'

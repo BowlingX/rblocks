@@ -56,4 +56,12 @@
     border: none !important;
     margin: 0 !important;
   }
+
+  .editor :global(.is-empty)::before {
+    content: attr(data-placeholder);
+    color: color-mix(in srgb, currentColor 45%, transparent);
+    float: inline-start;
+    height: 0;
+    pointer-events: none;
+  }
 }

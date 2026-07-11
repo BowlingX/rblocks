@@ -4,7 +4,11 @@ import type { Simplify } from 'type-fest'
 
 import { z } from 'zod'
 
-import type { ExternalFieldMeta, ExternalRefetchMode } from './types.js'
+import type {
+  ExternalFieldMeta,
+  ExternalFieldSelect,
+  ExternalRefetchMode,
+} from './types.js'
 
 import { getFieldMeta, unwrapZodSchema } from './schema-utils.js'
 
@@ -69,6 +73,8 @@ export interface ExternalFieldDescriptor {
   inputSchema: z.ZodType
   refetch: ExternalRefetchMode
   scope?: ExternalFieldScope
+  resolverConfig?: unknown
+  select?: ExternalFieldSelect
 }
 
 export function collectExternalFields(
@@ -102,12 +108,15 @@ function* walkExternalFields(
 
   const meta = getFieldMeta(current)
   if (meta?.widget === 'external') {
+    const externalMeta = meta as ExternalFieldMeta
     yield {
       path: currentPath,
-      resolver: (meta as ExternalFieldMeta).resolver,
+      resolver: externalMeta.resolver,
       inputSchema: current,
-      refetch: (meta as ExternalFieldMeta).refetch ?? 'initial',
+      refetch: externalMeta.refetch ?? 'initial',
       scope,
+      resolverConfig: externalMeta.resolverConfig,
+      select: externalMeta.select,
     }
     return
   }

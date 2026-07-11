@@ -81,8 +81,12 @@ export function SyncedDocumentProviders({
 
   const externalDataStore = useMemo(() => {
     if (!config.resolve) return
-    return createExternalDataStore({ doc, resolve: config.resolve })
-  }, [doc, config.resolve])
+    return createExternalDataStore({
+      doc,
+      resolve: config.resolve,
+      previews: config.previews,
+    })
+  }, [doc, config.resolve, config.previews])
 
   return (
     <DocumentNavigation

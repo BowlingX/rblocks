@@ -2,10 +2,12 @@
 
 import { useMemo } from 'react'
 
+import { FolderPlus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { TreeDataSource } from '#ui/tree'
 
+import { IconButton } from '#ui/icon-button'
 import { Text } from '#ui/text'
 
 import type { CreateAssetFolderResult } from './create-asset-folder-form.js'
@@ -14,6 +16,7 @@ import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
 import styles from '../styles.module.css'
 import { AssetFolderParentProvider } from './asset-folder-parent-control.js'
 import { messages } from './asset-gallery-tree.lang.js'
+import { messages as createFolderMessages } from './create-asset-folder-form.lang.js'
 import { CreateAssetFolderPopover } from './create-asset-folder-popover.js'
 
 interface AssetGalleryTreeHeaderProps {
@@ -44,13 +47,21 @@ export function AssetGalleryTreeHeader({
       <Text variant="secondary" size="sm">
         {intl.formatMessage(messages.folders)}
       </Text>
-      {readOnly || !parentSelectContext ? null : (
+      {readOnly ? null : parentSelectContext ? (
         <AssetFolderParentProvider value={parentSelectContext}>
           <CreateAssetFolderPopover
             parentId={selectedFolderId}
             onCreated={onFolderCreated}
           />
         </AssetFolderParentProvider>
+      ) : (
+        <IconButton
+          size="sm"
+          aria-label={intl.formatMessage(createFolderMessages.ariaLabel)}
+          disabled
+        >
+          <FolderPlus />
+        </IconButton>
       )}
     </div>
   )

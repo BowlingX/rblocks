@@ -5,6 +5,9 @@
   "+1phjc": {
     "defaultMessage": "Field path"
   },
+  "+D7NsB": {
+    "defaultMessage": "{count} of {max} selected"
+  },
   "+OgHbq": {
     "defaultMessage": "Passkey removed"
   },
@@ -38,6 +41,9 @@
   "/Mzoqv": {
     "defaultMessage": "Searching…"
   },
+  "/TJQCc": {
+    "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
+  },
   "/seaK6": {
     "defaultMessage": "Heading {level}"
   },
@@ -53,6 +59,9 @@
   "0BUTMv": {
     "defaultMessage": "Search..."
   },
+  "0t8z1W": {
+    "defaultMessage": "Add assets"
+  },
   "1DX5CO": {
     "defaultMessage": "At least 8 characters."
   },
@@ -61,6 +70,9 @@
   },
   "1Ia8qN": {
     "defaultMessage": "Processing"
+  },
+  "1WRNbs": {
+    "defaultMessage": "Write, type '/' for commands…"
   },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
@@ -278,6 +290,9 @@
   "AZd0Bt": {
     "defaultMessage": "Could not move the folder. Please try again."
   },
+  "AaCOZ8": {
+    "defaultMessage": "Pick asset"
+  },
   "Ac+ezE": {
     "defaultMessage": "Queuing…"
   },
@@ -401,6 +416,9 @@
   "FazwRl": {
     "defaultMessage": "Try again"
   },
+  "FeZ3P6": {
+    "defaultMessage": "Insert block"
+  },
   "G/0FQ6": {
     "defaultMessage": "Could not move the document. Please try again."
   },
@@ -484,6 +502,9 @@
   },
   "JkS37H": {
     "defaultMessage": "Undo"
+  },
+  "Jn8RtE": {
+    "defaultMessage": "{count, plural, =0 {No assets selected} one {# asset selected} other {# assets selected}}"
   },
   "JybpsB": {
     "defaultMessage": "Use authenticator code"
@@ -887,6 +908,9 @@
   "cWW2tS": {
     "defaultMessage": "Block type"
   },
+  "catxSO": {
+    "defaultMessage": "Remove asset"
+  },
   "cl4pKG": {
     "defaultMessage": "Toggle popup"
   },
@@ -901,6 +925,12 @@
   },
   "d1uESJ": {
     "defaultMessage": "Assets"
+  },
+  "d3ql3t": {
+    "defaultMessage": "Remove asset link"
+  },
+  "d8X+n5": {
+    "defaultMessage": "Change asset"
   },
   "d9nbYn": {
     "defaultMessage": "No passkeys yet. Passkeys let you sign in without a password."
@@ -956,6 +986,9 @@
   "f1gRVw": {
     "defaultMessage": "moved to root"
   },
+  "f5IQQs": {
+    "defaultMessage": "Select an asset"
+  },
   "f8EiQ4": {
     "defaultMessage": "Hand tool"
   },
@@ -988,6 +1021,9 @@
   },
   "gjKB4B": {
     "defaultMessage": "We sent a verification link to <strong>{newEmail}</strong>. The change takes effect once you confirm it there."
+  },
+  "gmzkU9": {
+    "defaultMessage": "Link asset"
   },
   "gyrIEl": {
     "defaultMessage": "File"

@@ -1,5 +1,10 @@
 import { ReactNode } from 'react'
 
+import type {
+  AssetKind,
+  ImageDeliveryConfig,
+} from '#cms/assets/delivery-config.js'
+
 export type ColorLikeValue =
   | `#${string}`
   | `rgb(${string})`
@@ -47,6 +52,8 @@ export interface JsonSchemaAnnotations {
 export interface BaseFieldMeta extends JsonSchemaAnnotations {
   /** Placeholder text that is shown when the field is empty, for `booleans`, this will add another label next to the switch */
   placeholder?: string
+  /** Where the label is placed relative to the control. Defaults to `'side'`. */
+  labelPosition?: 'side' | 'top'
   /** Renders the field as non-editable */
   readonly?: boolean
   /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
@@ -111,6 +118,10 @@ export interface RichTextNodeClasses {
   inlineSpan?: string
   /** Class for images */
   image?: string
+  /** Class for asset nodes */
+  asset?: string
+  /** Class for asset link marks */
+  assetLink?: string
 }
 
 /** Configuration for single block mode */
@@ -125,6 +136,7 @@ export type RichTextMarkItem =
   | 'strike'
   | 'code'
   | 'highlight'
+  | 'assetLink'
 export type RichTextAlignItem =
   | 'alignLeft'
   | 'alignCenter'
@@ -210,6 +222,13 @@ export type RichTextToolbarConfig<S extends SingleBlockConfig | undefined> =
   | 'auto'
   | readonly RichTextToolbarEntryFor<S>[]
 
+export interface RichTextAssetsMeta {
+  /** Restrict which asset kinds may be inserted. Enforced in the picker. */
+  accept?: AssetKind[]
+  /** Image delivery: responsive `widths` plus raw imgproxy `transform` options. */
+  image?: ImageDeliveryConfig
+}
+
 export interface RichTextFieldMeta<
   S extends SingleBlockConfig | undefined = SingleBlockConfig | undefined,
 > extends BaseFieldMeta {
@@ -227,6 +246,12 @@ export interface RichTextFieldMeta<
   nodeClasses?: RichTextNodeClasses
   /** Limit editor to a single block. Specify tag type and options. */
   singleBlock?: S
+  /**
+   * Enables inserting gallery assets as block nodes. Restrict kinds via
+   * `accept`; `image` configures delivery (responsive `widths` plus raw
+   * imgproxy `transform` options).
+   */
+  assets?: RichTextAssetsMeta
 }
 
 export interface ImageFieldMeta extends BaseFieldMeta {
@@ -274,7 +299,10 @@ export interface ExternalField<
   error: unknown
 }
 
-export interface ExternalFieldMeta extends Pick<BaseFieldMeta, 'yjs'> {
+export interface ExternalFieldMeta extends Pick<
+  BaseFieldMeta,
+  'yjs' | 'labelPosition'
+> {
   widget: 'external'
   /**
    * The name of the resolver function to use.
@@ -284,7 +312,13 @@ export interface ExternalFieldMeta extends Pick<BaseFieldMeta, 'yjs'> {
    * Define the refetch mode for this field when using within the editor. `always` will refetch the field on every change, `initial` will only refetch the field on initial load.
    */
   refetch?: ExternalRefetchMode
+  /** @internal Static, serializable config merged into every resolver input for this field (cache-keyed). */
+  resolverConfig?: unknown
+  /** @internal In-memory projection applied to the resolved data before it reaches the component. */
+  select?: ExternalFieldSelect
 }
+
+export type ExternalFieldSelect = (resolved: unknown, input: unknown) => unknown
 
 export type CMSFieldMeta =
   | TextFieldMeta

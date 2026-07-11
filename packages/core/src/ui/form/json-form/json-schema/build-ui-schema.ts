@@ -1,0 +1,266 @@
+import type { RJSFSchema, UiSchema } from '@rjsf/utils'
+
+import { z } from 'zod'
+
+import type {
+  ArrayFieldMeta,
+  DiscriminatedUnionFieldMeta,
+  UnionFieldMeta,
+} from '#schema/types.js'
+
+import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
+
+import {
+  discriminatorValue,
+  type ZodDiscriminatedUnionLike,
+} from './discriminated-union.js'
+import { getEmptyValue } from './empty-value.js'
+import {
+  applyBaseMeta,
+  applyControlMeta,
+  applyWidgetMeta,
+} from './widget-meta.js'
+
+type FieldMeta = ReturnType<typeof getFieldMeta>
+
+export function buildUiSchema(zodSchema: z.ZodType, jsonSchema?: RJSFSchema) {
+  const uiSchema: UiSchema = {}
+
+  const unwrapped = unwrapZodSchema(zodSchema)
+
+  if ('shape' in unwrapped && unwrapped.shape) {
+    const shape = unwrapped.shape as Record<string, z.ZodType>
+
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const fieldJsonSchema = jsonSchema?.properties?.[key] as
+        | RJSFSchema
+        | undefined
+      const fieldUi = buildFieldUiSchema(fieldSchema, fieldJsonSchema)
+      if (Object.keys(fieldUi).length > 0) {
+        uiSchema[key] = fieldUi
+      }
+    }
+  }
+
+  return uiSchema
+}
+
+function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
+  const uiSchema: UiSchema = {}
+
+  const emptyValue = getEmptyValue(zodField)
+  if (emptyValue !== false) {
+    uiSchema['ui:options'] = { emptyValue }
+  }
+
+  const unwrapped = unwrapZodSchema(zodField)
+  const meta = getFieldMeta(zodField)
+
+  if (unwrapped instanceof z.ZodArray) {
+    const arrayMeta = meta as ArrayFieldMeta | undefined
+    uiSchema['ui:options'] = {
+      ...uiSchema['ui:options'],
+      copyable: arrayMeta?.copyable ?? true,
+    }
+  }
+
+  if (meta && applyFieldMeta(meta, zodField, jsonSchema, uiSchema)) {
+    return uiSchema
+  }
+
+  if (unwrapped instanceof z.ZodDiscriminatedUnion) {
+    buildDiscriminatedUnionUiSchema(
+      unwrapped as unknown as ZodDiscriminatedUnionLike,
+      meta,
+      uiSchema,
+    )
+    return uiSchema
+  }
+
+  if (unwrapped instanceof z.ZodUnion) {
+    applyUnionOptions(unwrapped, meta, jsonSchema, uiSchema)
+    return uiSchema
+  }
+
+  applyArrayItems(unwrapped, meta, jsonSchema, uiSchema)
+  applyObjectShape(unwrapped, uiSchema)
+
+  return uiSchema
+}
+
+function applyFieldMeta(
+  meta: NonNullable<FieldMeta>,
+  zodField: z.ZodType,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+): boolean {
+  applyBaseMeta(meta, uiSchema)
+
+  if (applyControlMeta(meta, uiSchema)) return true
+
+  const disposition = applyWidgetMeta(meta, uiSchema)
+  if (disposition === 'external') {
+    applyExternalWidget(zodField, jsonSchema, uiSchema)
+    return true
+  }
+  return disposition === 'terminal'
+}
+
+function applyExternalWidget(
+  zodField: z.ZodType,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+) {
+  uiSchema['ui:options'] = {
+    ...uiSchema['ui:options'],
+    external: true,
+  }
+
+  const innerField =
+    zodField instanceof z.ZodLazy ? (zodField.unwrap() as z.ZodType) : zodField
+
+  const innerUi = buildFieldUiSchema(innerField, jsonSchema)
+  Object.assign(uiSchema, innerUi, {
+    'ui:options': {
+      ...innerUi['ui:options'],
+      ...uiSchema['ui:options'],
+    },
+  })
+
+  const unwrappedField = unwrapZodSchema(innerField)
+  if ('shape' in unwrappedField && unwrappedField.shape) {
+    uiSchema['ui:field'] = 'ExternalField'
+  }
+}
+
+function applyUnionOptions(
+  unwrapped: z.ZodType,
+  meta: FieldMeta,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+) {
+  const unionMeta = meta as UnionFieldMeta | undefined
+  const def = (
+    unwrapped as unknown as { _zod: { def: { options: z.ZodType[] } } }
+  )._zod.def
+  const optionSchemas = (jsonSchema?.anyOf ?? []) as RJSFSchema[]
+
+  const optionUiSchemas = def.options.map((opt, i) => {
+    const optUi = buildFieldUiSchema(opt, optionSchemas[i])
+    if (unionMeta?.optionLabels?.[i]) {
+      optUi['ui:title'] = unionMeta.optionLabels[i]
+    }
+    return optUi
+  })
+
+  if (optionUiSchemas.some((ui) => Object.keys(ui).length > 0)) {
+    uiSchema['anyOf'] = optionUiSchemas
+  }
+}
+
+function applyArrayItems(
+  unwrapped: z.ZodType,
+  meta: FieldMeta,
+  jsonSchema: RJSFSchema | undefined,
+  uiSchema: UiSchema,
+) {
+  if (!('element' in unwrapped) || !unwrapped.element) return
+
+  const itemsJsonSchema = jsonSchema?.items as RJSFSchema | undefined
+  const itemsUi = buildFieldUiSchema(
+    unwrapped.element as z.ZodType,
+    itemsJsonSchema,
+  )
+
+  if (Object.keys(itemsUi).length > 0) {
+    uiSchema.items = itemsUi
+  }
+
+  if (jsonSchema && (meta as ArrayFieldMeta | undefined)?.uniqueItems) {
+    jsonSchema.uniqueItems = true
+    applyUniqueItemOptions(itemsUi, uiSchema)
+  }
+}
+
+function applyUniqueItemOptions(itemsUi: UiSchema, uiSchema: UiSchema) {
+  const itemEnumNames = itemsUi['ui:enumNames'] as string[] | undefined
+  if (itemEnumNames) {
+    uiSchema['ui:options'] = {
+      ...uiSchema['ui:options'],
+      enumNames: itemEnumNames,
+    }
+  }
+
+  const itemWidget = itemsUi['ui:widget'] as string | undefined
+  if (itemWidget) {
+    uiSchema['ui:widget'] = itemWidget
+  }
+}
+
+function applyObjectShape(unwrapped: z.ZodType, uiSchema: UiSchema) {
+  if (!('shape' in unwrapped) || !unwrapped.shape) return
+
+  const shape = unwrapped.shape as Record<string, z.ZodType>
+
+  for (const [key, fieldSchema] of Object.entries(shape)) {
+    const fieldUi = buildFieldUiSchema(fieldSchema)
+    if (Object.keys(fieldUi).length > 0) {
+      uiSchema[key] = fieldUi
+    }
+  }
+}
+
+function buildDiscriminatedUnionUiSchema(
+  union: ZodDiscriminatedUnionLike,
+  meta: FieldMeta,
+  uiSchema: UiSchema,
+) {
+  const def = union._zod.def
+  const discriminatorKey = def.discriminator
+
+  applyDiscriminatorLabels(def, meta, uiSchema)
+
+  for (const option of def.options) {
+    const shape = option.shape as Record<string, z.ZodType>
+
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      if (key === discriminatorKey) continue
+
+      const fieldUi = buildFieldUiSchema(fieldSchema)
+      if (Object.keys(fieldUi).length > 0) {
+        uiSchema[key] = fieldUi
+      }
+    }
+  }
+}
+
+function applyDiscriminatorLabels(
+  def: ZodDiscriminatedUnionLike['_zod']['def'],
+  meta: FieldMeta,
+  uiSchema: UiSchema,
+) {
+  const discriminatorKey = def.discriminator
+  const unionMeta = meta as DiscriminatedUnionFieldMeta | undefined
+
+  if (unionMeta?.discriminatorLabel || unionMeta?.optionLabels) {
+    const discUi: UiSchema = { ...uiSchema[discriminatorKey] }
+
+    if (unionMeta.discriminatorLabel) {
+      discUi['ui:title'] = unionMeta.discriminatorLabel
+    }
+
+    if (unionMeta.optionLabels) {
+      const labels = def.options.map(
+        (opt) =>
+          unionMeta.optionLabels?.[
+            String(discriminatorValue(opt, discriminatorKey))
+          ] ?? '',
+      )
+      if (labels.some(Boolean)) {
+        discUi['ui:enumNames'] = labels
+      }
+    }
+
+    uiSchema[discriminatorKey] = discUi
+  }
+}

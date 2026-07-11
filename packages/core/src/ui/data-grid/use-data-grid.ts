@@ -53,6 +53,8 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     data,
     getRowId,
     enableRowSelection = false,
+    enableSelectAll = true,
+    enableMultiRowSelection,
     rowSelection,
     defaultRowSelection,
     onRowSelectionChange,
@@ -111,8 +113,8 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
   )
   const resolvedColumns = useMemo(() => {
     if (!enableRowSelection || hasSelectColumn) return columns
-    return [createSelectColumn<TData>(), ...columns]
-  }, [columns, enableRowSelection, hasSelectColumn])
+    return [createSelectColumn<TData>(enableSelectAll), ...columns]
+  }, [columns, enableRowSelection, hasSelectColumn, enableSelectAll])
 
   const table = useReactTable<TData>({
     data,
@@ -125,6 +127,7 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     },
     getRowId,
     enableRowSelection,
+    enableMultiRowSelection,
     enableSubRowSelection,
     enableSorting,
     manualSorting,

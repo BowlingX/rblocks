@@ -1,0 +1,8 @@
+import { defineMessages } from 'react-intl'
+
+export const messages = defineMessages({
+  pickSingle: { defaultMessage: 'Pick asset' },
+  changeAsset: { defaultMessage: 'Change asset' },
+  addMulti: { defaultMessage: 'Add assets' },
+  removeItem: { defaultMessage: 'Remove asset' },
+})

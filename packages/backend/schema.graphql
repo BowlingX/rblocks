@@ -1433,6 +1433,13 @@ enum AssetGallerySort {
   created_at
 }
 
+"""Media category of an asset, fixed at upload start."""
+enum AssetCategory {
+  image
+  video
+  other
+}
+
 """A connection to a list of `Document` values."""
 type DocumentConnection {
   """A list of `Document` objects."""
@@ -1987,7 +1994,7 @@ interface Asset implements Node {
   previewUrl: String
 
   """
-  Time-limited URL of the original file. Null until the upload is verified or when storage is not configured.
+  Stable public URL of the original file, streamed through the backend. Null until the upload is verified or when storage is not configured.
   """
   downloadUrl: String
 
@@ -2007,13 +2014,6 @@ enum AssetState {
   ready
   failed
   expired
-}
-
-"""Media category of an asset, fixed at upload start."""
-enum AssetCategory {
-  image
-  video
-  other
 }
 
 """
@@ -3760,6 +3760,93 @@ type RetryAssetProcessingPayload {
   asset: Asset
 }
 
+input ImageDeliveryInput {
+  """
+  Responsive widths (px). The largest becomes the default `src`; all
+  become `sources` entries. Defaults to a standard responsive set.
+  """
+  widths: [Int!]
+
+  """
+  Raw imgproxy processing options applied to every rendition (e.g.
+  `rs:fill:0:400/q:80`), validated against the transform modifier
+  schemas server-side. A per-rendition `w:` segment is appended after
+  these, and the output format defaults to `f:webp` when no format
+  option is given. Invalid options fail the request.
+  """
+  transform: String
+}
+
+type AssetDeliverySource {
+  """Target width in pixels of this rendition."""
+  width: Int!
+
+  """Imgproxy-signed URL for this width. Safe to embed in public pages."""
+  url: String!
+}
+
+type AssetDeliveryRow {
+  id: UUID!
+
+  """Media category of the asset (image, video or other)."""
+  kind: AssetCategory!
+
+  """Detected MIME type. Null before processing."""
+  mimeType: String
+
+  """Intrinsic pixel width. Null for non-images or before processing."""
+  width: Int
+
+  """Intrinsic pixel height. Null for non-images or before processing."""
+  height: Int
+
+  """Base64 ThumbHash placeholder. Null before processing."""
+  thumbhash: String
+
+  """
+  Default (largest) imgproxy-signed rendition URL. Null unless the asset
+  is a ready image and image delivery is configured.
+  """
+  src: String
+
+  """
+  One imgproxy-signed rendition URL per requested width, ascending. Empty
+  unless the asset is a ready image and image delivery is configured.
+  """
+  sources: [AssetDeliverySource!]!
+
+  """
+  Stable public download URL of the original file. Null until the upload
+  is verified or when storage is not configured.
+  """
+  downloadUrl: String
+
+  """Alternative text as stored on the asset. Null when unset."""
+  altText: String
+
+  """App-defined metadata JSON stored on the asset."""
+  customMetadata: JSON
+}
+
+type AssetPreview {
+  id: UUID!
+
+  """
+  Display name of the asset's tree node. Null when the asset is not
+  placed in the tree.
+  """
+  name: String
+  kind: AssetCategory!
+
+  """Detected MIME type. Null before processing."""
+  mimeType: String
+  width: Int
+  height: Int
+  thumbhash: String
+  altText: String
+  customMetadata: JSON
+}
+
 """The root query type which gives access points into the data universe."""
 type Query implements Node {
   """
@@ -4065,13 +4152,15 @@ type Query implements Node {
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
-  Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.
+  Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.
   """
   assetGalleryNodes(
     pParentId: UUID
     pSearch: String
     pSort: AssetGallerySort
     pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
 
     """Only read the first `n` values of the set."""
     first: Int
@@ -4741,6 +4830,21 @@ type Query implements Node {
 
   """Parts uploaded so far for a resumable multipart upload."""
   assetUploadParts(assetId: UUID!, uploadId: String!): [AssetUploadPart!]!
+
+  """
+  Resolves a batch of assets to imgproxy-signed, secret-free delivery
+  rows for static rendering. Unknown and soft-deleted ids are skipped, so
+  the result may be shorter than `ids`; callers map back by `id`.
+  `src`/`sources` are populated only for ready image assets.
+  """
+  assetDelivery(ids: [UUID!]!, image: ImageDeliveryInput): [AssetDeliveryRow!]!
+
+  """
+  Resolves a batch of assets to lightweight previews (tree node name plus
+  layout hints and mutable metadata) for the picker and editor
+  enrichment. Unknown and soft-deleted ids are skipped.
+  """
+  assetPreviews(ids: [UUID!]!): [AssetPreview!]!
 }
 
 """

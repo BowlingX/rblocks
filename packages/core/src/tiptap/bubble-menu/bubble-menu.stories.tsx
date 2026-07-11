@@ -1,11 +1,23 @@
 'use client'
 
-import { EditorContent } from '@tiptap/react'
-import { expect, userEvent, within } from 'storybook/test'
+import { useEffect } from 'react'
 
-import type { RichTextFieldMeta, SingleBlockConfig } from '#schema'
+import type { Editor } from '@tiptap/core'
+
+import { EditorContent } from '@tiptap/react'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  SingleBlockConfig,
+} from '#schema'
 
 import preview from '#.storybook/preview'
+import {
+  galleryStoryHandlers,
+  withGalleryProviders,
+} from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import { selectEditorLine } from '#tiptap/__fixtures__/select-editor-line.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
 import { usePortalContainer } from '#ui/theme'
@@ -16,11 +28,24 @@ interface HarnessProps {
   initialHtml?: string
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
+  assets?: RichTextAssetsMeta | null
+  /** Hands the editor instance to the play function for direct commands. */
+  onEditor?: (editor: Editor | null) => void
 }
 
-function Harness({ initialHtml, singleBlock = null, features }: HarnessProps) {
-  const editor = useTestEditor({ initialHtml, singleBlock, features })
+function Harness({
+  initialHtml,
+  singleBlock = null,
+  features,
+  assets = null,
+  onEditor,
+}: HarnessProps) {
+  const editor = useTestEditor({ initialHtml, singleBlock, features, assets })
   const portalContainer = usePortalContainer()
+
+  useEffect(() => {
+    onEditor?.(editor)
+  }, [editor, onEditor])
   return (
     <div style={{ padding: 16 }}>
       <EditorContent editor={editor} />
@@ -28,6 +53,7 @@ function Harness({ initialHtml, singleBlock = null, features }: HarnessProps) {
         editor={editor}
         singleBlock={singleBlock}
         features={features}
+        assets={assets}
         appendTo={portalContainer}
         pluginKey="story-bubble"
       />
@@ -254,6 +280,149 @@ export const TogglesBulletList = meta.story({
     })
     await user.click(bullet)
     await expect(editor.querySelector('ul li')).not.toBeNull()
+  },
+})
+
+/**
+ * A richtext field with an `assets` config shows the "Link asset" toolbar
+ * item; picking an asset wraps the selection in an asset link mark, and
+ * "Remove asset link" strips it again.
+ */
+export const LinkAssetFromGallery = meta.story({
+  args: {
+    assets: { accept: ['image'], image: { widths: [400, 800] } },
+  },
+  parameters: {
+    msw: { handlers: galleryStoryHandlers },
+  },
+  decorators: [withGalleryProviders],
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
+
+    const link = await inMenu().findByRole('button', {
+      name: /^link asset$/iu,
+    })
+    await user.click(link)
+
+    const row = await inMenu().findByText('Sunset', undefined, {
+      timeout: 10_000,
+    })
+    await user.click(row)
+
+    await waitFor(() => {
+      expect(
+        editor.querySelector('a[data-asset-link-id="asset-sunset"]'),
+      ).not.toBeNull()
+    })
+    expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
+
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    const remove = await inMenu().findByRole('button', {
+      name: /remove asset link/iu,
+    })
+    await user.click(remove)
+
+    await waitFor(() => {
+      expect(editor.querySelector('a[data-asset-link-id]')).toBeNull()
+    })
+    expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
+  },
+})
+
+/**
+ * Without an `assets` config the link item never renders, even in the
+ * default auto toolbar.
+ */
+export const AssetLinkHiddenWithoutConfig = meta.story({
+  args: {},
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^bold$/iu)
+    expectNoMenuButton(/link asset/iu)
+  },
+})
+
+/**
+ * Inside a code block none of link, alignment or lists can apply — their
+ * buttons are disabled instead of silently doing nothing.
+ */
+export const DisablesActionsInCodeBlock = meta.story({
+  args: {
+    assets: { accept: ['image'] },
+    initialHtml: '<pre><code>const value = 1</code></pre>',
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /const value/iu)
+    await expect(
+      await inMenu().findByRole('button', { name: /^link asset$/iu }),
+    ).toBeDisabled()
+    expect(
+      inMenu().getByRole('button', { name: /align left/iu }),
+    ).toBeDisabled()
+    expect(
+      inMenu().getByRole('button', { name: /bullet list/iu }),
+    ).toBeDisabled()
+    expect(
+      inMenu().getByRole('button', { name: /ordered list/iu }),
+    ).toBeDisabled()
+  },
+})
+
+/**
+ * With an asset block node selected, text-level actions cannot apply and are
+ * disabled.
+ */
+let nodeSelectionEditor: Editor | null = null
+
+export const DisablesActionsOnAssetNodeSelection = meta.story({
+  args: {
+    assets: { accept: ['image'] },
+    initialHtml:
+      '<p>Lorem ipsum dolor sit amet</p>' +
+      '<div data-asset-id="a1b2c3d4-1234-4abc-8def-1234567890ab" data-asset-kind="image" data-asset-width="800" data-asset-height="500"></div>',
+    onEditor: (editor) => {
+      nodeSelectionEditor = editor
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^link asset$/iu)
+
+    const editor = nodeSelectionEditor!
+    let assetPos = -1
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'asset') assetPos = pos
+      return assetPos === -1
+    })
+    editor.commands.setNodeSelection(assetPos)
+
+    await waitFor(() => {
+      expect(
+        inMenu().getByRole('button', { name: /^link asset$/iu }),
+      ).toBeDisabled()
+    })
+    expect(
+      inMenu().getByRole('button', { name: /align left/iu }),
+    ).toBeDisabled()
+    expect(
+      inMenu().getByRole('button', { name: /bullet list/iu }),
+    ).toBeDisabled()
+  },
+})
+
+/**
+ * Block insertion lives in the floating menu now — the bubble menu never
+ * offers "Insert asset", even with an `assets` config.
+ */
+export const NoInsertAssetInBubbleMenu = meta.story({
+  args: {
+    assets: { accept: ['image', 'video'] },
+  },
+  play: async ({ canvasElement }) => {
+    await selectEditorLine(canvasElement, /lorem ipsum/iu)
+    await expectMenuButton(/^link asset$/iu)
+    expectNoMenuButton(/insert asset/iu)
   },
 })
 

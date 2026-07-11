@@ -1,4 +1,49 @@
 export {
+  ASSET_CONTROL_NAME,
+  ASSET_FIELD_MAX_ITEMS,
+  ASSET_LIST_CONTROL_NAME,
+  ASSET_RESOLVER_NAME,
+} from './asset/control-names.js'
+export {
+  dpr,
+  format,
+  type ImgproxyFormat,
+  ImgproxyTransform,
+  imgproxyTransform,
+  type ImgproxyResizeOptions,
+  type ImgproxyResizeType,
+  quality,
+  resize,
+  width,
+} from '../cms/assets/imgproxy.js'
+export {
+  asset,
+  type AssetFieldBuilder,
+  type AssetFieldOptions,
+  type AssetListFieldOptions,
+  createAssetField,
+  type ZodMultiAssetField,
+  type ZodSingleAssetField,
+} from './asset/asset.js'
+export { assetMarker, collectAssetIds, isAssetValue } from './asset/helpers.js'
+export {
+  type AssetPreviewEnrichment,
+  type FetchAssetDelivery,
+  type FetchAssetPreviews,
+  createAssetResolver,
+  createEditorAssetPreview,
+  createEditorAssetResolver,
+} from './asset/resolver.js'
+export { makeAssetSelect } from './asset/select.js'
+export type {
+  AssetDelivery,
+  AssetDeliveryRaw,
+  AssetDeliverySource,
+  AssetFieldValue,
+  AssetMap,
+  AssetMapSource,
+} from './asset/types.js'
+export {
   LINK_CONTROL_NAME,
   LINK_LIST_CONTROL_NAME,
 } from './link/control-names.js'

@@ -1,0 +1,39 @@
+@layer blocks.components {
+  .menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+  }
+
+  .unpositioned {
+    visibility: hidden !important;
+  }
+
+  .popup {
+    box-sizing: border-box;
+    min-width: 12rem;
+    max-height: 18rem;
+    overflow-y: auto;
+    padding-block: var(--blocks-spacing-xs);
+    z-index: var(--blocks-z-popup);
+  }
+
+  .itemContent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-sm);
+
+    & svg {
+      width: var(--blocks-font-size-sm);
+      height: var(--blocks-font-size-sm);
+      flex-shrink: 0;
+    }
+  }
+
+  .empty {
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    font-size: var(--blocks-font-size-sm);
+    color: var(--blocks-muted-foreground);
+  }
+}
