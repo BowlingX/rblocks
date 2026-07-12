@@ -5,7 +5,14 @@ import {
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config'
 import { transformerTwoslash } from 'fumadocs-twoslash'
-import { JsxEmit, ModuleResolutionKind } from 'typescript'
+import { dirname } from 'node:path'
+import {
+  getDefaultLibFilePath,
+  JsxEmit,
+  ModuleResolutionKind,
+} from 'typescript'
+
+const tsLibDirectory = dirname(getDefaultLibFilePath({}))
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections
@@ -34,6 +41,7 @@ export default defineConfig({
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
           twoslashOptions: {
+            tsLibDirectory,
             // without this cache, there were some OOM errors
             fsCache: true,
             compilerOptions: {
