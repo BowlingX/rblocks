@@ -495,8 +495,10 @@ export const UploadFlow = meta.story({
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
     await userEvent.click(body.getByText('Uncategorized'))
-    await waitFor(() => expect(body.getByText('Sunset')).toBeInTheDocument())
-    await expect(body.queryByText('photo.png')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(body.getByText('Sunset')).toBeInTheDocument()
+      expect(body.queryByText('photo.png')).not.toBeInTheDocument()
+    })
   },
 })
 

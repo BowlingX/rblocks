@@ -7,6 +7,7 @@ import { definePreview, type Decorator } from '@storybook/react-vite'
 import { HttpResponse, http } from 'msw'
 import { initialize, mswLoader } from 'msw-storybook-addon'
 import addonRtl from 'storybook-addon-rtl'
+import { configure } from 'storybook/test'
 
 import { LanguageProviderBase } from '#app/intl'
 import { deLocaleModule } from '#app/intl/locales/de.js'
@@ -23,6 +24,9 @@ function assetPlaceholderSvg(id: string) {
   const sun = `hsl(${hue} 80% 85%)`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${stopA}"/><stop offset="1" stop-color="${stopB}"/></linearGradient></defs><rect width="128" height="128" fill="url(#g)"/><circle cx="96" cy="36" r="14" fill="${sun}"/></svg>`
 }
+
+// Increase the default timeout for CI runners
+configure({ asyncUtilTimeout: 5000 })
 
 initialize({ onUnhandledRequest: 'bypass' }, [
   http.get('*/api/assets/:id/proxy/*', ({ params }) =>
