@@ -90,6 +90,17 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-64@2.10.5'
   - '@turbo/windows-arm64@2.10.5'
   - turbo@2.10.5
+  - '@graphile/simplify-inflection@9.0.0'
+  - '@dataplan/json@1.0.1'
+  - '@dataplan/pg@1.1.0'
+  - grafast@1.1.0
+  - grafserv@1.0.1
+  - graphile-build-pg@5.1.0
+  - graphile-build@5.1.0
+  - graphile-config@1.1.0
+  - graphile-utils@5.0.2
+  - postgraphile@5.1.0
+  - ruru@2.0.1
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

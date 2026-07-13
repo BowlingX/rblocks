@@ -1,10 +1,12 @@
 -- Adapted from `@better-auth/cli generate` output (run `pnpm auth:generate-schema`)
 
+create extension if not exists citext;
+
 create table app_auth."user"
 (
     "id"               text                                  not null primary key,
     "name"             text                                  not null,
-    "email"            text                                  not null unique,
+    "email"            citext                                not null unique,
     "emailVerified"    boolean                               not null,
     "image"            text,
     "createdAt"        timestamptz default CURRENT_TIMESTAMP not null,
@@ -60,11 +62,13 @@ create table app_auth."verification"
 
 create table app_auth."twoFactor"
 (
-    "id"          text not null primary key,
-    "secret"      text not null,
-    "backupCodes" text not null,
-    "userId"      text not null references app_auth."user" ("id") on delete cascade,
-    "verified"    boolean default true
+    "id"                      text not null primary key,
+    "secret"                  text not null,
+    "backupCodes"             text not null,
+    "userId"                  text not null references app_auth."user" ("id") on delete cascade,
+    "verified"                boolean default true,
+    "failedVerificationCount" integer,
+    "lockedUntil"             timestamptz
 );
 
 create table app_auth."passkey"
