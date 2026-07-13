@@ -7,5 +7,5 @@
     "customConditions": ["development"],
     "types": ["vite/client", "@simplewebauthn/server"]
   },
-  "include": ["src", "__tests__", "css-modules.d.ts"]
+  "include": ["src", "__tests__", "css-modules.d.ts", "nft-prune.ts"]
 }

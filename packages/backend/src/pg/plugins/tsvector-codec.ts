@@ -22,9 +22,7 @@ const tsvectorCodec = {
 const tsvectorArrayCodec: PgCodec = listOfCodec(tsvectorCodec)
 
 /**
- * Teaches the introspection pipeline about `pg_catalog.tsvector` so tables
- * with trigger-maintained search columns (hidden via attribute behaviors)
- * introspect cleanly instead of logging a missing-codec error.
+ * Teaches the introspection pipeline about `pg_catalog.tsvector`
  */
 export const TsvectorCodecPlugin: GraphileConfig.Plugin = {
   name: 'TsvectorCodecPlugin',
@@ -41,4 +39,22 @@ export const TsvectorCodecPlugin: GraphileConfig.Plugin = {
       },
     },
   }),
+  schema: {
+    hooks: {
+      init(input, build) {
+        const typeName = build.inflection.builtin('TsVector')
+        build.registerScalarType(
+          typeName,
+          { pgCodec: tsvectorCodec },
+          () => ({
+            description: 'A PostgreSQL `tsvector` full-text search document.',
+          }),
+          'Adding "TsVector" scalar type from TsvectorCodecPlugin.',
+        )
+        build.setGraphQLTypeForPgCodec(tsvectorCodec, 'output', typeName)
+        build.setGraphQLTypeForPgCodec(tsvectorCodec, 'input', typeName)
+        return input
+      },
+    },
+  },
 }

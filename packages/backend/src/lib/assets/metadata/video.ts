@@ -1,4 +1,4 @@
-import ffprobeStatic from 'ffprobe-static'
+import ffprobe from '@ffprobe-installer/ffprobe'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
@@ -38,7 +38,7 @@ export async function extractVideoMetadata(
   url: string,
 ): Promise<VideoMetadata> {
   const { stdout } = await execFileAsync(
-    ffprobeStatic.path,
+    ffprobe.path,
     [
       '-v',
       'error',

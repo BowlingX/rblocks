@@ -6,6 +6,10 @@ overrides:
   react-dom: 19.2.7
 
 allowBuilds:
+  '@ffprobe-installer/darwin-arm64': true
+  '@ffprobe-installer/darwin-x64': true
+  '@ffprobe-installer/linux-arm64': true
+  '@ffprobe-installer/linux-x64': true
   '@parcel/watcher': true
   '@prisma/client': true
   '@swc/core': true
@@ -79,6 +83,13 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-arm64@7.0.2'
   - '@typescript/typescript-win32-x64@7.0.2'
   - typescript@7.0.2
+  - '@turbo/darwin-64@2.10.5'
+  - '@turbo/darwin-arm64@2.10.5'
+  - '@turbo/linux-64@2.10.5'
+  - '@turbo/linux-arm64@2.10.5'
+  - '@turbo/windows-64@2.10.5'
+  - '@turbo/windows-arm64@2.10.5'
+  - turbo@2.10.5
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

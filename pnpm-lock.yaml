@@ -37,8 +37,8 @@ importers:
         specifier: ^1.7.1
         version: 1.7.1
       turbo:
-        specifier: ^2.9.18
-        version: 2.9.18
+        specifier: ^2.10.5
+        version: 2.10.5
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -69,6 +69,9 @@ importers:
       '@dotenvx/dotenvx':
         specifier: ^1.51.2
         version: 1.51.2
+      '@ffprobe-installer/ffprobe':
+        specifier: ^2.1.2
+        version: 2.1.2
       '@graphile/simplify-inflection':
         specifier: 8.0.0-rc.2
         version: 8.0.0-rc.2
@@ -96,9 +99,6 @@ importers:
       exiftool-vendored:
         specifier: ^36.0.0
         version: 36.0.0
-      ffprobe-static:
-        specifier: ^3.1.0
-        version: 3.1.0
       file-type:
         specifier: ^22.0.1
         version: 22.0.1
@@ -128,7 +128,7 @@ importers:
         version: 8.20.0
       postgraphile:
         specifier: ^5.0.1
-        version: 5.0.1(0b8920d54914c089056982d72457e195)
+        version: 5.0.1(830a1bdec8cf7ddbace759c2205c145b)
       react:
         specifier: 19.2.7
         version: 19.2.7
@@ -181,9 +181,6 @@ importers:
       '@swc/plugin-formatjs':
         specifier: 9.12.1
         version: 9.12.1
-      '@types/ffprobe-static':
-        specifier: ^2.0.3
-        version: 2.0.3
       '@types/nodemailer':
         specifier: ^8.0.1
         version: 8.0.1
@@ -199,6 +196,9 @@ importers:
       '@types/ws':
         specifier: ^8.18.1
         version: 8.18.1
+      '@vercel/nft':
+        specifier: ^1.10.2
+        version: 1.10.2(rollup@4.52.4)
       '@vitejs/plugin-react-swc':
         specifier: ^4.3.1
         version: 4.3.1(@swc/helpers@0.5.23)(vite@8.1.0(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.39.0)(tsx@4.21.0)(yaml@2.8.3))
@@ -1105,22 +1105,22 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@dataplan/json@1.0.0-rc.2':
-    resolution: {integrity: sha512-f3UUA5osl3zr1g6L0UVsJr2UzW4oOjqtmEHwKGKGgxsszbajBy2GE5Alf6Tus5ECeLZd+Q2SjBcNBUJBSzGToA==}
-    engines: {node: '>=14.17'}
+  '@dataplan/json@1.0.0':
+    resolution: {integrity: sha512-mSBzlhKTZWeXYq/j8U+8/9sVToeVQW4TYfTaEwZvE6fFHJTIzBK38dgOPTN+Vp/Wk7iiRT+GYd8RWE6aMFpNDg==}
+    engines: {node: '>=22'}
     peerDependencies:
-      grafast: ^1.0.0-rc.2
+      grafast: ^1.0.0-rc.8
 
-  '@dataplan/pg@1.0.0-rc.2':
-    resolution: {integrity: sha512-ak54+G2lVH5pxKFmydpBqzKaCOwRJPdi9zN2HlR4C+XgUl8u0c4awntAERwzMf7fRcIE/bijxnwrQ+YlM4gB/g==}
-    engines: {node: '>=14.17'}
+  '@dataplan/pg@1.0.3':
+    resolution: {integrity: sha512-DdgPF+Mg8KntTAC5lW/4w34s74NLCgBgpbw3+PtBhi2QC66acD7noVWZAgzUx/ATouLE9gUiKqHnva89vcNEjA==}
+    engines: {node: '>=22'}
     peerDependencies:
-      '@dataplan/json': ^1.0.0-rc.2
-      grafast: ^1.0.0-rc.2
-      graphile-config: ^1.0.0-rc.2
+      '@dataplan/json': ^1.0.0
+      grafast: ^1.0.2
+      graphile-config: ^1.0.0-rc.5
       graphql: ^16.9.0
       pg: ^8.7.1
-      pg-sql2: ^5.0.0-rc.2
+      pg-sql2: ^5.0.1
     peerDependenciesMeta:
       pg:
         optional: true
@@ -1715,6 +1715,50 @@ packages:
 
   '@fastify/busboy@3.2.0':
     resolution: {integrity: sha512-m9FVDXU3GT2ITSe0UaMA5rU3QkfC/UXtCU8y0gSN/GugTqtVldOBWIB5V6V3sbmenVZUIpU6f+mPEO2+m5iTaA==}
+
+  '@ffprobe-installer/darwin-arm64@5.0.1':
+    resolution: {integrity: sha512-vwNCNjokH8hfkbl6m95zICHwkSzhEvDC3GVBcUp5HX8+4wsX10SP3B+bGur7XUzTIZ4cQpgJmEIAx6TUwRepMg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@ffprobe-installer/darwin-x64@5.1.0':
+    resolution: {integrity: sha512-J+YGscZMpQclFg31O4cfVRGmDpkVsQ2fZujoUdMAAYcP0NtqpC49Hs3SWJpBdsGB4VeqOt5TTm1vSZQzs1NkhA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@ffprobe-installer/ffprobe@2.1.2':
+    resolution: {integrity: sha512-ZNvwk4f2magF42Zji2Ese16SMj9BS7Fui4kRjg6gTYTxY3gWZNpg85n4MIfQyI9nimHg4x/gT6FVkp/bBDuBwg==}
+    engines: {node: '>=14.21.2'}
+
+  '@ffprobe-installer/linux-arm64@5.2.0':
+    resolution: {integrity: sha512-X1VvWtlLs6ScP73biVLuHD5ohKJKsMTa0vafCESOen4mOoNeLAYbxOVxDWAdFz9cpZgRiloFj5QD6nDj8E28yQ==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@ffprobe-installer/linux-arm@5.2.0':
+    resolution: {integrity: sha512-PF5HqEhCY7WTWHtLDYbA/+rLS+rhslWvyBlAG1Fk8VzVlnRdl93o6hy7DE2kJgxWQbFaR3ZktPQGEzfkrmQHvQ==}
+    cpu: [arm]
+    os: [linux]
+
+  '@ffprobe-installer/linux-ia32@5.2.0':
+    resolution: {integrity: sha512-TFVK5sasXyXhbIG7LtPRDmtkrkOsInwKcL43iEvEw+D9vCS2rc//mn9/0Q+BR0UoJEiMK4+ApYr/3LLVUBPOCQ==}
+    cpu: [ia32]
+    os: [linux]
+
+  '@ffprobe-installer/linux-x64@5.2.0':
+    resolution: {integrity: sha512-D3UeqTLYPNs7pBWPLUYGehPdRVqU8eACox4OZy3pZUZatxye2YKlvBwEfaLdL1v2Z4FOAlLUhms0kY8m8kqSRA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@ffprobe-installer/win32-ia32@5.1.0':
+    resolution: {integrity: sha512-5O3vOoNRxmut0/Nu9vSazTdSHasrr+zPT2B3Hm7kjmO3QVFcIfVImS6ReQnZeSy8JPJOqXts5kX5x/3KOX54XQ==}
+    cpu: [ia32]
+    os: [win32]
+
+  '@ffprobe-installer/win32-x64@5.1.0':
+    resolution: {integrity: sha512-jMGYeAgkrdn4e2vvYt/qakgHRE3CPju4bn5TmdPfoAm1BlX1mY9cyMd8gf5vSzI8gH8Zq5WQAyAkmekX/8TSTg==}
+    cpu: [x64]
+    os: [win32]
 
   '@floating-ui/core@1.7.5':
     resolution: {integrity: sha512-1Ih4WTWyw0+lKyFMcBHGbb5U5FtuHJuujoyyr5zTaWS5EYMeT6Jb2AuDeftsCsEuchO+mM2ij5+q9crhydzLhQ==}
@@ -2707,6 +2751,10 @@ packages:
   '@ioredis/commands@1.10.0':
     resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
 
+  '@isaacs/fs-minipass@4.0.1':
+    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
+    engines: {node: '>=18.0.0'}
+
   '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0':
     resolution: {integrity: sha512-qvsTEwEFefhdirGOPnu9Wp6ChfIwy2dBCRuETU3uE+4cC+PFoxMSiiEhxk4lOluA34eARHA0OxqsEUYDqRMgeQ==}
     peerDependencies:
@@ -2740,6 +2788,11 @@ packages:
 
   '@lifeomic/attempt@3.1.0':
     resolution: {integrity: sha512-QZqem4QuAnAyzfz+Gj5/+SLxqwCAw2qmt7732ZXodr6VDWGeYLG6w1i/vYLa55JQM9wRuBKLmXmiZ2P0LtE5rw==}
+
+  '@mapbox/node-pre-gyp@2.0.3':
+    resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -5114,33 +5167,33 @@ packages:
   '@ts-morph/common@0.29.0':
     resolution: {integrity: sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==}
 
-  '@turbo/darwin-64@2.9.18':
-    resolution: {integrity: sha512-9f27peFu16ur8c0v9nUFUEyBnbKuuFsUTjHFWfmwGfzySBXbHwzU44QhZon6Mznz0cHsIr3984NQj/bVrnGSRw==}
+  '@turbo/darwin-64@2.10.5':
+    resolution: {integrity: sha512-ENvPwy3x5yS7MwNYHeWjqOBXkwIMp39Pd+/zXC6PoiNzF8EIvvLZOZZ+ny6L9x4WgS5vxUii2LM5gM+zjPdnWw==}
     cpu: [x64]
     os: [darwin]
 
-  '@turbo/darwin-arm64@2.9.18':
-    resolution: {integrity: sha512-9A6TMRq/Ib+QnbhLlgkhOm+624wO4pzSQ/yQviQfWHOlFvaYxdnIAYmu2H6TS6y7kSVL0DvzNe04NbESTOzFVQ==}
+  '@turbo/darwin-arm64@2.10.5':
+    resolution: {integrity: sha512-rqROo9zsF/P9RqsdtbLD1nFJicjSrYyvQ9kNJC38AbxA3pAs6VAlATvtvOFx7bqOv6vicf20SP9kF33avJjy2w==}
     cpu: [arm64]
     os: [darwin]
 
-  '@turbo/linux-64@2.9.18':
-    resolution: {integrity: sha512-zCdIDtz69AnbYh913elJRRoF3QY5aa2HNnf+4rAkc7bQ+tWujiDkCNV7stazOUPggaDvhKIf2Z87qHftTeXSkw==}
+  '@turbo/linux-64@2.10.5':
+    resolution: {integrity: sha512-RoSSiNFUxi27zLJuM9F6GyWWjHgLch9t6nwD6K0FkXRirZkTLlzIj6IhFnK8H9++nefLtdFqylE4vGjZAv6AAA==}
     cpu: [x64]
     os: [linux]
 
-  '@turbo/linux-arm64@2.9.18':
-    resolution: {integrity: sha512-Va1kXI04naMgYwqv/5Dfa36dTDx8015U7oaQAjrXa45ua9OoFjSV4OmvkML4EmXvUclQHCiBRbY8bvd0jV7eAg==}
+  '@turbo/linux-arm64@2.10.5':
+    resolution: {integrity: sha512-4ZComcpzmHGmVynQqvvi+iZOSq/tBvY1SltXB8g4NZRsrA01W8E+yRL8RNM+PLoyWsrCnJa8xa+DkWkv+xg4iQ==}
     cpu: [arm64]
     os: [linux]
 
-  '@turbo/windows-64@2.9.18':
-    resolution: {integrity: sha512-m0kDhZANxSNz9ck1ybogFscHabriAsp4eDFNrN/1H5WrgTF7b3VlcPZnhuO3v2+E2KnCbeAc+UUT10BZZHdDKw==}
+  '@turbo/windows-64@2.10.5':
+    resolution: {integrity: sha512-eL2Iyj4DbMINq1Sr1w0iAi6nAiZOF16KSlRGwCJpVh+IWZeY33MAsLHVOBMj1xoFtncVJXclCVpTPL2nBoYkFg==}
     cpu: [x64]
     os: [win32]
 
-  '@turbo/windows-arm64@2.9.18':
-    resolution: {integrity: sha512-nUdR8WqoomUys9iIQmG45TMiizJ+5BV8egSeLLZba/AWblyp3fVBcIH1kSE58OtK4g2YzbMJEth6Ttv9w5rqMA==}
+  '@turbo/windows-arm64@2.10.5':
+    resolution: {integrity: sha512-sog+wP+8YSJrdWZ/rUJg8xghVTrwoG+BrSlDQpnK5fzSgJHn1INRWXbVWRH0d3vX8dBI01E3yxXRre9Dn+OXQA==}
     cpu: [arm64]
     os: [win32]
 
@@ -5281,9 +5334,6 @@ packages:
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
-
-  '@types/ffprobe-static@2.0.3':
-    resolution: {integrity: sha512-86Q8dIzhjknxA6935ZcVLkVU3t6bP+F08mdriWZk2+3UqjxIbT3QEADjbO5Yq8826cVs/aZBREVZ7jUoSTgHiw==}
 
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
@@ -5576,6 +5626,11 @@ packages:
   '@upsetjs/venn.js@2.0.0':
     resolution: {integrity: sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==}
 
+  '@vercel/nft@1.10.2':
+    resolution: {integrity: sha512-w+WyX5Ulmj4dtTZrxaulqrjaLZHSbnPzx75SJsTNYmotKsqn1JlLnDJa+lz5hn90HJofhl/2MAtw0mCrgM3qYw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   '@vitejs/plugin-react-swc@4.3.1':
     resolution: {integrity: sha512-PaeokKjAGraNN+s5SIApgsktnJprIyt3zgEIu7awnEdfn29QiB2crTcCzyi2XGpX9rUnTc0cKU07Wm0N0g7H2w==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -5706,9 +5761,18 @@ packages:
   '@x0k/json-schema-merge@1.0.3':
     resolution: {integrity: sha512-lerJC4sI9CNUQWdff3PnU1YJOqazD6TjMcvxZIPXUBjn4j1cUiXE0LvzhMnGYzKKr271TkvXJtH7gEwksrtn+w==}
 
+  abbrev@3.0.1:
+    resolution: {integrity: sha512-AO2ac6pjRB3SJmGJo+v5/aK6Omggp6fsLrs6wN9bd35ulu4cCwaAU9+7ZhXjeqHVkaHThLuzH0nZr0YpCDhygg==}
+    engines: {node: ^18.17.0 || >=20.5.0}
+
   accepts@1.3.8:
     resolution: {integrity: sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw==}
     engines: {node: '>= 0.6'}
+
+  acorn-import-attributes@1.9.5:
+    resolution: {integrity: sha512-n02Vykv5uA3eHGM/Z2dQrcD56kL8TyDb2p1+0P83PClMnC/nc+anbQRhIOWnSq4Ke/KvDPrY3C9hDtC/A3eHnQ==}
+    peerDependencies:
+      acorn: ^8
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -5810,6 +5874,9 @@ packages:
 
   async-mutex@0.5.0:
     resolution: {integrity: sha512-1A94B18jkJ3DYq284ohPxoXbfTA5HsQ7/Mf4DEhcyLx3Bz27Rh59iScbB6EPiP+B+joue6YCxcMXSbFC1tZKwA==}
+
+  async-sema@3.1.1:
+    resolution: {integrity: sha512-tLRNUXati5MFePdAk8dw7Qt7DpxPB60ofAgn8WRhW6a2rcimZnYBP9oxHiv0OHy+Wz7kPMG+t4LGdt31+4EmGg==}
 
   atomically@2.1.1:
     resolution: {integrity: sha512-P4w9o2dqARji6P7MHprklbfiArZAWvo07yW7qs3pdljb3BWr12FIB7W+p0zJiuiVsUpRO0iZn1kFFcpPegg0tQ==}
@@ -6039,6 +6106,10 @@ packages:
   chownr@1.1.4:
     resolution: {integrity: sha512-jJ0bqzaylmJtVnNgzTeSOs8DPavpbYgEr/b0YL8/2GO3xJEhInFmhKMUnEJQjZumK7KXGFhUy89PrsJWlakBVg==}
 
+  chownr@3.0.0:
+    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
+    engines: {node: '>=18'}
+
   chromatic@16.10.0:
     resolution: {integrity: sha512-nFsztmnu7rFiGafUJgXvLUNpqmRylz92eNvzBoJNTKKQj4EQUyxznwnfpf1dTs7hXtWD8JwcH92jADydaHA1sw==}
     hasBin: true
@@ -6150,6 +6221,10 @@ packages:
 
   confbox@0.1.8:
     resolution: {integrity: sha512-RMtmw0iFkeR4YV+fUOSucriAQNb9g8zFR52MWCtl+cCZOFRNL6zeB395vPzFhEjjn4fMxXudmELnl/KF/WrK6w==}
+
+  consola@3.4.2:
+    resolution: {integrity: sha512-5IKcdX0nnYavi6G7TtOhwkYzyjfJlatbjMjuLSfE2kYT5pMDOilZ4OvMhi637CcDICTmz3wARPoyhqyX1Y+XvA==}
+    engines: {node: ^14.18.0 || >=16.10.0}
 
   constant-case@3.0.4:
     resolution: {integrity: sha512-I2hSBi7Vvs7BEuJDr5dDHfzb/Ruj3FyvFyh7KLilAjNQw3Be+xgqUBA2W6scVEcL0hL1dwPRtIqEPVUCKkSsyQ==}
@@ -6780,9 +6855,6 @@ packages:
     resolution: {integrity: sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ==}
     engines: {node: ^12.20 || >= 14.13}
 
-  ffprobe-static@3.1.0:
-    resolution: {integrity: sha512-Dvpa9uhVMOYivhHKWLGDoa512J751qN1WZAIO+Xw4L/mrUSPxS4DApzSUDbCFE/LUq2+xYnznEahTd63AqBSpA==}
-
   figures@6.1.0:
     resolution: {integrity: sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg==}
     engines: {node: '>=18'}
@@ -7040,9 +7112,9 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  grafast@1.0.0-rc.3:
-    resolution: {integrity: sha512-sU/lYY3euAbaryjDnps0jxIUAY5LiC+Q9qhLpuIU2TfbqqsUKc9OSmdEyimfI/7UBq6c+0qgtwJ/Tx/qIcadBA==}
-    engines: {node: '>=14.17'}
+  grafast@1.0.2:
+    resolution: {integrity: sha512-E3PH6hfOfhlJxMmiBplWs3KDmJTIQr/iZ9hs4c73k3pLk9Tx2nSdVNBVIe7D1stejgPbyC6wRxLfXtJmDx2P7A==}
+    engines: {node: '>=22'}
     peerDependencies:
       '@envelop/core': ^5.0.0
       graphql: ^16.9.0
@@ -7050,14 +7122,14 @@ packages:
       '@envelop/core':
         optional: true
 
-  grafserv@1.0.0-rc.3:
-    resolution: {integrity: sha512-YNo9HZ04/UdYCl+cciuDCZMivZ0hnHQrBsDyrbUV2gYUGuZ2niJl/ijNW0RHVpITg2OV1RAtxwFiC2TR+2gKIw==}
-    engines: {node: '>=16.10'}
+  grafserv@1.0.0:
+    resolution: {integrity: sha512-9w0zwYSHS10DfHOAQhaCVvJnOFuk+YY+nZZqG0ZOqFbner3Zf4GvqfWlNETdmUQdB6dnISfGZCkIaSZt5R7wCQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       '@envelop/core': ^5.0.0
       '@whatwg-node/server': ^0.9.64
-      grafast: ^1.0.0-rc.3
-      graphile-config: ^1.0.0-rc.2
+      grafast: ^1.0.0-rc.8
+      graphile-config: ^1.0.0
       graphql: ^16.9.0
       h3: ^1.13.0
       hono: ^4.6.15
@@ -7074,37 +7146,37 @@ packages:
       ws:
         optional: true
 
-  graphile-build-pg@5.0.0-rc.2:
-    resolution: {integrity: sha512-gRnNGRMUOG4JrIXzL9vTOKpRmSPU8HkaggmhL3Co4Tn9guR5U6d+F+E2pXV1BavgVXQOc6gTPK0gB3rbMrSvrQ==}
-    engines: {node: '>=16'}
+  graphile-build-pg@5.0.2:
+    resolution: {integrity: sha512-8vkg1x5UcooFogPCp+3EUt6qqWX8NG01gANoVFUk9yK2c8DW+aQaF37LAaa96r9JR4FE0yeO2zk6WvOOemk2dg==}
+    engines: {node: '>=22'}
     peerDependencies:
-      '@dataplan/pg': ^1.0.0-rc.2
-      grafast: ^1.0.0-rc.2
-      graphile-build: ^5.0.0-rc.2
-      graphile-config: ^1.0.0-rc.2
+      '@dataplan/pg': ^1.0.0-rc.7
+      grafast: ^1.0.0-rc.8
+      graphile-build: ^5.0.0-rc.5
+      graphile-config: ^1.0.0-rc.5
       graphql: ^16.9.0
       pg: ^8.7.1
-      pg-sql2: ^5.0.0-rc.2
-      tamedevil: ^0.1.0-rc.2
+      pg-sql2: ^5.0.0-rc.4
+      tamedevil: ^0.1.0-rc.5
     peerDependenciesMeta:
       pg:
         optional: true
 
-  graphile-build@5.0.0-rc.2:
-    resolution: {integrity: sha512-xqHlXV6Znz05RimoGcfnZpqu/jPuaq5w0ppFKhuWyqt1l4xcPXTUHmTRic5ItufcIzxsFExWCo81eCPC1Z+Pyw==}
-    engines: {node: '>=16'}
+  graphile-build@5.0.2:
+    resolution: {integrity: sha512-ELhDDZ2Y3ZWmF+ZziEd9ytMxFnmBoCX4/1My2Jhifr1FUD9IzWFhzH2qAWKmTvDrIy7b6jc4SV23lWmTbiD3ZA==}
+    engines: {node: '>=22'}
     peerDependencies:
-      grafast: ^1.0.0-rc.2
-      graphile-config: ^1.0.0-rc.2
+      grafast: ^1.0.0-rc.8
+      graphile-config: ^1.0.0-rc.5
       graphql: ^16.9.0
 
   graphile-config@0.0.1-beta.18:
     resolution: {integrity: sha512-uMdF9Rt8/NwT1wVXNleYgM5ro2hHDodHiKA3efJhgdU8iP+r/hksnghOHreMva0sF5tV73f4TpiELPUR0g7O9w==}
     engines: {node: '>=16'}
 
-  graphile-config@1.0.0-rc.2:
-    resolution: {integrity: sha512-cd/Y9aOftrI/vOAc7ISGqoIubwDua3Kv37p8vC50QHCYcfyOhbORoq+6h0wQYC1TyPlo7rUeGfQIsFLGwGb0yw==}
-    engines: {node: '>=16'}
+  graphile-config@1.0.1:
+    resolution: {integrity: sha512-sVdSWNmetW/WZKVQ0Dii2kCu0Le6X6qwuBRecWg575iOMjbZgxo+b4oVeSOTtR6NTKuLsMYQBkzSaeoAKOPB+A==}
+    engines: {node: '>=22'}
 
   graphile-migrate@2.0.0-rc.3:
     resolution: {integrity: sha512-pdQZ5QdoNSq0fEEd3qy+ceI9QrJTMsHnIpitaXEvOdQfAIPVQIUaqsaNcy5w8Fbhw4gz6hMS23YgNQCZSQolFg==}
@@ -8090,6 +8162,10 @@ packages:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
 
+  minizlib@3.1.0:
+    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
+    engines: {node: '>= 18'}
+
   mkdirp-classic@0.5.3:
     resolution: {integrity: sha512-gKLcREMhtuZRwRAfqP3RFW+TK4JqApVBtOIftVgjuABpAtpxhPGaDcfvbhNvD0B8iD1oUr/txX35NjcaY6Ns/A==}
 
@@ -8248,9 +8324,22 @@ packages:
     engines: {node: '>=10.5.0'}
     deprecated: Use your platform's native DOMException instead
 
+  node-fetch@2.7.0:
+    resolution: {integrity: sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A==}
+    engines: {node: 4.x || >=6.0.0}
+    peerDependencies:
+      encoding: ^0.1.0
+    peerDependenciesMeta:
+      encoding:
+        optional: true
+
   node-fetch@3.3.2:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+
+  node-gyp-build@4.8.4:
+    resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
+    hasBin: true
 
   node-releases@2.0.47:
     resolution: {integrity: sha512-Uzmd6LXpouKo8EUK68IjH4+E01w/hXyV3R3g/geCJo+rXLNfh1xucB+LOzYEOQPSiUK3h/xZf0cQGcSsmyL2Og==}
@@ -8259,6 +8348,11 @@ packages:
   nodemailer@8.0.11:
     resolution: {integrity: sha512-nrO/pDAUKl+wXX+lx16tDLbnm0fW6sK/x8mgohaCpg+CdCEl482bD4tCuAZk2DyliruiNTIZxRCoWkDqJEnAiA==}
     engines: {node: '>=6.0.0'}
+
+  nopt@8.1.0:
+    resolution: {integrity: sha512-ieGu42u/Qsa4TFktmaKEwM6MQH0pOWnaB3htzh0JRtx84+Mebc0cbZYN5bC+6WTZ4+77xrL9Pn5m7CV6VIkV7A==}
+    engines: {node: ^18.17.0 || >=20.5.0}
+    hasBin: true
 
   normalize-path@2.1.1:
     resolution: {integrity: sha512-3pKJwH184Xo/lnH6oyP1q2pMd7HcypqqmRs91/6/i2CGtWwIKGCkOOMTm/zXbgTEWHw1uNpNi/igc3ePOYHb6w==}
@@ -8480,9 +8574,9 @@ packages:
   pg-protocol@1.13.0:
     resolution: {integrity: sha512-zzdvXfS6v89r6v7OcFCHfHlyG/wvry1ALxZo4LqgUoy7W9xhBDMaqOuMiF3qEV45VqsN6rdlcehHrfDtlCPc8w==}
 
-  pg-sql2@5.0.0-rc.2:
-    resolution: {integrity: sha512-yDjlFAectybWbyDi559AAyYHZg8eHjy6MpUwdU4p+XxezZiIUbseiE9LAwPfVPWeXxjbLEdJjfXR6mwz/peKJg==}
-    engines: {node: '>=14.17'}
+  pg-sql2@5.0.1:
+    resolution: {integrity: sha512-DdOZNUBhuBuGcq3UgUNsYE9FPdPzw9YA1K/WQxutNhC17DA/CImapyamv6lliVvdAVNZ+CWB1z+p7SmSJmkezw==}
+    engines: {node: '>=22'}
 
   pg-types@2.2.0:
     resolution: {integrity: sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==}
@@ -9443,9 +9537,9 @@ packages:
   tailwindcss@4.3.1:
     resolution: {integrity: sha512-hk+TB1m+K8CYNrP6rjQaq/Y+4Zylwpa87mLYBKCunwnnQ9p+fHb7kmSfGqyEJoxF/O6CDyABWVFEafNSYKll+Q==}
 
-  tamedevil@0.1.0-rc.2:
-    resolution: {integrity: sha512-to0Rxb7sYIs0heFe2vrwqg8jsDtGOvhKtkj2JRX8ww4FajrItLe0kqpfEsqKOS5Fb16F0mj9MOW4XxUZd+i+zw==}
-    engines: {node: '>=14.17'}
+  tamedevil@0.1.1:
+    resolution: {integrity: sha512-YH5/T/FXUYrsfFSsCdLqJwUGAlbTBrK2V78dftXnOIgnOnM9aYBi3C+uUg9pevezjE2ENPyOxHqnXJrTG9WPFQ==}
+    engines: {node: '>=22'}
 
   tapable@2.3.3:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
@@ -9457,6 +9551,10 @@ packages:
   tar-stream@2.2.0:
     resolution: {integrity: sha512-ujeqbceABgwMZxEJnk2HDY2DlnUZ+9oEcb1KzTVfYHio0UE6dG71n60d8D2I4qNvleWrrXpmjpt7vZeF1LnMZQ==}
     engines: {node: '>=6'}
+
+  tar@7.5.19:
+    resolution: {integrity: sha512-4LeEWl96twnS2Q7Bz4MGqgazLqO+hJN63GZxXoIqh1T3VweYD997gbU1ItNsQafqqXTXd5WFyFdReLtwvRBNiw==}
+    engines: {node: '>=18'}
 
   terser@5.39.0:
     resolution: {integrity: sha512-LBAhFyLho16harJoWMg/nZsQYgTrg5jXOn2nCYjRUcZZEdE3qa2zb8QEDRUGVZBW4rlazf2fxkg8tztybTaqWw==}
@@ -9526,9 +9624,17 @@ packages:
     resolution: {integrity: sha512-LktZQb3IeoUWB9lqR5EWTHgW/VTITCXg4D21M+lvybRVdylLrRMnqaIONLVb5mav8vM19m44HIcGq4qASeu2Qw==}
     engines: {node: '>=16'}
 
+  tr46@0.0.3:
+    resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
+
   tr46@6.0.0:
     resolution: {integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==}
     engines: {node: '>=20'}
+
+  transliteration@2.6.1:
+    resolution: {integrity: sha512-hJ9BhrQAOnNTbpOr1MxsNjZISkn7ppvF5TKUeFmTE1mG4ZPD/XVxF0L0LUoIUCWmQyxH0gJpVtfYLAWf298U9w==}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
 
   tree-kill@1.2.2:
     resolution: {integrity: sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A==}
@@ -9578,8 +9684,8 @@ packages:
   tunnel-agent@0.6.0:
     resolution: {integrity: sha512-McnNiV1l8RYeY8tBgEpuodCC1mLUdbSN+CYBL7kJsJNInOP8UjDDEwdk6Mw60vdLLrr5NHKZhMAOSrR2NZuQ+w==}
 
-  turbo@2.9.18:
-    resolution: {integrity: sha512-bwabv6PupzeavybzEoArBAkwq5fnzwf8OFnRtpHwnviFWuwJPFxtyH+aVp36TmIqK3aYYgtTJ3J0m2ysxxSzQg==}
+  turbo@2.10.5:
+    resolution: {integrity: sha512-07Y/C7OUp23l4P92PJoYtFNbHjLhftrZH5Ce7dbczS4kX2Re+wtbXvZLoxn/pUtzgsQaRCBaRuZPJp4zmAn0WQ==}
     hasBin: true
 
   twoslash-protocol@0.3.9:
@@ -9841,6 +9947,9 @@ packages:
     resolution: {integrity: sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==}
     engines: {node: '>= 8'}
 
+  webidl-conversions@3.0.1:
+    resolution: {integrity: sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==}
+
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -9863,6 +9972,9 @@ packages:
   whatwg-url@15.1.0:
     resolution: {integrity: sha512-2ytDk0kiEj/yu90JOAp44PVPUkO9+jVhyf+SybKlRHSDlvOOZhdPIrr7xTH64l4WixO2cP+wQIcgujkGBPPz6g==}
     engines: {node: '>=20'}
+
+  whatwg-url@5.0.0:
+    resolution: {integrity: sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw==}
 
   when-exit@2.1.5:
     resolution: {integrity: sha512-VGkKJ564kzt6Ms1dbgPP/yuIoQCrsFAnRbptpC5wOEsDaNsbCB2bnfnaA8i/vRs5tjUSEOtIuvl9/MyVsvQZCg==}
@@ -9961,6 +10073,10 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+
+  yallist@5.0.0:
+    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
+    engines: {node: '>=18'}
 
   yaml@1.10.3:
     resolution: {integrity: sha512-vIYeF1u3CjlhAFekPPAk2h/Kv4T3mAkMox5OymRiJQB0spDP10LHvt+K7G9Ny6NuuMAb25/6n1qyUjAcGNf/AA==}
@@ -10560,24 +10676,24 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))':
+  '@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))':
     dependencies:
       chalk: 4.1.2
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
       tslib: 2.8.1
 
-  '@dataplan/pg@1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)':
+  '@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)':
     dependencies:
-      '@dataplan/json': 1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))
+      '@dataplan/json': 1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))
       '@graphile/lru': 5.0.0
       '@types/node': 22.19.21
       chalk: 4.1.2
       debug: 4.4.3
       eventemitter3: 5.0.4
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      graphile-config: 1.0.0-rc.2
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      graphile-config: 1.0.1
       graphql: 16.14.2
-      pg-sql2: 5.0.0-rc.2
+      pg-sql2: 5.0.1
       postgres-array: 3.0.4
       postgres-range: 1.1.4
       tslib: 2.8.1
@@ -10948,6 +11064,41 @@ snapshots:
     optional: true
 
   '@fastify/busboy@3.2.0': {}
+
+  '@ffprobe-installer/darwin-arm64@5.0.1':
+    optional: true
+
+  '@ffprobe-installer/darwin-x64@5.1.0':
+    optional: true
+
+  '@ffprobe-installer/ffprobe@2.1.2':
+    optionalDependencies:
+      '@ffprobe-installer/darwin-arm64': 5.0.1
+      '@ffprobe-installer/darwin-x64': 5.1.0
+      '@ffprobe-installer/linux-arm': 5.2.0
+      '@ffprobe-installer/linux-arm64': 5.2.0
+      '@ffprobe-installer/linux-ia32': 5.2.0
+      '@ffprobe-installer/linux-x64': 5.2.0
+      '@ffprobe-installer/win32-ia32': 5.1.0
+      '@ffprobe-installer/win32-x64': 5.1.0
+
+  '@ffprobe-installer/linux-arm64@5.2.0':
+    optional: true
+
+  '@ffprobe-installer/linux-arm@5.2.0':
+    optional: true
+
+  '@ffprobe-installer/linux-ia32@5.2.0':
+    optional: true
+
+  '@ffprobe-installer/linux-x64@5.2.0':
+    optional: true
+
+  '@ffprobe-installer/win32-ia32@5.1.0':
+    optional: true
+
+  '@ffprobe-installer/win32-x64@5.1.0':
+    optional: true
 
   '@floating-ui/core@1.7.5':
     dependencies:
@@ -12002,6 +12153,10 @@ snapshots:
 
   '@ioredis/commands@1.10.0': {}
 
+  '@isaacs/fs-minipass@4.0.1':
+    dependencies:
+      minipass: 7.1.3
+
   '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(@typescript/typescript6@6.0.2)(vite@8.1.0(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.39.0)(tsx@4.21.0)(yaml@2.8.3))':
     dependencies:
       glob: 13.0.6
@@ -12038,6 +12193,19 @@ snapshots:
   '@levischuck/tiny-cbor@0.2.11': {}
 
   '@lifeomic/attempt@3.1.0': {}
+
+  '@mapbox/node-pre-gyp@2.0.3':
+    dependencies:
+      consola: 3.4.2
+      detect-libc: 2.1.2
+      https-proxy-agent: 7.0.6
+      node-fetch: 2.7.0
+      nopt: 8.1.0
+      semver: 7.8.5
+      tar: 7.5.19
+    transitivePeerDependencies:
+      - encoding
+      - supports-color
 
   '@mdx-js/mdx@3.1.1':
     dependencies:
@@ -13213,7 +13381,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.9
       estree-walker: 2.0.2
-      picomatch: 4.0.4
+      picomatch: 4.0.5
     optionalDependencies:
       rollup: 4.52.4
 
@@ -14034,22 +14202,22 @@ snapshots:
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
-  '@turbo/darwin-64@2.9.18':
+  '@turbo/darwin-64@2.10.5':
     optional: true
 
-  '@turbo/darwin-arm64@2.9.18':
+  '@turbo/darwin-arm64@2.10.5':
     optional: true
 
-  '@turbo/linux-64@2.9.18':
+  '@turbo/linux-64@2.10.5':
     optional: true
 
-  '@turbo/linux-arm64@2.9.18':
+  '@turbo/linux-arm64@2.10.5':
     optional: true
 
-  '@turbo/windows-64@2.9.18':
+  '@turbo/windows-64@2.10.5':
     optional: true
 
-  '@turbo/windows-arm64@2.9.18':
+  '@turbo/windows-arm64@2.10.5':
     optional: true
 
   '@tybys/wasm-util@0.10.3':
@@ -14222,8 +14390,6 @@ snapshots:
   '@types/estree@1.0.8': {}
 
   '@types/estree@1.0.9': {}
-
-  '@types/ffprobe-static@2.0.3': {}
 
   '@types/geojson@7946.0.16': {}
 
@@ -14458,6 +14624,25 @@ snapshots:
       d3-selection: 3.0.0
       d3-transition: 3.0.1(d3-selection@3.0.0)
 
+  '@vercel/nft@1.10.2(rollup@4.52.4)':
+    dependencies:
+      '@mapbox/node-pre-gyp': 2.0.3
+      '@rollup/pluginutils': 5.1.4(rollup@4.52.4)
+      acorn: 8.17.0
+      acorn-import-attributes: 1.9.5(acorn@8.17.0)
+      async-sema: 3.1.1
+      bindings: 1.5.0
+      estree-walker: 2.0.2
+      glob: 13.0.6
+      graceful-fs: 4.2.11
+      node-gyp-build: 4.8.4
+      picomatch: 4.0.5
+      resolve-from: 5.0.0
+    transitivePeerDependencies:
+      - encoding
+      - rollup
+      - supports-color
+
   '@vitejs/plugin-react-swc@4.3.1(@swc/helpers@0.5.23)(vite@8.1.0(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.7.0)(less@4.5.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.39.0)(tsx@4.21.0)(yaml@2.8.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
@@ -14676,10 +14861,16 @@ snapshots:
     dependencies:
       '@types/json-schema': 7.0.15
 
+  abbrev@3.0.1: {}
+
   accepts@1.3.8:
     dependencies:
       mime-types: 2.1.35
       negotiator: 0.6.3
+
+  acorn-import-attributes@1.9.5(acorn@8.17.0):
+    dependencies:
+      acorn: 8.17.0
 
   acorn-jsx@5.3.2(acorn@8.17.0):
     dependencies:
@@ -14763,6 +14954,8 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
+  async-sema@3.1.1: {}
+
   atomically@2.1.1:
     dependencies:
       stubborn-fs: 2.0.0
@@ -14843,7 +15036,6 @@ snapshots:
   bindings@1.5.0:
     dependencies:
       file-uri-to-path: 1.0.0
-    optional: true
 
   bl@4.1.0:
     dependencies:
@@ -14988,6 +15180,8 @@ snapshots:
   chownr@1.1.4:
     optional: true
 
+  chownr@3.0.0: {}
+
   chromatic@16.10.0:
     dependencies:
       semver: 7.8.5
@@ -15077,6 +15271,8 @@ snapshots:
       uint8array-extras: 1.5.0
 
   confbox@0.1.8: {}
+
+  consola@3.4.2: {}
 
   constant-case@3.0.4:
     dependencies:
@@ -15797,12 +15993,14 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.4
 
+  fdir@6.5.0(picomatch@4.0.5):
+    optionalDependencies:
+      picomatch: 4.0.5
+
   fetch-blob@3.2.0:
     dependencies:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
-
-  ffprobe-static@3.1.0: {}
 
   figures@6.1.0:
     dependencies:
@@ -15817,8 +16015,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  file-uri-to-path@1.0.0:
-    optional: true
+  file-uri-to-path@1.0.0: {}
 
   fill-range@7.1.1:
     dependencies:
@@ -16028,13 +16225,13 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2):
+  grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2):
     dependencies:
       '@graphile/lru': 5.0.0
       chalk: 4.1.2
       debug: 4.4.3
       eventemitter3: 5.0.4
-      graphile-config: 1.0.0-rc.2
+      graphile-config: 1.0.1
       graphql: 16.14.2
       iterall: 1.3.0
       tslib: 2.8.1
@@ -16043,16 +16240,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  grafserv@1.0.0-rc.3(@envelop/core@5.5.1)(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(hono@4.12.25)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))(ws@8.21.0):
+  grafserv@1.0.0(@envelop/core@5.5.1)(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(hono@4.12.25)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))(ws@8.21.0):
     dependencies:
       '@graphile/lru': 5.0.0
       debug: 4.4.3
       eventemitter3: 5.0.4
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      graphile-config: 1.0.0-rc.2
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      graphile-config: 1.0.1
       graphql: 16.14.2
       graphql-ws: 6.0.8(graphql@16.14.2)(ws@8.21.0)
-      ruru: 2.0.0(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(debug@4.4.3)(graphile-config@1.0.0-rc.2)(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))
+      ruru: 2.0.0(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(debug@4.4.3)(graphile-config@1.0.1)(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))
       tslib: 2.8.1
     optionalDependencies:
       '@envelop/core': 5.5.1
@@ -16070,39 +16267,40 @@ snapshots:
       - supports-color
       - use-sync-external-store
 
-  graphile-build-pg@5.0.0-rc.2(@dataplan/pg@1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)(tamedevil@0.1.0-rc.2):
+  graphile-build-pg@5.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)(tamedevil@0.1.1):
     dependencies:
-      '@dataplan/pg': 1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)
+      '@dataplan/pg': 1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)
       '@types/node': 22.19.21
       debug: 4.4.3
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      graphile-build: 5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)
-      graphile-config: 1.0.0-rc.2
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      graphile-build: 5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)
+      graphile-config: 1.0.1
       graphql: 16.14.2
       jsonwebtoken: 9.0.3
       pg-introspection: 1.0.1
-      pg-sql2: 5.0.0-rc.2
-      tamedevil: 0.1.0-rc.2
+      pg-sql2: 5.0.1
+      tamedevil: 0.1.1
       tslib: 2.8.1
     optionalDependencies:
       pg: 8.20.0
     transitivePeerDependencies:
       - supports-color
 
-  graphile-build@5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2):
+  graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2):
     dependencies:
       '@types/node': 22.19.21
       '@types/pluralize': 0.0.33
       '@types/semver': 7.7.1
       chalk: 4.1.2
       debug: 4.4.3
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      graphile-config: 1.0.0-rc.2
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      graphile-config: 1.0.1
       graphql: 16.14.2
       lodash: 4.18.1
       pluralize: 7.0.0
       semver: 7.8.5
-      tamedevil: 0.1.0-rc.2
+      tamedevil: 0.1.1
+      transliteration: 2.6.1
       tslib: 2.8.1
     transitivePeerDependencies:
       - supports-color
@@ -16121,11 +16319,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  graphile-config@1.0.0-rc.2:
+  graphile-config@1.0.1:
     dependencies:
-      '@types/interpret': 1.1.4
-      '@types/node': 22.19.21
-      '@types/semver': 7.7.1
       chalk: 4.1.2
       debug: 4.4.3
       interpret: 3.1.1
@@ -16152,19 +16347,19 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  graphile-utils@5.0.1(7a1ff61f747c3188d62a3ee2ce3ba290):
+  graphile-utils@5.0.1(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build-pg@5.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)(tamedevil@0.1.1))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(tamedevil@0.1.1):
     dependencies:
-      '@dataplan/pg': 1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)
+      '@dataplan/pg': 1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)
       debug: 4.4.3
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      graphile-build: 5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)
-      graphile-config: 1.0.0-rc.2
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      graphile-build: 5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)
+      graphile-config: 1.0.1
       graphql: 16.14.2
       json5: 2.2.3
-      tamedevil: 0.1.0-rc.2
+      tamedevil: 0.1.1
       tslib: 2.8.1
     optionalDependencies:
-      graphile-build-pg: 5.0.0-rc.2(@dataplan/pg@1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)(tamedevil@0.1.0-rc.2)
+      graphile-build-pg: 5.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)(tamedevil@0.1.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -17461,6 +17656,10 @@ snapshots:
 
   minipass@7.1.3: {}
 
+  minizlib@3.1.0:
+    dependencies:
+      minipass: 7.1.3
+
   mkdirp-classic@0.5.3:
     optional: true
 
@@ -17625,15 +17824,25 @@ snapshots:
 
   node-domexception@1.0.0: {}
 
+  node-fetch@2.7.0:
+    dependencies:
+      whatwg-url: 5.0.0
+
   node-fetch@3.3.2:
     dependencies:
       data-uri-to-buffer: 4.0.1
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
+  node-gyp-build@4.8.4: {}
+
   node-releases@2.0.47: {}
 
   nodemailer@8.0.11: {}
+
+  nopt@8.1.0:
+    dependencies:
+      abbrev: 3.0.1
 
   normalize-path@2.1.1:
     dependencies:
@@ -17924,7 +18133,7 @@ snapshots:
 
   pg-protocol@1.13.0: {}
 
-  pg-sql2@5.0.0-rc.2:
+  pg-sql2@5.0.1:
     dependencies:
       '@graphile/lru': 5.0.0
       tslib: 2.8.1
@@ -18038,26 +18247,26 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
-  postgraphile@5.0.1(0b8920d54914c089056982d72457e195):
+  postgraphile@5.0.1(830a1bdec8cf7ddbace759c2205c145b):
     dependencies:
-      '@dataplan/json': 1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))
-      '@dataplan/pg': 1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)
+      '@dataplan/json': 1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))
+      '@dataplan/pg': 1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)
       '@graphile/lru': 5.0.0
       '@types/node': 22.19.21
       '@types/pg': 8.16.0
       debug: 4.4.3
-      grafast: 1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)
-      grafserv: 1.0.0-rc.3(@envelop/core@5.5.1)(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(hono@4.12.25)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))(ws@8.21.0)
-      graphile-build: 5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)
-      graphile-build-pg: 5.0.0-rc.2(@dataplan/pg@1.0.0-rc.2(@dataplan/json@1.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0))(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.0-rc.2(grafast@1.0.0-rc.3(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2))(graphile-config@1.0.0-rc.2)(graphql@16.14.2)(pg-sql2@5.0.0-rc.2)(pg@8.20.0)(tamedevil@0.1.0-rc.2)
-      graphile-config: 1.0.0-rc.2
-      graphile-utils: 5.0.1(7a1ff61f747c3188d62a3ee2ce3ba290)
+      grafast: 1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)
+      grafserv: 1.0.0(@envelop/core@5.5.1)(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(hono@4.12.25)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))(ws@8.21.0)
+      graphile-build: 5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)
+      graphile-build-pg: 5.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)(tamedevil@0.1.1)
+      graphile-config: 1.0.1
+      graphile-utils: 5.0.1(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build-pg@5.0.2(@dataplan/pg@1.0.3(@dataplan/json@1.0.0(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2)))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0))(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(pg-sql2@5.0.1)(pg@8.20.0)(tamedevil@0.1.1))(graphile-build@5.0.2(grafast@1.0.2(@envelop/core@5.5.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2))(graphile-config@1.0.1)(graphql@16.14.2)(tamedevil@0.1.1)
       graphql: 16.14.2
       iterall: 1.3.0
       jsonwebtoken: 9.0.3
       pg: 8.20.0
-      pg-sql2: 5.0.0-rc.2
-      tamedevil: 0.1.0-rc.2
+      pg-sql2: 5.0.1
+      tamedevil: 0.1.1
       tslib: 2.8.1
       ws: 8.21.0
     optionalDependencies:
@@ -18650,10 +18859,10 @@ snapshots:
       - immer
       - use-sync-external-store
 
-  ruru@2.0.0(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(debug@4.4.3)(graphile-config@1.0.0-rc.2)(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7)):
+  ruru@2.0.0(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(debug@4.4.3)(graphile-config@1.0.1)(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7)):
     dependencies:
       '@emotion/is-prop-valid': 1.4.0
-      graphile-config: 1.0.0-rc.2
+      graphile-config: 1.0.1
       graphql: 16.14.2
       http-proxy: 1.18.1(debug@4.4.3)
       ruru-types: 2.0.0(@emotion/is-prop-valid@1.4.0)(@types/node@25.6.0)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(graphql-ws@6.0.8(graphql@16.14.2)(ws@8.21.0))(graphql@16.14.2)(immer@10.1.3)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))
@@ -19114,7 +19323,7 @@ snapshots:
 
   tailwindcss@4.3.1: {}
 
-  tamedevil@0.1.0-rc.2:
+  tamedevil@0.1.1:
     dependencies:
       '@graphile/lru': 5.0.0
       tslib: 2.8.1
@@ -19138,6 +19347,14 @@ snapshots:
       readable-stream: 3.6.2
     optional: true
 
+  tar@7.5.19:
+    dependencies:
+      '@isaacs/fs-minipass': 4.0.1
+      chownr: 3.0.0
+      minipass: 7.1.3
+      minizlib: 3.1.0
+      yallist: 5.0.0
+
   terser@5.39.0:
     dependencies:
       '@jridgewell/source-map': 0.3.11
@@ -19158,8 +19375,8 @@ snapshots:
 
   tinyglobby@0.2.17:
     dependencies:
-      fdir: 6.5.0(picomatch@4.0.4)
-      picomatch: 4.0.4
+      fdir: 6.5.0(picomatch@4.0.5)
+      picomatch: 4.0.5
 
   tinypool@2.1.0: {}
 
@@ -19195,9 +19412,13 @@ snapshots:
     dependencies:
       tldts: 7.4.2
 
+  tr46@0.0.3: {}
+
   tr46@6.0.0:
     dependencies:
       punycode: 2.3.1
+
+  transliteration@2.6.1: {}
 
   tree-kill@1.2.2: {}
 
@@ -19244,14 +19465,14 @@ snapshots:
       safe-buffer: 5.2.1
     optional: true
 
-  turbo@2.9.18:
+  turbo@2.10.5:
     optionalDependencies:
-      '@turbo/darwin-64': 2.9.18
-      '@turbo/darwin-arm64': 2.9.18
-      '@turbo/linux-64': 2.9.18
-      '@turbo/linux-arm64': 2.9.18
-      '@turbo/windows-64': 2.9.18
-      '@turbo/windows-arm64': 2.9.18
+      '@turbo/darwin-64': 2.10.5
+      '@turbo/darwin-arm64': 2.10.5
+      '@turbo/linux-64': 2.10.5
+      '@turbo/linux-arm64': 2.10.5
+      '@turbo/windows-64': 2.10.5
+      '@turbo/windows-arm64': 2.10.5
 
   twoslash-protocol@0.3.9: {}
 
@@ -19384,7 +19605,7 @@ snapshots:
     dependencies:
       '@jridgewell/remapping': 2.3.5
       acorn: 8.17.0
-      picomatch: 4.0.4
+      picomatch: 4.0.5
       webpack-virtual-modules: 0.6.2
 
   until-async@3.0.2: {}
@@ -19529,6 +19750,8 @@ snapshots:
 
   web-streams-polyfill@3.3.3: {}
 
+  webidl-conversions@3.0.1: {}
+
   webidl-conversions@8.0.1: {}
 
   webpack-virtual-modules@0.6.2: {}
@@ -19544,6 +19767,11 @@ snapshots:
     dependencies:
       tr46: 6.0.0
       webidl-conversions: 8.0.1
+
+  whatwg-url@5.0.0:
+    dependencies:
+      tr46: 0.0.3
+      webidl-conversions: 3.0.1
 
   when-exit@2.1.5: {}
 
@@ -19614,6 +19842,8 @@ snapshots:
   y18n@5.0.8: {}
 
   yallist@3.1.1: {}
+
+  yallist@5.0.0: {}
 
   yaml@1.10.3: {}
 
