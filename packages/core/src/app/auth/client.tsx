@@ -23,7 +23,10 @@ const userFieldsSchema = {
   },
 } as const
 
-type AuthClientOptions = NonNullable<Parameters<typeof createAuthClient>[0]>
+type AuthClientOptions = Omit<
+  NonNullable<Parameters<typeof createAuthClient>[0]>,
+  'plugins'
+>
 
 type AppAuthClient = ReturnType<
   typeof createAuthClient<{
@@ -35,10 +38,9 @@ type AppAuthClient = ReturnType<
   }>
 >
 
-const createAppAuthClient = ({
-  plugins,
-  ...authClientOptions
-}: AuthClientOptions = {}): AppAuthClient =>
+const createAppAuthClient = (
+  authClientOptions: AuthClientOptions = {},
+): AppAuthClient =>
   createAuthClient({
     sessionOptions: {
       refetchOnWindowFocus: true,
@@ -49,7 +51,6 @@ const createAppAuthClient = ({
       passkeyClient(),
       twoFactorClient(),
       inferAdditionalFields(userFieldsSchema),
-      ...(plugins ?? []),
     ],
   })
 
@@ -67,13 +68,11 @@ const AuthClientContext = createContext<AppAuthClient | null>(null)
 
 type Props = PropsWithChildren<AuthClientOptions>
 
-// FIXME: The awkward return type casts are currently required
-// See https://github.com/better-auth/better-auth/issues/8623
 export const useAuthClient = () => {
   const authClient = use(AuthClientContext)
   if (!authClient)
     throw new Error('useSession must be used within an AuthClientProvider')
-  return authClient as AppAuthClient
+  return authClient
 }
 
 export const useSession = () => {
