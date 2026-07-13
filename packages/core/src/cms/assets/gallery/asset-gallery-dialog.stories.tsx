@@ -300,6 +300,25 @@ async function awaitGallery(canvasElement: HTMLElement) {
 }
 
 /**
+ * Clicks a folder in the tree and verifies the selection took effect,
+ * re-clicking a freshly queried node if not: the tree re-renders while its
+ * queries settle, and a click landing on a node detached by that churn is
+ * silently swallowed.
+ */
+async function selectFolder(body: ReturnType<typeof within>, name: string) {
+  await waitFor(async () => {
+    const item = body.getByText(name).closest('[role="treeitem"]')
+    expect(item).not.toBeNull()
+    if (item!.getAttribute('aria-selected') !== 'true') {
+      await userEvent.click(item!)
+    }
+    await expect(
+      body.getByText(name).closest('[role="treeitem"]'),
+    ).toHaveAttribute('aria-selected', 'true')
+  })
+}
+
+/**
  * Selecting a folder re-queries the listing scoped to it; selecting
  * "Uncategorized" returns to the root listing.
  */
@@ -309,15 +328,17 @@ export const BrowseFolders = meta.story({
     gallerySpy.mockClear()
     const body = await awaitGallery(canvasElement)
 
-    await userEvent.click(body.getByText('Marketing'))
+    await selectFolder(body, 'Marketing')
+    await waitFor(() =>
+      expect(gallerySpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ folderId: 'folder-marketing', search: null }),
+      ),
+    )
     await waitFor(() =>
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
-    expect(gallerySpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ folderId: 'folder-marketing', search: null }),
-    )
 
-    await userEvent.click(body.getByText('Uncategorized'))
+    await selectFolder(body, 'Uncategorized')
     await waitFor(() => expect(body.getByText('Sunset')).toBeInTheDocument())
   },
 })
@@ -374,7 +395,7 @@ export const Search = meta.story({
         expect.objectContaining({ search: 'sun' }),
       ),
     )
-    await userEvent.click(body.getByText('Marketing'))
+    await selectFolder(body, 'Marketing')
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
         expect.objectContaining({ folderId: 'folder-marketing', search: null }),
@@ -479,22 +500,22 @@ export const UploadFlow = meta.story({
       expect(body.getByText('Processing')).toBeInTheDocument(),
     )
 
-    await userEvent.click(body.getByText('Marketing'))
+    await selectFolder(body, 'Marketing')
     await waitFor(() =>
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
-    await userEvent.click(body.getByText('Uncategorized'))
+    await selectFolder(body, 'Uncategorized')
     await waitFor(() => {
       expect(body.getAllByText('photo.png')).toHaveLength(1)
       expect(body.queryByText('Processing')).not.toBeInTheDocument()
     })
 
     uploadFinalized = false
-    await userEvent.click(body.getByText('Marketing'))
+    await selectFolder(body, 'Marketing')
     await waitFor(() =>
       expect(body.getByText('Hero banner')).toBeInTheDocument(),
     )
-    await userEvent.click(body.getByText('Uncategorized'))
+    await selectFolder(body, 'Uncategorized')
     await waitFor(() => {
       expect(body.getByText('Sunset')).toBeInTheDocument()
       expect(body.queryByText('photo.png')).not.toBeInTheDocument()
@@ -566,22 +587,22 @@ export const WaitsForClassification = meta.story({
         expect(finalizeSpy).toHaveBeenCalledWith({ assetId: 'asset-photo' }),
       )
 
-      await userEvent.click(body.getByText('Marketing'))
+      await selectFolder(body, 'Marketing')
       await waitFor(() =>
         expect(body.getByText('Hero banner')).toBeInTheDocument(),
       )
-      await userEvent.click(body.getByText('Uncategorized'))
+      await selectFolder(body, 'Uncategorized')
       await waitFor(() =>
         expect(body.getByText('Analyzing')).toBeInTheDocument(),
       )
       expect(body.getAllByText('photo.png')).toHaveLength(1)
 
       uploadClassified = true
-      await userEvent.click(body.getByText('Marketing'))
+      await selectFolder(body, 'Marketing')
       await waitFor(() =>
         expect(body.getByText('Hero banner')).toBeInTheDocument(),
       )
-      await userEvent.click(body.getByText('Uncategorized'))
+      await selectFolder(body, 'Uncategorized')
       await waitFor(() =>
         expect(body.queryByText('Analyzing')).not.toBeInTheDocument(),
       )

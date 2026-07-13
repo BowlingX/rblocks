@@ -44,7 +44,7 @@
     "intl:compile": "formatjs compile-folder --ast src/lib/i18n/lang src/lib/i18n/compiled",
     "lint-ts": "tsc --noEmit",
     "test-db": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run",
-    "test-db-ci": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run --reporter=junit --outputFile=junit.xml",
+    "test-db-ci": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run --reporter=default --reporter=junit --outputFile=junit.xml",
     "test-db:watch": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\" && pnpm lint-ts",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
