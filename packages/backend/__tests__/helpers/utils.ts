@@ -76,6 +76,18 @@ export function getTestApp() {
   return getCtx().app
 }
 
+export function getTestAuth() {
+  return getCtx().auth
+}
+
+export function getAuthPool() {
+  return getCtx().authPool
+}
+
+export function uniqueId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
 export function authedPost(headers: Headers, path: string, body: unknown) {
   return getTestApp().request(path, {
     method: 'POST',

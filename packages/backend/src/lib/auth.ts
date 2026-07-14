@@ -21,6 +21,7 @@ import {
 import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { userAdditionalFields } from './auth-fields.js'
+import { OAUTH_SCOPES } from './oauth-scopes.js'
 import {
   ac,
   appPermissionsForRole,
@@ -29,9 +30,11 @@ import {
   roles,
 } from './permissions.js'
 
-export const PUBLISH_READ_SCOPE = 'publish:read'
-export const CONTENT_READ_PUBLISHED_SCOPE = 'content:read_published'
-export const OAUTH_SCOPES = [PUBLISH_READ_SCOPE, CONTENT_READ_PUBLISHED_SCOPE]
+export {
+  CONTENT_READ_PUBLISHED_SCOPE,
+  OAUTH_SCOPES,
+  PUBLISH_READ_SCOPE,
+} from './oauth-scopes.js'
 
 const COOKIE_PREFIX = 'rblocks'
 export const SESSION_TOKEN_COOKIE = `${COOKIE_PREFIX}.session_token`

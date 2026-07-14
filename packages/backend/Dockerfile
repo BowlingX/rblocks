@@ -39,9 +39,15 @@ COPY --from=installer /app/packages/core/package.json ./packages/core/package.js
 COPY --from=installer /app/packages/backend/migrations ./packages/backend/migrations
 COPY --from=installer /app/packages/backend/.gmrc ./packages/backend/.gmrc
 COPY packages/backend/docker-entrypoint.sh ./packages/backend/docker-entrypoint.sh
+COPY packages/backend/container-profile.sh ./packages/backend/container-profile.sh
+
+RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js "$@"\n' > /usr/local/bin/rblocks && \
+    chmod 755 /usr/local/bin/rblocks
 
 WORKDIR /app/packages/backend
 USER backend
+ENV ENV=/app/packages/backend/container-profile.sh \
+    RBLOCKS_CLI_NAME=rblocks
 
 EXPOSE 9005
 ENTRYPOINT ["./docker-entrypoint.sh"]

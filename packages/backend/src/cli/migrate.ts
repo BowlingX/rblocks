@@ -1,5 +1,19 @@
 import { current } from 'graphile-migrate'
 
+import { PROG } from './lib/usage.js'
+
+export const help = `Usage: ${PROG} migrate
+
+Apply the committed database migrations.
+
+Required environment variables:
+  OWNER_DATABASE_URL
+  DB_ROLE_CLIENT
+  DB_ROLE_ANON
+  DB_ROLE_USER
+  DB_ROLE_CLIENT_PASSWORD
+`
+
 function requiredEnv(name: string): string {
   const value = process.env[name]
   if (!value) {
@@ -8,7 +22,7 @@ function requiredEnv(name: string): string {
   return value
 }
 
-export async function migrate(): Promise<void> {
+export async function run(): Promise<void> {
   await current({
     connectionString: requiredEnv('OWNER_DATABASE_URL'),
     placeholders: {

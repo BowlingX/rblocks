@@ -1,0 +1,94 @@
+import { describe, expect, test } from 'vitest'
+
+import {
+  assertValidScopes,
+  createClientCredentialsClient,
+} from '#lib/oauth-clients/create-client.js'
+import { OAUTH_SCOPES, PUBLISH_READ_SCOPE } from '#lib/oauth-scopes.js'
+import { hashClientSecret } from '#lib/oauth-secret.js'
+
+import { fetchClientCredentialsToken } from '../helpers/oauth.js'
+import { getAuthPool, getTestApp, setup, uniqueId } from '../helpers/utils.js'
+
+setup()
+
+describe('createClientCredentialsClient', () => {
+  test('creates a client with hashed secret and machine-to-machine defaults', async () => {
+    const clientId = uniqueId('cli-oauth')
+
+    const result = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+    })
+
+    expect(result.created).toBe(true)
+    expect(result.clientId).toBe(clientId)
+    expect(result.clientSecret.length).toBeGreaterThanOrEqual(43)
+
+    const { rows } = await getAuthPool().query(
+      `select "clientSecret", "grantTypes", "responseTypes",
+              "tokenEndpointAuthMethod", scopes, "redirectUris", disabled, name
+         from "oauthClient" where "clientId" = $1`,
+      [clientId],
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].clientSecret).toBe(
+      await hashClientSecret(result.clientSecret),
+    )
+    expect(rows[0].grantTypes).toEqual(['client_credentials'])
+    expect(rows[0].responseTypes).toEqual(['code'])
+    expect(rows[0].tokenEndpointAuthMethod).toBe('client_secret_post')
+    expect(rows[0].scopes).toEqual(OAUTH_SCOPES)
+    expect(rows[0].redirectUris).toEqual([])
+    expect(rows[0].disabled).toBe(false)
+    expect(rows[0].name).toBe(clientId)
+  })
+
+  test('generates a client id when not provided', async () => {
+    const result = await createClientCredentialsClient(getAuthPool())
+
+    expect(result.created).toBe(true)
+    expect(result.clientId.length).toBeGreaterThanOrEqual(22)
+  })
+
+  test('does not overwrite an existing client', async () => {
+    const clientId = uniqueId('cli-oauth-dup')
+
+    const first = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+    })
+    const second = await createClientCredentialsClient(getAuthPool(), {
+      clientId,
+    })
+
+    expect(second.created).toBe(false)
+
+    const { rows } = await getAuthPool().query(
+      `select "clientSecret" from "oauthClient" where "clientId" = $1`,
+      [clientId],
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].clientSecret).toBe(
+      await hashClientSecret(first.clientSecret),
+    )
+  })
+
+  test('generated secret authenticates at the token endpoint', async () => {
+    const result = await createClientCredentialsClient(getAuthPool(), {
+      clientId: uniqueId('cli-oauth-token'),
+      scopes: [PUBLISH_READ_SCOPE],
+    })
+
+    const token = await fetchClientCredentialsToken(getTestApp(), {
+      clientId: result.clientId,
+      clientSecret: result.clientSecret,
+    })
+
+    expect(token.access_token).toBeTruthy()
+    expect(token.scope).toContain(PUBLISH_READ_SCOPE)
+  })
+
+  test('rejects unknown or empty scopes', () => {
+    expect(() => assertValidScopes(['bogus:scope'])).toThrow('bogus:scope')
+    expect(() => assertValidScopes([])).toThrow('At least one scope')
+  })
+})

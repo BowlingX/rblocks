@@ -1,8 +1,7 @@
 import type { Hono } from 'hono'
 
 import { config } from '#config.js'
-import { OAUTH_SCOPES } from '#lib/auth.js'
-import { hashClientSecret } from '#lib/oauth-secret.js'
+import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
 import { authPool } from '#pg/pool.js'
 
 interface OAuthTestClient {
@@ -12,34 +11,18 @@ interface OAuthTestClient {
 
 let counter = 0
 
-// Bypasses better-auth's admin-only `createOAuthClient` API by inserting
-// directly and pre-hashing the secret to match what the `/oauth2/token`
-// endpoint expects.
 export async function createTestOAuthClient(
   options: { scopes?: string[] } = {},
 ): Promise<OAuthTestClient> {
   counter += 1
-  const clientId = `test-client-${counter}-${Date.now().toString(36)}`
-  const clientSecret = `secret-${counter}-${cryptoRandomString()}`
-  const hashedSecret = await hashClientSecret(clientSecret)
-
-  await authPool.query(
-    `insert into app_auth."oauthClient"
-       (id, "clientId", "clientSecret", disabled,
-        "redirectUris", "grantTypes", "tokenEndpointAuthMethod",
-        "responseTypes", scopes, "createdAt", "updatedAt")
-     values
-       ($1, $1, $2, false,
-        '["http://localhost/cb"]'::jsonb, $3::jsonb, 'client_secret_post',
-        '["code"]'::jsonb, $4::jsonb, now(), now())`,
-    [
-      clientId,
-      hashedSecret,
-      JSON.stringify(['client_credentials']),
-      JSON.stringify(options.scopes ?? OAUTH_SCOPES),
-    ],
+  const { clientId, clientSecret } = await createClientCredentialsClient(
+    authPool,
+    {
+      clientId: `test-client-${counter}-${Date.now().toString(36)}`,
+      scopes: options.scopes,
+      redirectUris: ['http://localhost/cb'],
+    },
   )
-
   return { clientId, clientSecret }
 }
 
@@ -82,12 +65,4 @@ export async function fetchClientCredentialsToken(
 
 export function bearerHeaders(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}` }
-}
-
-function cryptoRandomString(): string {
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  let s = ''
-  for (const b of bytes) s += b.toString(16).padStart(2, '0')
-  return s
 }
