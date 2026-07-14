@@ -111,39 +111,45 @@ export const ReorderInvalidItemUpdatesErrorBreadcrumb = meta.story({
     })
     expect(initial.some((t) => t.includes('#3'))).toBe(true)
 
-    // Close the popover so the dialog doesn't intercept subsequent
-    // pointer/keyboard events while we drive the dnd-kit drag handle.
+    // Close the popover and wait for it to unmount: closing restores focus
+    // to the trigger asynchronously, which would otherwise steal focus from
+    // the drag handle right before the keyboard-sort keystrokes.
     await userEvent.keyboard('{Escape}')
+    await waitFor(() => {
+      if (ownerDoc.body.querySelector('[role="dialog"]')) {
+        throw new Error('errors popover still open')
+      }
+    })
 
-    // Reorder via dnd-kit's keyboard sortable controls: focus the drag
-    // handle of the last item (the just-added invalid one), Space to
-    // activate, ArrowUp twice to move it to position 0, Space to drop.
-    const dragHandles = await waitFor(() => {
-      const list = Array.from(
-        ownerDoc.body.querySelectorAll<HTMLElement>(
-          '[aria-label="Drag to reorder"]',
-        ),
+    await waitFor(() => {
+      const list = ownerDoc.body.querySelectorAll(
+        '[aria-label="Drag to reorder"]',
       )
       if (list.length < 3) {
         throw new Error(`expected 3 drag handles, got ${list.length}`)
       }
-      return list
     })
-    const lastHandle = dragHandles.at(-1)!
-    lastHandle.focus()
-    await userEvent.keyboard('[Space]')
-    await userEvent.keyboard('[ArrowUp]')
-    await userEvent.keyboard('[ArrowUp]')
-    await userEvent.keyboard('[Space]')
 
-    // Sanity-check that the keyboard dnd reordered the form's item list:
-    // `(empty)` is the placeholder shown by `<ObjectPreview>` when the
-    // first own-property is blank, so the previously-empty item sitting
-    // at index 0 means the move fired.
-    await waitFor(() => {
+    // Reorder via dnd-kit's keyboard sortable controls: focus the drag
+    // handle of the invalid item (`(empty)` is the placeholder shown by
+    // `<ObjectPreview>` when the first own-property is blank), Space to
+    // activate, ArrowUp until position 0, Space to drop. Retried because a
+    // keystroke landing on a stale or defocused handle is silently lost.
+    await waitFor(async () => {
       const previews = readItemPreviews(ownerDoc)
-      if (previews.length < 3 || previews[0] !== '(empty)') {
-        throw new Error(`reorder failed: ${JSON.stringify(previews)}`)
+      const from = previews.indexOf('(empty)')
+      if (from > 0) {
+        const handle = Array.from(
+          ownerDoc.body.querySelectorAll<HTMLElement>(
+            '[aria-label="Drag to reorder"]',
+          ),
+        )[from]!
+        handle.focus()
+        await userEvent.keyboard(`[Space]${'[ArrowUp]'.repeat(from)}[Space]`)
+      }
+      const reorderedPreviews = readItemPreviews(ownerDoc)
+      if (reorderedPreviews.length < 3 || reorderedPreviews[0] !== '(empty)') {
+        throw new Error(`reorder failed: ${JSON.stringify(reorderedPreviews)}`)
       }
     })
 

@@ -46,7 +46,9 @@
         "src/**",
         "__tests__/**",
         "vitest.config.*",
+        "vitest.global-setup.*",
         "vite-database-env.*",
+        "vite-database-urls.*",
         "migrations/**"
       ],
       "outputs": [],
@@ -57,7 +59,9 @@
         "src/**",
         "__tests__/**",
         "vitest.config.*",
+        "vitest.global-setup.*",
         "vite-database-env.*",
+        "vite-database-urls.*",
         "migrations/**"
       ],
       "outputs": ["junit.xml"]

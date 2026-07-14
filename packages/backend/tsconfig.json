@@ -7,5 +7,14 @@
     "customConditions": ["development"],
     "types": ["vite/client", "@simplewebauthn/server"]
   },
-  "include": ["src", "__tests__", "css-modules.d.ts", "nft-prune.ts"]
+  "include": [
+    "src",
+    "__tests__",
+    "css-modules.d.ts",
+    "nft-prune.ts",
+    "vite-database-env.ts",
+    "vite-database-urls.ts",
+    "vitest.global-setup.ts",
+    "vite.config.ts"
+  ]
 }

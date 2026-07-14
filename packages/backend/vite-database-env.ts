@@ -1,8 +1,13 @@
 import type { Environment } from 'vitest/environments'
 
 import dotenvx from '@dotenvx/dotenvx'
-import { $ } from 'execa'
-import { Pool } from 'pg'
+import { Client, Pool } from 'pg'
+
+import {
+  databaseNameOf,
+  templateDatabaseName,
+  withDatabaseName,
+} from './vite-database-urls.js'
 
 declare global {
   function getDbPool(): Pool
@@ -14,34 +19,50 @@ const { parsed: env } = dotenvx.config({
   quiet: true,
 })
 
-let migrationsInitialized = false
+function requireEnv(key: 'DATABASE_URL' | 'ROOT_DATABASE_URL'): string {
+  const value = env?.[key]
+  if (!value) throw new Error(`${key} is not configured`)
+  return value
+}
+
+function workerDatabaseName(): string {
+  const poolId = process.env['VITEST_POOL_ID']
+  if (!poolId) throw new Error('VITEST_POOL_ID is not set')
+  return `${databaseNameOf(requireEnv('DATABASE_URL'))}_w${poolId}`
+}
+
+async function provisionWorkerDatabase(workerDb: string): Promise<void> {
+  const baseUrl = requireEnv('DATABASE_URL')
+  const owner = decodeURIComponent(new URL(baseUrl).username)
+  const admin = new Client({
+    connectionString: requireEnv('ROOT_DATABASE_URL'),
+  })
+  await admin.connect()
+  try {
+    await admin.query(`drop database if exists "${workerDb}" with (force)`)
+    await admin.query(
+      `create database "${workerDb}" template "${templateDatabaseName(baseUrl)}" owner "${owner}"`,
+    )
+  } finally {
+    await admin.end()
+  }
+}
 
 export default <Environment>{
   name: 'database',
   viteEnvironment: 'ssr',
   async setup() {
-    let dbPool: Pool | null = null
+    const workerDb = workerDatabaseName()
+    await provisionWorkerDatabase(workerDb)
 
-    if (!migrationsInitialized) {
-      const execOpts = {
-        extendEnv: false,
-        env: { ...process.env, ...env },
-        cwd: import.meta.dirname,
-      } as const
+    const workerUrl = withDatabaseName(requireEnv('DATABASE_URL'), workerDb)
+    process.env['DATABASE_URL'] = workerUrl
+    process.env['OWNER_DATABASE_URL'] = withDatabaseName(
+      env?.['OWNER_DATABASE_URL'] ?? workerUrl,
+      workerDb,
+    )
 
-      await $(execOpts)`graphile-migrate reset --erase`
-      await $(execOpts)`graphile-migrate watch --once`
-
-      await $(
-        execOpts,
-      )`graphile-worker --schema-only -c ${env?.DATABASE_URL ?? ''}`
-
-      migrationsInitialized = true
-    }
-
-    dbPool = new Pool({
-      connectionString: env?.DATABASE_URL,
-    })
+    let dbPool: Pool | null = new Pool({ connectionString: workerUrl })
 
     globalThis.getDbPool = () => {
       if (!dbPool) throw new Error('Database pool not initialized')

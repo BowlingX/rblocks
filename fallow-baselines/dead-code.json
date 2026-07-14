@@ -2,6 +2,8 @@
   "unused_files": [
     "dev-import-loader.mjs",
     "packages/backend/vite-database-env.ts",
+    "packages/backend/vite-database-urls.ts",
+    "packages/backend/vitest.global-setup.ts",
     "packages/docs/src/types/schema.ts",
     "packages/next-integration/src/app/(cms)/[[...catchAll]]/page.module.css",
     "packages/next-integration/src/components/cms/TestHocuspocus.tsx",
@@ -9,6 +11,9 @@
     "packages/next-integration/src/lib/cms/schemas/text.schema.tsx"
   ],
   "unused_exports": [
+    "packages/backend/vite-database-urls.ts:databaseNameOf",
+    "packages/backend/vite-database-urls.ts:templateDatabaseName",
+    "packages/backend/vite-database-urls.ts:withDatabaseName",
     "packages/docs/src/app/llms.mdx/docs/[[...slug]]/route.ts:generateStaticParams",
     "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams",
     "packages/next-integration/src/lib/cms/resolvers/clock.ts:clockResolver",
