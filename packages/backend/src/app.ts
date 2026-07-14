@@ -29,6 +29,8 @@ export function createApp(
   auth: AuthInstance,
   upgradeWebSocket?: UpgradeWebSocket,
 ) {
+  app.get('/healthz', (c) => c.json({ status: 'ok' }))
+
   app.use(
     '/api/*',
     cors({

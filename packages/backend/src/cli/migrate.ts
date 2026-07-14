@@ -4,7 +4,8 @@ import { PROG } from './lib/usage.js'
 
 export const help = `Usage: ${PROG} migrate
 
-Apply the committed database migrations.
+Apply any un-executed committed migrations (migrations/committed), then the
+current uncommitted migration (migrations/current).
 
 Required environment variables:
   OWNER_DATABASE_URL

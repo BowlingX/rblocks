@@ -49,6 +49,10 @@ USER backend
 ENV ENV=/app/packages/backend/container-profile.sh \
     RBLOCKS_CLI_NAME=rblocks
 
+LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
+
 EXPOSE 9005
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO /dev/null http://127.0.0.1:9005/healthz || exit 1
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["server"]

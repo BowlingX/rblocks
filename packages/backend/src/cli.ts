@@ -10,7 +10,8 @@ const commands: Record<
   { description: string; load: () => Promise<CliModule> }
 > = {
   migrate: {
-    description: 'Apply committed database migrations',
+    description:
+      'Apply committed and current (uncommitted) database migrations',
     load: () => import('#cli/migrate.js'),
   },
   'create-user': {
