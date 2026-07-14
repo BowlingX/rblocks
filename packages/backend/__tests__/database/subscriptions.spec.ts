@@ -1,7 +1,6 @@
 import type { PoolClient } from 'pg'
 
-import { setTimeout as sleep } from 'node:timers/promises'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import { addTreeFolder } from '../helpers/tree.js'
 import { becomeOwner, becomeUser, openOwnerClient } from '../helpers/utils.js'
@@ -76,30 +75,37 @@ async function openWriterTxn(): Promise<WriterTxn> {
 
 /**
  * Subscribes a separate pg connection to `channels`, runs `mutate` against
- * its own connection that auto-commits (no BEGIN), then waits briefly for
- * notifications. Notifications are only delivered to LISTENers after
- * COMMIT, so the writer cannot share a transaction with the test runner's
- * usual ROLLBACK-on-finish helper (which would suppress all notifies).
+ * its own connection that auto-commits (no BEGIN), then waits for at least
+ * `minEvents` notifications. Notifications are only delivered to LISTENers
+ * after COMMIT, so the writer cannot share a transaction with the test
+ * runner's usual ROLLBACK-on-finish helper (which would suppress all
+ * notifies). All NOTIFYs of one transaction arrive in a single burst on
+ * commit, so once `minEvents` are in, the set is complete — exact-match
+ * assertions on the result stay valid.
  */
 async function observeNotifications(
   channels: string[],
   mutate: (client: PoolClient) => Promise<void>,
-  timeoutMs = 200,
+  minEvents: number,
 ): Promise<Notification[]> {
   await using listener = await openListener(channels)
 
   {
     // Run inside a transaction so set_config('...', ..., true) (used by
     // becomeUser to set jwt.claims.user_id etc.) persists across the
-    // subsequent statements. Notifications fire on COMMIT — still
-    // delivered to the LISTENer, just batched.
+    // subsequent statements.
     await using writer = await openWriterTxn()
     await becomeOwner(writer.client)
     await mutate(writer.client)
     await writer.commit()
   }
 
-  await sleep(timeoutMs)
+  await vi.waitFor(
+    () => {
+      expect(listener.events.length).toBeGreaterThanOrEqual(minEvents)
+    },
+    { timeout: 10_000, interval: 25 },
+  )
   return listener.events
 }
 
@@ -126,6 +132,7 @@ describe('pg_notify subscription triggers', () => {
           treeId,
         ])
       },
+      3,
     )
     const channel = events.filter((e) => e.channel === 'document_tree:all')
     const names = channel.map((e) => e.payload.event)
@@ -175,6 +182,7 @@ describe('pg_notify subscription triggers', () => {
           [publishId],
         )
       },
+      2,
     )
     const pubEvents = events.filter((e) => e.channel === 'publish:all')
     expect(pubEvents.map((e) => e.payload.event)).toEqual(['create', 'update'])

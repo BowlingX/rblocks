@@ -67,6 +67,29 @@ const meta = preview.meta({
 })
 const inMenu = () => within(document.body)
 
+/**
+ * Clicks the menu button until `done` reports the effect landed: the bubble
+ * menu re-renders on every selection change and transaction, so a click on
+ * a node detached by that churn is silently swallowed.
+ */
+async function clickMenuButtonUntil(
+  user: ReturnType<typeof userEvent.setup>,
+  name: RegExp,
+  done: () => boolean,
+  timeout?: number,
+) {
+  await waitFor(
+    async () => {
+      if (!done()) {
+        const button = inMenu().queryByRole('button', { name })
+        if (button) await user.click(button)
+      }
+      expect(done()).toBe(true)
+    },
+    timeout === undefined ? undefined : { timeout },
+  )
+}
+
 async function expectMenuButton(name: RegExp) {
   await expect(await inMenu().findByRole('button', { name })).toBeVisible()
 }
@@ -298,34 +321,33 @@ export const LinkAssetFromGallery = meta.story({
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
+    const ownerDoc = canvasElement.ownerDocument
     const editor = await selectEditorLine(canvasElement, /lorem ipsum/iu)
 
-    const link = await inMenu().findByRole('button', {
-      name: /^link asset$/iu,
-    })
-    await user.click(link)
+    await clickMenuButtonUntil(user, /^link asset$/iu, () =>
+      Boolean(ownerDoc.querySelector('[role="dialog"]')),
+    )
 
-    const row = await inMenu().findByText('Sunset', undefined, {
-      timeout: 10_000,
-    })
-    await user.click(row)
-
-    await waitFor(() => {
-      expect(
-        editor.querySelector('a[data-asset-link-id="asset-sunset"]'),
-      ).not.toBeNull()
-    })
+    const hasSunsetLink = () =>
+      Boolean(editor.querySelector('a[data-asset-link-id="asset-sunset"]'))
+    await waitFor(
+      async () => {
+        if (!hasSunsetLink()) {
+          const row = inMenu().queryByText('Sunset')
+          if (row) await user.click(row)
+        }
+        expect(hasSunsetLink()).toBe(true)
+      },
+      { timeout: 10_000 },
+    )
     expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
 
     await selectEditorLine(canvasElement, /lorem ipsum/iu)
-    const remove = await inMenu().findByRole('button', {
-      name: /remove asset link/iu,
-    })
-    await user.click(remove)
-
-    await waitFor(() => {
-      expect(editor.querySelector('a[data-asset-link-id]')).toBeNull()
-    })
+    await clickMenuButtonUntil(
+      user,
+      /remove asset link/iu,
+      () => editor.querySelector('a[data-asset-link-id]') === null,
+    )
     expect(editor.textContent).toContain('Lorem ipsum dolor sit amet')
   },
 })

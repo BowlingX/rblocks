@@ -13,6 +13,8 @@ import {
   expectPublishCreateEvent,
   openWsSubscriber,
   startWsServer,
+  SUBSCRIPTION_DEADLINE_MS,
+  triggerUntilMessage,
   type SubscriptionMessage,
   type WsTestServer,
 } from '../helpers/ws.js'
@@ -24,7 +26,7 @@ function nextWithin<T>(stream: {
 }): Promise<SubscriptionMessage<T>> {
   return Promise.race([
     stream.next(),
-    sleep(2000).then(() => {
+    sleep(SUBSCRIPTION_DEADLINE_MS).then(() => {
       throw new Error('timeout waiting for subscription message')
     }) as Promise<SubscriptionMessage<T>>,
   ])
@@ -163,17 +165,14 @@ describe('GraphQL subscriptions end-to-end', () => {
         }`,
         { documentId },
       )
-      await sleep(100)
-
-      await owner.client.query(
-        `update app_public.document_variant set order_index = 'x0' where id = $1`,
-        [documentId],
+      const [globalMsg, scopedMsg] = await triggerUntilMessage(
+        Promise.all([globalStream.next(), scopedStream.next()]),
+        () =>
+          owner.client.query(
+            `update app_public.document_variant set order_index = 'x0' where id = $1`,
+            [documentId],
+          ),
       )
-
-      const [globalMsg, scopedMsg] = await Promise.all([
-        nextWithin(globalStream),
-        nextWithin(scopedStream),
-      ])
 
       expect(globalMsg.type).toBe('next')
       const payload = globalMsg.payload?.data?.documentVariantChanged
@@ -245,22 +244,31 @@ describe('GraphQL subscriptions end-to-end', () => {
         }`,
         { assetId },
       )
-      await sleep(100)
-
-      await owner.client.query(
-        `insert into app_public.asset (id, storage_key, content_type, category, original_filename)
-         values ($1, $2, 'image/png', 'image', 'sub-test.png')`,
-        [assetId, `test/${assetId}.png`],
+      // Retries after the initial insert re-touch the row, so a subscriber
+      // whose LISTEN missed the create sees an update event instead.
+      let inserted = false
+      const [globalMsg, scopedMsg] = await triggerUntilMessage(
+        Promise.all([globalStream.next(), scopedStream.next()]),
+        async () => {
+          if (inserted) {
+            await owner.client.query(
+              `update app_public.asset set updated_at = now() where id = $1`,
+              [assetId],
+            )
+            return
+          }
+          await owner.client.query(
+            `insert into app_public.asset (id, storage_key, content_type, category, original_filename)
+             values ($1, $2, 'image/png', 'image', 'sub-test.png')`,
+            [assetId, `test/${assetId}.png`],
+          )
+          inserted = true
+        },
       )
-
-      const [globalMsg, scopedMsg] = await Promise.all([
-        nextWithin(globalStream),
-        nextWithin(scopedStream),
-      ])
 
       expect(globalMsg.type).toBe('next')
       const payload = globalMsg.payload?.data?.assetChanged
-      expect(payload?.event).toBe('create')
+      expect(['create', 'update']).toContain(payload?.event)
       expect(payload?.asset).toMatchObject({ rowId: assetId, state: 'pending' })
 
       expect(scopedMsg.type).toBe('next')

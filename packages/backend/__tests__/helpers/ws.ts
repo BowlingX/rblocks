@@ -38,6 +38,30 @@ function withTimeout<T>(
   ])
 }
 
+export const SUBSCRIPTION_DEADLINE_MS = 15_000
+
+const TRIGGER_RETRY_MS = 500
+
+/**
+ * Postgres has no cross-session view of active LISTENs, so an event fired
+ * before the server's subscription LISTEN commits is lost silently — no
+ * fixed pre-trigger sleep can close that race. Re-fires the trigger until
+ * the pending subscription message resolves.
+ */
+export async function triggerUntilMessage<T>(
+  pending: Promise<T>,
+  trigger: () => Promise<unknown>,
+  deadlineAt = Date.now() + SUBSCRIPTION_DEADLINE_MS,
+): Promise<T> {
+  await trigger()
+  const result = await withTimeout(pending, TRIGGER_RETRY_MS)
+  if (result !== undefined) return result
+  if (Date.now() >= deadlineAt) {
+    throw new Error('timeout waiting for subscription event')
+  }
+  return triggerUntilMessage(pending, trigger, deadlineAt)
+}
+
 export interface WsTestServer extends AsyncDisposable {
   port: number
 }
@@ -176,9 +200,6 @@ export async function expectPublishCreateEvent(
     `subscription { publishChanged { event publish { rowId status } } }`,
   )
 
-  // A short tick lets the server commit the LISTEN before we NOTIFY.
-  await sleep(100)
-
   await using owner = await openOwnerClient()
   const userId = `${triggerLabel}-user`
   const userEmail = `${triggerLabel}@test.com`
@@ -189,38 +210,31 @@ export async function expectPublishCreateEvent(
     [userId, userEmail],
   )
 
-  let publishId = ''
+  const publishIds: string[] = []
   try {
-    const {
-      rows: [pub],
-    } = await owner.client.query<{ id: string }>(
-      `insert into app_public.publish (status, created_by)
-       values ('pending', $1)
-       returning id`,
-      [userId],
-    )
-    publishId = pub!.id
-
-    const message = await Promise.race([
-      stream.next(),
-      sleep(2000).then(() => {
-        throw new Error('timeout waiting for create')
-      }) as Promise<SubscriptionMessage<PublishChangedPayload>>,
-    ])
+    const message = await triggerUntilMessage(stream.next(), async () => {
+      const {
+        rows: [pub],
+      } = await owner.client.query<{ id: string }>(
+        `insert into app_public.publish (status, created_by)
+         values ('pending', $1)
+         returning id`,
+        [userId],
+      )
+      publishIds.push(pub!.id)
+    })
 
     expect(message.type).toBe('next')
     expect(message.payload?.data?.publishChanged?.event).toBe('create')
-    expect(message.payload?.data?.publishChanged?.publish?.rowId).toBe(
-      publishId,
-    )
+    const publishId = message.payload?.data?.publishChanged?.publish?.rowId
+    expect(publishIds).toContain(publishId)
 
-    return { message, publishId }
+    return { message, publishId: publishId! }
   } finally {
-    if (publishId) {
-      await owner.client.query(`delete from app_public.publish where id = $1`, [
-        publishId,
-      ])
-    }
+    await owner.client.query(
+      `delete from app_public.publish where id = any($1)`,
+      [publishIds],
+    )
     await owner.client.query(`delete from app_auth."user" where id = $1`, [
       userId,
     ])
