@@ -21,8 +21,8 @@ function buildExtensions(): Extension[] {
 
 export const hocuspocus = new Hocuspocus<CollabContext>({
   extensions: buildExtensions(),
-  async onAuthenticate({ request }) {
-    const session = await auth.api.getSession(request)
+  async onAuthenticate({ requestHeaders }) {
+    const session = await auth.api.getSession({ headers: requestHeaders })
     if (!session) {
       throw new Error('Unauthorized')
     }
