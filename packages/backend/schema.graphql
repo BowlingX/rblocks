@@ -1553,62 +1553,6 @@ enum AuditTemplateDetailOrderBy {
   CREATED_AT_DESC
 }
 
-"""A connection to a list of `Publish` values."""
-type PublishConnection {
-  """A list of `Publish` objects."""
-  nodes: [Publish]!
-
-  """
-  A list of edges which contains the `Publish` and cursor to aid in pagination.
-  """
-  edges: [PublishEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """The count of *all* `Publish` you could get from the connection."""
-  totalCount: Int!
-}
-
-"""A `Publish` edge in the connection."""
-type PublishEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `Publish` at the end of the edge."""
-  node: Publish
-}
-
-"""
-A condition to be used against `Publish` object types. All fields are tested for equality and combined with a logical ‘and.’
-"""
-input PublishCondition {
-  """Checks for equality with the object’s `rowId` field."""
-  rowId: UUID
-
-  """Checks for equality with the object’s `status` field."""
-  status: PublishStatus
-
-  """Checks for equality with the object’s `createdBy` field."""
-  createdBy: String
-
-  """Checks for equality with the object’s `createdAt` field."""
-  createdAt: Datetime
-}
-
-"""Methods to use when ordering `Publish`."""
-enum PublishOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  CREATED_BY_ASC
-  CREATED_BY_DESC
-  CREATED_AT_ASC
-  CREATED_AT_DESC
-}
-
 """A connection to a list of `AuditPublishDetail` values."""
 type AuditPublishDetailConnection {
   """A list of `AuditPublishDetail` objects."""
@@ -1669,6 +1613,62 @@ enum AuditPublishDetailOrderBy {
   ENTITY_ID_DESC
   USER_ID_ASC
   USER_ID_DESC
+  CREATED_AT_ASC
+  CREATED_AT_DESC
+}
+
+"""A connection to a list of `Publish` values."""
+type PublishConnection {
+  """A list of `Publish` objects."""
+  nodes: [Publish]!
+
+  """
+  A list of edges which contains the `Publish` and cursor to aid in pagination.
+  """
+  edges: [PublishEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """The count of *all* `Publish` you could get from the connection."""
+  totalCount: Int!
+}
+
+"""A `Publish` edge in the connection."""
+type PublishEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `Publish` at the end of the edge."""
+  node: Publish
+}
+
+"""
+A condition to be used against `Publish` object types. All fields are tested for equality and combined with a logical ‘and.’
+"""
+input PublishCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `status` field."""
+  status: PublishStatus
+
+  """Checks for equality with the object’s `createdBy` field."""
+  createdBy: String
+
+  """Checks for equality with the object’s `createdAt` field."""
+  createdAt: Datetime
+}
+
+"""Methods to use when ordering `Publish`."""
+enum PublishOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  CREATED_BY_ASC
+  CREATED_BY_DESC
   CREATED_AT_ASC
   CREATED_AT_DESC
 }
@@ -3872,14 +3872,14 @@ type Query implements Node {
   """Get a single `AuditTemplateDetail`."""
   auditTemplateDetail(auditId: UUID!): AuditTemplateDetail
 
+  """Get a single `AuditPublishDetail`."""
+  auditPublishDetail(auditId: UUID!): AuditPublishDetail
+
   """Get a single `Publish`."""
   publish(rowId: UUID!): Publish
 
   """Get a single `DocumentPublishHistory`."""
   documentPublishHistory(rowId: UUID!): DocumentPublishHistory
-
-  """Get a single `AuditPublishDetail`."""
-  auditPublishDetail(auditId: UUID!): AuditPublishDetail
 
   """Get a single `PublishedTree`."""
   publishedTree(rowId: UUID!): PublishedTree
@@ -4152,6 +4152,21 @@ type Query implements Node {
   resolvePublishedPath(pUrlPath: String!): PublishedTree
 
   """
+  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
+  """
+  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
+  """
+  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
+  """
+  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
+
+  """
   Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.
   """
   assetGalleryNodes(
@@ -4174,21 +4189,6 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): AssetTreeConnection
-
-  """
-  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
-  """
-  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
-  """
-  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
-  """
-  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
   """Reads a single `AssetFolder` using its globally unique `ID`."""
   assetFolderById(
@@ -4348,6 +4348,14 @@ type Query implements Node {
     id: ID!
   ): AuditTemplateDetail
 
+  """Reads a single `AuditPublishDetail` using its globally unique `ID`."""
+  auditPublishDetailById(
+    """
+    The globally unique `ID` to be used in selecting a single `AuditPublishDetail`.
+    """
+    id: ID!
+  ): AuditPublishDetail
+
   """Reads a single `Publish` using its globally unique `ID`."""
   publishById(
     """The globally unique `ID` to be used in selecting a single `Publish`."""
@@ -4363,14 +4371,6 @@ type Query implements Node {
     """
     id: ID!
   ): DocumentPublishHistory
-
-  """Reads a single `AuditPublishDetail` using its globally unique `ID`."""
-  auditPublishDetailById(
-    """
-    The globally unique `ID` to be used in selecting a single `AuditPublishDetail`.
-    """
-    id: ID!
-  ): AuditPublishDetail
 
   """Reads a single `PublishedTree` using its globally unique `ID`."""
   publishedTreeById(
@@ -4446,6 +4446,35 @@ type Query implements Node {
     orderBy: [AuditTemplateDetailOrderBy!] = [PRIMARY_KEY_ASC]
   ): AuditTemplateDetailConnection
 
+  """Reads and enables pagination through a set of `AuditPublishDetail`."""
+  auditPublishDetails(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AuditPublishDetailCondition
+
+    """The method to use when ordering `AuditPublishDetail`."""
+    orderBy: [AuditPublishDetailOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AuditPublishDetailConnection
+
   """Reads and enables pagination through a set of `Publish`."""
   publishes(
     """Only read the first `n` values of the set."""
@@ -4505,35 +4534,6 @@ type Query implements Node {
     """The method to use when ordering `DocumentPublishHistory`."""
     orderBy: [DocumentPublishHistoryOrderBy!] = [PRIMARY_KEY_ASC]
   ): DocumentPublishHistoryConnection
-
-  """Reads and enables pagination through a set of `AuditPublishDetail`."""
-  auditPublishDetails(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: AuditPublishDetailCondition
-
-    """The method to use when ordering `AuditPublishDetail`."""
-    orderBy: [AuditPublishDetailOrderBy!] = [PRIMARY_KEY_ASC]
-  ): AuditPublishDetailConnection
 
   """Reads and enables pagination through a set of `AuditLog`."""
   auditLogs(
