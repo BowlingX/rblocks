@@ -35,8 +35,6 @@ jobs:
       contents: read
       artifact-metadata: write
     steps:
-      - uses: actions/checkout@v6
-
       - uses: pnpm/action-setup@v5
 
       - uses: actions/setup-node@v6
@@ -74,9 +72,14 @@ jobs:
     name: Code smell detection
     runs-on: ubuntu-latest
     steps:
-      - uses: fallow-rs/fallow@v2
+      - uses: actions/checkout@v6
         with:
-          comment: 'true'
+          fetch-depth: 0
+      - uses: fallow-rs/fallow@v3
+        with:
+          command: audit
+          comment: true
+          review-comments: true
 
   test-db:
     name: Database Tests
