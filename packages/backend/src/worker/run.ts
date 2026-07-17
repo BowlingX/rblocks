@@ -1,5 +1,6 @@
 import { run, type Runner, WorkerPreset } from 'graphile-worker'
 
+import { config } from '../config.js'
 import { applyPublish } from './tasks/apply-publish.js'
 import { classifyAsset } from './tasks/classify-asset.js'
 import { cleanupSymbolReferences } from './tasks/cleanup-symbol-references.js'
@@ -19,6 +20,7 @@ export async function startWorker(connectionString: string): Promise<Runner> {
       extends: [WorkerPreset],
       worker: {
         connectionString,
+        maxPoolSize: config.WORKER_MAX_POOL_SIZE,
         concurrentJobs: 2,
         localQueue: { size: 3 },
         completeJobBatchDelay: 250,
