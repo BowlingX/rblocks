@@ -46,7 +46,9 @@
     gap: 0.25rem;
     min-inline-size: 0;
   }
+}
 
+@layer blocks.modifiers {
   .uploadProgress {
     flex: 1;
     min-inline-size: 0;

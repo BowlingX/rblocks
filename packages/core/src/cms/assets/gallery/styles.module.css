@@ -86,10 +86,6 @@
     background: color-mix(in oklch, var(--blocks-background) 70%, transparent);
   }
 
-  .dropSurface {
-    flex: 1;
-  }
-
   .hiddenInput {
     display: none;
   }
@@ -99,5 +95,11 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
+  }
+}
+
+@layer blocks.modifiers {
+  .dropSurface {
+    flex: 1;
   }
 }

@@ -3,7 +3,7 @@ export async function register() {
 
   const [{ registerCacheInvalidations }, { serverConfig }] = await Promise.all([
     import('@rblocks/core/cms/cache-invalidation'),
-    import('./src/config'),
+    import('./config'),
   ])
 
   registerCacheInvalidations({

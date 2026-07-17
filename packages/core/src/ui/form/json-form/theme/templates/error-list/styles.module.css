@@ -3,36 +3,6 @@
  */
 
 @layer blocks.components {
-  .triggerButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--blocks-warning);
-    border-radius: var(--blocks-radius-sm);
-    width: 1.5rem;
-    height: 1.5rem;
-    transition: background-color var(--blocks-transition-fast);
-
-    @media (hover: hover) {
-      &:hover {
-        background-color: oklch(from var(--blocks-warning) l c h / 15%);
-      }
-    }
-
-    &:active {
-      background-color: oklch(from var(--blocks-warning) l c h / 25%);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--blocks-warning);
-      outline-offset: 2px;
-    }
-  }
-
   .triggerIcon {
     width: 1rem;
     height: 1rem;
@@ -100,13 +70,45 @@
     min-width: 0;
   }
 
-  .breadcrumbs {
-    font-size: var(--blocks-font-size-xs);
-    line-height: 1.2;
-  }
-
   .errorText {
     color: var(--blocks-foreground);
     font-weight: 400;
+  }
+}
+
+@layer blocks.modifiers {
+  .triggerButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--blocks-warning);
+    border-radius: var(--blocks-radius-sm);
+    width: 1.5rem;
+    height: 1.5rem;
+    transition: background-color var(--blocks-transition-fast);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: oklch(from var(--blocks-warning) l c h / 15%);
+      }
+    }
+
+    &:active {
+      background-color: oklch(from var(--blocks-warning) l c h / 25%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--blocks-warning);
+      outline-offset: 2px;
+    }
+  }
+
+  .breadcrumbs {
+    font-size: var(--blocks-font-size-xs);
+    line-height: 1.2;
   }
 }

@@ -84,6 +84,7 @@ The cascade is declared once in `packages/core/src/ui/theme/blocks.module.css`:
 - Every CSS Module declares its layer: `@layer blocks.components { … }`. Variant overrides (size, intent, etc.) live in the **same** file under the same layer — they cascade by source order.
 - Reset and global tokens live in `src/ui/theme/`. Never put resets or global tokens inside a component module. **Component-scoped custom properties are an exception** — they belong in the component's own module (see §3).
 - Cross-cutting helpers (e.g. composition overrides where the parent component re-styles a child) go to `@layer blocks.modifiers`.
+- **Any class passed via `className` into another component** — or merged onto an element that already carries another component's class — goes in `@layer blocks.modifiers`, even if it only adds properties the target doesn't set today. Within a single layer the winner between equal-specificity rules is stylesheet source order, and source order differs between dev (per-module `<style>` injection) and production (one concatenated `style.css`) — only a higher layer makes the override deterministic.
 - Order is locked by first sighting. Consumers must import the package's CSS entry before any component-level module.
 
 ---

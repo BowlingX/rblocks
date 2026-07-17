@@ -18,7 +18,6 @@ export function withBlocksCore(config = {}) {
     ...config,
     experimental: {
       ...config.experimental,
-      turbopackFileSystemCacheForBuild: true,
       swcPlugins: [formatjsSwcPlugin],
     },
     turbopack: {

@@ -1,10 +1,12 @@
 @layer blocks.components {
-  .root {
-    max-width: min(100%, 32rem);
-  }
-
   .variant {
     color: var(--blocks-muted-foreground);
     font-weight: 400;
+  }
+}
+
+@layer blocks.modifiers {
+  .root {
+    max-width: min(100%, 32rem);
   }
 }

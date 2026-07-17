@@ -65,14 +65,6 @@ jobs:
           restore-keys: |
             pnpm-store-frontend-${{ matrix.arch }}-
 
-      - uses: actions/cache@v6
-        id: turbopack-cache
-        with:
-          path: turbopack-cache
-          key: turbopack-${{ matrix.arch }}-${{ github.sha }}
-          restore-keys: |
-            turbopack-${{ matrix.arch }}-
-
       - uses: reproducible-containers/buildkit-cache-dance@v3
         with:
           builder: ${{ steps.setup-buildx.outputs.name }}
@@ -81,10 +73,6 @@ jobs:
               "pnpm-store-cache": {
                 "target": "/root/.local/share/pnpm/store",
                 "id": "pnpm-store-next-integration"
-              },
-              "turbopack-cache": {
-                "target": "/app/packages/next-integration/.next/cache/turbopack",
-                "id": "turbopack-frontend-v2"
               }
             }
           skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit == 'true' && steps.turbopack-cache.outputs.cache-hit == 'true' }}
