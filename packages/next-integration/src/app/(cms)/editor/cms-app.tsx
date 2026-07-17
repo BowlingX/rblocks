@@ -10,12 +10,13 @@ import { componentRegistry } from '@/lib/cms/registry'
 
 interface Props {
   resolve: ResolveAction
+  baseURL: string
 }
 
-export function CmsApp({ resolve }: Props) {
+export function CmsApp({ resolve, baseURL }: Props) {
   return (
     <Main
-      baseURL="http://localhost:9005"
+      baseURL={baseURL}
       componentRegistry={componentRegistry}
       documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}

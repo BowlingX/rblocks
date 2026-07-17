@@ -14,7 +14,6 @@ import { sendEmail } from './tasks/send-email.js'
 
 export async function startWorker(connectionString: string): Promise<Runner> {
   const runner = await run({
-    // FIXME: Adjust in prod
     noHandleSignals: true,
     preset: {
       extends: [WorkerPreset],

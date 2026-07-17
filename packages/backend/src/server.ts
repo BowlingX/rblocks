@@ -4,6 +4,7 @@ import { WebSocketServer } from 'ws'
 
 import { createApp } from './app.js'
 import { config } from './config.js'
+import { destroyCollaboration } from './hocuspocus/instance.js'
 import { registerCollaborationRoute } from './hocuspocus/route.js'
 import { shutdownExiftool } from './lib/assets/metadata/exiftool.js'
 import { auth } from './lib/auth.js'
@@ -30,12 +31,26 @@ const server = serve(
   },
 )
 
-async function shutdown() {
-  server.close()
-  await runner.stop()
-  await releaseWorkerUtils()
-  await shutdownExiftool()
+let shutdownPromise: Promise<void> | undefined
+
+function shutdown() {
+  shutdownPromise ??= (async () => {
+    server.close()
+    await destroyCollaboration()
+    await runner.stop()
+    await releaseWorkerUtils()
+    await shutdownExiftool()
+  })()
+  return shutdownPromise
 }
+
+const shutdownSignals = [
+  'SIGTERM',
+  'SIGINT',
+  'SIGHUP',
+  'SIGUSR2',
+  'SIGABRT',
+] as const
 
 if (import.meta.hot) {
   import.meta.hot.on('vite:beforeFullReload', async () => {
@@ -45,4 +60,22 @@ if (import.meta.hot) {
   import.meta.hot.dispose(async () => {
     await shutdown()
   })
+} else {
+  for (const signal of shutdownSignals) {
+    process.on(signal, onShutdownSignal)
+  }
+}
+
+function onShutdownSignal(signal: NodeJS.Signals) {
+  if (shutdownPromise) {
+    process.exit(1)
+  }
+  console.log(`Received ${signal}, shutting down gracefully`)
+  shutdown().then(
+    () => process.exit(0),
+    (error) => {
+      console.error(error)
+      process.exit(1)
+    },
+  )
 }

@@ -1,7 +1,7 @@
 import { createRevalidateRouteHandler } from '@rblocks/core/cms/cache-invalidation'
 import { revalidateTag } from 'next/cache'
 
-import { serverConfig } from '@/config.js'
+import { serverConfig } from '@/config'
 
 const PUBLISH_PROFILE = 'default'
 

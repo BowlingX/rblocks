@@ -1,0 +1,5 @@
+# DL3018: Alpine drops superseded package versions from its index, so pins break builds.
+ignored:
+  - DL3018
+
+failure-threshold: info

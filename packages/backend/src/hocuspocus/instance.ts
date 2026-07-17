@@ -29,3 +29,23 @@ export const hocuspocus = new Hocuspocus<CollabContext>({
     return { session }
   },
 })
+
+export async function destroyCollaboration() {
+  await new Promise<void>((resolve) => {
+    try {
+      hocuspocus.configuration.extensions.push({
+        afterUnloadDocument() {
+          if (hocuspocus.getDocumentsCount() === 0) resolve()
+          return Promise.resolve()
+        },
+      })
+      if (hocuspocus.getDocumentsCount() === 0) resolve()
+      hocuspocus.closeConnections()
+      hocuspocus.flushPendingStores()
+    } catch (error) {
+      console.error(error)
+      resolve()
+    }
+  })
+  await hocuspocus.hooks('onDestroy', { instance: hocuspocus })
+}

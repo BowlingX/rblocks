@@ -70,7 +70,7 @@ jobs:
             {
               "pnpm-store-cache": {
                 "target": "/root/.local/share/pnpm/store",
-                "id": "pnpm-store"
+                "id": "pnpm-store-backend"
               }
             }
           skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit }}

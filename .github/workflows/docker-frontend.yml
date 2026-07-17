@@ -1,0 +1,164 @@
+name: Docker Frontend
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - packages/next-integration/**
+      - packages/core/**
+      - .dockerignore
+      - tsconfig.base.json
+      - next-config.blocks.mjs
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - .github/workflows/docker-frontend.yml
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - packages/next-integration/**
+      - packages/core/**
+      - .dockerignore
+      - tsconfig.base.json
+      - next-config.blocks.mjs
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - .github/workflows/docker-frontend.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: ghcr.io/bowlingx/rblocks-frontend
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+        id: setup-buildx
+
+      - uses: actions/cache@v6
+        id: pnpm-store-cache
+        with:
+          path: pnpm-store-cache
+          key: pnpm-store-frontend-${{ matrix.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-frontend-${{ matrix.arch }}-
+
+      - uses: actions/cache@v6
+        id: turbopack-cache
+        with:
+          path: turbopack-cache
+          key: turbopack-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: |
+            turbopack-${{ matrix.arch }}-
+
+      - uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.setup-buildx.outputs.name }}
+          cache-map: |
+            {
+              "pnpm-store-cache": {
+                "target": "/root/.local/share/pnpm/store",
+                "id": "pnpm-store-next-integration"
+              },
+              "turbopack-cache": {
+                "target": "/app/packages/next-integration/.next/cache/turbopack",
+                "id": "turbopack-frontend"
+              }
+            }
+          skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit == 'true' && steps.turbopack-cache.outputs.cache-hit == 'true' }}
+
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: type=sha,prefix=dev-,format=short
+
+      - uses: docker/build-push-action@v7
+        id: build
+        with:
+          context: .
+          file: packages/next-integration/Dockerfile
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=frontend-${{ matrix.arch }}
+          cache-to: type=gha,scope=frontend-${{ matrix.arch }}
+
+      - name: Save digest
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p /tmp/digest
+          echo "${{ steps.build.outputs.digest }}" > /tmp/digest/${{ matrix.arch }}.txt
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: digest-${{ matrix.arch }}
+          path: /tmp/digest/${{ matrix.arch }}.txt
+          retention-days: 1
+
+  merge:
+    name: Merge multi-arch manifest
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          path: /tmp/digest
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: type=sha,prefix=dev-,format=short
+
+      - name: Create and push multi-arch manifest
+        run: |
+          docker buildx imagetools create \
+            -t ${{ steps.meta.outputs.tags }} \
+            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/amd64.txt) \
+            ${{ env.IMAGE_NAME }}@$(cat /tmp/digest/arm64.txt)

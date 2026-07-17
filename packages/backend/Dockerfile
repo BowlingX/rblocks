@@ -1,9 +1,6 @@
-# syntax=docker/dockerfile:1
-
 FROM node:24-alpine AS base
 ENV CI=TRUE
-RUN corepack enable
-RUN apk add --no-cache libc6-compat
+RUN corepack enable && apk add --no-cache libc6-compat
 
 FROM base AS pruner
 WORKDIR /app
@@ -13,7 +10,7 @@ RUN npx turbo@2.10.5 prune @rblocks/backend --docker
 FROM base AS installer
 WORKDIR /app
 COPY --from=pruner /app/out/json/ .
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,id=pnpm-store-backend,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
@@ -26,7 +23,7 @@ COPY --from=installer /app /app
 RUN node packages/backend/nft-prune.ts /app /app/packages/backend /pruned
 
 FROM node:24-alpine AS runner
-RUN apk add --no-cache perl && \
+RUN apk add --no-cache perl tini && \
     addgroup -S backend && adduser -S backend -G backend
 WORKDIR /app
 COPY --from=pruned-deps /pruned/node_modules ./node_modules
@@ -54,5 +51,5 @@ LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
 EXPOSE 9005
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD wget -qO /dev/null http://127.0.0.1:9005/healthz || exit 1
-ENTRYPOINT ["./docker-entrypoint.sh"]
+ENTRYPOINT ["/sbin/tini", "--", "./docker-entrypoint.sh"]
 CMD ["server"]

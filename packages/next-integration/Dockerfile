@@ -1,0 +1,43 @@
+FROM node:24-alpine AS base
+ENV CI=TRUE
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+
+RUN corepack enable
+
+FROM base AS pruner
+WORKDIR /app
+COPY . .
+RUN npx turbo@2.10.5 prune @rblocks/next-integration --docker
+
+FROM base AS builder
+WORKDIR /app
+COPY --from=pruner /app/out/json/ .
+RUN --mount=type=cache,id=pnpm-store-next-integration,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+COPY --from=pruner /app/out/full/ .
+COPY tsconfig.base.json ./tsconfig.base.json
+COPY next-config.blocks.mjs ./next-config.blocks.mjs
+
+RUN --mount=type=cache,id=turbopack-frontend,target=/app/packages/next-integration/.next/cache/turbopack \
+    npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
+
+FROM node:24-alpine AS runner
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN apk add --no-cache tini
+
+WORKDIR /app
+COPY --from=builder --chown=node:node /app/packages/next-integration/.next/standalone .
+COPY --from=builder --chown=node:node /app/packages/next-integration/.next/static ./.next/static
+
+LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
+
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO /dev/null http://127.0.0.1:3000/healthz || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "/app/packages/next-integration/server.js"]

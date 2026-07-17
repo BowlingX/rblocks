@@ -6,6 +6,8 @@
 !turbo.json
 !tsconfig.base.json
 !.npmrc
+!next-config.blocks.mjs
+!dev-import-loader.mjs
 
 !packages
 packages/*/node_modules
@@ -22,3 +24,4 @@ packages/*/certificates
 packages/*/junit.xml
 packages/*/*.tsbuildinfo
 packages/*/schema.graphql
+**/Dockerfile

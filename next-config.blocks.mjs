@@ -7,7 +7,10 @@ const formatjsSwcPlugin = [
 ]
 
 const devImportLoader = {
-  loaders: ['../../dev-import-loader.mjs'],
+  loaders:
+    process.env.NODE_ENV === 'production'
+      ? []
+      : ['../../dev-import-loader.mjs'],
 }
 
 export function withBlocksCore(config = {}) {
@@ -15,6 +18,7 @@ export function withBlocksCore(config = {}) {
     ...config,
     experimental: {
       ...config.experimental,
+      turbopackFileSystemCacheForBuild: true,
       swcPlugins: [formatjsSwcPlugin],
     },
     turbopack: {
@@ -25,9 +29,6 @@ export function withBlocksCore(config = {}) {
         ...config.turbopack?.rules,
       },
     },
-    transpilePackages: [
-      '@rblocks/core',
-      ...(config.transpilePackages ?? []),
-    ],
+    transpilePackages: ['@rblocks/core', ...(config.transpilePackages ?? [])],
   }
 }
