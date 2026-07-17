@@ -13,6 +13,7 @@ import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
 import { AuthClientProvider } from '#app/auth/client.jsx'
+import { resolveBackendUrls } from '#app/backend-urls.js'
 import { LanguageProvider, type LoadMessages } from '#app/intl'
 import {
   type RegistryInput,
@@ -26,7 +27,6 @@ import {
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
 import { composeResolveAction } from '#cms'
-import { DEFAULT_ASSET_PROXY_BASE } from '#cms/assets'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
 import {
   ASSET_RESOLVER_NAME,
@@ -34,6 +34,7 @@ import {
   createEditorAssetResolver,
 } from '#fields'
 import { createAssetPreviewsFetch } from '#fields/asset/preview-fetch.js'
+import { CollaborationUrlProvider } from '#sync'
 import { ThemeProvider } from '#ui/theme'
 import { Toast, Toaster } from '#ui/toast'
 
@@ -42,6 +43,7 @@ const Provider = lazy(() =>
 )
 
 type Props = ComponentProps<typeof AuthClientProvider> & {
+  /** GraphQL endpoint override. Defaults to `<baseURL origin>/api/graphql`, else `/api/graphql`. */
   graphqlUrl?: string
   /** Registry object, or a factory receiving `intl` for localized schema metadata. */
   componentRegistry: RegistryInput<ComponentRegistry>
@@ -146,11 +148,6 @@ const Shell = ({
   )
 }
 
-function deriveProxyBase(baseURL?: string): string {
-  const parsed = baseURL ? URL.parse(baseURL) : null
-  return parsed ? `${parsed.origin}/api/assets` : DEFAULT_ASSET_PROXY_BASE
-}
-
 export const Main = ({
   graphqlUrl,
   componentRegistry,
@@ -162,32 +159,37 @@ export const Main = ({
   loadMessages,
   ...authProps
 }: Props) => {
-  const resolvedAssetProxyBase =
-    assetProxyBasePath ?? deriveProxyBase(authProps.baseURL)
+  const backendUrls = resolveBackendUrls({
+    baseURL: authProps.baseURL,
+    assetProxyBasePath,
+    graphqlUrl,
+  })
   return (
     <AuthClientProvider {...authProps}>
-      <ApolloClientProvider graphqlUrl={graphqlUrl}>
-        <ThemeProvider>
-          <Toast.Provider>
-            <AppLoader>
-              <LanguageProvider
-                loadMessages={loadMessages}
-                fallback={<AppSkeleton />}
-              >
-                <Shell
-                  componentRegistry={componentRegistry}
-                  documentTypeRegistry={documentTypeRegistry}
-                  resolve={resolve}
-                  assetProxyBasePath={resolvedAssetProxyBase}
-                  assetMetadataSchema={assetMetadataSchema}
-                  customControls={customControls}
-                />
-                <Toaster />
-                <SessionExpired />
-              </LanguageProvider>
-            </AppLoader>
-          </Toast.Provider>
-        </ThemeProvider>
+      <ApolloClientProvider graphqlUrl={backendUrls.graphqlUrl}>
+        <CollaborationUrlProvider url={backendUrls.collaborationUrl}>
+          <ThemeProvider>
+            <Toast.Provider>
+              <AppLoader>
+                <LanguageProvider
+                  loadMessages={loadMessages}
+                  fallback={<AppSkeleton />}
+                >
+                  <Shell
+                    componentRegistry={componentRegistry}
+                    documentTypeRegistry={documentTypeRegistry}
+                    resolve={resolve}
+                    assetProxyBasePath={backendUrls.assetProxyBase}
+                    assetMetadataSchema={assetMetadataSchema}
+                    customControls={customControls}
+                  />
+                  <Toaster />
+                  <SessionExpired />
+                </LanguageProvider>
+              </AppLoader>
+            </Toast.Provider>
+          </ThemeProvider>
+        </CollaborationUrlProvider>
       </ApolloClientProvider>
     </AuthClientProvider>
   )

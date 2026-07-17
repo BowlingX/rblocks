@@ -21,6 +21,7 @@ import { useOnSessionTokenRotation } from '#app/auth/use-session-token-rotation.
 import { reportPossibleSessionExpiry } from '#app/session-expired'
 import { UNAUTHENTICATED_CODE, UNAUTHENTICATED_MESSAGE } from '#auth-actions'
 import { publishTypePolicy } from '#cms/publish/publish-cache-policy.js'
+import { toWsUrl } from '#utils/to-ws-url.js'
 
 export interface ApolloClientProviderProps {
   graphqlUrl?: string
@@ -50,20 +51,6 @@ function mergeNodesConnection(
     ...incoming,
     nodes: [...(existing.nodes ?? []), ...(incoming.nodes ?? [])],
   }
-}
-
-function defaultGraphqlUrl() {
-  if (typeof window === 'undefined') return '/api/graphql'
-  return `http://${window.location.hostname}:9005/api/graphql`
-}
-
-function toWsUrl(httpUrl: string): string {
-  if (httpUrl.startsWith('https:')) return httpUrl.replace(/^https:/u, 'wss:')
-  if (httpUrl.startsWith('http:')) return httpUrl.replace(/^http:/u, 'ws:')
-  // Relative URL — resolve against window.location
-  if (typeof window === 'undefined') return httpUrl
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  return `${proto}//${window.location.host}${httpUrl}`
 }
 
 interface ErrorEntry {
@@ -174,7 +161,7 @@ export function ApolloClientProvider({
   children,
 }: PropsWithChildren<ApolloClientProviderProps>) {
   const { client, wsClient } = useMemo(
-    () => createClient(graphqlUrl ?? defaultGraphqlUrl()),
+    () => createClient(graphqlUrl ?? '/api/graphql'),
     [graphqlUrl],
   )
 
