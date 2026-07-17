@@ -84,7 +84,7 @@ jobs:
               },
               "turbopack-cache": {
                 "target": "/app/packages/next-integration/.next/cache/turbopack",
-                "id": "turbopack-frontend"
+                "id": "turbopack-frontend-v2"
               }
             }
           skip-extraction: ${{ steps.pnpm-store-cache.outputs.cache-hit == 'true' && steps.turbopack-cache.outputs.cache-hit == 'true' }}

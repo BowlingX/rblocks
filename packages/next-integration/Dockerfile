@@ -19,7 +19,7 @@ COPY --from=pruner /app/out/full/ .
 COPY tsconfig.base.json ./tsconfig.base.json
 COPY next-config.blocks.mjs ./next-config.blocks.mjs
 
-RUN --mount=type=cache,id=turbopack-frontend,target=/app/packages/next-integration/.next/cache/turbopack \
+RUN --mount=type=cache,id=turbopack-frontend-v2,target=/app/packages/next-integration/.next/cache/turbopack \
     npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
 
 FROM node:24-alpine AS runner
