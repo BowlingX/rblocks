@@ -1,14 +1,4 @@
 @layer blocks.components {
-  .window {
-    width: min(40rem, 92vw);
-  }
-
-  .grid {
-    height: 22rem;
-    border: 1px solid var(--blocks-border);
-    border-radius: var(--blocks-radius-sm);
-  }
-
   .cell {
     display: flex;
     align-items: center;
@@ -22,5 +12,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+@layer blocks.modifiers {
+  .window {
+    width: min(40rem, 92vw);
+  }
+
+  .grid {
+    height: 22rem;
+    border: 1px solid var(--blocks-border);
+    border-radius: var(--blocks-radius-sm);
   }
 }

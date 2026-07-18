@@ -63,18 +63,6 @@
     background-color: var(--blocks-card);
   }
 
-  .dragHandle {
-    cursor: grab;
-
-    &:active {
-      cursor: grabbing;
-    }
-
-    &[data-disabled] {
-      cursor: not-allowed;
-    }
-  }
-
   .itemContent {
     flex: 1;
     min-width: 0;
@@ -109,5 +97,17 @@
   .lazyItemPreview {
     display: block;
     width: 100%;
+  }
+
+  .dragHandle {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &[data-disabled] {
+      cursor: not-allowed;
+    }
   }
 }

@@ -3,7 +3,7 @@
  * All other styles (colors, states) come from Button
  */
 
-@layer blocks.components {
+@layer blocks.modifiers {
   .root {
     padding: 0;
   }

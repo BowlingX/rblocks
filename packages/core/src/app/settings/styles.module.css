@@ -1,9 +1,4 @@
 @layer blocks.components {
-  .dialogBody {
-    max-height: min(70vh, 40rem);
-    overflow-y: auto;
-  }
-
   .sections {
     display: flex;
     flex-direction: column;
@@ -121,6 +116,11 @@
 }
 
 @layer blocks.modifiers {
+  .dialogBody {
+    max-height: min(70vh, 40rem);
+    overflow-y: auto;
+  }
+
   .formAlert {
     margin-block-start: var(--blocks-spacing-sm);
   }

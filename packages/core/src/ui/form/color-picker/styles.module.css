@@ -98,12 +98,6 @@
     color: var(--blocks-foreground);
   }
 
-  .clearButton {
-    grid-column: 2;
-    grid-row: 1;
-    z-index: 1;
-  }
-
   .icon {
     display: block;
     width: 1rem;
@@ -211,5 +205,13 @@
 
   .portalAnchor {
     display: none;
+  }
+}
+
+@layer blocks.modifiers {
+  .clearButton {
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 1;
   }
 }

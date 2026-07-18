@@ -97,12 +97,6 @@
     flex-shrink: 0;
   }
 
-  /* Expand/collapse button - uses IconButton, just adds tree-specific margin */
-  .expandButton {
-    margin-inline-end: var(--blocks-spacing-xs);
-    flex-shrink: 0;
-  }
-
   .expandIcon {
     width: var(--blocks-font-size-sm);
     height: var(--blocks-font-size-sm);
@@ -303,5 +297,12 @@
     min-height: 4rem;
     color: var(--blocks-muted-foreground);
     font-size: var(--blocks-font-size-sm);
+  }
+}
+
+@layer blocks.modifiers {
+  .expandButton {
+    margin-inline-end: var(--blocks-spacing-xs);
+    flex-shrink: 0;
   }
 }

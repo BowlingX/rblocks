@@ -1,10 +1,4 @@
 @layer blocks.components {
-  .tabbedDialogBody {
-    padding: 0;
-    min-height: 0;
-    height: min(40rem, calc(100vh - 6rem));
-  }
-
   .tabPanel {
     display: flex;
     flex-direction: column;
@@ -69,5 +63,13 @@
     justify-content: flex-end;
     gap: var(--blocks-spacing-sm);
     margin-top: var(--blocks-spacing-md);
+  }
+}
+
+@layer blocks.modifiers {
+  .tabbedDialogBody {
+    padding: 0;
+    min-height: 0;
+    height: min(40rem, calc(100vh - 6rem));
   }
 }

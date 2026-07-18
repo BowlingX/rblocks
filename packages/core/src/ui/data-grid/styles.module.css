@@ -189,10 +189,6 @@
     background-color: var(--blocks-accent);
   }
 
-  .expandToggle {
-    flex-shrink: 0;
-  }
-
   .expandToggleIcon {
     width: var(--blocks-font-size-sm);
     height: var(--blocks-font-size-sm);
@@ -253,5 +249,11 @@
     to {
       background-position: -200% 0;
     }
+  }
+}
+
+@layer blocks.modifiers {
+  .expandToggle {
+    flex-shrink: 0;
   }
 }

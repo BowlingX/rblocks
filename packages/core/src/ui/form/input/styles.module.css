@@ -96,8 +96,9 @@
       height: 1rem;
     }
   }
+}
 
-  /* Clear button - uses IconButton, just needs positioning */
+@layer blocks.modifiers {
   .clearButton {
     position: absolute;
     inset-inline-end: 0.375rem;

@@ -33,11 +33,6 @@
     user-select: none;
   }
 
-  /* Popup */
-  .popup {
-    min-width: var(--anchor-width);
-  }
-
   /* List */
   .list {
     position: relative;
@@ -132,5 +127,11 @@
     &:empty {
       display: none;
     }
+  }
+}
+
+@layer blocks.modifiers {
+  .popup {
+    min-width: var(--anchor-width);
   }
 }

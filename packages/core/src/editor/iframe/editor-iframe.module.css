@@ -17,7 +17,9 @@
       opacity: 0;
     }
   }
+}
 
+@layer blocks.modifiers {
   .iframe {
     width: 100%;
   }

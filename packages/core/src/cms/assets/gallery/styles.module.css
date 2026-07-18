@@ -89,16 +89,14 @@
   .hiddenInput {
     display: none;
   }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
 }
 
 @layer blocks.modifiers {
+  .body {
+    flex: 1;
+    min-height: 0;
+  }
+
   .dropSurface {
     flex: 1;
   }

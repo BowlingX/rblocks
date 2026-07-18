@@ -1,8 +1,10 @@
-@layer blocks.components {
+@layer blocks.modifiers {
   .root {
     position: relative;
   }
+}
 
+@layer blocks.components {
   .icon[data-spinning] {
     animation: spin 0.8s linear infinite;
   }

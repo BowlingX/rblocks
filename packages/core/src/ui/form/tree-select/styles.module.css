@@ -2,12 +2,9 @@
   [data-invalid] .clear {
     margin-inline-end: var(--blocks-spacing-md);
   }
+}
 
-  .positioner {
-    outline: none;
-    z-index: 1;
-  }
-
+@layer blocks.modifiers {
   .popup {
     display: flex;
     flex-direction: column;
@@ -15,10 +12,6 @@
     height: 20rem;
     max-height: min(20rem, var(--available-height));
     overflow: hidden;
-  }
-
-  .fieldShield {
-    display: contents;
   }
 
   /* Chips stay clickable above the overlay trigger; empty space between them
@@ -43,5 +36,14 @@
   .trailing {
     position: relative;
     z-index: 1;
+  }
+
+  .positioner {
+    outline: none;
+    z-index: 1;
+  }
+
+  .fieldShield {
+    display: contents;
   }
 }
