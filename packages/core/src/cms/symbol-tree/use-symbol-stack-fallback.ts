@@ -1,33 +1,81 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
-import { useTreeData } from '#cms/tree-core'
+import { useApolloClient } from '@apollo/client/react'
+
+import type { SymbolTreeRowFragment } from '#gql/graphql.js'
+
+import { useTreeRows } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 
+function collectSymbolIds(rows: SymbolTreeRowFragment[]) {
+  const ids = new Set<string>()
+  for (const node of rows) {
+    if ('documentId' in node && node.documentId) ids.add(node.documentId)
+  }
+  return ids
+}
+
 /**
- * Falls back (via `onMissing`) when a symbol in the current navigation path no
- * longer exists in the symbol tree — e.g. it was deleted, or the URL deep-links
- * to a since-removed symbol. Waits for the tree query to finish loading so a
- * valid symbol isn't dropped mid-load.
+ * Validates if a symbol does actually not exist (or was just created and not synced yet)
  */
 export function useSymbolStackFallback(
   symbolStack: string[],
   onMissing: () => void,
 ) {
-  const { allNodes, loading } = useTreeData(symbolTreeDescriptor)
+  const client = useApolloClient()
+  const { rows, refetch, queryVars } = useTreeRows(
+    symbolTreeDescriptor,
+    undefined,
+    'cache-only',
+  )
 
-  const existing = useMemo(() => {
-    const set = new Set<string>()
-    for (const node of allNodes) {
-      if ('documentId' in node && node.documentId) set.add(node.documentId)
-    }
-    return set
-  }, [allNodes])
+  const existing = useMemo(() => rows && collectSymbolIds(rows), [rows])
+
+  const verificationRef = useRef<{ key: string } | null>(null)
+
+  useEffect(
+    () => () => {
+      verificationRef.current = null
+    },
+    [],
+  )
 
   useEffect(() => {
-    if (loading || symbolStack.length === 0) return
-    if (symbolStack.some((id) => !existing.has(id))) onMissing()
-  }, [loading, symbolStack, existing, onMissing])
+    if (!existing || !symbolStack.some((id) => !existing.has(id))) {
+      verificationRef.current = null
+      return
+    }
+    const key = symbolStack.join('/')
+    if (verificationRef.current?.key === key) return
+    const verification = { key }
+    verificationRef.current = verification
+    const verify = async () => {
+      try {
+        await refetch()
+        if (verificationRef.current !== verification) return
+        const fresh = symbolTreeDescriptor.readSubtreeRows(
+          client.readQuery({
+            query: symbolTreeDescriptor.operations.fetchSubtree,
+            variables: queryVars,
+          }),
+        )
+        if (!fresh) {
+          verificationRef.current = null
+          return
+        }
+        const freshIds = collectSymbolIds(fresh)
+        if (symbolStack.some((id) => !freshIds.has(id))) {
+          onMissing()
+        }
+      } catch {
+        if (verificationRef.current === verification) {
+          verificationRef.current = null
+        }
+      }
+    }
+    void verify()
+  }, [symbolStack, existing, onMissing, refetch, client, queryVars])
 }

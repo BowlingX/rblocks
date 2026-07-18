@@ -7,6 +7,7 @@ import { useCurrentUserPermissions } from '#app/auth/use-current-user-permission
 import { AppShell } from '#app/layouts/app-shell'
 import { EditorWorkspaceGate } from '#app/routes/editor/editor-workspace-gate.jsx'
 import { PublishFlow } from '#cms/publish'
+import { SymbolTreeLiveCache } from '#cms/symbol-tree'
 
 import { LoginScreen } from './login-screen.js'
 
@@ -20,6 +21,7 @@ export const AppLayout = () => {
 
   return (
     <PublishFlow enabled={can('publish_read')}>
+      <SymbolTreeLiveCache />
       <EditorWorkspaceGate>
         <AppShell>
           <Outlet />

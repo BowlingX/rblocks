@@ -22,6 +22,7 @@ import {
   type TreeRowLike,
 } from './types.js'
 import { usePendingIds } from './use-pending-ids.js'
+import { useTreeChangeSubscription } from './use-tree-change-subscription.js'
 import { useTreeData } from './use-tree-data.js'
 
 export function useTree<
@@ -46,40 +47,7 @@ export function useTree<
     nodesRef.current = allNodes
   }, [allNodes])
 
-  useEffect(() => {
-    return subscribeToMore({
-      document: descriptor.operations.subscription,
-      updateQuery: (prev, { subscriptionData }) => {
-        const change = descriptor.readChange(subscriptionData.data)
-        if (!change) return prev
-        const existing = descriptor.readSubtreeRows(prev)
-        if (existing === undefined) return prev
-
-        if (change.event === 'delete') {
-          const deletedId = change.id
-          if (!deletedId) return prev
-          const nodes = existing.filter((n) => n.rowId !== deletedId)
-          if (nodes.length === existing.length) return prev
-          return descriptor.writeSubtreeRows(prev, nodes)
-        }
-
-        const row = change.row
-        if (!row) return prev
-        switch (change.event) {
-          case 'create':
-            if (existing.some((n) => n.rowId === row.rowId)) return prev
-            return descriptor.writeSubtreeRows(prev, [...existing, row])
-          case 'update':
-            return descriptor.writeSubtreeRows(
-              prev,
-              existing.map((n) => (n.rowId === row.rowId ? row : n)),
-            )
-          default:
-            return prev
-        }
-      },
-    })
-  }, [subscribeToMore, descriptor])
+  useTreeChangeSubscription(descriptor, subscribeToMore)
 
   const [addMutation] = useMutation(descriptor.operations.add)
   const [moveMutation] = useMutation(descriptor.operations.move)

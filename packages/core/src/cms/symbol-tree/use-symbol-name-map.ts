@@ -2,12 +2,16 @@
 
 import { useMemo } from 'react'
 
-import { useTreeData } from '#cms/tree-core'
+import { useTreeRows } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 
 export function useSymbolNameMap() {
-  const { allNodes } = useTreeData(symbolTreeDescriptor)
+  const { allNodes } = useTreeRows(
+    symbolTreeDescriptor,
+    undefined,
+    'cache-only',
+  )
   return useMemo(() => {
     const map = new Map<string, string>()
     for (const node of allNodes) {

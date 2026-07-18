@@ -9,7 +9,6 @@ import {
   CombinedProtocolErrors,
   HttpLink,
   InMemoryCache,
-  split,
 } from '@apollo/client'
 import { ErrorLink } from '@apollo/client/link/error'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
@@ -86,7 +85,7 @@ function createClient(uri: string) {
   })
   const wsLink = new GraphQLWsLink(wsClient)
 
-  const link = split(
+  const link = ApolloLink.split(
     ({ query }) => {
       const def = getMainDefinition(query)
       return (

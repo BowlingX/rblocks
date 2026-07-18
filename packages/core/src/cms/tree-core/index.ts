@@ -18,7 +18,12 @@ export { hasGraphQLErrorCode } from './has-graphql-error-code.js'
 export { useNextOrderIndex } from './use-next-order-index.js'
 export { usePendingIds } from './use-pending-ids.js'
 export { useTree } from './use-tree.js'
+export {
+  useTreeChangeSubscription,
+  type TreeSubscribeToMore,
+} from './use-tree-change-subscription.js'
 export { useTreeData } from './use-tree-data.js'
+export { useTreeRows } from './use-tree-rows.js'
 export {
   defineTreeDescriptor,
   type AddNodeOpts,
