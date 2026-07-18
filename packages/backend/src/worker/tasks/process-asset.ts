@@ -8,6 +8,7 @@ import type { ExtractedMetadata } from '#lib/assets/metadata/types.js'
 import { getClassifier } from '#lib/assets/classification/index.js'
 import { extractFileMetadata } from '#lib/assets/metadata/file.js'
 import { extractImageMetadata } from '#lib/assets/metadata/image.js'
+import { createTempFileFromStream } from '#lib/assets/metadata/temp-file.js'
 import { extractVideoMetadata } from '#lib/assets/metadata/video.js'
 import { getStorage } from '#lib/storage/index.js'
 
@@ -37,6 +38,28 @@ interface ProcessedContent {
   contentType: string
 }
 
+async function processVideoContent(
+  asset: AssetProcessingRow,
+  extension: string,
+): Promise<ProcessedContent | null> {
+  const head = await getStorage().getRangeBytes(
+    asset.storage_key,
+    0,
+    SNIFF_BYTES - 1,
+  )
+  const contentType = await sniffContentType(head, asset.content_type)
+  if (!contentType) return null
+  const object = await getStorage().getObjectStream(asset.storage_key)
+  if (!object) {
+    throw new Error(`asset object disappeared: ${asset.storage_key}`)
+  }
+  await using tempFile = await createTempFileFromStream(object.body, extension)
+  return {
+    metadata: await extractVideoMetadata(tempFile.path),
+    contentType,
+  }
+}
+
 async function processContent(
   asset: AssetProcessingRow,
 ): Promise<ProcessedContent | null> {
@@ -45,17 +68,7 @@ async function processContent(
   const extension = asset.storage_key.split('.').pop() ?? 'bin'
 
   if (category === 'video') {
-    const head = await getStorage().getRangeBytes(
-      asset.storage_key,
-      0,
-      SNIFF_BYTES - 1,
-    )
-    const contentType = await sniffContentType(head, declaredMime)
-    if (!contentType) return null
-    const url = await getStorage().getReadUrl(asset.storage_key, {
-      expiresInSeconds: 300,
-    })
-    return { metadata: await extractVideoMetadata(url), contentType }
+    return processVideoContent(asset, extension)
   }
 
   const bytes = await getStorage().getBytes(asset.storage_key)

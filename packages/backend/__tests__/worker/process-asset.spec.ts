@@ -87,7 +87,7 @@ describe('processAsset task', () => {
     expect(JSON.stringify(asset?.exif)).not.toMatch(/gps/iu)
   })
 
-  test('extracts video metadata via ffprobe without leaking the probed URL', async () => {
+  test('extracts video metadata via ffprobe without leaking the probed path', async () => {
     const id = await seedUploadedAsset('tiny.mp4', 'video/mp4', 'mp4')
     await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))
 

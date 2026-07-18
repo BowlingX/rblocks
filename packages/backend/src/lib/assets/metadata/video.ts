@@ -35,7 +35,7 @@ function streamRotation(stream: FfprobeStream): number {
 }
 
 export async function extractVideoMetadata(
-  url: string,
+  path: string,
 ): Promise<VideoMetadata> {
   const { stdout } = await execFileAsync(
     ffprobe.path,
@@ -46,7 +46,7 @@ export async function extractVideoMetadata(
       'json',
       '-show_format',
       '-show_streams',
-      url,
+      path,
     ],
     { timeout: 60000, maxBuffer: 16 * 1024 * 1024 },
   )
