@@ -358,18 +358,17 @@ describe('document_variant CRUD', () => {
         await connB.client.query('begin')
         await connB.client.query(`set local lock_timeout = '5s'`)
         await becomeUser(connB.client, pub[0], pub[1], pub[2], pub[3])
-        const bDelete = connB.client.query(
-          `select app_public.delete_document_variant($1)`,
-          [variantB],
-        )
+        const bDelete = connB.client
+          .query(`select app_public.delete_document_variant($1)`, [variantB])
+          .then(
+            () => ({ failed: false, message: '' }),
+            (error: unknown) => ({ failed: true, message: String(error) }),
+          )
 
         await new Promise((resolve) => setTimeout(resolve, 300))
         await connA.client.query('commit')
 
-        const bOutcome = await bDelete.then(
-          () => ({ failed: false, message: '' }),
-          (error: unknown) => ({ failed: true, message: String(error) }),
-        )
+        const bOutcome = await bDelete
         await connB.client.query('rollback')
 
         expect(bOutcome.failed).toBe(true)
