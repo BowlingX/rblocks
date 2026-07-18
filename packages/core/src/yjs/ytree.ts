@@ -116,8 +116,25 @@ export class Ytree<T = unknown> {
             }
             this.#parentCache.delete(nodeKey)
             this.#childrenIndex.delete(nodeKey)
-            this.#nodeObservers.delete(nodeKey)
-            this.#childrenObservers.delete(nodeKey)
+          } else {
+            const nodeMap = this.#structure.get(nodeKey)
+            const newParent = nodeMap?.get('parentKey')
+            const oldParent = this.#parentCache.get(nodeKey)
+            if (oldParent !== newParent) {
+              if (oldParent) {
+                affectedParents.add(oldParent)
+                this.#removeFromChildrenIndex(oldParent, nodeKey)
+              }
+              if (newParent) {
+                this.#parentCache.set(nodeKey, newParent)
+                this.#addToChildrenIndex(newParent, nodeKey)
+                affectedParents.add(newParent)
+              } else {
+                this.#parentCache.delete(nodeKey)
+              }
+            } else if (newParent) {
+              affectedParents.add(newParent)
+            }
           }
         }
       } else {
@@ -305,7 +322,6 @@ export class Ytree<T = unknown> {
     const nodeMap = this.#structure.get(key)
     const parentKey = nodeMap?.get('parentKey')
 
-    this.#nodeObservers.delete(key)
     this.#structure.delete(key)
     this.#values.delete(key)
 
@@ -352,14 +368,10 @@ export class Ytree<T = unknown> {
     }
 
     for (const descendant of descendants) {
-      this.#nodeObservers.delete(descendant)
-      this.#childrenObservers.delete(descendant)
       this.#structure.delete(descendant)
       this.#values.delete(descendant)
     }
 
-    this.#nodeObservers.delete(key)
-    this.#childrenObservers.delete(key)
     this.#structure.delete(key)
     this.#values.delete(key)
   }

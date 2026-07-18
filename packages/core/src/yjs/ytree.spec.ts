@@ -714,26 +714,22 @@ describe('YTree', () => {
       expect(observer2).toHaveBeenCalled()
     })
 
-    it('should remove observers when node is deleted', () => {
+    it('keeps observers registered across delete and re-create of the same key', () => {
       tree.createNode('root', 'node1', { name: 'Node 1' })
 
       const observer = vi.fn()
       tree.observeNode('node1', observer)
 
       tree.deleteNode('node1')
-
-      // Create a new node with the same key
       tree.createNode('root', 'node1', { name: 'New Node 1' })
 
-      // Observer should have been cleaned up, so it shouldn't be called
-      // for the new node creation (unless re-subscribed)
       observer.mockClear()
       tree.updateNodeValue('node1', { name: 'Updated' })
 
-      expect(observer).not.toHaveBeenCalled()
+      expect(observer).toHaveBeenCalled()
     })
 
-    it('should remove observers when node and descendants are deleted', () => {
+    it('keeps observers registered across deleteNodeAndDescendants and re-create', () => {
       tree.createNode('root', 'parent', { name: 'Parent' })
       tree.createNode('parent', 'child', { name: 'Child' })
 
@@ -744,7 +740,6 @@ describe('YTree', () => {
 
       tree.deleteNodeAndDescendants('parent')
 
-      // Recreate nodes
       tree.createNode('root', 'parent', { name: 'New Parent' })
       tree.createNode('parent', 'child', { name: 'New Child' })
 
@@ -754,9 +749,8 @@ describe('YTree', () => {
       tree.updateNodeValue('parent', { name: 'Updated Parent' })
       tree.updateNodeValue('child', { name: 'Updated Child' })
 
-      // Observers should have been cleaned up
-      expect(parentObserver).not.toHaveBeenCalled()
-      expect(childObserver).not.toHaveBeenCalled()
+      expect(parentObserver).toHaveBeenCalled()
+      expect(childObserver).toHaveBeenCalled()
     })
   })
 
@@ -1204,28 +1198,21 @@ describe('YTree', () => {
       expect(tree2.getNodeValueFromKey('node1')).toEqual({ name: 'Updated' })
     })
 
-    it('should clean up node observers when remote peer deletes node', () => {
+    it('keeps notifying node observers after a remote peer deletes and re-creates the node', () => {
       const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
       tree1.createNode('root', 'node1', { name: 'Node 1' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observer on tree2
       const observer = vi.fn()
       tree2.observeNode('node1', observer)
 
-      // Delete on tree1 (remote)
       tree1.deleteNode('node1')
-
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      // Observer should have been cleaned up
-      // Recreate node and update - observer should not be called
       tree1.createNode('root', 'node1', { name: 'New Node 1' })
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
@@ -1234,7 +1221,7 @@ describe('YTree', () => {
       tree1.updateNodeValue('node1', { name: 'Updated' })
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      expect(observer).not.toHaveBeenCalled()
+      expect(observer).toHaveBeenCalled()
     })
 
     it('should handle remote deleteNodeAndDescendants correctly', () => {
