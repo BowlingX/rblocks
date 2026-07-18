@@ -1,0 +1,163 @@
+import type { Extension } from '@hocuspocus/server'
+
+import {
+  HocuspocusProvider,
+  HocuspocusProviderWebsocket,
+} from '@hocuspocus/provider'
+import { expect } from 'vitest'
+import { WebSocket as NodeWebSocket } from 'ws'
+import * as Y from 'yjs'
+
+import { hocuspocus } from '#hocuspocus/instance.js'
+
+import { createDocumentWithContent } from './tree.js'
+import { becomeUser, openTestClient } from './utils.js'
+import { type NodeWebSocketCtor, wrapWithHeaders } from './ws.js'
+
+const EVENT_DEADLINE_MS = 10_000
+
+export interface CollabClient extends AsyncDisposable {
+  socket: HocuspocusProviderWebsocket
+  provider: HocuspocusProvider
+  doc: Y.Doc
+}
+
+export async function openCollabClient(opts: {
+  port: number
+  cookie: string
+  room: string
+  doc?: Y.Doc
+}): Promise<CollabClient> {
+  const doc = opts.doc ?? new Y.Doc()
+  const socket = new HocuspocusProviderWebsocket({
+    url: `ws://127.0.0.1:${opts.port}/api/collaboration`,
+    WebSocketPolyfill: wrapWithHeaders(
+      NodeWebSocket as unknown as NodeWebSocketCtor,
+      { cookie: opts.cookie },
+    ) as never,
+  })
+  const provider = new HocuspocusProvider({
+    websocketProvider: socket,
+    name: opts.room,
+    document: doc,
+    sessionAwareness: false,
+  })
+  provider.attach()
+  return {
+    socket,
+    provider,
+    doc,
+    async [Symbol.asyncDispose]() {
+      provider.destroy()
+      socket.destroy()
+    },
+  }
+}
+
+export function providerEvent(
+  provider: HocuspocusProvider,
+  event: string,
+  deadlineMs = EVENT_DEADLINE_MS,
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const emitter = provider as unknown as {
+      on(name: string, fn: (payload: unknown) => void): void
+      off(name: string, fn: (payload: unknown) => void): void
+    }
+    const timer = setTimeout(() => {
+      emitter.off(event, handler)
+      reject(new Error(`timeout waiting for provider "${event}"`))
+    }, deadlineMs)
+    timer.unref()
+    const handler = (payload: unknown) => {
+      clearTimeout(timer)
+      emitter.off(event, handler)
+      resolve(payload)
+    }
+    emitter.on(event, handler)
+  })
+}
+
+export function docValue<T = unknown>(
+  doc: Y.Doc,
+  mapName: string,
+  key: string,
+  deadlineMs = EVENT_DEADLINE_MS,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const map = doc.getMap(mapName)
+    const timer = setTimeout(() => {
+      map.unobserve(check)
+      reject(new Error(`timeout waiting for ${mapName}.${key}`))
+    }, deadlineMs)
+    timer.unref()
+    const check = () => {
+      const value = map.get(key)
+      if (value === undefined) return
+      clearTimeout(timer)
+      map.unobserve(check)
+      resolve(value as T)
+    }
+    map.observe(check)
+    check()
+  })
+}
+
+export function withCollabExtension(extension: Extension): Disposable {
+  hocuspocus.configuration.extensions.push(extension)
+  return {
+    [Symbol.dispose]() {
+      const index = hocuspocus.configuration.extensions.indexOf(extension)
+      if (index >= 0) hocuspocus.configuration.extensions.splice(index, 1)
+    },
+  }
+}
+
+export function blockableUnload() {
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let enter!: (documentName: string) => void
+  const entered = new Promise<string>((resolve) => {
+    enter = resolve
+  })
+  const extension: Extension = {
+    async beforeUnloadDocument({ documentName }) {
+      enter(documentName)
+      await gate
+    },
+  }
+  return { extension, entered, release }
+}
+
+export async function untilDocumentsCount(expected: number) {
+  await expect
+    .poll(() => hocuspocus.getDocumentsCount(), { timeout: EVENT_DEADLINE_MS })
+    .toBe(expected)
+}
+
+export async function resetCollaboration() {
+  hocuspocus.closeConnections()
+  await untilDocumentsCount(0)
+}
+
+export async function seedVariantWithContent(user: {
+  id: string
+}): Promise<{ docId: string; variantId: string }> {
+  await using handle = await openTestClient()
+  await handle.client.query('begin')
+  await becomeUser(handle.client, user.id, 'collab@test.com', 'Collab', 'user')
+  const ydoc = new Y.Doc()
+  ydoc.getMap('structure').set('marker', 'seeded')
+  const docId = await createDocumentWithContent(
+    handle.client,
+    Buffer.from(Y.encodeStateAsUpdate(ydoc)),
+  )
+  const { rows } = await handle.client.query<{ id: string }>(
+    `select app_private.baseline_variant_id($1) as id`,
+    [docId],
+  )
+  await handle.client.query('commit')
+  return { docId, variantId: rows[0]!.id }
+}

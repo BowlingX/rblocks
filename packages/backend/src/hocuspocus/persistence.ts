@@ -72,14 +72,20 @@ async function withUser<T>(
 async function fetchDocumentState(
   variantId: string,
   context: CollabContext,
-): Promise<Buffer | null> {
+): Promise<Buffer> {
   const result = await withUser(context, async (client) => {
     return await client.query(
       `select data from app_public.document_variant where id = $1`,
       [variantId],
     )
   })
-  return result.rows[0]?.data ?? null
+  const data = result.rows[0]?.data as Buffer | undefined
+  if (!data) {
+    throw new Error(
+      `fetchDocumentState: variant ${variantId} not found or not readable`,
+    )
+  }
+  return data
 }
 
 interface SerializedSnapshot {

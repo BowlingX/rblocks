@@ -78,7 +78,7 @@ describe('resolveVariantId', () => {
     ).toBe('c')
   })
 
-  it('leaves an explicit id untouched while loading or with no variants', () => {
+  it('defers an unvalidated explicit id instead of using it as the room name while loading', () => {
     expect(
       resolveVariantId({
         documentId: DOC,
@@ -88,7 +88,7 @@ describe('resolveVariantId', () => {
         activeVariant: null,
         loading: true,
       }),
-    ).toBe('b')
+    ).toBeNull()
     expect(
       resolveVariantId({
         documentId: DOC,
@@ -98,7 +98,33 @@ describe('resolveVariantId', () => {
         activeVariant: null,
         loading: false,
       }),
-    ).toBe('b')
+    ).toBeNull()
+  })
+
+  it('passes an explicit id through while loading only when it matches the db default', () => {
+    expect(
+      resolveVariantId({
+        documentId: DOC,
+        variantId: 'a',
+        defaultVariantIdFromDb: 'a',
+        variants: [],
+        activeVariant: null,
+        loading: true,
+      }),
+    ).toBe('a')
+  })
+
+  it('resolves to null without a document id', () => {
+    expect(
+      resolveVariantId({
+        documentId: null,
+        variantId: 'b',
+        defaultVariantIdFromDb: 'a',
+        variants: [],
+        activeVariant: null,
+        loading: false,
+      }),
+    ).toBeNull()
   })
 
   it('falls back to the db default while loading/empty when no id is set', () => {

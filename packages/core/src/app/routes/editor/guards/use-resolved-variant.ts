@@ -25,8 +25,10 @@ export function resolveVariantId({
   activeVariant,
   loading,
 }: ResolveVariantArgs) {
-  if (!documentId || loading || variants.length === 0) {
-    return variantId ?? defaultVariantIdFromDb
+  if (!documentId) return null
+  if (loading || variants.length === 0) {
+    if (variantId && variantId !== defaultVariantIdFromDb) return null
+    return defaultVariantIdFromDb
   }
   if (activeVariant) return variantId
   const preferred = variants.find((v) => v.rowId === defaultVariantIdFromDb)

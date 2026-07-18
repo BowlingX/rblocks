@@ -10,6 +10,7 @@ import { WebSocket as NodeWebSocket, WebSocketServer } from 'ws'
 
 import { createApp } from '#app.js'
 import { config } from '#config.js'
+import { registerCollaborationRoute } from '#hocuspocus/route.js'
 import { createAuth } from '#lib/auth.js'
 import { createPreset } from '#pg/graphile-config.js'
 
@@ -79,6 +80,7 @@ export async function startWsServer(): Promise<WsTestServer> {
 
   const app = new Hono()
   const wss = new WebSocketServer({ noServer: true })
+  registerCollaborationRoute(app, upgradeWebSocket)
   const { ready } = createApp(app, pgl, auth, upgradeWebSocket)
   await ready
 
@@ -118,13 +120,13 @@ export interface WsSubscriber extends AsyncDisposable {
   }
 }
 
-type NodeWebSocketCtor = new (
+export type NodeWebSocketCtor = new (
   url: string,
   protocols?: string | string[],
   options?: { headers?: Record<string, string> },
 ) => unknown
 
-function wrapWithHeaders(
+export function wrapWithHeaders(
   Base: NodeWebSocketCtor,
   headers: Record<string, string>,
 ): NodeWebSocketCtor {

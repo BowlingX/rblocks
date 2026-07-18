@@ -1,8 +1,7 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 
-import { useHocuspocusEvent } from '@hocuspocus/provider-react'
 import * as Y from 'yjs'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
@@ -11,6 +10,7 @@ import { createExternalDataStore, createPageDocument } from '#cms'
 import { DocumentNavigation, DocumentTransitionEffects } from '#editor'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 import { CreateSymbolDialog } from '#editor/node-actions'
+import { useCurrentRoomSynced } from '#sync/use-current-room-synced.js'
 
 import { useSymbolStackSync } from './use-symbol-stack-sync.js'
 import { type WorkspaceKind } from './use-workspace-kind.js'
@@ -34,11 +34,7 @@ export function SyncedDocumentProviders({
   config,
   children,
 }: Props) {
-  const [currentRoomSynced, setCurrentRoomSynced] = useState(false)
-  useHocuspocusEvent('synced', () => setCurrentRoomSynced(true))
-  useEffect(() => {
-    setCurrentRoomSynced(false)
-  }, [ydoc])
+  const currentRoomSynced = useCurrentRoomSynced(ydoc)
 
   const hasEverSyncedRef = useRef(false)
   if (currentRoomSynced) hasEverSyncedRef.current = true

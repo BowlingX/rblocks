@@ -1,0 +1,113 @@
+import {
+  type HocuspocusProvider,
+  HocuspocusProviderWebsocket,
+} from '@hocuspocus/provider'
+import { act, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import * as Y from 'yjs'
+
+import {
+  createStubSocket,
+  providerMap,
+  SocketWrapper,
+} from './__tests__/collaboration-test-utils.js'
+import { DocumentRoom } from './document-room.js'
+
+vi.mock(
+  '#app/auth/client.jsx',
+  async () =>
+    (await import('../app/auth/__tests__/use-session-mock.js'))
+      .mockUseSessionModule,
+)
+
+function attachedDocs(spy: MockInstance, name: string) {
+  return spy.mock.calls
+    .map(([provider]) => provider as HocuspocusProvider)
+    .filter((provider) => provider.configuration.name === name)
+    .map((provider) => provider.document)
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('SubdocSync', () => {
+  it('rebinds the shared symbol room to the incoming subdoc instance on document switch', () => {
+    const socket = createStubSocket()
+    const attachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'attach')
+    const detachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'detach')
+
+    const docA = new Y.Doc()
+    const symA = new Y.Doc({ guid: 'sym' })
+    docA.getMap('refs').set('s', symA)
+    const view = render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={docA} />
+      </SocketWrapper>,
+    )
+    expect(providerMap(socket).get('sym')?.document).toBe(symA)
+
+    const docB = new Y.Doc()
+    const symB = new Y.Doc({ guid: 'sym' })
+    docB.getMap('refs').set('s', symB)
+    view.rerender(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-b" document={docB} />
+      </SocketWrapper>,
+    )
+
+    expect(providerMap(socket).get('sym')?.document).toBe(symB)
+    const detachOfSymA = detachSpy.mock.calls.findIndex(
+      ([provider]) => (provider as HocuspocusProvider).document === symA,
+    )
+    const attachOfSymB = attachSpy.mock.calls.findIndex(
+      ([provider]) => (provider as HocuspocusProvider).document === symB,
+    )
+    expect(detachOfSymA).toBeGreaterThanOrEqual(0)
+    expect(attachOfSymB).toBeGreaterThanOrEqual(0)
+    expect(detachSpy.mock.invocationCallOrder[detachOfSymA]!).toBeLessThan(
+      attachSpy.mock.invocationCallOrder[attachOfSymB]!,
+    )
+  })
+
+  it('acquires a late-added subdoc once and re-acquires it after removal', () => {
+    const socket = createStubSocket()
+    const attachSpy = vi.spyOn(HocuspocusProviderWebsocket.prototype, 'attach')
+
+    const doc = new Y.Doc()
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+
+    const late1 = new Y.Doc({ guid: 'late' })
+    act(() => {
+      doc.getMap('refs').set('late', late1)
+    })
+    expect(providerMap(socket).get('late')?.document).toBe(late1)
+    expect(attachedDocs(attachSpy, 'late')).toEqual([late1])
+
+    const root = providerMap(socket).get('room-a')!
+    act(() => {
+      root.synced = true
+    })
+    act(() => {
+      root.synced = false
+      root.synced = true
+    })
+    expect(attachedDocs(attachSpy, 'late')).toEqual([late1])
+
+    act(() => {
+      doc.getMap('refs').delete('late')
+    })
+    expect(providerMap(socket).get('late')).toBeUndefined()
+
+    const late2 = new Y.Doc({ guid: 'late' })
+    act(() => {
+      doc.getMap('refs').set('late', late2)
+    })
+    expect(providerMap(socket).get('late')?.document).toBe(late2)
+    expect(attachedDocs(attachSpy, 'late')).toEqual([late1, late2])
+  })
+})

@@ -1,15 +1,13 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo, useRef } from 'react'
-
-import * as Y from 'yjs'
+import { type ReactNode } from 'react'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 
-import { scheduleAfterDomUpdate } from '#editor/utils.js'
 import { DocumentRoom } from '#sync/document-room.jsx'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
+import { useVariantYdoc } from './use-variant-ydoc.js'
 import { type WorkspaceKind } from './use-workspace-kind.js'
 
 interface Props {
@@ -29,19 +27,7 @@ export function DocumentRoomBoundary({
   config,
   children,
 }: Props) {
-  const ydoc = useMemo(() => {
-    void variantId
-    return new Y.Doc()
-  }, [variantId])
-
-  const cancelDestroyRef = useRef<(() => void) | null>(null)
-  useEffect(() => {
-    cancelDestroyRef.current?.()
-    cancelDestroyRef.current = null
-    return () => {
-      cancelDestroyRef.current = scheduleAfterDomUpdate(() => ydoc.destroy())
-    }
-  }, [ydoc])
+  const ydoc = useVariantYdoc(variantId)
 
   return (
     <DocumentRoom id={variantId} document={ydoc}>

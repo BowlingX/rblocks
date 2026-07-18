@@ -172,6 +172,9 @@ importers:
       '@graphql-typed-document-node/core':
         specifier: ^3.2.0
         version: 3.2.0(graphql@16.14.2)
+      '@hocuspocus/provider':
+        specifier: ^4.4.0
+        version: 4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)
       '@react-email/ui':
         specifier: ^6.6.0
         version: 6.6.0(@babel/core@7.29.7)(@opentelemetry/api@1.9.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(sass@1.97.3)
@@ -248,11 +251,11 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.7)
       '@hocuspocus/provider':
-        specifier: ^4.3.0
-        version: 4.3.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)
+        specifier: ^4.4.0
+        version: 4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)
       '@hocuspocus/provider-react':
-        specifier: ^4.3.0
-        version: 4.3.0(@hocuspocus/provider@4.3.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30))(react@19.2.7)(yjs@13.6.30)
+        specifier: ^4.4.0
+        version: 4.4.0(@hocuspocus/provider@4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30))(react@19.2.7)(yjs@13.6.30)
       '@rjsf/core':
         specifier: ^6.5.2
         version: 6.5.2(@rjsf/utils@6.5.2(react@19.2.7))(react@19.2.7)
@@ -455,6 +458,9 @@ importers:
       concurrently:
         specifier: ^9.2.1
         version: 9.2.1
+      lib0:
+        specifier: ^0.2.87
+        version: 0.2.117
       msw:
         specifier: ^2.14.6
         version: 2.14.6(@types/node@25.6.0)(@typescript/typescript6@6.0.2)
@@ -2210,9 +2216,6 @@ packages:
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
 
-  '@hocuspocus/common@4.3.0':
-    resolution: {integrity: sha512-8USsMvso01aMKOSSyvb8oTAlfES/nBM+Y74XjW5Fy5ovmOaVpoRRBrktIrEVwydrp8Cr6C66ivc0orcW/3P+Kg==}
-
   '@hocuspocus/common@4.4.0':
     resolution: {integrity: sha512-cPSlPu/ws2JzBHW6OzctyaQMyDCq/YUS4nhXSbyMdkQwJzhjCkvfmmRnVtcmgLR3TBLaNwToNDwR/mNaJFOYsg==}
 
@@ -2227,15 +2230,15 @@ packages:
       y-protocols: ^1.0.6
       yjs: ^13.6.8
 
-  '@hocuspocus/provider-react@4.3.0':
-    resolution: {integrity: sha512-2ISrM0+phCAos6th6WqjkmL4f4RxPJutwLFpb/MbGqK3b1dT1qljaD4yKyIylgI8CrXzWh/BnCIx9oLNaBcRMA==}
+  '@hocuspocus/provider-react@4.4.0':
+    resolution: {integrity: sha512-8rbhIYQUl8ZvE5q4SHFo9+oYjFCkVoWssQJV6q5CMNuV7D/v1lJoQZLpznw7vzWWj9ijVrqNiI8UFnc2X8AGZg==}
     peerDependencies:
-      '@hocuspocus/provider': ^4.3.0
+      '@hocuspocus/provider': ^4.4.0
       react: 19.2.7
       yjs: ^13.6.8
 
-  '@hocuspocus/provider@4.3.0':
-    resolution: {integrity: sha512-eS5dECLnJDgELI2AfZNvr5jS0B6IWFoo7eAUgwwOzy1bf7KdPagXAYCtSWqSXmLMwjABlubZJQg8FVrTefU0cA==}
+  '@hocuspocus/provider@4.4.0':
+    resolution: {integrity: sha512-A83ROMFqU2bgjTTQ1YMteY9v2cIhDHj4S6XgzjPaqYEgOFr2XvBYGnK+NXzZ6DgldKTnlN7qqvWvZplPvltgyw==}
     peerDependencies:
       y-protocols: ^1.0.6
       yjs: ^13.6.8
@@ -11694,10 +11697,6 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hocuspocus/common@4.3.0':
-    dependencies:
-      lib0: 0.2.117
-
   '@hocuspocus/common@4.4.0':
     dependencies:
       lib0: 0.2.117
@@ -11723,15 +11722,15 @@ snapshots:
       - srvx
       - supports-color
 
-  '@hocuspocus/provider-react@4.3.0(@hocuspocus/provider@4.3.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30))(react@19.2.7)(yjs@13.6.30)':
+  '@hocuspocus/provider-react@4.4.0(@hocuspocus/provider@4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30))(react@19.2.7)(yjs@13.6.30)':
     dependencies:
-      '@hocuspocus/provider': 4.3.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)
+      '@hocuspocus/provider': 4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)
       react: 19.2.7
       yjs: 13.6.30
 
-  '@hocuspocus/provider@4.3.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)':
+  '@hocuspocus/provider@4.4.0(y-protocols@1.0.7(yjs@13.6.30))(yjs@13.6.30)':
     dependencies:
-      '@hocuspocus/common': 4.3.0
+      '@hocuspocus/common': 4.4.0
       '@lifeomic/attempt': 3.1.0
       lib0: 0.2.117
       y-protocols: 1.0.7(yjs@13.6.30)

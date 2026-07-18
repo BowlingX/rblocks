@@ -43,26 +43,6 @@ const subdocProvidersByWebsocket = new WeakMap<
   Map<string, SharedSubdocProvider>
 >()
 
-function websocketProviderMap(websocket: HocuspocusProviderWebsocket) {
-  return (
-    websocket as unknown as {
-      configuration?: { providerMap?: Map<string, HocuspocusProvider> }
-    }
-  ).configuration?.providerMap
-}
-
-function detachSubdocProvider(
-  websocket: HocuspocusProviderWebsocket,
-  guid: string,
-  provider: HocuspocusProvider,
-) {
-  try {
-    provider.detach()
-  } catch {
-    websocketProviderMap(websocket)?.delete(guid)
-  }
-}
-
 function acquireSubdocProvider(
   websocket: HocuspocusProviderWebsocket,
   subdoc: Y.Doc,
@@ -79,13 +59,14 @@ function acquireSubdocProvider(
       existing.refs += 1
       return
     }
-    detachSubdocProvider(websocket, subdoc.guid, existing.provider)
+    existing.provider.detach()
     perWebsocket.delete(subdoc.guid)
   }
 
-  const lingering = websocketProviderMap(websocket)?.get(subdoc.guid)
-  if (lingering) {
-    detachSubdocProvider(websocket, subdoc.guid, lingering)
+  if (websocket.configuration.providerMap.has(subdoc.guid)) {
+    console.error(
+      `SubdocSync: unexpected lingering provider for subdoc "${subdoc.guid}"`,
+    )
   }
 
   const provider = new HocuspocusProvider({
@@ -107,7 +88,7 @@ function releaseSubdocProvider(
   if (!entry) return
   entry.refs -= 1
   if (entry.refs > 0) return
-  detachSubdocProvider(websocket, guid, entry.provider)
+  entry.provider.detach()
   perWebsocket?.delete(guid)
 }
 
