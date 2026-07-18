@@ -35,6 +35,7 @@ export function useNode<T extends SchemaRegistry>(
         callback()
       }
       doc.tree.observeNode(nodeId, wrappedCallback)
+      versionRef.current++
       return () => {
         doc.tree.unobserveNode(nodeId, wrappedCallback)
       }
@@ -85,6 +86,7 @@ export function useChildren<T extends SchemaRegistry>(
         callback()
       }
       doc.tree.observeChildren(nodeId, wrappedCallback)
+      versionRef.current++
       return () => doc.tree.unobserveChildren(nodeId, wrappedCallback)
     },
     [doc, nodeId],
@@ -101,8 +103,18 @@ export function useChildren<T extends SchemaRegistry>(
     }
 
     const children = doc.getChildren(nodeId)
-    cacheRef.current = { children, version: versionRef.current, doc, nodeId }
-    return children
+    const previous = cacheRef.current.children
+    const unchanged =
+      previous.length === children.length &&
+      previous.every((id, index) => id === children[index])
+
+    cacheRef.current = {
+      children: unchanged ? previous : children,
+      version: versionRef.current,
+      doc,
+      nodeId,
+    }
+    return cacheRef.current.children
   }, [doc, nodeId])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
@@ -119,10 +131,12 @@ export function useNodeExternalData(nodeId: string) {
   const subscribe = useCallback(
     (callback: () => void) => {
       if (!externalDataStore) return () => {}
-      return externalDataStore.subscribe(nodeId, () => {
+      const unsubscribe = externalDataStore.subscribe(nodeId, () => {
         versionRef.current++
         callback()
       })
+      versionRef.current++
+      return unsubscribe
     },
     [externalDataStore, nodeId],
   )
