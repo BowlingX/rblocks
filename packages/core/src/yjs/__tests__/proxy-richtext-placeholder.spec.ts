@@ -58,6 +58,27 @@ test('a new item with a bare doc default gets its own empty fragment', () => {
   expect((created as RichText).isEmpty).toBe(true)
 })
 
+test('a placeholder on a freshly minted item becomes an empty fragment', () => {
+  const ymap = doc.getMap('ph-minted')
+  const proxy = createYMapProxy<{
+    items: { content: RichText | Record<string, unknown>; __id?: string }[]
+  }>(ymap, config)
+  proxy.items = [{ content: pm('Existing') }]
+  const existing = proxy.items[0]!.content
+  if (!isRichText(existing)) throw new Error('expected RichText')
+
+  const json = proxy.toJSON()
+  proxy.items = [
+    json.items[0]!,
+    { content: json.items[0]!.content, __id: 'phantom-key' },
+  ]
+
+  expect((proxy.items[0]!.content as RichText).fragment).toBe(existing.fragment)
+  const minted = proxy.items[1]!.content
+  expect(isRichText(minted)).toBe(true)
+  expect((minted as RichText).isEmpty).toBe(true)
+})
+
 test('reordering via toJSON placeholders keeps each item with its own fragment', () => {
   const ymap = doc.getMap('reorder-ph')
   const proxy = createYMapProxy<{

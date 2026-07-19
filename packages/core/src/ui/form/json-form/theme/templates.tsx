@@ -4,6 +4,7 @@ import { ArrayFieldTemplate } from '#ui/form/json-form/theme/templates/array-fie
 import { ErrorListTemplate } from '#ui/form/json-form/theme/templates/error-list'
 
 import { ArrayFieldItemTemplate } from './templates/array-field/array-field-item.js'
+import { ArrayFieldItemButtonsTemplate } from './templates/array-field/array-item-buttons.js'
 import { BaseInputTemplate } from './templates/base-input-template.js'
 import {
   AddButton,
@@ -29,6 +30,7 @@ export function generateTemplates<
     ObjectFieldTemplate,
     ArrayFieldTemplate,
     ArrayFieldItemTemplate,
+    ArrayFieldItemButtonsTemplate,
     TitleFieldTemplate,
     DescriptionFieldTemplate,
     ErrorListTemplate,

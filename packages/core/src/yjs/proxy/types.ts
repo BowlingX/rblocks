@@ -26,6 +26,8 @@ interface YMapProxyMethods<T extends Record<string, unknown>> {
 
 interface YArrayProxyMethods<T> {
   toJSON(): T[]
+  duplicateAt(index: number): void
+  move(fromIndex: number, toIndex: number): void
 }
 
 export type YMapProxy<T extends Record<string, unknown>> = T &

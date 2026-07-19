@@ -167,7 +167,10 @@ function ComponentPropsFormInner<TRegistry extends SchemaRegistry>({
             hasExternalFields={hasExternalFields}
             onRefreshNode={handleRefreshNode}
           >
-            <YjsFormProvider proxy={node?.props ?? null}>
+            <YjsFormProvider
+              proxy={node?.props ?? null}
+              deferStructural={pendingFormData !== null}
+            >
               <JsonForm
                 formData={formData}
                 schema={currentSelectedTypeProps.jsonSchema}

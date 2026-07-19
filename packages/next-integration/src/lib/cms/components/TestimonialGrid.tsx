@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 
 import type { TestimonialGridProps } from '../schemas/testimonial-grid.schema'
 
@@ -16,6 +16,8 @@ function QuoteMark({ className }: { className?: string }) {
     </svg>
   )
 }
+
+const MemoQuoteMark = memo(QuoteMark)
 
 export function TestimonialGrid({
   padding = 64,
@@ -40,7 +42,7 @@ export function TestimonialGrid({
               className="relative flex flex-col justify-between rounded-2xl bg-white p-8"
             >
               <div>
-                <QuoteMark className="mb-4 text-gray-200" />
+                <MemoQuoteMark className="mb-4 text-gray-200" />
                 <div className="line-clamp-5">{testimonial.quote}</div>
                 {testimonial.readMoreUrl && (
                   <a
@@ -56,7 +58,7 @@ export function TestimonialGrid({
                   {testimonial.authorName}
                   {testimonial.subtitle}
                 </div>
-                <QuoteMark className="text-gray-200" />
+                <MemoQuoteMark className="text-gray-200" />
               </div>
             </div>
           ))}

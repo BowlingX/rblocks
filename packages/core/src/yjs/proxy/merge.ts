@@ -69,6 +69,13 @@ export function mergeEntryAtKey(
     mergeIntoYMap(existing, newValue, ctx)
     return
   }
+  if (
+    map.has(key) &&
+    existing === newValue &&
+    (existing === null || typeof existing !== 'object')
+  ) {
+    return
+  }
   map.set(key, toYjs(newValue, ctx))
 }
 
@@ -79,7 +86,8 @@ export function mergeIntoList(
 ) {
   const items = listItems(container)
   const order = listOrder(container)
-  const previousKeys = new Set(listKeys(container))
+  const previousOrder = listKeys(container)
+  const previousKeys = new Set(previousOrder)
   const usedKeys = new Set<string>()
   const nextOrder: string[] = []
 
@@ -108,6 +116,11 @@ export function mergeIntoList(
   for (const key of previousKeys) {
     if (!usedKeys.has(key)) items.delete(key)
   }
+
+  const orderUnchanged =
+    nextOrder.length === previousOrder.length &&
+    nextOrder.every((key, i) => key === previousOrder[i])
+  if (orderUnchanged) return
 
   order.delete(0, order.length)
   order.push(nextOrder)

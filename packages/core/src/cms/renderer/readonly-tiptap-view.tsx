@@ -83,7 +83,6 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
   const { doc, symbolPath } = useRendererContext()
   const editable = !isInsideSymbol(symbolPath)
   const iframeId = useIframeId()
-  const isCanvasTransforming = useEditorStore((s) => s.isCanvasTransforming)
   const isActiveForField = useRichTextEditingStore(
     (s) =>
       s.isEditing &&
@@ -92,6 +91,9 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
       s.fieldPath === fieldPath,
   )
   const isActive = editable && isActiveForField
+  const isCanvasTransforming = useEditorStore(
+    (s) => isActive && s.isCanvasTransforming,
+  )
 
   useEditingActivation(editor, isActive)
   useActiveEditBlockers(editor, isActive)

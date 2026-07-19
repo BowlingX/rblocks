@@ -6,6 +6,7 @@ import type {
   YArrayProxy,
 } from './types.js'
 
+import { cloneYValue } from './clone.js'
 import { processPendingFragments, toListItem } from './conversion.js'
 import { listContainerToJSON } from './json.js'
 import { listItems, listKeys, listLength, listOrder, mintKey } from './list.js'
@@ -75,7 +76,11 @@ export function createListProxy<T>(
       }
       const index = toIndex(prop)
       if (index !== null) return index < listLength(container)
-      return prop in Array.prototype || prop === 'toJSON'
+      return (
+        prop in Array.prototype ||
+        prop === 'toJSON' ||
+        Object.hasOwn(mutators, prop)
+      )
     },
 
     ownKeys() {
@@ -212,6 +217,28 @@ function listMutators<T>(
     unshift: (...items: unknown[]) => {
       insertItems(container, 0, items, config)
       return listLength(container)
+    },
+    duplicateAt: (index: unknown) => {
+      config.doc.transact(() => {
+        const order = listOrder(container)
+        const key = order.get(index as number)
+        if (key === undefined) return
+        const items = listItems(container)
+        const newKey = mintKey()
+        items.set(newKey, cloneYValue(items.get(key)))
+        order.insert((index as number) + 1, [newKey])
+      })
+    },
+    move: (fromInput: unknown, toInput: unknown) => {
+      config.doc.transact(() => {
+        const from = fromInput as number
+        const to = toInput as number
+        const order = listOrder(container)
+        const key = order.get(from)
+        if (key === undefined || from === to) return
+        order.delete(from, 1)
+        order.insert(to, [key])
+      })
     },
     splice: (...args: unknown[]) => {
       const start = args[0] as number

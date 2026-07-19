@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import type { FieldPathList } from '@rjsf/utils'
+
 /**
  * Generic configuration to control certain ui/behavior of the form and it's widgets
  */
@@ -15,4 +17,7 @@ export interface FormContextType {
 
   /** rendered before the root object's title (e.g. a back button) */
   rootHeaderPrefix?: ReactNode
+
+  /** pushes a canonical value into the form's internal state via RJSF's public setFieldValue */
+  setFieldValue?: (path: FieldPathList, value: unknown) => void
 }

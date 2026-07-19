@@ -8,7 +8,7 @@ import { isProseMirrorJson } from '#tiptap/json.js'
 import { cloneFragmentIfAttached } from './clone.js'
 import { buildContainer, isListContainer, mintKey } from './list.js'
 import { getPmSchema } from './pm-schema.js'
-import { isRichText } from './richtext.js'
+import { isRichText, isRichTextPlaceholder } from './richtext.js'
 import { ITEM_ID_KEY, type ConversionContext } from './types.js'
 
 export function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
@@ -54,6 +54,10 @@ export function toYjs(value: unknown, ctx: ConversionContext): unknown {
     isListContainer(value)
   ) {
     return value
+  }
+
+  if (isRichTextPlaceholder(value)) {
+    return new Y.XmlFragment()
   }
 
   if (isProseMirrorJson(value)) {

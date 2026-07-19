@@ -98,7 +98,10 @@ export const DocumentMetaForm = memo(function DocumentMetaForm() {
 
   return (
     <FormCustomControls>
-      <YjsFormProvider proxy={metaFieldsProxy}>
+      <YjsFormProvider
+        proxy={metaFieldsProxy}
+        deferStructural={pendingFormData !== null}
+      >
         <JsonForm
           formData={selectFormData(pendingFormData, currentJson)}
           schema={convertedSchema.jsonSchema}

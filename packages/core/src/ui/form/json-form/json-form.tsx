@@ -1,9 +1,10 @@
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo, useRef } from 'react'
 
 import type { FormProps } from '@rjsf/core'
 
 import {
   englishStringTranslator,
+  type FieldPathList,
   type RJSFSchema,
   TranslatableString,
   type UiSchema,
@@ -17,7 +18,7 @@ import type { FormContextType } from './theme/templates/form-context.js'
 import { messages } from './json-form.lang.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
-import { Form } from './theme/form.js'
+import { Form, type FormInstance } from './theme/form.js'
 import { useExtraErrorsFocus } from './theme/use-extra-errors-focus.js'
 
 export {
@@ -126,14 +127,18 @@ function JsonFormInner<T>({
     () => applyTitle(uiSchema, title),
     [uiSchema, title],
   )
+  const formRef = useRef<FormInstance<T>>(null)
+  const setFieldValue = useCallback((path: FieldPathList, value: unknown) => {
+    formRef.current?.setFieldValue(path, value as T)
+  }, [])
   const mergedFormContext = useMemo(() => {
-    if (!plain && titlePrefix == null) return formContext
     return {
       ...formContext,
+      setFieldValue,
       ...(plain && { plainRoot: true }),
       ...(titlePrefix != null && { rootHeaderPrefix: titlePrefix }),
     }
-  }, [formContext, plain, titlePrefix])
+  }, [formContext, plain, titlePrefix, setFieldValue])
 
   const handleSubmit = useCallback<NonNullable<typeof onSubmit>>(
     (data, event) => {
@@ -154,6 +159,7 @@ function JsonFormInner<T>({
 
   return (
     <Form<T>
+      ref={formRef}
       schema={schema}
       uiSchema={mergedUiSchema}
       formData={formData}
