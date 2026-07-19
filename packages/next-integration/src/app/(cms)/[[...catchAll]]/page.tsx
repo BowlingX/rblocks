@@ -59,6 +59,7 @@ async function PublishedPageContent({
 }: {
   params: PageProps<'/[[...catchAll]]'>['params']
 }) {
+  'use cache'
   const t = await params
   const slug = `/${(t.catchAll ?? []).join('/')}`
   const resolved = await resolvePublishedPage(slug)
