@@ -2,6 +2,8 @@ import type { WebSocketLike } from '@hono/node-server'
 import type { Hono } from 'hono'
 import type { UpgradeWebSocket } from 'hono/ws'
 
+import { auth } from '#lib/auth.js'
+
 import { hocuspocus } from './instance.js'
 
 export function registerCollaborationRoute(
@@ -10,6 +12,11 @@ export function registerCollaborationRoute(
 ) {
   app.get(
     '/api/collaboration',
+    async (c, next) => {
+      const session = await auth.api.getSession({ headers: c.req.raw.headers })
+      if (!session) return c.text('Unauthorized', 401)
+      await next()
+    },
     upgradeWebSocket((c) => {
       let clientConnection:
         | ReturnType<typeof hocuspocus.handleConnection>

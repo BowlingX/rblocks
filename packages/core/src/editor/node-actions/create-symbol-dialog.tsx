@@ -8,16 +8,13 @@ import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useIntl } from 'react-intl'
 
 import { useCreateSymbol } from '#cms/symbol-tree'
-import {
-  CreateNodeFormActions,
-  slugify,
-  useCreateNodeForm,
-} from '#editor/create-node'
+import { CreateNodeFormActions, useCreateNodeForm } from '#editor/create-node'
 import { Dialog } from '#ui/dialog'
 import { JsonForm, fieldErrorSchema } from '#ui/form/json-form'
 import { framelessPanels } from '#ui/panel'
 
 import { useDocumentNavigation } from '../document-navigation.js'
+import { convertNodeToSymbol } from './convert-node-to-symbol.js'
 import { messages } from './create-symbol-dialog.lang.js'
 import {
   type CreateSymbolFormData,
@@ -83,18 +80,11 @@ export function CreateSymbolDialog() {
       if (!navigation || !nodeId) return
       const name = (event.formData?.name ?? '').trim()
       return submit(
-        () => {
-          // FIXME: Leaves symbol behind when creation does not succeed
-          const { symbolId, refNodeId, symbolDoc } =
-            navigation.currentDoc.createSymbolFromNode(nodeId)
-          navigation.currentDoc.setNodeName(refNodeId, name)
-          return createSymbol({
-            symbolId,
-            symbolDoc,
+        () =>
+          convertNodeToSymbol(navigation.currentDoc, createSymbol, {
+            nodeId,
             name,
-            slug: slugify(name) || symbolId.slice(0, 8),
-          })
-        },
+          }),
         () => {
           close()
         },

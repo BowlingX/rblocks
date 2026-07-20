@@ -7,6 +7,7 @@ export {
   type PageDocument,
   type PageDocumentConfig,
 } from './document/create-page-document.js'
+export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'
 export {
   type ComponentNodeData,

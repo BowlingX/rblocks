@@ -25,6 +25,10 @@ import {
 import { createNodePlacement } from './node-placement.js'
 import { remapSubtreeIds } from './remap-subtree.js'
 import { createSlotRules } from './slot-rules.js'
+import {
+  type PreparedSymbol,
+  createSymbolFromNodeOps,
+} from './symbol-from-node.js'
 import { type SymbolStore, createSymbolRuntime } from './symbol-runtime.js'
 import {
   type AnyPropsOf,
@@ -175,6 +179,15 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       return nodeId
     })
   }
+
+  const symbolFromNode = createSymbolFromNodeOps({
+    ydoc,
+    tree,
+    values,
+    symbols,
+    placement,
+    deleteNode: (nodeId) => doc.deleteNode(nodeId),
+  })
 
   const doc = {
     tree,
@@ -484,47 +497,29 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       )
     },
 
+    prepareSymbolFromNode(nodeId: string) {
+      return symbolFromNode.prepare(nodeId)
+    },
+
+    commitPreparedSymbol(
+      nodeId: string,
+      prepared: PreparedSymbol,
+      name?: string,
+    ) {
+      return symbolFromNode.commit(nodeId, prepared, name)
+    },
+
     createSymbolFromNode(nodeId: string) {
-      return ydoc.transact(() => {
-        const type = requireNodeType(nodeId)
-        if (type === NODE_TYPE_SLOT || type === NODE_TYPE_SYMBOL_REF) {
-          throw new Error(`Cannot create symbol from "${type}" node`)
-        }
-
-        const symbolDoc = new Y.Doc({ guid: crypto.randomUUID() })
-        const symbolStructure = symbolDoc.getMap<Y.Map<string>>('structure')
-        const symbolValues = symbolDoc.getMap<NodeMap | null>('values')
-        const symbolTree = new Ytree(symbolStructure, symbolValues)
-
-        symbolDoc.transact(() => {
-          const symbolNodeId = symbolTree.generateNodeKey()
-          symbolTree.createNode('root', symbolNodeId, null)
-          remapSubtreeIds(
-            tree,
-            values,
-            nodeId,
-            symbolTree,
-            symbolValues,
-            symbolNodeId,
-          )
-        })
-
-        const symbolId = symbolDoc.guid
-        symbols.set(symbolId, symbolDoc)
-
-        const position = placement.captureNodePosition(nodeId)
-        if (!position) throw new Error(`Node "${nodeId}" has no parent`)
-
-        this.deleteNode(nodeId)
-
-        const refNodeId = tree.generateNodeKey()
-        tree.createNode(position.parentId, refNodeId, null)
-        values.set(refNodeId, createSymbolRefNodeMap(symbolId))
-
-        placement.restoreNodePosition(refNodeId, position)
-
-        return { symbolId, refNodeId, symbolDoc }
-      })
+      const prepared = symbolFromNode.prepare(nodeId)
+      const refNodeId = symbolFromNode.commit(nodeId, prepared)
+      if (refNodeId === null) {
+        throw new Error(`Node "${nodeId}" has no parent`)
+      }
+      return {
+        symbolId: prepared.symbolId,
+        refNodeId,
+        symbolDoc: prepared.symbolDoc,
+      }
     },
 
     unlinkSymbol(refNodeId: string) {

@@ -612,4 +612,42 @@ describe('PageDocument Symbols', () => {
       expect(doc.getNodeName(dupId)).toBe('Named Symbol')
     })
   })
+
+  describe('prepareSymbolFromNode / commitPreparedSymbol', () => {
+    it('prepare leaves the shared document untouched', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+
+      const prepared = doc.prepareSymbolFromNode(textId)
+
+      expect(prepared.symbolId).toBe(prepared.symbolDoc.guid)
+      expect(doc.getNode(textId)).not.toBeNull()
+      expect(doc.getSymbolIds()).toHaveLength(0)
+    })
+
+    it('commit swaps the node and registers the symbol', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+      const prepared = doc.prepareSymbolFromNode(textId)
+
+      const refNodeId = doc.commitPreparedSymbol(textId, prepared, 'Header')
+
+      expect(refNodeId).not.toBeNull()
+      expect(doc.getNode(textId)).toBeNull()
+      expect(doc.isSymbolRef(refNodeId!)).toBe(true)
+      expect(doc.getSymbolRefId(refNodeId!)).toBe(prepared.symbolId)
+      expect(doc.getNodeName(refNodeId!)).toBe('Header')
+      expect(doc.getSymbolDoc(prepared.symbolId)).toBe(prepared.symbolDoc)
+    })
+
+    it('commit returns null when the node no longer exists', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+      const prepared = doc.prepareSymbolFromNode(textId)
+      doc.deleteNode(textId)
+
+      const refNodeId = doc.commitPreparedSymbol(textId, prepared, 'Header')
+
+      expect(refNodeId).toBeNull()
+      expect(doc.getSymbolIds()).toHaveLength(0)
+      expect(doc.getChildren('root')).toEqual([])
+    })
+  })
 })

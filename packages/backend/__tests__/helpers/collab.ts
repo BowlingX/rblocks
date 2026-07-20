@@ -4,6 +4,7 @@ import {
   HocuspocusProvider,
   HocuspocusProviderWebsocket,
 } from '@hocuspocus/provider'
+import { randomUUID } from 'node:crypto'
 import { expect } from 'vitest'
 import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
@@ -160,4 +161,26 @@ export async function seedVariantWithContent(user: {
   )
   await handle.client.query('commit')
   return { docId, variantId: rows[0]!.id }
+}
+
+export async function seedSymbolWithContent(user: {
+  id: string
+}): Promise<{ symbolId: string }> {
+  await using handle = await openTestClient()
+  await handle.client.query('begin')
+  await becomeUser(handle.client, user.id, 'collab@test.com', 'Collab', 'user')
+  const ydoc = new Y.Doc()
+  ydoc.getMap('structure').set('marker', 'symbol-seeded')
+  const symbolId = randomUUID()
+  await handle.client.query(
+    `select app_public.create_symbol_with_document($1::uuid, $2::bytea, $3, $4, null)`,
+    [
+      symbolId,
+      Buffer.from(Y.encodeStateAsUpdate(ydoc)),
+      'Seeded symbol',
+      `seeded-${symbolId.slice(0, 8)}`,
+    ],
+  )
+  await handle.client.query('commit')
+  return { symbolId }
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { WebSocket as NodeWebSocket } from 'ws'
 import * as Y from 'yjs'
 
 import {
@@ -8,6 +9,7 @@ import {
   openCollabClient,
   providerEvent,
   resetCollaboration,
+  seedSymbolWithContent,
   seedVariantWithContent,
   untilDocumentsCount,
   withCollabExtension,
@@ -41,6 +43,10 @@ describe('collaboration rooms', () => {
   afterAll(async () => {
     await using owner = await openOwnerClient()
     if (docIds.length > 0) {
+      await owner.client.query(
+        `delete from app_public.symbol_tree where document_id = any($1)`,
+        [docIds],
+      )
       await owner.client.query(
         `delete from app_public.document where id = any($1)`,
         [docIds],
@@ -80,6 +86,35 @@ describe('collaboration rooms', () => {
 
     expect(outcome).toBe('refused')
     await untilDocumentsCount(0)
+  })
+
+  test('serves a freshly created symbol room with its seeded content', async () => {
+    const { symbolId } = await seedSymbolWithContent({ id: userId })
+    docIds.push(symbolId)
+
+    await using client = await openCollabClient({
+      port: server.port,
+      cookie,
+      room: symbolId,
+    })
+
+    await providerEvent(client.provider, 'synced')
+    expect(client.doc.getMap('structure').get('marker')).toBe('symbol-seeded')
+  })
+
+  test('rejects the websocket upgrade without a session', async () => {
+    const outcome = await new Promise<string>((resolve) => {
+      const socket = new NodeWebSocket(
+        `ws://127.0.0.1:${server.port}/api/collaboration`,
+      )
+      socket.on('error', (error) => resolve(error.message))
+      socket.on('open', () => {
+        socket.close()
+        resolve('open')
+      })
+    })
+
+    expect(outcome).toContain('401')
   })
 
   test('serves full seeded content to a client attaching while the last-detach unload is parked', async () => {
