@@ -1,5 +1,7 @@
 import { type RefObject, useEffect } from 'react'
 
+import { whenSrcdocCommitted } from './srcdoc.js'
+
 export const syncNodes = ({
   replicateNodesSelector,
   targetSelector,
@@ -101,13 +103,11 @@ export const useSyncWindowHeadNodes = (
       }
     }
 
-    setupSync()
-
-    // Re-sync when iframe loads (e.g., when srcDoc triggers a reload)
-    iframe.addEventListener('load', setupSync)
+    const controller = new AbortController()
+    whenSrcdocCommitted(iframe, setupSync, controller.signal)
 
     return () => {
-      iframe.removeEventListener('load', setupSync)
+      controller.abort()
       observer?.disconnect()
     }
   }, [frameRef, replicateNodesSelector])

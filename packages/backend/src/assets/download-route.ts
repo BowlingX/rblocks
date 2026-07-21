@@ -23,6 +23,24 @@ function contentDisposition(filename: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`
 }
 
+function resolveRange(
+  header: string | undefined,
+  size: number,
+): { start: number; endInclusive: number } | 'unsatisfiable' | null {
+  const match = header?.match(/^bytes=(\d*)-(\d*)$/iu)
+  if (!match || (match[1] === '' && match[2] === '')) return null
+  if (match[1] === '') {
+    const suffix = Number(match[2])
+    if (suffix === 0) return 'unsatisfiable'
+    return { start: Math.max(size - suffix, 0), endInclusive: size - 1 }
+  }
+  const start = Number(match[1])
+  if (start >= size) return 'unsatisfiable'
+  const endInclusive =
+    match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1)
+  return endInclusive < start ? null : { start, endInclusive }
+}
+
 async function fetchDownloadInfo(
   id: string,
 ): Promise<AssetDownloadInfo | null> {
@@ -36,6 +54,59 @@ async function fetchDownloadInfo(
   return rows[0] ?? null
 }
 
+type RangePlan =
+  | { kind: 'full' }
+  | { kind: 'unsatisfiable'; size: number }
+  | { kind: 'partial'; start: number; endInclusive: number; size: number }
+
+function resolveRangePlan(
+  rangeHeader: string | undefined,
+  ifRange: string | undefined,
+  info: AssetDownloadInfo,
+): RangePlan {
+  if (info.size_bytes == null) return { kind: 'full' }
+  if (ifRange !== undefined && ifRange !== info.etag) return { kind: 'full' }
+  const size = Number(info.size_bytes)
+  const range = resolveRange(rangeHeader, size)
+  if (range === 'unsatisfiable') return { kind: 'unsatisfiable', size }
+  if (range === null) return { kind: 'full' }
+  return { kind: 'partial', ...range, size }
+}
+
+function notModifiedResponse(
+  ifNoneMatch: string | undefined,
+  info: AssetDownloadInfo,
+): { etag: string; 'cache-control': string } | null {
+  if (!info.etag || ifNoneMatch !== info.etag) return null
+  return { etag: info.etag, 'cache-control': DOWNLOAD_CACHE_CONTROL }
+}
+
+function streamResponse(
+  plan: RangePlan,
+  info: AssetDownloadInfo,
+  body: ReadableStream | null,
+): Response {
+  const headers = new Headers({
+    'content-type': info.content_type,
+    'content-disposition': contentDisposition(info.original_filename),
+    'cache-control': DOWNLOAD_CACHE_CONTROL,
+    'accept-ranges': 'bytes',
+  })
+  if (info.etag) headers.set('etag', info.etag)
+
+  if (plan.kind === 'partial') {
+    headers.set(
+      'content-range',
+      `bytes ${plan.start}-${plan.endInclusive}/${plan.size}`,
+    )
+    headers.set('content-length', String(plan.endInclusive - plan.start + 1))
+    return new Response(body, { status: 206, headers })
+  }
+
+  if (info.size_bytes != null) headers.set('content-length', info.size_bytes)
+  return new Response(body, { status: 200, headers })
+}
+
 export function registerAssetDownloadRoute(app: Hono) {
   app.get('/api/assets/:id/download', async (c) => {
     const id = c.req.param('id')
@@ -45,24 +116,28 @@ export function registerAssetDownloadRoute(app: Hono) {
     const info = await fetchDownloadInfo(id)
     if (!info) return c.text('Not Found', 404)
 
-    if (info.etag && c.req.header('if-none-match') === info.etag) {
-      return c.body(null, 304, {
-        etag: info.etag,
-        'cache-control': DOWNLOAD_CACHE_CONTROL,
+    const notModified = notModifiedResponse(c.req.header('if-none-match'), info)
+    if (notModified) return c.body(null, 304, notModified)
+
+    const plan = resolveRangePlan(
+      c.req.header('range'),
+      c.req.header('if-range'),
+      info,
+    )
+    if (plan.kind === 'unsatisfiable') {
+      return c.text('Range Not Satisfiable', 416, {
+        'content-range': `bytes */${plan.size}`,
       })
     }
 
-    const object = await getStorage().getObjectStream(info.storage_key)
+    const object = await getStorage().getObjectStream(
+      info.storage_key,
+      plan.kind === 'partial'
+        ? { start: plan.start, endInclusive: plan.endInclusive }
+        : undefined,
+    )
     if (!object) return c.text('Not Found', 404)
 
-    const headers = new Headers({
-      'content-type': info.content_type,
-      'content-disposition': contentDisposition(info.original_filename),
-      'cache-control': DOWNLOAD_CACHE_CONTROL,
-    })
-    if (info.size_bytes != null) headers.set('content-length', info.size_bytes)
-    if (info.etag) headers.set('etag', info.etag)
-
-    return new Response(object.body, { status: 200, headers })
+    return streamResponse(plan, info, object.body)
   })
 }

@@ -12,6 +12,7 @@ import { useEditorStore } from '../store.js'
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
+  dispatchDragEvent,
   getCanvasDropPoint,
   simulateDrag,
 } from './dnd-test-utils.js'
@@ -26,6 +27,18 @@ function createFlatDoc() {
   doc.setNodeName(bannerId, 'Banner')
   doc.setNodeName(sectionAId, 'Section A')
   doc.setNodeName(sectionBId, 'Section B')
+  return doc
+}
+
+function createContainerDoc() {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: storyRegistry })
+  const containerId = doc.addNode('root', 'container', { title: 'Container' })
+  const bannerId = doc.addNode(`${containerId}:items`, 'banner', {
+    text: 'Inner banner',
+  })
+  doc.setNodeName(containerId, 'Container')
+  doc.setNodeName(bannerId, 'Inner banner')
   return doc
 }
 
@@ -366,5 +379,168 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
     }
 
     expect(doc.getChildren(slotId)).toEqual([])
+  },
+})
+
+/**
+ * A stationary dragover must not churn the drop-target state: dispatching the
+ * same dragOver twice at the same point keeps the store's `dropTarget`
+ * reference-stable, so the drop indicator does not re-render.
+ */
+export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const [bannerId, sectionAId] = doc.getChildren('root')
+
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      bannerId!,
+    )
+
+    const startPoint = getNodeScreenPosition(canvasContent, iframe, bannerId!)!
+    const dropPoint = getCanvasDropPoint(
+      canvasContent,
+      iframe,
+      sectionAId!,
+      'before',
+    )!
+
+    const dt = new DataTransfer()
+    await dispatchDragEvent(iframe, 'dragStart', dt, startPoint)
+    await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
+    await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
+
+    const firstTarget = useEditorStore.getState().dropTarget
+    await expect(firstTarget).toBeTruthy()
+
+    await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
+    await expect(useEditorStore.getState().dropTarget).toBe(firstTarget)
+
+    await dispatchDragEvent(iframe, 'dragEnd', dt, dropPoint)
+  },
+})
+
+/**
+ * Dragging a container onto a node inside its own slot must be suppressed
+ * during drag-over: the drop indicator never appears, the mutation never runs,
+ * and no invariant error is logged. The slot is unconstrained, so without the
+ * descendant guard the drop would reach `moveNodeRelativeTo` and throw.
+ */
+export const MoveIntoOwnDescendantPrevented = meta.story({
+  args: { doc: createContainerDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const rootBefore = doc.getChildren('root')
+    const [containerId] = rootBefore
+    const slotId = `${containerId}:items`
+    const slotBefore = doc.getChildren(slotId)
+    const [bannerId] = slotBefore
+
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      containerId!,
+    )
+
+    const startPoint = getCanvasDropPoint(
+      canvasContent,
+      iframe,
+      containerId!,
+      'before',
+    )!
+    const dropPoint = getCanvasDropPoint(
+      canvasContent,
+      iframe,
+      bannerId!,
+      'before',
+    )!
+
+    const errors: unknown[] = []
+    const originalConsoleError = console.error
+    console.error = (...args: unknown[]) => {
+      errors.push(args[0])
+    }
+
+    try {
+      await simulateDrag({
+        source: iframe,
+        dropTarget: iframe,
+        startPoint,
+        dropPoint,
+      })
+    } finally {
+      console.error = originalConsoleError
+    }
+
+    await waitFor(() => {
+      expect(doc.getChildren('root')).toEqual(rootBefore)
+      expect(doc.getChildren(slotId)).toEqual(slotBefore)
+    })
+
+    const hasInvariantError = errors.some(
+      (err) => typeof err === 'string' && err.includes('invariant'),
+    )
+    await expect(hasInvariantError).toBe(false)
+    await expect(useEditorStore.getState().draggedElement).toBe(null)
+  },
+})
+
+/**
+ * Same descendant-drop suppression when the drag starts from the structure
+ * tree: no canvas element is in hand at dragstart, so the wrapper lazily
+ * resolves and caches the dragged element on the first canvas dragover.
+ */
+export const TreeMoveIntoOwnDescendantPrevented = meta.story({
+  args: { doc: createContainerDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const rootBefore = doc.getChildren('root')
+    const [containerId] = rootBefore
+    const slotId = `${containerId}:items`
+    const slotBefore = doc.getChildren(slotId)
+    const [bannerId] = slotBefore
+
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      containerId!,
+    )
+
+    const treeItem = await within(canvasElement).findByRole('treeitem', {
+      name: /^Container/u,
+    })
+
+    const dropPoint = getCanvasDropPoint(
+      canvasContent,
+      iframe,
+      bannerId!,
+      'before',
+    )!
+
+    const errors: unknown[] = []
+    const originalConsoleError = console.error
+    console.error = (...args: unknown[]) => {
+      errors.push(args[0])
+    }
+
+    try {
+      await simulateDrag({
+        source: treeItem,
+        dropTarget: iframe,
+        dropPoint,
+      })
+    } finally {
+      console.error = originalConsoleError
+    }
+
+    await waitFor(() => {
+      expect(doc.getChildren('root')).toEqual(rootBefore)
+      expect(doc.getChildren(slotId)).toEqual(slotBefore)
+    })
+
+    const hasInvariantError = errors.some(
+      (err) => typeof err === 'string' && err.includes('invariant'),
+    )
+    await expect(hasInvariantError).toBe(false)
+    await expect(useEditorStore.getState().draggedElement).toBe(null)
   },
 })

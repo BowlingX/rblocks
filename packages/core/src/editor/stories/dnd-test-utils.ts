@@ -63,7 +63,7 @@ type DragEventName = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd'
 // lost between events. Instead we build the event without dataTransfer, then
 // pin our shared instance via defineProperty before dispatching. fireEvent
 // still wraps the dispatch in act() so React state flushes between events.
-function dispatchDragEvent(
+export function dispatchDragEvent(
   el: Element,
   name: DragEventName,
   dataTransfer: DataTransfer,

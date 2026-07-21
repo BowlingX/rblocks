@@ -166,9 +166,15 @@ function InfiniteCanvas({
   const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const dragModeEnabledRef = useRef(false)
 
+  const setContentWillChange = useCallback((active: boolean) => {
+    const el = contentRef.current
+    if (el) el.style.willChange = active ? 'transform' : ''
+  }, [])
+
   const handleTransformStart = useCallback(() => {
     if (!isTransformingRef.current) {
       isTransformingRef.current = true
+      setContentWillChange(true)
       onTransformStart?.()
     }
     // Clear any pending end timeout
@@ -176,7 +182,7 @@ function InfiniteCanvas({
       clearTimeout(transformEndTimeoutRef.current)
       transformEndTimeoutRef.current = null
     }
-  }, [onTransformStart])
+  }, [onTransformStart, setContentWillChange])
 
   const handleTransformEnd = useCallback(() => {
     // Debounce the end event to avoid flickering during rapid transforms
@@ -185,10 +191,11 @@ function InfiniteCanvas({
     }
     transformEndTimeoutRef.current = setTimeout(() => {
       isTransformingRef.current = false
+      setContentWillChange(false)
       onTransformEnd?.()
       transformEndTimeoutRef.current = null
     }, 150)
-  }, [onTransformEnd])
+  }, [onTransformEnd, setContentWillChange])
 
   const onScaleChangeRef = useRef(onScaleChange)
   onScaleChangeRef.current = onScaleChange
@@ -218,6 +225,8 @@ function InfiniteCanvas({
     }
   }, [])
 
+  const cancelAnimationRef = useRef<(() => void) | null>(null)
+
   // Gesture handling
   const {
     transformStateRef,
@@ -232,6 +241,7 @@ function InfiniteCanvas({
     handlePointerMove,
   } = useCanvasGestures({
     canvasRef,
+    cancelAnimationRef,
     initialScale,
     onChange: onGestureChange,
     initialX: initialTranslateX,
@@ -285,6 +295,10 @@ function InfiniteCanvas({
     transformRef: transformStateRef,
     setTransform,
   })
+
+  useIsoLayoutEffect(() => {
+    cancelAnimationRef.current = cancelAnimation
+  }, [cancelAnimation])
 
   const animateTo = useCallback(
     (x: number, y: number, scale?: number, immediate = false) => {
@@ -489,10 +503,12 @@ function InfiniteCanvas({
       }
       setDragModeEnabled(enabled)
       if (enabled) {
+        setContentWillChange(true)
         onTransformStart?.()
       } else {
         setIsDragging(false)
         isTransformingRef.current = false
+        setContentWillChange(false)
         onTransformEnd?.()
       }
     },
@@ -502,6 +518,7 @@ function InfiniteCanvas({
       onTransformStart,
       onTransformEnd,
       cancelAnimation,
+      setContentWillChange,
     ],
   )
 

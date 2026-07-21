@@ -2,6 +2,8 @@
 
 import { type RefObject, useEffect } from 'react'
 
+import { whenSrcdocCommitted } from '#frame'
+
 import * as iframeLayoutObserver from '../iframe-observer.js'
 
 export function useAutoResize(
@@ -29,8 +31,7 @@ export function useAutoResize(
     }
 
     const controller = new AbortController()
-    setup()
-    iframe.addEventListener('load', setup, { signal: controller.signal })
+    whenSrcdocCommitted(iframe, setup, controller.signal)
 
     return () => {
       controller.abort()

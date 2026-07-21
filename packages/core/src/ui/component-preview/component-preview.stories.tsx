@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react'
 
+import { expect, waitFor } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 
 import {
@@ -35,6 +37,18 @@ export const Default = meta.story({
       subtitle: 'Build something amazing with our powerful tools.',
     },
     style: { width: 400, height: 225 },
+  },
+  play: async ({ canvasElement }) => {
+    const iframe = canvasElement.querySelector('iframe')
+    expect(iframe).not.toBeNull()
+
+    await waitFor(() => {
+      expect(iframe!.contentDocument?.body.textContent).toContain(
+        'Welcome to Our Platform',
+      )
+    })
+
+    expect(iframe!.contentDocument!.URL).toBe('about:srcdoc')
   },
 })
 

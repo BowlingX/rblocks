@@ -11,6 +11,17 @@ export interface OverlayRect {
   height: number
 }
 
+export function rectsEqual(a: OverlayRect | null, b: OverlayRect | null) {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.height === b.height
+  )
+}
+
 export type DropPosition = 'before' | 'after' | 'inside'
 export type LayoutDirection = 'horizontal' | 'vertical'
 
@@ -78,6 +89,7 @@ interface EditorState {
   isDragging: boolean
   draggedNodeId: string | null
   draggedIframeId: string | null
+  draggedElement: Element | null
   draggedComponentType: string | null
   draggedSymbol: { symbolId: string; name: string } | null
   dragPreviewElement: HTMLElement | null
@@ -104,10 +116,12 @@ interface EditorActions {
     dragging: boolean,
     iframeId: string | null,
     nodeId: string | null,
+    element?: Element | null,
   ) => void
   setDraggedComponentType: (type: string | null) => void
   setDraggedSymbol: (symbol: { symbolId: string; name: string } | null) => void
   setDragPreviewElement: (element: HTMLElement | null) => void
+  setDraggedElement: (element: Element | null) => void
 
   setDropTarget: (target: DropTarget | null) => void
 
@@ -116,6 +130,43 @@ interface EditorActions {
 }
 
 type EditorStore = EditorState & EditorActions
+
+type HoveredState = Pick<
+  EditorState,
+  | 'hoveredNodeId'
+  | 'hoveredIframeId'
+  | 'hoveredRect'
+  | 'hoveredElement'
+  | 'hoveredIsSymbol'
+>
+
+function toHoveredState(hovered: HoveredElement | null): HoveredState {
+  if (!hovered) {
+    return {
+      hoveredNodeId: null,
+      hoveredIframeId: null,
+      hoveredRect: null,
+      hoveredElement: null,
+      hoveredIsSymbol: false,
+    }
+  }
+  return {
+    hoveredNodeId: hovered.nodeId,
+    hoveredIframeId: hovered.iframeId,
+    hoveredRect: hovered.rect,
+    hoveredElement: hovered.element,
+    hoveredIsSymbol: hovered.isSymbol,
+  }
+}
+
+function sameHoveredNode(prev: HoveredState, next: HoveredState) {
+  return (
+    prev.hoveredNodeId === next.hoveredNodeId &&
+    prev.hoveredIframeId === next.hoveredIframeId &&
+    prev.hoveredElement === next.hoveredElement &&
+    prev.hoveredIsSymbol === next.hoveredIsSymbol
+  )
+}
 
 const initialState: EditorState = {
   isCanvasTransforming: false,
@@ -137,6 +188,7 @@ const initialState: EditorState = {
   isDragging: false,
   draggedNodeId: null,
   draggedIframeId: null,
+  draggedElement: null,
   draggedComponentType: null,
   draggedSymbol: null,
   dragPreviewElement: null,
@@ -166,12 +218,13 @@ export const useEditorStore = create<EditorStore>((set) => ({
   setLastPointerPosition: (position) => set({ lastPointerPosition: position }),
 
   setHovered: (hovered) =>
-    set({
-      hoveredNodeId: hovered?.nodeId ?? null,
-      hoveredIframeId: hovered?.iframeId ?? null,
-      hoveredRect: hovered?.rect ?? null,
-      hoveredElement: hovered?.element ?? null,
-      hoveredIsSymbol: hovered?.isSymbol ?? false,
+    set((state) => {
+      const next = toHoveredState(hovered)
+      const sameRect = rectsEqual(state.hoveredRect, next.hoveredRect)
+      if (sameRect && sameHoveredNode(state, next)) {
+        return state
+      }
+      return sameRect ? { ...next, hoveredRect: state.hoveredRect } : next
     }),
 
   setSelected: (selected) =>
@@ -206,11 +259,12 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }
   },
 
-  setDragState: (dragging, iframeId, nodeId) =>
+  setDragState: (dragging, iframeId, nodeId, element) =>
     set({
       isDragging: dragging,
       draggedIframeId: iframeId,
       draggedNodeId: nodeId,
+      draggedElement: element ?? null,
     }),
 
   setDraggedComponentType: (type) => set({ draggedComponentType: type }),
@@ -219,7 +273,27 @@ export const useEditorStore = create<EditorStore>((set) => ({
 
   setDragPreviewElement: (element) => set({ dragPreviewElement: element }),
 
-  setDropTarget: (target) => set({ dropTarget: target }),
+  setDraggedElement: (element) => set({ draggedElement: element }),
+
+  setDropTarget: (target) =>
+    set((state) => {
+      const prev = state.dropTarget
+      if (!target || !prev) {
+        return target === prev ? state : { dropTarget: target }
+      }
+      const sameRect = rectsEqual(prev.rect, target.rect)
+      if (
+        sameRect &&
+        prev.iframeId === target.iframeId &&
+        prev.nodeId === target.nodeId &&
+        prev.position === target.position &&
+        prev.direction === target.direction &&
+        (prev.slotName ?? null) === (target.slotName ?? null)
+      ) {
+        return state
+      }
+      return { dropTarget: sameRect ? { ...target, rect: prev.rect } : target }
+    }),
 
   clearInteraction: () =>
     set((state) => ({

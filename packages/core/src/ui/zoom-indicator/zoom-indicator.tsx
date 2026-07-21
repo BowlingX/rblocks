@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from 'cva'
 import { ChevronDown } from 'lucide-react'
@@ -15,8 +15,8 @@ interface ZoomIndicatorProps extends Pick<
   ComponentProps<typeof Menu.Positioner>,
   'sideOffset'
 > {
-  /** Current zoom level as a percentage (e.g., 100 for 100%) */
-  zoom: number
+  /** Zoom readout rendered in the trigger, including the unit (e.g., "100%") */
+  zoom: ReactNode
   /** Callback when zoom in is selected */
   onZoomIn?: () => void
   /** Callback when zoom out is selected */
@@ -55,7 +55,7 @@ function ZoomIndicator({
         disabled={disabled}
         render={render}
       >
-        <span className={styles['zoomValue']}>{Math.round(zoom)}%</span>
+        <span className={styles['zoomValue']}>{zoom}</span>
         <ChevronDown className={styles['icon']} />
       </Menu.Trigger>
       <Menu.Portal>

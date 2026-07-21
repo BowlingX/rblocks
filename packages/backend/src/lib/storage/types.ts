@@ -55,7 +55,10 @@ export interface StorageAdapter {
   ): Promise<void>
   abortMultipartUpload(key: string, uploadId: string): Promise<void>
   head(key: string): Promise<StorageObjectStat | null>
-  getObjectStream(key: string): Promise<StorageObjectStream | null>
+  getObjectStream(
+    key: string,
+    range?: { start: number; endInclusive: number },
+  ): Promise<StorageObjectStream | null>
   getReadUrl(key: string, opts?: { expiresInSeconds?: number }): Promise<string>
   getRangeBytes(
     key: string,

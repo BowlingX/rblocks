@@ -197,10 +197,17 @@ export class S3StorageAdapter implements StorageAdapter {
     }
   }
 
-  async getObjectStream(key: string): Promise<StorageObjectStream | null> {
+  async getObjectStream(
+    key: string,
+    range?: { start: number; endInclusive: number },
+  ): Promise<StorageObjectStream | null> {
     try {
       const result = await this.client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: range && `bytes=${range.start}-${range.endInclusive}`,
+        }),
       )
       if (!result.Body) return null
       return {

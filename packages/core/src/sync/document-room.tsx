@@ -59,7 +59,7 @@ function acquireSubdocProvider(
       existing.refs += 1
       return
     }
-    existing.provider.detach()
+    existing.provider.destroy()
     perWebsocket.delete(subdoc.guid)
   }
 
@@ -88,7 +88,7 @@ function releaseSubdocProvider(
   if (!entry) return
   entry.refs -= 1
   if (entry.refs > 0) return
-  entry.provider.detach()
+  entry.provider.destroy()
   perWebsocket?.delete(guid)
 }
 

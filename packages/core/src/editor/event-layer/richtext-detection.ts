@@ -1,8 +1,7 @@
-import type { RefObject } from 'react'
+import type { OverlayRect } from '../store.js'
+import type { ElementHit } from '../utils.js'
 
-import type { OverlayRect, RegisteredIframe } from '../store.js'
-
-import { getElementRect, getScale } from '../utils.js'
+import { getElementRect } from '../utils.js'
 
 export interface RichTextAtPointResult {
   iframeId: string
@@ -29,32 +28,16 @@ export function isPointInRect(
 }
 
 export function getRichTextAtPoint(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  iframes: Map<string, RegisteredIframe>,
-  iframeId: string,
-  screenX: number,
-  screenY: number,
+  hit: ElementHit,
 ): RichTextAtPointResult | null {
-  const iframe = iframes.get(iframeId)
-  const iframeDoc = iframe?.iframeRef.current?.contentWindow?.document
-  const iframeRect = iframe?.iframeRef.current?.getBoundingClientRect()
+  const { iframeId, iframeRect, iframeX, iframeY, scale, target } = hit
 
-  if (!iframeDoc || !iframeRect) return null
-
-  const scale = getScale(transformedElementRef)
-  const iframeLocalX = (screenX - iframeRect.left) / scale
-  const iframeLocalY = (screenY - iframeRect.top) / scale
-
-  // First try: check if elementFromPoint gives us a richtext element
-  const elementAtPoint = iframeDoc.elementFromPoint(iframeLocalX, iframeLocalY)
-  let richTextElement = elementAtPoint?.closest<HTMLElement>(
-    '[data-richtext-field]',
-  )
+  let richTextElement = target.closest<HTMLElement>('[data-richtext-field]')
 
   // Find the containing node element
   const nodeElement =
     richTextElement?.closest<HTMLElement>('[data-node-id]') ??
-    elementAtPoint?.closest<HTMLElement>('[data-node-id]')
+    target.closest<HTMLElement>('[data-node-id]')
 
   // Second try: if richtext not found directly, check richtext fields within the node
   // This handles display:contents elements where clicks in margin areas miss the element
@@ -65,7 +48,7 @@ export function getRichTextAtPoint(
 
     for (const el of nodeRichTextElements) {
       const rect = getElementRect(el)
-      if (isPointInRect(iframeLocalX, iframeLocalY, rect)) {
+      if (isPointInRect(iframeX, iframeY, rect)) {
         richTextElement = el
         break
       }

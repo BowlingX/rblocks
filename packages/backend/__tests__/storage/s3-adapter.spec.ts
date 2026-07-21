@@ -143,4 +143,17 @@ describe('S3 storage adapter against MinIO', () => {
       await getStorage().getObjectStream(`test/${randomUUID()}.missing`),
     ).toBeNull()
   })
+
+  test('getObjectStream with a range streams exactly the requested bytes', async () => {
+    const { key, bytes } = await putFixtureObject()
+
+    const object = await getStorage().getObjectStream(key, {
+      start: 2,
+      endInclusive: 5,
+    })
+    expect(object).not.toBeNull()
+    expect(object?.contentLength).toBe(4)
+    const body = Buffer.from(await new Response(object!.body).arrayBuffer())
+    expect(body).toEqual(bytes.subarray(2, 6))
+  })
 })

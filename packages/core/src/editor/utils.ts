@@ -44,38 +44,6 @@ export function getElementRect(element: Element) {
   return new DOMRect(left, top, right - left, bottom - top)
 }
 
-export function getInverseMatrix(
-  transformedElementRef: RefObject<HTMLElement | null>,
-) {
-  if (!transformedElementRef.current) return null
-  const matrix = getDomMatrix(transformedElementRef.current)
-  return matrix.inverse()
-}
-
-export function screenToLocal(
-  transformedElementRef: RefObject<HTMLElement | null>,
-  screenX: number,
-  screenY: number,
-) {
-  const inverseMatrix = getInverseMatrix(transformedElementRef)
-  if (!inverseMatrix) return { x: screenX, y: screenY }
-
-  const transformedEl = transformedElementRef.current
-  if (!transformedEl) return { x: screenX, y: screenY }
-
-  const parent = transformedEl.parentElement
-  if (!parent) return { x: screenX, y: screenY }
-
-  const parentRect = parent.getBoundingClientRect()
-  const relativeX = screenX - parentRect.left
-  const relativeY = screenY - parentRect.top
-
-  const point = new DOMPoint(relativeX, relativeY)
-  const transformedPoint = point.matrixTransform(inverseMatrix)
-
-  return { x: transformedPoint.x, y: transformedPoint.y }
-}
-
 export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   if (!transformedElementRef.current) return 1
   const matrix = getDomMatrix(transformedElementRef.current)
@@ -87,7 +55,7 @@ type IframeMap = Map<
   { id: string; iframeRef: RefObject<HTMLIFrameElement | null> }
 >
 
-interface IframeHit {
+export interface IframeHit {
   iframeId: string
   iframe: HTMLIFrameElement
   iframeRect: DOMRect
@@ -96,38 +64,94 @@ interface IframeHit {
   scale: number
 }
 
+export interface ElementHit extends IframeHit {
+  target: Element
+}
+
+interface CanvasPointTransform {
+  scale: number
+  toLocal: (x: number, y: number) => { x: number; y: number }
+}
+
+interface IframeHitContext extends CanvasPointTransform {
+  clientX: number
+  clientY: number
+  localX: number
+  localY: number
+}
+
+const identityToLocal = (x: number, y: number) => ({ x, y })
+
+function getCanvasPointTransform(
+  transformedElementRef: RefObject<HTMLElement | null>,
+): CanvasPointTransform {
+  const transformed = transformedElementRef.current
+  if (!transformed) return { scale: 1, toLocal: identityToLocal }
+
+  const matrix = getDomMatrix(transformed)
+  const parent = transformed.parentElement
+  if (!parent) return { scale: matrix.a, toLocal: identityToLocal }
+
+  const inverse = matrix.inverse()
+  const parentRect = parent.getBoundingClientRect()
+  return {
+    scale: matrix.a,
+    toLocal: (x: number, y: number) => {
+      const p = new DOMPoint(
+        x - parentRect.left,
+        y - parentRect.top,
+      ).matrixTransform(inverse)
+      return { x: p.x, y: p.y }
+    },
+  }
+}
+
+function isPointOutsideRect(rect: DOMRect, x: number, y: number) {
+  return x < rect.left || x > rect.right || y < rect.top || y > rect.bottom
+}
+
+function resolveIframeHit(
+  context: IframeHitContext,
+  id: string,
+  iframe: HTMLIFrameElement | null,
+): IframeHit | null {
+  if (!iframe?.contentWindow) return null
+
+  const iframeRect = iframe.getBoundingClientRect()
+  if (isPointOutsideRect(iframeRect, context.clientX, context.clientY)) {
+    return null
+  }
+
+  const iframeLocalPos = context.toLocal(iframeRect.left, iframeRect.top)
+  return {
+    iframeId: id,
+    iframe,
+    iframeRect,
+    iframeX: context.localX - iframeLocalPos.x,
+    iframeY: context.localY - iframeLocalPos.y,
+    scale: context.scale,
+  }
+}
+
 function* iterateIframeHitsAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
   iframes: IframeMap,
   clientX: number,
   clientY: number,
 ): Generator<IframeHit> {
-  const scale = getScale(transformedElementRef)
+  const transform = getCanvasPointTransform(transformedElementRef)
+  const localCoords = transform.toLocal(clientX, clientY)
+  const context: IframeHitContext = {
+    ...transform,
+    clientX,
+    clientY,
+    localX: localCoords.x,
+    localY: localCoords.y,
+  }
 
   for (const { id, iframeRef } of iframes.values()) {
-    const iframe = iframeRef.current
-    if (!iframe?.contentWindow) continue
-
-    const iframeRect = iframe.getBoundingClientRect()
-    if (
-      clientX < iframeRect.left ||
-      clientX > iframeRect.right ||
-      clientY < iframeRect.top ||
-      clientY > iframeRect.bottom
-    ) {
-      continue
-    }
-
-    const localCoords = screenToLocal(transformedElementRef, clientX, clientY)
-    const iframeLocalPos = screenToLocal(
-      transformedElementRef,
-      iframeRect.left,
-      iframeRect.top,
-    )
-    const iframeX = localCoords.x - iframeLocalPos.x
-    const iframeY = localCoords.y - iframeLocalPos.y
-
-    yield { iframeId: id, iframe, iframeRect, iframeX, iframeY, scale }
+    const hit = resolveIframeHit(context, id, iframeRef.current)
+    if (hit) yield hit
   }
 }
 
@@ -250,6 +274,15 @@ export function getElementAtPoint(
       symbolRefId: symbolBoundary?.dataset['symbolRef'] ?? null,
       rect: screenRect,
       isSymbol: !!symbolBoundary,
+      hit: {
+        iframeId,
+        iframe,
+        iframeRect,
+        iframeX,
+        iframeY,
+        scale,
+        target: element,
+      } satisfies ElementHit,
     }
   }
 

@@ -66,6 +66,7 @@ export async function seedAssetRow(
     storageKey: string
     contentType: string
     sizeBytes?: number | null
+    etag?: string | null
     deletedAt?: string | null
     updatedAt?: string | null
     createdBy?: string | null
@@ -75,8 +76,8 @@ export async function seedAssetRow(
 ): Promise<void> {
   await client.query(
     `insert into app_public.asset
-       (id, state, storage_key, content_type, category, original_filename, size_bytes, deleted_at, updated_at, created_by, updated_by, error_reason, exif)
-     values ($1, $2::app_public.asset_state, $3, $4, $5::app_public.asset_category, $6, $7, $8, coalesce($9::timestamptz, now()), $10, $10, $11, $12::jsonb)`,
+       (id, state, storage_key, content_type, category, original_filename, size_bytes, etag, deleted_at, updated_at, created_by, updated_by, error_reason, exif)
+     values ($1, $2::app_public.asset_state, $3, $4, $5::app_public.asset_category, $6, $7, $8, $9, coalesce($10::timestamptz, now()), $11, $11, $12, $13::jsonb)`,
     [
       params.id,
       params.state,
@@ -85,6 +86,7 @@ export async function seedAssetRow(
       assetCategoryForMime(params.contentType) ?? 'image',
       `fixture-${params.id}`,
       params.sizeBytes ?? null,
+      params.etag ?? null,
       params.deletedAt ?? null,
       params.updatedAt ?? null,
       params.createdBy ?? null,

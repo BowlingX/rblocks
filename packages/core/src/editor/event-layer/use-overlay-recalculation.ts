@@ -65,13 +65,7 @@ export function useOverlayRecalculation(
           isSymbol: result.isSymbol,
         })
 
-        const richText = getRichTextAtPoint(
-          transformedElementRef,
-          iframes,
-          result.iframeId,
-          screenX,
-          screenY,
-        )
+        const richText = getRichTextAtPoint(result.hit)
         if (richText) {
           setRichTextHovered({
             iframeId: richText.iframeId,

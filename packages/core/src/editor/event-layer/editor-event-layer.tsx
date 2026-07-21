@@ -146,13 +146,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         return
       }
 
-      const richText = getRichTextAtPoint(
-        transformedElementRef,
-        iframes,
-        result.iframeId,
-        e.clientX,
-        e.clientY,
-      )
+      const richText = getRichTextAtPoint(result.hit)
       if (!richText) return
 
       const fragment = doc.getRichTextFragment(

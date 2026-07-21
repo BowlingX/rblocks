@@ -12,7 +12,7 @@ import {
   PageRenderer,
   createPageDocument,
 } from '#cms'
-import { useRichTextEditingStore } from '#editor'
+import { useEditorStore, useRichTextEditingStore } from '#editor'
 import { defineComponent, field, type PropsOf } from '#schema'
 import {
   galleryStoryHandlers,
@@ -21,6 +21,8 @@ import {
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
 import {
+  dispatchPointerMoveAt,
+  screenCenter,
   startInlineEditing,
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
@@ -62,6 +64,7 @@ function createSlashDocument() {
 const insertSetup = createSlashDocument()
 const escapeSetup = createSlashDocument()
 const dialogSetup = createSlashDocument()
+const hoverSetup = createSlashDocument()
 
 const undoManagerDoc = new Y.Doc()
 const storyUndoManager = new Y.UndoManager(undoManagerDoc.getMap('undo'))
@@ -206,5 +209,44 @@ export const DialogCloseRestoresFocus = meta.story({
     })
     useRichTextEditingStore.getState().stopEditing()
     iframeEl.blur()
+  },
+})
+
+/**
+ * Moving the pointer over a richtext field populates both the element hover
+ * (editor store) and the richtext hover (richtext store) from a single
+ * hit-test pass.
+ */
+export const HoverDetectsRichTextField = meta.story({
+  render: () => <StoryWrapper setup={hoverSetup} iframeId="slash-canvas-d" />,
+  play: async ({ canvasElement }) => {
+    const iframeEl = await waitForCanvasIframe(canvasElement)
+    const iframeDoc = iframeEl.contentDocument!
+    const field = await waitFor(() => {
+      const el = iframeDoc.querySelector<HTMLElement>(
+        '[data-richtext-field="content"] .ProseMirror',
+      )
+      if (!el) throw new Error('richtext field editor missing')
+      return el
+    })
+
+    await waitFor(
+      () => {
+        const { x, y } = screenCenter(iframeEl, field)
+        const target =
+          canvasElement.ownerDocument.elementFromPoint(x, y) ?? window
+        dispatchPointerMoveAt(target, x, y)
+
+        expect(useEditorStore.getState().hoveredNodeId).toBe(hoverSetup.nodeId)
+        const hovered = useRichTextEditingStore.getState().hoveredRichText
+        expect(hovered.nodeId).toBe(hoverSetup.nodeId)
+        expect(hovered.fieldPath).toBe('content')
+        expect(hovered.rect).not.toBeNull()
+      },
+      { timeout: 8000, interval: 250 },
+    )
+
+    useEditorStore.getState().setHovered(null)
+    useRichTextEditingStore.getState().setRichTextHovered(null)
   },
 })

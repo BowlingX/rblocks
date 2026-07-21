@@ -13,7 +13,7 @@ import {
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
-import { useSyncWindowHeadNodes } from '#frame'
+import { useSyncWindowHeadNodes, whenSrcdocCommitted } from '#frame'
 
 import styles from './component-preview.module.css'
 
@@ -68,8 +68,7 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
       setMountNode(doc.body)
     }
 
-    setup()
-    iframe.addEventListener('load', setup, { signal: controller.signal })
+    whenSrcdocCommitted(iframe, setup, controller.signal)
     return () => controller.abort()
   }, [colorScheme])
 

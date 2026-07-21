@@ -1,3 +1,4 @@
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
@@ -47,4 +48,14 @@ export const WithControls = meta.story({
       </EditorCanvasProvider>
     </UndoManagerProvider>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const trigger = await canvas.findByRole('button', { name: '100%' })
+    await userEvent.click(trigger)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: /^Zoom In\b/u }),
+    )
+    await waitFor(() => expect(trigger).toHaveTextContent('120%'))
+  },
 })

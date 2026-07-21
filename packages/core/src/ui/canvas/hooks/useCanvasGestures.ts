@@ -15,6 +15,7 @@ export type { Transform }
 
 interface UseCanvasGesturesOptions {
   canvasRef: React.RefObject<HTMLDivElement | null>
+  cancelAnimationRef: React.RefObject<(() => void) | null>
   onChange: (change: Transform, isDragging: boolean) => void
   initialX: number
   initialY: number
@@ -25,6 +26,7 @@ interface UseCanvasGesturesOptions {
 
 export function useCanvasGestures({
   canvasRef,
+  cancelAnimationRef,
   initialX,
   initialY,
   initialScale,
@@ -107,6 +109,7 @@ export function useCanvasGestures({
       metaKey: boolean
       timeStamp: number
     }) => {
+      cancelAnimationRef.current?.()
       const canvas = canvasRef.current
       if (!canvas) return
       const rect = canvas.getBoundingClientRect()
@@ -129,7 +132,7 @@ export function useCanvasGestures({
         }))
       }
     },
-    [canvasRef, setTransform, zoomToPoint],
+    [canvasRef, cancelAnimationRef, setTransform, zoomToPoint],
   )
 
   // Set initial transform on mount
@@ -199,6 +202,7 @@ export function useCanvasGestures({
           e.stopPropagation()
           isInGesture = true
           touchPanRef.current = null
+          cancelAnimationRef.current?.()
           const ge = e as unknown as {
             scale: number
             clientX: number
@@ -227,6 +231,7 @@ export function useCanvasGestures({
           e.preventDefault()
           e.stopPropagation()
           if (!gestureRef.current) return
+          cancelAnimationRef.current?.()
           const ge = e as unknown as { scale: number }
           const scaleDelta = ge.scale / gestureRef.current.startScale
           const newScale = gestureRef.current.startTransform.scale * scaleDelta
@@ -280,6 +285,7 @@ export function useCanvasGestures({
           if (isInGesture) return
           if (te.touches.length === 2) {
             te.preventDefault()
+            cancelAnimationRef.current?.()
             touchPanRef.current = null
             const { distance, centerX, centerY } = twoFingerGeometry(te.touches)
             pinchRef.current = {
@@ -301,6 +307,7 @@ export function useCanvasGestures({
           if (isInGesture) return
           if (te.touches.length === 2 && pinchRef.current) {
             te.preventDefault()
+            cancelAnimationRef.current?.()
             const canvas = canvasRef.current
             if (!canvas) return
             const { distance, centerX, centerY } = twoFingerGeometry(te.touches)
@@ -330,6 +337,7 @@ export function useCanvasGestures({
             !pinchRef.current
           ) {
             te.preventDefault()
+            cancelAnimationRef.current?.()
             const tt = t(te.touches[0]!.clientX, te.touches[0]!.clientY)
             const dx = tt.x - touchPanRef.current.lastX
             const dy = tt.y - touchPanRef.current.lastY
@@ -372,7 +380,15 @@ export function useCanvasGestures({
 
       return () => controller.abort()
     },
-    [canvasRef, applyWheel, zoomToPoint, setTransform, minZoom, maxZoom],
+    [
+      canvasRef,
+      cancelAnimationRef,
+      applyWheel,
+      zoomToPoint,
+      setTransform,
+      minZoom,
+      maxZoom,
+    ],
   )
 
   useEffect(() => {

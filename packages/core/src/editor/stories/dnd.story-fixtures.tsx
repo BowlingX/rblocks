@@ -33,10 +33,23 @@ export const sectionSchema = defineComponent({
   },
 })
 
+export const containerSchema = defineComponent({
+  type: 'container',
+  displayLabel: 'Container',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+  }),
+  defaultValues: () => ({ title: 'Container' }),
+  slots: {
+    items: { label: 'Items' },
+  },
+})
+
 export const storyRegistry = {
   banner: bannerSchema,
   card: cardSchema,
   section: sectionSchema,
+  container: containerSchema,
 } satisfies SchemaRegistry
 
 const bannerStyle: CSSProperties = {
@@ -85,8 +98,30 @@ function Section({
   )
 }
 
+const containerStyle: CSSProperties = {
+  padding: 24,
+  background: '#ede9fe',
+  margin: '8px 0',
+}
+
+function Container({
+  title,
+  slots,
+}: {
+  title: string
+  slots: { items: ReactNode }
+}) {
+  return (
+    <section style={containerStyle}>
+      <h2 style={sectionTitleStyle}>{title}</h2>
+      {slots.items}
+    </section>
+  )
+}
+
 export const storyComponentRegistry: ComponentRegistry<typeof storyRegistry> = {
   banner: { schema: bannerSchema, component: Banner },
   card: { schema: cardSchema, component: Card },
   section: { schema: sectionSchema, component: Section },
+  container: { schema: containerSchema, component: Container },
 }

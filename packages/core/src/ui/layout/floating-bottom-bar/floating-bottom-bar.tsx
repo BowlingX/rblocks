@@ -48,7 +48,7 @@ interface FloatingBottomBarProps extends Pick<
 }
 
 function FloatingBottomBar({
-  zoom = 100,
+  zoom = '100%',
   onZoomIn,
   onZoomOut,
   onZoomTo100,

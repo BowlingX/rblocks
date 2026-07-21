@@ -9,11 +9,15 @@ import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
 import { useUndoManager } from '../undo-context.js'
 import { useEditorCanvasStore } from './editor-canvas-context.js'
 
+function CanvasZoomReadout() {
+  const zoom = useEditorCanvasStore((s) => s.zoom)
+  return <>{zoom}%</>
+}
+
 export function CanvasFloatingBar() {
   const {
     tool,
     spaceDragActive,
-    zoom,
     setTool,
     zoomIn,
     zoomOut,
@@ -24,7 +28,6 @@ export function CanvasFloatingBar() {
     useShallow((s) => ({
       tool: s.tool,
       spaceDragActive: s.spaceDragActive,
-      zoom: s.zoom,
       setTool: s.setTool,
       zoomIn: s.zoomIn,
       zoomOut: s.zoomOut,
@@ -48,7 +51,7 @@ export function CanvasFloatingBar() {
       canRedo={canRedo}
       onUndo={undo}
       onRedo={redo}
-      zoom={zoom}
+      zoom={<CanvasZoomReadout />}
       onZoomIn={zoomIn}
       onZoomOut={zoomOut}
       onZoomTo100={zoomTo100}

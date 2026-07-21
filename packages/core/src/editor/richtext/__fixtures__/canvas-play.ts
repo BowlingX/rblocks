@@ -22,6 +22,24 @@ export function screenCenter(iframeEl: HTMLIFrameElement, editor: HTMLElement) {
   }
 }
 
+export function dispatchPointerMoveAt(
+  target: EventTarget,
+  x: number,
+  y: number,
+) {
+  target.dispatchEvent(
+    new PointerEvent('pointermove', {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: x,
+      clientY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+    }),
+  )
+}
+
 export function dispatchDblClickAt(target: EventTarget, x: number, y: number) {
   for (const type of ['mousedown', 'mouseup', 'click'] as const) {
     target.dispatchEvent(

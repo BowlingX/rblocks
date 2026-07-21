@@ -30,7 +30,7 @@ const meta = preview.meta({
  */
 export const Default = meta.story({
   args: {
-    zoom: 100,
+    zoom: '100%',
     tool: 'select',
     darkMode: false,
   },
@@ -48,7 +48,7 @@ export const Default = meta.story({
  */
 export const HandTool = meta.story({
   args: {
-    zoom: 100,
+    zoom: '100%',
     tool: 'hand',
     darkMode: false,
   },
@@ -66,7 +66,7 @@ export const HandTool = meta.story({
  */
 export const DarkMode = meta.story({
   args: {
-    zoom: 100,
+    zoom: '100%',
     tool: 'select',
     darkMode: true,
   },
@@ -96,7 +96,7 @@ export const Interactive = meta.story({
     return (
       <div style={{ height: '200px' }}>
         <FloatingBottomBar
-          zoom={zoom}
+          zoom={`${zoom}%`}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
           onZoomTo100={handleZoomTo100}

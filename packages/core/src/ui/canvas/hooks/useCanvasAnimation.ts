@@ -62,6 +62,8 @@ export function useCanvasAnimation({
 
         if (progress < 1) {
           animationRef.current = requestAnimationFrame(animate)
+        } else {
+          animationRef.current = null
         }
       }
 

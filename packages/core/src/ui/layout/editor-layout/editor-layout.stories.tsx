@@ -537,7 +537,7 @@ export const FullFeatures = meta.story({
           />
         </ResizableSidebar>
         <FloatingBottomBar
-          zoom={100}
+          zoom="100%"
           darkMode={darkMode}
           onDarkModeChange={setDarkMode}
         />
@@ -692,7 +692,7 @@ export const ComplexNestedForm = meta.story({
           />
         </ResizableSidebar>
         <FloatingBottomBar
-          zoom={100}
+          zoom="100%"
           darkMode={darkMode}
           onDarkModeChange={setDarkMode}
         />
@@ -714,7 +714,7 @@ export const MobileView = meta.story({
       <EditorLayout.Main>
         <SampleCanvas />
       </EditorLayout.Main>
-      <FloatingBottomBar zoom={100} />
+      <FloatingBottomBar zoom="100%" />
     </EditorLayout.Root>
   ),
 })

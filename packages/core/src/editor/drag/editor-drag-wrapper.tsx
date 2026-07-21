@@ -38,18 +38,19 @@ interface EditorDragWrapperProps {
   doc: PageDocument<SchemaRegistry>
 }
 
-function isDescendantOfDraggedNode(
+function resolveDraggedElement(
   iframes: Map<string, RegisteredIframe>,
   draggedIframeId: string,
   draggedNodeId: string,
-  element: Element,
 ) {
+  const state = useEditorStore.getState()
+  const cached = state.draggedElement
+  if (cached?.isConnected) return cached
   const win = iframes.get(draggedIframeId)?.iframeRef.current?.contentWindow
-  if (!win) return false
-  const draggedEl = win.document.querySelector(
-    `[data-node-id="${draggedNodeId}"]`,
-  )
-  return draggedEl?.contains(element) ?? false
+  const el =
+    win?.document.querySelector(`[data-node-id="${draggedNodeId}"]`) ?? null
+  state.setDraggedElement(el)
+  return el
 }
 
 /**
@@ -102,6 +103,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       let nodeId: string
       let nodeType: string
       let rect: DOMRect | OverlayRect | undefined
+      let draggedEl: Element
 
       if (isToolbarDrag) {
         const selectedNodeId = useEditorStore.getState().selectedNodeId
@@ -132,6 +134,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         iframeId = selectedIframeId
         nodeId = selectedNodeId
         nodeType = foundType
+        draggedEl = foundElement
         // rect is undefined for toolbar drag, will update selection state
       } else {
         const result = getElementAtPoint(
@@ -158,6 +161,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         nodeId = result.nodeId
         nodeType = resultType
         rect = result.rect
+        draggedEl = result.element
       }
 
       const nodeName = doc.getNodeName(nodeId)
@@ -178,7 +182,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       e.dataTransfer.setData(DRAG_TYPE_MOVE, nodeId)
 
       setDragPreviewElement(preview)
-      setDragState(true, iframeId, nodeId)
+      setDragState(true, iframeId, nodeId, draggedEl)
       setHovered(null)
 
       if (rect) {
@@ -261,19 +265,16 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
         return
       }
 
-      if (
-        source === 'internal' &&
-        draggedIframeId &&
-        draggedNodeId &&
-        isDescendantOfDraggedNode(
+      if (source === 'internal' && draggedIframeId && draggedNodeId) {
+        const draggedEl = resolveDraggedElement(
           iframes,
           draggedIframeId,
           draggedNodeId,
-          result.element,
         )
-      ) {
-        setDropTarget(null)
-        return
+        if (draggedEl?.contains(result.element)) {
+          setDropTarget(null)
+          return
+        }
       }
 
       // FIXME: Replace with schema check

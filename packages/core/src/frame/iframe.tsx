@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import styles from './iframe.module.css'
+import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
 
 interface IFrameProps extends React.PropsWithChildren<
@@ -49,8 +50,7 @@ function useIframeMountNode(
       onLoad?.()
     }
 
-    sync()
-    iframe.addEventListener('load', sync, { signal: controller.signal })
+    whenSrcdocCommitted(iframe, sync, controller.signal)
     return () => controller.abort()
   }, [frameRef, onLoad])
 

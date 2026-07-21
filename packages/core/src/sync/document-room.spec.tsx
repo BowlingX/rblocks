@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import * as Y from 'yjs'
 
 import {
+  closeFrames,
   createStubSocket,
   providerMap,
   SocketWrapper,
@@ -46,6 +47,8 @@ describe('SubdocSync', () => {
       </SocketWrapper>,
     )
     expect(providerMap(socket).get('sym')?.document).toBe(symA)
+    const symAProvider = providerMap(socket).get('sym')!
+    const destroySpy = vi.spyOn(symAProvider, 'destroy')
 
     const docB = new Y.Doc()
     const symB = new Y.Doc({ guid: 'sym' })
@@ -57,6 +60,7 @@ describe('SubdocSync', () => {
     )
 
     expect(providerMap(socket).get('sym')?.document).toBe(symB)
+    expect(destroySpy).toHaveBeenCalledTimes(1)
     const detachOfSymA = detachSpy.mock.calls.findIndex(
       ([provider]) => (provider as HocuspocusProvider).document === symA,
     )
@@ -98,10 +102,16 @@ describe('SubdocSync', () => {
     })
     expect(attachedDocs(attachSpy, 'late')).toEqual([late1])
 
+    const lateProvider = providerMap(socket).get('late')!
+    const destroySpy = vi.spyOn(lateProvider, 'destroy')
+    const closesBefore = closeFrames(socket, 'late')
+
     act(() => {
       doc.getMap('refs').delete('late')
     })
     expect(providerMap(socket).get('late')).toBeUndefined()
+    expect(destroySpy).toHaveBeenCalledTimes(1)
+    expect(closeFrames(socket, 'late')).toBe(closesBefore + 1)
 
     const late2 = new Y.Doc({ guid: 'late' })
     act(() => {

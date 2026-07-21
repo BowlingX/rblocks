@@ -144,7 +144,7 @@ export const WithZoomIndicator = meta.story({
 
         <ZoomIndicator
           render={<Toolbar.Button />}
-          zoom={zoom}
+          zoom={`${zoom}%`}
           onZoomIn={() => setZoom((z) => Math.min(z + 25, 400))}
           onZoomOut={() => setZoom((z) => Math.max(z - 25, 25))}
           onZoomTo100={() => setZoom(100)}
@@ -191,7 +191,7 @@ export const FullComposition = meta.story({
 
         <ZoomIndicator
           render={<Toolbar.Button />}
-          zoom={zoom}
+          zoom={`${zoom}%`}
           onZoomIn={() => setZoom((z) => Math.min(z + 25, 400))}
           onZoomOut={() => setZoom((z) => Math.max(z - 25, 25))}
           onZoomTo100={() => setZoom(100)}

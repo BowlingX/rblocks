@@ -4,7 +4,7 @@ import { create } from 'zustand'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
-import type { OverlayRect } from '../store.js'
+import { type OverlayRect, rectsEqual } from '../store.js'
 
 export interface RichTextHoverState {
   iframeId: string | null
@@ -72,8 +72,19 @@ export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
   ...initialState,
 
   setRichTextHovered: (hover) =>
-    set({
-      hoveredRichText: hover ?? initialHoverState,
+    set((state) => {
+      const next = hover ?? initialHoverState
+      const prev = state.hoveredRichText
+      const sameRect = rectsEqual(prev.rect, next.rect)
+      if (
+        sameRect &&
+        prev.iframeId === next.iframeId &&
+        prev.nodeId === next.nodeId &&
+        prev.fieldPath === next.fieldPath
+      ) {
+        return state
+      }
+      return { hoveredRichText: sameRect ? { ...next, rect: prev.rect } : next }
     }),
 
   startEditing: (params) =>
