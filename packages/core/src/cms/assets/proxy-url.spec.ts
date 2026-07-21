@@ -23,15 +23,26 @@ describe('assetProxyUrl', () => {
 describe('imageProxySources', () => {
   it('sorts widths and picks the largest as src', () => {
     const { src, sources } = imageProxySources('a', {
-      widths: [1600, 400, 800],
+      widths: [1000, 400, 800],
     })
-    expect(sources.map((s) => s.width)).toEqual([400, 800, 1600])
+    expect(sources.map((s) => s.width)).toEqual([400, 800, 1000])
     expect(src).toBe(sources[2]?.url)
   })
 
-  it('falls back to the default widths', () => {
-    const { sources } = imageProxySources('a')
-    expect(sources.map((s) => s.width)).toEqual([640, 1280, 1920])
+  it('clamps default widths to the editor frame maximum', () => {
+    const { src, sources } = imageProxySources('a')
+    expect(sources.map((s) => s.width)).toEqual([640, 1024])
+    expect(src).toBe(sources[1]?.url)
+  })
+
+  it('replaces oversized widths with the editor maximum', () => {
+    const { sources } = imageProxySources('a', { widths: [2400] })
+    expect(sources.map((s) => s.width)).toEqual([1024])
+  })
+
+  it('keeps author width sets that fit within the editor maximum', () => {
+    const { sources } = imageProxySources('a', { widths: [400, 800] })
+    expect(sources.map((s) => s.width)).toEqual([400, 800])
   })
 
   it('appends the per-rendition width after the shared transform', () => {

@@ -1,5 +1,7 @@
 import { createEvent, expect, fireEvent, waitFor, within } from 'storybook/test'
 
+import { getRenderedScale } from '#ui/canvas'
+
 import { getElementRect, getNodeScreenPosition } from '../utils.js'
 
 export async function awaitCanvasReady(
@@ -43,8 +45,7 @@ export function getCanvasDropPoint(
   )
   if (!node) return null
 
-  const scale =
-    canvasContent.getBoundingClientRect().width / canvasContent.offsetWidth
+  const scale = getRenderedScale(canvasContent)
   const heightOnScreen = getElementRect(node).height * scale
 
   return { x: center.x, y: center.y + heightOnScreen * DROP_ZONE_OFFSETS[zone] }

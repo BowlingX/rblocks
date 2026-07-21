@@ -18,6 +18,11 @@ export function getTouchCenter(touches: TouchList) {
   return { distance, centerX, centerY }
 }
 
+export function getRenderedScale(el: HTMLElement | null, rect?: DOMRect) {
+  if (!el || el.offsetWidth === 0) return 1
+  return (rect ?? el.getBoundingClientRect()).width / el.offsetWidth
+}
+
 export function zoomAtPoint(
   base: Transform,
   targetScale: number,

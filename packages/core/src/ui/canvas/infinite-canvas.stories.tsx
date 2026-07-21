@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { Button } from '#ui/button'
 
+import { getRenderedScale } from './geometry.js'
 import {
   InfiniteCanvas,
   type InfiniteCanvasRef,
@@ -41,6 +42,7 @@ function getCanvasParts(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)
   return {
     root: canvas.getByTestId<HTMLDivElement>('infinite-canvas-root'),
+    camera: canvas.getByTestId<HTMLDivElement>('infinite-canvas-camera'),
     content: canvas.getByTestId<HTMLDivElement>('infinite-canvas-content'),
   }
 }
@@ -48,6 +50,20 @@ function getCanvasParts(canvasElement: HTMLElement) {
 function parseScale(transform: string) {
   return Number(/scale\(([^)]+)\)/u.exec(transform)?.[1])
 }
+
+function dispatchZoomWheel(root: HTMLElement, deltaY: number) {
+  root.dispatchEvent(
+    new WheelEvent('wheel', {
+      deltaY,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+const awaitCameraIdle = (camera: HTMLDivElement) =>
+  waitFor(() => expect(parseScale(camera.style.transform)).toBe(1))
 
 const nextFrame = () =>
   new Promise<void>((resolve) => {
@@ -75,71 +91,86 @@ export const WheelCancelsRunningAnimation = meta.story({
       new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }),
     )
     await sleep(400)
-    const settled = content.style.transform
-    const scale = parseScale(settled)
-    expect(Number.isFinite(scale)).toBe(true)
-    expect(scale).not.toBe(2)
+    const settled = getRenderedScale(content)
+    expect(Number.isFinite(settled)).toBe(true)
+    expect(settled).not.toBeCloseTo(2, 5)
     await nextFrame()
     await nextFrame()
-    expect(content.style.transform).toBe(settled)
+    expect(getRenderedScale(content)).toBe(settled)
   },
 })
 
-export const WheelPanTogglesWillChange = meta.story({
+export const FoldBakesZoomAtSettle = meta.story({
   render: () => (
     <InfiniteCanvas center>
       <Button>This is a Button</Button>
     </InfiniteCanvas>
   ),
   play: async ({ canvasElement }) => {
-    const { root, content } = getCanvasParts(canvasElement)
-    await waitFor(() => expect(content.style.willChange).toBe(''))
-    root.dispatchEvent(
-      new WheelEvent('wheel', {
-        deltaX: 10,
-        deltaY: 10,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    expect(content.style.willChange).toBe('transform')
-    await waitFor(() => expect(content.style.willChange).toBe(''))
+    const { root, camera, content } = getCanvasParts(canvasElement)
+    const button = await within(canvasElement).findByRole('button', {
+      name: 'This is a Button',
+    })
+    await awaitCameraIdle(camera)
+    dispatchZoomWheel(root, -80)
+    const zoom = parseScale(camera.style.transform)
+    expect(zoom).toBeGreaterThan(1)
+    expect(getRenderedScale(content)).toBeCloseTo(zoom, 2)
+    const before = button.getBoundingClientRect()
+
+    await waitFor(() => {
+      expect(parseScale(content.style.transform)).toBeCloseTo(zoom, 5)
+      expect(parseScale(camera.style.transform)).toBeCloseTo(1, 5)
+    })
+
+    const after = button.getBoundingClientRect()
+    expect(after.x).toBeCloseTo(before.x, 0)
+    expect(after.y).toBeCloseTo(before.y, 0)
+    expect(after.width).toBeCloseTo(before.width, 0)
+    expect(getRenderedScale(content)).toBeCloseTo(zoom, 2)
   },
 })
 
 const dragRef: { current: InfiniteCanvasRef | null } = { current: null }
 
-export const DragModeTogglesWillChange = meta.story({
+export const DragModeExitFoldsZoom = meta.story({
   render: () => (
     <InfiniteCanvas ref={dragRef} center>
       <Button>This is a Button</Button>
     </InfiniteCanvas>
   ),
   play: async ({ canvasElement }) => {
-    const { content } = getCanvasParts(canvasElement)
-    await waitFor(() => expect(content.style.willChange).toBe(''))
+    const { root, camera, content } = getCanvasParts(canvasElement)
+    await awaitCameraIdle(camera)
     dragRef.current!.setDragModeEnabled(true)
-    await waitFor(() => expect(content.style.willChange).toBe('transform'))
+    dispatchZoomWheel(root, -80)
+    const zoom = parseScale(camera.style.transform)
+    expect(zoom).toBeGreaterThan(1)
     dragRef.current!.setDragModeEnabled(false)
-    await waitFor(() => expect(content.style.willChange).toBe(''))
+    expect(parseScale(content.style.transform)).toBeCloseTo(zoom, 5)
+    expect(parseScale(camera.style.transform)).toBeCloseTo(1, 5)
+    expect(getRenderedScale(content)).toBeCloseTo(zoom, 2)
   },
 })
 
-export const AnimationTogglesWillChange = meta.story({
+export const AnimationFoldsAtSettle = meta.story({
   render: () => (
     <InfiniteCanvas center>
       <ZoomInButton />
     </InfiniteCanvas>
   ),
   play: async ({ canvasElement }) => {
-    const { content } = getCanvasParts(canvasElement)
-    await waitFor(() => expect(content.style.willChange).toBe(''))
+    const { camera, content } = getCanvasParts(canvasElement)
+    await awaitCameraIdle(camera)
     await userEvent.click(
       await within(canvasElement).findByRole('button', { name: 'Zoom in' }),
     )
-    await waitFor(() => expect(content.style.willChange).toBe('transform'))
-    await waitFor(() => expect(content.style.willChange).toBe(''), {
-      timeout: 2000,
-    })
+    await waitFor(
+      () => {
+        expect(parseScale(content.style.transform)).toBeCloseTo(1.2, 3)
+        expect(parseScale(camera.style.transform)).toBeCloseTo(1, 5)
+      },
+      { timeout: 2000 },
+    )
   },
 })

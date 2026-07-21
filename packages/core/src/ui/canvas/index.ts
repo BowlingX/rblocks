@@ -2,6 +2,7 @@ export {
   clamp,
   computePinchTransform,
   computeWheelScale,
+  getRenderedScale,
   getTouchCenter,
   type Transform,
   zoomAtPoint,

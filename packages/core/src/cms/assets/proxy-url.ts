@@ -58,12 +58,24 @@ export function resolveDeliveryWidths(
   return [...new Set(valid)].toSorted((a, b) => a - b)
 }
 
+// Note: Maybe we could make this configurable; This is to reduce the impact on performance / rasterization work when
+// using images within our editing canvas; Too large images have impact on zoom / transform performance
+export const EDITOR_MAX_IMAGE_WIDTH = 1024
+
+function clampWidths(widths: number[], maxWidth: number): number[] {
+  const kept = widths.filter((w) => w <= maxWidth)
+  if (kept.length === widths.length) return widths
+  if (kept.at(-1) !== maxWidth) kept.push(maxWidth)
+  return kept
+}
+
 export function imageProxySources(
   id: string,
   image: ImageDeliveryConfig = {},
   basePath?: string,
+  maxWidth: number = EDITOR_MAX_IMAGE_WIDTH,
 ): ImageProxyResult {
-  const widths = resolveDeliveryWidths(image)
+  const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,
     url: assetProxyUrl(

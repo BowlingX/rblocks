@@ -12,6 +12,7 @@
     touch-action: none;
   }
 
+  .camera,
   .content {
     transform-origin: 0 0;
     width: fit-content;

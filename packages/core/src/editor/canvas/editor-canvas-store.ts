@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 
 import { createStore, type StoreApi } from 'zustand'
 
-import type { InfiniteCanvasRef } from '#ui/canvas'
+import { getRenderedScale, type InfiniteCanvasRef } from '#ui/canvas'
 
 import type { OverlayRect } from '../store.js'
 
@@ -84,7 +84,7 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
       const contentRect = canvas.contentElement.getBoundingClientRect()
       const currentY = contentRect.top - canvasRect.top
       const contentW = canvas.contentElement.offsetWidth
-      const currentScale = contentRect.width / contentW
+      const currentScale = getRenderedScale(canvas.contentElement, contentRect)
 
       const { top = 0, right = 0, bottom = 0, left = 0 } = getChromeInsets()
       const safeWidth = canvasRect.width - left - right

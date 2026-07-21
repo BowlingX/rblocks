@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 
-import { getDomMatrix } from '#math'
+import { getRenderedScale } from '#ui/canvas'
 
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
@@ -45,9 +45,7 @@ export function getElementRect(element: Element) {
 }
 
 export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
-  if (!transformedElementRef.current) return 1
-  const matrix = getDomMatrix(transformedElementRef.current)
-  return matrix.a
+  return getRenderedScale(transformedElementRef.current)
 }
 
 type IframeMap = Map<
@@ -86,23 +84,18 @@ function getCanvasPointTransform(
   transformedElementRef: RefObject<HTMLElement | null>,
 ): CanvasPointTransform {
   const transformed = transformedElementRef.current
-  if (!transformed) return { scale: 1, toLocal: identityToLocal }
+  if (!transformed) {
+    return { scale: 1, toLocal: identityToLocal }
+  }
 
-  const matrix = getDomMatrix(transformed)
-  const parent = transformed.parentElement
-  if (!parent) return { scale: matrix.a, toLocal: identityToLocal }
-
-  const inverse = matrix.inverse()
-  const parentRect = parent.getBoundingClientRect()
+  const rect = transformed.getBoundingClientRect()
+  const scale = getRenderedScale(transformed, rect)
   return {
-    scale: matrix.a,
-    toLocal: (x: number, y: number) => {
-      const p = new DOMPoint(
-        x - parentRect.left,
-        y - parentRect.top,
-      ).matrixTransform(inverse)
-      return { x: p.x, y: p.y }
-    },
+    scale,
+    toLocal: (x: number, y: number) => ({
+      x: (x - rect.left) / scale,
+      y: (y - rect.top) / scale,
+    }),
   }
 }
 
@@ -431,7 +424,7 @@ export function getNodeScreenPosition(
 
   const elementRect = getElementRect(node)
   const iframeRect = iframe.getBoundingClientRect()
-  const scale = getDomMatrix(canvasContentElement).a
+  const scale = getRenderedScale(canvasContentElement)
 
   return {
     x: iframeRect.left + (elementRect.left + elementRect.width / 2) * scale,

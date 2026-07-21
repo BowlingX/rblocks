@@ -121,6 +121,8 @@ interface InfiniteCanvasProps {
   ref?: Ref<InfiniteCanvasRef>
 }
 
+const SETTLE_DEBOUNCE_MS = 150
+
 const CanvasContext = createContext<CanvasControls | null>(null)
 
 export const useCanvasControls = (): CanvasControls => {
@@ -159,22 +161,42 @@ function InfiniteCanvas({
   viewportPaddingRef.current = viewportPadding
 
   const canvasRef = useRef<HTMLDivElement>(null)
+  const cameraRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
   // Track if we're currently transforming
   const isTransformingRef = useRef(false)
   const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const foldTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const dragModeEnabledRef = useRef(false)
 
-  const setContentWillChange = useCallback((active: boolean) => {
-    const el = contentRef.current
-    if (el) el.style.willChange = active ? 'transform' : ''
+  const cameraTransformRef = useRef({
+    x: initialTranslateX,
+    y: initialTranslateY,
+    scale: initialScale,
+  })
+  const bakedScaleRef = useRef(1)
+
+  const applyCamera = useCallback(() => {
+    const camera = cameraRef.current
+    if (!camera) return
+    const { x, y, scale } = cameraTransformRef.current
+    camera.style.transform = `translate(${x}px, ${y}px) scale(${scale / bakedScaleRef.current})`
   }, [])
+
+  const foldBakedScale = useCallback(() => {
+    const content = contentRef.current
+    if (!content) return
+    const { scale } = cameraTransformRef.current
+    if (bakedScaleRef.current === scale) return
+    bakedScaleRef.current = scale
+    content.style.transform = `scale(${scale})`
+    applyCamera()
+  }, [applyCamera])
 
   const handleTransformStart = useCallback(() => {
     if (!isTransformingRef.current) {
       isTransformingRef.current = true
-      setContentWillChange(true)
       onTransformStart?.()
     }
     // Clear any pending end timeout
@@ -182,7 +204,7 @@ function InfiniteCanvas({
       clearTimeout(transformEndTimeoutRef.current)
       transformEndTimeoutRef.current = null
     }
-  }, [onTransformStart, setContentWillChange])
+  }, [onTransformStart])
 
   const handleTransformEnd = useCallback(() => {
     // Debounce the end event to avoid flickering during rapid transforms
@@ -191,21 +213,31 @@ function InfiniteCanvas({
     }
     transformEndTimeoutRef.current = setTimeout(() => {
       isTransformingRef.current = false
-      setContentWillChange(false)
       onTransformEnd?.()
       transformEndTimeoutRef.current = null
-    }, 150)
-  }, [onTransformEnd, setContentWillChange])
+    }, SETTLE_DEBOUNCE_MS)
+  }, [onTransformEnd])
 
   const onScaleChangeRef = useRef(onScaleChange)
   onScaleChangeRef.current = onScaleChange
 
+  const scheduleFold = useCallback(() => {
+    if (foldTimeoutRef.current) clearTimeout(foldTimeoutRef.current)
+    foldTimeoutRef.current = setTimeout(() => {
+      foldTimeoutRef.current = null
+      foldBakedScale()
+    }, SETTLE_DEBOUNCE_MS)
+  }, [foldBakedScale])
+
   const onGestureChange = useCallback(
     (transform: Transform, isDragging: boolean) => {
-      if (contentRef.current) {
-        const { x, y, scale } = transform
-        contentRef.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
-        onScaleChangeRef.current?.(scale)
+      if (cameraRef.current) {
+        cameraTransformRef.current = transform
+        applyCamera()
+        onScaleChangeRef.current?.(transform.scale)
+        if (transform.scale !== bakedScaleRef.current) {
+          scheduleFold()
+        }
         // Skip debounced transform start/end during drag mode — the
         // useEffect on dragModeEnabled already manages isCanvasTransforming.
         if (!isDragging && !dragModeEnabledRef.current) {
@@ -214,13 +246,16 @@ function InfiniteCanvas({
         }
       }
     },
-    [handleTransformEnd, handleTransformStart],
+    [applyCamera, scheduleFold, handleTransformEnd, handleTransformStart],
   )
 
   useEffect(() => {
     return () => {
       if (transformEndTimeoutRef.current) {
         clearTimeout(transformEndTimeoutRef.current)
+      }
+      if (foldTimeoutRef.current) {
+        clearTimeout(foldTimeoutRef.current)
       }
     }
   }, [])
@@ -503,12 +538,11 @@ function InfiniteCanvas({
       }
       setDragModeEnabled(enabled)
       if (enabled) {
-        setContentWillChange(true)
         onTransformStart?.()
       } else {
         setIsDragging(false)
         isTransformingRef.current = false
-        setContentWillChange(false)
+        foldBakedScale()
         onTransformEnd?.()
       }
     },
@@ -518,7 +552,7 @@ function InfiniteCanvas({
       onTransformStart,
       onTransformEnd,
       cancelAnimation,
-      setContentWillChange,
+      foldBakedScale,
     ],
   )
 
@@ -573,7 +607,7 @@ function InfiniteCanvas({
     [dragModeEnabled, isDragging, style],
   )
 
-  const contentStyle = useMemo<React.CSSProperties>(
+  const cameraStyle = useMemo<React.CSSProperties>(
     () => ({
       pointerEvents: dragModeEnabled ? 'none' : 'auto',
     }),
@@ -593,12 +627,18 @@ function InfiniteCanvas({
         onPointerCancel={handlePointerUp}
       >
         <div
-          data-testid="infinite-canvas-content"
-          ref={contentRef}
-          className={cx(styles['content'], contentClassName)}
-          style={contentStyle}
+          data-testid="infinite-canvas-camera"
+          ref={cameraRef}
+          className={styles['camera']}
+          style={cameraStyle}
         >
-          {children}
+          <div
+            data-testid="infinite-canvas-content"
+            ref={contentRef}
+            className={cx(styles['content'], contentClassName)}
+          >
+            {children}
+          </div>
         </div>
       </div>
     </CanvasContext.Provider>
