@@ -6,6 +6,7 @@ import { Menu as BaseMenu } from '@base-ui/react/menu'
 
 import { usePortalContainer } from '#ui/theme'
 
+import { menuItemSurface } from './item-surface.js'
 import styles from './styles.module.css'
 
 export interface PortalProps extends Omit<
@@ -67,7 +68,7 @@ export interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
 
 export function Item({ children, shortcut, className, ...props }: ItemProps) {
   return (
-    <BaseMenu.Item className={className ?? styles['item']} {...props}>
+    <BaseMenu.Item className={className ?? menuItemSurface()} {...props}>
       <span>{children}</span>
       {shortcut && <span className={styles['shortcut']}>{shortcut}</span>}
     </BaseMenu.Item>

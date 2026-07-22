@@ -44,7 +44,7 @@
     justify-content: center;
     min-width: 1.125rem;
     padding-inline: var(--blocks-spacing-xs);
-    border-radius: 999px;
+    border-radius: var(--blocks-radius-full);
   }
 
   .solid {

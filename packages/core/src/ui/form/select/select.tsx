@@ -18,6 +18,7 @@ import {
   fieldRoot,
   fieldValueTextClass,
 } from '#ui/form/field-trigger.js'
+import { listboxGroupLabel, listboxItem } from '#ui/form/listbox-item.js'
 import {
   type ExtractOptionValue,
   type Option,
@@ -28,6 +29,7 @@ import {
 } from '#ui/form/options.js'
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
+import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './select.lang.js'
@@ -71,13 +73,12 @@ const EMPTY_STR_VALUE = ''
 
 const OptionItem = <Value,>({ option, ...rest }: OptionItemProps<Value>) => (
   <BaseSelect.Item
-    className={styles['item']}
+    className={cx(
+      menuItemHighlight(),
+      listboxItem(),
+      option.value === null && styles['emptyOption'],
+    )}
     value={option.value || EMPTY_STR_VALUE}
-    {...(option.value === null
-      ? {
-          'data-is-empty-option': true,
-        }
-      : {})}
     {...rest}
   >
     <BaseSelect.ItemIndicator className={styles['itemIndicator']}>
@@ -217,7 +218,7 @@ export function Select<
                 if ('groupLabel' in option) {
                   return (
                     <BaseSelect.Group key={option.groupLabel}>
-                      <BaseSelect.GroupLabel className={styles['groupLabel']}>
+                      <BaseSelect.GroupLabel className={listboxGroupLabel()}>
                         {option.groupLabel}
                       </BaseSelect.GroupLabel>
                       {option.options.map((opt) => (

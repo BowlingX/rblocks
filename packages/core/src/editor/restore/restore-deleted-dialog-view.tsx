@@ -19,6 +19,7 @@ import {
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
+import { truncate } from '#ui/shared/truncate.js'
 
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { RestoreActionButton } from './restore-action-button.js'
@@ -45,7 +46,7 @@ function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   return (
     <div className={styles['nameCell']}>
       <ExpandToggle row={row} />
-      <span className={styles['nameLabel']}>
+      <span className={truncate()}>
         {rowLabel(row.original, intl.formatMessage(messages.untitled))}
       </span>
     </div>

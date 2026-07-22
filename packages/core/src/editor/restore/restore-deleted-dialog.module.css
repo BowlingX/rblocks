@@ -12,13 +12,6 @@
     min-width: 0;
     width: 100%;
   }
-
-  .nameLabel {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 @layer blocks.modifiers {

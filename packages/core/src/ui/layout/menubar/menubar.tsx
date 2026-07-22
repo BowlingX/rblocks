@@ -7,6 +7,7 @@ import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
 import { cx } from 'cva'
 
 import { Menu } from '#ui/menu'
+import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 
 import styles from './styles.module.css'
 
@@ -43,7 +44,9 @@ function MenuItemContent({ item }: { item: MenubarMenuItem }) {
   if (item.items && item.items.length > 0) {
     return (
       <Menu.SubmenuRoot>
-        <BaseMenu.SubmenuTrigger className={styles['submenuTrigger']}>
+        <BaseMenu.SubmenuTrigger
+          className={cx(menuItemHighlight(), styles['submenuTrigger'])}
+        >
           <span>{item.label}</span>
           <span className={styles['submenuArrow']}>›</span>
         </BaseMenu.SubmenuTrigger>

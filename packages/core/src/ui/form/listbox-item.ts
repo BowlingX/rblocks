@@ -1,0 +1,6 @@
+import { cva } from 'cva'
+
+import styles from './listbox-item.module.css'
+
+export const listboxItem = cva({ base: styles['item'] })
+export const listboxGroupLabel = cva({ base: styles['groupLabel'] })

@@ -1,5 +1,9 @@
-import { cva } from 'cva'
+import { cva, cx } from 'cva'
+
+import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 
 import styles from './styles.module.css'
 
-export const menuItemSurface = cva({ base: styles['item'] })
+export const menuItemSurface = cva({
+  base: cx(styles['item'], menuItemHighlight()),
+})

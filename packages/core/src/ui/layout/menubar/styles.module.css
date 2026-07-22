@@ -68,37 +68,6 @@
     border: none;
     text-align: start;
     color: inherit;
-
-    &[data-popup-open] {
-      z-index: 0;
-      position: relative;
-    }
-
-    &[data-popup-open]::before {
-      content: '';
-      z-index: -1;
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--blocks-spacing-xs);
-      border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-accent);
-    }
-
-    &[data-highlighted] {
-      z-index: 0;
-      position: relative;
-      color: var(--blocks-primary-foreground);
-    }
-
-    &[data-highlighted]::before {
-      content: '';
-      z-index: -1;
-      position: absolute;
-      inset-block: 0;
-      inset-inline: var(--blocks-spacing-xs);
-      border-radius: var(--blocks-radius-xs);
-      background-color: var(--blocks-primary);
-    }
   }
 
   .submenuArrow {

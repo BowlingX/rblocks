@@ -70,11 +70,4 @@
   .bold {
     font-weight: 600;
   }
-
-  .truncate {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
 }

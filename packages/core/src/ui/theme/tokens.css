@@ -53,6 +53,7 @@
     --blocks-radius-md: calc(var(--blocks-radius) * 0.8);
     --blocks-radius-lg: var(--blocks-radius);
     --blocks-radius-xl: calc(var(--blocks-radius) * 1.4);
+    --blocks-radius-full: 9999px;
 
     /* Transitions */
     --blocks-transition-fast: 150ms ease-out;

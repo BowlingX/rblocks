@@ -98,13 +98,6 @@
     }
   }
 
-  .labelText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
   .previewControlWrapper {
     position: relative;
     min-height: 2rem;

@@ -140,14 +140,6 @@
     padding-inline-start: 0.625rem;
   }
 
-  /* Inner text span: ellipsis-clips so the flex button stays centered. */
-  .valueText {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .valuePlaceholder {
     color: var(--blocks-muted-foreground);
   }

@@ -1,5 +1,7 @@
 import { cva } from 'cva'
 
+import { truncate } from '#ui/shared/truncate.js'
+
 import styles from './field-trigger.module.css'
 
 /**
@@ -24,5 +26,5 @@ export const fieldValue = cva({
   variants: { single: { true: styles['valueSingle'] } },
 })
 
-export const fieldValueTextClass = styles['valueText']
+export const fieldValueTextClass = truncate()
 export const fieldPlaceholderClass = styles['valuePlaceholder']

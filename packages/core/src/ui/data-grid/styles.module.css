@@ -234,7 +234,7 @@
 
   .skeletonBar {
     height: 0.7em;
-    border-radius: 999px;
+    border-radius: var(--blocks-radius-full);
     background: linear-gradient(
       90deg,
       var(--blocks-muted),

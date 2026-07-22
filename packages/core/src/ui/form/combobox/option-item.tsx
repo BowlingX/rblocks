@@ -4,6 +4,9 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { cx } from 'cva'
 import { Check } from 'lucide-react'
 
+import { listboxItem } from '#ui/form/listbox-item.js'
+import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
+
 import type { ComboboxOption } from './combobox.js'
 
 import styles from './styles.module.css'
@@ -30,7 +33,8 @@ export function OptionItem<Value>({
   return (
     <BaseCombobox.Item
       className={cx(
-        styles['item'],
+        menuItemHighlight(),
+        listboxItem(),
         startContent && styles['itemWithStartContent'],
         indicatorPosition === 'end' && styles['itemIndicatorEnd'],
         className,

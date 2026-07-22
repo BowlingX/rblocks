@@ -1,4 +1,5 @@
 @layer blocks.modifiers {
+  /* fallow-ignore-next-line css-selector-complexity -- !important overrides TipTap BubbleMenu's inline visibility:visible to hide the floating menu */
   .hidden {
     visibility: hidden !important;
     pointer-events: none !important;

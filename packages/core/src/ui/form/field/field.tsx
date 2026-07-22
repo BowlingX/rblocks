@@ -16,6 +16,7 @@ import { Info, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
+import { truncate } from '#ui/shared/truncate.js'
 import { Tooltip } from '#ui/tooltip'
 
 import { messages } from './field.lang.js'
@@ -160,7 +161,7 @@ export function FieldLabel({
   return (
     <label {...props} className={cx(styles['label'], className)}>
       <span
-        className={styles['labelText']}
+        className={truncate()}
         title={typeof children === 'string' ? children : undefined}
       >
         {children}

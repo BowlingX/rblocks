@@ -37,13 +37,6 @@
     }
   }
 
-  .labelText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
   .helperIcon {
     width: 1rem;
     height: 1rem;

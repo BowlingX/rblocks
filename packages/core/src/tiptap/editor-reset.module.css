@@ -20,6 +20,7 @@
     white-space: normal;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror reset port; selector must match upstream runtime classes */
   .editor [contenteditable='false'] [contenteditable='true'] {
     white-space: pre-wrap;
   }
@@ -32,10 +33,12 @@
     user-select: text;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror reset port; selector must match upstream runtime classes */
   .editor[class~='ProseMirror-hideselection'] *::selection {
     background: transparent;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror reset port; selector must match upstream runtime classes */
   .editor[class~='ProseMirror-hideselection'] *::-moz-selection {
     background: transparent;
   }
@@ -52,6 +55,7 @@
     outline: none;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror reset port; selector must match upstream runtime classes */
   .editor li[class~='ProseMirror-selectednode']::after {
     content: '';
     position: absolute;
@@ -63,6 +67,7 @@
     pointer-events: none;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror separator img must be forced to zero-size; !important is upstream */
   .editor img[class~='ProseMirror-separator'] {
     display: inline !important;
     border: none !important;
@@ -78,6 +83,7 @@
     margin: 0;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- ProseMirror reset port; selector must match upstream runtime classes */
   .editor [class~='ProseMirror-gapcursor']::after {
     content: '';
     display: block;
@@ -98,6 +104,7 @@
     display: block;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- placeholder pseudo targeting the ProseMirror runtime is-empty class */
   .editor :global(.is-empty)::before {
     content: attr(data-placeholder);
     color: color-mix(in srgb, currentColor 45%, transparent);

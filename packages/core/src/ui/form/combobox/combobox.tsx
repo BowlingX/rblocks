@@ -14,6 +14,7 @@ import { cx } from 'cva'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { listboxGroupLabel, listboxItem } from '#ui/form/listbox-item.js'
 import {
   type ExtractOptionValue,
   type Option,
@@ -23,6 +24,7 @@ import {
   isOptionGroup,
 } from '#ui/form/options.js'
 import { popupSurface } from '#ui/form/popup-surface.js'
+import { menuItemHighlight } from '#ui/shared/menu-item-highlight.js'
 import { usePortalContainer } from '#ui/theme'
 
 import { messages } from './combobox.lang.js'
@@ -309,7 +311,7 @@ export function Combobox<
                     <BaseCombobox.Group key={group.value} items={group.items}>
                       {group.value && (
                         <BaseCombobox.GroupLabel
-                          className={styles['groupLabel']}
+                          className={listboxGroupLabel()}
                         >
                           {group.value}
                         </BaseCombobox.GroupLabel>
@@ -326,7 +328,8 @@ export function Combobox<
                       <BaseCombobox.Item
                         key={`create:${String(item.value)}`}
                         className={cx(
-                          styles['item'],
+                          menuItemHighlight(),
+                          listboxItem(),
                           styles['itemWithStartContent'],
                         )}
                         value={item}

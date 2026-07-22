@@ -7,7 +7,7 @@
     inline-size: 100%;
     block-size: var(--progress-size, 0.375rem);
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: var(--blocks-radius-full);
     background-color: color-mix(
       in oklch,
       var(--blocks-muted-foreground) 18%,

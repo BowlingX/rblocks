@@ -10,6 +10,8 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { cva, cx } from 'cva'
 
+import { truncate as truncateStyle } from '#ui/shared/truncate.js'
+
 import styles from './styles.module.css'
 
 type Heading = 'heading1' | 'heading2' | 'heading3'
@@ -42,7 +44,7 @@ const text = cva({
       true: styles['bold'],
     },
     truncate: {
-      true: styles['truncate'],
+      true: truncateStyle(),
     },
   },
 })

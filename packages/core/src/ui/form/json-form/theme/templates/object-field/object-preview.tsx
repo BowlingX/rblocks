@@ -6,6 +6,7 @@ import { Field as BaseField } from '@base-ui/react/field'
 
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
+import { truncate } from '#ui/shared/truncate.js'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
@@ -72,7 +73,7 @@ export function ObjectPreview({
     <BaseField.Root className={styles['previewRoot']}>
       <BaseField.Label className={styles['previewLabel']}>
         <span
-          className={styles['labelText']}
+          className={truncate()}
           title={typeof title === 'string' ? title : undefined}
         >
           {title}

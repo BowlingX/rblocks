@@ -6,6 +6,7 @@
     width: max-content;
   }
 
+  /* fallow-ignore-next-line css-selector-complexity -- !important overrides TipTap BubbleMenu's inline visibility:visible while the menu is unpositioned */
   .unpositioned {
     visibility: hidden !important;
   }
