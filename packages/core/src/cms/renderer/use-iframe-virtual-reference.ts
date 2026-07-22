@@ -18,6 +18,7 @@ export function useIframeVirtualReference(editor: Editor | null): {
   const getReferencedVirtualElement = useMemo(() => {
     if (!editor) return
     return () => {
+      if (editor.isDestroyed) return null
       const iframeWin = editor.view.dom.ownerDocument.defaultView
       const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
       if (!iframeEl) return null

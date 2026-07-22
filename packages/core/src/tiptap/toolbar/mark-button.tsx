@@ -11,6 +11,7 @@ import { useIntl } from 'react-intl'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
+import { liveEditor } from './live-editor.js'
 import { messages } from './mark-button.lang.js'
 
 interface MarkButtonProps {
@@ -34,10 +35,13 @@ const MarkButton = memo(function MarkButton({
 }: MarkButtonProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => ({
-      isActive: ed?.isActive(mark) ?? false,
-      canToggle: ed?.can().toggleMark(mark) ?? false,
-    }),
+    selector: ({ editor: ed }) => {
+      const live = liveEditor(ed)
+      return {
+        isActive: live?.isActive(mark) ?? false,
+        canToggle: live?.can().toggleMark(mark) ?? false,
+      }
+    },
   })
 
   const onPressedChange = useCallback(() => {

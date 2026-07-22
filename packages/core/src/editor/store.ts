@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 
 import { create } from 'zustand'
 
+import { clearLastPointerPosition } from './pointer-position.js'
 import { getSelectionInfo, type SelectionInfo } from './selection.js'
 
 export interface OverlayRect {
@@ -71,8 +72,6 @@ interface EditorState {
 
   iframes: Map<string, RegisteredIframe>
 
-  lastPointerPosition: { x: number; y: number } | null
-
   hoveredNodeId: string | null
   hoveredIframeId: string | null
   hoveredRect: OverlayRect | null
@@ -104,8 +103,6 @@ interface EditorActions {
 
   registerIframe: (iframe: RegisteredIframe) => void
   unregisterIframe: (id: string) => void
-
-  setLastPointerPosition: (position: { x: number; y: number } | null) => void
 
   setHovered: (hovered: HoveredElement | null) => void
 
@@ -173,7 +170,6 @@ const initialState: EditorState = {
   transformedElementRef: null,
   canvasElement: null,
   iframes: new Map(),
-  lastPointerPosition: null,
   hoveredNodeId: null,
   hoveredIframeId: null,
   hoveredRect: null,
@@ -214,8 +210,6 @@ export const useEditorStore = create<EditorStore>((set) => ({
   unregisterIframe: (id) => {
     useEditorStore.getState().iframes.delete(id)
   },
-
-  setLastPointerPosition: (position) => set({ lastPointerPosition: position }),
 
   setHovered: (hovered) =>
     set((state) => {
@@ -296,13 +290,19 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }),
 
   clearInteraction: () =>
-    set((state) => ({
-      ...initialState,
-      iframes: state.iframes,
-      canvasElement: state.canvasElement,
-      transformedElementRef: state.transformedElementRef,
-      isCanvasTransforming: state.isCanvasTransforming,
-    })),
+    set((state) => {
+      clearLastPointerPosition()
+      return {
+        ...initialState,
+        iframes: state.iframes,
+        canvasElement: state.canvasElement,
+        transformedElementRef: state.transformedElementRef,
+        isCanvasTransforming: state.isCanvasTransforming,
+      }
+    }),
 
-  reset: () => set(initialState),
+  reset: () => {
+    clearLastPointerPosition()
+    set(initialState)
+  },
 }))

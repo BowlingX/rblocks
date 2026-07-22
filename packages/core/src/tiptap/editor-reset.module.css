@@ -16,6 +16,14 @@
     white-space: pre-wrap;
   }
 
+  .editor [contenteditable='false'] {
+    white-space: normal;
+  }
+
+  .editor [contenteditable='false'] [contenteditable='true'] {
+    white-space: pre-wrap;
+  }
+
   .editor li {
     position: relative;
   }
@@ -25,6 +33,10 @@
   }
 
   .editor[class~='ProseMirror-hideselection'] *::selection {
+    background: transparent;
+  }
+
+  .editor[class~='ProseMirror-hideselection'] *::-moz-selection {
     background: transparent;
   }
 
@@ -55,6 +67,35 @@
     display: inline !important;
     border: none !important;
     margin: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .editor [class~='ProseMirror-gapcursor'] {
+    display: none;
+    pointer-events: none;
+    position: absolute;
+    margin: 0;
+  }
+
+  .editor [class~='ProseMirror-gapcursor']::after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: -2px;
+    width: 20px;
+    border-top: 1px solid black;
+    animation: cursorBlink 1.1s steps(2, start) infinite;
+  }
+
+  @keyframes cursorBlink {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  .editor[class~='ProseMirror-focused'] [class~='ProseMirror-gapcursor'] {
+    display: block;
   }
 
   .editor :global(.is-empty)::before {

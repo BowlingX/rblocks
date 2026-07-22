@@ -16,6 +16,7 @@ import { IconButton } from '#ui/icon-button'
 import { Toolbar } from '#ui/toolbar'
 
 import { messages } from './asset-link-button.lang.js'
+import { liveEditor } from './live-editor.js'
 import { useGalleryPicker } from './use-gallery-picker.js'
 
 const LINK_ICON = <Link />
@@ -35,14 +36,15 @@ export const AssetLinkButton = memo(function AssetLinkButton({
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }) => {
-      const isActive = ed?.isActive('assetLink') ?? false
-      const hasSelection = ed ? !ed.state.selection.empty : false
+      const live = liveEditor(ed)
+      const isActive = live?.isActive('assetLink') ?? false
+      const hasSelection = live ? !live.state.selection.empty : false
       return {
         isActive,
         hasSelection,
         canLink:
           (hasSelection || isActive) &&
-          (ed?.can().setMark('assetLink') ?? false),
+          (live?.can().setMark('assetLink') ?? false),
       }
     },
   })

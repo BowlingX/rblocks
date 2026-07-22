@@ -14,6 +14,7 @@ import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 
 import { messages } from './list-toggle-group.lang.js'
+import { liveEditor } from './live-editor.js'
 
 type ListValue = 'bullet' | 'ordered'
 
@@ -42,9 +43,10 @@ export function ListToggleGroup({
       canBullet: boolean
       canOrdered: boolean
     } => {
-      if (!ed) return { value: [], canBullet: false, canOrdered: false }
+      const live = liveEditor(ed)
+      if (!live) return { value: [], canBullet: false, canOrdered: false }
       // Disabled features unregister their command — guard by rendered items
-      const edCan = ed.can()
+      const edCan = live.can()
       const can = {
         canBullet: items.includes('bulletList')
           ? edCan.toggleBulletList()
@@ -53,8 +55,8 @@ export function ListToggleGroup({
           ? edCan.toggleOrderedList()
           : false,
       }
-      if (ed.isActive('bulletList')) return { value: ['bullet'], ...can }
-      if (ed.isActive('orderedList')) return { value: ['ordered'], ...can }
+      if (live.isActive('bulletList')) return { value: ['bullet'], ...can }
+      if (live.isActive('orderedList')) return { value: ['ordered'], ...can }
       return { value: [], ...can }
     },
   })

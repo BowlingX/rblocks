@@ -25,14 +25,19 @@ import assetStyles from './asset-node.module.css'
 import {
   renderCollabCaret,
   renderCollabSelection,
-  SESSION_COLOR,
 } from './collaboration-caret.js'
+import { CollaborationUndoCleanup } from './collaboration-undo-cleanup.js'
 import {
   type BuildExtensionsOptions,
   buildExtensions,
   resolveEnabledFeatures,
 } from './extensions.js'
 import { createPlaceholderExtension } from './placeholder.js'
+import {
+  type FragmentMapping,
+  PrebuiltFragmentDoc,
+} from './prebuilt-fragment-doc.js'
+import { ReadonlySync } from './readonly-sync.js'
 import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
 
 const AssetNodeWithView = AssetNode.extend({
@@ -74,6 +79,7 @@ interface UseTiptapExtensionsParams {
   undoRedo?: BuildExtensionsOptions['undoRedo']
   slashHint?: string | null
   placeholder?: string | null
+  interaction?: BuildExtensionsOptions['interaction']
 }
 
 export function useTiptapExtensions({
@@ -85,6 +91,7 @@ export function useTiptapExtensions({
   undoRedo,
   slashHint,
   placeholder,
+  interaction = 'editing',
 }: UseTiptapExtensionsParams) {
   const provider = useOptionalHocuspocusProvider()
   const proxyBase = useAssetProxyBase()
@@ -97,18 +104,26 @@ export function useTiptapExtensions({
       assetNode: configureAssetNode(assets, nodeClasses),
       assetLinkMark: configureAssetLinkMark(proxyBase, nodeClasses),
       undoRedo: undoRedo ?? (fragment ? false : {}),
+      interaction,
     })
-    if (slashHint || placeholder) {
+    if ((slashHint || placeholder) && interaction !== 'readonly') {
       exts.push(createPlaceholderExtension({ slashHint, placeholder }))
     }
     if (!fragment) return exts
-    exts.push(Collaboration.configure({ fragment }))
+    const mapping: FragmentMapping = new Map()
+    exts.push(PrebuiltFragmentDoc.configure({ fragment, mapping }))
+    if (interaction === 'readonly') {
+      exts.push(ReadonlySync.configure({ fragment, mapping }))
+    } else {
+      exts.push(
+        Collaboration.configure({ fragment, ySyncOptions: { mapping } }),
+        CollaborationUndoCleanup,
+      )
+    }
     if (provider) {
       exts.push(
         ScopedCollaborationCaret.configure({
           provider,
-          // FIXME: Needs to be replaced with the actual user
-          user: { name: 'Anonymous', color: SESSION_COLOR },
           render: renderCollabCaret,
           selectionRender: renderCollabSelection,
         }),
@@ -124,6 +139,7 @@ export function useTiptapExtensions({
     undoRedo,
     slashHint,
     placeholder,
+    interaction,
     provider,
     proxyBase,
   ])

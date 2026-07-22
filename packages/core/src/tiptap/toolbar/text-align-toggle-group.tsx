@@ -13,6 +13,7 @@ import type { RichTextAlignItem } from '#schema'
 import { ToggleGroup } from '#ui/toggle-group'
 import { Toolbar } from '#ui/toolbar'
 
+import { liveEditor } from './live-editor.js'
 import { messages } from './text-align-toggle-group.lang.js'
 
 type AlignValue = 'left' | 'center' | 'right' | 'justify'
@@ -67,11 +68,13 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
     selector: ({
       editor: ed,
     }): { value: readonly AlignValue[]; canAlign: boolean } => {
-      if (!ed)
+      const live = liveEditor(ed)
+      if (!live)
         return { value: allowed.has('left') ? ['left'] : [], canAlign: false }
-      if (!ed.can().setTextAlign('left')) return { value: [], canAlign: false }
+      if (!live.can().setTextAlign('left'))
+        return { value: [], canAlign: false }
       for (const align of ['center', 'right', 'justify'] as const) {
-        if (ed.isActive({ textAlign: align })) {
+        if (live.isActive({ textAlign: align })) {
           return { value: allowed.has(align) ? [align] : [], canAlign: true }
         }
       }

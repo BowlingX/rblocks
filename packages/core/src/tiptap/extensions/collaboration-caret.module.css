@@ -17,11 +17,17 @@
     );
   }
 
-  .label {
+  .flagLayer {
+    display: contents;
+  }
+
+  .flag {
     font-family: var(--blocks-font-sans);
-    position: absolute;
-    top: -1.05em;
-    left: -1px;
+    position: fixed;
+    left: anchor(left);
+    bottom: anchor(top);
+    position-try-fallbacks: flip-block;
+    pointer-events: none;
     letter-spacing: 0;
     font-size: var(--blocks-font-size-xs);
     line-height: normal;
@@ -33,5 +39,12 @@
     white-space: nowrap;
     border-radius: 3px 3px 3px 0;
     background-color: var(--blocks-collab-color);
+  }
+
+  /* Canvas iframes hold arbitrary user content; in the parent document the
+     flags stay z-auto so Base UI's DOM-order stacking keeps them under
+     toolbars and dialogs. */
+  .flagCanvas {
+    z-index: 9999;
   }
 }

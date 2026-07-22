@@ -11,6 +11,10 @@ import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
 
+import {
+  type PointerPosition,
+  getLastPointerPosition,
+} from './pointer-position.js'
 import { useRichTextEditingStore } from './richtext/richtext-store.js'
 import { getSelectionInfo } from './selection.js'
 import { useEditorStore } from './store.js'
@@ -28,12 +32,13 @@ interface CanvasContextMenuProps {
 interface ContextMenuTarget {
   state: EditorStoreState
   transformedElementRef: NonNullable<EditorStoreState['transformedElementRef']>
-  lastPointerPosition: NonNullable<EditorStoreState['lastPointerPosition']>
+  lastPointerPosition: PointerPosition
 }
 
 function readMenuTarget(): ContextMenuTarget | null {
   const state = useEditorStore.getState()
-  const { transformedElementRef, lastPointerPosition } = state
+  const { transformedElementRef } = state
+  const lastPointerPosition = getLastPointerPosition()
   if (!transformedElementRef || !lastPointerPosition) return null
   return { state, transformedElementRef, lastPointerPosition }
 }

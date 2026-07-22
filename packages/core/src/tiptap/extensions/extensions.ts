@@ -157,6 +157,8 @@ export interface BuildExtensionsOptions {
    * the editor is not yet bound to the global document.
    */
   undoRedo?: false | Record<string, never>
+  /** `readonly` drops interaction-only plugins but keeps the schema identical to `editing`. Default: `editing`. */
+  interaction?: 'readonly' | 'editing'
 }
 
 function whenEnabled<T>(enabled: boolean, value: T): T | false {
@@ -168,7 +170,9 @@ function buildStarterKitOptions(
   nc: RichTextNodeClasses,
   singleBlock: SingleBlockConfig | null | undefined,
   undoRedo: false | Record<string, never>,
+  interaction: 'readonly' | 'editing',
 ) {
+  const readonly = interaction === 'readonly'
   const hasList = features.bulletList || features.orderedList
   return {
     undoRedo,
@@ -189,14 +193,21 @@ function buildStarterKitOptions(
       classOrEmpty(nc.orderedList),
     ),
     listItem: whenEnabled(hasList, classOrEmpty(nc.listItem)),
-    listKeymap: whenEnabled(hasList, {}),
+    listKeymap: whenEnabled(hasList && !readonly, {}),
     blockquote: whenEnabled(features.blockquote, classOrEmpty(nc.blockquote)),
     codeBlock: whenEnabled(features.codeBlock, classOrEmpty(nc.codeBlock)),
     hardBreak: classOrEmpty(nc.hardBreak),
-    dropcursor: {
+    dropcursor: whenEnabled(!readonly, {
       color: false as const,
       class: extensionStyles['dropCursor'],
-    },
+    }),
+    ...(readonly
+      ? {
+          gapcursor: false as const,
+          trailingNode: false as const,
+          link: { openOnClick: false, autolink: false, linkOnPaste: false },
+        }
+      : {}),
   }
 }
 
@@ -222,12 +233,13 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     assetNode,
     assetLinkMark,
     undoRedo = false,
+    interaction = 'editing',
   } = options
 
   const nc = nodeClasses ?? {}
   const exts: Extensions = [
     StarterKit.configure(
-      buildStarterKitOptions(features, nc, singleBlock, undoRedo),
+      buildStarterKitOptions(features, nc, singleBlock, undoRedo, interaction),
     ),
   ]
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))

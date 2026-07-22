@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import * as iframeLayoutObserver from '../iframe-observer.js'
+import { getLastPointerPosition } from '../pointer-position.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
 import { getSelectionInfo } from '../selection.js'
 import { useEditorStore } from '../store.js'
@@ -120,7 +121,8 @@ export function useOverlayRecalculation(
     ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
       recalculateSelection({ clearOnMiss })
 
-      const { lastPointerPosition, hoveredNodeId } = useEditorStore.getState()
+      const { hoveredNodeId } = useEditorStore.getState()
+      const lastPointerPosition = getLastPointerPosition()
       if (lastPointerPosition && hoveredNodeId) {
         recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
       }

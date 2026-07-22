@@ -88,7 +88,22 @@ describe('createScopedAwareness', () => {
     })
   })
 
-  it('forwards arbitrary methods bound to the underlying awareness', () => {
+  it('forwards non-change subscriptions with the original handler', () => {
+    const { awareness, on, off } = makeFakeAwareness()
+    const scoped = createScopedAwareness(awareness) as AwarenessLike & {
+      on: (event: string, handler: () => void) => void
+      off: (event: string, handler: () => void) => void
+    }
+    const handler = () => {}
+
+    scoped.on('update', handler)
+    scoped.off('update', handler)
+
+    expect(on).toHaveBeenCalledExactlyOnceWith('update', handler)
+    expect(off).toHaveBeenCalledExactlyOnceWith('update', handler)
+  })
+
+  it('registers and removes the same wrapped handler for change events', () => {
     const { awareness, on, off } = makeFakeAwareness()
     const scoped = createScopedAwareness(awareness) as AwarenessLike & {
       on: (event: string, handler: () => void) => void
@@ -99,8 +114,11 @@ describe('createScopedAwareness', () => {
     scoped.on('change', handler)
     scoped.off('change', handler)
 
-    expect(on).toHaveBeenCalledExactlyOnceWith('change', handler)
-    expect(off).toHaveBeenCalledExactlyOnceWith('change', handler)
+    expect(on).toHaveBeenCalledTimes(1)
+    expect(off).toHaveBeenCalledTimes(1)
+    const registered = on.mock.calls[0]![1]
+    expect(registered).not.toBe(handler)
+    expect(off.mock.calls[0]![1]).toBe(registered)
   })
 
   it('returns non-function properties as-is', () => {
@@ -111,5 +129,90 @@ describe('createScopedAwareness', () => {
     const scoped = createScopedAwareness(target)
 
     expect(scoped['clientID']).toBe(42)
+  })
+})
+
+type ChangeListener = (change: unknown, origin: unknown) => void
+
+function makeEmittingAwareness(clientID = 7) {
+  const listeners = new Map<string, Set<ChangeListener>>()
+  const awareness = {
+    clientID,
+    setLocalStateField: vi.fn(),
+    on: (event: string, handler: ChangeListener) => {
+      let set = listeners.get(event)
+      if (!set) {
+        set = new Set()
+        listeners.set(event, set)
+      }
+      set.add(handler)
+    },
+    off: (event: string, handler: ChangeListener) => {
+      listeners.get(event)?.delete(handler)
+    },
+  } satisfies AwarenessLike
+  const emit = (event: string, change: unknown, origin: unknown) => {
+    for (const handler of listeners.get(event) ?? []) handler(change, origin)
+  }
+  const scoped = createScopedAwareness(awareness) as AwarenessLike & {
+    on: (event: string, handler: ChangeListener) => void
+    off: (event: string, handler: ChangeListener) => void
+  }
+  return { awareness, scoped, emit }
+}
+
+describe('scoped awareness change filtering', () => {
+  it('suppresses change events that only concern the local client', () => {
+    const { scoped, emit } = makeEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    emit('change', { added: [], updated: [7], removed: [] }, 'local')
+    emit('change', { added: [7], updated: [], removed: [] }, 'local')
+    emit('change', { added: [], updated: [], removed: [7] }, 'pagehide')
+
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('forwards change events from remote clients', () => {
+    const { scoped, emit } = makeEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    const change = { added: [], updated: [12], removed: [] }
+    emit('change', change, 'remote')
+
+    expect(handler).toHaveBeenCalledExactlyOnceWith(change, 'remote')
+  })
+
+  it('forwards mixed local and remote change events', () => {
+    const { scoped, emit } = makeEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    emit('change', { added: [], updated: [7, 12], removed: [] }, 'remote')
+
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops forwarding after off', () => {
+    const { scoped, emit } = makeEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+    scoped.off('change', handler)
+
+    emit('change', { added: [], updated: [12], removed: [] }, 'remote')
+
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('does not filter non-change events', () => {
+    const { scoped, emit } = makeEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('update', handler)
+
+    emit('update', { added: [], updated: [7], removed: [] }, 'local')
+
+    expect(handler).toHaveBeenCalledTimes(1)
   })
 })

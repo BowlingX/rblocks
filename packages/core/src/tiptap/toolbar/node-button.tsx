@@ -11,6 +11,7 @@ import { useIntl } from 'react-intl'
 import { ToggleButton } from '#ui/toggle-button'
 import { Toolbar } from '#ui/toolbar'
 
+import { liveEditor } from './live-editor.js'
 import { messages } from './node-button.lang.js'
 
 type NodeButtonCommand = 'toggleBlockquote' | 'toggleCodeBlock'
@@ -32,10 +33,13 @@ const NodeButton = memo(function NodeButton({
 }: NodeButtonProps) {
   const state = useEditorState({
     editor,
-    selector: ({ editor: ed }) => ({
-      isActive: ed?.isActive(node) ?? false,
-      canToggle: ed?.can()[command]() ?? false,
-    }),
+    selector: ({ editor: ed }) => {
+      const live = liveEditor(ed)
+      return {
+        isActive: live?.isActive(node) ?? false,
+        canToggle: live?.can()[command]() ?? false,
+      }
+    },
   })
 
   const onPressedChange = useCallback(() => {

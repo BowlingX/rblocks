@@ -1,9 +1,15 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import type { WorkspaceConfigValue } from '#app/workspace-config.jsx'
 
+import { useSession } from '#app/auth/client.jsx'
+import {
+  ANONYMOUS_AWARENESS_USER,
+  colorForUser,
+  SESSION_COLOR,
+} from '#sync/awareness-user.js'
 import { DocumentRoom } from '#sync/document-room.jsx'
 
 import { SyncedDocumentProviders } from './synced-document-providers.js'
@@ -28,9 +34,17 @@ export function DocumentRoomBoundary({
   children,
 }: Props) {
   const ydoc = useVariantYdoc(variantId)
+  const { data } = useSession()
+  const user = useMemo(
+    () => ({
+      name: data?.user.name ?? ANONYMOUS_AWARENESS_USER.name,
+      color: data?.user.id ? colorForUser(data.user.id) : SESSION_COLOR,
+    }),
+    [data?.user.name, data?.user.id],
+  )
 
   return (
-    <DocumentRoom id={variantId} document={ydoc}>
+    <DocumentRoom id={variantId} document={ydoc} user={user}>
       <SyncedDocumentProviders
         ydoc={ydoc}
         treeRowId={treeRowId}

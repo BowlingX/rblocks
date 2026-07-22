@@ -171,6 +171,18 @@ export class Ytree<T = unknown> {
     return affectedParents
   }
 
+  // Edits inside richtext fragments render through their editor bindings and
+  // must not notify node subscribers; events targeting the fragment itself
+  // still do (the empty-field placeholder swap depends on that).
+  #isInsideRichTextFragment(target: Y.AbstractType<unknown>): boolean {
+    let cursor = target.parent
+    while (cursor !== null && cursor !== this.#values) {
+      if (cursor instanceof Y.XmlFragment) return true
+      cursor = cursor.parent
+    }
+    return false
+  }
+
   #extractChangedNodeIds(events: Y.YEvent<Y.Map<T | null>>[]): Set<string> {
     const changedNodeIds = new Set<string>()
 
@@ -181,6 +193,8 @@ export class Ytree<T = unknown> {
           changedNodeIds.add(key)
         }
       } else {
+        const target = event.target as unknown as Y.AbstractType<unknown>
+        if (this.#isInsideRichTextFragment(target)) continue
         const path = event.path
         if (path.length > 0 && typeof path[0] === 'string') {
           changedNodeIds.add(path[0])

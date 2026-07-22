@@ -11,7 +11,7 @@ export function useActiveEditBlockers(
   isActive: boolean,
 ) {
   useEffect(() => {
-    if (!isActive || !editor) return
+    if (!isActive || !editor || editor.isDestroyed) return
     const ownerDoc = editor.view.dom.ownerDocument
     const controller = new AbortController()
     const fieldNode = editor.view.dom.closest('[data-richtext-field]')

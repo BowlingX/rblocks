@@ -19,7 +19,7 @@ import { useEditorStore } from '#editor/store.js'
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
-import { useTiptapExtensions } from '#tiptap/extensions'
+import { RemoteCaretFlags, useTiptapExtensions } from '#tiptap/extensions'
 import { RichtextSlashMenu, useSlashPlaceholder } from '#tiptap/slash'
 import { usePortalContainer } from '#ui/theme'
 
@@ -60,26 +60,6 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
   assets,
 }: ReadonlyTiptapViewProps) {
   const slashHint = useSlashPlaceholder({ singleBlock, assets })
-  const extensions = useTiptapExtensions({
-    nodeClasses,
-    singleBlock,
-    fragment,
-    features,
-    assets,
-    slashHint,
-  })
-  const portalContainer = usePortalContainer()
-
-  const editor = useEditor(
-    {
-      extensions,
-      editable: false,
-      immediatelyRender: false,
-      editorProps: { attributes: editorAttributes },
-    },
-    [extensions],
-  )
-
   const { doc, symbolPath } = useRendererContext()
   const editable = !isInsideSymbol(symbolPath)
   const iframeId = useIframeId()
@@ -91,6 +71,30 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
       s.fieldPath === fieldPath,
   )
   const isActive = editable && isActiveForField
+  const extensions = useTiptapExtensions({
+    nodeClasses,
+    singleBlock,
+    fragment,
+    features,
+    assets,
+    slashHint,
+    interaction: isActive ? 'editing' : 'readonly',
+  })
+  const portalContainer = usePortalContainer()
+
+  const editor = useEditor(
+    {
+      extensions,
+      editable: isActive,
+      immediatelyRender: true,
+      injectCSS: false,
+      enableInputRules: isActive,
+      enablePasteRules: isActive,
+      editorProps: { attributes: editorAttributes },
+    },
+    [extensions],
+  )
+
   const isCanvasTransforming = useEditorStore(
     (s) => isActive && s.isCanvasTransforming,
   )
@@ -122,6 +126,7 @@ export const ReadonlyTiptapView = memo(function ReadonlyTiptapView({
         editor={editor}
         style={isActive ? wrapperStyleActive : wrapperStyleInactive}
       />
+      <RemoteCaretFlags editor={editor} />
       {isActive && (
         <>
           <RichtextBubbleMenu

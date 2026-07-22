@@ -12,6 +12,7 @@ import {
   providerMap,
   SocketWrapper,
 } from './__tests__/collaboration-test-utils.js'
+import { ANONYMOUS_AWARENESS_USER } from './awareness-user.js'
 import { DocumentRoom } from './document-room.js'
 
 vi.mock(
@@ -119,5 +120,50 @@ describe('SubdocSync', () => {
     })
     expect(providerMap(socket).get('late')?.document).toBe(late2)
     expect(attachedDocs(attachSpy, 'late')).toEqual([late1, late2])
+  })
+})
+
+describe('AwarenessUserBridge', () => {
+  it('publishes the passed user and republishes it after reconnect', () => {
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+    const user = { name: 'Ada Lovelace', color: '#123456' }
+
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} user={user} />
+      </SocketWrapper>,
+    )
+
+    const provider = providerMap(socket).get('room-a')!
+    expect(provider.awareness?.getLocalState()?.['user']).toEqual(user)
+
+    act(() => {
+      provider.awareness?.setLocalState(null)
+    })
+    expect(provider.awareness?.getLocalState()).toBeNull()
+
+    act(() => {
+      ;(provider as unknown as { emit: (event: string) => void }).emit(
+        'connect',
+      )
+    })
+    expect(provider.awareness?.getLocalState()?.['user']).toEqual(user)
+  })
+
+  it('publishes the anonymous fallback without a user prop', () => {
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+
+    const provider = providerMap(socket).get('room-a')!
+    expect(provider.awareness?.getLocalState()?.['user']).toEqual(
+      ANONYMOUS_AWARENESS_USER,
+    )
   })
 })

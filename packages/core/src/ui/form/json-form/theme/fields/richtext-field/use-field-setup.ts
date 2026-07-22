@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { Extensions, JSONContent } from '@tiptap/core'
@@ -73,7 +73,8 @@ function editorConfigFor(params: {
       mode === 'standalone' && isProseMirrorJson(formData)
         ? (formData as JSONContent)
         : undefined,
-    immediatelyRender: false,
+    immediatelyRender: true,
+    injectCSS: false,
     editable: !disabled && !readonly,
     editorProps: {
       attributes: {
@@ -106,9 +107,22 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const portalContainer = usePortalContainer()
   // When the field is rendered inside a form popover popup, append the
   // bubble menu to the popup itself so a click on the toolbar isn't treated
-  // as an outside-press by Base UI's dismiss logic.
+  // as an outside-press by Base UI's dismiss logic. Resolved through a
+  // stable function at show() time: with `immediatelyRender` the menus mount
+  // before the popup element registers, and the BubbleMenu plugin swallows
+  // the first appendTo update after registration.
   const formPopupElement = useFormPopupElement()
-  const bubbleMenuAppendTo = formPopupElement ?? portalContainer
+  const formPopupElementRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    formPopupElementRef.current = formPopupElement
+  }, [formPopupElement])
+  const bubbleMenuAppendTo = useMemo(
+    () =>
+      portalContainer
+        ? () => formPopupElementRef.current ?? portalContainer
+        : null,
+    [portalContainer],
+  )
   const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
 
   const editorRef = useRef<Editor | null>(null)
@@ -159,6 +173,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     featuresConfig,
     assets,
     bubbleMenuAppendTo,
+    portalContainer,
     menuKeys,
     bubbleMenuRef,
     slashMenuRef,

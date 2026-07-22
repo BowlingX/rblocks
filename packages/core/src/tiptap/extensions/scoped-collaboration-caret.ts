@@ -5,15 +5,22 @@ import { yCursorPlugin } from '@tiptap/y-tiptap'
 
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
-  user: U
-  render: (user: U) => HTMLElement
-  selectionRender: (user: U) => DecorationAttrs
+  render: (user: U, clientId: number) => HTMLElement
+  selectionRender: (user: U, clientId: number) => DecorationAttrs
 }
 
 export interface AwarenessLike {
   setLocalStateField: (field: string, value: unknown) => void
   [key: string]: unknown
 }
+
+export interface AwarenessChange {
+  added: number[]
+  updated: number[]
+  removed: number[]
+}
+
+type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 
 const CURSOR_FIELD = 'cursor'
 
@@ -45,9 +52,34 @@ const CURSOR_FIELD = 'cursor'
  *
  * Last-writer-ownership at the awareness layer fixes the ping-pong without
  * forking y-prosemirror or relying on the broken `cursorStateField` knob.
+ *
+ * The wrapper also drops local-only `change` events from subscriptions made
+ * through it: decorations render remote clients only, so local writes never
+ * change them — but each one would fan a meta transaction into every editor.
  */
 export function createScopedAwareness(awareness: AwarenessLike) {
   let didWriteCursor = false
+  const wrappedChangeHandlers = new WeakMap<
+    AwarenessChangeHandler,
+    AwarenessChangeHandler
+  >()
+
+  const wrapChangeHandler = (handler: AwarenessChangeHandler) => {
+    let wrapped = wrappedChangeHandlers.get(handler)
+    if (!wrapped) {
+      wrapped = (change, origin) => {
+        const own = awareness['clientID']
+        if (typeof own === 'number') {
+          const ids = [...change.added, ...change.updated, ...change.removed]
+          if (ids.length > 0 && ids.every((id) => id === own)) return
+        }
+        handler(change, origin)
+      }
+      wrappedChangeHandlers.set(handler, wrapped)
+    }
+    return wrapped
+  }
+
   return new Proxy(awareness, {
     get(target, prop, receiver) {
       if (prop === 'setLocalStateField') {
@@ -57,6 +89,19 @@ export function createScopedAwareness(awareness: AwarenessLike) {
             didWriteCursor = value != null
           }
           target.setLocalStateField(field, value)
+        }
+      }
+      if (prop === 'on' || prop === 'off') {
+        const method = Reflect.get(target, prop, receiver) as (
+          event: string,
+          handler: unknown,
+        ) => unknown
+        return (event: string, handler: unknown) => {
+          const effective =
+            event === 'change'
+              ? wrapChangeHandler(handler as AwarenessChangeHandler)
+              : handler
+          return method.call(target, event, effective)
         }
       }
       const v = Reflect.get(target, prop, receiver)
@@ -74,7 +119,6 @@ const baseScopedCollaborationCaret =
       return {
         provider:
           null as unknown as ScopedCollaborationCaretOptions['provider'],
-        user: {},
         render: () => document.createElement('span'),
         selectionRender: () => ({}),
       }
@@ -89,11 +133,10 @@ const baseScopedCollaborationCaret =
     },
 
     addProseMirrorPlugins() {
-      const { provider, user, render, selectionRender } = this.options
+      const { provider, render, selectionRender } = this.options
       const awareness = provider.awareness as AwarenessLike | null
       if (!awareness) return []
       const scopedAwareness = createScopedAwareness(awareness)
-      scopedAwareness.setLocalStateField('user', user)
       return [
         yCursorPlugin(
           scopedAwareness as unknown as Parameters<typeof yCursorPlugin>[0],

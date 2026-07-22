@@ -12,6 +12,7 @@ import type { SingleBlockConfig } from '#schema'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
 
+import { liveEditor } from './live-editor.js'
 import styles from './styles.module.css'
 import { messages } from './tag-selection.lang.js'
 
@@ -48,9 +49,10 @@ export function TagSelection({ editor, singleBlock }: TagSelectProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }): { value: TagValue } => {
-      if (!ed) return { value: 'paragraph' }
+      const live = liveEditor(ed)
+      if (!live) return { value: 'paragraph' }
       for (const level of HEADING_LEVELS) {
-        if (ed.isActive('heading', { level })) {
+        if (live.isActive('heading', { level })) {
           return { value: `h${level}` as TagValue }
         }
       }

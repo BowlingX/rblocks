@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useDocumentNavigation } from '../document-navigation.js'
+import { setLastPointerPosition } from '../pointer-position.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
 import { getSelectionInfo } from '../selection.js'
 import { useEditorStore } from '../store.js'
@@ -47,7 +48,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   )
 
   // Actions are stable, so we can select them separately
-  const setLastPointerPosition = useEditorStore((s) => s.setLastPointerPosition)
   const setHovered = useEditorStore((s) => s.setHovered)
   const setSelected = useEditorStore((s) => s.setSelected)
 
@@ -217,7 +217,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     return () => {
       controller.abort()
     }
-  }, [handleClick, handleDoubleClick, setLastPointerPosition])
+  }, [handleClick, handleDoubleClick])
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {

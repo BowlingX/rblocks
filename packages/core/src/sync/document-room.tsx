@@ -19,8 +19,13 @@ import {
   HocuspocusContext,
   HocuspocusRoom,
   useHocuspocusEvent,
+  useHocuspocusProvider,
 } from '@hocuspocus/provider-react'
 
+import {
+  ANONYMOUS_AWARENESS_USER,
+  type AwarenessUser,
+} from './awareness-user.js'
 import { DocumentSyncStatusBridge } from './document-sync-status-bridge.js'
 import { SessionExpiryBridge } from './session-expiry-bridge.js'
 
@@ -29,6 +34,8 @@ type Props = PropsWithChildren<{
   id: string
   /** Root Y.Doc opened in the room. */
   document: Y.Doc
+  /** Awareness identity published for collaboration carets. */
+  user?: AwarenessUser
 }>
 
 type SubdocProps = NonEmptyObject<{ document: Y.Doc; roomName: string }>
@@ -161,17 +168,42 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
   return null
 }
 
+function publishAwarenessUser(
+  provider: HocuspocusProvider,
+  user: AwarenessUser,
+) {
+  const { awareness } = provider
+  if (!awareness) return
+  if (awareness.getLocalState() === null) {
+    awareness.setLocalState({ user })
+  } else {
+    awareness.setLocalStateField('user', user)
+  }
+}
+
+function AwarenessUserBridge({ user }: { user: AwarenessUser }) {
+  const provider = useHocuspocusProvider()
+  useEffect(() => {
+    publishAwarenessUser(provider, user)
+  }, [provider, user])
+  useHocuspocusEvent('connect', () => {
+    publishAwarenessUser(provider, user)
+  })
+  return null
+}
+
 /**
  * Opens a Hocuspocus collaboration room for a specific Y.Doc. Must be rendered
  * inside a `<Hocuspocus>` (websocket provider). Handles subdoc syncing for
  * nested symbol documents.
  */
-export function DocumentRoom({ id, document, children }: Props) {
+export function DocumentRoom({ id, document, user, children }: Props) {
   return (
     <HocuspocusRoom name={id} document={document}>
       <SubdocSync document={document} roomName={id} />
       <DocumentSyncStatusBridge />
       <SessionExpiryBridge />
+      <AwarenessUserBridge user={user ?? ANONYMOUS_AWARENESS_USER} />
       {children}
     </HocuspocusRoom>
   )

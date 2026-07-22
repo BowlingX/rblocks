@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, type RefObject } from 'react'
+import { useCallback, type ComponentProps, type RefObject } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 
@@ -13,6 +13,7 @@ import type {
 } from '#schema'
 
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { FieldLabel } from '#ui/form/field'
 
@@ -76,6 +77,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     featuresConfig,
     assets,
     bubbleMenuAppendTo,
+    portalContainer,
     menuKeys,
     bubbleMenuRef,
     slashMenuRef,
@@ -106,6 +108,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         data-mode={mode}
       >
         <EditorContent editor={editor} />
+        <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
         <RichTextFieldMenus
           editor={editor}
           singleBlock={singleBlock}
@@ -126,7 +129,7 @@ interface RichTextFieldMenusProps {
   singleBlock: SingleBlockConfig | null
   featuresConfig: RichTextFieldMeta['features']
   assets: RichTextAssetsMeta | null
-  appendTo: HTMLElement | null
+  appendTo: ComponentProps<typeof RichtextBubbleMenu>['appendTo']
   menuKeys: ReturnType<typeof richtextMenuKeys>
   bubbleMenuRef: RefObject<HTMLDivElement | null>
   slashMenuRef: RefObject<HTMLDivElement | null>

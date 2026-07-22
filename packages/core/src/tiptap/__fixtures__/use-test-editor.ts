@@ -16,6 +16,7 @@ interface UseTestEditorParams {
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta | null
   slashHint?: string | null
+
   placeholder?: string | null
 }
 
@@ -42,7 +43,7 @@ export function useTestEditor({
   return useEditor({
     extensions,
     content: initialHtml,
-    immediatelyRender: false,
+    immediatelyRender: true,
     editorProps: {
       attributes: {
         role: 'textbox',

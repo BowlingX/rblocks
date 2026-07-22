@@ -47,7 +47,7 @@ export function useRichTextOverlayPosition({
   nodeId,
 }: UseRichTextOverlayPositionParams) {
   useEffect(() => {
-    if (!isActive || !editor) return
+    if (!isActive || !editor || editor.isDestroyed) return
 
     const el = editor.view.dom
     const iframeWin = el.ownerDocument.defaultView

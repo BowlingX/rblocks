@@ -517,6 +517,65 @@ describe('YTree', () => {
 
       expect(observer).toHaveBeenCalled()
     })
+  })
+
+  describe('observeNode richtext fragment filtering', () => {
+    function createRichTextNode() {
+      const doc = new Y.Doc()
+      const structure = doc.getMap('structure') as Y.Map<Y.Map<string>>
+      const values = doc.getMap('values') as Y.Map<Y.Map<unknown> | null>
+      const richTree = new Ytree<Y.Map<unknown>>(structure, values)
+      const nodeValue = new Y.Map<unknown>()
+      richTree.createNode('root', 'node1', nodeValue)
+      const fragment = new Y.XmlFragment()
+      nodeValue.set('content', fragment)
+      const paragraph = new Y.XmlElement('paragraph')
+      const text = new Y.XmlText()
+      paragraph.insert(0, [text])
+      fragment.insert(0, [paragraph])
+      text.insert(0, 'hello')
+      return { richTree, nodeValue, fragment, paragraph, text }
+    }
+
+    it('skips text edits inside a richtext fragment', () => {
+      const { richTree, text } = createRichTextNode()
+      const observer = vi.fn()
+      richTree.observeNode('node1', observer)
+
+      text.insert(5, ' world')
+
+      expect(observer).not.toHaveBeenCalled()
+    })
+
+    it('skips attribute changes on blocks inside a richtext fragment', () => {
+      const { richTree, paragraph } = createRichTextNode()
+      const observer = vi.fn()
+      richTree.observeNode('node1', observer)
+
+      paragraph.setAttribute('textAlign', 'center')
+
+      expect(observer).not.toHaveBeenCalled()
+    })
+
+    it('notifies for block operations on the fragment itself', () => {
+      const { richTree, fragment } = createRichTextNode()
+      const observer = vi.fn()
+      richTree.observeNode('node1', observer)
+
+      fragment.insert(1, [new Y.XmlElement('paragraph')])
+
+      expect(observer).toHaveBeenCalled()
+    })
+
+    it('notifies for non-richtext value changes on the same node', () => {
+      const { richTree, nodeValue } = createRichTextNode()
+      const observer = vi.fn()
+      richTree.observeNode('node1', observer)
+
+      nodeValue.set('title', 'changed')
+
+      expect(observer).toHaveBeenCalled()
+    })
 
     it('should clean up observer set when last observer is removed', () => {
       tree.createNode('root', 'node1', { name: 'Node 1' })

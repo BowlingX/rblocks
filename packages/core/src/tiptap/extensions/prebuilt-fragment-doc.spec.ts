@@ -1,0 +1,151 @@
+import { Editor } from '@tiptap/core'
+import { Collaboration } from '@tiptap/extension-collaboration'
+import { yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap'
+import { describe, expect, it } from 'vitest'
+import * as Y from 'yjs'
+
+import { buildExtensions } from './extensions.js'
+import {
+  type FragmentMapping,
+  PrebuiltFragmentDoc,
+} from './prebuilt-fragment-doc.js'
+
+function appendParagraph(fragment: Y.XmlFragment, text: string) {
+  const paragraph = new Y.XmlElement('paragraph')
+  const content = new Y.XmlText()
+  content.insert(0, text)
+  paragraph.insert(0, [content])
+  fragment.push([paragraph])
+}
+
+function createFragmentDoc(texts: string[]) {
+  const ydoc = new Y.Doc()
+  const fragment = ydoc.getXmlFragment('field')
+  ydoc.transact(() => {
+    for (const text of texts) appendParagraph(fragment, text)
+  })
+  return { ydoc, fragment }
+}
+
+function paragraphJson(text: string) {
+  return {
+    type: 'paragraph',
+    attrs: { textAlign: null },
+    content: [{ type: 'text', text }],
+  }
+}
+
+function createCollaborativeEditor(fragment: Y.XmlFragment) {
+  const mapping: FragmentMapping = new Map()
+  let transactions = 0
+  const editor = new Editor({
+    extensions: [
+      ...buildExtensions(),
+      PrebuiltFragmentDoc.configure({ fragment, mapping }),
+      Collaboration.configure({ fragment, ySyncOptions: { mapping } }),
+    ],
+    onTransaction: () => {
+      transactions += 1
+    },
+  })
+  return { editor, mapping, transactionCount: () => transactions }
+}
+
+describe('PrebuiltFragmentDoc', () => {
+  it('renders the fragment content without a creation transaction', () => {
+    const { fragment } = createFragmentDoc(['first', 'second'])
+    const { editor, mapping, transactionCount } =
+      createCollaborativeEditor(fragment)
+
+    expect(editor.getJSON()).toEqual({
+      type: 'doc',
+      content: [paragraphJson('first'), paragraphJson('second')],
+    })
+    expect(transactionCount()).toBe(0)
+    expect(mapping.size).toBeGreaterThan(0)
+  })
+
+  it('dispatches a full rerender transaction without a prebuilt mapping', () => {
+    const { fragment } = createFragmentDoc(['first'])
+    let transactions = 0
+    const editor = new Editor({
+      extensions: [...buildExtensions(), Collaboration.configure({ fragment })],
+      onTransaction: () => {
+        transactions += 1
+      },
+    })
+
+    expect(editor.getJSON()).toEqual({
+      type: 'doc',
+      content: [paragraphJson('first')],
+    })
+    expect(transactions).toBeGreaterThan(0)
+  })
+
+  it('syncs later fragment edits into the editor', () => {
+    const { ydoc, fragment } = createFragmentDoc(['first'])
+    const { editor } = createCollaborativeEditor(fragment)
+
+    ydoc.transact(() => {
+      appendParagraph(fragment, 'from remote')
+    })
+
+    expect(editor.getJSON()).toEqual({
+      type: 'doc',
+      content: [paragraphJson('first'), paragraphJson('from remote')],
+    })
+  })
+
+  it('keeps the schema-filled empty paragraph for an empty fragment', () => {
+    const ydoc = new Y.Doc()
+    const fragment = ydoc.getXmlFragment('field')
+    const { editor, transactionCount } = createCollaborativeEditor(fragment)
+
+    expect(editor.getJSON()).toEqual({
+      type: 'doc',
+      content: [{ type: 'paragraph', attrs: { textAlign: null } }],
+    })
+    expect(() => editor.state.doc.check()).not.toThrow()
+    expect(transactionCount()).toBe(0)
+
+    editor.commands.insertContentAt(1, 'hello')
+    expect(yXmlFragmentToProsemirrorJSON(fragment)).toEqual({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'hello' }] },
+      ],
+    })
+  })
+
+  it('syncs remote edits into an editor created on an empty fragment', () => {
+    const ydoc = new Y.Doc()
+    const fragment = ydoc.getXmlFragment('field')
+    const { editor } = createCollaborativeEditor(fragment)
+
+    ydoc.transact(() => {
+      appendParagraph(fragment, 'late arrival')
+    })
+
+    expect(editor.getJSON()).toEqual({
+      type: 'doc',
+      content: [paragraphJson('late arrival')],
+    })
+  })
+
+  it('writes local editor edits back into the fragment', () => {
+    const { fragment } = createFragmentDoc(['first'])
+    const { editor } = createCollaborativeEditor(fragment)
+
+    editor.commands.insertContentAt(6, ' edited')
+
+    expect(yXmlFragmentToProsemirrorJSON(fragment)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'first edited' }],
+        },
+      ],
+    })
+  })
+})

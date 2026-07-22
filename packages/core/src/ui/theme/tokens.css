@@ -71,7 +71,9 @@
     --blocks-hover-color-mix: 18%;
     --blocks-active-color-mix: calc(var(--blocks-hover-color-mix) * 2);
 
-    /* Stacking layers (layout-level z-index) */
+    /* Stacking layers (layout-level z-index). Portaled surfaces (dialogs,
+       menus, toolbars) deliberately carry no z-index: Base UI stacks them
+       and its internal backdrops by portal DOM order. */
     --blocks-z-canvas: 10;
     --blocks-z-sidebar: 50;
     --blocks-z-overlay: 100;
