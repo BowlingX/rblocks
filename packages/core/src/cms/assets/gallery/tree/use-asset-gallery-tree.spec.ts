@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { DropPosition, TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { TreeDataSource } from '#/ui/tree/tree-data-source.js'
+import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
+import type { TreeDataSource } from '#ui/tree/tree-data-source.js'
 
 import { GALLERY_ROOT_ID } from '../gallery-state.js'
 import {

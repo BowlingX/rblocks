@@ -22,6 +22,7 @@ import type { StaticDocument } from './types.js'
 
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
 import { StaticPageRenderer } from './renderer.js'
+import styles from './renderer.module.css'
 import { serializeDocument } from './serialize.js'
 
 // Note: As we test RSC here, we have to resolve the tree first.
@@ -969,7 +970,7 @@ describe('StaticPageRenderer slot counts', () => {
 
     const slotElement = container.querySelector('[data-slot="children"]')
     expect(slotElement).not.toBeNull()
-    expect(slotElement).toHaveStyle({ display: 'contents' })
+    expect(slotElement).toHaveClass(styles['slot']!)
     expect(screen.getAllByTestId('text')).toHaveLength(3)
 
     function CountProbe({

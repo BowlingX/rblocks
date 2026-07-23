@@ -32,6 +32,7 @@ import {
   buildExtensions,
   resolveEnabledFeatures,
 } from './extensions.js'
+import extensionStyles from './extensions.module.css'
 import { createPlaceholderExtension } from './placeholder.js'
 import {
   type FragmentMapping,
@@ -105,6 +106,7 @@ export function useTiptapExtensions({
       assetLinkMark: configureAssetLinkMark(proxyBase, nodeClasses),
       undoRedo: undoRedo ?? (fragment ? false : {}),
       interaction,
+      dropCursorClass: extensionStyles['dropCursor'],
     })
     if ((slashHint || placeholder) && interaction !== 'readonly') {
       exts.push(createPlaceholderExtension({ slashHint, placeholder }))

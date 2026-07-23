@@ -17,7 +17,6 @@ import type {
 
 import { AssetLinkMark } from './asset-link-mark.js'
 import { AssetNode } from './asset-node.js'
-import extensionStyles from './extensions.module.css'
 
 /**
  * Creates an inline span node for inline-only richtext fields.
@@ -159,6 +158,8 @@ export interface BuildExtensionsOptions {
   undoRedo?: false | Record<string, never>
   /** `readonly` drops interaction-only plugins but keeps the schema identical to `editing`. Default: `editing`. */
   interaction?: 'readonly' | 'editing'
+  /** Drop-cursor class, injected by the editor client so schema-only consumers stay CSS-free. */
+  dropCursorClass?: string
 }
 
 function whenEnabled<T>(enabled: boolean, value: T): T | false {
@@ -171,6 +172,7 @@ function buildStarterKitOptions(
   singleBlock: SingleBlockConfig | null | undefined,
   undoRedo: false | Record<string, never>,
   interaction: 'readonly' | 'editing',
+  dropCursorClass: string | undefined,
 ) {
   const readonly = interaction === 'readonly'
   const hasList = features.bulletList || features.orderedList
@@ -199,7 +201,7 @@ function buildStarterKitOptions(
     hardBreak: classOrEmpty(nc.hardBreak),
     dropcursor: whenEnabled(!readonly, {
       color: false as const,
-      class: extensionStyles['dropCursor'],
+      class: dropCursorClass,
     }),
     ...(readonly
       ? {
@@ -234,12 +236,20 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     assetLinkMark,
     undoRedo = false,
     interaction = 'editing',
+    dropCursorClass,
   } = options
 
   const nc = nodeClasses ?? {}
   const exts: Extensions = [
     StarterKit.configure(
-      buildStarterKitOptions(features, nc, singleBlock, undoRedo, interaction),
+      buildStarterKitOptions(
+        features,
+        nc,
+        singleBlock,
+        undoRedo,
+        interaction,
+        dropCursorClass,
+      ),
     ),
   ]
   if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))

@@ -50,7 +50,7 @@
     }
   },
   "scripts": {
-    "build-lib": "concurrently \"vite build\" \"tsc -p tsconfig.build.json\"",
+    "build-lib": "rm -rf dist && concurrently \"vite build\" \"tsc -p tsconfig.build.json\"",
     "intl:extract": "formatjs extract 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json",
     "lint-ts": "tsc --noEmit",

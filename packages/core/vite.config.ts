@@ -28,15 +28,73 @@ const preamble = readFileSync(
   'utf-8',
 ).trim()
 
-function prependCssPreamble(): Plugin {
+function emitCssPreamble(): Plugin {
   return {
-    name: 'prepend-css-preamble',
+    name: 'emit-css-preamble',
+    enforce: 'post',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'style.css',
+        source: `${preamble}\n`,
+      })
+    },
+  }
+}
+
+function cssImportStatements(chunkFileName: string, cssFiles: Set<string>) {
+  const dir = path.dirname(chunkFileName)
+  return [...cssFiles]
+    .map((css) => {
+      const rel = path.relative(dir, css).split(path.sep).join('/')
+      return `import ${JSON.stringify(rel.startsWith('.') ? rel : `./${rel}`)};`
+    })
+    .join('\n')
+}
+
+function spliceMapLines(
+  map: { mappings: string } | null | undefined,
+  at: number,
+  count: number,
+) {
+  if (!map?.mappings) return
+  const lines = map.mappings.split(';')
+  lines.splice(at, 0, ...Array.from({ length: count }, () => ''))
+  map.mappings = lines.join(';')
+}
+
+function insertAfterPrologue(
+  chunk: { code: string; map?: { mappings: string } | null },
+  imports: string,
+  importCount: number,
+) {
+  const prologue = chunk.code.match(/^(?:["'][^"']*["'];\s*)+/u)?.[0] ?? ''
+  chunk.code = `${prologue}${imports}\n${chunk.code.slice(prologue.length)}`
+  spliceMapLines(chunk.map, prologue.split('\n').length - 1, importCount)
+}
+
+function injectChunkCss(chunk: {
+  fileName: string
+  code: string
+  map?: { mappings: string } | null
+  viteMetadata?: { importedCss: Set<string> }
+}) {
+  const cssFiles = chunk.viteMetadata?.importedCss
+  if (!cssFiles?.size) return
+  insertAfterPrologue(
+    chunk,
+    cssImportStatements(chunk.fileName, cssFiles),
+    cssFiles.size,
+  )
+}
+
+function injectImportedCss(): Plugin {
+  return {
+    name: 'inject-imported-css',
     enforce: 'post',
     generateBundle(_, bundle) {
-      for (const asset of Object.values(bundle)) {
-        if (asset.type === 'asset' && asset.fileName.endsWith('.css')) {
-          asset.source = `${preamble}\n${asset.source}`
-        }
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk') injectChunkCss(chunk)
       }
     },
   }
@@ -46,7 +104,8 @@ export default defineConfig({
   plugins: [
     react({ plugins: [formatjsSwcPlugin] }),
     preserveDirectives() as Plugin,
-    prependCssPreamble(),
+    emitCssPreamble(),
+    injectImportedCss(),
   ],
   build: {
     // vite does not support browserslist - so we have to manually target
@@ -55,11 +114,11 @@ export default defineConfig({
     // Note: These targets seem also to be forwarded to lightningcss
     cssTarget: ['chrome147'],
     lib: { entry: entries, formats: ['es'] },
-    cssCodeSplit: false,
+    cssCodeSplit: true,
     minify: false,
     cssMinify: 'lightningcss',
     sourcemap: true,
-    rollupOptions: {
+    rolldownOptions: {
       external: (id) =>
         !id.startsWith('.') &&
         !id.startsWith('/') &&
@@ -68,7 +127,7 @@ export default defineConfig({
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '_shared/[name]-[hash].js',
-        assetFileNames: 'style.css',
+        assetFileNames: 'assets/[name]-[hash][extname]',
       },
     },
     outDir: 'dist',

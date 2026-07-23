@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { DropPosition, TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { TreeDataSource } from '#/ui/tree/tree-data-source.js'
+import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
+import type { TreeDataSource } from '#ui/tree/tree-data-source.js'
 
 import { type AssetTreeNode, useAssetTree } from '#cms/asset-tree'
 import { withRootOption } from '#ui/tree'

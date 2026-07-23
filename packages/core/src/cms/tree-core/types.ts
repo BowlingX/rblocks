@@ -1,7 +1,7 @@
 import type { TypedDocumentNode } from '@apollo/client'
 import type { MessageDescriptor } from 'react-intl'
 
-import type { TreeDataSource, TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 // oxlint-disable-next-line typescript/no-explicit-any
 export type AnyTreeDocument = TypedDocumentNode<any, any>

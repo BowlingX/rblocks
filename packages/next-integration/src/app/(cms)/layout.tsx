@@ -3,6 +3,7 @@ import type React from 'react'
 import type { Metadata } from 'next'
 
 import '../../globals.css'
+import '@rblocks/core/style.css'
 import { Manrope, Marcellus } from 'next/font/google'
 
 const marcellus = Marcellus({

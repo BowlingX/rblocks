@@ -1,4 +1,4 @@
-import type { TreeDataSource, TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import type { TreeRowLike } from './types.js'
 

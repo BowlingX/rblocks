@@ -1,4 +1,3 @@
-import '@rblocks/core/style.css'
 import { Suspense } from 'react'
 
 import { connection } from 'next/server'

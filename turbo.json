@@ -7,7 +7,9 @@
         "src/**",
         "tsconfig.build.json",
         "tsconfig.json",
-        "package.json"
+        "package.json",
+        "vite.config.*",
+        "formatjs-plugin.*"
       ],
       "outputs": ["dist/**"]
     },

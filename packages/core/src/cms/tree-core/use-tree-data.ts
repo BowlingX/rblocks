@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import type { WatchQueryFetchPolicy } from '@apollo/client'
 
-import type { TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import type { TreeDescriptor, TreeOperations, TreeRowLike } from './types.js'
 

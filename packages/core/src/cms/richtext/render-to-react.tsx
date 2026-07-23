@@ -9,8 +9,7 @@ import {
   type RichTextNodeMapping,
   getRenderConfig,
 } from './render-config.js'
-
-const richtextWrapperStyle = { display: 'contents' }
+import styles from './render-to-react.module.css'
 
 export function renderRichTextJsonToReact(
   json: Record<string, unknown>,
@@ -40,11 +39,11 @@ export function renderRichTextJsonToReact(
 
   if (fieldPath) {
     return (
-      <span data-richtext-field={fieldPath} style={richtextWrapperStyle}>
+      <span data-richtext-field={fieldPath} className={styles['richtext']}>
         {content}
       </span>
     )
   }
 
-  return <span style={richtextWrapperStyle}>{content}</span>
+  return <span className={styles['richtext']}>{content}</span>
 }

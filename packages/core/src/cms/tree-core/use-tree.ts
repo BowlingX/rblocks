@@ -4,8 +4,8 @@ import { useMutation } from '@apollo/client/react'
 import { generateKeyBetween } from 'fractional-indexing'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
-import type { TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { TreeDropEvent } from '#ui/tree/tree-context.jsx'
+import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { useToast } from '#ui/toast'
 

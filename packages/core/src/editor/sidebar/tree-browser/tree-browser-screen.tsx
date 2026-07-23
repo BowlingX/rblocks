@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback } from 'react'
 
-import type { TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { type NestingPolicy } from './nesting-policy.js'
 import { TreeBrowserPanel } from './tree-browser-panel.js'

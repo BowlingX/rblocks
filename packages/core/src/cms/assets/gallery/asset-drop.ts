@@ -1,5 +1,5 @@
-import type { DropPosition, TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { TreeDataSource, TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
+import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { folderOnlyNesting } from '#editor/sidebar/tree-browser/nesting-policy.js'
 

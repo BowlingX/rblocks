@@ -1,6 +1,6 @@
 import { generateKeyBetween } from 'fractional-indexing'
 
-import type { DropPosition } from '#/ui/tree/tree-context.jsx'
+import type { DropPosition } from '#ui/tree/tree-context.jsx'
 
 import { type TreeRowLike } from './types.js'
 

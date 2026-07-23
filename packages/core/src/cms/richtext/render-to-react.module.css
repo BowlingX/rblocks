@@ -1,0 +1,5 @@
+@layer blocks.components {
+  .richtext {
+    display: contents;
+  }
+}

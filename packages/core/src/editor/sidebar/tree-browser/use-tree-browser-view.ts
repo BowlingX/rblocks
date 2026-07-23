@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import type { DropPosition, TreeDropEvent } from '#/ui/tree/tree-context.jsx'
-import type { TreeDataSource, TreeNode } from '#/ui/tree/tree-data-source.js'
+import type { DropPosition, TreeDropEvent } from '#ui/tree/tree-context.jsx'
+import type { TreeDataSource, TreeNode } from '#ui/tree/tree-data-source.js'
 
 import { type NestingPolicy } from './nesting-policy.js'
 import { useWorkspaceTreeState } from './use-workspace-tree-state.js'

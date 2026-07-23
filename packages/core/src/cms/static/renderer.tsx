@@ -24,14 +24,13 @@ import {
 import type { StaticDocument, StaticNode } from './types.js'
 
 import { writeSlotCounts } from '../renderer/slot-counts.js'
+import styles from './renderer.module.css'
 import {
   type CachedResolve,
   createCachedResolve,
   resolveExternalFields,
 } from './resolve-external-fields.js'
 import { createStaticRichTextRender } from './static-richtext.js'
-
-const slotContainerStyle = { display: 'contents' } as const
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -171,7 +170,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
           <div
             data-slot={slotNode.slotName}
             data-slot-count={slotNode.children.length}
-            style={slotContainerStyle}
+            className={styles['slot']}
           >
             {slotNode.children.map((child) => (
               <NodeRenderer
