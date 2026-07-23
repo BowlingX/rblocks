@@ -1,4 +1,3 @@
-import '@rblocks/core/style.css'
 import { Suspense } from 'react'
 
 import type { Metadata } from 'next'
