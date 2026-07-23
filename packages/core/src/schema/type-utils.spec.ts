@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 
-import { assertType, describe, it } from 'vitest'
+import { assertType, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
+import type { SlotContent } from './component.js'
 import type { PropsOf } from './type-utils.js'
 
 import { defineComponent } from './component.js'
@@ -113,11 +114,36 @@ describe('PropsOf', () => {
     type Props = PropsOf<typeof withSlotsSchema>
     assertType<Props>({
       gap: 0,
-      slots: { children: null as unknown as ReactNode },
+      slots: { children: null as unknown as SlotContent<'children'> },
     })
 
     type HasSlots = 'slots' extends keyof Props ? true : false
     assertType<HasSlots>(true as const)
+  })
+
+  it('rejects reserved slot names', () => {
+    expect(() =>
+      defineComponent({
+        type: 'reserved',
+        props: field.object({ content: field.string() }),
+        // @ts-expect-error -- $-prefixed slot names are reserved
+        slots: { $counts: { label: 'Reserved' } },
+      }),
+    ).toThrowError(/reserved/u)
+  })
+
+  it('brands slot values with the slot name', () => {
+    type Props = PropsOf<typeof withSlotsSchema>
+    type Slot = Props['slots']['children']
+
+    assertType<SlotContent<'children'>>(null as unknown as Slot)
+    assertType<ReactNode>(null as unknown as Slot)
+    assertType<SlotContent>(null as unknown as Slot)
+
+    // @ts-expect-error -- unbranded ReactNode is not a slot value
+    assertType<Slot>(null as unknown as ReactNode)
+    // @ts-expect-error -- slot names are checked
+    assertType<SlotContent<'other'>>(null as unknown as Slot)
   })
 
   it('exposes __id?: string on each item of an array of objects', () => {

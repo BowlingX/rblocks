@@ -11,7 +11,7 @@ import { TreeSelect } from '#ui/form/tree-select'
 import type { LinkFieldValue } from '../link/types.js'
 
 import { messages } from './link.lang.js'
-import { getNodeIcon, isNodeSelectable, useLinkTree } from './use-link-tree.js'
+import { isNodeSelectable, useLinkTree } from './use-link-tree.js'
 
 export function LinkControl({
   value,
@@ -26,6 +26,7 @@ export function LinkControl({
     dataSource,
     pending,
     getNodeLabel,
+    getNodeIcon,
     rowIdByDocumentId,
     defaultExpandedIds,
     toLinkValue,

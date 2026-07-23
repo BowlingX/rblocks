@@ -58,8 +58,7 @@ export function resolveDeliveryWidths(
   return [...new Set(valid)].toSorted((a, b) => a - b)
 }
 
-// Note: Maybe we could make this configurable; This is to reduce the impact on performance / rasterization work when
-// using images within our editing canvas; Too large images have impact on zoom / transform performance
+// Oversized images cost rasterization work on canvas zoom/transform.
 export const EDITOR_MAX_IMAGE_WIDTH = 1024
 
 function clampWidths(widths: number[], maxWidth: number): number[] {

@@ -1,0 +1,16 @@
+.section {
+  background-image: linear-gradient(160deg, #123b5c, #08203a);
+}
+
+.progress {
+  animation: fill var(--dash-dur, 6s) linear forwards;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

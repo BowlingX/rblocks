@@ -4,5 +4,23 @@
  */
 @import 'tailwindcss';
 @plugin "tailwindcss-motion";
-
 @plugin "@tailwindcss/typography";
+
+@theme static {
+  --color-sand: #faf8f4;
+  --color-navy: #0e2a47;
+  --color-navy-deep: #08203a;
+  --color-gold: #b99b60;
+  --color-slate-muted: #5c6b7a;
+}
+
+@utility font-display {
+  font-family: var(--font-marcellus), serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-manrope), sans-serif;
+    @apply bg-sand text-navy;
+  }
+}

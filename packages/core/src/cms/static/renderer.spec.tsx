@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import type { ComponentRegistry, ExternalResolver, SchemaRegistry } from '#cms'
 
-import { createPageDocument } from '#cms'
+import { createPageDocument, useSlotChildCount } from '#cms'
 import {
   type PropsOf,
   defineComponent,
@@ -882,6 +882,106 @@ describe('StaticPageRenderer', () => {
 
     expect(screen.getByTestId('product-name')).toHaveTextContent('Nested')
     expect(screen.getByTestId('product-price')).toHaveTextContent('99 GBP')
+  })
+})
+
+describe('StaticPageRenderer slot counts', () => {
+  afterEach(cleanup)
+
+  it('delivers the direct child count on the slot element, counting a symbol-ref as one', async () => {
+    const ContainerSpy = vi.fn(
+      ({ title, slots }: PropsOf<typeof containerSchema>) => (
+        <section data-testid="container">
+          <div data-testid="container-title">{title}</div>
+          <div data-testid="container-children">{slots.children}</div>
+        </section>
+      ),
+    )
+    const registry: ComponentRegistry<typeof testSchemaRegistry> = {
+      ...testComponentRegistry,
+      container: { schema: containerSchema, component: ContainerSpy },
+    }
+
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'container',
+        props: { title: 'Wrapper' },
+        children: [
+          {
+            id: 'n1:children',
+            type: '$slot',
+            props: {},
+            slotName: 'children',
+            children: [
+              {
+                id: 'sym-1',
+                type: '$symbol-ref',
+                symbolId: 'sym-doc-id',
+                props: {},
+                children: [
+                  {
+                    id: 'sym-inner-1',
+                    type: 'text',
+                    props: { content: 'first inlined' },
+                    children: [],
+                  },
+                  {
+                    id: 'sym-inner-2',
+                    type: 'text',
+                    props: { content: 'second inlined' },
+                    children: [],
+                  },
+                ],
+              },
+              {
+                id: 'n2',
+                type: 'text',
+                props: { content: 'direct child' },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry,
+    })
+    const { container } = await renderAsync(jsx)
+
+    const receivedSlots = (
+      ContainerSpy.mock.calls[0]![0] as PropsOf<typeof containerSchema>
+    ).slots
+    expect(
+      (receivedSlots as unknown as { $counts: Record<string, number> }).$counts,
+    ).toEqual({ children: 2 })
+    const slotValue = receivedSlots.children
+    expect(isValidElement(slotValue)).toBe(true)
+    const slotProps = (slotValue as React.ReactElement).props as Record<
+      string,
+      unknown
+    >
+    expect(slotProps['data-slot']).toBe('children')
+    expect(slotProps['data-slot-count']).toBe(2)
+
+    const slotElement = container.querySelector('[data-slot="children"]')
+    expect(slotElement).not.toBeNull()
+    expect(slotElement).toHaveStyle({ display: 'contents' })
+    expect(screen.getAllByTestId('text')).toHaveLength(3)
+
+    function CountProbe({
+      slots,
+    }: {
+      slots: PropsOf<typeof containerSchema>['slots']
+    }) {
+      const count = useSlotChildCount(slots, 'children')
+      return <div data-testid="count-probe" data-count={count} />
+    }
+    render(<CountProbe slots={receivedSlots} />)
+    expect(screen.getByTestId('count-probe').dataset['count']).toBe('2')
   })
 })
 

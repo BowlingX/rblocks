@@ -3,6 +3,7 @@
 import {
   type CSSProperties,
   type ComponentType,
+  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -30,25 +31,20 @@ interface ComponentPreviewProps<TProps extends Record<string, unknown>> {
   style?: CSSProperties
 }
 
-export function ComponentPreview<TProps extends Record<string, unknown>>({
-  colorScheme = 'light',
-  component: Component,
-  data,
-  viewportWidth = 1024,
-  className,
-  style,
-}: ComponentPreviewProps<TProps>) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const iframeRef = useRef<HTMLIFrameElement>(null)
-  const contentObserverRef = useRef<ResizeObserver | null>(null)
-  const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
-  const [containerSize, setContainerSize] = useState<{
-    width: number
-    height: number
-  } | null>(null)
-  const [contentHeight, setContentHeight] = useState<number | null>(null)
+interface Size {
+  width: number
+  height: number
+}
 
-  useSyncWindowHeadNodes(iframeRef, 'style, link[rel="stylesheet"]')
+function usePreviewMountNode(
+  iframeRef: RefObject<HTMLIFrameElement | null>,
+  colorScheme: 'light' | 'dark',
+) {
+  const stylesReady = useSyncWindowHeadNodes(
+    iframeRef,
+    'style, link[rel="stylesheet"]',
+  )
+  const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     const iframe = iframeRef.current
@@ -65,19 +61,26 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
 
       doc.documentElement.style.colorScheme = colorScheme
       doc.body.style.margin = '0'
+
       setMountNode(doc.body)
     }
 
     whenSrcdocCommitted(iframe, setup, controller.signal)
     return () => controller.abort()
-  }, [colorScheme])
+  }, [iframeRef, colorScheme])
 
   useEffect(() => {
     const doc = iframeRef.current?.contentWindow?.document
     if (doc) {
       doc.documentElement.style.colorScheme = colorScheme
     }
-  }, [colorScheme])
+  }, [iframeRef, colorScheme])
+
+  return stylesReady ? mountNode : null
+}
+
+function useContainerSize(containerRef: RefObject<HTMLDivElement | null>) {
+  const [size, setSize] = useState<Size | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
@@ -85,58 +88,90 @@ export function ComponentPreview<TProps extends Record<string, unknown>>({
 
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect
-      setContainerSize({ width, height })
+      setSize({ width, height })
     })
     observer.observe(container)
     return () => observer.disconnect()
-  }, [])
+  }, [containerRef])
 
-  const contentRefCallback = useCallback((el: HTMLDivElement | null) => {
-    if (contentObserverRef.current) {
-      contentObserverRef.current.disconnect()
-      contentObserverRef.current = null
-    }
+  return size
+}
+
+function useContentHeight() {
+  const observerRef = useRef<ResizeObserver | null>(null)
+  const [height, setHeight] = useState<number | null>(null)
+
+  const refCallback = useCallback((el: HTMLDivElement | null) => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
 
     if (!el) return
 
     const observer = new ResizeObserver(([entry]) => {
-      setContentHeight(entry!.contentRect.height)
+      setHeight(entry!.contentRect.height)
     })
     observer.observe(el)
-    contentObserverRef.current = observer
+    observerRef.current = observer
   }, [])
 
   useEffect(() => {
-    return () => contentObserverRef.current?.disconnect()
+    return () => observerRef.current?.disconnect()
   }, [])
 
-  const transform = useMemo(() => {
-    if (!containerSize || contentHeight == null || contentHeight === 0)
-      return null
+  return [refCallback, height] as const
+}
 
-    const scale = Math.min(
-      containerSize.width / viewportWidth,
-      containerSize.height / contentHeight,
-      1,
-    )
-    const x = (containerSize.width - viewportWidth * scale) / 2
-    const y = (containerSize.height - contentHeight * scale) / 2
+function fitTransform(
+  containerSize: Size | null,
+  contentHeight: number | null,
+  viewportWidth: number,
+) {
+  if (!containerSize || contentHeight == null || contentHeight === 0)
+    return null
 
-    return { scale, x, y }
-  }, [containerSize, contentHeight, viewportWidth])
+  const scale = Math.min(
+    containerSize.width / viewportWidth,
+    containerSize.height / contentHeight,
+    1,
+  )
+  const x = (containerSize.width - viewportWidth * scale) / 2
+  const y = (containerSize.height - contentHeight * scale) / 2
+
+  return { scale, x, y }
+}
+
+export function ComponentPreview<TProps extends Record<string, unknown>>({
+  colorScheme = 'light',
+  component: Component,
+  data,
+  viewportWidth = 1024,
+  className,
+  style,
+}: ComponentPreviewProps<TProps>) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  const mountNode = usePreviewMountNode(iframeRef, colorScheme)
+  const containerSize = useContainerSize(containerRef)
+  const [contentRefCallback, contentHeight] = useContentHeight()
+
+  const transform = useMemo(
+    () => fitTransform(containerSize, contentHeight, viewportWidth),
+    [containerSize, contentHeight, viewportWidth],
+  )
 
   const ready = transform != null
 
   const frameStyle = useMemo<CSSProperties>(
     () =>
-      ready
+      transform
         ? {
             width: viewportWidth,
             height: contentHeight ?? 0,
             transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
           }
         : { visibility: 'hidden' },
-    [ready, viewportWidth, contentHeight, transform],
+    [viewportWidth, contentHeight, transform],
   )
 
   const rootStyle = useMemo<CSSProperties>(

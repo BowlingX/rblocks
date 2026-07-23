@@ -111,6 +111,59 @@ describe('buildComponentListEntries', () => {
     })
   })
 
+  describe('slots', () => {
+    const childSchema = defineComponent({
+      type: 'previewChild',
+      props: field.object({ label: field.string().default('') }),
+    })
+
+    const containerSchema = defineComponent({
+      type: 'previewContainer',
+      props: field.object({ title: field.string().default('') }),
+      slots: { children: { label: 'Children' } },
+      defaultSlots: {
+        children: [
+          { type: 'previewChild' },
+          { type: 'missingFromRegistry' },
+          { type: 'previewChild' },
+        ],
+      },
+    })
+
+    const emptySlotSchema = defineComponent({
+      type: 'previewEmpty',
+      props: field.object({ title: field.string().default('') }),
+      slots: { children: { label: 'Children' } },
+    })
+
+    function getSlotValue(type: string) {
+      const registry = {
+        previewChild: { schema: childSchema, component: Stub },
+        previewContainer: { schema: containerSchema, component: Stub },
+        previewEmpty: { schema: emptySlotSchema, component: Stub },
+      } as unknown as ComponentRegistry<SchemaRegistry>
+
+      const entries = buildComponentListEntries(registry)
+      const entry = entries.find((e) => e.type === type)
+      if (!entry) throw new Error(`No entry for "${type}"`)
+      return (entry.data as { slots: Record<string, unknown> }).slots[
+        'children'
+      ]
+    }
+
+    it('carries the null-filtered default child count on the slot element', () => {
+      const slotValue = getSlotValue('previewContainer')
+      expect(isValidElement(slotValue)).toBe(true)
+      const props = (slotValue as { props: Record<string, unknown> }).props
+      expect(props['data-slot']).toBe('children')
+      expect(props['data-slot-count']).toBe(2)
+    })
+
+    it('keeps empty slots null', () => {
+      expect(getSlotValue('previewEmpty')).toBeNull()
+    })
+  })
+
   describe('richtext fields', () => {
     it('should convert richtext defaultValues to ReactNode', () => {
       const schema = defineComponent({

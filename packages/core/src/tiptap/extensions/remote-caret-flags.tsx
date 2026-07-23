@@ -119,6 +119,8 @@ export const RemoteCaretFlags = memo(function RemoteCaretFlags({
 
   const isEditorDocument = container.ownerDocument !== globalThis.document
 
+  if (flags.length === 0) return null
+
   return createPortal(
     <div className={styles['flagLayer']}>
       {flags.map((flag) => (

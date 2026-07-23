@@ -1,72 +1,77 @@
+import { imgproxyTransform, link } from '@rblocks/core/fields'
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
-import { Zap } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
+
+import { asset } from '../asset-metadata'
+import { heading, inline, paragraph } from './richtext-defaults'
+
+export function heroDefaults() {
+  return {
+    image: null,
+    eyebrow: inline('BEACH CLUB · PSAROU, MYKONOS'),
+    title: heading('Adonis Blue'),
+    subtitle: paragraph(
+      "Barefoot glamour on the island's most storied beach, where breakfast fades into golden hour.",
+    ),
+    priceLabel: 'FROM',
+    price: inline('€249'),
+    priceUnit: '/ night',
+    primaryCtaLabel: inline('Book Now'),
+    primaryCtaLink: null,
+    secondaryCtaLabel: inline('Discover the House'),
+    secondaryCtaLink: null,
+  }
+}
 
 export const heroSchema = defineComponent({
   type: 'hero',
   displayLabel: 'Hero',
-  treeIcon: <Zap />,
-  defaultValues: () => ({
-    headline: {
-      type: 'doc',
-      content: [
-        {
-          type: 'heading',
-          attrs: { level: 1 },
-          content: [{ type: 'text', text: 'Your Headline Here' }],
-        },
-      ],
-    },
-    subheadline: {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            {
-              type: 'text',
-              text: 'A brief description of your product or service.',
-            },
-          ],
-        },
-      ],
-    },
-    primaryButtonText: {
-      type: 'doc',
-      content: [
-        {
-          type: 'inlineSpan',
-          content: [{ type: 'text', text: 'Get Started' }],
-        },
-      ],
-    },
-    secondaryButtonText: 'Watch Demo',
-    imageUrl:
-      'https://images.unsplash.com/photo-1551434678-e076c223a692?w=800&q=80',
-    imageAlt: 'Team collaborating on a project',
-  }),
+  treeIcon: <ImageIcon />,
+  defaultValues: heroDefaults,
   props: field.object({
-    headline: field.richtext({
-      label: 'Headline',
-      description: 'The main headline for the hero section',
-      singleBlock: { tag: 'heading' },
-      nodeClasses: {
-        heading: 'text-5xl md:text-6xl font-bold tracking-tight text-gray-900',
+    image: asset({
+      label: 'Background image',
+      accept: ['image'],
+      image: {
+        widths: [768, 1280, 1920, 2560],
+        transform: imgproxyTransform().format('webp').quality(80),
       },
+      map: ({ customMetadata }) => ({
+        meta: { copyright: customMetadata?.copyright ?? null },
+      }),
     }),
-    subheadline: field.richtext({
-      label: 'Subheadline',
-      singleBlock: { tag: 'paragraph' },
-      nodeClasses: {
-        paragraph: 'text-xl text-gray-600 max-w-2xl',
-      },
-    }),
-    primaryButtonText: field.richtext({
-      label: 'Primary Button Text',
+    eyebrow: field.richtext({
+      label: 'Eyebrow',
       singleBlock: { tag: 'inline' },
     }),
-    secondaryButtonText: field.string({ label: 'Secondary Button Text' }),
-    imageUrl: field.string({ label: 'Image URL' }),
-    imageAlt: field.string({ label: 'Image Alt Text' }),
+    title: field.richtext({
+      label: 'Title',
+      singleBlock: { tag: 'heading' },
+      nodeClasses: {
+        heading:
+          'font-display text-[clamp(42px,6vw,82px)] leading-[1.04] text-balance text-sand max-w-[14ch]',
+      },
+    }),
+    subtitle: field.richtext({
+      label: 'Subtitle',
+      singleBlock: { tag: 'paragraph' },
+      nodeClasses: {
+        paragraph: 'text-base leading-[1.7] text-sand/85',
+      },
+    }),
+    priceLabel: field.string({ label: 'Price label' }),
+    price: field.richtext({ label: 'Price', singleBlock: { tag: 'inline' } }),
+    priceUnit: field.string({ label: 'Price unit' }),
+    primaryCtaLabel: field.richtext({
+      label: 'Primary CTA label',
+      singleBlock: { tag: 'inline' },
+    }),
+    primaryCtaLink: link({ label: 'Primary CTA page' }),
+    secondaryCtaLabel: field.richtext({
+      label: 'Secondary CTA label',
+      singleBlock: { tag: 'inline' },
+    }),
+    secondaryCtaLink: link({ label: 'Secondary CTA page' }),
   }),
 })
 

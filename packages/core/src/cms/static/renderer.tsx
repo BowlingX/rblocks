@@ -23,12 +23,15 @@ import {
 
 import type { StaticDocument, StaticNode } from './types.js'
 
+import { writeSlotCounts } from '../renderer/slot-counts.js'
 import {
   type CachedResolve,
   createCachedResolve,
   resolveExternalFields,
 } from './resolve-external-fields.js'
 import { createStaticRichTextRender } from './static-richtext.js'
+
+const slotContainerStyle = { display: 'contents' } as const
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -157,19 +160,33 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
   let slots: Record<string, ReactNode> | undefined
   if (schema.slots && node.children.length > 0) {
     slots = {}
+    const counts: Record<string, number> = {}
+    for (const slotName of Object.keys(schema.slots)) {
+      counts[slotName] = 0
+    }
     for (const slotNode of node.children) {
       if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
-        slots[slotNode.slotName] = slotNode.children.map((child) => (
-          <NodeRenderer
-            key={child.id}
-            node={child}
-            registry={registry}
-            cachedResolve={cachedResolve}
-            resolve={resolve}
-          />
-        ))
+        counts[slotNode.slotName] = slotNode.children.length
+        slots[slotNode.slotName] = (
+          <div
+            data-slot={slotNode.slotName}
+            data-slot-count={slotNode.children.length}
+            style={slotContainerStyle}
+          >
+            {slotNode.children.map((child) => (
+              <NodeRenderer
+                key={child.id}
+                node={child}
+                registry={registry}
+                cachedResolve={cachedResolve}
+                resolve={resolve}
+              />
+            ))}
+          </div>
+        )
       }
     }
+    writeSlotCounts(slots, counts)
   }
 
   const props = { ...processedProps, ...(slots && { slots }) }

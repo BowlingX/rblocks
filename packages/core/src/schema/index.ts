@@ -9,7 +9,9 @@ export type {
   ExternalFieldDescriptor,
   ExternalFieldScope,
   InferSlots,
+  SlotContent,
   SlotDef,
+  SlotsRecord,
 } from './component.js'
 export { collectExternalFields, defineComponent } from './component.js'
 export type {

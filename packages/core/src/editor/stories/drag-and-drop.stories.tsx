@@ -42,6 +42,58 @@ function createContainerDoc() {
   return doc
 }
 
+function createSliderDoc(parkedOffsets: [number, number, number]) {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: storyRegistry })
+  const sliderId = doc.addNode('root', 'slider', { title: 'Slider' })
+  doc.setNodeName(sliderId, 'Slider')
+  for (const [index, parked] of parkedOffsets.entries()) {
+    const slideId = doc.addNode(`${sliderId}:slides`, 'slide', {
+      label: `Slide ${index + 1}`,
+      parked,
+    })
+    doc.setNodeName(slideId, `Slide ${index + 1}`)
+  }
+  return doc
+}
+
+async function expectHorizontalIndicatorOnActiveSlide(
+  canvasElement: HTMLElement,
+  doc: ReturnType<typeof createSliderDoc>,
+) {
+  const [sliderId] = doc.getChildren('root')
+  const [activeSlideId] = doc.getChildren(`${sliderId}:slides`)
+
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    activeSlideId!,
+  )
+
+  const dropPoint = getNodeScreenPosition(
+    canvasContent,
+    iframe,
+    activeSlideId!,
+  )!
+
+  const dt = new DataTransfer()
+  dt.setData(DRAG_TYPE_CREATE, 'slide')
+
+  useEditorStore.getState().setDraggedComponentType('slide')
+  try {
+    await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
+    await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().dropTarget).toMatchObject({
+        nodeId: activeSlideId,
+        direction: 'horizontal',
+      })
+    })
+  } finally {
+    useEditorStore.getState().setDraggedComponentType(null)
+  }
+}
+
 function createNestedSymbolDoc() {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
@@ -383,6 +435,34 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
 })
 
 /**
+ * Regression: slides render as `display: contents` wrappers inside a flex-row
+ * track (like the embla slider), so sibling wrappers report zero-size rects.
+ * Measuring siblings through `getElementRect` keeps the drop indicator
+ * horizontal when the inactive slides are parked to the right of the active
+ * one (embla-fade's settled state).
+ */
+export const SliderParkedSlidesGetHorizontalIndicator = meta.story({
+  args: { doc: createSliderDoc([0, 100, 100]) },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    await expectHorizontalIndicatorOnActiveSlide(canvasElement, doc)
+  },
+})
+
+/**
+ * When embla-fade stacks every slide on the same spot (mid-crossfade or on a
+ * later active slide), sibling geometry is inconclusive; the direction then
+ * falls back to the slide track's computed `flex-direction`.
+ */
+export const SliderStackedSlidesGetHorizontalIndicator = meta.story({
+  args: { doc: createSliderDoc([0, -100, -200]) },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    await expectHorizontalIndicatorOnActiveSlide(canvasElement, doc)
+  },
+})
+
+/**
  * A stationary dragover must not churn the drop-target state: dispatching the
  * same dragOver twice at the same point keeps the store's `dropTarget`
  * reference-stable, so the drop indicator does not re-render.
@@ -421,6 +501,76 @@ export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
   },
 })
 
+async function setupContainerScene(
+  canvasElement: HTMLElement,
+  doc: ReturnType<typeof createContainerDoc>,
+) {
+  const rootBefore = doc.getChildren('root')
+  const [containerId] = rootBefore
+  const slotId = `${containerId}:items`
+  const slotBefore = doc.getChildren(slotId)
+  const [bannerId] = slotBefore
+
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    containerId!,
+  )
+
+  const dropPoint = getCanvasDropPoint(
+    canvasContent,
+    iframe,
+    bannerId!,
+    'before',
+  )!
+
+  return {
+    doc,
+    rootBefore,
+    slotBefore,
+    slotId,
+    containerId,
+    iframe,
+    canvasContent,
+    dropPoint,
+  }
+}
+
+async function expectDescendantDropSuppressed(
+  scene: Awaited<ReturnType<typeof setupContainerScene>>,
+  source: Element,
+  startPoint?: NonNullable<ReturnType<typeof getCanvasDropPoint>>,
+) {
+  const { doc, iframe, dropPoint } = scene
+
+  const errors: unknown[] = []
+  const originalConsoleError = console.error
+  console.error = (...args: unknown[]) => {
+    errors.push(args[0])
+  }
+
+  try {
+    await simulateDrag({
+      source,
+      dropTarget: iframe,
+      startPoint,
+      dropPoint,
+    })
+  } finally {
+    console.error = originalConsoleError
+  }
+
+  await waitFor(() => {
+    expect(doc.getChildren('root')).toEqual(scene.rootBefore)
+    expect(doc.getChildren(scene.slotId)).toEqual(scene.slotBefore)
+  })
+
+  const hasInvariantError = errors.some(
+    (err) => typeof err === 'string' && err.includes('invariant'),
+  )
+  await expect(hasInvariantError).toBe(false)
+  await expect(useEditorStore.getState().draggedElement).toBe(null)
+}
+
 /**
  * Dragging a container onto a node inside its own slot must be suppressed
  * during drag-over: the drop indicator never appears, the mutation never runs,
@@ -431,57 +581,16 @@ export const MoveIntoOwnDescendantPrevented = meta.story({
   args: { doc: createContainerDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const rootBefore = doc.getChildren('root')
-    const [containerId] = rootBefore
-    const slotId = `${containerId}:items`
-    const slotBefore = doc.getChildren(slotId)
-    const [bannerId] = slotBefore
-
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      containerId!,
-    )
+    const scene = await setupContainerScene(canvasElement, doc)
 
     const startPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
-      containerId!,
-      'before',
-    )!
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
-      bannerId!,
+      scene.canvasContent,
+      scene.iframe,
+      scene.containerId!,
       'before',
     )!
 
-    const errors: unknown[] = []
-    const originalConsoleError = console.error
-    console.error = (...args: unknown[]) => {
-      errors.push(args[0])
-    }
-
-    try {
-      await simulateDrag({
-        source: iframe,
-        dropTarget: iframe,
-        startPoint,
-        dropPoint,
-      })
-    } finally {
-      console.error = originalConsoleError
-    }
-
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual(rootBefore)
-      expect(doc.getChildren(slotId)).toEqual(slotBefore)
-    })
-
-    const hasInvariantError = errors.some(
-      (err) => typeof err === 'string' && err.includes('invariant'),
-    )
-    await expect(hasInvariantError).toBe(false)
-    await expect(useEditorStore.getState().draggedElement).toBe(null)
+    await expectDescendantDropSuppressed(scene, scene.iframe, startPoint)
   },
 })
 
@@ -494,53 +603,12 @@ export const TreeMoveIntoOwnDescendantPrevented = meta.story({
   args: { doc: createContainerDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args
-    const rootBefore = doc.getChildren('root')
-    const [containerId] = rootBefore
-    const slotId = `${containerId}:items`
-    const slotBefore = doc.getChildren(slotId)
-    const [bannerId] = slotBefore
-
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      containerId!,
-    )
+    const scene = await setupContainerScene(canvasElement, doc)
 
     const treeItem = await within(canvasElement).findByRole('treeitem', {
       name: /^Container/u,
     })
 
-    const dropPoint = getCanvasDropPoint(
-      canvasContent,
-      iframe,
-      bannerId!,
-      'before',
-    )!
-
-    const errors: unknown[] = []
-    const originalConsoleError = console.error
-    console.error = (...args: unknown[]) => {
-      errors.push(args[0])
-    }
-
-    try {
-      await simulateDrag({
-        source: treeItem,
-        dropTarget: iframe,
-        dropPoint,
-      })
-    } finally {
-      console.error = originalConsoleError
-    }
-
-    await waitFor(() => {
-      expect(doc.getChildren('root')).toEqual(rootBefore)
-      expect(doc.getChildren(slotId)).toEqual(slotBefore)
-    })
-
-    const hasInvariantError = errors.some(
-      (err) => typeof err === 'string' && err.includes('invariant'),
-    )
-    await expect(hasInvariantError).toBe(false)
-    await expect(useEditorStore.getState().draggedElement).toBe(null)
+    await expectDescendantDropSuppressed(scene, treeItem)
   },
 })

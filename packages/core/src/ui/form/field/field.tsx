@@ -15,6 +15,7 @@ import { cx } from 'cva'
 import { Info, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import { fieldLabel } from '#ui/form/field-label.js'
 import { Input } from '#ui/form/input'
 import { truncate } from '#ui/shared/truncate.js'
 import { Tooltip } from '#ui/tooltip'
@@ -159,7 +160,7 @@ export function FieldLabel({
     [intl],
   )
   return (
-    <label {...props} className={cx(styles['label'], className)}>
+    <label {...props} className={fieldLabel({ class: className })}>
       <span
         className={truncate()}
         title={typeof children === 'string' ? children : undefined}

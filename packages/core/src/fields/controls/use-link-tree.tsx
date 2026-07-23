@@ -2,9 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 
-import { File, Folder } from 'lucide-react'
-
-import { useDocumentTreeData } from '#cms/document-tree'
+import { useDocumentNodeIcon, useDocumentTreeData } from '#cms/document-tree'
 import {
   type DocumentTreeNode,
   createDocumentTreeDataSource,
@@ -12,9 +10,6 @@ import {
 import { useTreeNodeLabel } from '#editor/sidebar/tree-browser'
 
 import type { LinkFieldValue } from '../link/types.js'
-
-export const getNodeIcon = (node: DocumentTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <File />
 
 export const isNodeSelectable = (node: DocumentTreeNode) =>
   node.documentId !== null
@@ -30,6 +25,7 @@ export function useLinkTree() {
     [dataSource],
   )
   const getNodeLabel = useTreeNodeLabel()
+  const getNodeIcon = useDocumentNodeIcon()
 
   const rowIdByDocumentId = useMemo(() => {
     const map = new Map<string, string>()
@@ -62,6 +58,7 @@ export function useLinkTree() {
     dataSource: resolvedDataSource,
     pending,
     getNodeLabel,
+    getNodeIcon,
     rowIdByDocumentId,
     defaultExpandedIds,
     toLinkValue,

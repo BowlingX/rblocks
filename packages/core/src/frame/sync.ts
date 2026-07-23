@@ -1,6 +1,7 @@
-import { type RefObject, useEffect } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 
 import { whenSrcdocCommitted } from './srcdoc.js'
+import { whenStylesReady } from './styles-ready.js'
 
 export const syncNodes = ({
   replicateNodesSelector,
@@ -78,32 +79,46 @@ export const syncNodes = ({
 /**
  * Use to sync specific nodes between a given iFrame and the current window.
  * Only works within the same origin.
+ * Returns whether the initially synced stylesheets have finished loading.
  */
 export const useSyncWindowHeadNodes = (
   frameRef: RefObject<HTMLIFrameElement | null>,
   replicateNodesSelector: string,
 ) => {
+  const [stylesReady, setStylesReady] = useState(false)
+
   useEffect(() => {
     const iframe = frameRef?.current
     if (!iframe) return
 
     let observer: MutationObserver | undefined
+    let generation = 0
+    const controller = new AbortController()
 
     const setupSync = () => {
       // Disconnect previous observer if any
       observer?.disconnect()
 
       const frameDocument = iframe.contentWindow?.document
-      if (frameDocument?.head) {
-        observer = syncNodes({
-          replicateNodesSelector,
-          sourceSelector: () => document.querySelectorAll('head')?.[0],
-          targetSelector: () => frameDocument.head,
-        })
+      if (!frameDocument?.head) return
+
+      observer = syncNodes({
+        replicateNodesSelector,
+        sourceSelector: () => document.querySelectorAll('head')?.[0],
+        targetSelector: () => frameDocument.head,
+      })
+
+      const current = ++generation
+      setStylesReady(false)
+      const markReadyWhenStylesLoad = async () => {
+        await whenStylesReady(frameDocument, controller.signal)
+        if (!controller.signal.aborted && current === generation) {
+          setStylesReady(true)
+        }
       }
+      void markReadyWhenStylesLoad()
     }
 
-    const controller = new AbortController()
     whenSrcdocCommitted(iframe, setupSync, controller.signal)
 
     return () => {
@@ -111,4 +126,6 @@ export const useSyncWindowHeadNodes = (
       observer?.disconnect()
     }
   }, [frameRef, replicateNodesSelector])
+
+  return stylesReady
 }

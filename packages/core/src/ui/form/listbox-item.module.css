@@ -1,7 +1,4 @@
-/**
- * Form listbox item — shared grid item + group label for Combobox and Select.
- * Base structure only; interactive-state pill comes from `menuItemHighlight`.
- */
+/* Base structure only; the interactive-state pill comes from menuItemHighlight. */
 
 @layer blocks.components {
   .item {

@@ -308,12 +308,27 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
   return null
 }
 
+function getContainerFlowDirection(element: Element): LayoutDirection | null {
+  const view = element.ownerDocument.defaultView
+  if (!view) return null
+
+  let ancestor = element.parentElement
+  while (ancestor && view.getComputedStyle(ancestor).display === 'contents') {
+    ancestor = ancestor.parentElement
+  }
+  if (!ancestor) return null
+
+  const style = view.getComputedStyle(ancestor)
+  if (!style.display.includes('flex')) return null
+  return style.flexDirection.startsWith('row') ? 'horizontal' : 'vertical'
+}
+
 export function getSiblingDirection(element: Element): LayoutDirection {
   const rect = getElementRect(element)
 
   const prevSibling = findCMSNodeSibling(element, 'previous')
   if (prevSibling) {
-    const prevRect = prevSibling.getBoundingClientRect()
+    const prevRect = getElementRect(prevSibling)
     const verticalOverlap = Math.max(
       0,
       Math.min(rect.bottom, prevRect.bottom) - Math.max(rect.top, prevRect.top),
@@ -339,7 +354,7 @@ export function getSiblingDirection(element: Element): LayoutDirection {
 
   const nextSibling = findCMSNodeSibling(element, 'next')
   if (nextSibling) {
-    const nextRect = nextSibling.getBoundingClientRect()
+    const nextRect = getElementRect(nextSibling)
     const verticalOverlap = Math.max(
       0,
       Math.min(rect.bottom, nextRect.bottom) - Math.max(rect.top, nextRect.top),
@@ -363,7 +378,7 @@ export function getSiblingDirection(element: Element): LayoutDirection {
     }
   }
 
-  return 'vertical'
+  return getContainerFlowDirection(element) ?? 'vertical'
 }
 
 export function getDropInfo(

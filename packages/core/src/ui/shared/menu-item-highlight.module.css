@@ -1,9 +1,4 @@
-/**
- * Menu-item highlight — shared interactive-state pill for popup list items.
- *
- * Used by: Combobox, Select, Menu, Menubar (via `menuItemHighlight`).
- * Modifier layer so the state pill wins over each component's base item.
- */
+/* Modifier layer so the state pill wins over each consumer's base item. */
 
 @layer blocks.modifiers {
   .highlight {

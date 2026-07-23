@@ -1,9 +1,4 @@
-import {
-  Fragment,
-  createElement,
-  type ComponentType,
-  type ReactNode,
-} from 'react'
+import { createElement, type ComponentType, type ReactNode } from 'react'
 
 import { get, set } from 'es-toolkit/compat'
 import { z } from 'zod'
@@ -24,6 +19,7 @@ import {
   isDescriptorInScope,
   processPropsForRender,
   renderStaticRichText,
+  slotFixture,
 } from '#cms'
 import { resolveStructuralDefaults } from '#schema'
 
@@ -36,6 +32,7 @@ export interface ComponentListEntry extends Pick<
 }
 
 function buildSlotChildren<TRegistry extends SchemaRegistry>(
+  slotName: string,
   defaultChildren: readonly {
     type: string
     props?: unknown
@@ -45,10 +42,8 @@ function buildSlotChildren<TRegistry extends SchemaRegistry>(
 ): ReactNode {
   if (defaultChildren.length === 0) return null
 
-  return createElement(
-    Fragment,
-    null,
-    ...defaultChildren.map((child, i) => {
+  const children = defaultChildren
+    .map((child) => {
       const entry = registry[child.type]
       if (!entry) return null
 
@@ -61,10 +56,12 @@ function buildSlotChildren<TRegistry extends SchemaRegistry>(
 
       return createElement(
         entry.component as ComponentType<Record<string, unknown>>,
-        { key: i, ...childProps },
+        childProps,
       )
-    }),
-  )
+    })
+    .filter((child) => child !== null)
+
+  return slotFixture(slotName, children)
 }
 
 function resolveDefaults(
@@ -151,7 +148,7 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
               >
             | undefined
         )?.[slotName] ?? []
-      slots[slotName] = buildSlotChildren(defaultChildren, registry)
+      slots[slotName] = buildSlotChildren(slotName, defaultChildren, registry)
     }
     processed['slots'] = slots
   }

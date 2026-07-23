@@ -86,7 +86,10 @@ export function IFrame({
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
-  useSyncWindowHeadNodes(frameRef, 'style, link[rel="stylesheet"]')
+  const stylesReady = useSyncWindowHeadNodes(
+    frameRef,
+    'style, link[rel="stylesheet"]',
+  )
   const mountNode = useIframeMountNode(frameRef, onLoad)
   const contentWindow = frameRef.current?.contentWindow
 
@@ -109,7 +112,10 @@ export function IFrame({
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}
       >
-        <IFramePortal mountNode={mountNode} contentWindow={contentWindow}>
+        <IFramePortal
+          mountNode={stylesReady ? mountNode : null}
+          contentWindow={contentWindow}
+        >
           {children}
         </IFramePortal>
       </iframe>

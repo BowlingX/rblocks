@@ -1,4 +1,5 @@
 export { useDocumentTree, type DocumentTreeNode } from './use-document-tree.js'
+export { useDocumentNodeIcon } from './use-document-node-icon.js'
 export { useDocumentTreeData } from './use-document-tree-data.js'
 export { useCreateDocument } from './use-create-document.js'
 export { FolderNameConflictError, SlugConflictError } from '#cms/tree-core'

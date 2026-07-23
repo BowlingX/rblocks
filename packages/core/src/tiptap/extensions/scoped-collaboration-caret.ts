@@ -25,37 +25,29 @@ type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 const CURSOR_FIELD = 'cursor'
 
 /**
- * Wraps a Y.Awareness so that `setLocalStateField('cursor', null)` only
- * passes through when this wrapper instance was the one that wrote the
- * current cursor value. All other reads/writes pass through unchanged.
+ * Wraps a Y.Awareness so `setLocalStateField('cursor', null)` only passes
+ * through when this wrapper wrote the current cursor value; everything else
+ * passes through unchanged.
  *
- * We hit this because the CMS renders the same document across multiple
- * viewports simultaneously (canvas iframes, form panel, previews), so
- * several Tiptap editors end up bound to the *same* Y.XmlFragment under one
- * shared Hocuspocus provider/awareness. That setup triggers two unfixed
- * upstream bugs in y-prosemirror's `yCursorPlugin` (which
- * `@tiptap/extension-collaboration-caret` depends on):
+ * The CMS binds several Tiptap editors (canvas iframes, form panel,
+ * previews) to the *same* Y.XmlFragment under one shared awareness, which
+ * trips two unfixed y-prosemirror bugs in `yCursorPlugin`:
  *
- * - With multiple editors on one awareness, every non-focused editor's
- *   `updateCursorInfo` clears the local `cursor` field whenever it sees one
- *   whose relative position resolves in its fragment — and because all our
- *   editors share the *same* Y.XmlFragment, every position resolves
- *   everywhere. Result: an O(N) awareness ping-pong on every keystroke.
+ * - Every non-focused editor clears the local `cursor` field whenever the
+ *   position resolves in its fragment — with a shared fragment that is
+ *   always, so every keystroke ping-pongs O(N) awareness updates.
  *   https://github.com/yjs/y-prosemirror/issues/85 (closed, not planned)
- *
- * - The plugin's `cursorStateField` parameter (which would namespace cursor
- *   data per editor) is half-implemented: writes use it but
- *   `createDecorations` and the dedup check still read the hardcoded
- *   `cursor` field. So changing it makes carets invisible AND breaks dedup.
+ * - `cursorStateField` (per-editor namespacing) is half-implemented:
+ *   decorations and dedup still read the hardcoded `cursor` field, so
+ *   setting it makes carets invisible AND breaks dedup.
  *   https://github.com/yjs/y-prosemirror/issues/86
  *   https://github.com/yjs/y-prosemirror/pull/159 (closed, not merged)
  *
- * Last-writer-ownership at the awareness layer fixes the ping-pong without
- * forking y-prosemirror or relying on the broken `cursorStateField` knob.
+ * Last-writer ownership fixes the ping-pong without forking y-prosemirror.
  *
  * The wrapper also drops local-only `change` events from subscriptions made
- * through it: decorations render remote clients only, so local writes never
- * change them — but each one would fan a meta transaction into every editor.
+ * through it: decorations render remote clients only, but each local write
+ * would fan a meta transaction into every editor.
  */
 export function createScopedAwareness(awareness: AwarenessLike) {
   let didWriteCursor = false

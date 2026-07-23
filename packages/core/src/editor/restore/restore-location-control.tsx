@@ -2,12 +2,11 @@
 
 import { type ReactNode, createContext, use, useCallback } from 'react'
 
-import { File, Folder } from 'lucide-react'
-
 import type { DocumentTreeNode } from '#cms/document-tree'
 import type { CustomControlProps } from '#ui/form/json-form'
 import type { TreeDataSource } from '#ui/tree'
 
+import { useDocumentNodeIcon } from '#cms/document-tree'
 import { defineCustomControls } from '#ui/form/json-form'
 import { TreeSelect } from '#ui/form/tree-select'
 
@@ -43,9 +42,6 @@ function useRestoreLocation() {
   return ctx
 }
 
-const getNodeIcon = (node: DocumentTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <File />
-
 function LocationControl({
   value,
   onChange,
@@ -55,6 +51,7 @@ function LocationControl({
   placeholder,
 }: CustomControlProps<string>) {
   const { source, getNodeLabel } = useRestoreLocation()
+  const getNodeIcon = useDocumentNodeIcon()
   const handleValueChange = useCallback(
     (next: string | null) => onChange(next ?? ''),
     [onChange],

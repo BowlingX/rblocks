@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useMemo } from 'react'
 
 import { type ComponentRegistry, type SchemaRegistry } from '#cms'
 import { defineComponent, field } from '#schema'
@@ -45,11 +45,35 @@ export const containerSchema = defineComponent({
   },
 })
 
+export const slideSchema = defineComponent({
+  type: 'slide',
+  displayLabel: 'Slide',
+  props: field.object({
+    label: field.string({ label: 'Label' }),
+    parked: field.number({ label: 'Parked offset (%)' }),
+  }),
+  defaultValues: () => ({ label: 'Slide', parked: 0 }),
+})
+
+export const sliderSchema = defineComponent({
+  type: 'slider',
+  displayLabel: 'Slider',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+  }),
+  defaultValues: () => ({ title: 'Slider' }),
+  slots: {
+    slides: { label: 'Slides', allowedTypes: [slideSchema] },
+  },
+})
+
 export const storyRegistry = {
   banner: bannerSchema,
   card: cardSchema,
   section: sectionSchema,
   container: containerSchema,
+  slide: slideSchema,
+  slider: sliderSchema,
 } satisfies SchemaRegistry
 
 const bannerStyle: CSSProperties = {
@@ -119,9 +143,50 @@ function Container({
   )
 }
 
+const sliderStyle: CSSProperties = {
+  position: 'relative',
+  height: 240,
+  overflow: 'hidden',
+}
+
+const sliderTrackStyle: CSSProperties = { display: 'flex', height: '100%' }
+
+const sliderContentsCss =
+  '[data-slider-track] [data-slot] > * { display: contents }'
+
+function Slider({ slots }: { title: string; slots: { slides: ReactNode } }) {
+  return (
+    <section style={sliderStyle}>
+      <style>{sliderContentsCss}</style>
+      <div data-slider-track="" style={sliderTrackStyle}>
+        {slots.slides}
+      </div>
+    </section>
+  )
+}
+
+function Slide({ label, parked }: { label: string; parked: number }) {
+  const style = useMemo<CSSProperties>(
+    () => ({
+      flex: '0 0 100%',
+      minWidth: 0,
+      height: '100%',
+      background: '#0ea5e9',
+      color: 'white',
+      transform: `translateX(${parked}%)`,
+      opacity: parked === 0 ? 1 : 0,
+      pointerEvents: parked === 0 ? 'auto' : 'none',
+    }),
+    [parked],
+  )
+  return <section style={style}>{label}</section>
+}
+
 export const storyComponentRegistry: ComponentRegistry<typeof storyRegistry> = {
   banner: { schema: bannerSchema, component: Banner },
   card: { schema: cardSchema, component: Card },
   section: { schema: sectionSchema, component: Section },
   container: { schema: containerSchema, component: Container },
+  slide: { schema: slideSchema, component: Slide },
+  slider: { schema: sliderSchema, component: Slider },
 }

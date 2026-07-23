@@ -94,7 +94,7 @@ export const sectionSchema = defineComponent({
 export type SectionProps = PropsOf<typeof sectionSchema>
 ```
 
-Slots appear as typed `ReactNode` props on the component. The `allowedTypes` constraint is enforced in the editor, preventing invalid nesting.
+Slots appear as typed `SlotContent` props on the component — renderable anywhere a `ReactNode` is accepted, and additionally usable with `useSlotChildCount`. The `allowedTypes` constraint is enforced in the editor, preventing invalid nesting.
 
 ## External Data
 

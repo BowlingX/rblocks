@@ -36,7 +36,9 @@ export {
   getFormSnapshot,
   PageRenderer,
   type PageRendererProps,
+  slotFixture,
   useNode,
+  useSlotChildCount,
 } from './renderer/index.js'
 export {
   getRichTextMetaFromSchema,

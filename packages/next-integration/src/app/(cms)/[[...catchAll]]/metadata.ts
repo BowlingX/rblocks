@@ -24,44 +24,13 @@ function pageMetadata(fields: FieldsOf<'page'>): Metadata {
   return metadata
 }
 
-function blogPostMetadata(fields: FieldsOf<'blog-post'>): Metadata {
-  const { description, author, cover } = fields
-  const image =
-    cover.status === 'resolved' && cover.data && cover.input.url
-      ? {
-          url: cover.input.url,
-          width: cover.data.width,
-          height: cover.data.height,
-          alt: cover.data.alt,
-        }
-      : undefined
-  return {
-    description: description || undefined,
-    openGraph: {
-      type: 'article',
-      description: description || undefined,
-      authors: author ? [author] : undefined,
-      images: image ? [image] : undefined,
-    },
-  }
-}
-
-function mapByType(meta: DocumentMeta): Metadata {
-  switch (meta.type) {
-    case 'page':
-      return pageMetadata(meta.fields)
-    case 'blog-post':
-      return blogPostMetadata(meta.fields)
-  }
-}
-
 export function documentMetaToMetadata(
   meta: DocumentMeta | undefined,
   fallbackTitle?: string,
 ): Metadata {
   if (!meta) return {}
 
-  const metadata = mapByType(meta)
+  const metadata = pageMetadata(meta.fields)
   const title = meta.fields.title || fallbackTitle
   if (title) metadata.title = title
   return metadata

@@ -84,20 +84,6 @@
     gap: var(--blocks-spacing-lg);
   }
 
-  .previewLabel {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
-    font-size: var(--blocks-font-size-sm);
-    font-weight: 500;
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-foreground);
-
-    &[data-invalid] {
-      color: var(--blocks-destructive);
-    }
-  }
-
   .previewControlWrapper {
     position: relative;
     min-height: 2rem;

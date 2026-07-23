@@ -59,8 +59,21 @@ export interface ComponentSchemaInput<
   displayLabel?: string
 }
 
+declare const SLOT_BRAND: unique symbol
+
+/**
+ * The rendered content of a declared slot. Renderable anywhere a ReactNode is
+ * accepted; additionally carries the slot name at the type level so it can be
+ * passed to `useSlotChildCount`. Construct test/story values via `slotFixture`.
+ */
+export type SlotContent<K extends string = string> = ReactNode & {
+  readonly [SLOT_BRAND]: K
+}
+
+export type SlotsRecord = Record<string, SlotContent | null | undefined>
+
 export type InferSlots<TSlots extends Record<string, SlotDef>> = Simplify<{
-  [K in keyof TSlots]: ReactNode
+  [K in keyof TSlots]: SlotContent<K & string>
 }>
 
 export type ExternalFieldScope =
@@ -203,11 +216,26 @@ function* walkExternalFields(
   }
 }
 
+type ValidSlotNames<TSlots> = {
+  [K in keyof TSlots]: K extends `$${string}` ? never : TSlots[K]
+}
+
 export function defineComponent<
   TType extends string,
   TProps extends z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, never>,
->(input: ComponentSchemaInput<TType, TProps, TSlots>) {
+>(
+  input: ComponentSchemaInput<TType, TProps, TSlots> & {
+    slots?: ValidSlotNames<TSlots>
+  },
+) {
+  for (const slotName of Object.keys(input.slots ?? {})) {
+    if (slotName.startsWith('$')) {
+      throw new Error(
+        `Slot name "${slotName}" in component "${input.type}" is reserved: slot names must not start with "$".`,
+      )
+    }
+  }
   const externalFields = collectExternalFields(input.props)
   return { ...input, externalFields }
 }

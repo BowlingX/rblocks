@@ -1,0 +1,50 @@
+'use client'
+
+import { useMemo } from 'react'
+
+import { cx } from 'cva'
+import Autoplay from 'embla-carousel-autoplay'
+import Fade from 'embla-carousel-fade'
+import useEmblaCarousel from 'embla-carousel-react'
+
+import type { SliderProps } from '../../schemas/slider.schema'
+
+import styles from './slider.module.css'
+import { SliderControls } from './SliderControls'
+import { useSlotSlider } from './use-slot-slider'
+
+export function Slider({ slots, autoplay, interval }: SliderProps) {
+  const plugins = useMemo(
+    () => [Fade(), Autoplay({ delay: interval * 1000 })],
+    [interval],
+  )
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    { loop: true, draggable: false, slides: '[data-hero-slide]' },
+    plugins,
+  )
+  const { count, selected } = useSlotSlider(emblaApi, slots, 'slides', {
+    autoplay,
+  })
+
+  return (
+    <section
+      className={cx(
+        'relative h-[clamp(560px,84vh,860px)] overflow-hidden',
+        styles['section'],
+      )}
+    >
+      <div ref={emblaRef} className="h-full overflow-hidden">
+        <div className="flex h-full [&_[data-slot]>*]:contents [&_[data-hero-slide]]:min-w-0 [&_[data-hero-slide]]:shrink-0 [&_[data-hero-slide]]:grow-0 [&_[data-hero-slide]]:basis-full">
+          {slots.slides}
+        </div>
+      </div>
+      <SliderControls
+        emblaApi={emblaApi}
+        selected={selected}
+        count={count}
+        autoplay={autoplay}
+        interval={interval}
+      />
+    </section>
+  )
+}

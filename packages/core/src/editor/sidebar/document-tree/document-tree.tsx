@@ -2,18 +2,14 @@
 
 import { memo } from 'react'
 
-import { File, Folder } from 'lucide-react'
 import { FormattedMessage } from 'react-intl'
 
-import { type DocumentTreeNode, useDocumentTree } from '#cms/document-tree'
+import { useDocumentNodeIcon, useDocumentTree } from '#cms/document-tree'
 import {
   documentNesting,
   TreeBrowserScreen,
 } from '#editor/sidebar/tree-browser'
 import { acceptDocMoveDrag, DRAG_TYPE_DOC_MOVE } from '#ui/dnd-constants'
-
-const getNodeIcon = (node: DocumentTreeNode) =>
-  node.nodeType === 'folder' ? <Folder /> : <File />
 
 interface DocumentTreeProps {
   /** Currently-selected document-tree row ID (UUID), if any. */
@@ -29,6 +25,7 @@ export const DocumentTree = memo(function DocumentTree({
   rootId,
 }: DocumentTreeProps) {
   const tree = useDocumentTree(rootId)
+  const getNodeIcon = useDocumentNodeIcon()
   return (
     <TreeBrowserScreen
       tree={tree}

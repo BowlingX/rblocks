@@ -105,12 +105,11 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const { singleBlock, featuresConfig, assets, placeholder } =
     fieldOptions(uiSchema)
   const portalContainer = usePortalContainer()
-  // When the field is rendered inside a form popover popup, append the
-  // bubble menu to the popup itself so a click on the toolbar isn't treated
-  // as an outside-press by Base UI's dismiss logic. Resolved through a
-  // stable function at show() time: with `immediatelyRender` the menus mount
-  // before the popup element registers, and the BubbleMenu plugin swallows
-  // the first appendTo update after registration.
+  // Inside a form popover the bubble menu appends to the popup itself, or
+  // Base UI treats toolbar clicks as outside-press dismissals. Resolved
+  // through a stable function at show() time: with `immediatelyRender` the
+  // menus mount before the popup element registers, and the BubbleMenu
+  // plugin swallows the first appendTo update after registration.
   const formPopupElement = useFormPopupElement()
   const formPopupElementRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
