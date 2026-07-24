@@ -169,6 +169,16 @@
       "value": "Suchen…"
     }
   ],
+  "0Sa7vU": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " ziehen"
+    }
+  ],
   "0t8z1W": [
     {
       "type": 0,
@@ -1549,6 +1559,12 @@
       "value": "Metadaten aktualisiert"
     }
   ],
+  "S8/4ZI": [
+    {
+      "type": 0,
+      "value": "Weitere Aktionen"
+    }
+  ],
   "S8VmMn": [
     {
       "type": 0,
@@ -2771,12 +2787,6 @@
       "value": "Wird deaktiviert…"
     }
   ],
-  "r5pj/5": [
-    {
-      "type": 0,
-      "value": "Ziehen"
-    }
-  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -3231,12 +3241,6 @@
     {
       "type": 0,
       "value": "Kopfleiste"
-    }
-  ],
-  "zTbLfn": [
-    {
-      "type": 0,
-      "value": "Übergeordnet"
     }
   ],
   "zWK+mf": [

@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import type { z } from 'zod'
 
 import type { InferSlots, SlotDef } from './component.js'
+import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type { ProseMirrorNode } from './prosemirror.js'
 import type { ResolverInput } from './resolvers.js'
 import type { ExternalField } from './types.js'
@@ -152,6 +153,19 @@ type RefetchFn<TShape extends z.ZodRawShape> = UnionToIntersection<
   ShapeExternalOverloads<TShape>
 >
 
+// The bottom guard (`Record<string, never>`) matches schemas without a declared
+// api; the top guard (`EditorApiMethods extends TApi`) matches the type-erased
+// registry instantiation. Only concrete declarations inject the ref prop.
+type EditorApiRefProp<T> = T extends {
+  editor?: ComponentEditorConfig<infer _P, infer TApi> | undefined
+}
+  ? TApi extends Record<string, never>
+    ? object
+    : EditorApiMethods extends TApi
+      ? object
+      : { editorApiRef?: Ref<TApi> }
+  : object
+
 export type PropsOf<T> = T extends {
   props: z.ZodObject<infer TShape extends z.ZodRawShape>
   slots?: infer S extends Record<string, SlotDef>
@@ -162,7 +176,8 @@ export type PropsOf<T> = T extends {
       (ShapeExternalOverloads<TShape> extends never
         ? object
         : { refetch: RefetchFn<TShape> }) &
-      ([S[keyof S]] extends [never] ? object : { slots: InferSlots<S> })
+      ([S[keyof S]] extends [never] ? object : { slots: InferSlots<S> }) &
+      EditorApiRefProp<T>
   : never
 
 export type MetaPropsOf<TMeta> =

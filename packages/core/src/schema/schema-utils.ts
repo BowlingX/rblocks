@@ -195,6 +195,31 @@ export function getFieldSchemaAtPath(
   return getSchemaAtPath(schema, path) ?? undefined
 }
 
+export interface NumericConstraints {
+  min?: number
+  max?: number
+  step?: number
+}
+
+/**
+ * Extracts `min`/`max`/`step` from a number field's own checks
+ * (`.min()`/`.max()`/`.multipleOf()`) — the same constraints the form widgets
+ * enforce through the generated JSON Schema.
+ */
+export function getNumericConstraints(
+  schema: z.ZodType | null | undefined,
+): NumericConstraints {
+  if (!schema) return {}
+  const unwrapped = unwrapZodSchema(schema)
+  if (!(unwrapped instanceof z.ZodNumber)) return {}
+  const json = z.toJSONSchema(unwrapped) as {
+    minimum?: number
+    maximum?: number
+    multipleOf?: number
+  }
+  return { min: json.minimum, max: json.maximum, step: json.multipleOf }
+}
+
 export function getArrayElementSchema(
   schema: z.ZodType | undefined,
 ): z.ZodType | undefined {

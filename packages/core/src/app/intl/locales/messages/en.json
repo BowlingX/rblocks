@@ -173,6 +173,16 @@
       "value": "Search..."
     }
   ],
+  "0Sa7vU": [
+    {
+      "type": 0,
+      "value": "Drag "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "0t8z1W": [
     {
       "type": 0,
@@ -1549,6 +1559,12 @@
       "value": "Updated metadata"
     }
   ],
+  "S8/4ZI": [
+    {
+      "type": 0,
+      "value": "More actions"
+    }
+  ],
   "S8VmMn": [
     {
       "type": 0,
@@ -2771,12 +2787,6 @@
       "value": "Disabling…"
     }
   ],
-  "r5pj/5": [
-    {
-      "type": 0,
-      "value": "Drag"
-    }
-  ],
   "rOS9Ns": [
     {
       "type": 0,
@@ -3223,12 +3233,6 @@
     {
       "type": 0,
       "value": "Header bar"
-    }
-  ],
-  "zTbLfn": [
-    {
-      "type": 0,
-      "value": "Parent"
     }
   ],
   "zWK+mf": [

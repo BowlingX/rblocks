@@ -1,8 +1,15 @@
 import { createContext, use } from 'react'
 
+import type { EditorApiMethods } from '#schema'
+
 import type { PageDocument, SchemaRegistry } from '../document.js'
 import type { ExternalDataStore } from '../external-data/index.js'
 import type { ComponentRegistry } from './types.js'
+
+export type RegisterEditorApi = (
+  nodeId: string,
+  handle: EditorApiMethods,
+) => () => void
 
 export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   doc: PageDocument<TRegistry>
@@ -10,6 +17,10 @@ export interface RendererContextValue<TRegistry extends SchemaRegistry> {
   externalDataStore?: ExternalDataStore<TRegistry>
   /** Symbol ids currently being rendered above this node, for cycle protection. */
   symbolPath?: readonly string[]
+  /** True only inside the editor canvas; enables schema editor overrides. */
+  editorMode?: boolean
+  /** Supplied by the editor canvas so components can expose their editor api. */
+  registerEditorApi?: RegisterEditorApi
 }
 
 export const EMPTY_SYMBOL_PATH: readonly string[] = []

@@ -38,7 +38,7 @@ export function CanvasRichtextStoryShell({
   return (
     <UndoManagerProvider undoManager={undoManager}>
       <EditorCanvasProvider>
-        <EditorVisualOverlay />
+        <EditorVisualOverlay doc={doc} />
         <div style={shellStyle}>
           <EditorCanvas>
             <RichTextEditorOverlay />

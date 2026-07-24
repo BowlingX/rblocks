@@ -10,6 +10,11 @@
         "count": 1
       }
     },
+    "packages/backend/src/assets/proxy-route.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
     "packages/backend/src/emails/preview/preview-intl.tsx": {
       "crap_moderate": {
         "count": 1
@@ -121,11 +126,8 @@
         "count": 1
       }
     },
-    "packages/core/src/cms/assets/gallery/gallery-grid-section.tsx": {
-      "crap_critical": {
-        "count": 1
-      },
-      "complexity_critical": {
+    "packages/core/src/cms/assets/gallery/asset-gallery-browser.tsx": {
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -152,6 +154,14 @@
         "count": 1
       },
       "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/cms/assets/gallery/gallery-grid-section.tsx": {
+      "crap_critical": {
+        "count": 1
+      },
+      "complexity_critical": {
         "count": 1
       }
     },
@@ -266,6 +276,11 @@
         "count": 2
       }
     },
+    "packages/core/src/cms/renderer/node-renderer.tsx": {
+      "complexity_moderate": {
+        "count": 1
+      }
+    },
     "packages/core/src/cms/renderer/readonly-tiptap-view.tsx": {
       "complexity_moderate": {
         "count": 1
@@ -327,6 +342,16 @@
         "count": 3
       }
     },
+    "packages/core/src/editor/canvas-controls/api-registry.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/canvas-controls/use-node-overlay-controls.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
     "packages/core/src/editor/canvas/chrome-insets.ts": {
       "crap_moderate": {
         "count": 1
@@ -378,6 +403,29 @@
     },
     "packages/core/src/editor/overlays/selection-overlay.tsx": {
       "crap_moderate": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/selection-overlay.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/selection-toolbar.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/spacing-knob.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "packages/core/src/editor/overlays/selection-overlay/use-knob-drag.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "complexity_moderate": {
         "count": 1
       }
     },
@@ -836,23 +884,13 @@
         "count": 1
       }
     },
-    "packages/next-integration/src/lib/cms/resolvers/weather.ts": {
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "packages/backend/src/assets/proxy-route.ts": {
-      "crap_high": {
-        "count": 1
-      }
-    },
     "packages/next-integration/src/lib/cms/resolvers/asset.ts": {
       "crap_moderate": {
         "count": 2
       }
     },
-    "packages/core/src/cms/assets/gallery/asset-gallery-browser.tsx": {
-      "complexity_moderate": {
+    "packages/next-integration/src/lib/cms/resolvers/weather.ts": {
+      "crap_critical": {
         "count": 1
       }
     }

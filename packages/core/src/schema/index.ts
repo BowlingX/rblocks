@@ -15,6 +15,20 @@ export type {
 } from './component.js'
 export { collectExternalFields, defineComponent } from './component.js'
 export type {
+  ComponentEditorConfig,
+  EditorAction,
+  EditorActionContext,
+  EditorApiDecl,
+  EditorApiMethods,
+  EditorWritableProps,
+  KnobBindableField,
+  KnobPlacement,
+  KnobSide,
+  NumericFieldPath,
+  SpacingKnob,
+} from './editor/index.js'
+export { editorApi } from './editor/index.js'
+export type {
   DocumentSchema,
   DocumentSchemaInput,
   DocumentTypeRegistry,
@@ -56,8 +70,10 @@ export {
   getFieldMeta,
   getFieldMetaAtPath,
   getFieldSchemaAtPath,
+  getNumericConstraints,
   getSchemaAtPath,
   isOptionalOrNullable,
+  type NumericConstraints,
   resolveStructuralDefault,
   resolveStructuralDefaults,
   unwrapZodSchema,

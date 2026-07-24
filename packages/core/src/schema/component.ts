@@ -4,12 +4,14 @@ import type { Simplify } from 'type-fest'
 
 import { z } from 'zod'
 
+import type { ComponentEditorConfig, EditorApiMethods } from './editor/index.js'
 import type {
   ExternalFieldMeta,
   ExternalFieldSelect,
   ExternalRefetchMode,
 } from './types.js'
 
+import { validateEditorConfig } from './editor/index.js'
 import { getFieldMeta, unwrapZodSchema } from './schema-utils.js'
 
 export type DefaultSlotChild<
@@ -40,6 +42,7 @@ export interface ComponentSchemaInput<
   TType extends string = string,
   TProps extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, SlotDef>,
+  TApi extends EditorApiMethods = EditorApiMethods,
 > {
   /** The type name of the component, used for identification and should be unique across your schema */
   type: TType
@@ -57,6 +60,8 @@ export interface ComponentSchemaInput<
   treeIcon?: ReactNode
   /** optional descriptive label */
   displayLabel?: string
+  /** Editor-canvas-only controls and overrides; never affects the static render. */
+  editor?: ComponentEditorConfig<NoInfer<TProps>, TApi>
 }
 
 declare const SLOT_BRAND: unique symbol
@@ -224,8 +229,9 @@ export function defineComponent<
   TType extends string,
   TProps extends z.ZodObject<z.ZodRawShape>,
   TSlots extends Record<string, SlotDef> = Record<string, never>,
+  TApi extends EditorApiMethods = Record<string, never>,
 >(
-  input: ComponentSchemaInput<TType, TProps, TSlots> & {
+  input: ComponentSchemaInput<TType, TProps, TSlots, TApi> & {
     slots?: ValidSlotNames<TSlots>
   },
 ) {
@@ -236,6 +242,7 @@ export function defineComponent<
       )
     }
   }
+  validateEditorConfig(input.type, input.props, input.editor)
   const externalFields = collectExternalFields(input.props)
   return { ...input, externalFields }
 }

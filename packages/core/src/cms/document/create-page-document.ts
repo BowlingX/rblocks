@@ -1,4 +1,5 @@
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
+import { get, set } from 'es-toolkit/compat'
 import * as Y from 'yjs'
 
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema'
@@ -339,6 +340,24 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
 
       const resolved = resolveYjsFieldPath(propsMap, fieldPath)
       return resolved instanceof Y.XmlFragment ? resolved : null
+    },
+
+    /**
+     * Read a single prop value at a dot-separated field path.
+     */
+    getNodeField(nodeId: string, fieldPath: string): unknown {
+      const props = doc.getNodeProps(nodeId)
+      return props ? get(props, fieldPath) : undefined
+    },
+
+    /**
+     * Write a single prop value at a dot-separated field path, creating
+     * missing intermediate objects like the sidebar form does.
+     */
+    setNodeField(nodeId: string, fieldPath: string, value: unknown) {
+      const props = doc.getNodeProps(nodeId)
+      if (!props) return
+      set(props, fieldPath, value)
     },
 
     /**

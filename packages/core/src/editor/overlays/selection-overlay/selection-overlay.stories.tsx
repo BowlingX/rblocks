@@ -1,0 +1,419 @@
+'use client'
+
+import { type ReactNode, useMemo, useState } from 'react'
+
+import { ChevronLeft, ChevronRight, Copy, Play, Trash2 } from 'lucide-react'
+import { expect, fireEvent, fn, waitFor, within } from 'storybook/test'
+import * as Y from 'yjs'
+
+import preview from '#.storybook/preview'
+import {
+  createPageDocument,
+  type ComponentRegistry,
+  type SchemaRegistry,
+} from '#cms'
+import {
+  defineComponent,
+  field,
+  type KnobPlacement,
+  type KnobSide,
+} from '#schema'
+
+import type {
+  NodeOverlayAction,
+  SpacingKnobBinding,
+} from '../../canvas-controls/types.js'
+import type { OverlayRect } from '../../store.js'
+
+import { createPointerEvent } from '../../richtext/__fixtures__/canvas-play.js'
+import { useEditorStore } from '../../store.js'
+import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
+import { getNodeScreenPosition } from '../../utils.js'
+import { OverlayStoryShell } from '../__fixtures__/overlay-story-shell.js'
+import { SelectionOverlay } from './selection-overlay.js'
+
+const meta = preview.meta({
+  title: 'Editor/Selection Overlay',
+  parameters: { layout: 'fullscreen' },
+})
+
+const baseRect: OverlayRect = { top: 140, left: 220, width: 420, height: 240 }
+const NO_STUB_ACTIONS: NodeOverlayAction[] = []
+const NO_STUB_KNOBS: StubKnobDef[] = []
+
+function action(
+  id: string,
+  label: string,
+  icon: ReactNode | undefined,
+  run: () => void = () => {},
+): NodeOverlayAction {
+  return { id, label, icon, disabled: false, run }
+}
+
+interface StubKnobDef {
+  label: string
+  side: KnobSide
+  placement: KnobPlacement
+  initial: number
+  min?: number
+  max?: number
+  step?: number
+  onWrite?: (value: number) => void
+}
+
+interface StandaloneOverlayProps {
+  rect?: OverlayRect
+  isSymbol?: boolean
+  actions?: NodeOverlayAction[]
+  knobDefs?: StubKnobDef[]
+  onSelectParent?: () => void
+  nodeLabel?: string
+}
+
+function StandaloneOverlay({
+  rect = baseRect,
+  isSymbol = false,
+  actions = NO_STUB_ACTIONS,
+  knobDefs = NO_STUB_KNOBS,
+  onSelectParent,
+  nodeLabel,
+}: StandaloneOverlayProps) {
+  const [values, setValues] = useState<Record<string, number>>({})
+  const knobs = useMemo<SpacingKnobBinding[]>(
+    () =>
+      knobDefs.map((def) => {
+        const key = `${def.label}:${def.side}:${def.placement}`
+        return {
+          key,
+          side: def.side,
+          placement: def.placement,
+          label: def.label,
+          min: def.min,
+          max: def.max,
+          step: def.step,
+          formatLabel: (value: number) => `${def.label}: ${value}px`,
+          read: () => values[key] ?? def.initial,
+          subscribe: () => () => {},
+          write: (value: number) => {
+            def.onWrite?.(value)
+            setValues((prev) => ({ ...prev, [key]: value }))
+          },
+          beginDragSession: () => {
+            const start = values[key] ?? def.initial
+            return {
+              end: () => {},
+              cancel: () => setValues((prev) => ({ ...prev, [key]: start })),
+            }
+          },
+        }
+      }),
+    [knobDefs, values],
+  )
+  return (
+    <SelectionOverlay
+      rect={rect}
+      iframeId="story-iframe"
+      isSymbol={isSymbol}
+      actions={actions}
+      knobs={knobs}
+      onSelectParent={onSelectParent}
+      nodeLabel={nodeLabel}
+    />
+  )
+}
+
+/** Plain selection: parent button and drag handle, no node-id label. */
+export const Selection = meta.story({
+  render: () => (
+    <StandaloneOverlay onSelectParent={fn()} nodeLabel="Padded Box" />
+  ),
+})
+
+/** Symbol selection swaps the accent to the symbol color. */
+export const SymbolSelection = meta.story({
+  render: () => <StandaloneOverlay isSymbol onSelectParent={fn()} />,
+})
+
+/** Up to two schema actions render inline next to the parent button. */
+export const WithActions = meta.story({
+  render: () => (
+    <StandaloneOverlay
+      onSelectParent={fn()}
+      actions={[
+        action('prev', 'Previous slide', <ChevronLeft />),
+        action('next', 'Next slide', <ChevronRight />),
+      ]}
+    />
+  ),
+})
+
+/** More than two actions collapse into an overflow menu. */
+export const WithOverflowMenu = meta.story({
+  render: (_args, { parameters }) => (
+    <StandaloneOverlay
+      onSelectParent={fn()}
+      actions={[
+        action('prev', 'Previous slide', <ChevronLeft />),
+        action('next', 'Next slide', <ChevronRight />),
+        action('play', 'Toggle autoplay', <Play />),
+        action('duplicate', 'Duplicate slide', <Copy />, parameters['runSpy']),
+        action('remove', 'Remove slide', <Trash2 />),
+      ]}
+    />
+  ),
+  parameters: { runSpy: fn() },
+  play: async ({ canvasElement, parameters, userEvent }) => {
+    const canvas = within(canvasElement)
+    expect(canvas.getByRole('button', { name: 'Previous slide' })).toBeVisible()
+    expect(canvas.getByRole('button', { name: 'Next slide' })).toBeVisible()
+    expect(canvas.queryByRole('button', { name: 'Toggle autoplay' })).toBeNull()
+
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: 'More actions' }))
+    await waitFor(() => expect(body.getByRole('menu')).toBeVisible())
+    const items = body.getAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Toggle autoplay',
+      'Duplicate slide',
+      'Remove slide',
+    ])
+    await userEvent.click(
+      body.getByRole('menuitem', { name: 'Duplicate slide' }),
+    )
+    expect(parameters['runSpy']).toHaveBeenCalledOnce()
+  },
+})
+
+/** Knobs on every side, mixing inside and outside placement. */
+export const KnobsInsideOutside = meta.story({
+  render: () => (
+    <StandaloneOverlay
+      onSelectParent={fn()}
+      knobDefs={[
+        { label: 'Margin', side: 'top', placement: 'outside', initial: 24 },
+        { label: 'Padding', side: 'top', placement: 'inside', initial: 16 },
+        { label: 'Padding', side: 'bottom', placement: 'inside', initial: 16 },
+        { label: 'Margin', side: 'left', placement: 'outside', initial: 8 },
+        { label: 'Padding', side: 'right', placement: 'inside', initial: 12 },
+      ]}
+    />
+  ),
+})
+
+function dispatchPointer(
+  target: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  x: number,
+  y: number,
+) {
+  return fireEvent(target, createPointerEvent(type, x, y))
+}
+
+/** Dragging a knob shows the live badge and hatched region and writes the value. */
+export const MidDrag = meta.story({
+  render: (_args, { parameters }) => (
+    <StandaloneOverlay
+      onSelectParent={fn()}
+      knobDefs={[
+        {
+          label: 'Margin',
+          side: 'top',
+          placement: 'outside',
+          initial: 0,
+          max: 200,
+          onWrite: parameters['writeSpy'],
+        },
+      ]}
+    />
+  ),
+  parameters: { writeSpy: fn() },
+  play: async ({ canvasElement, parameters }) => {
+    const canvas = within(canvasElement)
+    const knob = canvas.getByRole('slider', { name: 'Margin' })
+    const startX = baseRect.left + baseRect.width / 2
+    const startY = baseRect.top
+
+    await dispatchPointer(knob, 'pointerdown', startX, startY)
+    await dispatchPointer(knob, 'pointermove', startX, startY - 40)
+    await waitFor(() => {
+      expect(canvas.getByText('Margin: 40px')).toBeVisible()
+      expect(parameters['writeSpy']).toHaveBeenCalledWith(40)
+    })
+    await dispatchPointer(knob, 'pointerup', startX, startY - 40)
+    expect(knob).toHaveAttribute('aria-valuenow', '40')
+
+    await dispatchPointer(knob, 'pointerdown', startX, startY)
+    await dispatchPointer(knob, 'pointermove', startX, startY - 20)
+    await waitFor(() => expect(canvas.getByText('Margin: 60px')).toBeVisible())
+    await fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => {
+      expect(parameters['writeSpy']).toHaveBeenCalledWith(40)
+      expect(knob).toHaveAttribute('aria-valuenow', '40')
+    })
+  },
+})
+
+/** Narrow nodes anchor the toolbar to the left viewport-safe edge. */
+export const NarrowNode = meta.story({
+  render: () => (
+    <StandaloneOverlay
+      rect={{ top: 140, left: 8, width: 48, height: 160 }}
+      onSelectParent={fn()}
+    />
+  ),
+})
+
+/** Nodes at the viewport top flip the toolbar inside the selection. */
+export const TopOfViewport = meta.story({
+  render: () => (
+    <StandaloneOverlay
+      rect={{ top: 8, left: 220, width: 420, height: 200 }}
+      onSelectParent={fn()}
+    />
+  ),
+})
+
+const paddedBoxSchema = defineComponent({
+  type: 'paddedBox',
+  displayLabel: 'Padded Box',
+  props: field.object({
+    padding: field.number({ label: 'Padding' }).min(0).max(200),
+  }),
+  defaultValues: () => ({ padding: 24 }),
+  editor: {
+    spacing: [{ field: 'padding', side: 'bottom' }],
+  },
+})
+
+function PaddedBox({ padding }: { padding: number }) {
+  return (
+    <div style={{ padding, background: '#dbeafe' }}>
+      <div style={{ height: 80, background: '#60a5fa' }} />
+    </div>
+  )
+}
+
+const knobRegistry = { paddedBox: paddedBoxSchema } satisfies SchemaRegistry
+const knobComponentRegistry: ComponentRegistry<typeof knobRegistry> = {
+  paddedBox: { schema: paddedBoxSchema, component: PaddedBox },
+}
+
+function createKnobStory() {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: knobRegistry })
+  const nodeId = doc.addNode('root', 'paddedBox', {})
+  return { doc, nodeId }
+}
+
+async function selectNode(
+  canvasElement: HTMLElement,
+  canvasContent: HTMLElement,
+  iframe: HTMLIFrameElement,
+  nodeId: string,
+) {
+  await waitFor(() => {
+    const pos = getNodeScreenPosition(canvasContent, iframe, nodeId)
+    expect(pos).toBeTruthy()
+    const target =
+      canvasElement.ownerDocument.elementFromPoint(pos!.x, pos!.y) ?? window
+    fireEvent.click(target, { clientX: pos!.x, clientY: pos!.y })
+    expect(useEditorStore.getState().selectedNodeId).toBe(nodeId)
+  })
+}
+
+/**
+ * Full-canvas knob drag: writes the bound Yjs field and the overlay rect
+ * grows with the element in the same interaction.
+ */
+export const CanvasKnobDrag = meta.story({
+  render: (_args, { parameters }) => {
+    const { doc, nodeId } = createKnobStory()
+    parameters['doc'] = doc
+    parameters['nodeId'] = nodeId
+    return (
+      <OverlayStoryShell
+        doc={doc}
+        undoManager={doc.undoManager}
+        iframeId="page-1"
+        registry={knobComponentRegistry}
+      />
+    )
+  },
+  play: async ({ canvasElement, parameters }) => {
+    const doc = parameters['doc'] as ReturnType<typeof createKnobStory>['doc']
+    const nodeId = parameters['nodeId'] as string
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      nodeId,
+    )
+    await selectNode(canvasElement, canvasContent, iframe, nodeId)
+
+    const canvas = within(canvasElement)
+    const knob = await waitFor(() => canvas.getByRole('slider'))
+    const initialHeight = useEditorStore.getState().selectedRect!.height
+
+    const knobRect = knob.getBoundingClientRect()
+    const startX = knobRect.left + knobRect.width / 2
+    const startY = knobRect.top + knobRect.height / 2
+    await dispatchPointer(knob, 'pointerdown', startX, startY)
+    await dispatchPointer(knob, 'pointermove', startX, startY - 40)
+
+    await waitFor(() => {
+      expect(doc.getNodeProps(nodeId)?.padding).toBe(64)
+    })
+    await waitFor(() => {
+      const rect = useEditorStore.getState().selectedRect!
+      expect(rect.height).toBeGreaterThan(initialHeight)
+    })
+    await dispatchPointer(knob, 'pointerup', startX, startY - 40)
+    expect(doc.undoManager.canUndo()).toBe(true)
+  },
+})
+
+/** Native drag from the restyled handle still starts a node move. */
+export const ToolbarDragHandle = meta.story({
+  render: (_args, { parameters }) => {
+    const { doc, nodeId } = createKnobStory()
+    parameters['nodeId'] = nodeId
+    return (
+      <OverlayStoryShell
+        doc={doc}
+        undoManager={doc.undoManager}
+        iframeId="page-1"
+        registry={knobComponentRegistry}
+      />
+    )
+  },
+  play: async ({ canvasElement, parameters }) => {
+    const nodeId = parameters['nodeId'] as string
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      nodeId,
+    )
+    await selectNode(canvasElement, canvasContent, iframe, nodeId)
+
+    const handle = canvasElement.querySelector('[data-toolbar-drag-handle]')!
+    expect(handle).toBeTruthy()
+    const dataTransfer = new DataTransfer()
+    const event = new DragEvent('dragstart', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 0,
+      clientY: 0,
+    })
+    Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
+    await fireEvent(handle, event)
+
+    await waitFor(() => {
+      expect(useEditorStore.getState().isDragging).toBe(true)
+      expect(dataTransfer.getData('text/plain')).toBe(nodeId)
+    })
+    await fireEvent(
+      handle,
+      new DragEvent('dragend', { bubbles: true, cancelable: true }),
+    )
+    await waitFor(() =>
+      expect(useEditorStore.getState().isDragging).toBe(false),
+    )
+  },
+})

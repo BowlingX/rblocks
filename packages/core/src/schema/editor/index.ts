@@ -1,0 +1,7 @@
+export type { EditorAction, EditorActionContext } from './actions.js'
+export type { EditorApiDecl, EditorApiMethods } from './api.js'
+export { editorApi } from './api.js'
+export type { ComponentEditorConfig, EditorWritableProps } from './config.js'
+export type { KnobBindableField, NumericFieldPath } from './numeric-paths.js'
+export type { KnobPlacement, KnobSide, SpacingKnob } from './spacing.js'
+export { validateEditorConfig } from './validate.js'

@@ -10,6 +10,7 @@ import {
 
 import type {
   ComponentSchemaInput,
+  EditorApiMethods,
   ExternalFieldDescriptor,
   PropsOf,
 } from '#schema'
@@ -36,6 +37,7 @@ import {
   type RendererContextValue,
   useRendererContext,
 } from './context.js'
+import { applyEditorOverrides } from './editor-overrides.js'
 import { mergeExternalData } from './external-data.js'
 import { useChildren, useNode, useNodeExternalData } from './hooks.js'
 import {
@@ -73,6 +75,7 @@ function useProcessedProps(
   externalData: NodeExternalData | undefined,
   schemaWithExternal: SchemaWithExternal | undefined,
   previews: Record<string, ExternalPreview> | undefined,
+  overrides: Record<string, unknown> | undefined,
 ) {
   const renderRichText = useCallback(
     (
@@ -94,13 +97,22 @@ function useProcessedProps(
       renderRichText,
       rendererCache,
     ) as Record<string, unknown>
-    return mergeExternalData(
+    const merged = mergeExternalData(
       rendered,
       externalData,
       schemaWithExternal?.externalFields,
       previews,
     )
-  }, [node, entry, externalData, schemaWithExternal, previews, renderRichText])
+    return applyEditorOverrides(merged, overrides)
+  }, [
+    node,
+    entry,
+    externalData,
+    schemaWithExternal,
+    previews,
+    renderRichText,
+    overrides,
+  ])
 }
 
 // TODO: Think about this again in the future if we want to allow refetching from within components in editor mode
@@ -124,7 +136,8 @@ export const NodeRenderer = memo(function NodeRenderer({
 }: {
   nodeId: string
 }) {
-  const { doc, registry, externalDataStore } = useRendererContext()
+  const { doc, registry, externalDataStore, editorMode, registerEditorApi } =
+    useRendererContext()
   const node = useNode(doc, nodeId)
   const externalData = useNodeExternalData(nodeId)
   const entry =
@@ -138,6 +151,14 @@ export const NodeRenderer = memo(function NodeRenderer({
     externalData,
     schemaWithExternal,
     externalDataStore?.previews,
+    editorMode ? schemaWithExternal?.editor?.overrideProps : undefined,
+  )
+  const editorApiRef = useCallback(
+    (handle: EditorApiMethods | null) => {
+      if (!handle || !registerEditorApi) return
+      return registerEditorApi(nodeId, handle)
+    },
+    [nodeId, registerEditorApi],
   )
 
   if (!node) return null
@@ -150,8 +171,12 @@ export const NodeRenderer = memo(function NodeRenderer({
   const { component: Component, schema } = entry
   const slots = buildSlots(nodeId, schema.slots)
   const hasExternalFields = !!schemaWithExternal?.externalFields?.length
+  const hasEditorApi = Boolean(
+    registerEditorApi && schemaWithExternal?.editor?.api,
+  )
   const props = {
     ...processedProps,
+    ...(hasEditorApi && { editorApiRef }),
     ...(hasExternalFields && { refetch }),
     ...(slots && { slots }),
   }
@@ -176,7 +201,8 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
   nodeId: string
 }) {
   const parentContext = useRendererContext()
-  const { doc, registry, externalDataStore } = parentContext
+  const { doc, registry, externalDataStore, editorMode, registerEditorApi } =
+    parentContext
   const ancestors = parentContext.symbolPath ?? EMPTY_SYMBOL_PATH
   const symbolId = doc.getSymbolRefId(nodeId)
 
@@ -209,9 +235,18 @@ const SymbolRefRenderer = memo(function SymbolRefRenderer({
             registry,
             externalDataStore,
             symbolPath: nextPath,
+            editorMode,
+            registerEditorApi,
           } as RendererContextValue<SchemaRegistry>)
         : null,
-    [symbolPageDoc, registry, externalDataStore, nextPath],
+    [
+      symbolPageDoc,
+      registry,
+      externalDataStore,
+      nextPath,
+      editorMode,
+      registerEditorApi,
+    ],
   )
 
   if (!contextValue || (symbolId && symbolCycleExceeded(ancestors, symbolId)))

@@ -8,14 +8,14 @@ import type { NodeExternalData } from '../external-data/index.js'
 import { useRendererContext } from './context.js'
 
 export function useNode<T extends SchemaRegistry>(
-  doc: PageDocument<T>,
+  doc: PageDocument<T> | null | undefined,
   nodeId?: string | null,
 ) {
   const cacheRef = useRef<{
     node: NodeData | null
     version: number
     nodeId: string | null | undefined
-    doc: PageDocument<T> | null
+    doc: PageDocument<T> | null | undefined
   }>({
     node: null,
     version: -1,
@@ -26,7 +26,7 @@ export function useNode<T extends SchemaRegistry>(
 
   const subscribe = useCallback(
     (callback: () => void) => {
-      if (!nodeId) {
+      if (!doc || !nodeId) {
         return () => {}
       }
 
@@ -53,7 +53,7 @@ export function useNode<T extends SchemaRegistry>(
       return cacheRef.current.node
     }
 
-    const node = nodeId ? doc.getNode(nodeId) : null
+    const node = doc && nodeId ? doc.getNode(nodeId) : null
 
     cacheRef.current = { node, version: versionRef.current, nodeId, doc }
     return node

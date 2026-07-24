@@ -59,6 +59,9 @@
   "0BUTMv": {
     "defaultMessage": "Search..."
   },
+  "0Sa7vU": {
+    "defaultMessage": "Drag {name}"
+  },
   "0t8z1W": {
     "defaultMessage": "Add assets"
   },
@@ -707,6 +710,9 @@
   "S0GZhw": {
     "defaultMessage": "Updated metadata"
   },
+  "S8/4ZI": {
+    "defaultMessage": "More actions"
+  },
   "S8VmMn": {
     "defaultMessage": "Create symbol"
   },
@@ -1268,9 +1274,6 @@
   "r2F7hB": {
     "defaultMessage": "Disabling…"
   },
-  "r5pj/5": {
-    "defaultMessage": "Drag"
-  },
   "rOS9Ns": {
     "defaultMessage": "The passkey could not be created. Your browser may have cancelled the request."
   },
@@ -1465,9 +1468,6 @@
   },
   "zN6gSb": {
     "defaultMessage": "Header bar"
-  },
-  "zTbLfn": {
-    "defaultMessage": "Parent"
   },
   "zWK+mf": {
     "defaultMessage": "Unpublish variant"

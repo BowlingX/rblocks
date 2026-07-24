@@ -8,7 +8,11 @@ import type { PageDocument, SchemaRegistry } from '../document.js'
 import type { ExternalDataStore } from '../external-data/index.js'
 import type { ComponentRegistry } from './types.js'
 
-import { RendererContext, type RendererContextValue } from './context.js'
+import {
+  RendererContext,
+  type RegisterEditorApi,
+  type RendererContextValue,
+} from './context.js'
 import { useChildren } from './hooks.js'
 import { NodeRenderer } from './node-renderer.js'
 
@@ -18,6 +22,10 @@ export interface PageRendererProps<TRegistry extends SchemaRegistry> {
   externalDataStore?: ExternalDataStore<TRegistry>
   /** Rendered in place of the root children when the document is empty. */
   emptyPlaceholder?: ReactNode
+  /** True only inside the editor canvas; enables schema editor overrides. */
+  editorMode?: boolean
+  /** Supplied by the editor canvas so components can expose their editor api. */
+  registerEditorApi?: RegisterEditorApi
 }
 
 export function PageRenderer<TRegistry extends SchemaRegistry>({
@@ -25,6 +33,8 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
   registry,
   externalDataStore,
   emptyPlaceholder,
+  editorMode,
+  registerEditorApi,
 }: PageRendererProps<TRegistry>) {
   const contextValue = useMemo(
     () =>
@@ -33,8 +43,10 @@ export function PageRenderer<TRegistry extends SchemaRegistry>({
         registry,
         externalDataStore,
         symbolPath: [doc.documentId],
+        editorMode,
+        registerEditorApi,
       }) as unknown as RendererContextValue<SchemaRegistry>,
-    [doc, registry, externalDataStore],
+    [doc, registry, externalDataStore, editorMode, registerEditorApi],
   )
 
   useEffect(() => {

@@ -4,6 +4,7 @@ import { PageRenderer } from '#cms'
 import { EditorCanvas } from '#editor/canvas'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
+import { registerEditorApiHandle } from './canvas-controls/api-registry.js'
 import { getChromeInsets } from './canvas/chrome-insets.js'
 import { useDocumentNavigation } from './document-navigation.js'
 import { EditorDragWrapper } from './drag/editor-drag-wrapper.js'
@@ -23,7 +24,7 @@ export function EditorCanvasArea() {
   return (
     <CanvasContextMenu doc={currentDoc}>
       <EditorDragWrapper doc={currentDoc}>
-        <EditorVisualOverlay />
+        <EditorVisualOverlay doc={currentDoc} />
         <EditorCanvas center="horizontal" viewportPadding={getChromeInsets}>
           <RichTextEditorOverlay />
           <EditorEventLayer doc={currentDoc} />
@@ -38,6 +39,8 @@ export function EditorCanvasArea() {
                 registry={registry}
                 externalDataStore={externalDataStore}
                 emptyPlaceholder={<EmptyCanvasPlaceholder />}
+                editorMode
+                registerEditorApi={registerEditorApiHandle}
               />
             </EditorIframe>
             <EditorIframe id="page-2" className={styles['page2']}>
@@ -46,6 +49,8 @@ export function EditorCanvasArea() {
                 registry={registry}
                 externalDataStore={externalDataStore}
                 emptyPlaceholder={<EmptyCanvasPlaceholder />}
+                editorMode
+                registerEditorApi={registerEditorApiHandle}
               />
             </EditorIframe>
           </div>

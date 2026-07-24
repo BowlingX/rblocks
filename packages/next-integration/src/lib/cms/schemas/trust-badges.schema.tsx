@@ -26,6 +26,8 @@ export const trustBadgesSchema = defineComponent({
   displayLabel: 'Trust Badges',
   treeIcon: <BadgeCheck />,
   defaultValues: () => ({
+    paddingTop: 26,
+    paddingBottom: 26,
     badges: [
       badge('check', 'Best rate guarantee', 'Always lowest when booked direct'),
       badge(
@@ -42,6 +44,16 @@ export const trustBadgesSchema = defineComponent({
     ],
   }),
   props: field.object({
+    paddingTop: field
+      .number({ label: 'Padding top' })
+      .min(0)
+      .max(240)
+      .multipleOf(2),
+    paddingBottom: field
+      .number({ label: 'Padding bottom' })
+      .min(0)
+      .max(240)
+      .multipleOf(2),
     badges: field
       .array(
         field.object({
@@ -59,6 +71,12 @@ export const trustBadgesSchema = defineComponent({
       )
       .max(4),
   }),
+  editor: {
+    spacing: [
+      { field: 'paddingTop', side: 'top' },
+      { field: 'paddingBottom', side: 'bottom' },
+    ],
+  },
 })
 
 export type TrustBadgesProps = PropsOf<typeof trustBadgesSchema>

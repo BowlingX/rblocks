@@ -1,13 +1,18 @@
 'use client'
 
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 
+import type { PageDocument, SchemaRegistry } from '#cms'
+
+import type { OverlayRect } from '../store.js'
+
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { useEditorStore, type OverlayRect } from '../store.js'
+import { useEditorStore } from '../store.js'
 import { DropIndicator } from './drop-indicator.js'
-import { SelectionOverlay } from './selection-overlay.js'
+import { rectToStyle } from './rect-style.js'
+import { NodeOutline, SelectedNodeOverlay } from './selection-overlay/index.js'
 import styles from './visual-overlay.module.css'
 
 interface RichTextHoverOverlayProps {
@@ -15,19 +20,16 @@ interface RichTextHoverOverlayProps {
 }
 
 function RichTextHoverOverlay({ rect }: RichTextHoverOverlayProps) {
-  const style = useMemo(
-    () => ({
-      top: rect.top,
-      left: rect.left,
-      width: rect.width,
-      height: rect.height,
-    }),
-    [rect.top, rect.left, rect.width, rect.height],
-  )
-  return <div className={styles['richTextHover']} style={style} />
+  return <div className={styles['richTextHover']} style={rectToStyle(rect)} />
 }
 
-export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
+export interface EditorVisualOverlayProps {
+  doc?: PageDocument<SchemaRegistry> | null
+}
+
+export const EditorVisualOverlay = memo(function EditorVisualOverlay({
+  doc,
+}: EditorVisualOverlayProps) {
   const {
     isCanvasTransforming,
     hoveredNodeId,
@@ -88,30 +90,29 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay() {
         (hoveredNodeId !== selectedNodeId ||
           selectedIframeId !== hoveredIframeId) &&
         !isDragging && (
-          <SelectionOverlay
+          <NodeOutline
             rect={hoveredRect}
-            color={hoveredIsSymbol ? '#a855f7' : '#3b82f6'}
-            label={hoveredNodeId ?? undefined}
+            variant="hover"
+            isSymbol={hoveredIsSymbol}
           />
         )}
 
       {showOverlays && selectedParentRect && (
-        <SelectionOverlay
+        <NodeOutline
           rect={selectedParentRect}
-          color="#9ca3af"
-          label={selectedParentNodeId ?? undefined}
+          variant="parent"
           isDragging={isDragging}
-          isDotted={true}
         />
       )}
 
-      {showOverlays && selectedRect && (
-        <SelectionOverlay
+      {showOverlays && selectedRect && selectedNodeId && selectedIframeId && (
+        <SelectedNodeOverlay
+          doc={doc}
           rect={selectedRect}
-          color={selectedIsSymbol ? '#a855f7' : '#22c55e'}
-          label={selectedNodeId ?? undefined}
+          nodeId={selectedNodeId}
+          iframeId={selectedIframeId}
+          isSymbol={selectedIsSymbol}
           isDragging={isDragging}
-          showToolbar={true}
           onSelectParent={selectedParentNodeId ? selectParent : undefined}
         />
       )}

@@ -1,3 +1,5 @@
+import { scheduleAfterDomUpdate } from './utils.js'
+
 type LayoutChangeCallback = () => void
 
 interface IframeObserverEntry {
@@ -75,4 +77,12 @@ export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
 export function notifySubscribers(iframeId: string) {
   const entry = observers.get(iframeId)
   if (entry) notify(entry)
+}
+
+/**
+ * Notify layout subscribers after the next React commit — for code that just
+ * wrote to the document and needs overlays to re-measure the resulting DOM.
+ */
+export function nudgeLayout(iframeId: string) {
+  scheduleAfterDomUpdate(() => notifySubscribers(iframeId))
 }

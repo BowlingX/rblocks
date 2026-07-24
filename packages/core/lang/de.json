@@ -53,6 +53,9 @@
   "0BUTMv": {
     "defaultMessage": "Suchen…"
   },
+  "0Sa7vU": {
+    "defaultMessage": "{name} ziehen"
+  },
   "0t8z1W": {
     "defaultMessage": "Assets hinzufügen"
   },
@@ -1088,9 +1091,6 @@
   "R4eTbo": {
     "defaultMessage": "Das Dokument konnte nicht neu angeordnet werden. Bitte versuche es erneut."
   },
-  "r5pj/5": {
-    "defaultMessage": "Ziehen"
-  },
   "RbbiT3": {
     "defaultMessage": "Dein Passwort ist falsch."
   },
@@ -1144,6 +1144,9 @@
   },
   "s4yZXg": {
     "defaultMessage": "Anmeldung läuft…"
+  },
+  "S8/4ZI": {
+    "defaultMessage": "Weitere Aktionen"
   },
   "S8VmMn": {
     "defaultMessage": "Symbol erstellen"
@@ -1468,9 +1471,6 @@
   },
   "ZQJoRa": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung ist aktiviert. Für die Anmeldung mit Passwort ist ein Code aus deiner Authenticator-App erforderlich."
-  },
-  "zTbLfn": {
-    "defaultMessage": "Übergeordnet"
   },
   "zWK+mf": {
     "defaultMessage": "Veröffentlichung der Variante aufheben"

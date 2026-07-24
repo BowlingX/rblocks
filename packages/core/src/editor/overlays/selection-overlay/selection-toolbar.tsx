@@ -1,0 +1,148 @@
+'use client'
+
+import { memo, useMemo } from 'react'
+
+import { CornerLeftUp, Ellipsis, GripVertical } from 'lucide-react'
+import { useIntl } from 'react-intl'
+
+import { Button } from '#ui/button'
+import { IconButton } from '#ui/icon-button'
+import { Menu } from '#ui/menu'
+import { Toolbar } from '#ui/toolbar'
+import { Tooltip } from '#ui/tooltip'
+
+import type { NodeOverlayAction } from '../../canvas-controls/types.js'
+
+import { partitionActions } from './knob-geometry.js'
+import { messages } from './selection-overlay.lang.js'
+import styles from './selection-overlay.module.css'
+
+const ActionButton = memo(function ActionButton({
+  action,
+}: {
+  action: NodeOverlayAction
+}) {
+  const triggerProps = useMemo(
+    () => ({
+      render: (
+        <IconButton
+          aria-label={action.label}
+          disabled={action.disabled}
+          onClick={action.run}
+        />
+      ),
+    }),
+    [action],
+  )
+  if (!action.icon) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={action.disabled}
+        onClick={action.run}
+      >
+        {action.label}
+      </Button>
+    )
+  }
+  return (
+    <Tooltip trigger={action.icon} triggerProps={triggerProps}>
+      {action.label}
+    </Tooltip>
+  )
+})
+
+export interface SelectionToolbarProps {
+  actions: NodeOverlayAction[]
+  onSelectParent?: () => void
+  nodeLabel?: string
+}
+
+export const SelectionToolbar = memo(function SelectionToolbar({
+  actions,
+  onSelectParent,
+  nodeLabel,
+}: SelectionToolbarProps) {
+  const intl = useIntl()
+  const { visible, overflow } = useMemo(
+    () => partitionActions(actions),
+    [actions],
+  )
+  const parentLabel = intl.formatMessage(messages.selectParentNode)
+  const dragLabel = nodeLabel
+    ? intl.formatMessage(messages.dragNodeNamed, { name: nodeLabel })
+    : intl.formatMessage(messages.dragNode)
+
+  const parentTriggerProps = useMemo(
+    () =>
+      onSelectParent
+        ? {
+            render: (
+              <IconButton aria-label={parentLabel} onClick={onSelectParent} />
+            ),
+          }
+        : undefined,
+    [onSelectParent, parentLabel],
+  )
+  const overflowTrigger = useMemo(
+    () => <IconButton aria-label={intl.formatMessage(messages.moreActions)} />,
+    [intl],
+  )
+  const dragTriggerProps = useMemo(
+    () => ({
+      render: (
+        <button
+          type="button"
+          draggable
+          data-toolbar-drag-handle="true"
+          className={styles['dragHandle']}
+          aria-label={dragLabel}
+        />
+      ),
+    }),
+    [dragLabel],
+  )
+
+  const hasActions = actions.length > 0
+
+  return (
+    <Toolbar.Root className={styles['toolbarSurface']}>
+      {parentTriggerProps && (
+        <Tooltip trigger={<CornerLeftUp />} triggerProps={parentTriggerProps}>
+          {parentLabel}
+        </Tooltip>
+      )}
+      {onSelectParent && hasActions && <Toolbar.Separator />}
+      {visible.map((action) => (
+        <ActionButton key={action.id} action={action} />
+      ))}
+      {overflow.length > 0 && (
+        <Menu.Root>
+          <Menu.Trigger render={overflowTrigger}>
+            <Ellipsis />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner>
+              <Menu.Popup>
+                {overflow.map((action) => (
+                  <Menu.Item
+                    key={action.id}
+                    disabled={action.disabled}
+                    onClick={action.run}
+                  >
+                    {action.label}
+                  </Menu.Item>
+                ))}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      )}
+      {hasActions && <Toolbar.Separator />}
+      <Tooltip trigger={<GripVertical />} triggerProps={dragTriggerProps}>
+        {dragLabel}
+      </Tooltip>
+    </Toolbar.Root>
+  )
+})

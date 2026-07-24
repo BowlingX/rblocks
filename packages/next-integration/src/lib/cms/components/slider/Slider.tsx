@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useImperativeHandle, useMemo } from 'react'
 
 import { cx } from 'cva'
 import Autoplay from 'embla-carousel-autoplay'
@@ -13,7 +13,12 @@ import styles from './slider.module.css'
 import { SliderControls } from './SliderControls'
 import { useSlotSlider } from './use-slot-slider'
 
-export function Slider({ slots, autoplay, interval }: SliderProps) {
+export function Slider({
+  slots,
+  autoplay,
+  interval,
+  editorApiRef,
+}: SliderProps) {
   const plugins = useMemo(
     () => [Fade(), Autoplay({ delay: interval * 1000 })],
     [interval],
@@ -25,6 +30,14 @@ export function Slider({ slots, autoplay, interval }: SliderProps) {
   const { count, selected } = useSlotSlider(emblaApi, slots, 'slides', {
     autoplay,
   })
+  useImperativeHandle(
+    editorApiRef,
+    () => ({
+      nextSlide: () => emblaApi?.goToNext(),
+      previousSlide: () => emblaApi?.goToPrev(),
+    }),
+    [emblaApi],
+  )
 
   return (
     <section

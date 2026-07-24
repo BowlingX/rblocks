@@ -1,10 +1,20 @@
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
-import { GalleryHorizontal } from 'lucide-react'
+import {
+  defineComponent,
+  editorApi,
+  field,
+  type PropsOf,
+} from '@rblocks/core/schema'
+import { ChevronLeft, ChevronRight, GalleryHorizontal } from 'lucide-react'
 
 import { heroDefaults, heroSchema } from './hero.schema'
 import { heading, inline, paragraph } from './richtext-defaults'
 
 const base = heroDefaults()
+
+type SliderEditorApi = {
+  nextSlide(): void
+  previousSlide(): void
+}
 
 function heroSlide(overrides: Partial<ReturnType<typeof heroDefaults>>) {
   return { type: 'hero' as const, props: { ...base, ...overrides } }
@@ -46,6 +56,24 @@ export const sliderSchema = defineComponent({
     autoplay: field.boolean({ label: 'Autoplay' }),
     interval: field.number({ label: 'Interval (seconds)' }),
   }),
+  editor: {
+    api: editorApi<SliderEditorApi>(),
+    overrideProps: { autoplay: false },
+    actions: [
+      {
+        id: 'previous-slide',
+        label: 'Previous slide',
+        icon: <ChevronLeft />,
+        run: ({ api }) => api.previousSlide(),
+      },
+      {
+        id: 'next-slide',
+        label: 'Next slide',
+        icon: <ChevronRight />,
+        run: ({ api }) => api.nextSlide(),
+      },
+    ],
+  },
 })
 
 export type SliderProps = PropsOf<typeof sliderSchema>
