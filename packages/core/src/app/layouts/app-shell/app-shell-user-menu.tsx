@@ -6,7 +6,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
 import { SettingsDialog } from '#app/settings'
-import { Avatar } from '#ui/layout/avatar'
+import { Avatar } from '#ui/avatar'
 import { Menu } from '#ui/menu'
 import { useToast } from '#ui/toast'
 

@@ -21,10 +21,10 @@ import {
   defineComponent,
   field,
 } from '#schema'
+import { Avatar } from '#ui/avatar'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
-import { Avatar } from '#ui/layout/avatar'
 import { FloatingBottomBar } from '#ui/layout/floating-bottom-bar'
 import { Menubar } from '#ui/layout/menubar'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'

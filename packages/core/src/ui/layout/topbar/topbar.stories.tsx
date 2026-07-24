@@ -4,8 +4,8 @@
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { Avatar } from '#ui/avatar'
 import { Button } from '#ui/button'
-import { Avatar } from '#ui/layout/avatar'
 import { Menubar } from '#ui/layout/menubar'
 
 import { Topbar } from './topbar.js'

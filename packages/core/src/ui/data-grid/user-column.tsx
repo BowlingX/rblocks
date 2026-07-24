@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 
 import type { CellContext, ColumnDef } from '@tanstack/react-table'
 
-import { UserBadge } from '#ui/layout/user-badge'
+import { UserBadge } from '#ui/user-badge'
 
 interface UserColumnOptions<TData> {
   /** Column id. */

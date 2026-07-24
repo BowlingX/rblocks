@@ -6,7 +6,7 @@ import { Avatar } from './avatar.js'
  * Avatar component for displaying user profile images with fallback support.
  */
 const meta = preview.meta({
-  title: 'UI/Layout/Avatar',
+  title: 'UI/Avatar',
   component: Avatar,
   parameters: {
     layout: 'centered',

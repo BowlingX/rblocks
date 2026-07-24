@@ -1,0 +1,3252 @@
+{
+  "+0zv6g": [
+    {
+      "type": 0,
+      "value": "Image"
+    }
+  ],
+  "+1phjc": [
+    {
+      "type": 0,
+      "value": "Field path"
+    }
+  ],
+  "+D7NsB": [
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": " of "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": " selected"
+    }
+  ],
+  "+OgHbq": [
+    {
+      "type": 0,
+      "value": "Passkey removed"
+    }
+  ],
+  "+PLmma": [
+    {
+      "type": 0,
+      "value": "Zoom to Fit"
+    }
+  ],
+  "+RDJVD": [
+    {
+      "type": 0,
+      "value": "Blockquote"
+    }
+  ],
+  "+U6ozc": [
+    {
+      "type": 0,
+      "value": "Type"
+    }
+  ],
+  "+bGYBe": [
+    {
+      "type": 0,
+      "value": "Two-factor authentication enabled"
+    }
+  ],
+  "+j5xqF": [
+    {
+      "type": 0,
+      "value": "Deleted items"
+    }
+  ],
+  "+tUDPN": [
+    {
+      "type": 0,
+      "value": "Sign in with passkey"
+    }
+  ],
+  "/0KH+2": [
+    {
+      "type": 0,
+      "value": "Could not create the document. Please try again."
+    }
+  ],
+  "/3P9Mk": [
+    {
+      "type": 0,
+      "value": "Enter the six-digit code from your authenticator app."
+    }
+  ],
+  "/GCoTA": [
+    {
+      "type": 0,
+      "value": "Clear"
+    }
+  ],
+  "/Mzoqv": [
+    {
+      "type": 0,
+      "value": "Searching…"
+    }
+  ],
+  "/TJQCc": [
+    {
+      "type": 0,
+      "value": "Add "
+    },
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "assets"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " asset"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " assets"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "/seaK6": [
+    {
+      "type": 0,
+      "value": "Heading "
+    },
+    {
+      "type": 1,
+      "value": "level"
+    }
+  ],
+  "0+dZ+x": [
+    {
+      "type": 0,
+      "value": "This document was restored to an earlier version."
+    }
+  ],
+  "08d23j": [
+    {
+      "type": 0,
+      "value": "Text formatting"
+    }
+  ],
+  "09EQPL": [
+    {
+      "type": 0,
+      "value": "Could not delete the document. Please try again."
+    }
+  ],
+  "0BUTMv": [
+    {
+      "type": 0,
+      "value": "Search..."
+    }
+  ],
+  "0t8z1W": [
+    {
+      "type": 0,
+      "value": "Add assets"
+    }
+  ],
+  "1DX5CO": [
+    {
+      "type": 0,
+      "value": "At least 8 characters."
+    }
+  ],
+  "1EYCdR": [
+    {
+      "type": 0,
+      "value": "Tags"
+    }
+  ],
+  "1Ia8qN": [
+    {
+      "type": 0,
+      "value": "Processing"
+    }
+  ],
+  "1WRNbs": [
+    {
+      "type": 0,
+      "value": "Write, type '/' for commands…"
+    }
+  ],
+  "2E9pdT": [
+    {
+      "type": 0,
+      "value": "Pick a location."
+    }
+  ],
+  "2Era3X": [
+    {
+      "type": 0,
+      "value": "Please select a template."
+    }
+  ],
+  "2FVKCi": [
+    {
+      "type": 0,
+      "value": "New email address"
+    }
+  ],
+  "2XkSLC": [
+    {
+      "type": 0,
+      "value": "Could not rename the symbol. Please try again."
+    }
+  ],
+  "2en0jY": [
+    {
+      "type": 0,
+      "value": "Color picker"
+    }
+  ],
+  "2gva1W": [
+    {
+      "type": 0,
+      "value": "Delete asset"
+    }
+  ],
+  "3HepmQ": [
+    {
+      "type": 0,
+      "value": "Symbol"
+    }
+  ],
+  "3JxaKs": [
+    {
+      "type": 0,
+      "value": "Template"
+    }
+  ],
+  "3OGyhq": [
+    {
+      "type": 0,
+      "value": "Session expired"
+    }
+  ],
+  "3XyF4d": [
+    {
+      "type": 0,
+      "value": "Redo"
+    }
+  ],
+  "3kbIhS": [
+    {
+      "type": 0,
+      "value": "Untitled"
+    }
+  ],
+  "3xkLyH": [
+    {
+      "type": 0,
+      "value": "File size"
+    }
+  ],
+  "4/aFfy": [
+    {
+      "type": 0,
+      "value": "Tree"
+    }
+  ],
+  "418agk": [
+    {
+      "type": 0,
+      "value": "Could not delete the folder. Please try again."
+    }
+  ],
+  "42rMfw": [
+    {
+      "type": 0,
+      "value": "ISO"
+    }
+  ],
+  "42vyuV": [
+    {
+      "type": 0,
+      "value": "This reset link is invalid or has expired. Please request a new one."
+    }
+  ],
+  "47FYwb": [
+    {
+      "type": 0,
+      "value": "Cancel"
+    }
+  ],
+  "4BjjZV": [
+    {
+      "type": 0,
+      "value": "Passkey sign-in failed. Please try again."
+    }
+  ],
+  "4PQ9vQ": [
+    {
+      "type": 0,
+      "value": "(empty)"
+    }
+  ],
+  "4aal2m": [
+    {
+      "type": 0,
+      "value": "Detail"
+    }
+  ],
+  "4fHiNl": [
+    {
+      "type": 0,
+      "value": "Duplicate"
+    }
+  ],
+  "4l6vz1": [
+    {
+      "type": 0,
+      "value": "Copy"
+    }
+  ],
+  "4oxUT5": [
+    {
+      "type": 0,
+      "value": "Active until must be after active from."
+    }
+  ],
+  "4pEjhJ": [
+    {
+      "type": 0,
+      "value": "Search assets…"
+    }
+  ],
+  "4pJVaS": [
+    {
+      "type": 0,
+      "value": "Select row"
+    }
+  ],
+  "4yEE8e": [
+    {
+      "type": 0,
+      "value": "Could not load the templates."
+    }
+  ],
+  "51ufy+": [
+    {
+      "type": 0,
+      "value": "Active until"
+    }
+  ],
+  "53Qtq9": [
+    {
+      "type": 0,
+      "value": "That backup code didn’t work. Please try again."
+    }
+  ],
+  "577R2r": [
+    {
+      "type": 0,
+      "value": "Invalid value"
+    }
+  ],
+  "5AuMx2": [
+    {
+      "type": 0,
+      "value": "Select a document…"
+    }
+  ],
+  "5Dh2Di": [
+    {
+      "type": 0,
+      "value": "Download original"
+    }
+  ],
+  "5OxwFz": [
+    {
+      "type": 0,
+      "value": "Could not reorder the symbol. Please try again."
+    }
+  ],
+  "5UoW6K": [
+    {
+      "type": 0,
+      "value": "Highlight"
+    }
+  ],
+  "5VICaF": [
+    {
+      "type": 0,
+      "value": "Republished content"
+    }
+  ],
+  "5j/gIz": [
+    {
+      "type": 0,
+      "value": "Ordered list"
+    }
+  ],
+  "5sg7KC": [
+    {
+      "type": 0,
+      "value": "Password"
+    }
+  ],
+  "5uf7XW": [
+    {
+      "type": 0,
+      "value": "Could not add the document. Please try again."
+    }
+  ],
+  "62nsdy": [
+    {
+      "type": 0,
+      "value": "Retry"
+    }
+  ],
+  "69NTbn": [
+    {
+      "type": 0,
+      "value": "Choose a new slug"
+    }
+  ],
+  "6LGOui": [
+    {
+      "type": 0,
+      "value": "Zoom to 100%"
+    }
+  ],
+  "6YEa4Y": [
+    {
+      "type": 0,
+      "value": "What's in this publish?"
+    }
+  ],
+  "7/ZrH1": [
+    {
+      "type": 0,
+      "value": "Language updated"
+    }
+  ],
+  "7Hux3L": [
+    {
+      "type": 0,
+      "value": "No items to display"
+    }
+  ],
+  "7M8VZy": [
+    {
+      "type": 0,
+      "value": "Reset View"
+    }
+  ],
+  "7TiA6s": [
+    {
+      "type": 0,
+      "value": "Please enter your current password."
+    }
+  ],
+  "7UOvbT": [
+    {
+      "type": 0,
+      "value": "Offline"
+    }
+  ],
+  "7jDgLV": [
+    {
+      "type": 0,
+      "value": "Copy codes"
+    }
+  ],
+  "7nUCu9": [
+    {
+      "type": 0,
+      "value": "Timezone"
+    }
+  ],
+  "7tSUe8": [
+    {
+      "type": 0,
+      "value": "Back to login"
+    }
+  ],
+  "8BaLs0": [
+    {
+      "type": 0,
+      "value": "Select all rows"
+    }
+  ],
+  "8HYfsO": [
+    {
+      "type": 0,
+      "value": "Unnamed passkey"
+    }
+  ],
+  "8ILyTU": [
+    {
+      "type": 0,
+      "value": "Folders"
+    }
+  ],
+  "8b7JuR": [
+    {
+      "type": 0,
+      "value": "Inspector"
+    }
+  ],
+  "8kRuVQ": [
+    {
+      "type": 0,
+      "value": "Add tags…"
+    }
+  ],
+  "8typ4g": [
+    {
+      "type": 0,
+      "value": "Code block"
+    }
+  ],
+  "8uIBg0": [
+    {
+      "type": 0,
+      "value": "Operation"
+    }
+  ],
+  "8wag9P": [
+    {
+      "type": 0,
+      "value": "Please enter your password."
+    }
+  ],
+  "8ys1JJ": [
+    {
+      "type": 0,
+      "value": "No assets found."
+    }
+  ],
+  "9+Ddtu": [
+    {
+      "type": 0,
+      "value": "Next"
+    }
+  ],
+  "9B4ofi": [
+    {
+      "type": 0,
+      "value": "Could not create the folder. Please try again."
+    }
+  ],
+  "9PougJ": [
+    {
+      "type": 0,
+      "value": "Workspace loading"
+    }
+  ],
+  "9UZKR3": [
+    {
+      "type": 0,
+      "value": "Verifying…"
+    }
+  ],
+  "9YBZ3J": [
+    {
+      "type": 0,
+      "value": "This document is no longer available — returning to the start."
+    }
+  ],
+  "9mePq4": [
+    {
+      "type": 0,
+      "value": "Loading new document…"
+    }
+  ],
+  "9rLJkS": [
+    {
+      "type": 0,
+      "value": "Pick a color"
+    }
+  ],
+  "9zmFMv": [
+    {
+      "type": 0,
+      "value": "New document"
+    }
+  ],
+  "A3b7dX": [
+    {
+      "type": 0,
+      "value": "A document with slug \""
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "\" already exists at this level."
+    }
+  ],
+  "A3ptul": [
+    {
+      "type": 0,
+      "value": "Templates"
+    }
+  ],
+  "A6sL8J": [
+    {
+      "type": 0,
+      "value": "Remember me"
+    }
+  ],
+  "APGChM": [
+    {
+      "type": 0,
+      "value": "This item can only be placed inside a folder or at the top level."
+    }
+  ],
+  "ASrBq8": [
+    {
+      "type": 0,
+      "value": "Passkeys"
+    }
+  ],
+  "AZd0Bt": [
+    {
+      "type": 0,
+      "value": "Could not move the folder. Please try again."
+    }
+  ],
+  "AaCOZ8": [
+    {
+      "type": 0,
+      "value": "Pick asset"
+    }
+  ],
+  "Ac+ezE": [
+    {
+      "type": 0,
+      "value": "Queuing…"
+    }
+  ],
+  "AcAA5x": [
+    {
+      "type": 0,
+      "value": "Components"
+    }
+  ],
+  "Af5zIY": [
+    {
+      "type": 0,
+      "value": "Account settings"
+    }
+  ],
+  "AyGauy": [
+    {
+      "type": 0,
+      "value": "Login"
+    }
+  ],
+  "B0mdT+": [
+    {
+      "type": 0,
+      "value": "Active from"
+    }
+  ],
+  "B0q94I": [
+    {
+      "type": 0,
+      "value": "Helper text"
+    }
+  ],
+  "B8MRsI": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "B8ZKI1": [
+    {
+      "type": 0,
+      "value": "Reload application"
+    }
+  ],
+  "BOTqvW": [
+    {
+      "type": 0,
+      "value": "Add an extra layer of security by requiring a one-time code from an authenticator app when signing in with your password."
+    }
+  ],
+  "BakoFg": [
+    {
+      "type": 0,
+      "value": "Select tool"
+    }
+  ],
+  "BbZEgN": [
+    {
+      "type": 0,
+      "value": "Could not change the password. Please try again."
+    }
+  ],
+  "BrD/YS": [
+    {
+      "type": 0,
+      "value": "Loading document metadata"
+    }
+  ],
+  "Bw+8EW": [
+    {
+      "type": 0,
+      "value": "Could not load the upload configuration. Please try again."
+    }
+  ],
+  "Bz/qc/": [
+    {
+      "type": 0,
+      "value": "Align right"
+    }
+  ],
+  "C81/uG": [
+    {
+      "type": 0,
+      "value": "Logout"
+    }
+  ],
+  "CFzWm9": [
+    {
+      "type": 0,
+      "value": "Please verify your email address first."
+    }
+  ],
+  "CK0y5g": [
+    {
+      "type": 0,
+      "value": "auto-generated"
+    }
+  ],
+  "CW0Ho3": [
+    {
+      "type": 0,
+      "value": "Loading document…"
+    }
+  ],
+  "CWCylI": [
+    {
+      "type": 0,
+      "value": "If an account exists for this address, we’ve sent a link to reset your password."
+    }
+  ],
+  "CZW+Da": [
+    {
+      "type": 0,
+      "value": "The email or password is incorrect."
+    }
+  ],
+  "ChATeO": [
+    {
+      "type": 0,
+      "value": "Change email"
+    }
+  ],
+  "Cn839n": [
+    {
+      "type": 0,
+      "value": "Changing…"
+    }
+  ],
+  "Cnm0QA": [
+    {
+      "type": 0,
+      "value": "Queued"
+    }
+  ],
+  "CxfKLC": [
+    {
+      "type": 0,
+      "value": "Pages"
+    }
+  ],
+  "D3idYv": [
+    {
+      "type": 0,
+      "value": "Settings"
+    }
+  ],
+  "DLEiSJ": [
+    {
+      "type": 0,
+      "value": "Publish now"
+    }
+  ],
+  "Db6T6A": [
+    {
+      "type": 0,
+      "value": "Backup code"
+    }
+  ],
+  "Dddouo": [
+    {
+      "type": 0,
+      "value": "Thanks for confirming. We’ve now sent a verification link to your new address — the change completes once you confirm it there."
+    }
+  ],
+  "DkQ5Q8": [
+    {
+      "type": 0,
+      "value": "Send reset link"
+    }
+  ],
+  "Dkkmwm": [
+    {
+      "type": 0,
+      "value": "Bold"
+    }
+  ],
+  "Dza45S": [
+    {
+      "type": 1,
+      "value": "fileName"
+    },
+    {
+      "type": 0,
+      "value": " was already added."
+    }
+  ],
+  "E48Kyi": [
+    {
+      "type": 0,
+      "value": "No matching components"
+    }
+  ],
+  "ECzNTO": [
+    {
+      "type": 0,
+      "value": "Pending operations"
+    }
+  ],
+  "EO2f2y": [
+    {
+      "type": 0,
+      "value": "Could not reorder the template. Please try again."
+    }
+  ],
+  "EYIw2M": [
+    {
+      "type": 0,
+      "value": "Clear selection"
+    }
+  ],
+  "EuKk9L": [
+    {
+      "type": 0,
+      "value": "This document has no metadata schema."
+    }
+  ],
+  "F1xUPr": [
+    {
+      "type": 0,
+      "value": "Remove passkey "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "F38z7A": [
+    {
+      "type": 0,
+      "value": "Could not move the asset. Please try again."
+    }
+  ],
+  "FDHrXx": [
+    {
+      "type": 0,
+      "value": "Start from a blank document type, or create from an existing template."
+    }
+  ],
+  "FPni1F": [
+    {
+      "type": 0,
+      "value": "Create template"
+    }
+  ],
+  "FazwRl": [
+    {
+      "type": 0,
+      "value": "Try again"
+    }
+  ],
+  "FeZ3P6": [
+    {
+      "type": 0,
+      "value": "Insert block"
+    }
+  ],
+  "G/0FQ6": [
+    {
+      "type": 0,
+      "value": "Could not move the document. Please try again."
+    }
+  ],
+  "G/yZLu": [
+    {
+      "type": 0,
+      "value": "Remove"
+    }
+  ],
+  "G18mTN": [
+    {
+      "type": 0,
+      "value": "An account with this email already exists."
+    }
+  ],
+  "GMu0Br": [
+    {
+      "type": 0,
+      "value": "Unlink Symbol"
+    }
+  ],
+  "GNl2bl": [
+    {
+      "type": 0,
+      "value": "Clear color"
+    }
+  ],
+  "Ga4MM0": [
+    {
+      "type": 0,
+      "value": "Could not restore this item. It may need a new slug."
+    }
+  ],
+  "GgXBPh": [
+    {
+      "type": 0,
+      "value": "Alternative text"
+    }
+  ],
+  "Gts8j+": [
+    {
+      "type": 0,
+      "value": "No published versions yet."
+    }
+  ],
+  "H/t1yl": [
+    {
+      "type": 0,
+      "value": "Drop a component here"
+    }
+  ],
+  "H2dli1": [
+    {
+      "type": 0,
+      "value": "Asset name"
+    }
+  ],
+  "HAlOn1": [
+    {
+      "type": 0,
+      "value": "Name"
+    }
+  ],
+  "HWhnps": [
+    {
+      "type": 0,
+      "value": "Symbols"
+    }
+  ],
+  "HaRPzJ": [
+    {
+      "type": 0,
+      "value": "Desktop preview"
+    }
+  ],
+  "HuEUEK": [
+    {
+      "type": 0,
+      "value": "Search assets by name, alt text or tags"
+    }
+  ],
+  "I7jgKq": [
+    {
+      "type": 0,
+      "value": "New symbol"
+    }
+  ],
+  "IDm1Bv": [
+    {
+      "type": 0,
+      "value": "Could not save the variants. Please try again."
+    }
+  ],
+  "IGhwse": [
+    {
+      "type": 0,
+      "value": "Search components..."
+    }
+  ],
+  "IJY3Nd": [
+    {
+      "type": 0,
+      "value": "Search colors..."
+    }
+  ],
+  "IZFEUg": [
+    {
+      "type": 0,
+      "value": "Ready"
+    }
+  ],
+  "IfyZ6W": [
+    {
+      "type": 0,
+      "value": "This password is too short."
+    }
+  ],
+  "IkgqwO": [
+    {
+      "type": 0,
+      "value": "Email updated"
+    }
+  ],
+  "IoDlcd": [
+    {
+      "type": 0,
+      "value": "Slug"
+    }
+  ],
+  "J6ywQ3": [
+    {
+      "type": 0,
+      "value": "Camera"
+    }
+  ],
+  "J9E+D7": [
+    {
+      "type": 0,
+      "value": "Node actions"
+    }
+  ],
+  "JKh7o+": [
+    {
+      "type": 0,
+      "value": "A folder with this name already exists at this level."
+    }
+  ],
+  "JN6MSK": [
+    {
+      "type": 0,
+      "value": "Set new password"
+    }
+  ],
+  "JcxKqA": [
+    {
+      "type": 0,
+      "value": "Could not move the symbol. Please try again."
+    }
+  ],
+  "JkS37H": [
+    {
+      "type": 0,
+      "value": "Undo"
+    }
+  ],
+  "Jn8RtE": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "No assets selected"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " asset selected"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " assets selected"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "Ju1qdH": [
+    {
+      "type": 0,
+      "value": "Active collaborators"
+    }
+  ],
+  "JybpsB": [
+    {
+      "type": 0,
+      "value": "Use authenticator code"
+    }
+  ],
+  "K3r6DQ": [
+    {
+      "type": 0,
+      "value": "Delete"
+    }
+  ],
+  "KPMC7r": [
+    {
+      "type": 0,
+      "value": "Align center"
+    }
+  ],
+  "KQ8XIA": [
+    {
+      "type": 0,
+      "value": "Password must be at least 8 characters long."
+    }
+  ],
+  "KQ9L9d": [
+    {
+      "type": 0,
+      "value": "Zoom In"
+    }
+  ],
+  "KQvWvD": [
+    {
+      "type": 0,
+      "value": "Deleted"
+    }
+  ],
+  "KRxbPe": [
+    {
+      "type": 0,
+      "value": "No matching items"
+    }
+  ],
+  "Kau+zp": [
+    {
+      "type": 0,
+      "value": "Layers"
+    }
+  ],
+  "KeviPm": [
+    {
+      "type": 0,
+      "value": "Form errors"
+    }
+  ],
+  "KwuGp1": [
+    {
+      "type": 0,
+      "value": "Could not rename the document. Please try again."
+    }
+  ],
+  "L1PHmX": [
+    {
+      "type": 0,
+      "value": "Search tree"
+    }
+  ],
+  "L4nXIc": [
+    {
+      "type": 0,
+      "value": "Change password"
+    }
+  ],
+  "LCWnLX": [
+    {
+      "type": 0,
+      "value": "Disable two-factor authentication"
+    }
+  ],
+  "LDZ9O2": [
+    {
+      "type": 0,
+      "value": "This file exceeds the maximum allowed size."
+    }
+  ],
+  "LDtvDj": [
+    {
+      "type": 0,
+      "value": "This file type is not accepted."
+    }
+  ],
+  "Lanilk": [
+    {
+      "type": 0,
+      "value": "A publish could not be applied and was not retried. Make a change to start a new draft."
+    }
+  ],
+  "M77Nuo": [
+    {
+      "type": 0,
+      "value": "Invalid credentials"
+    }
+  ],
+  "MY9bC6": [
+    {
+      "type": 0,
+      "value": "Publishing this would create a duplicate URL on the live site."
+    }
+  ],
+  "MZpd+6": [
+    {
+      "type": 0,
+      "value": "Analyzing"
+    }
+  ],
+  "McnLsx": [
+    {
+      "type": 0,
+      "value": "When"
+    }
+  ],
+  "Mfgs+g": [
+    {
+      "type": 0,
+      "value": "TOTP QR code"
+    }
+  ],
+  "Mgc+TB": [
+    {
+      "type": 0,
+      "value": "e.g. MacBook Touch ID"
+    }
+  ],
+  "Mtkgev": [
+    {
+      "type": 0,
+      "value": "clear input"
+    }
+  ],
+  "N7ZHMN": [
+    {
+      "type": 0,
+      "value": "No tags yet. Start typing to add one."
+    }
+  ],
+  "N97nmG": [
+    {
+      "type": 0,
+      "value": "Backup codes copied"
+    }
+  ],
+  "NDV5Mq": [
+    {
+      "type": 0,
+      "value": "Options"
+    }
+  ],
+  "NHv+H6": [
+    {
+      "type": 0,
+      "value": "Assets…"
+    }
+  ],
+  "NIynnB": [
+    {
+      "type": 0,
+      "value": "Current password"
+    }
+  ],
+  "NKM8LC": [
+    {
+      "type": 0,
+      "value": "Can’t scan? Enter this secret manually:"
+    }
+  ],
+  "NMpezK": [
+    {
+      "type": 0,
+      "value": "Authenticator code"
+    }
+  ],
+  "NNgJWB": [
+    {
+      "type": 0,
+      "value": "Settings…"
+    }
+  ],
+  "O/7OKm": [
+    {
+      "type": 0,
+      "value": "Could not queue the unpublish. Please try again."
+    }
+  ],
+  "O0HFzX": [
+    {
+      "type": 0,
+      "value": "Email change"
+    }
+  ],
+  "O0dr0e": [
+    {
+      "type": 0,
+      "value": "Publish variant"
+    }
+  ],
+  "O1wsuH": [
+    {
+      "type": 0,
+      "value": "Create Symbol"
+    }
+  ],
+  "OFTpvs": [
+    {
+      "type": 0,
+      "value": "Collapse row"
+    }
+  ],
+  "ORGv1Q": [
+    {
+      "type": 0,
+      "value": "Created"
+    }
+  ],
+  "OVmnFd": [
+    {
+      "type": 0,
+      "value": "Mobile preview"
+    }
+  ],
+  "Okl/Cr": [
+    {
+      "type": 0,
+      "value": "This link is invalid or has expired. Please request the email change again."
+    }
+  ],
+  "OwjS9p": [
+    {
+      "type": 0,
+      "value": "Select a timezone"
+    }
+  ],
+  "PCSt5T": [
+    {
+      "type": 0,
+      "value": "Preferences"
+    }
+  ],
+  "POJ46N": [
+    {
+      "type": 0,
+      "value": "Restoring…"
+    }
+  ],
+  "PZ/vAI": [
+    {
+      "type": 0,
+      "value": "or use the + button above"
+    }
+  ],
+  "PZjIi5": [
+    {
+      "type": 0,
+      "value": "No document types are registered."
+    }
+  ],
+  "PfxzLv": [
+    {
+      "type": 0,
+      "value": "Checking…"
+    }
+  ],
+  "PiZbK/": [
+    {
+      "type": 0,
+      "value": "File type"
+    }
+  ],
+  "Py189G": [
+    {
+      "type": 0,
+      "value": "Security"
+    }
+  ],
+  "PypmE/": [
+    {
+      "type": 0,
+      "value": "This link is invalid or has expired."
+    }
+  ],
+  "QJPa8m": [
+    {
+      "type": 0,
+      "value": "Store these backup codes in a safe place. Each code can be used once to sign in if you lose access to your authenticator app."
+    }
+  ],
+  "QZRsyl": [
+    {
+      "type": 0,
+      "value": "Please enter a name."
+    }
+  ],
+  "QgDZLG": [
+    {
+      "type": 0,
+      "value": "Could not load the document tree."
+    }
+  ],
+  "Qlfpsz": [
+    {
+      "type": 0,
+      "value": "New slug"
+    }
+  ],
+  "QlsDcr": [
+    {
+      "type": 0,
+      "value": "Action"
+    }
+  ],
+  "Qp1beM": [
+    {
+      "type": 0,
+      "value": "Path"
+    }
+  ],
+  "QpnPOl": [
+    {
+      "type": 0,
+      "value": "Option "
+    },
+    {
+      "type": 1,
+      "value": "position"
+    }
+  ],
+  "R3R1/S": [
+    {
+      "type": 0,
+      "value": "Christmas takeover"
+    }
+  ],
+  "R4eTbo": [
+    {
+      "type": 0,
+      "value": "Could not reorder the document. Please try again."
+    }
+  ],
+  "RDKpQX": [
+    {
+      "type": 0,
+      "value": "Drag node"
+    }
+  ],
+  "RKRuF7": [
+    {
+      "type": 0,
+      "value": "Start typing to search"
+    }
+  ],
+  "RWVkTy": [
+    {
+      "type": 0,
+      "value": "Show options"
+    }
+  ],
+  "RWoRpT": [
+    {
+      "type": 0,
+      "value": "The password you entered is incorrect."
+    }
+  ],
+  "RbbiT3": [
+    {
+      "type": 0,
+      "value": "Your password is incorrect."
+    }
+  ],
+  "Rdlh9D": [
+    {
+      "type": 0,
+      "value": "Errors"
+    }
+  ],
+  "Rw7iI7": [
+    {
+      "type": 0,
+      "value": "Disable"
+    }
+  ],
+  "RyNnL6": [
+    {
+      "type": 0,
+      "value": "Search components"
+    }
+  ],
+  "S0GZhw": [
+    {
+      "type": 0,
+      "value": "Updated metadata"
+    }
+  ],
+  "S8VmMn": [
+    {
+      "type": 0,
+      "value": "Create symbol"
+    }
+  ],
+  "SOGttA": [
+    {
+      "type": 0,
+      "value": "Select parent node"
+    }
+  ],
+  "SPEUj3": [
+    {
+      "type": 0,
+      "value": "A symbol with slug \""
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "\" already exists at this level."
+    }
+  ],
+  "SRR0mD": [
+    {
+      "type": 0,
+      "value": "Display name is required."
+    }
+  ],
+  "SZFgR1": [
+    {
+      "type": 0,
+      "value": "Please enter a backup code."
+    }
+  ],
+  "SZgqVM": [
+    {
+      "type": 0,
+      "value": "Enter a slug."
+    }
+  ],
+  "ScwITu": [
+    {
+      "type": 0,
+      "value": "Restore deleted items"
+    }
+  ],
+  "SgToND": [
+    {
+      "type": 0,
+      "value": "By"
+    }
+  ],
+  "Srz+uU": [
+    {
+      "type": 0,
+      "value": "Editor toolbar"
+    }
+  ],
+  "T0bwmY": [
+    {
+      "type": 0,
+      "value": "Use a backup code"
+    }
+  ],
+  "T4VxQN": [
+    {
+      "type": 0,
+      "value": "Loading…"
+    }
+  ],
+  "TDaF6J": [
+    {
+      "type": 0,
+      "value": "Dismiss"
+    }
+  ],
+  "TREF5U": [
+    {
+      "type": 0,
+      "value": "Camera details"
+    }
+  ],
+  "ThZMaA": [
+    {
+      "type": 0,
+      "value": "Dimensions"
+    }
+  ],
+  "TkEsoc": [
+    {
+      "type": 0,
+      "value": "Version history"
+    }
+  ],
+  "TqSTI0": [
+    {
+      "type": 0,
+      "value": "Enable"
+    }
+  ],
+  "U6t0OS": [
+    {
+      "type": 0,
+      "value": "Document navigation"
+    }
+  ],
+  "U7pvDb": [
+    {
+      "type": 0,
+      "value": "Could not publish the changes. Please try again."
+    }
+  ],
+  "ULsJTk": [
+    {
+      "type": 0,
+      "value": "Published by"
+    }
+  ],
+  "UOWviE": [
+    {
+      "type": 0,
+      "value": "No deleted items to restore."
+    }
+  ],
+  "UaGiHn": [
+    {
+      "type": 0,
+      "value": "Resize column"
+    }
+  ],
+  "UdLgQh": [
+    {
+      "type": 0,
+      "value": "This upload is not in a state that allows this operation."
+    }
+  ],
+  "Us7LYd": [
+    {
+      "type": 0,
+      "value": "Describe the asset for screen readers"
+    }
+  ],
+  "Uzzhfy": [
+    {
+      "type": 0,
+      "value": "Toggle dark mode"
+    }
+  ],
+  "V/JHlm": [
+    {
+      "type": 0,
+      "value": "Forgot password?"
+    }
+  ],
+  "VC9Ivy": [
+    {
+      "type": 0,
+      "value": "Renaming the asset failed."
+    }
+  ],
+  "VCHJad": [
+    {
+      "type": 0,
+      "value": "New folder"
+    }
+  ],
+  "VS+3fh": [
+    {
+      "type": 0,
+      "value": "Tablet preview"
+    }
+  ],
+  "VdfJA7": [
+    {
+      "type": 0,
+      "value": "We sent a confirmation link to "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "currentEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " (your current address). The change to "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "newEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " takes effect after you confirm it there and verify the new address."
+    }
+  ],
+  "Vo93gC": [
+    {
+      "type": 0,
+      "value": "Edit asset"
+    }
+  ],
+  "VzzYJk": [
+    {
+      "type": 0,
+      "value": "Create"
+    }
+  ],
+  "W/5hwr": [
+    {
+      "type": 0,
+      "value": "Something went wrong. Please try again."
+    }
+  ],
+  "W7J4Dh": [
+    {
+      "type": 0,
+      "value": "Could not create the symbol. Please try again."
+    }
+  ],
+  "WUV28A": [
+    {
+      "type": 0,
+      "value": "Saving…"
+    }
+  ],
+  "WV86p5": [
+    {
+      "type": 0,
+      "value": "Select a template…"
+    }
+  ],
+  "WvWTsM": [
+    {
+      "type": 0,
+      "value": "History…"
+    }
+  ],
+  "X4ka0r": [
+    {
+      "type": 0,
+      "value": "Could not send the reset email. Please try again."
+    }
+  ],
+  "XHYdTL": [
+    {
+      "type": 0,
+      "value": "Too many uploads in progress — finish or cancel some first."
+    }
+  ],
+  "XMUL1w": [
+    {
+      "type": 0,
+      "value": "Object"
+    }
+  ],
+  "XmmG72": [
+    {
+      "type": 0,
+      "value": "Could not load options"
+    }
+  ],
+  "XuOjHZ": [
+    {
+      "type": 0,
+      "value": "Exposure"
+    }
+  ],
+  "Y09kHk": [
+    {
+      "type": 0,
+      "value": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
+    }
+  ],
+  "YD4qZU": [
+    {
+      "type": 0,
+      "value": "The original location no longer exists — choose where to restore this item."
+    }
+  ],
+  "YZaTRP": [
+    {
+      "type": 0,
+      "value": "Pick a location…"
+    }
+  ],
+  "YcZ6AO": [
+    {
+      "type": 0,
+      "value": "Deleted by"
+    }
+  ],
+  "YtxGgO": [
+    {
+      "type": 0,
+      "value": "Connecting…"
+    }
+  ],
+  "Yyp8xw": [
+    {
+      "type": 0,
+      "value": "Reconnecting…"
+    }
+  ],
+  "Z78Ois": [
+    {
+      "type": 0,
+      "value": "Variant: "
+    },
+    {
+      "type": 1,
+      "value": "variant"
+    }
+  ],
+  "Z8NQih": [
+    {
+      "type": 0,
+      "value": "Could not load the symbol library."
+    }
+  ],
+  "ZQJoRa": [
+    {
+      "type": 0,
+      "value": "Two-factor authentication is enabled. Signing in with your password requires a code from your authenticator app."
+    }
+  ],
+  "Zmrie7": [
+    {
+      "type": 0,
+      "value": "Two-factor authentication"
+    }
+  ],
+  "a5msuh": [
+    {
+      "type": 0,
+      "value": "Yes"
+    }
+  ],
+  "aEhjYg": [
+    {
+      "type": 0,
+      "value": "Outline"
+    }
+  ],
+  "aH4De2": [
+    {
+      "type": 0,
+      "value": "Source"
+    }
+  ],
+  "aI80kg": [
+    {
+      "type": 0,
+      "value": "Properties"
+    }
+  ],
+  "aJ/bsX": [
+    {
+      "type": 0,
+      "value": "Drag to reorder"
+    }
+  ],
+  "aTgjTE": [
+    {
+      "type": 0,
+      "value": "Add passkey"
+    }
+  ],
+  "acrOoz": [
+    {
+      "type": 0,
+      "value": "Continue"
+    }
+  ],
+  "agOXPD": [
+    {
+      "type": 0,
+      "value": "Size"
+    }
+  ],
+  "ap1iCP": [
+    {
+      "type": 0,
+      "value": "Untitled folder"
+    }
+  ],
+  "ax205x": [
+    {
+      "type": 0,
+      "value": "Choose a variant"
+    }
+  ],
+  "bJEU5f": [
+    {
+      "type": 0,
+      "value": "Forgot your current password? Email me a reset link."
+    }
+  ],
+  "baRFiF": [
+    {
+      "type": 0,
+      "value": "Form"
+    }
+  ],
+  "bfa6lq": [
+    {
+      "type": 0,
+      "value": "Could not add the folder. Please try again."
+    }
+  ],
+  "buCyWO": [
+    {
+      "type": 0,
+      "value": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
+    }
+  ],
+  "cLjlrC": [
+    {
+      "type": 0,
+      "value": "Add component"
+    }
+  ],
+  "cSpGb7": [
+    {
+      "type": 0,
+      "value": "Fit to Content"
+    }
+  ],
+  "cWW2tS": [
+    {
+      "type": 0,
+      "value": "Block type"
+    }
+  ],
+  "catxSO": [
+    {
+      "type": 0,
+      "value": "Remove asset"
+    }
+  ],
+  "cl4pKG": [
+    {
+      "type": 0,
+      "value": "Toggle popup"
+    }
+  ],
+  "cuGhlV": [
+    {
+      "type": 0,
+      "value": "This template is no longer available — returning to the start."
+    }
+  ],
+  "cvBprO": [
+    {
+      "type": 0,
+      "value": "Log in with your new address."
+    }
+  ],
+  "cyR7Kh": [
+    {
+      "type": 0,
+      "value": "Back"
+    }
+  ],
+  "d1uESJ": [
+    {
+      "type": 0,
+      "value": "Assets"
+    }
+  ],
+  "d3ql3t": [
+    {
+      "type": 0,
+      "value": "Remove asset link"
+    }
+  ],
+  "d8X+n5": [
+    {
+      "type": 0,
+      "value": "Change asset"
+    }
+  ],
+  "d9nbYn": [
+    {
+      "type": 0,
+      "value": "No passkeys yet. Passkeys let you sign in without a password."
+    }
+  ],
+  "dChb0Y": [
+    {
+      "type": 0,
+      "value": "Scan the QR code"
+    }
+  ],
+  "dG6wgp": [
+    {
+      "type": 0,
+      "value": "An item with this slug already exists at this level."
+    }
+  ],
+  "dOQCL8": [
+    {
+      "type": 0,
+      "value": "Display name"
+    }
+  ],
+  "dQvZ+J": [
+    {
+      "type": 0,
+      "value": "Use template"
+    }
+  ],
+  "dVGBSo": [
+    {
+      "type": 0,
+      "value": "Active variant"
+    }
+  ],
+  "dcgyVs": [
+    {
+      "type": 0,
+      "value": "Verification email sent"
+    }
+  ],
+  "doTRpC": [
+    {
+      "type": 0,
+      "value": "Could not remove passkey"
+    }
+  ],
+  "drh2NU": [
+    {
+      "type": 0,
+      "value": "Bullet list"
+    }
+  ],
+  "dsDfPU": [
+    {
+      "type": 0,
+      "value": "Could not delete the template. Please try again."
+    }
+  ],
+  "e9nmYn": [
+    {
+      "type": 0,
+      "value": "This device is already registered with a passkey for this account."
+    }
+  ],
+  "eAxQYT": [
+    {
+      "type": 0,
+      "value": "No document"
+    }
+  ],
+  "eDy55B": [
+    {
+      "type": 0,
+      "value": "Last publish failed"
+    }
+  ],
+  "eJfYup": [
+    {
+      "type": 0,
+      "value": "E-Mail-Address"
+    }
+  ],
+  "eWEURO": [
+    {
+      "type": 0,
+      "value": "Select documents…"
+    }
+  ],
+  "eYOCdx": [
+    {
+      "type": 0,
+      "value": "Could not log out. Please try again."
+    }
+  ],
+  "ejqA8E": [
+    {
+      "type": 0,
+      "value": "Publish history"
+    }
+  ],
+  "f1gRVw": [
+    {
+      "type": 0,
+      "value": "moved to root"
+    }
+  ],
+  "f5IQQs": [
+    {
+      "type": 0,
+      "value": "Select an asset"
+    }
+  ],
+  "f8EiQ4": [
+    {
+      "type": 0,
+      "value": "Hand tool"
+    }
+  ],
+  "fF376U": [
+    {
+      "type": 0,
+      "value": "Current"
+    }
+  ],
+  "fGrFXI": [
+    {
+      "type": 0,
+      "value": "Inline code"
+    }
+  ],
+  "fTHhSB": [
+    {
+      "type": 0,
+      "value": "New password"
+    }
+  ],
+  "ff2VGL": [
+    {
+      "type": 0,
+      "value": "Sending…"
+    }
+  ],
+  "fr30KR": [
+    {
+      "type": 0,
+      "value": "Add document"
+    }
+  ],
+  "fsB/4p": [
+    {
+      "type": 0,
+      "value": "Saved"
+    }
+  ],
+  "g2V+es": [
+    {
+      "type": 0,
+      "value": "Italic"
+    }
+  ],
+  "g5pX+a": [
+    {
+      "type": 0,
+      "value": "About"
+    }
+  ],
+  "gZbloJ": [
+    {
+      "type": 0,
+      "value": "Your current password is incorrect."
+    }
+  ],
+  "gjKB4B": [
+    {
+      "type": 0,
+      "value": "We sent a verification link to "
+    },
+    {
+      "type": 8,
+      "value": "strong",
+      "children": [
+        {
+          "type": 1,
+          "value": "newEmail"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ". The change takes effect once you confirm it there."
+    }
+  ],
+  "gmzkU9": [
+    {
+      "type": 0,
+      "value": "Link asset"
+    }
+  ],
+  "gyrIEl": [
+    {
+      "type": 0,
+      "value": "File"
+    }
+  ],
+  "h/HeZb": [
+    {
+      "type": 0,
+      "value": "Choose a new password"
+    }
+  ],
+  "h5P++h": [
+    {
+      "type": 0,
+      "value": "Variants"
+    }
+  ],
+  "h9aBq7": [
+    {
+      "type": 0,
+      "value": "Password changed"
+    }
+  ],
+  "hVYDVU": [
+    {
+      "type": 0,
+      "value": "Deleted variant"
+    }
+  ],
+  "hWI142": [
+    {
+      "type": 0,
+      "value": "The variant for this version was deleted — choose a variant to restore its content into."
+    }
+  ],
+  "hsYvDX": [
+    {
+      "type": 0,
+      "value": "Uploading"
+    }
+  ],
+  "huWCKu": [
+    {
+      "type": 0,
+      "value": "Sign out on other devices"
+    }
+  ],
+  "hx0Rwq": [
+    {
+      "type": 0,
+      "value": "Could not copy to clipboard"
+    }
+  ],
+  "hyw/Cv": [
+    {
+      "type": 0,
+      "value": "Trust this device"
+    }
+  ],
+  "i2TIdM": [
+    {
+      "type": 0,
+      "value": "Create a new page or pick one from the Pages tab."
+    }
+  ],
+  "iFsDVR": [
+    {
+      "type": 0,
+      "value": "Loading"
+    }
+  ],
+  "iMPZ/6": [
+    {
+      "type": 0,
+      "value": "Top level"
+    }
+  ],
+  "iMo1MH": [
+    {
+      "type": 0,
+      "value": "Asset metadata"
+    }
+  ],
+  "iNyg2a": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " exceeds the maximum size of "
+    },
+    {
+      "type": 1,
+      "value": "max"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
+  "iO050q": [
+    {
+      "type": 0,
+      "value": "Uncategorized"
+    }
+  ],
+  "iXNbPf": [
+    {
+      "type": 0,
+      "value": "Rename"
+    }
+  ],
+  "ihE5mp": [
+    {
+      "type": 0,
+      "value": "Empty canvas — drop a component to get started"
+    }
+  ],
+  "ip0XCG": [
+    {
+      "type": 0,
+      "value": "Enter the six-digit code from your authenticator app to confirm the setup."
+    }
+  ],
+  "jAavL/": [
+    {
+      "type": 0,
+      "value": "Open app"
+    }
+  ],
+  "jCeQCs": [
+    {
+      "type": 0,
+      "value": "Couldn’t restore"
+    }
+  ],
+  "jHJmjf": [
+    {
+      "type": 0,
+      "value": "No results"
+    }
+  ],
+  "jPCOAf": [
+    {
+      "type": 0,
+      "value": "Could not save preferences"
+    }
+  ],
+  "jUqYir": [
+    {
+      "type": 0,
+      "value": "Added "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "jVaHV1": [
+    {
+      "type": 0,
+      "value": "Documents panel"
+    }
+  ],
+  "jWDuFc": [
+    {
+      "type": 0,
+      "value": "Align left"
+    }
+  ],
+  "jm/spn": [
+    {
+      "type": 0,
+      "value": "Reset"
+    }
+  ],
+  "jvo0vs": [
+    {
+      "type": 0,
+      "value": "Save"
+    }
+  ],
+  "k/m1jM": [
+    {
+      "type": 0,
+      "value": "Comment (optional)"
+    }
+  ],
+  "k0I9qa": [
+    {
+      "type": 0,
+      "value": "Empty outline — drop a component to add it"
+    }
+  ],
+  "kBJUtE": [
+    {
+      "type": 0,
+      "value": "Video"
+    }
+  ],
+  "kNLPWW": [
+    {
+      "type": 0,
+      "value": "Add Item"
+    }
+  ],
+  "kO3T8e": [
+    {
+      "type": 0,
+      "value": "Your email address is also your login. A confirmation link will be sent to your current address before the change takes effect."
+    }
+  ],
+  "kfby99": [
+    {
+      "type": 0,
+      "value": "This password is too long."
+    }
+  ],
+  "kqso8P": [
+    {
+      "type": 0,
+      "value": "Loading variants…"
+    }
+  ],
+  "l/OqLB": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " asset"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " assets"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "l5eE15": [
+    {
+      "type": 0,
+      "value": "This symbol is no longer available — returning to the start."
+    }
+  ],
+  "l63K3T": [
+    {
+      "type": 0,
+      "value": "Edit Symbol"
+    }
+  ],
+  "l95YvM": [
+    {
+      "type": 0,
+      "value": "No items"
+    }
+  ],
+  "l9nFah": [
+    {
+      "type": 0,
+      "value": "This change conflicts with another pending publish. Refresh and try again."
+    }
+  ],
+  "lGJaj2": [
+    {
+      "type": 0,
+      "value": "New template"
+    }
+  ],
+  "lH8y+X": [
+    {
+      "type": 0,
+      "value": "Strikethrough"
+    }
+  ],
+  "lRpHBD": [
+    {
+      "type": 0,
+      "value": "Follow your browser’s prompt to create the passkey…"
+    }
+  ],
+  "leiRV9": [
+    {
+      "type": 0,
+      "value": "Saving the asset metadata failed."
+    }
+  ],
+  "lhYegh": [
+    {
+      "type": 0,
+      "value": "Add folder"
+    }
+  ],
+  "lziheh": [
+    {
+      "type": 0,
+      "value": "Could not rename the folder. Please try again."
+    }
+  ],
+  "m0ZLfG": [
+    {
+      "type": 0,
+      "value": "That code didn’t work. Please try again."
+    }
+  ],
+  "m3Lt/m": [
+    {
+      "type": 0,
+      "value": "Could not load folders."
+    }
+  ],
+  "m8yUrm": [
+    {
+      "type": 0,
+      "value": "Choose a location"
+    }
+  ],
+  "mIlwdk": [
+    {
+      "type": 0,
+      "value": "Changes saved locally"
+    }
+  ],
+  "nAC6CH": [
+    {
+      "type": 1,
+      "value": "path"
+    },
+    {
+      "type": 0,
+      "value": " (missing)"
+    }
+  ],
+  "nMwGMj": [
+    {
+      "type": 0,
+      "value": "Captured"
+    }
+  ],
+  "nawoot": [
+    {
+      "type": 0,
+      "value": "This symbol is no longer available — returning to the document."
+    }
+  ],
+  "o1ZNnE": [
+    {
+      "type": 0,
+      "value": "Could not reorder the folder. Please try again."
+    }
+  ],
+  "oJm2bE": [
+    {
+      "type": 0,
+      "value": "Nothing pending. Edits you make will appear here."
+    }
+  ],
+  "oLAGfo": [
+    {
+      "type": 0,
+      "value": "Could not add the template. Please try again."
+    }
+  ],
+  "oNQMUn": [
+    {
+      "type": 0,
+      "value": "Refresh external data"
+    }
+  ],
+  "oRhNds": [
+    {
+      "type": 0,
+      "value": "Timezone updated"
+    }
+  ],
+  "oT3u80": [
+    {
+      "type": 0,
+      "value": "Publish changes"
+    }
+  ],
+  "oUWADl": [
+    {
+      "type": 0,
+      "value": "No"
+    }
+  ],
+  "obFEg1": [
+    {
+      "type": 0,
+      "value": "Aperture"
+    }
+  ],
+  "ogRMFK": [
+    {
+      "type": 0,
+      "value": "No document open"
+    }
+  ],
+  "olCGAB": [
+    {
+      "type": 0,
+      "value": "The request timed out or was cancelled. Please try again."
+    }
+  ],
+  "owsFpi": [
+    {
+      "type": 0,
+      "value": "The file content does not match its file type."
+    }
+  ],
+  "p+kmJg": [
+    {
+      "type": 0,
+      "value": "Reset your password"
+    }
+  ],
+  "p4N05H": [
+    {
+      "type": 0,
+      "value": "Upload"
+    }
+  ],
+  "pHczqv": [
+    {
+      "type": 0,
+      "value": "Restore into variant"
+    }
+  ],
+  "pKiROQ": [
+    {
+      "type": 0,
+      "value": "Could not load passkeys. Please try again."
+    }
+  ],
+  "pOSP8v": [
+    {
+      "type": 0,
+      "value": "That email address is invalid."
+    }
+  ],
+  "pgMcaz": [
+    {
+      "type": 0,
+      "value": "Save your backup codes"
+    }
+  ],
+  "pgadYT": [
+    {
+      "type": 0,
+      "value": "Could not queue the publish. Please try again."
+    }
+  ],
+  "phXGea": [
+    {
+      "type": 0,
+      "value": "Nothing selected."
+    }
+  ],
+  "q0+99k": [
+    {
+      "type": 0,
+      "value": "Select…"
+    }
+  ],
+  "q5Xl0M": [
+    {
+      "type": 0,
+      "value": "Verify"
+    }
+  ],
+  "qENDOK": [
+    {
+      "type": 0,
+      "value": "A slug is required."
+    }
+  ],
+  "qK912r": [
+    {
+      "type": 0,
+      "value": "Create folder"
+    }
+  ],
+  "qKqtMC": [
+    {
+      "type": 0,
+      "value": "Paragraph"
+    }
+  ],
+  "qn+YpM": [
+    {
+      "type": 0,
+      "value": "moved"
+    }
+  ],
+  "r0FgVC": [
+    {
+      "type": 0,
+      "value": "Create document"
+    }
+  ],
+  "r2F7hB": [
+    {
+      "type": 0,
+      "value": "Disabling…"
+    }
+  ],
+  "r5pj/5": [
+    {
+      "type": 0,
+      "value": "Drag"
+    }
+  ],
+  "rOS9Ns": [
+    {
+      "type": 0,
+      "value": "The passkey could not be created. Your browser may have cancelled the request."
+    }
+  ],
+  "rOZptg": [
+    {
+      "type": 0,
+      "value": "Workspace"
+    }
+  ],
+  "rQUSqe": [
+    {
+      "type": 0,
+      "value": "Creating…"
+    }
+  ],
+  "rbrahO": [
+    {
+      "type": 0,
+      "value": "Close"
+    }
+  ],
+  "rvKi8+": [
+    {
+      "type": 0,
+      "value": "Could not rename the template. Please try again."
+    }
+  ],
+  "rvirM2": [
+    {
+      "type": 0,
+      "value": "Location"
+    }
+  ],
+  "rxehLG": [
+    {
+      "type": 0,
+      "value": "Processing failed on the server."
+    }
+  ],
+  "rzbYbE": [
+    {
+      "type": 0,
+      "value": "Target"
+    }
+  ],
+  "s4yZXg": [
+    {
+      "type": 0,
+      "value": "Signing in…"
+    }
+  ],
+  "s88ium": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " result"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " results"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "sYryBa": [
+    {
+      "type": 0,
+      "value": "Confirmation email sent"
+    }
+  ],
+  "syEQFE": [
+    {
+      "type": 0,
+      "value": "Publish"
+    }
+  ],
+  "syyiHr": [
+    {
+      "type": 0,
+      "value": "Empty workspace"
+    }
+  ],
+  "t10blv": [
+    {
+      "type": 0,
+      "value": "Could not request the email change. Please try again."
+    }
+  ],
+  "tActYl": [
+    {
+      "type": 0,
+      "value": "Could not load the variants. Please try again."
+    }
+  ],
+  "tFQdah": [
+    {
+      "type": 0,
+      "value": "File storage is not configured on this server."
+    }
+  ],
+  "tJD2B0": [
+    {
+      "type": 0,
+      "value": "Moved"
+    }
+  ],
+  "tOhfn5": [
+    {
+      "type": 0,
+      "value": "Cancel upload"
+    }
+  ],
+  "tsx/60": [
+    {
+      "type": 0,
+      "value": "Could not delete the asset. Please try again."
+    }
+  ],
+  "tzMNF3": [
+    {
+      "type": 0,
+      "value": "Status"
+    }
+  ],
+  "u2dnDo": [
+    {
+      "type": 0,
+      "value": "Slot: \""
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "\""
+    }
+  ],
+  "uH62QS": [
+    {
+      "type": 0,
+      "value": "I saved these codes"
+    }
+  ],
+  "uMbKNQ": [
+    {
+      "type": 0,
+      "value": "Focal length"
+    }
+  ],
+  "uXKvtQ": [
+    {
+      "type": 0,
+      "value": "Justify"
+    }
+  ],
+  "uhCZsS": [
+    {
+      "type": 0,
+      "value": "Drag from the Components panel or the Tree"
+    }
+  ],
+  "uln7eT": [
+    {
+      "type": 0,
+      "value": "Zoom Out"
+    }
+  ],
+  "uvOOhc": [
+    {
+      "type": 0,
+      "value": "No document open."
+    }
+  ],
+  "vBlT6y": [
+    {
+      "type": 0,
+      "value": "Documents"
+    }
+  ],
+  "vLV/ZO": [
+    {
+      "type": 0,
+      "value": "Restoring a symbol whose parent was removed isn’t supported yet."
+    }
+  ],
+  "vXCeIi": [
+    {
+      "type": 0,
+      "value": "Failed"
+    }
+  ],
+  "vXkuOR": [
+    {
+      "type": 0,
+      "value": "Error message"
+    }
+  ],
+  "vf+RDs": [
+    {
+      "type": 0,
+      "value": "unique-slug"
+    }
+  ],
+  "voBl9K": [
+    {
+      "type": 0,
+      "value": "Renamed slug"
+    }
+  ],
+  "vzYPVX": [
+    {
+      "type": 0,
+      "value": "Keyboard shortcuts"
+    }
+  ],
+  "vzp+Zd": [
+    {
+      "type": 0,
+      "value": "Could not add the symbol. Please try again."
+    }
+  ],
+  "w7tf2z": [
+    {
+      "type": 0,
+      "value": "Published"
+    }
+  ],
+  "wFmAFC": [
+    {
+      "type": 0,
+      "value": "Page"
+    }
+  ],
+  "wL7VAE": [
+    {
+      "type": 0,
+      "value": "Actions"
+    }
+  ],
+  "wS3NwB": [
+    {
+      "type": 0,
+      "value": "Two-factor authentication disabled"
+    }
+  ],
+  "wWFMPS": [
+    {
+      "type": 0,
+      "value": "Add \""
+    },
+    {
+      "type": 1,
+      "value": "value"
+    },
+    {
+      "type": 0,
+      "value": "\""
+    }
+  ],
+  "wbU4tD": [
+    {
+      "type": 0,
+      "value": "Unpublished"
+    }
+  ],
+  "wd9XF9": [
+    {
+      "type": 0,
+      "value": "Scan this QR code with your preferred authenticator app (e.g. 1Password, Google Authenticator)."
+    }
+  ],
+  "we/HN6": [
+    {
+      "type": 0,
+      "value": "Reset link sent to "
+    },
+    {
+      "type": 1,
+      "value": "email"
+    }
+  ],
+  "we4Lby": [
+    {
+      "type": 0,
+      "value": "Info"
+    }
+  ],
+  "widiWd": [
+    {
+      "type": 0,
+      "value": "Failed to create symbol."
+    }
+  ],
+  "wm4QpB": [
+    {
+      "type": 0,
+      "value": "Could not delete the symbol. Please try again."
+    }
+  ],
+  "wmirkP": [
+    {
+      "type": 0,
+      "value": "Document"
+    }
+  ],
+  "wn3VHq": [
+    {
+      "type": 0,
+      "value": "Enable two-factor authentication"
+    }
+  ],
+  "x8GwKg": [
+    {
+      "type": 0,
+      "value": "Enter the code from your app"
+    }
+  ],
+  "xGb4Yf": [
+    {
+      "type": 0,
+      "value": "Expand row"
+    }
+  ],
+  "xKNFjT": [
+    {
+      "type": 0,
+      "value": "At least one variant is required."
+    }
+  ],
+  "xLigG0": [
+    {
+      "type": 0,
+      "value": "Selection"
+    }
+  ],
+  "xo6xYn": [
+    {
+      "type": 0,
+      "value": "Could not reset the password. Please try again."
+    }
+  ],
+  "xpccQZ": [
+    {
+      "type": 0,
+      "value": "Could not create the template. Please try again."
+    }
+  ],
+  "xrk6zg": [
+    {
+      "type": 0,
+      "value": "Updated"
+    }
+  ],
+  "xyET3x": [
+    {
+      "type": 0,
+      "value": "Drag and drop files here"
+    }
+  ],
+  "xyu/IQ": [
+    {
+      "type": 0,
+      "value": "Lens"
+    }
+  ],
+  "y1Z3or": [
+    {
+      "type": 0,
+      "value": "Language"
+    }
+  ],
+  "yKtHhI": [
+    {
+      "type": 0,
+      "value": "Your password has been changed and you’ve been signed out on all devices. Sign in with your new password."
+    }
+  ],
+  "yLUQDb": [
+    {
+      "type": 0,
+      "value": "Moved to "
+    },
+    {
+      "type": 1,
+      "value": "folder"
+    }
+  ],
+  "yRdZwO": [
+    {
+      "type": 0,
+      "value": "Go to login"
+    }
+  ],
+  "yiM5Wr": [
+    {
+      "type": 0,
+      "value": "Passkey added"
+    }
+  ],
+  "ypCHIE": [
+    {
+      "type": 0,
+      "value": "A template with slug \""
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "\" already exists at this level."
+    }
+  ],
+  "yuQ593": [
+    {
+      "type": 0,
+      "value": "Account menu"
+    }
+  ],
+  "zN6gSb": [
+    {
+      "type": 0,
+      "value": "Header bar"
+    }
+  ],
+  "zTbLfn": [
+    {
+      "type": 0,
+      "value": "Parent"
+    }
+  ],
+  "zWK+mf": [
+    {
+      "type": 0,
+      "value": "Unpublish variant"
+    }
+  ],
+  "zpPXXn": [
+    {
+      "type": 0,
+      "value": "Could not move the template. Please try again."
+    }
+  ],
+  "zz6ObK": [
+    {
+      "type": 0,
+      "value": "Restore"
+    }
+  ]
+}

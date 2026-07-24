@@ -12,6 +12,7 @@ import { EmptyCanvasPlaceholder } from './empty-canvas-placeholder.js'
 import { EditorEventLayer } from './event-layer/editor-event-layer.js'
 import { EditorIframe } from './iframe/editor-iframe.js'
 import { EditorVisualOverlay } from './overlays/visual-overlay.js'
+import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 
 export function EditorCanvasArea() {
@@ -48,6 +49,7 @@ export function EditorCanvasArea() {
               />
             </EditorIframe>
           </div>
+          <RemoteCursorLayer />
         </EditorCanvas>
       </EditorDragWrapper>
     </CanvasContextMenu>

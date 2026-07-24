@@ -217,6 +217,12 @@
       "value": "Neue E-Mail-Adresse"
     }
   ],
+  "2XkSLC": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht umbenannt werden. Bitte versuche es erneut."
+    }
+  ],
   "2en0jY": [
     {
       "type": 0,
@@ -343,6 +349,12 @@
       "value": "Zeile auswählen"
     }
   ],
+  "4yEE8e": [
+    {
+      "type": 0,
+      "value": "Die Vorlagen konnten nicht geladen werden."
+    }
+  ],
   "51ufy+": [
     {
       "type": 0,
@@ -371,6 +383,12 @@
     {
       "type": 0,
       "value": "Original herunterladen"
+    }
+  ],
+  "5OxwFz": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
     }
   ],
   "5UoW6K": [
@@ -589,6 +607,12 @@
     {
       "type": 0,
       "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
+  "A3ptul": [
+    {
+      "type": 0,
+      "value": "Vorlagen"
     }
   ],
   "A6sL8J": [
@@ -849,6 +873,12 @@
       "value": "Ausstehende Vorgänge"
     }
   ],
+  "EO2f2y": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht neu angeordnet werden. Bitte versuche es erneut."
+    }
+  ],
   "EYIw2M": [
     {
       "type": 0,
@@ -885,6 +915,12 @@
     {
       "type": 0,
       "value": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
+    }
+  ],
+  "FPni1F": [
+    {
+      "type": 0,
+      "value": "Vorlage erstellen"
     }
   ],
   "FazwRl": [
@@ -965,6 +1001,12 @@
       "value": "Name"
     }
   ],
+  "HWhnps": [
+    {
+      "type": 0,
+      "value": "Symbole"
+    }
+  ],
   "HaRPzJ": [
     {
       "type": 0,
@@ -975,6 +1017,12 @@
     {
       "type": 0,
       "value": "Assets nach Name, Alternativtext oder Tags durchsuchen"
+    }
+  ],
+  "I7jgKq": [
+    {
+      "type": 0,
+      "value": "Neues Symbol"
     }
   ],
   "IDm1Bv": [
@@ -1043,6 +1091,12 @@
       "value": "Neues Passwort festlegen"
     }
   ],
+  "JcxKqA": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht verschoben werden. Bitte versuche es erneut."
+    }
+  ],
   "JkS37H": [
     {
       "type": 0,
@@ -1087,6 +1141,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "Ju1qdH": [
+    {
+      "type": 0,
+      "value": "Aktive Mitbearbeiter"
     }
   ],
   "JybpsB": [
@@ -1501,6 +1561,20 @@
       "value": "Übergeordneten Knoten auswählen"
     }
   ],
+  "SPEUj3": [
+    {
+      "type": 0,
+      "value": "Ein Symbol mit dem Slug „"
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
   "SRR0mD": [
     {
       "type": 0,
@@ -1703,6 +1777,12 @@
       "value": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     }
   ],
+  "W7J4Dh": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht erstellt werden. Bitte versuche es erneut."
+    }
+  ],
   "WUV28A": [
     {
       "type": 0,
@@ -1795,6 +1875,12 @@
     {
       "type": 1,
       "value": "variant"
+    }
+  ],
+  "Z8NQih": [
+    {
+      "type": 0,
+      "value": "Die Symbolbibliothek konnte nicht geladen werden."
     }
   ],
   "ZQJoRa": [
@@ -2011,6 +2097,12 @@
     {
       "type": 0,
       "value": "Aufzählungsliste"
+    }
+  ],
+  "dsDfPU": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
   "e9nmYn": [
@@ -2435,6 +2527,12 @@
       "value": "Diese Änderung steht im Konflikt mit einer anderen ausstehenden Veröffentlichung. Lade neu und versuche es erneut."
     }
   ],
+  "lGJaj2": [
+    {
+      "type": 0,
+      "value": "Neue Vorlage"
+    }
+  ],
   "lH8y+X": [
     {
       "type": 0,
@@ -2521,6 +2619,12 @@
     {
       "type": 0,
       "value": "Nichts ausstehend. Deine Änderungen erscheinen hier."
+    }
+  ],
+  "oLAGfo": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht hinzugefügt werden. Bitte versuche es erneut."
     }
   ],
   "oNQMUn": [
@@ -2695,6 +2799,12 @@
     {
       "type": 0,
       "value": "Schließen"
+    }
+  ],
+  "rvKi8+": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht umbenannt werden. Bitte versuche es erneut."
     }
   ],
   "rvirM2": [
@@ -2905,6 +3015,12 @@
       "value": "Tastaturkürzel"
     }
   ],
+  "vzp+Zd": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht hinzugefügt werden. Bitte versuche es erneut."
+    }
+  ],
   "w7tf2z": [
     {
       "type": 0,
@@ -2932,7 +3048,7 @@
   "wWFMPS": [
     {
       "type": 0,
-      "value": "\""
+      "value": "„"
     },
     {
       "type": 1,
@@ -2940,7 +3056,7 @@
     },
     {
       "type": 0,
-      "value": "\" hinzufügen"
+      "value": "“ hinzufügen"
     }
   ],
   "wbU4tD": [
@@ -2979,6 +3095,12 @@
     {
       "type": 0,
       "value": "Symbol konnte nicht erstellt werden."
+    }
+  ],
+  "wm4QpB": [
+    {
+      "type": 0,
+      "value": "Das Symbol konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
   "wmirkP": [
@@ -3021,6 +3143,12 @@
     {
       "type": 0,
       "value": "Das Passwort konnte nicht zurückgesetzt werden. Bitte versuche es erneut."
+    }
+  ],
+  "xpccQZ": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht erstellt werden. Bitte versuche es erneut."
     }
   ],
   "xrk6zg": [
@@ -3079,6 +3207,20 @@
       "value": "Passkey hinzugefügt"
     }
   ],
+  "ypCHIE": [
+    {
+      "type": 0,
+      "value": "Eine Vorlage mit dem Slug „"
+    },
+    {
+      "type": 1,
+      "value": "slug"
+    },
+    {
+      "type": 0,
+      "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
   "yuQ593": [
     {
       "type": 0,
@@ -3101,6 +3243,12 @@
     {
       "type": 0,
       "value": "Veröffentlichung der Variante aufheben"
+    }
+  ],
+  "zpPXXn": [
+    {
+      "type": 0,
+      "value": "Die Vorlage konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
   "zz6ObK": [

@@ -11,6 +11,7 @@ interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
 
 export interface AwarenessLike {
   setLocalStateField: (field: string, value: unknown) => void
+  getStates?: () => Map<number, Record<string, unknown>>
   [key: string]: unknown
 }
 
@@ -23,6 +24,25 @@ export interface AwarenessChange {
 type AwarenessChangeHandler = (change: AwarenessChange, origin: unknown) => void
 
 const CURSOR_FIELD = 'cursor'
+
+function caretProjectionOf(state: Record<string, unknown> | undefined) {
+  if (!state) return null
+  return JSON.stringify([state['user'] ?? null, state['cursor'] ?? null])
+}
+
+function updateCaretProjection(
+  cache: Map<number, string>,
+  id: number,
+  projection: string | null,
+) {
+  const changed = projection !== (cache.get(id) ?? null)
+  if (projection === null) {
+    cache.delete(id)
+  } else {
+    cache.set(id, projection)
+  }
+  return changed
+}
 
 /**
  * Wraps a Y.Awareness so `setLocalStateField('cursor', null)` only passes
@@ -47,7 +67,10 @@ const CURSOR_FIELD = 'cursor'
  *
  * The wrapper also drops local-only `change` events from subscriptions made
  * through it: decorations render remote clients only, but each local write
- * would fan a meta transaction into every editor.
+ * would fan a meta transaction into every editor. Remote events whose changed
+ * clients kept an identical `{user, cursor}` projection are dropped too, so
+ * high-frequency presence fields (mouse pointers) never dispatch editor
+ * transactions.
  */
 export function createScopedAwareness(awareness: AwarenessLike) {
   let didWriteCursor = false
@@ -59,12 +82,33 @@ export function createScopedAwareness(awareness: AwarenessLike) {
   const wrapChangeHandler = (handler: AwarenessChangeHandler) => {
     let wrapped = wrappedChangeHandlers.get(handler)
     if (!wrapped) {
-      wrapped = (change, origin) => {
-        const own = awareness['clientID']
-        if (typeof own === 'number') {
-          const ids = [...change.added, ...change.updated, ...change.removed]
-          if (ids.length > 0 && ids.every((id) => id === own)) return
+      const caretProjections = new Map<number, string>()
+
+      const hasCaretRelevantChange = (ids: number[]) => {
+        const states = awareness.getStates?.()
+        if (!states) return true
+        let relevant = false
+        for (const id of ids) {
+          const projection = caretProjectionOf(states.get(id))
+          if (updateCaretProjection(caretProjections, id, projection)) {
+            relevant = true
+          }
         }
+        return relevant
+      }
+
+      wrapped = (change, origin) => {
+        const ids = [...change.added, ...change.updated, ...change.removed]
+        const own = awareness['clientID']
+        if (
+          typeof own === 'number' &&
+          ids.length > 0 &&
+          ids.every((id) => id === own)
+        ) {
+          return
+        }
+        const relevant = hasCaretRelevantChange(ids)
+        if (ids.length > 0 && !relevant && change.removed.length === 0) return
         handler(change, origin)
       }
       wrappedChangeHandlers.set(handler, wrapped)

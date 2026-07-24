@@ -1,0 +1,112 @@
+import type { AwarenessUser } from '#sync/awareness-user.js'
+
+const POINTER_FIELD = 'pointer'
+
+const COORDINATE_LIMIT = 1_000_000
+
+export interface PointerAwarenessState {
+  x: number
+  y: number
+  doc: string
+}
+
+export interface PresenceAwarenessState {
+  user?: unknown
+  pointer?: unknown
+}
+
+export interface PresenceAwareness {
+  clientID: number
+  getLocalState: () => Record<string, unknown> | null
+  setLocalState: (state: Record<string, unknown>) => void
+  setLocalStateField: (field: string, value: unknown) => void
+  getStates: () => Map<number, PresenceAwarenessState>
+  on: (event: 'change', handler: () => void) => void
+  off: (event: 'change', handler: () => void) => void
+}
+
+export interface RemotePointer {
+  clientId: number
+  name: string
+  color: string
+  x: number
+  y: number
+}
+
+export const NO_POINTERS: RemotePointer[] = []
+
+export function isAwarenessUser(value: unknown): value is AwarenessUser {
+  if (typeof value !== 'object' || value === null) return false
+  const user = value as Record<string, unknown>
+  return typeof user['name'] === 'string' && typeof user['color'] === 'string'
+}
+
+function isValidCoordinate(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Math.abs(value) <= COORDINATE_LIMIT
+  )
+}
+
+function isPointerForDoc(
+  value: unknown,
+  docKey: string,
+): value is PointerAwarenessState {
+  if (typeof value !== 'object' || value === null) return false
+  const pointer = value as Record<string, unknown>
+  return (
+    isValidCoordinate(pointer['x']) &&
+    isValidCoordinate(pointer['y']) &&
+    pointer['doc'] === docKey
+  )
+}
+
+export function computeRemotePointers(
+  awareness: PresenceAwareness,
+  docKey: string,
+): RemotePointer[] {
+  const pointers: RemotePointer[] = []
+  for (const [clientId, state] of awareness.getStates()) {
+    if (clientId === awareness.clientID) continue
+    const { user, pointer } = state
+    if (!isAwarenessUser(user)) continue
+    if (!isPointerForDoc(pointer, docKey)) continue
+    pointers.push({
+      clientId,
+      name: user.name,
+      color: user.color,
+      x: pointer.x,
+      y: pointer.y,
+    })
+  }
+  if (pointers.length === 0) return NO_POINTERS
+  return pointers.toSorted((a, b) => a.clientId - b.clientId)
+}
+
+export function sameRemotePointers(a: RemotePointer[], b: RemotePointer[]) {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  return a.every((pointer, i) => {
+    const other = b[i]!
+    return (
+      pointer.clientId === other.clientId &&
+      pointer.name === other.name &&
+      pointer.color === other.color &&
+      pointer.x === other.x &&
+      pointer.y === other.y
+    )
+  })
+}
+
+export function publishPointer(
+  awareness: PresenceAwareness,
+  pointer: PointerAwarenessState | null,
+) {
+  if (awareness.getLocalState() === null) {
+    if (pointer === null) return
+    awareness.setLocalState({ [POINTER_FIELD]: pointer })
+  } else {
+    awareness.setLocalStateField(POINTER_FIELD, pointer)
+  }
+}

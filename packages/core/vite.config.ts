@@ -4,7 +4,7 @@ import path from 'node:path'
 import preserveDirectives from 'rollup-preserve-directives'
 import { type Plugin, defineConfig } from 'vite'
 
-import { formatjsSwcPlugin } from './formatjs-plugin.js'
+import { createFormatjsSwcPlugin } from './formatjs-plugin.js'
 
 const entries = Object.fromEntries(
   globSync('src/**/*.{ts,tsx}', {
@@ -100,9 +100,13 @@ function injectImportedCss(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
-    react({ plugins: [formatjsSwcPlugin] }),
+    react({
+      plugins: [
+        createFormatjsSwcPlugin({ removeDefaultMessage: mode === 'lib' }),
+      ],
+    }),
     preserveDirectives() as Plugin,
     emitCssPreamble(),
     injectImportedCss(),
@@ -133,4 +137,4 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: false,
   },
-})
+}))

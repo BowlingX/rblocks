@@ -7,6 +7,7 @@ import { useIntl } from 'react-intl'
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { WorkspaceBreadcrumb } from '#app/breadcrumb'
 import { AssetGalleryDialog } from '#cms/assets/gallery'
+import { PresenceAvatars } from '#editor/presence/presence-avatars.jsx'
 import { PublishButton } from '#editor/publish'
 import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { Topbar } from '#ui/layout/topbar'
@@ -61,6 +62,7 @@ export const AppShellTopbar = () => {
         actions={<WorkspaceBreadcrumb />}
         trailing={
           <>
+            <PresenceAvatars />
             <AppShellSyncStatus />
             <PublishButton disabled={!can('document_publish')} />
             <AppShellUserMenu />

@@ -216,3 +216,122 @@ describe('scoped awareness change filtering', () => {
     expect(handler).toHaveBeenCalledTimes(1)
   })
 })
+
+function makeStatefulEmittingAwareness(clientID = 7) {
+  const listeners = new Map<string, Set<ChangeListener>>()
+  const states = new Map<number, Record<string, unknown>>()
+  const awareness = {
+    clientID,
+    setLocalStateField: vi.fn(),
+    getStates: () => states,
+    on: (event: string, handler: ChangeListener) => {
+      let set = listeners.get(event)
+      if (!set) {
+        set = new Set()
+        listeners.set(event, set)
+      }
+      set.add(handler)
+    },
+    off: (event: string, handler: ChangeListener) => {
+      listeners.get(event)?.delete(handler)
+    },
+  } satisfies AwarenessLike
+  const emitUpdated = (clientId: number, origin: unknown = 'remote') => {
+    for (const handler of listeners.get('change') ?? []) {
+      handler({ added: [], updated: [clientId], removed: [] }, origin)
+    }
+  }
+  const emitRemoved = (clientId: number, origin: unknown = 'remote') => {
+    for (const handler of listeners.get('change') ?? []) {
+      handler({ added: [], updated: [], removed: [clientId] }, origin)
+    }
+  }
+  const scoped = createScopedAwareness(awareness) as AwarenessLike & {
+    on: (event: string, handler: ChangeListener) => void
+    off: (event: string, handler: ChangeListener) => void
+  }
+  return { scoped, states, emitUpdated, emitRemoved }
+}
+
+describe('scoped awareness caret-relevance filtering', () => {
+  const caretUser = { name: 'Ada', color: '#111111' }
+  const caretCursor = { anchor: 1, head: 1 }
+
+  it('drops remote events where only non-caret fields changed', () => {
+    const { scoped, states, emitUpdated } = makeStatefulEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.set(12, { user: caretUser, cursor: caretCursor, pointer: { x: 1 } })
+    emitUpdated(12)
+    expect(handler).toHaveBeenCalledTimes(1)
+
+    states.set(12, { user: caretUser, cursor: caretCursor, pointer: { x: 2 } })
+    emitUpdated(12)
+    states.set(12, { user: caretUser, cursor: caretCursor, pointer: null })
+    emitUpdated(12)
+
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('forwards events when the cursor or user changes', () => {
+    const { scoped, states, emitUpdated } = makeStatefulEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.set(12, { user: caretUser, cursor: caretCursor })
+    emitUpdated(12)
+    states.set(12, { user: caretUser, cursor: { anchor: 3, head: 3 } })
+    emitUpdated(12)
+    states.set(12, {
+      user: { name: 'Ada', color: '#333333' },
+      cursor: { anchor: 3, head: 3 },
+    })
+    emitUpdated(12)
+
+    expect(handler).toHaveBeenCalledTimes(3)
+  })
+
+  it('forwards the removal of a previously seen client', () => {
+    const { scoped, states, emitUpdated, emitRemoved } =
+      makeStatefulEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.set(12, { user: caretUser, cursor: caretCursor })
+    emitUpdated(12)
+    states.delete(12)
+    emitRemoved(12)
+
+    expect(handler).toHaveBeenCalledTimes(2)
+  })
+
+  it('forwards the removal of a client that never emitted a change event', () => {
+    const { scoped, states, emitRemoved } = makeStatefulEmittingAwareness(7)
+    states.set(12, { user: caretUser, cursor: caretCursor })
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.delete(12)
+    emitRemoved(12)
+
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops repeated pointer-only churn from a client without caret fields', () => {
+    const { scoped, states, emitUpdated } = makeStatefulEmittingAwareness(7)
+    const handler = vi.fn()
+    scoped.on('change', handler)
+
+    states.set(12, { pointer: { x: 1 } })
+    emitUpdated(12)
+    const callsAfterFirstSight = handler.mock.calls.length
+
+    states.set(12, { pointer: { x: 2 } })
+    emitUpdated(12)
+    states.set(12, { pointer: { x: 3 } })
+    emitUpdated(12)
+
+    expect(handler).toHaveBeenCalledTimes(callsAfterFirstSight)
+  })
+})

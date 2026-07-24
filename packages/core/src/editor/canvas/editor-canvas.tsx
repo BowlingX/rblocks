@@ -64,11 +64,15 @@ export const EditorCanvas = memo(function EditorCanvas({
 
   const handleScaleChange = useCallback(
     (scale: number) => {
+      canvasRef.current?.contentElement?.style.setProperty(
+        '--blocks-canvas-inverse-scale',
+        String(1 / scale),
+      )
       const next = Math.round(scale * 100)
       if (store.getState().zoom === next) return
       store.setState({ zoom: next })
     },
-    [store],
+    [store, canvasRef],
   )
 
   const handleTransformStart = useCallback(() => {

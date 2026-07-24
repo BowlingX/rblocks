@@ -506,6 +506,9 @@
   "Jn8RtE": {
     "defaultMessage": "{count, plural, =0 {No assets selected} one {# asset selected} other {# assets selected}}"
   },
+  "Ju1qdH": {
+    "defaultMessage": "Active collaborators"
+  },
   "JybpsB": {
     "defaultMessage": "Use authenticator code"
   },

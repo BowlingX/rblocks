@@ -1,0 +1,52 @@
+@layer blocks.components {
+  .root {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--blocks-z-overlay);
+  }
+
+  .cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .glyph {
+    position: relative;
+    transform: scale(var(--blocks-canvas-inverse-scale, 1));
+    transform-origin: 0 0;
+  }
+
+  .arrow {
+    display: block;
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+  }
+
+  .chip {
+    position: absolute;
+    top: 15px;
+    left: 11px;
+    font-family: var(--blocks-font-sans);
+    font-size: var(--blocks-font-size-xs);
+    line-height: normal;
+    font-weight: normal;
+    letter-spacing: 0;
+    color: white;
+    background-color: var(--blocks-collab-color);
+    padding: 1px 6px;
+    border-radius: 3px 8px 8px 8px;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cursor {
+      transition: transform 110ms linear;
+    }
+  }
+}

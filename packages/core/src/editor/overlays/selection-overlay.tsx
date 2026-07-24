@@ -46,7 +46,11 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   )
 
   return (
-    <div className={styles['root']} style={rootStyle}>
+    <div
+      className={styles['root']}
+      style={rootStyle}
+      data-canvas-overlay="true"
+    >
       {label && (
         <span className={styles['label']} style={labelStyle}>
           {label}

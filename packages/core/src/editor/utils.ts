@@ -80,7 +80,7 @@ interface IframeHitContext extends CanvasPointTransform {
 
 const identityToLocal = (x: number, y: number) => ({ x, y })
 
-function getCanvasPointTransform(
+export function getCanvasPointTransform(
   transformedElementRef: RefObject<HTMLElement | null>,
 ): CanvasPointTransform {
   const transformed = transformedElementRef.current

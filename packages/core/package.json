@@ -50,11 +50,12 @@
     }
   },
   "scripts": {
-    "build-lib": "rm -rf dist && concurrently \"vite build\" \"tsc -p tsconfig.build.json\"",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
     "intl:extract": "formatjs extract 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
-    "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json",
+    "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/locales/messages/en.json",
     "lint-ts": "tsc --noEmit",
-    "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm lint-ts",
+    "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm intl:verify && pnpm lint-ts",
+    "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/locales/messages 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*' '**/*.stories.*'",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "NODE_OPTIONS='--expose-gc' vitest",
     "test-ci": "NODE_OPTIONS='--expose-gc' vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",

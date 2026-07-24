@@ -10,7 +10,7 @@ import { UserBadge } from './user-badge.js'
  * when the user profile can't be resolved.
  */
 const meta = preview.meta({
-  title: 'UI/Layout/UserBadge',
+  title: 'UI/UserBadge',
   component: UserBadge,
   parameters: {
     layout: 'centered',

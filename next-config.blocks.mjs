@@ -3,6 +3,7 @@ const formatjsSwcPlugin = [
   {
     idInterpolationPattern: '[sha512:contenthash:base64:6]',
     ast: true,
+    removeDefaultMessage: process.env.NODE_ENV === 'production',
   },
 ]
 
