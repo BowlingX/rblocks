@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   build: {
     lib: {
-      entry: { server: 'src/server.ts', cli: 'src/cli.ts' },
+      entry: { server: 'src/server-entry.ts', cli: 'src/cli-entry.ts' },
       formats: ['es'],
     },
     minify: false,
