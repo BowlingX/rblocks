@@ -5,7 +5,7 @@ import type { DocumentTypeRegistryMap } from '@/lib/cms/document-types'
 
 type DocumentMeta = ResolvedDocumentMeta<DocumentTypeRegistryMap>
 
-type FieldsOf<TType extends DocumentMeta['type']> = Extract<
+export type FieldsOf<TType extends DocumentMeta['type']> = Extract<
   DocumentMeta,
   { type: TType }
 >['fields']
@@ -17,7 +17,9 @@ function pageMetadata(fields: FieldsOf<'page'>): Metadata {
   if (description || ogImageUrl) {
     metadata.openGraph = {
       description: description || undefined,
-      images: ogImageUrl ? [{ url: ogImageUrl }] : undefined,
+      images: ogImageUrl?.data?.src
+        ? [{ url: ogImageUrl.data?.src }]
+        : undefined,
     }
   }
   if (noIndex) metadata.robots = { index: false, follow: false }

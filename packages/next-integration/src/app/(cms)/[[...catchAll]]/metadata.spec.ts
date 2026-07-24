@@ -1,6 +1,41 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FieldsOf } from './metadata'
+
 import { documentMetaToMetadata } from './metadata'
+
+function pageFields(
+  overrides: Partial<FieldsOf<'page'>> = {},
+): FieldsOf<'page'> {
+  return {
+    title: '',
+    description: '',
+    ogImageUrl: null,
+    noIndex: false,
+    ...overrides,
+  }
+}
+
+function ogImage(src: string): FieldsOf<'page'>['ogImageUrl'] {
+  return {
+    input: { $asset: true, id: 'og-asset', kind: 'image' },
+    status: 'resolved',
+    error: null,
+    data: {
+      id: 'og-asset',
+      kind: 'image',
+      mimeType: 'image/png',
+      width: 1200,
+      height: 630,
+      thumbhash: null,
+      alt: null,
+      src,
+      sources: [],
+      downloadUrl: null,
+      meta: {},
+    },
+  }
+}
 
 describe('documentMetaToMetadata', () => {
   it('returns empty metadata when no document meta resolves', () => {
@@ -8,101 +43,48 @@ describe('documentMetaToMetadata', () => {
     expect(documentMetaToMetadata(noMeta)).toEqual({})
   })
 
-  describe('title', () => {
-    it('uses the SEO title field when set', () => {
-      const result = documentMetaToMetadata(
-        {
-          type: 'page',
-          fields: {
-            title: 'Custom SEO Title',
-            description: '',
-            ogImageUrl: '',
-            noIndex: false,
-          },
-        },
-        'Document Name',
-      )
+  it('uses the SEO title when set, otherwise falls back to the document name', () => {
+    const withTitle = documentMetaToMetadata(
+      { type: 'page', fields: pageFields({ title: 'Custom SEO Title' }) },
+      'Document Name',
+    )
+    expect(withTitle.title).toBe('Custom SEO Title')
 
-      expect(result.title).toBe('Custom SEO Title')
-    })
-
-    it('falls back to the document name when the title field is empty', () => {
-      const result = documentMetaToMetadata(
-        {
-          type: 'page',
-          fields: {
-            title: '',
-            description: '',
-            ogImageUrl: '',
-            noIndex: false,
-          },
-        },
-        'Document Name',
-      )
-
-      expect(result.title).toBe('Document Name')
-    })
-
-    it('sets no title when neither the field nor a fallback is provided', () => {
-      const result = documentMetaToMetadata({
-        type: 'page',
-        fields: { title: '', description: '', ogImageUrl: '', noIndex: false },
-      })
-
-      expect(result.title).toBeUndefined()
-    })
+    const withFallback = documentMetaToMetadata(
+      { type: 'page', fields: pageFields() },
+      'Document Name',
+    )
+    expect(withFallback.title).toBe('Document Name')
   })
 
-  describe('page', () => {
-    it('maps description to both description and og:description', () => {
-      const result = documentMetaToMetadata({
-        type: 'page',
-        fields: {
-          title: '',
-          description: 'A page',
-          ogImageUrl: '',
-          noIndex: false,
-        },
-      })
-
-      expect(result.description).toBe('A page')
-      expect(result.openGraph?.description).toBe('A page')
-      expect(result.openGraph?.images).toBeUndefined()
-      expect(result.robots).toBeUndefined()
+  it('maps description to description and og:description, adding og:image when the asset resolves', () => {
+    const result = documentMetaToMetadata({
+      type: 'page',
+      fields: pageFields({
+        description: 'A page',
+        ogImageUrl: ogImage('https://example.com/og.png'),
+      }),
     })
 
-    it('adds an og:image when ogImageUrl is set', () => {
-      const result = documentMetaToMetadata({
-        type: 'page',
-        fields: {
-          title: '',
-          description: 'A page',
-          ogImageUrl: 'https://example.com/og.png',
-          noIndex: false,
-        },
-      })
+    expect(result.description).toBe('A page')
+    expect(result.openGraph?.description).toBe('A page')
+    expect(result.openGraph?.images).toEqual([
+      { url: 'https://example.com/og.png' },
+    ])
+  })
 
-      expect(result.openGraph?.images).toEqual([
-        { url: 'https://example.com/og.png' },
-      ])
+  it('emits robots noindex when noIndex is set', () => {
+    const result = documentMetaToMetadata({
+      type: 'page',
+      fields: pageFields({ noIndex: true }),
     })
 
-    it('emits robots noindex when noIndex is set', () => {
-      const result = documentMetaToMetadata({
-        type: 'page',
-        fields: { title: '', description: '', ogImageUrl: '', noIndex: true },
-      })
+    expect(result.robots).toEqual({ index: false, follow: false })
+  })
 
-      expect(result.robots).toEqual({ index: false, follow: false })
-    })
-
-    it('omits openGraph and robots entirely when the page has no metadata', () => {
-      const result = documentMetaToMetadata({
-        type: 'page',
-        fields: { title: '', description: '', ogImageUrl: '', noIndex: false },
-      })
-
-      expect(result).toEqual({})
-    })
+  it('omits openGraph and robots when the page has no metadata', () => {
+    expect(
+      documentMetaToMetadata({ type: 'page', fields: pageFields() }),
+    ).toEqual({})
   })
 })

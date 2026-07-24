@@ -1,6 +1,8 @@
 import { defineDocument, field } from '@rblocks/core/schema'
 import { FileText } from 'lucide-react'
 
+import { asset } from '../asset-metadata'
+
 export const pageDocumentType = defineDocument({
   type: 'page',
   displayLabel: 'Page',
@@ -14,9 +16,8 @@ export const pageDocumentType = defineDocument({
       label: 'Meta Description',
       placeholder: 'Short summary for search engines and link previews.',
     }),
-    ogImageUrl: field.string({
-      label: 'Open Graph Image URL',
-      placeholder: 'https://example.com/og.png',
+    ogImageUrl: asset({
+      label: 'Open Graph Image',
     }),
     noIndex: field.boolean({
       label: 'Hide from search engines',
