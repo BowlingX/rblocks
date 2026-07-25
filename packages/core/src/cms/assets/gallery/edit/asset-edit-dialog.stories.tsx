@@ -158,7 +158,9 @@ const meta = preview.meta({
   component: AssetEditDialog,
   parameters: {
     layout: 'centered',
-    msw: { handlers },
+  },
+  beforeEach({ msw }) {
+    msw.use(...handlers)
   },
   decorators: [
     (Story) => (
@@ -349,7 +351,9 @@ export const CustomSchema = meta.story({
  * metadata form.
  */
 export const RenameAsset = meta.story({
-  parameters: { msw: { handlers: [...handlers, renameHandler] } },
+  beforeEach({ msw }) {
+    msw.use(renameHandler)
+  },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     renameSpy.mockClear()

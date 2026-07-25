@@ -100,7 +100,9 @@ const meta = preview.meta({
   title: 'Fields/Link',
   parameters: {
     layout: 'padded',
-    msw: { handlers: treeHandlers },
+  },
+  beforeEach({ msw }) {
+    msw.use(...treeHandlers)
   },
 })
 

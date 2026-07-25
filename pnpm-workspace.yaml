@@ -101,6 +101,7 @@ minimumReleaseAgeExclude:
   - graphile-utils@5.0.2
   - postgraphile@5.1.0
   - ruru@2.0.1
+  - concurrently@10.0.4
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

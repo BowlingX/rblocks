@@ -274,8 +274,8 @@ function DialogHost() {
 const meta = preview.meta({
   title: 'CMS/Assets/AssetGalleryDialog',
   component: AssetGalleryDialog,
-  parameters: {
-    msw: { handlers },
+  beforeEach({ msw }) {
+    msw.use(...handlers)
   },
   decorators: [
     (Story) => (

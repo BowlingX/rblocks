@@ -1,3 +1,4 @@
+/// <reference types="msw-storybook-addon/types" />
 import './styles.css'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
 import addonA11y from '@storybook/addon-a11y'
@@ -5,7 +6,8 @@ import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'
 import { definePreview, type Decorator } from '@storybook/react-vite'
 import { HttpResponse, http } from 'msw'
-import { initialize, mswLoader } from 'msw-storybook-addon'
+import addonMsw from 'msw-storybook-addon'
+import { setupWorker } from 'msw/browser'
 import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
@@ -27,14 +29,6 @@ function assetPlaceholderSvg(id: string) {
 
 // Increase the default timeout for CI runners
 configure({ asyncUtilTimeout: 5000 })
-
-initialize({ onUnhandledRequest: 'bypass' }, [
-  http.get('*/api/assets/:id/proxy/*', ({ params }) =>
-    HttpResponse.text(assetPlaceholderSvg(String(params['id'])), {
-      headers: { 'Content-Type': 'image/svg+xml' },
-    }),
-  ),
-])
 
 function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -76,6 +70,18 @@ const withIntl: Decorator = (Story, context) => {
 
 export default definePreview({
   addons: [
+    addonMsw(async () => {
+      const worker = setupWorker(
+        http.get('*/api/assets/:id/proxy/*', ({ params }) =>
+          HttpResponse.text(assetPlaceholderSvg(String(params['id'])), {
+            headers: { 'Content-Type': 'image/svg+xml' },
+          }),
+        ),
+      )
+
+      await worker.start({ onUnhandledRequest: 'bypass' })
+      return worker
+    }),
     addonA11y(),
     addonDocs(),
     addonRtl(),
@@ -83,7 +89,6 @@ export default definePreview({
     addonPerformance(),
   ],
   decorators: [withIntl, withThemeProvider],
-  loaders: [mswLoader],
   tags: ['autodocs'],
   globalTypes: {
     locale: {

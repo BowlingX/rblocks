@@ -105,8 +105,8 @@ const queryListbox = () =>
  */
 export const ClickInsertKeepsEditingSession = meta.story({
   render: () => <StoryWrapper setup={insertSetup} iframeId="slash-canvas-a" />,
-  parameters: {
-    msw: { handlers: galleryStoryHandlers },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
   },
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {
@@ -177,8 +177,8 @@ export const EscapeClosesMenuThenSession = meta.story({
  */
 export const DialogCloseRestoresFocus = meta.story({
   render: () => <StoryWrapper setup={dialogSetup} iframeId="slash-canvas-c" />,
-  parameters: {
-    msw: { handlers: galleryStoryHandlers },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
   },
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {

@@ -98,21 +98,15 @@ function publishedNode(
  */
 export const DefaultVariant = meta.story({
   args: { slug: '/about' },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          ok({
-            __typename: 'Query',
-            resolvePublishedPage: publishedNode(
-              'Welcome',
-              'default',
-              'Default',
-            ),
-          }),
-        ),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        ok({
+          __typename: 'Query',
+          resolvePublishedPage: publishedNode('Welcome', 'default', 'Default'),
+        }),
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -133,26 +127,24 @@ export const DefaultVariant = meta.story({
  */
 export const ChristmasWindowActive = meta.story({
   args: { slug: '/about', options: { at: new Date('2026-12-15T00:00:00Z') } },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          assertVarsThenOk(
-            (vars) => expect(vars.at).toBe('2026-12-15T00:00:00.000Z'),
-            {
-              __typename: 'Query',
-              resolvePublishedPage: publishedNode(
-                'Ho ho ho',
-                'christmas',
-                'Christmas',
-                '2026-12-01T00:00:00Z',
-                '2026-12-26T00:00:00Z',
-              ),
-            },
-          ),
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        assertVarsThenOk(
+          (vars) => expect(vars.at).toBe('2026-12-15T00:00:00.000Z'),
+          {
+            __typename: 'Query',
+            resolvePublishedPage: publishedNode(
+              'Ho ho ho',
+              'christmas',
+              'Christmas',
+              '2026-12-01T00:00:00Z',
+              '2026-12-26T00:00:00Z',
+            ),
+          },
         ),
-      ],
-    },
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -173,21 +165,15 @@ export const ChristmasWindowActive = meta.story({
  */
 export const ChristmasWindowExpired = meta.story({
   args: { slug: '/about', options: { at: new Date('2027-02-01T00:00:00Z') } },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          ok({
-            __typename: 'Query',
-            resolvePublishedPage: publishedNode(
-              'Welcome',
-              'default',
-              'Default',
-            ),
-          }),
-        ),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        ok({
+          __typename: 'Query',
+          resolvePublishedPage: publishedNode('Welcome', 'default', 'Default'),
+        }),
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -209,23 +195,21 @@ export const ChristmasWindowExpired = meta.story({
  */
 export const OverlappingWindows = meta.story({
   args: { slug: '/about' },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          ok({
-            __typename: 'Query',
-            resolvePublishedPage: publishedNode(
-              'A wins by order_index',
-              'campaign-a',
-              'Campaign A',
-              '2026-06-01T00:00:00Z',
-              '2026-07-01T00:00:00Z',
-            ),
-          }),
-        ),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        ok({
+          __typename: 'Query',
+          resolvePublishedPage: publishedNode(
+            'A wins by order_index',
+            'campaign-a',
+            'Campaign A',
+            '2026-06-01T00:00:00Z',
+            '2026-07-01T00:00:00Z',
+          ),
+        }),
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -249,27 +233,19 @@ export const DraftModeVariantId = meta.story({
       authToken: 'session-xyz',
     },
   },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchDraftPageBySlugQueryBlocks(
-          assertVarsThenOk(
-            (vars) =>
-              expect(vars.variantId).toBe(
-                '00000000-0000-7000-8000-00000000bbbb',
-              ),
-            {
-              __typename: 'Query',
-              resolvePage: pageNode(
-                'Christmas DRAFT',
-                'christmas',
-                'Christmas',
-              ),
-            },
-          ),
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchDraftPageBySlugQueryBlocks(
+        assertVarsThenOk(
+          (vars) =>
+            expect(vars.variantId).toBe('00000000-0000-7000-8000-00000000bbbb'),
+          {
+            __typename: 'Query',
+            resolvePage: pageNode('Christmas DRAFT', 'christmas', 'Christmas'),
+          },
         ),
-      ],
-    },
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -287,14 +263,12 @@ export const DraftModeVariantId = meta.story({
  */
 export const SlugNotFound = meta.story({
   args: { slug: '/missing' },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          ok({ __typename: 'Query', resolvePublishedPage: null }),
-        ),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        ok({ __typename: 'Query', resolvePublishedPage: null }),
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -309,17 +283,15 @@ export const SlugNotFound = meta.story({
  */
 export const ServerError = meta.story({
   args: { slug: '/about' },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(() =>
-          HttpResponse.json(
-            { errors: [{ message: 'Internal server error' }] },
-            { status: 500 },
-          ),
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(() =>
+        HttpResponse.json(
+          { errors: [{ message: 'Internal server error' }] },
+          { status: 500 },
         ),
-      ],
-    },
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -335,24 +307,22 @@ export const ServerError = meta.story({
  */
 export const VariantMetadataExposed = meta.story({
   args: { slug: '/about' },
-  parameters: {
-    msw: {
-      handlers: [
-        mockFetchPublishedPageBySlugQueryBlocks(
-          ok({
-            __typename: 'Query',
-            resolvePublishedPage: publishedNode(
-              'Welcome',
-              'default',
-              'Default',
-              null,
-              null,
-              { title: 'About us', ogImage: '/og.png' },
-            ),
-          }),
-        ),
-      ],
-    },
+  beforeEach({ msw }) {
+    msw.use(
+      mockFetchPublishedPageBySlugQueryBlocks(
+        ok({
+          __typename: 'Query',
+          resolvePublishedPage: publishedNode(
+            'Welcome',
+            'default',
+            'Default',
+            null,
+            null,
+            { title: 'About us', ogImage: '/og.png' },
+          ),
+        }),
+      ),
+    )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

@@ -315,8 +315,8 @@ export const LinkAssetFromGallery = meta.story({
   args: {
     assets: { accept: ['image'], image: { widths: [400, 800] } },
   },
-  parameters: {
-    msw: { handlers: galleryStoryHandlers },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
   },
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {

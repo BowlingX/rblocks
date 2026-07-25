@@ -160,8 +160,8 @@ export const KeyboardNavigationWraps = meta.story({
  */
 export const KeyboardSelectInsertsAsset = meta.story({
   args: { assets: IMAGE_ASSETS },
-  parameters: {
-    msw: { handlers: galleryStoryHandlers },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
   },
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {
@@ -179,8 +179,8 @@ export const KeyboardSelectInsertsAsset = meta.story({
 /** Clicking a command with the mouse inserts through the gallery as well. */
 export const MouseSelectOpensGallery = meta.story({
   args: { assets: IMAGE_ASSETS },
-  parameters: {
-    msw: { handlers: galleryStoryHandlers },
+  beforeEach({ msw }) {
+    msw.use(...galleryStoryHandlers)
   },
   decorators: [withGalleryProviders],
   play: async ({ canvasElement }) => {

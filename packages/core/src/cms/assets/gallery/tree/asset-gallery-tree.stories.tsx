@@ -187,7 +187,9 @@ const meta = preview.meta({
   component: AssetGalleryTree,
   parameters: {
     layout: 'centered',
-    msw: { handlers },
+  },
+  beforeEach({ msw }) {
+    msw.use(...handlers)
   },
   decorators: [
     (Story) => (

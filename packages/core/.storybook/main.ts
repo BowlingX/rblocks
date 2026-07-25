@@ -10,6 +10,7 @@ export default defineMain({
     '@storybook/addon-docs',
     '@storybook/addon-a11y',
     'storybook-addon-rtl',
+    'msw-storybook-addon',
   ],
   framework: {
     name: '@storybook/react-vite',
