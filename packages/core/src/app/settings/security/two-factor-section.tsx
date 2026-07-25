@@ -5,13 +5,13 @@ import { useCallback, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 
 import { useAuthClient, useSession } from '#app/auth/client.jsx'
+import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
 import { framelessPanels } from '#ui/panel'
 import { useToast } from '#ui/toast'
 
 import styles from '../styles.module.css'
-import { TwoFactorPasswordForm } from './two-factor-password-form.js'
 import { messages } from './two-factor-section.lang.js'
 import { TwoFactorWizard } from './two-factor-wizard.js'
 
@@ -76,7 +76,7 @@ export function TwoFactorSection() {
           aria-label={intl.formatMessage(messages.disableTwoFactor)}
           className={framelessPanels}
         >
-          <TwoFactorPasswordForm
+          <PasswordConfirmForm
             title={intl.formatMessage(messages.disableTwoFactor)}
             label={intl.formatMessage(messages.disable)}
             submittingLabel={intl.formatMessage(messages.disabling)}

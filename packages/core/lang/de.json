@@ -290,6 +290,9 @@
   "AaCOZ8": {
     "defaultMessage": "Asset wählen"
   },
+  "Aafhz5": {
+    "defaultMessage": "Du bist schon eine Weile angemeldet. Bitte bestätige dein Passwort, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
+  },
   "Ac+ezE": {
     "defaultMessage": "Wird eingereiht…"
   },
@@ -322,6 +325,9 @@
   },
   "APGChM": {
     "defaultMessage": "Dieses Element kann nur in einem Ordner oder auf oberster Ebene abgelegt werden."
+  },
+  "aPMmc8": {
+    "defaultMessage": "Wird bestätigt…"
   },
   "ASrBq8": {
     "defaultMessage": "Passkeys"
@@ -899,6 +905,9 @@
   "MZpd+6": {
     "defaultMessage": "Wird analysiert"
   },
+  "N2IrpM": {
+    "defaultMessage": "Bestätigen"
+  },
   "N7ZHMN": {
     "defaultMessage": "Noch keine Tags. Tippe, um einen hinzuzufügen."
   },
@@ -1295,6 +1304,9 @@
   "vLV/ZO": {
     "defaultMessage": "Das Wiederherstellen eines Symbols, dessen übergeordnetes Element entfernt wurde, wird noch nicht unterstützt."
   },
+  "vnZRop": {
+    "defaultMessage": "Bitte bestätige dein Passwort, um fortzufahren."
+  },
   "Vo93gC": {
     "defaultMessage": "Asset bearbeiten"
   },
@@ -1321,6 +1333,9 @@
   },
   "W/5hwr": {
     "defaultMessage": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "w/ArXE": {
+    "defaultMessage": "Passwort bestätigen"
   },
   "W7J4Dh": {
     "defaultMessage": "Das Symbol konnte nicht erstellt werden. Bitte versuche es erneut."

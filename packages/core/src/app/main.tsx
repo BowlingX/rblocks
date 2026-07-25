@@ -13,6 +13,7 @@ import type { CustomControls } from '#ui/form/json-form'
 
 import { ApolloClientProvider } from '#app/apollo'
 import { AuthClientProvider } from '#app/auth/client.jsx'
+import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { LanguageProvider, type LoadMessages } from '#app/intl'
 import {
@@ -184,6 +185,7 @@ export const Main = ({
                     customControls={customControls}
                   />
                   <Toaster />
+                  <ReauthDialog />
                   <SessionExpired />
                 </LanguageProvider>
               </AppLoader>

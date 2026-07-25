@@ -655,6 +655,12 @@
       "value": "Asset wählen"
     }
   ],
+  "Aafhz5": [
+    {
+      "type": 0,
+      "value": "Du bist schon eine Weile angemeldet. Bitte bestätige dein Passwort, um mit dieser sicherheitsrelevanten Aktion fortzufahren."
+    }
+  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -1295,6 +1301,12 @@
     {
       "type": 0,
       "value": "Eingabe leeren"
+    }
+  ],
+  "N2IrpM": [
+    {
+      "type": 0,
+      "value": "Bestätigen"
     }
   ],
   "N7ZHMN": [
@@ -1939,6 +1951,12 @@
     {
       "type": 0,
       "value": "Zum Sortieren ziehen"
+    }
+  ],
+  "aPMmc8": [
+    {
+      "type": 0,
+      "value": "Wird bestätigt…"
     }
   ],
   "aTgjTE": [
@@ -3013,6 +3031,12 @@
       "value": "eindeutiger-slug"
     }
   ],
+  "vnZRop": [
+    {
+      "type": 0,
+      "value": "Bitte bestätige dein Passwort, um fortzufahren."
+    }
+  ],
   "voBl9K": [
     {
       "type": 0,
@@ -3029,6 +3053,12 @@
     {
       "type": 0,
       "value": "Das Symbol konnte nicht hinzugefügt werden. Bitte versuche es erneut."
+    }
+  ],
+  "w/ArXE": [
+    {
+      "type": 0,
+      "value": "Passwort bestätigen"
     }
   ],
   "w7tf2z": [

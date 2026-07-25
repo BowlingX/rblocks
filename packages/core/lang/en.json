@@ -296,6 +296,9 @@
   "AaCOZ8": {
     "defaultMessage": "Pick asset"
   },
+  "Aafhz5": {
+    "defaultMessage": "You have been signed in for a while. Please confirm your password to continue with this security-sensitive action."
+  },
   "Ac+ezE": {
     "defaultMessage": "Queuing…"
   },
@@ -580,6 +583,9 @@
   },
   "Mtkgev": {
     "defaultMessage": "clear input"
+  },
+  "N2IrpM": {
+    "defaultMessage": "Confirm"
   },
   "N7ZHMN": {
     "defaultMessage": "No tags yet. Start typing to add one."
@@ -880,6 +886,9 @@
   },
   "aJ/bsX": {
     "defaultMessage": "Drag to reorder"
+  },
+  "aPMmc8": {
+    "defaultMessage": "Confirming…"
   },
   "aTgjTE": {
     "defaultMessage": "Add passkey"
@@ -1370,6 +1379,9 @@
   "vf+RDs": {
     "defaultMessage": "unique-slug"
   },
+  "vnZRop": {
+    "defaultMessage": "Please confirm your password to continue."
+  },
   "voBl9K": {
     "defaultMessage": "Renamed slug"
   },
@@ -1378,6 +1390,9 @@
   },
   "vzp+Zd": {
     "defaultMessage": "Could not add the symbol. Please try again."
+  },
+  "w/ArXE": {
+    "defaultMessage": "Confirm your password"
   },
   "w7tf2z": {
     "defaultMessage": "Published"

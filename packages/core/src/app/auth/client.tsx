@@ -16,6 +16,8 @@ import { createAuthClient } from 'better-auth/react'
 
 import type { Permission } from '#gql/graphql.js'
 
+import { reauthenticateClient } from './reauthenticate-client.js'
+
 const userFieldsSchema = {
   user: {
     locale: { type: 'string', required: false },
@@ -34,6 +36,7 @@ type AppAuthClient = ReturnType<
       ReturnType<typeof passkeyClient>,
       ReturnType<typeof twoFactorClient>,
       ReturnType<typeof inferAdditionalFields<never, typeof userFieldsSchema>>,
+      ReturnType<typeof reauthenticateClient>,
     ]
   }>
 >
@@ -51,6 +54,7 @@ const createAppAuthClient = (
       passkeyClient(),
       twoFactorClient(),
       inferAdditionalFields(userFieldsSchema),
+      reauthenticateClient(),
     ],
   })
 

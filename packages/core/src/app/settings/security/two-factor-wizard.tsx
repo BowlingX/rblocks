@@ -6,12 +6,12 @@ import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import { useAuthClient } from '#app/auth/client.jsx'
+import { PasswordConfirmForm } from '#app/auth/password-confirm-form.jsx'
 import { Dialog } from '#ui/dialog'
 import { useOtpVerify } from '#ui/form/otp-field'
 import { framelessPanels } from '#ui/panel'
 import { useToast } from '#ui/toast'
 
-import { TwoFactorPasswordForm } from './two-factor-password-form.js'
 import { DoneStep, ScanStep, VerifyStep } from './two-factor-steps.js'
 import { messages } from './two-factor-wizard.lang.js'
 
@@ -129,7 +129,7 @@ export function TwoFactorWizard({
           <Dialog.Header title={intl.formatMessage(STEP_TITLES[step.id])} />
         )}
         {step.id === 'password' && (
-          <TwoFactorPasswordForm<TotpSetupData>
+          <PasswordConfirmForm<TotpSetupData>
             title={intl.formatMessage(messages.enableTwoFactor)}
             label={intl.formatMessage(messages.continueLabel)}
             submittingLabel={intl.formatMessage(messages.checking)}

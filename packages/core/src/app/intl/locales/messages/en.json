@@ -659,6 +659,12 @@
       "value": "Pick asset"
     }
   ],
+  "Aafhz5": [
+    {
+      "type": 0,
+      "value": "You have been signed in for a while. Please confirm your password to continue with this security-sensitive action."
+    }
+  ],
   "Ac+ezE": [
     {
       "type": 0,
@@ -1295,6 +1301,12 @@
     {
       "type": 0,
       "value": "clear input"
+    }
+  ],
+  "N2IrpM": [
+    {
+      "type": 0,
+      "value": "Confirm"
     }
   ],
   "N7ZHMN": [
@@ -1939,6 +1951,12 @@
     {
       "type": 0,
       "value": "Drag to reorder"
+    }
+  ],
+  "aPMmc8": [
+    {
+      "type": 0,
+      "value": "Confirming…"
     }
   ],
   "aTgjTE": [
@@ -3013,6 +3031,12 @@
       "value": "unique-slug"
     }
   ],
+  "vnZRop": [
+    {
+      "type": 0,
+      "value": "Please confirm your password to continue."
+    }
+  ],
   "voBl9K": [
     {
       "type": 0,
@@ -3029,6 +3053,12 @@
     {
       "type": 0,
       "value": "Could not add the symbol. Please try again."
+    }
+  ],
+  "w/ArXE": [
+    {
+      "type": 0,
+      "value": "Confirm your password"
     }
   ],
   "w7tf2z": [

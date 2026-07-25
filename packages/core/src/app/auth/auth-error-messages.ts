@@ -17,6 +17,9 @@ const authErrorMessages: Record<string, MessageDescriptor> = defineMessages({
   PASSWORD_TOO_SHORT: { defaultMessage: 'This password is too short.' },
   PASSWORD_TOO_LONG: { defaultMessage: 'This password is too long.' },
   INVALID_TOKEN: { defaultMessage: 'This link is invalid or has expired.' },
+  SESSION_NOT_FRESH: {
+    defaultMessage: 'Please confirm your password to continue.',
+  },
 })
 
 export function authMessageFor(code: string | undefined) {

@@ -7,8 +7,10 @@ import type { IChangeEvent } from '@rjsf/core'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { FormattedMessage, type IntlShape, useIntl } from 'react-intl'
 
+import { authMessageFor } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
 import { isPasskeyCancelled } from '#app/auth/passkey-errors.js'
+import { withFreshSession } from '#app/auth/reauth/with-fresh-session.js'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
 import { type PropsOf, defineComponent, field } from '#schema'
@@ -65,6 +67,10 @@ function registrationError(
       variant: 'warning',
     }
   }
+  const shared = authMessageFor(code)
+  if (shared) {
+    return { message: intl.formatMessage(shared), variant: 'warning' }
+  }
   return {
     message: intl.formatMessage(messages.createFailed),
     variant: 'destructive',
@@ -103,9 +109,9 @@ export function PasskeyWizard({
   const register = useCallback(
     async (name: string | undefined) => {
       setStep({ id: 'registering' })
-      const result = await authClient.passkey.addPasskey({
-        name: name?.trim() || undefined,
-      })
+      const result = await withFreshSession(() =>
+        authClient.passkey.addPasskey({ name: name?.trim() || undefined }),
+      )
       if (result?.error) {
         const { code } = result.error as { code?: string }
         setStep({ id: 'error', ...registrationError(intl, code) })

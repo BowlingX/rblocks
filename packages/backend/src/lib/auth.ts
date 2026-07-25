@@ -29,6 +29,7 @@ import {
   type RoleName,
   roles,
 } from './permissions.js'
+import { reauthenticate } from './reauthenticate.js'
 
 export {
   CONTENT_READ_PUBLISHED_SCOPE,
@@ -108,6 +109,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     plugins: [
       openAPI(),
       twoFactor(),
+      reauthenticate(),
       passkey({
         rpID: config.PASSKEY_RP_ID,
         origin: (config.PASSKEY_ORIGINS as string[] | undefined) ?? null,
