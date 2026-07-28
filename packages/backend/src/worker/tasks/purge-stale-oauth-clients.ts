@@ -1,0 +1,31 @@
+import type { Task } from 'graphile-worker'
+
+import { config } from '../../config.js'
+
+export const purgeStaleOauthClients: Task<'purgeStaleOauthClients'> = async (
+  _payload,
+  helpers,
+) => {
+  // Registration is open and anonymous, and MCP clients register a fresh
+  // client id per connection, so rows that never reached consent accrue even
+  // with honest use. Any consent or token marks a client as used and spares it.
+  const { rowCount } = await helpers.query(
+    `delete from app_auth."oauthClient" oc
+     where oc."public"
+       and oc."userId" is null
+       and oc."createdAt" < now() - make_interval(days => $1)
+       and not exists (select 1 from app_auth."oauthConsent" c
+                       where c."clientId" = oc."clientId")
+       and not exists (select 1 from app_auth."oauthRefreshToken" r
+                       where r."clientId" = oc."clientId")
+       and not exists (select 1 from app_auth."oauthAccessToken" a
+                       where a."clientId" = oc."clientId")`,
+    [config.OAUTH_CLIENT_RETENTION_DAYS],
+  )
+
+  if (rowCount) {
+    helpers.logger.info(
+      `purgeStaleOauthClients: purged ${rowCount} abandoned client registration(s)`,
+    )
+  }
+}

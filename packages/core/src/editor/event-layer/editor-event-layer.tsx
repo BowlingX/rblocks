@@ -84,8 +84,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
         doc?.ydoc.guid,
       )
 
-      // unselect if we select the (exact) same item again.
-      // ... but allow selecting the same node in a different frame
+      // Toggle off on re-click, but allow selecting the same node in a different iframe.
       if (
         selectedNodeId === result?.nodeId &&
         selectedIframeId === result?.iframeId
@@ -121,11 +120,9 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   const handleDoubleClick = useCallback(
     (e: MouseEvent) => {
-      // Skip if already editing, dragging, or transforming
       if (isEditingRichText || isDragging || isCanvasTransforming) return
       if (!transformedElementRef || !doc) return
 
-      // Only handle clicks inside canvas
       if (e.target && !canvasElement?.contains?.(e.target as Node)) {
         return
       }
@@ -193,7 +190,6 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   useEffect(() => {
     const controller = new AbortController()
-    // globally capture drag and pointermove to keep track of the last pointer position
     window.addEventListener(
       'pointermove',
       (e: PointerEvent) => {

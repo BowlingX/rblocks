@@ -13,11 +13,8 @@ import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
 /**
- * Recalculates selection and hover overlay positions in response to:
- * 1. Canvas transform ending (zoom/pan)
- * 2. Iframe layout changes (element resizes within iframe)
- * 3. Document tree structure changes (node moves/deletions via CRDT)
- *
+ * Recalculates selection and hover overlay positions on canvas transform
+ * end, iframe layout changes, and document tree structure changes.
  * Returns `recalculateHoverAtPoint` for use in pointer event handlers.
  */
 export function useOverlayRecalculation(
@@ -45,7 +42,6 @@ export function useOverlayRecalculation(
     (s) => s.setRichTextHovered,
   )
 
-  // Shared helper: recalculate hover + richtext hover at a screen point
   const recalculateHoverAtPoint = useCallback(
     (screenX: number, screenY: number) => {
       if (!transformedElementRef) return
@@ -86,9 +82,8 @@ export function useOverlayRecalculation(
   )
 
   /**
-   * Recalculate selection overlay from current store state.
    * `clearOnMiss` clears the selection when the node can't be found —
-   * used when the doc tree mutated (the node may have been deleted).
+   * used when the doc tree mutated and the node may have been deleted.
    */
   const recalculateSelection = useCallback(
     ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
@@ -111,11 +106,9 @@ export function useOverlayRecalculation(
   )
 
   /**
-   * Recalculate all overlays (selection + hover at last pointer position).
    * Also force-broadcasts to the active richtext-editing iframe's layout
-   * subscribers so the inline editor remeasures against the post-change
-   * layout — its mask and the bubble-menu position then snap back into
-   * place.
+   * subscribers, so the inline editor's mask and bubble-menu remeasure
+   * against the post-change layout.
    */
   const recalculateOverlays = useCallback(
     ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
@@ -135,13 +128,11 @@ export function useOverlayRecalculation(
     [recalculateSelection, recalculateHoverAtPoint],
   )
 
-  // Recalculate when canvas transform ends
   useEffect(() => {
     if (isCanvasTransforming || !transformedElementRef) return
     recalculateOverlays()
   }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
 
-  // Subscribe to the iframe layout observer for overlay recalculation
   useEffect(() => {
     const iframe = selectedIframeId || hoveredIframeId
     if (!transformedElementRef || !iframe) return
@@ -158,8 +149,6 @@ export function useOverlayRecalculation(
     hoveredIframeId,
   ])
 
-  // Observe document tree structure changes — clear selection if its node
-  // got deleted, otherwise recalc overlays against the new layout.
   useEffect(() => {
     if (!doc || !transformedElementRef) return
 

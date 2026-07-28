@@ -25,7 +25,10 @@ export interface CollabClient extends AsyncDisposable {
 
 export async function openCollabClient(opts: {
   port: number
-  cookie: string
+  /** Session-cookie credential. Mutually exclusive with `headers` in practice. */
+  cookie?: string
+  /** Arbitrary upgrade headers, e.g. `{ Authorization: 'Bearer …' }`. */
+  headers?: Record<string, string>
   room: string
   doc?: Y.Doc
 }): Promise<CollabClient> {
@@ -34,7 +37,10 @@ export async function openCollabClient(opts: {
     url: `ws://127.0.0.1:${opts.port}/api/collaboration`,
     WebSocketPolyfill: wrapWithHeaders(
       NodeWebSocket as unknown as NodeWebSocketCtor,
-      { cookie: opts.cookie },
+      {
+        ...(opts.cookie ? { cookie: opts.cookie } : {}),
+        ...opts.headers,
+      },
     ) as never,
   })
   const provider = new HocuspocusProvider({
@@ -141,6 +147,28 @@ export async function untilDocumentsCount(expected: number) {
 export async function resetCollaboration() {
   hocuspocus.closeConnections()
   await untilDocumentsCount(0)
+}
+
+/**
+ * Waits for a client update to reach the server's in-memory document. Closing
+ * connections only flushes what the server already holds, so asserting
+ * persistence without this races the update across the wire.
+ */
+export async function untilServerDocValue(
+  room: string,
+  mapName: string,
+  key: string,
+  expected: unknown,
+) {
+  await expect
+    .poll(() => serverDocValue(room, mapName, key), {
+      timeout: EVENT_DEADLINE_MS,
+    })
+    .toBe(expected)
+}
+
+export function serverDocValue(room: string, mapName: string, key: string) {
+  return hocuspocus.documents.get(room)?.getMap(mapName).get(key)
 }
 
 export async function seedVariantWithContent(user: {

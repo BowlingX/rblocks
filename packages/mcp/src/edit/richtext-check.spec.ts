@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+
+import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+
+import { richTextProblems } from './richtext-check.js'
+
+const AUTO: RichTextSchemaConstraint = { path: 'body', features: 'auto' }
+
+function doc(...content: unknown[]) {
+  return { type: 'doc', content }
+}
+
+function paragraph(text: string) {
+  return { type: 'paragraph', content: [{ type: 'text', text }] }
+}
+
+describe('richTextProblems', () => {
+  it('accepts an ordinary document against an unrestricted field', () => {
+    expect(richTextProblems(doc(paragraph('hello')), AUTO)).toEqual([])
+  })
+
+  it('rejects a value that is not ProseMirror JSON', () => {
+    expect(richTextProblems('just a string', AUTO)).toHaveLength(1)
+  })
+
+  it('rejects a heading level outside 1 to 6', () => {
+    const value = doc({
+      type: 'heading',
+      attrs: { level: 7 },
+      content: [{ type: 'text', text: 'x' }],
+    })
+    expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+  })
+
+  it('accepts a heading that omits the level, which the schema defaults to 1', () => {
+    // Rejecting an absent level would refuse a document the field's own schema
+    // accepts, and blame the caller for a level they never set.
+    const value = doc({
+      type: 'heading',
+      content: [{ type: 'text', text: 'x' }],
+    })
+    expect(richTextProblems(value, AUTO)).toEqual([])
+  })
+
+  it('still rejects an explicit null level, which stores a level-less heading', () => {
+    const value = doc({
+      type: 'heading',
+      attrs: { level: null },
+      content: [{ type: 'text', text: 'x' }],
+    })
+    expect(richTextProblems(value, AUTO).join(' ')).toContain('out of range')
+  })
+
+  it('rejects a plain image node, which bypasses the asset library', () => {
+    const value = doc({ type: 'image', attrs: { src: 'https://x/y.png' } })
+    expect(richTextProblems(value, AUTO).join(' ')).toContain('asset library')
+  })
+
+  it('rejects an asset node in a field that does not enable assets', () => {
+    const value = doc({
+      type: 'asset',
+      attrs: { id: 'a1', kind: 'image' },
+    })
+    expect(richTextProblems(value, AUTO).join(' ')).toContain(
+      'does not enable assets',
+    )
+  })
+
+  it('allows an asset node once the field enables assets', () => {
+    const constraint: RichTextSchemaConstraint = {
+      path: 'body',
+      features: 'auto',
+      assetKinds: 'any',
+    }
+    const value = doc({ type: 'asset', attrs: { id: 'a1', kind: 'image' } })
+    expect(richTextProblems(value, constraint)).toEqual([])
+  })
+
+  it('rejects several blocks in a single-block field', () => {
+    const constraint: RichTextSchemaConstraint = {
+      path: 'label',
+      features: 'auto',
+      singleBlock: { tag: 'paragraph' },
+    }
+    const problems = richTextProblems(
+      doc(paragraph('one'), paragraph('two')),
+      constraint,
+    )
+    expect(problems.join(' ')).toContain("does not fit this field's schema")
+  })
+
+  it('rejects a heading in a field whose features exclude it', () => {
+    const constraint: RichTextSchemaConstraint = {
+      path: 'body',
+      features: ['bold', 'italic'],
+    }
+    const value = doc({
+      type: 'heading',
+      attrs: { level: 2 },
+      content: [{ type: 'text', text: 'nope' }],
+    })
+    expect(richTextProblems(value, constraint)).not.toEqual([])
+  })
+})

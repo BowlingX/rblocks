@@ -1,12 +1,29 @@
+import type { AwarenessUser } from '#sync/awareness-user.js'
+
+import { MAX_VIA_LENGTH } from '#sync/awareness-user.js'
+
 import { isAwarenessUser, type PresenceAwareness } from './pointer-presence.js'
 
 export interface RemoteParticipant {
   clientId: number
   name: string
   color: string
+  kind?: 'agent'
+  via?: string
 }
 
 export const NO_PARTICIPANTS: RemoteParticipant[] = []
+
+export function readAgentFields(
+  user: AwarenessUser,
+): Pick<RemoteParticipant, 'kind' | 'via'> {
+  if (user.kind !== 'agent') return {}
+  const via = typeof user.via === 'string' ? user.via.trim() : ''
+  return {
+    kind: 'agent',
+    ...(via ? { via: via.slice(0, MAX_VIA_LENGTH) } : {}),
+  }
+}
 
 export function computeRemoteParticipants(
   awareness: PresenceAwareness,
@@ -16,13 +33,17 @@ export function computeRemoteParticipants(
     if (clientId === awareness.clientID) continue
     const { user } = state
     if (!isAwarenessUser(user)) continue
-    const identity = `${user.name}\u0000${user.color}`
+    const agent = readAgentFields(user)
+    const identity = [user.name, user.color, agent.kind, agent.via].join(
+      '\u0000',
+    )
     const existing = byIdentity.get(identity)
     if (!existing || clientId < existing.clientId) {
       byIdentity.set(identity, {
         clientId,
         name: user.name,
         color: user.color,
+        ...agent,
       })
     }
   }
@@ -41,7 +62,9 @@ export function sameRemoteParticipants(
     return (
       participant.clientId === other.clientId &&
       participant.name === other.name &&
-      participant.color === other.color
+      participant.color === other.color &&
+      participant.kind === other.kind &&
+      participant.via === other.via
     )
   })
 }

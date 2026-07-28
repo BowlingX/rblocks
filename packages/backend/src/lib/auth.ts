@@ -21,7 +21,11 @@ import {
 import { enqueueSendEmail } from '../emails/enqueue.js'
 import { authPool } from '../pg/pool.js'
 import { userAdditionalFields } from './auth-fields.js'
-import { OAUTH_SCOPES } from './oauth-scopes.js'
+import {
+  CLIENT_REGISTRATION_ALLOWED_SCOPES,
+  CLIENT_REGISTRATION_DEFAULT_SCOPES,
+  OAUTH_PROVIDER_SCOPES,
+} from './oauth-scopes.js'
 import {
   ac,
   appPermissionsForRole,
@@ -32,9 +36,20 @@ import {
 import { reauthenticate } from './reauthenticate.js'
 
 export {
+  ASSET_READ_SCOPE,
+  ASSET_WRITE_SCOPE,
+  CLIENT_REGISTRATION_ALLOWED_SCOPES,
+  CLIENT_REGISTRATION_DEFAULT_SCOPES,
   CONTENT_READ_PUBLISHED_SCOPE,
+  CONTENT_READ_SCOPE,
+  CONTENT_WRITE_SCOPE,
+  MACHINE_PERMISSIONS,
+  MACHINE_SCOPES,
+  OAUTH_PROVIDER_SCOPES,
   OAUTH_SCOPES,
+  OFFLINE_ACCESS_SCOPE,
   PUBLISH_READ_SCOPE,
+  USER_GRANTABLE_SCOPES,
 } from './oauth-scopes.js'
 
 const COOKIE_PREFIX = 'rblocks'
@@ -127,13 +142,28 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         disableSettingJwtHeader: true,
       }),
       oauthProvider({
-        loginPage: '/sign-in',
-        consentPage: '/consent',
-        scopes: OAUTH_SCOPES,
-        validAudiences: [config.AUTH_AUDIENCE],
+        // The signed authorization query is appended as a real query string;
+        // `AuthRedirectGate` in the app bridges it to the SPA's hash route.
+        loginPage: config.APP_URL,
+        consentPage: config.APP_URL,
+        scopes: OAUTH_PROVIDER_SCOPES,
+        validAudiences: [config.AUTH_AUDIENCE, ...config.MCP_RESOURCES],
         accessTokenExpiresIn: 300,
         m2mAccessTokenExpiresIn: 300,
-        grantTypes: ['client_credentials'],
+        // Pinned because the consent screen states this window; every refresh
+        // opens a fresh one, so it bounds inactivity, not an active grant's lifetime.
+        refreshTokenExpiresIn: 2_592_000,
+        grantTypes: [
+          'client_credentials',
+          'authorization_code',
+          'refresh_token',
+        ],
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        // Upper bound only, intersected with the consenting user's own
+        // permissions. Write is included because the MCP endpoint requires it.
+        clientRegistrationDefaultScopes: CLIENT_REGISTRATION_DEFAULT_SCOPES,
+        clientRegistrationAllowedScopes: CLIENT_REGISTRATION_ALLOWED_SCOPES,
         silenceWarnings: {
           // /.well-known/oauth-authorization-server/api/auth is set up
           oauthAuthServerConfig: true,
@@ -141,8 +171,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       }),
       customSession(
         ({ user, session }) => {
-          // Note: The admin plugin populates `user.role` at runtime, but it isn't part
-          // of customSession's inferred user type
+          // admin plugin populates `user.role` at runtime; not in customSession's inferred type.
           const userWithRole = user as typeof user & { role?: RoleName | null }
           return Promise.resolve({
             user: userWithRole,

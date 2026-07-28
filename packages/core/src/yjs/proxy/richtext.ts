@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
+import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
 import { getPmSchema } from './pm-schema.js'

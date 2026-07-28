@@ -52,20 +52,51 @@ export const AssetGalleryItemFragment = graphql(`
   }
 `)
 
-export const AssetGalleryNodesQuery = graphql(`
-  query AssetGalleryNodes(
+export const AssetFolderNodesQuery = graphql(`
+  query AssetFolderNodes(
     $folderId: UUID
-    $search: String
     $sort: AssetGallerySort
     $desc: Boolean
+    $category: [AssetCategory]
     $first: Int
     $after: Cursor
   ) {
-    assetGalleryNodes(
+    assetFolderNodes(
       pParentId: $folderId
+      pSort: $sort
+      pDesc: $desc
+      pCategory: $category
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        ... on AssetNode {
+          ...AssetGalleryItem
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const AssetSearchNodesQuery = graphql(`
+  query AssetSearchNodes(
+    $search: String
+    $sort: AssetGallerySort
+    $desc: Boolean
+    $category: [AssetCategory]
+    $first: Int
+    $after: Cursor
+  ) {
+    assetSearchNodes(
       pSearch: $search
       pSort: $sort
       pDesc: $desc
+      pCategory: $category
       first: $first
       after: $after
     ) {

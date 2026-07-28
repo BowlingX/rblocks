@@ -85,13 +85,13 @@ alter table app_public.audit_publish_detail enable row level security;
 alter table app_public.audit_template_detail enable row level security;
 
 create policy audit_log_admin_select on app_public.audit_log
-  for select using (app_public.has_permission('audit_read'));
+  for select using ((select app_public.has_permission('audit_read')));
 
 create policy audit_publish_detail_admin_select on app_public.audit_publish_detail
-  for select using (app_public.has_permission('audit_read'));
+  for select using ((select app_public.has_permission('audit_read')));
 
 create policy audit_template_detail_admin_select on app_public.audit_template_detail
-  for select using (app_public.has_permission('audit_read'));
+  for select using ((select app_public.has_permission('audit_read')));
 
 grant select on app_public.audit_log to ":DB_ROLE_USER";
 grant select on app_public.audit_publish_detail to ":DB_ROLE_USER";

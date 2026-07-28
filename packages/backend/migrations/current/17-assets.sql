@@ -89,7 +89,8 @@ comment on column app_public.asset.created_at is E'@behavior +attribute:orderBy\
 
 create index asset_active_state_idx on app_public.asset (state) where state <> 'ready';
 create index asset_created_at_idx on app_public.asset (created_at desc);
-create index asset_tags_gin_idx on app_public.asset using gin (tags);
+-- No GIN index on `tags`: nothing queries the array. search_text answers word
+-- lookups but not exact-tag containment, which a tag facet would need.
 create index asset_search_text_gin_idx on app_public.asset using gin (search_text);
 create index asset_sha256_idx on app_public.asset (sha256) where sha256 is not null;
 create index asset_deleted_at_idx on app_public.asset (deleted_at) where deleted_at is not null;
@@ -97,10 +98,10 @@ create index asset_deleted_at_idx on app_public.asset (deleted_at) where deleted
 alter table app_public.asset enable row level security;
 
 create policy asset_select on app_public.asset
-  for select using (app_public.has_permission('asset_read'));
+  for select using ((select app_public.has_permission('asset_read')));
 
 create policy asset_update on app_public.asset
-  for update using (app_public.has_permission('asset_write'));
+  for update using ((select app_public.has_permission('asset_write')));
 
 grant select, update (alt_text, tags, custom_metadata, updated_at) on app_public.asset to ":DB_ROLE_USER";
 

@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
+import type { z } from 'zod'
 
-import type { AssetDeliveryRaw, AssetFieldValue } from '#fields/asset/types.js'
+import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
 import { collectRichTextAssetMarkers } from '#tiptap/extensions'
@@ -15,73 +16,98 @@ import type { CachedResolve } from './resolve-external-fields.js'
 import {
   type RichTextRenderFn,
   getRichTextMetaFromSchema,
+  processPropsForRender,
   renderRichTextJsonToReact,
   renderStaticRichText,
 } from '../richtext.js'
 
-interface StaticRichTextAssetsProps {
-  json: Record<string, unknown>
-  markers: AssetFieldValue[]
-  meta: ReturnType<typeof getRichTextMetaFromSchema>
-  cachedResolve: CachedResolve
-}
+type DeliveryRows = Map<string, AssetDeliveryRaw>
 
-function toRows(resolved: unknown): Map<string, AssetDeliveryRaw> {
+function toRows(resolved: unknown): DeliveryRows {
   const rows = Array.isArray(resolved) ? (resolved as AssetDeliveryRaw[]) : []
   return new Map(rows.map((row) => [row.id, row]))
 }
 
-async function StaticRichTextAssets({
-  json,
-  markers,
-  meta,
-  cachedResolve,
-}: StaticRichTextAssetsProps) {
-  const byId = await cachedResolve(ASSET_RESOLVER_NAME, {
-    value: markers,
-    config: meta.assets?.image ? { image: meta.assets.image } : undefined,
-  })
-    .then(toRows)
-    .catch(() => new Map<string, AssetDeliveryRaw>())
-
+function renderWithRows(
+  value: Record<string, unknown>,
+  fieldSchema: z.ZodType | undefined,
+  rows: DeliveryRows,
+) {
+  const meta = getRichTextMetaFromSchema(fieldSchema)
   return renderRichTextJsonToReact(
-    json,
+    value,
     undefined,
     meta.nodeClasses,
     meta.singleBlock,
-    { asset: createAssetDeliveryRenderer(byId, meta.nodeClasses?.asset) },
+    { asset: createAssetDeliveryRenderer(rows, meta.nodeClasses?.asset) },
     {
-      assetLink: createAssetLinkMarkRenderer(byId, meta.nodeClasses?.assetLink),
+      assetLink: createAssetLinkMarkRenderer(rows, meta.nodeClasses?.assetLink),
     },
   )
 }
 
-/**
- * The static-render richtext function: asset-free fields render synchronously
- * with the base mapping; fields containing asset nodes resolve all their
- * markers in one batched `blocks:asset` call inside an async server
- * component. Without a resolver, asset nodes fall back to placeholders.
- */
 export function createStaticRichTextRender(
-  cachedResolve: CachedResolve | null,
+  rowsByField: Map<string, DeliveryRows>,
 ): RichTextRenderFn {
   return (value, fieldPath, fieldSchema) => {
     if (!isProseMirrorJson(value)) return
-
-    const markers = cachedResolve
-      ? collectRichTextAssetMarkers(value as JSONContent)
-      : undefined
-    if (!cachedResolve || !markers?.length) {
-      return renderStaticRichText(value, fieldPath, fieldSchema)
-    }
-
-    return (
-      <StaticRichTextAssets
-        json={value}
-        markers={markers}
-        meta={getRichTextMetaFromSchema(fieldSchema)}
-        cachedResolve={cachedResolve}
-      />
-    )
+    const rows = rowsByField.get(fieldPath)
+    if (!rows) return renderStaticRichText(value, fieldPath, fieldSchema)
+    return renderWithRows(value, fieldSchema, rows)
   }
+}
+
+interface RichTextAssetRequest {
+  fieldPath: string
+  input: { value: unknown; config?: { image: unknown } }
+}
+
+export function richTextAssetRequests(
+  props: Record<string, unknown>,
+  propsSchema: z.ZodType | undefined,
+): RichTextAssetRequest[] {
+  const requests: RichTextAssetRequest[] = []
+
+  processPropsForRender(props, propsSchema, '', (value, fieldPath, schema) => {
+    if (!isProseMirrorJson(value)) return
+    const markers = collectRichTextAssetMarkers(value as JSONContent)
+    // Not `undefined`: that walks the document as if it were props.
+    if (markers.length === 0) return null
+
+    const meta = getRichTextMetaFromSchema(schema)
+    requests.push({
+      fieldPath,
+      input: {
+        value: markers,
+        ...(meta.assets?.image ? { config: { image: meta.assets.image } } : {}),
+      },
+    })
+    return null
+  })
+
+  return requests
+}
+
+/**
+ * Resolved here rather than inside an async component: a pending element in a
+ * prop is a shape the RSC payload handles badly, tripping Next's debug-info
+ * transfer in dev.
+ */
+export async function resolveRichTextAssets(
+  props: Record<string, unknown>,
+  propsSchema: z.ZodType | undefined,
+  cachedResolve: CachedResolve | null,
+): Promise<RichTextRenderFn> {
+  const rowsByField = new Map<string, DeliveryRows>()
+  if (!cachedResolve) return createStaticRichTextRender(rowsByField)
+
+  await Promise.all(
+    richTextAssetRequests(props, propsSchema).map(({ fieldPath, input }) =>
+      cachedResolve(ASSET_RESOLVER_NAME, input)
+        .then(toRows)
+        .catch(() => new Map<string, AssetDeliveryRaw>())
+        .then((rows) => rowsByField.set(fieldPath, rows)),
+    ),
+  )
+  return createStaticRichTextRender(rowsByField)
 }

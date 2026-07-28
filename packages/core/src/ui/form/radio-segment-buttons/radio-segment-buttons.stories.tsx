@@ -140,6 +140,7 @@ export const Disabled = meta.story({
  * Readonly — shows the selected value but prevents changes
  */
 export const Readonly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     value: 'week',
     readOnly: true,
@@ -194,6 +195,7 @@ export const ManyOptions = meta.story({
  * With icons only (no text labels)
  */
 export const IconsOnly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: 'grid',
     options: [
@@ -246,6 +248,7 @@ export const IconsWithLabels = meta.story({
  * Theme switcher with icons
  */
 export const ThemeSwitcher = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: 'system',
     options: [
@@ -268,11 +271,10 @@ export const IndicatorTest = meta.story({
     const canvas = within(canvasElement)
     const radiogroup = canvas.getByRole('radiogroup')
 
-    // Find the indicator element (direct child div with aria-hidden that has positioning styles)
+    // Indicator has no accessible role, so locate it via its aria-hidden positioning div
     const findIndicator = () =>
       radiogroup.querySelector<HTMLElement>(':scope > div[aria-hidden="true"]')
 
-    // Wait for indicator to render
     await waitFor(() => {
       expect(findIndicator()).toBeTruthy()
     })
@@ -283,19 +285,15 @@ export const IndicatorTest = meta.story({
 
     const initialLeft = indicator?.style.left
 
-    // Click on a different option
     await userEvent.click(canvas.getByText('Week'))
 
-    // Verify indicator moved
     await waitFor(() => {
       expect(findIndicator()?.style.left).not.toBe(initialLeft)
     })
 
-    // Click on third option
     const weekLeft = findIndicator()?.style.left
     await userEvent.click(canvas.getByText('Month'))
 
-    // Verify indicator moved again
     await waitFor(() => {
       expect(findIndicator()?.style.left).not.toBe(weekLeft)
     })

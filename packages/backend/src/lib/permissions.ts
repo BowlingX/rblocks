@@ -1,5 +1,10 @@
 import type { Permission } from '@rblocks/core/cms/static'
 
+import {
+  type OAuthScope,
+  permissionsForScopeString,
+  scopesForPermissions,
+} from '@rblocks/core/auth-actions'
 import { createAccessControl } from 'better-auth/plugins/access'
 import {
   defaultStatements,
@@ -58,6 +63,10 @@ export type RoleName = keyof typeof roles
 
 export const DEFAULT_ROLE: RoleName = 'user'
 
+export function isRoleName(name: string): name is RoleName {
+  return Object.hasOwn(roles, name)
+}
+
 const APP_PERMISSIONS: readonly Permission[] = [
   'content_read',
   'content_write',
@@ -67,11 +76,6 @@ const APP_PERMISSIONS: readonly Permission[] = [
   'audit_read',
   'asset_read',
   'asset_write',
-]
-
-const BEARER_PERMISSIONS: readonly Permission[] = [
-  'content_read_published',
-  'publish_read',
 ]
 
 export const CONTENT_READ_PERMISSIONS: readonly Permission[] = [
@@ -98,14 +102,20 @@ export function appPermissionsForRole(name: string): Permission[] {
   return APP_PERMISSIONS.filter((permission) => granted.has(permission))
 }
 
-export function permissionsFromScope(scope: string): string[] {
-  return scope
-    .split(' ')
-    .filter(Boolean)
-    .map((token) => token.replaceAll(':', '_'))
-    .filter((permission): permission is Permission =>
-      (BEARER_PERMISSIONS as readonly string[]).includes(permission),
-    )
+// Re-derived per request so a role change takes effect before the token expires.
+export function grantedPermissions(
+  scope: string,
+  ceiling: readonly Permission[],
+): Permission[] {
+  const allowed = new Set(ceiling)
+  return permissionsForScopeString(scope).filter((permission) =>
+    allowed.has(permission),
+  )
+}
+
+/** Scopes a user holding `role` is able to delegate to an application. */
+export function grantableScopesForRole(name: string): OAuthScope[] {
+  return scopesForPermissions(appPermissionsForRole(name))
 }
 
 export function claimHasPermission(

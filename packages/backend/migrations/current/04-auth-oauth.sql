@@ -17,6 +17,8 @@ create table app_auth."jwks"
 
 -- better-auth maps `string[]` to `jsonb` on Postgres (see better-auth/dist/db/get-migration.mjs).
 -- We keep these as jsonb so the plugin's kysely adapter can read/write the same column types.
+-- The token and consent tables store the OAuth `client_id` value, not the
+-- `oauthClient` row id, so their foreign keys target `"clientId"`.
 create table app_auth."oauthClient"
 (
     "id"                       text                                  not null primary key,
@@ -55,7 +57,7 @@ create table app_auth."oauthRefreshToken"
 (
     "id"          text                                  not null primary key,
     "token"       text                                  not null unique,
-    "clientId"    text                                  not null references app_auth."oauthClient" ("id") on delete cascade,
+    "clientId"    text                                  not null references app_auth."oauthClient" ("clientId") on delete cascade,
     "sessionId"   text references app_auth."session" ("id") on delete set null,
     "userId"      text                                  not null references app_auth."user" ("id") on delete cascade,
     "referenceId" text,
@@ -70,7 +72,7 @@ create table app_auth."oauthAccessToken"
 (
     "id"          text                                  not null primary key,
     "token"       text                                  not null unique,
-    "clientId"    text                                  not null references app_auth."oauthClient" ("id") on delete cascade,
+    "clientId"    text                                  not null references app_auth."oauthClient" ("clientId") on delete cascade,
     "sessionId"   text references app_auth."session" ("id") on delete set null,
     "userId"      text references app_auth."user" ("id") on delete cascade,
     "referenceId" text,
@@ -83,7 +85,7 @@ create table app_auth."oauthAccessToken"
 create table app_auth."oauthConsent"
 (
     "id"          text                                  not null primary key,
-    "clientId"    text                                  not null references app_auth."oauthClient" ("id") on delete cascade,
+    "clientId"    text                                  not null references app_auth."oauthClient" ("clientId") on delete cascade,
     "userId"      text references app_auth."user" ("id") on delete cascade,
     "referenceId" text,
     "scopes"      jsonb                                 not null,

@@ -1,4 +1,4 @@
-import { type ReactNode, isValidElement } from 'react'
+import type { ReactNode } from 'react'
 
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { field } from '#schema'
 
 import type { CachedResolve } from './resolve-external-fields.js'
 
-import { createStaticRichTextRender } from './static-richtext.js'
+import { resolveRichTextAssets } from './static-richtext.js'
 
 const IMG_ID = 'a1b2c3d4-1234-4abc-8def-1234567890ab'
 const VID_ID = 'b1b2c3d4-1234-4abc-8def-1234567890ab'
@@ -98,32 +98,31 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
   },
 }
 
-async function resolveAsyncTree(node: ReactNode): Promise<ReactNode> {
-  if (!isValidElement(node)) return node
-  if (typeof node.type !== 'function') return node
-  const result = (node.type as (p: unknown) => unknown)(node.props)
-  return resolveAsyncTree(
-    (result instanceof Promise ? await result : result) as ReactNode,
+/** Mirrors the renderer: resolve every marker the props carry, then render. */
+async function renderField(
+  value: Record<string, unknown>,
+  cachedResolve: CachedResolve | null,
+) {
+  const props = { body: value }
+  const propsSchema = field.object({ body: assetsSchema })
+  const renderFn = await resolveRichTextAssets(
+    props,
+    propsSchema,
+    cachedResolve,
   )
-}
-
-async function renderStatic(node: ReactNode) {
-  return render(<>{await resolveAsyncTree(node)}</>)
+  return render(<>{renderFn(value, 'body', assetsSchema) as ReactNode}</>)
 }
 
 afterEach(cleanup)
 
-describe('createStaticRichTextRender', () => {
+describe('resolveRichTextAssets', () => {
   it('resolves all markers of a field in one call and renders per kind', async () => {
     const cachedResolve = vi.fn<CachedResolve>(async (_name, input) => {
       const { value } = input as { value: AssetFieldValue[] }
       return value.map((m) => ROWS[m.id])
     })
 
-    const renderFn = createStaticRichTextRender(cachedResolve)
-    const { container } = await renderStatic(
-      renderFn(richDoc, 'body', assetsSchema),
-    )
+    const { container } = await renderField(richDoc, cachedResolve)
 
     expect(cachedResolve).toHaveBeenCalledTimes(1)
     expect(cachedResolve).toHaveBeenCalledWith('blocks:asset', {
@@ -152,19 +151,15 @@ describe('createStaticRichTextRender', () => {
 
   it('renders synchronously without any resolver call for asset-free content', async () => {
     const cachedResolve = vi.fn<CachedResolve>(async () => [])
-    const renderFn = createStaticRichTextRender(cachedResolve)
 
-    const { container } = await renderStatic(
-      renderFn(
-        {
-          type: 'doc',
-          content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Plain' }] },
-          ],
-        },
-        'body',
-        assetsSchema,
-      ),
+    const { container } = await renderField(
+      {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Plain' }] },
+        ],
+      },
+      cachedResolve,
     )
 
     expect(cachedResolve).not.toHaveBeenCalled()
@@ -172,10 +167,7 @@ describe('createStaticRichTextRender', () => {
   })
 
   it('falls back to thumbhash placeholders without a resolver', async () => {
-    const renderFn = createStaticRichTextRender(null)
-    const { container } = await renderStatic(
-      renderFn(richDoc, 'body', assetsSchema),
-    )
+    const { container } = await renderField(richDoc, null)
 
     const img = container.querySelector('img')
     expect(img?.getAttribute('src')).toMatch(/^data:image\/png/u)
@@ -189,11 +181,7 @@ describe('createStaticRichTextRender', () => {
     const cachedResolve = vi.fn<CachedResolve>(() =>
       Promise.reject(new Error('offline')),
     )
-    const renderFn = createStaticRichTextRender(cachedResolve)
-
-    const { container } = await renderStatic(
-      renderFn(richDoc, 'body', assetsSchema),
-    )
+    const { container } = await renderField(richDoc, cachedResolve)
 
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(
       /^data:image\/png/u,
@@ -203,8 +191,8 @@ describe('createStaticRichTextRender', () => {
     expect(container.textContent).toContain('brochure')
   })
 
-  it('returns undefined for non-richtext values', () => {
-    const renderFn = createStaticRichTextRender(null)
+  it('returns undefined for non-richtext values', async () => {
+    const renderFn = await resolveRichTextAssets({}, undefined, null)
     expect(renderFn('plain string', 'title', assetsSchema)).toBeUndefined()
   })
 })

@@ -16,6 +16,7 @@ import {
   processPropsForRender,
   wrapResolverInput,
 } from '#cms'
+import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
 import {
   type ComponentSchemaInput,
   type ExternalFieldDescriptor,
@@ -30,7 +31,10 @@ import {
   createCachedResolve,
   resolveExternalFields,
 } from './resolve-external-fields.js'
-import { createStaticRichTextRender } from './static-richtext.js'
+import {
+  resolveRichTextAssets,
+  richTextAssetRequests,
+} from './static-richtext.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
@@ -45,6 +49,7 @@ export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
 }: StaticRendererProps<TRegistry>) {
   const cachedResolve = resolve ? createCachedResolve(resolve) : null
 
+  // One synchronous pass, so every asset joins the same batch.
   if (cachedResolve) {
     prefetchExternalData(document.root, registry, cachedResolve)
   }
@@ -79,10 +84,8 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
 }: NodeRendererProps<TRegistry>) {
   if (node.type === NODE_TYPE_SLOT) return null
 
-  // `$symbol-ref` is a structural placeholder — the backend resolver inlines
-  // the referenced symbol's tree into `node.children`. Render the children
-  // through their own registry entries; the placeholder itself has no
-  // component.
+  // `$symbol-ref` is inlined by the backend resolver into `node.children`;
+  // it has no component of its own, so render the children directly.
   if (node.type === NODE_TYPE_SYMBOL_REF) {
     return (
       <>
@@ -108,7 +111,7 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
     node.props,
     schema.props,
     '',
-    createStaticRichTextRender(cachedResolve),
+    await resolveRichTextAssets(node.props, schema.props, cachedResolve),
   )
 
   const schemaWithExternal = schema as ComponentSchemaInput & {
@@ -233,6 +236,13 @@ function prefetchExternalData<TRegistry extends SchemaRegistry>(
           }
         }
       }
+    }
+
+    for (const { input } of richTextAssetRequests(
+      node.props as Record<string, unknown>,
+      entry.schema.props,
+    )) {
+      cachedResolve(ASSET_RESOLVER_NAME, input).catch(() => {})
     }
 
     if (node.children.length > 0) {

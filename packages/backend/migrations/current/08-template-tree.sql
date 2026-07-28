@@ -15,6 +15,10 @@ create table app_public.template_tree (
   updated_by  text references app_auth."user"(id) on delete set null,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
+  search_text tsvector generated always as (
+    setweight(app_private.search_vector(name), 'A') ||
+    setweight(app_private.search_vector(replace(slug_path, '/', ' ')), 'B')
+  ) stored,
 
   constraint template_tree_slug_unique_per_parent unique nulls not distinct (parent_id, slug),
   constraint template_tree_slug_format check (slug ~ '^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$'),
@@ -35,6 +39,7 @@ comment on column app_public.template_tree.order_index is 'Fractional index stri
 comment on column app_public.template_tree.sort_path is E'@behavior -insert -update\nSort key for stable tree ordering.';
 comment on column app_public.template_tree.node_type is 'Node type discriminator: `folder` or `template`.';
 comment on column app_public.template_tree.name is 'Display name of the template or folder. Empty string when unset; UI falls back to the slug.';
+comment on column app_public.template_tree.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the node name and slug path. Server-side only.';
 comment on column app_public.template_tree.created_by is 'User who created this node.';
 comment on column app_public.template_tree.updated_by is 'User who last modified this node.';
 
@@ -44,20 +49,22 @@ create index template_tree_parent_id_idx on app_public.template_tree(parent_id);
 create index template_tree_document_id_idx on app_public.template_tree(document_id);
 create index template_tree_parent_order_idx on app_public.template_tree(parent_id, order_index);
 create index template_tree_sort_path_idx on app_public.template_tree(sort_path);
+create index template_tree_search_text_gin_idx
+  on app_public.template_tree using gin (search_text);
 
 alter table app_public.template_tree enable row level security;
 
 create policy template_tree_select on app_public.template_tree
-  for select using (app_public.has_permission('content_read'));
+  for select using ((select app_public.has_permission('content_read')));
 
 create policy template_tree_insert on app_public.template_tree
-  for insert with check (app_public.has_permission('content_write'));
+  for insert with check ((select app_public.has_permission('content_write')));
 
 create policy template_tree_update on app_public.template_tree
-  for update using (app_public.has_permission('content_write'));
+  for update using ((select app_public.has_permission('content_write')));
 
 create policy template_tree_delete on app_public.template_tree
-  for delete using (app_public.has_permission('content_write'));
+  for delete using ((select app_public.has_permission('content_write')));
 
 grant select, insert, update, delete on app_public.template_tree to ":DB_ROLE_USER";
 

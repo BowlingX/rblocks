@@ -1,7 +1,7 @@
 import type * as Y from 'yjs'
 import type { z } from 'zod'
 
-import { getFieldMeta } from '#schema'
+import { getFieldMeta } from '#schema/meta'
 import { type ConversionContext, processPendingFragments, toYjs } from '#yjs'
 
 export function populatePropsFromSchema(

@@ -77,6 +77,7 @@ export const WithSuffix = meta.story({
  * Disabled state
  */
 export const Disabled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     title: 'Advanced Options',
     disabled: true,

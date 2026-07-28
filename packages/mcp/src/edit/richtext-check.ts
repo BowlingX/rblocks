@@ -1,0 +1,116 @@
+import {
+  ASSET_LINK_MARK_NAME,
+  ASSET_NODE_NAME,
+  buildFieldPmSchema,
+  HEADING_LEVELS,
+} from '@rblocks/core/tiptap/schema'
+import { Node as PmNode, type Schema } from '@tiptap/pm/model'
+
+import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
+import type { JsonNode } from './pm-json.js'
+
+import { walkPmJson } from './pm-json.js'
+
+const ALLOWED_HEADING_LEVELS = new Set<number>(HEADING_LEVELS)
+const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
+
+/**
+ * Attribute-level rules the ProseMirror schema does not express: a heading
+ * level outside 1–6 reaches the renderer as `h7`, and one containing a space
+ * throws out of the static renderer, taking the published page with it. An
+ * absent level is fine (schema defaults it to 1); an explicit `null` is not —
+ * it survives as a level-less heading.
+ */
+function headingProblem(attrs: Record<string, unknown>): string | null {
+  const level = attrs['level']
+  if (level === undefined) return null
+  if (ALLOWED_HEADING_LEVELS.has(Number(level))) return null
+  return `heading level ${String(level)} is out of range; use ${HEADING_LEVELS.join(', ')}`
+}
+
+function alignProblem(attrs: Record<string, unknown>): string | null {
+  const align = attrs['textAlign']
+  if (typeof align !== 'string' || ALIGNMENTS.has(align)) return null
+  return `unknown text alignment "${align}"`
+}
+
+const ATTRIBUTE_CHECKS: Record<
+  string,
+  (attrs: Record<string, unknown>) => string | null
+> = {
+  heading: headingProblem,
+  textAlign: alignProblem,
+  image: () =>
+    'plain `image` nodes bypass the asset library; insert an `asset` node referencing a library asset instead',
+}
+
+function attributeProblems(json: JsonNode): string[] {
+  const problems: string[] = []
+  walkPmJson(json, (node) => {
+    const check = ATTRIBUTE_CHECKS[String(node.type)]
+    const problem = check?.(node.attrs ?? {})
+    if (problem) problems.push(problem)
+  })
+  return problems
+}
+
+const schemaByConstraint = new WeakMap<RichTextSchemaConstraint, Schema>()
+
+/**
+ * Building a field schema instantiates StarterKit and compiles every content
+ * expression. Cached by constraint (a process-lifetime singleton), so a patch
+ * writing twenty array items reuses one schema.
+ */
+function fieldPmSchema(constraint: RichTextSchemaConstraint): Schema {
+  const cached = schemaByConstraint.get(constraint)
+  if (cached) return cached
+  const schema = buildFieldPmSchema({
+    features: constraint.features === 'auto' ? undefined : constraint.features,
+    singleBlock: constraint.singleBlock,
+  })
+  schemaByConstraint.set(constraint, schema)
+  return schema
+}
+
+function structuralProblem(
+  json: JsonNode,
+  constraint: RichTextSchemaConstraint,
+): string | null {
+  try {
+    PmNode.fromJSON(fieldPmSchema(constraint), json as never).check()
+    return null
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    return `does not fit this field's schema (${detail})`
+  }
+}
+
+/**
+ * Validates richtext against the schema of the field it's written to, not the
+ * maximal one the storage layer parses with. Content the field forbids is not
+ * rejected on write — the editor silently deletes it on next load and publish
+ * serialization drops it too, so this is the only place it can be caught.
+ */
+export function richTextProblems(
+  value: unknown,
+  constraint: RichTextSchemaConstraint,
+): string[] {
+  if (typeof value !== 'object' || value === null) {
+    return ['richtext expects a ProseMirror JSON document']
+  }
+  const json = value as JsonNode
+  const problems = attributeProblems(json)
+  const structural = structuralProblem(json, constraint)
+  if (structural) problems.push(structural)
+
+  if (!constraint.assetKinds) {
+    walkPmJson(json, (node) => {
+      if (node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME) {
+        problems.push(
+          'this field does not enable assets, so it cannot hold asset nodes or asset links',
+        )
+      }
+    })
+  }
+  return problems
+}

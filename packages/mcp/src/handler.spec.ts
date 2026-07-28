@@ -1,0 +1,342 @@
+import type { AuthInfo, OAuthTokenVerifier } from '@modelcontextprotocol/server'
+
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from '@modelcontextprotocol/client'
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  CLIENT_INFO_META_KEY,
+  OAuthError,
+  OAuthErrorCode,
+  PROTOCOL_VERSION_META_KEY,
+} from '@modelcontextprotocol/server'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import type { McpSchemaRegistry } from './registry/types.js'
+
+import { createMcpRouteHandler } from './handler.js'
+import {
+  CONTENT_WRITE_SCOPE,
+  MCP_REQUIRED_SCOPES,
+  MCP_SUPPORTED_SCOPES,
+} from './scopes.js'
+
+const RESOURCE = 'https://app.example.com/api/mcp'
+const GRAPHQL_ENDPOINT = 'https://api.example.com/api/graphql'
+const HOST = 'app.example.com'
+
+const schemaRegistry: McpSchemaRegistry = {
+  hero: {
+    type: 'hero',
+    displayLabel: 'Hero',
+    props: z.object({ title: z.string() }),
+    slots: { actions: { label: 'Actions', allowedTypes: [] } },
+    externalFields: [],
+  },
+}
+
+const VALID = 'valid-token'
+const NARROW = 'narrow-token'
+
+function authInfo(token: string, scopes: string[]): AuthInfo {
+  return {
+    token,
+    clientId: 'test-client',
+    scopes,
+    expiresAt: Math.floor(Date.now() / 1000) + 300,
+    resource: new URL(RESOURCE),
+  }
+}
+
+const verifier: OAuthTokenVerifier = {
+  verifyAccessToken(token) {
+    if (token === VALID) {
+      return Promise.resolve(
+        authInfo(token, [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE]),
+      )
+    }
+    if (token === NARROW) {
+      return Promise.resolve(authInfo(token, ['content:read_published']))
+    }
+    return Promise.reject(
+      new OAuthError(OAuthErrorCode.InvalidToken, 'Unknown token'),
+    )
+  },
+}
+
+function createHandler() {
+  return createMcpRouteHandler({
+    schemaRegistry,
+    resource: RESOURCE,
+    issuer: 'https://auth.example.com/api/auth',
+    jwksUrl: 'https://auth.example.com/api/auth/jwks',
+    requiredScopes: [...MCP_REQUIRED_SCOPES],
+    graphqlEndpoint: GRAPHQL_ENDPOINT,
+    collabUrl: 'ws://collab.test/api/collaboration',
+    verifier,
+  })
+}
+
+function post(handler: ReturnType<typeof createHandler>, token?: string) {
+  return handler(
+    new Request(RESOURCE, {
+      method: 'POST',
+      headers: {
+        host: HOST,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+    }),
+  )
+}
+
+async function connect(token: string) {
+  const handler = createHandler()
+  const client = new Client({ name: 'spec', version: '0.0.0' })
+  const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
+    authProvider: { token: () => Promise.resolve(token) },
+    fetch: (url, init) =>
+      handler(
+        new Request(url, {
+          ...init,
+          headers: {
+            ...Object.fromEntries(new Headers(init?.headers)),
+            host: HOST,
+          },
+        }),
+      ),
+  })
+  await client.connect(transport)
+  return client
+}
+
+describe('createMcpRouteHandler authorization', () => {
+  it('rejects a request without a token', async () => {
+    const response = await post(createHandler())
+    expect(response.status).toBe(401)
+  })
+
+  it('advertises the protected resource metadata URL in the challenge', async () => {
+    const response = await post(createHandler())
+    expect(response.headers.get('www-authenticate')).toContain(
+      'resource_metadata="https://app.example.com/.well-known/oauth-protected-resource/api/mcp"',
+    )
+  })
+
+  it('advertises every requestable scope in the challenge', async () => {
+    // Clients request the challenge's `scope` verbatim; anything missing here
+    // is never asked for, never consented to, and never granted.
+    const response = await post(createHandler())
+    expect(response.headers.get('www-authenticate')).toContain(
+      `scope="${MCP_SUPPORTED_SCOPES.join(' ')}"`,
+    )
+  })
+
+  it('enforces only the required scopes', async () => {
+    const response = await post(createHandler(), VALID)
+    expect(response.status).not.toBe(403)
+  })
+
+  it('rejects an unknown token', async () => {
+    const response = await post(createHandler(), 'nope')
+    expect(response.status).toBe(401)
+  })
+
+  it('rejects a token missing the required scope', async () => {
+    const response = await post(createHandler(), NARROW)
+    expect(response.status).toBe(403)
+    expect(response.headers.get('www-authenticate')).toContain(
+      'insufficient_scope',
+    )
+  })
+
+  it('accepts a Host header carrying the resource port', async () => {
+    const handler = createMcpRouteHandler({
+      schemaRegistry,
+      resource: 'http://localhost:3000/api/mcp',
+      issuer: 'https://auth.example.com/api/auth',
+      jwksUrl: 'https://auth.example.com/api/auth/jwks',
+      requiredScopes: [...MCP_REQUIRED_SCOPES],
+      graphqlEndpoint: GRAPHQL_ENDPOINT,
+      collabUrl: 'ws://collab.test/api/collaboration',
+      verifier,
+    })
+    const response = await handler(
+      new Request('http://localhost:3000/api/mcp', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          'content-type': 'application/json',
+        },
+        body: '{}',
+      }),
+    )
+    expect(response.status).not.toBe(403)
+  })
+
+  it('rejects a host outside the allowlist', async () => {
+    const handler = createHandler()
+    const response = await handler(
+      new Request(RESOURCE, {
+        method: 'POST',
+        headers: {
+          host: 'evil.example.com',
+          'content-type': 'application/json',
+        },
+        body: '{}',
+      }),
+    )
+    expect(response.status).toBe(403)
+  })
+})
+
+describe('createMcpRouteHandler CORS', () => {
+  it('answers preflight without authentication', async () => {
+    const response = await createHandler()(
+      new Request(RESOURCE, {
+        method: 'OPTIONS',
+        headers: { host: HOST, origin: 'https://inspector.example' },
+      }),
+    )
+    expect(response.status).toBe(204)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+    expect(response.headers.get('access-control-allow-headers')).toContain(
+      'authorization',
+    )
+  })
+
+  it('makes the challenge readable cross-origin', async () => {
+    const response = await post(createHandler())
+    expect(response.status).toBe(401)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  it('exposes the session header to browser clients', async () => {
+    const response = await post(createHandler(), VALID)
+    expect(response.headers.get('access-control-expose-headers')).toBe(
+      'mcp-session-id',
+    )
+  })
+})
+
+const envelope = (protocolVersion: string) => ({
+  [PROTOCOL_VERSION_META_KEY]: protocolVersion,
+  [CLIENT_CAPABILITIES_META_KEY]: {},
+  [CLIENT_INFO_META_KEY]: { name: 'spec', version: '0.0.0' },
+})
+
+describe('createMcpRouteHandler protocol revisions', () => {
+  async function toolsList(meta?: Record<string, unknown>) {
+    const response = await createHandler()(
+      new Request(RESOURCE, {
+        method: 'POST',
+        headers: {
+          host: HOST,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          authorization: `Bearer ${VALID}`,
+          // 2026-07-28 requires the routing header alongside the envelope.
+          ...(meta ? { 'mcp-method': 'tools/list' } : {}),
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/list',
+          ...(meta ? { params: { _meta: meta } } : {}),
+        }),
+      }),
+    )
+    return { status: response.status, body: await response.text() }
+  }
+
+  it('serves a 2026-07-28 envelope request', async () => {
+    const { status, body } = await toolsList(envelope('2026-07-28'))
+    expect(status).toBe(200)
+    expect(body).toContain('list_components')
+  })
+
+  it('rejects an envelope naming an unsupported revision', async () => {
+    const { body } = await toolsList(envelope('1999-01-01'))
+    expect(body).not.toContain('list_components')
+    expect(body).toContain('error')
+  })
+
+  it('still serves a claim-less 2025-era request', async () => {
+    const { status, body } = await toolsList()
+    expect(status).toBe(200)
+    expect(body).toContain('list_components')
+  })
+})
+
+describe('createMcpRouteHandler tools', () => {
+  it('exposes the full tool surface', async () => {
+    const client = await connect(VALID)
+    const { tools } = await client.listTools()
+    expect(tools.map((tool) => tool.name).toSorted()).toEqual([
+      'create_document',
+      'describe_component',
+      'edit_document',
+      'find_assets',
+      'find_documents',
+      'get_document',
+      'list_components',
+      'list_document_types',
+    ])
+    await client.close()
+  })
+
+  it('returns summaries from list_components, without prop schemas', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({ name: 'list_components' })
+    expect(result.structuredContent).toEqual({
+      components: [{ type: 'hero', displayLabel: 'Hero', slots: ['actions'] }],
+    })
+    await client.close()
+  })
+
+  it('returns the full projection from describe_component', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({
+      name: 'describe_component',
+      arguments: { type: 'hero' },
+    })
+    expect(result.structuredContent).toEqual({
+      type: 'hero',
+      displayLabel: 'Hero',
+      propsSchema: {
+        $schema: 'https://json-schema.org/draft/2020-12/schema',
+        type: 'object',
+        properties: { title: { type: 'string' } },
+        required: ['title'],
+      },
+      slots: [{ name: 'actions', label: 'Actions', allowedTypes: [] }],
+      externalFields: [],
+      richText: [],
+      references: [],
+    })
+    await client.close()
+  })
+
+  it('advertises server instructions on the handshake', async () => {
+    // A caller that never reads a tool description still receives these, so
+    // they are the only place cross-tool authoring rules reliably land.
+    const client = await connect(VALID)
+    expect(client.getInstructions()).toContain('describe_component')
+    await client.close()
+  })
+
+  it('names the known types when asked to describe an unknown component', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({
+      name: 'describe_component',
+      arguments: { type: 'nope' },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('hero')
+    await client.close()
+  })
+})

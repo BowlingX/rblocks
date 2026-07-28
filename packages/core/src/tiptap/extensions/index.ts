@@ -4,6 +4,10 @@ export {
   AssetNode,
   collectRichTextAssetMarkers,
 } from './asset-node.js'
-export { type BuildExtensionsOptions, buildExtensions } from './extensions.js'
+export {
+  type BuildExtensionsOptions,
+  buildExtensions,
+  resolveEnabledFeatures,
+} from './extensions.js'
 export { RemoteCaretFlags } from './remote-caret-flags.js'
 export { useTiptapExtensions } from './use-tiptap-extensions.js'

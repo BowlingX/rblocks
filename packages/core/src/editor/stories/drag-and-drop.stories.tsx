@@ -116,11 +116,8 @@ const meta = preview.meta({
 })
 
 /**
- * Regression: dragging a node from the structure tree onto ITSELF in the
- * canvas (drop position "before") must be a no-op. Previously the canvas's
- * self-drop guard only ran for canvas-initiated drags, so tree → canvas
- * self-drops fell through to moveNodeRelativeTo and moved the node to the
- * end of its parent.
+ * Regression: dragging a node from the structure tree onto itself in the
+ * canvas (drop position "before") must be a no-op.
  */
 export const TreeToCanvasSelfDropIsNoop = meta.story({
   args: { doc: createFlatDoc() },
@@ -158,14 +155,9 @@ export const TreeToCanvasSelfDropIsNoop = meta.story({
 })
 
 /**
- * Regression: dragging a NEW component (e.g. from the Add Component
- * palette) before/after a NESTED symbol's expanded content used to throw
- * `Target node "<inner>" has no parent` because the drop target resolved
- * to a node living inside the symbol's sub-doc rather than the symbol-ref
- * in the outer doc.
- *
- * The wrapper now passes the outer doc's id to getElementAtPoint, which
- * clamps the symbol boundary to the outer doc's symbol-ref.
+ * Regression: dragging a new component before/after a nested symbol's
+ * expanded content threw because the drop target resolved inside the
+ * symbol's sub-doc instead of the outer symbol-ref.
  */
 export const AddBeforeNestedSymbolTargetsOuterRef = meta.story({
   args: { doc: createNestedSymbolDoc() },
@@ -352,9 +344,7 @@ export const CanvasToTreeReorder = meta.story({
 
 /**
  * A move that would violate a slot's `allowedTypes` is prevented during
- * drag-over: a Section is not allowed in another Section's `content` slot, so
- * dropping it inside is a no-op — the drop indicator is suppressed and the
- * mutation never runs.
+ * drag-over, so the drop indicator is suppressed and the mutation never runs.
  */
 export const MovePreventedIntoDisallowedSlot = meta.story({
   args: { doc: createFlatDoc() },
@@ -396,9 +386,7 @@ export const MovePreventedIntoDisallowedSlot = meta.story({
 
 /**
  * A create that would violate a slot's `allowedTypes` is prevented during
- * drag-over once the palette's dragged type is tracked in the store: dropping
- * a Section into another Section's `content` slot is suppressed, so nothing is
- * added.
+ * drag-over once the palette's dragged type is tracked in the store.
  */
 export const CreatePreventedIntoDisallowedSlot = meta.story({
   args: { doc: createFlatDoc() },
@@ -435,11 +423,9 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
 })
 
 /**
- * Regression: slides render as `display: contents` wrappers inside a flex-row
- * track (like the embla slider), so sibling wrappers report zero-size rects.
- * Measuring siblings through `getElementRect` keeps the drop indicator
- * horizontal when the inactive slides are parked to the right of the active
- * one (embla-fade's settled state).
+ * Regression: slides render as `display: contents` wrappers inside a
+ * flex-row track, so sibling wrappers report zero-size rects; measuring
+ * through `getElementRect` keeps the drop indicator horizontal.
  */
 export const SliderParkedSlidesGetHorizontalIndicator = meta.story({
   args: { doc: createSliderDoc([0, 100, 100]) },
@@ -573,9 +559,8 @@ async function expectDescendantDropSuppressed(
 
 /**
  * Dragging a container onto a node inside its own slot must be suppressed
- * during drag-over: the drop indicator never appears, the mutation never runs,
- * and no invariant error is logged. The slot is unconstrained, so without the
- * descendant guard the drop would reach `moveNodeRelativeTo` and throw.
+ * during drag-over: the slot is unconstrained, so without the descendant
+ * guard the drop would reach `moveNodeRelativeTo` and throw.
  */
 export const MoveIntoOwnDescendantPrevented = meta.story({
   args: { doc: createContainerDoc() },
@@ -600,6 +585,7 @@ export const MoveIntoOwnDescendantPrevented = meta.story({
  * resolves and caches the dragged element on the first canvas dragover.
  */
 export const TreeMoveIntoOwnDescendantPrevented = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: { doc: createContainerDoc() },
   play: async ({ canvasElement, args }) => {
     const { doc } = args

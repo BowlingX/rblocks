@@ -158,7 +158,6 @@ describe('PropsOf', () => {
       items: [{ __id: '1:0', title: 't', description: 'd' }],
     })
 
-    // explicit shape check
     type HasItemId = '__id' extends keyof Item ? true : false
     assertType<HasItemId>(true as const)
   })
@@ -184,7 +183,6 @@ describe('PropsOf', () => {
     type Props = PropsOf<typeof unionArraySchema>
     type Item = NonNullable<Props['blocks']>[number]
 
-    // every branch should carry __id
     type EveryBranchHasId = Item extends infer I
       ? '__id' extends keyof I
         ? true

@@ -173,6 +173,16 @@
       "value": "Search..."
     }
   ],
+  "0FAFIn": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " via an agent"
+    }
+  ],
   "0Sa7vU": [
     {
       "type": 0,
@@ -213,6 +223,12 @@
       "value": "Write, type '/' for commands…"
     }
   ],
+  "1d8d7T": [
+    {
+      "type": 0,
+      "value": "Requested access"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -229,6 +245,12 @@
     {
       "type": 0,
       "value": "New email address"
+    }
+  ],
+  "2HVTEO": [
+    {
+      "type": 0,
+      "value": "Authorize application"
     }
   ],
   "2XkSLC": [
@@ -333,6 +355,12 @@
       "value": "Detail"
     }
   ],
+  "4asPu+": [
+    {
+      "type": 0,
+      "value": "Create and change your content"
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
@@ -343,6 +371,12 @@
     {
       "type": 0,
       "value": "Copy"
+    }
+  ],
+  "4oi1hj": [
+    {
+      "type": 0,
+      "value": "This authorization link is invalid or has expired. Start again from the application you want to connect."
     }
   ],
   "4oxUT5": [
@@ -397,6 +431,12 @@
     {
       "type": 0,
       "value": "Download original"
+    }
+  ],
+  "5DhA7r": [
+    {
+      "type": 0,
+      "value": "Read your media library"
     }
   ],
   "5OxwFz": [
@@ -899,6 +939,12 @@
       "value": "Could not reorder the template. Please try again."
     }
   ],
+  "EWXlb+": [
+    {
+      "type": 0,
+      "value": "Read the audit log"
+    }
+  ],
   "EYIw2M": [
     {
       "type": 0,
@@ -1219,6 +1265,12 @@
       "value": "Form errors"
     }
   ],
+  "KsOQ4d": [
+    {
+      "type": 0,
+      "value": "Read your content and its structure"
+    }
+  ],
   "KwuGp1": [
     {
       "type": 0,
@@ -1265,6 +1317,12 @@
     {
       "type": 0,
       "value": "Invalid credentials"
+    }
+  ],
+  "MED5Mq": [
+    {
+      "type": 0,
+      "value": "Upload and change media"
     }
   ],
   "MY9bC6": [
@@ -1411,16 +1469,48 @@
       "value": "Select a timezone"
     }
   ],
+  "P5zFSs": [
+    {
+      "type": 0,
+      "value": "Read published content"
+    }
+  ],
+  "P8aU1j": [
+    {
+      "type": 0,
+      "value": "Authorizing…"
+    }
+  ],
   "PCSt5T": [
     {
       "type": 0,
       "value": "Preferences"
     }
   ],
+  "PFgpja": [
+    {
+      "type": 0,
+      "value": "Parallel edits"
+    }
+  ],
   "POJ46N": [
     {
       "type": 0,
       "value": "Restoring…"
+    }
+  ],
+  "PWrsVH": [
+    {
+      "type": 0,
+      "value": "After approval you'll continue on "
+    },
+    {
+      "type": 1,
+      "value": "host"
+    },
+    {
+      "type": 0,
+      "value": "."
     }
   ],
   "PZ/vAI": [
@@ -1503,6 +1593,12 @@
     {
       "type": 1,
       "value": "position"
+    }
+  ],
+  "QwnGVY": [
+    {
+      "type": 0,
+      "value": "Authorize"
     }
   ],
   "R3R1/S": [
@@ -1633,6 +1729,12 @@
       "value": "By"
     }
   ],
+  "Si6ru5": [
+    {
+      "type": 0,
+      "value": "Hands access to an application running on your device. Continue only if you started this request yourself."
+    }
+  ],
   "Srz+uU": [
     {
       "type": 0,
@@ -1663,6 +1765,12 @@
       "value": "Camera details"
     }
   ],
+  "Tegb8d": [
+    {
+      "type": 0,
+      "value": "Go to the editor"
+    }
+  ],
   "ThZMaA": [
     {
       "type": 0,
@@ -1673,6 +1781,12 @@
     {
       "type": 0,
       "value": "Version history"
+    }
+  ],
+  "Tn2+Pu": [
+    {
+      "type": 0,
+      "value": "Read publishing status and history"
     }
   ],
   "TqSTI0": [
@@ -1733,6 +1847,16 @@
     {
       "type": 0,
       "value": "Forgot password?"
+    }
+  ],
+  "VBfMnq": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " wants to act on your behalf. It will be able to:"
     }
   ],
   "VC9Ivy": [
@@ -1871,6 +1995,12 @@
       "value": "The original location no longer exists — choose where to restore this item."
     }
   ],
+  "YTOYaZ": [
+    {
+      "type": 0,
+      "value": "Your account does not have the permissions this application asked for. Ask an administrator for access, then try again."
+    }
+  ],
   "YZaTRP": [
     {
       "type": 0,
@@ -2005,6 +2135,12 @@
     {
       "type": 0,
       "value": "Could not add the folder. Please try again."
+    }
+  ],
+  "branxe": [
+    {
+      "type": 0,
+      "value": "Your account does not have the permission to grant this."
     }
   ],
   "buCyWO": [
@@ -2223,6 +2359,12 @@
       "value": "Sending…"
     }
   ],
+  "fgzywp": [
+    {
+      "type": 0,
+      "value": "Stay connected without signing in again"
+    }
+  ],
   "fr30KR": [
     {
       "type": 0,
@@ -2301,6 +2443,20 @@
     {
       "type": 0,
       "value": "Password changed"
+    }
+  ],
+  "hGotRF": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " via "
+    },
+    {
+      "type": 1,
+      "value": "client"
     }
   ],
   "hVYDVU": [
@@ -2579,6 +2735,12 @@
       "value": "Follow your browser’s prompt to create the passkey…"
     }
   ],
+  "lZ6BPr": [
+    {
+      "type": 0,
+      "value": "We could not complete this authorization. Please try again."
+    }
+  ],
   "leiRV9": [
     {
       "type": 0,
@@ -2613,6 +2775,12 @@
     {
       "type": 0,
       "value": "Choose a location"
+    }
+  ],
+  "mDyaGT": [
+    {
+      "type": 0,
+      "value": "An unnamed application"
     }
   ],
   "mIlwdk": [
@@ -2701,6 +2869,12 @@
     {
       "type": 0,
       "value": "The request timed out or was cancelled. Please try again."
+    }
+  ],
+  "oryT0q": [
+    {
+      "type": 0,
+      "value": "Publish documents"
     }
   ],
   "owsFpi": [
@@ -3275,6 +3449,12 @@
     {
       "type": 0,
       "value": "Could not move the template. Please try again."
+    }
+  ],
+  "zqm/WX": [
+    {
+      "type": 0,
+      "value": "The connection lapses after 30 days without use."
     }
   ],
   "zz6ObK": [

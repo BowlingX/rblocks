@@ -104,11 +104,11 @@ alter table app_public.publish_operation enable row level security;
 -- users don't see pre-release work.
 create policy publish_select on app_public.publish
   for select
-  using (app_public.has_permission('publish_read'));
+  using ((select app_public.has_permission('publish_read')));
 
 create policy publish_operation_select on app_public.publish_operation
   for select
-  using (app_public.has_permission('publish_read'));
+  using ((select app_public.has_permission('publish_read')));
 
 grant select on app_public.publish to ":DB_ROLE_USER";
 grant select on app_public.publish_operation to ":DB_ROLE_USER";

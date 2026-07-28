@@ -49,6 +49,7 @@ interface AssetPreviewOut {
   id: string
   name: string | null
   kind: string
+  state: string
   mimeType: string | null
   width: number | null
   height: number | null
@@ -111,6 +112,7 @@ function toPreviewRow(row: AssetPreviewRow): AssetPreviewOut {
     id: row.id,
     name: row.name,
     kind: row.category,
+    state: row.state,
     mimeType: row.content_type,
     width: row.width,
     height: row.height,
@@ -147,6 +149,7 @@ const previewPlans = {
   id: accessor('id'),
   name: accessor('name'),
   kind: accessor('kind'),
+  state: accessor('state'),
   mimeType: accessor('mimeType'),
   width: accessor('width'),
   height: accessor('height'),
@@ -244,6 +247,11 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
         """
         name: String
         kind: AssetCategory!
+        """
+        Processing state. Only ready assets carry dimensions and a
+        thumbhash, and only ready images are delivered.
+        """
+        state: AssetState!
         """
         Detected MIME type. Null before processing.
         """

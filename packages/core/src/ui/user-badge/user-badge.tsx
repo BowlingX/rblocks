@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react'
 
 import { cx } from 'cva'
 
+import { inlineRow } from '#ui/shared/inline-row.js'
+
 import { Avatar } from '../avatar/avatar.js'
 import styles from './styles.module.css'
 
@@ -32,7 +34,7 @@ export function UserBadge({
   const label = user?.name ?? fallbackLabel ?? ''
   if (!label) return null
   return (
-    <span className={cx(styles['root'], className)}>
+    <span className={cx(inlineRow(), className)}>
       <Avatar src={user?.image ?? undefined} alt={label} size={size} />
       <span className={styles['name']}>{label}</span>
     </span>

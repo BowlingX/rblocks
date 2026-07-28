@@ -16,7 +16,6 @@ export function useActiveEditBlockers(
     const controller = new AbortController()
     const fieldNode = editor.view.dom.closest('[data-richtext-field]')
     if (fieldNode) {
-      // Make sure that links, buttons or other elements do not react on any clicks while edited
       // TODO: Block more events?
       fieldNode.parentElement?.addEventListener(
         'click',

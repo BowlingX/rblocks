@@ -43,7 +43,7 @@ create unique index published_tree_document_id_unique
 alter table app_public.published_tree enable row level security;
 
 create policy published_tree_select on app_public.published_tree
-  for select using (app_private.can_read_content());
+  for select using ((select app_private.can_read_content()));
 
 grant select on app_public.published_tree to ":DB_ROLE_USER";
 
@@ -55,9 +55,9 @@ grant select on app_public.published_tree to ":DB_ROLE_USER";
 -- still resolves the touched (now-published) nodes.
 create policy document_tree_select on app_public.document_tree
   for select using (
-    app_public.has_permission('content_read')
+    (select app_public.has_permission('content_read'))
     or (
-      app_public.has_permission('content_read_published')
+      (select app_public.has_permission('content_read_published'))
       and exists (
         select 1 from app_public.published_tree pt where pt.id = document_tree.id
       )

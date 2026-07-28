@@ -169,6 +169,16 @@
       "value": "Suchen…"
     }
   ],
+  "0FAFIn": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " über einen Agenten"
+    }
+  ],
   "0Sa7vU": [
     {
       "type": 1,
@@ -209,6 +219,12 @@
       "value": "Schreibe etwas, tippe '/' für Befehle…"
     }
   ],
+  "1d8d7T": [
+    {
+      "type": 0,
+      "value": "Angeforderter Zugriff"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -225,6 +241,12 @@
     {
       "type": 0,
       "value": "Neue E-Mail-Adresse"
+    }
+  ],
+  "2HVTEO": [
+    {
+      "type": 0,
+      "value": "Anwendung autorisieren"
     }
   ],
   "2XkSLC": [
@@ -329,6 +351,12 @@
       "value": "Detail"
     }
   ],
+  "4asPu+": [
+    {
+      "type": 0,
+      "value": "Ihre Inhalte erstellen und ändern"
+    }
+  ],
   "4fHiNl": [
     {
       "type": 0,
@@ -339,6 +367,12 @@
     {
       "type": 0,
       "value": "Kopieren"
+    }
+  ],
+  "4oi1hj": [
+    {
+      "type": 0,
+      "value": "Dieser Autorisierungslink ist ungültig oder abgelaufen. Starten Sie erneut aus der Anwendung, die Sie verbinden möchten."
     }
   ],
   "4oxUT5": [
@@ -393,6 +427,12 @@
     {
       "type": 0,
       "value": "Original herunterladen"
+    }
+  ],
+  "5DhA7r": [
+    {
+      "type": 0,
+      "value": "Ihre Medienbibliothek lesen"
     }
   ],
   "5OxwFz": [
@@ -895,6 +935,12 @@
       "value": "Die Vorlage konnte nicht neu angeordnet werden. Bitte versuche es erneut."
     }
   ],
+  "EWXlb+": [
+    {
+      "type": 0,
+      "value": "Das Audit-Protokoll lesen"
+    }
+  ],
   "EYIw2M": [
     {
       "type": 0,
@@ -1219,6 +1265,12 @@
       "value": "Formularfehler"
     }
   ],
+  "KsOQ4d": [
+    {
+      "type": 0,
+      "value": "Ihre Inhalte und deren Struktur lesen"
+    }
+  ],
   "KwuGp1": [
     {
       "type": 0,
@@ -1265,6 +1317,12 @@
     {
       "type": 0,
       "value": "Ungültige Anmeldedaten"
+    }
+  ],
+  "MED5Mq": [
+    {
+      "type": 0,
+      "value": "Medien hochladen und ändern"
     }
   ],
   "MY9bC6": [
@@ -1411,16 +1469,48 @@
       "value": "Zeitzone auswählen"
     }
   ],
+  "P5zFSs": [
+    {
+      "type": 0,
+      "value": "Veröffentlichte Inhalte lesen"
+    }
+  ],
+  "P8aU1j": [
+    {
+      "type": 0,
+      "value": "Wird autorisiert…"
+    }
+  ],
   "PCSt5T": [
     {
       "type": 0,
       "value": "Präferenzen"
     }
   ],
+  "PFgpja": [
+    {
+      "type": 0,
+      "value": "Parallele Bearbeitungen"
+    }
+  ],
   "POJ46N": [
     {
       "type": 0,
       "value": "Wird wiederhergestellt…"
+    }
+  ],
+  "PWrsVH": [
+    {
+      "type": 0,
+      "value": "Nach der Freigabe geht es auf "
+    },
+    {
+      "type": 1,
+      "value": "host"
+    },
+    {
+      "type": 0,
+      "value": " weiter."
     }
   ],
   "PZ/vAI": [
@@ -1503,6 +1593,12 @@
     {
       "type": 1,
       "value": "position"
+    }
+  ],
+  "QwnGVY": [
+    {
+      "type": 0,
+      "value": "Autorisieren"
     }
   ],
   "R3R1/S": [
@@ -1633,6 +1729,12 @@
       "value": "Von"
     }
   ],
+  "Si6ru5": [
+    {
+      "type": 0,
+      "value": "Übergibt den Zugriff an eine Anwendung auf Ihrem Gerät. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
+    }
+  ],
   "Srz+uU": [
     {
       "type": 0,
@@ -1663,6 +1765,12 @@
       "value": "Kameradetails"
     }
   ],
+  "Tegb8d": [
+    {
+      "type": 0,
+      "value": "Zum Editor"
+    }
+  ],
   "ThZMaA": [
     {
       "type": 0,
@@ -1673,6 +1781,12 @@
     {
       "type": 0,
       "value": "Versionsverlauf"
+    }
+  ],
+  "Tn2+Pu": [
+    {
+      "type": 0,
+      "value": "Veröffentlichungsstatus und -verlauf lesen"
     }
   ],
   "TqSTI0": [
@@ -1733,6 +1847,16 @@
     {
       "type": 0,
       "value": "Passwort vergessen?"
+    }
+  ],
+  "VBfMnq": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " möchte in Ihrem Namen handeln. Die Anwendung kann dann:"
     }
   ],
   "VC9Ivy": [
@@ -1871,6 +1995,12 @@
       "value": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
     }
   ],
+  "YTOYaZ": [
+    {
+      "type": 0,
+      "value": "Ihr Konto verfügt nicht über die Berechtigungen, die diese Anwendung angefordert hat. Bitten Sie eine Administratorin oder einen Administrator um Zugriff und versuchen Sie es erneut."
+    }
+  ],
   "YZaTRP": [
     {
       "type": 0,
@@ -2005,6 +2135,12 @@
     {
       "type": 0,
       "value": "Der Ordner konnte nicht angelegt werden. Bitte versuche es erneut."
+    }
+  ],
+  "branxe": [
+    {
+      "type": 0,
+      "value": "Ihr Konto hat nicht die Berechtigung, dies zu gewähren."
     }
   ],
   "buCyWO": [
@@ -2223,6 +2359,12 @@
       "value": "Wird gesendet…"
     }
   ],
+  "fgzywp": [
+    {
+      "type": 0,
+      "value": "Verbunden bleiben, ohne erneute Anmeldung"
+    }
+  ],
   "fr30KR": [
     {
       "type": 0,
@@ -2301,6 +2443,20 @@
     {
       "type": 0,
       "value": "Passwort geändert"
+    }
+  ],
+  "hGotRF": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " über "
+    },
+    {
+      "type": 1,
+      "value": "client"
     }
   ],
   "hVYDVU": [
@@ -2579,6 +2735,12 @@
       "value": "Folge der Aufforderung deines Browsers, um den Passkey zu erstellen…"
     }
   ],
+  "lZ6BPr": [
+    {
+      "type": 0,
+      "value": "Diese Autorisierung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+    }
+  ],
   "leiRV9": [
     {
       "type": 0,
@@ -2613,6 +2775,12 @@
     {
       "type": 0,
       "value": "Speicherort wählen"
+    }
+  ],
+  "mDyaGT": [
+    {
+      "type": 0,
+      "value": "Eine unbenannte Anwendung"
     }
   ],
   "mIlwdk": [
@@ -2701,6 +2869,12 @@
     {
       "type": 0,
       "value": "Die Anfrage hat das Zeitlimit überschritten oder wurde abgebrochen. Bitte versuche es erneut."
+    }
+  ],
+  "oryT0q": [
+    {
+      "type": 0,
+      "value": "Dokumente veröffentlichen"
     }
   ],
   "owsFpi": [
@@ -3283,6 +3457,12 @@
     {
       "type": 0,
       "value": "Die Vorlage konnte nicht verschoben werden. Bitte versuche es erneut."
+    }
+  ],
+  "zqm/WX": [
+    {
+      "type": 0,
+      "value": "Die Verbindung erlischt nach 30 Tagen ohne Nutzung."
     }
   ],
   "zz6ObK": [

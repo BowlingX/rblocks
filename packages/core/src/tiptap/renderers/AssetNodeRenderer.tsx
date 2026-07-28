@@ -1,62 +1,73 @@
+import type { CSSProperties, ReactNode } from 'react'
+
 import type { Node } from '@tiptap/pm/model'
+
+import { cx } from 'cva'
 
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 import type { AssetNodeAttrs } from '#tiptap/extensions/asset-attrs.js'
 
 import { thumbhashToDataUrl } from '#cms/assets/thumbhash-placeholder.js'
 
+import styles from '../extensions/asset-node.module.css'
+
 function attrsOf(node: Node): AssetNodeAttrs {
   return node.attrs as AssetNodeAttrs
 }
 
+function placeholderStyle(
+  thumbhash?: string | null,
+): CSSProperties | undefined {
+  const placeholder = thumbhashToDataUrl(thumbhash)
+  return placeholder ? { backgroundImage: `url(${placeholder})` } : undefined
+}
+
 /**
- * Resolver-free asset rendering: a thumbhash placeholder for images, nothing
- * for other kinds. Used by client-side previews and resolver-less static
- * rendering.
+ * Host elements only: a node mapping's return value is serialised into the RSC
+ * payload, and a component element carries its props along — including the
+ * ProseMirror `Node`, a class instance that cannot cross that boundary.
  */
-export function createAssetPlaceholderRenderer(className?: string) {
-  return function AssetPlaceholderRenderer({ node }: { node: Node }) {
-    const attrs = attrsOf(node)
-    const placeholder =
-      attrs.kind === 'image' ? thumbhashToDataUrl(attrs.thumbhash) : undefined
-    if (!placeholder) return null
-    return (
-      // oxlint-disable-next-line next/no-img-element
-      <img
-        className={className}
-        src={placeholder}
-        width={attrs.width ?? undefined}
-        height={attrs.height ?? undefined}
-        alt=""
-      />
-    )
-  }
-}
-
-interface DeliveredProps {
-  raw: AssetDeliveryRaw
-  className?: string
-}
-
-function DeliveredImage({ raw, className }: DeliveredProps) {
+function placeholderElement(
+  attrs: AssetNodeAttrs,
+  className?: string,
+): ReactNode {
+  const placeholder =
+    attrs.kind === 'image' ? thumbhashToDataUrl(attrs.thumbhash) : undefined
+  if (!placeholder) return null
   return (
     // oxlint-disable-next-line next/no-img-element
     <img
-      className={className}
-      src={raw.src ?? undefined}
-      srcSet={raw.sources.map((s) => `${s.url} ${s.width}w`).join(', ')}
-      width={raw.width ?? undefined}
-      height={raw.height ?? undefined}
-      alt={raw.altText ?? ''}
-      loading="lazy"
+      className={cx(styles['image'], className)}
+      src={placeholder}
+      width={attrs.width ?? undefined}
+      height={attrs.height ?? undefined}
+      alt=""
     />
   )
 }
 
-function DeliveredVideo({ raw, className }: DeliveredProps) {
+function imageElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
+  return (
+    // oxlint-disable-next-line next/no-img-element
+    <img
+      className={cx(styles['image'], className)}
+      src={raw.src ?? undefined}
+      srcSet={raw.sources
+        .map((source) => `${source.url} ${source.width}w`)
+        .join(', ')}
+      width={raw.width ?? undefined}
+      height={raw.height ?? undefined}
+      alt={raw.altText ?? ''}
+      loading="lazy"
+      style={placeholderStyle(raw.thumbhash)}
+    />
+  )
+}
+
+function videoElement(raw: AssetDeliveryRaw, className?: string): ReactNode {
   return (
     <video
-      className={className}
+      className={cx(styles['video'], className)}
       src={raw.downloadUrl ?? undefined}
       aria-label={raw.altText ?? 'Video'}
       controls
@@ -66,22 +77,29 @@ function DeliveredVideo({ raw, className }: DeliveredProps) {
   )
 }
 
+/**
+ * Resolver-free asset rendering: a thumbhash placeholder for images, nothing
+ * for other kinds. Used by client-side previews and resolver-less static
+ * rendering.
+ */
+export function createAssetPlaceholderRenderer(className?: string) {
+  return function AssetPlaceholderRenderer({ node }: { node: Node }) {
+    return placeholderElement(attrsOf(node), className)
+  }
+}
+
 export function createAssetDeliveryRenderer(
   byId: Map<string, AssetDeliveryRaw>,
   className?: string,
 ) {
-  const Placeholder = createAssetPlaceholderRenderer(className)
-
   return function AssetDeliveryRenderer({ node }: { node: Node }) {
     const attrs = attrsOf(node)
     const raw = attrs.id ? byId.get(attrs.id) : undefined
-    if (!raw) return <Placeholder node={node} />
-    if (raw.kind === 'image' && raw.src) {
-      return <DeliveredImage raw={raw} className={className} />
-    }
+    if (!raw) return placeholderElement(attrs, className)
+    if (raw.kind === 'image' && raw.src) return imageElement(raw, className)
     if (raw.kind === 'video' && raw.downloadUrl) {
-      return <DeliveredVideo raw={raw} className={className} />
+      return videoElement(raw, className)
     }
-    return <Placeholder node={node} />
+    return placeholderElement(attrs, className)
   }
 }

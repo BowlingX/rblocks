@@ -201,8 +201,8 @@ export const useEditorStore = create<EditorStore>((set) => ({
 
   setCanvasElement: (element) => set({ canvasElement: element }),
 
-  // Note: We mutate the Map directly since it doesn't need to trigger re-renders
-  // Components that need iframe data access it via utils, not subscriptions
+  // Mutated directly: iframe data is read via utils, not subscriptions, so
+  // it doesn't need to trigger re-renders.
   registerIframe: (iframe) => {
     useEditorStore.getState().iframes.set(iframe.id, iframe)
   },

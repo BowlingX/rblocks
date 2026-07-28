@@ -171,9 +171,9 @@ export class Ytree<T = unknown> {
     return affectedParents
   }
 
-  // Edits inside richtext fragments render through their editor bindings and
-  // must not notify node subscribers; events targeting the fragment itself
-  // still do (the empty-field placeholder swap depends on that).
+  // Richtext fragment edits render via editor bindings and must not notify
+  // node subscribers; events on the fragment itself still do (the
+  // empty-field placeholder swap depends on that).
   #isInsideRichTextFragment(target: Y.AbstractType<unknown>): boolean {
     let cursor = target.parent
     while (cursor !== null && cursor !== this.#values) {
@@ -188,7 +188,6 @@ export class Ytree<T = unknown> {
 
     for (const event of events) {
       if (event.target === this.#values) {
-        // Keys changed at the root level are node IDs
         for (const [key] of event.changes.keys) {
           changedNodeIds.add(key)
         }
@@ -307,8 +306,8 @@ export class Ytree<T = unknown> {
 
     const orderIndex = generateKeyBetween(highestOrder, null)
 
-    // Update local caches immediately (before Y.js observer fires)
-    // This ensures correct behavior within transactions
+    // Update caches synchronously; the Y.js observer fires later, so reads
+    // within this transaction would otherwise see stale data
     this.#parentCache.set(nodeKey, parentKey)
     this.#addToChildrenIndex(parentKey, nodeKey)
     this.#sortedChildrenCache.delete(parentKey)
@@ -339,8 +338,7 @@ export class Ytree<T = unknown> {
     this.#structure.delete(key)
     this.#values.delete(key)
 
-    // Manually notify children observers since Y.js delete event
-    // may not preserve the old parentKey
+    // Manual notify: the Y.js delete event may not preserve the old parentKey
     if (parentKey) {
       this.#notifyChildrenObservers(parentKey)
     }
@@ -355,7 +353,6 @@ export class Ytree<T = unknown> {
     const nodeMap = this.#structure.get(key)
     const parentKey = nodeMap?.get('parentKey')
 
-    // Collect all parents that will be affected (need to notify their observers)
     const affectedParents = new Set<string>()
     if (parentKey) {
       affectedParents.add(parentKey)
@@ -363,7 +360,6 @@ export class Ytree<T = unknown> {
 
     const descendants = this.getAllDescendants(key)
 
-    // The key itself is a parent to its children (if any)
     const keyChildren = this.getNodeChildrenFromKey(key)
     if (keyChildren.length > 0) {
       affectedParents.add(key)
@@ -376,7 +372,7 @@ export class Ytree<T = unknown> {
       }
     }
 
-    // Notify BEFORE deleting observers, so observers can still be called
+    // Notify before deleting so observers can still read the old data
     for (const parent of affectedParents) {
       this.#notifyChildrenObservers(parent)
     }

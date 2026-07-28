@@ -42,7 +42,7 @@ export function createDataGridColumns<TData>(
 }
 
 export interface DataGridProps<TData> {
-  /** Column definitions. Use `createDataGridColumns<TData>([...])` for inference. Each column may set `size`, `minSize`, `maxSize`, `enableResizing`, and a custom `cell: ({ row, getValue }) => ReactNode`. */
+  /** Column definitions. Use `createDataGridColumns<TData>([...])` for inference. */
   columns: Array<DataGridColumn<TData>>
   /** Rows to render. For infinite scroll, append fetched pages to this array; the grid windows them. */
   data: Array<TData>
@@ -70,7 +70,7 @@ export interface DataGridProps<TData> {
   onSortingChange?: (sorting: SortingState) => void
   /** Skip client-side sorting and only emit `onSortingChange`. Recommended with infinite scroll so sorting is not limited to already-loaded rows — the consumer refetches in the new order. */
   manualSorting?: boolean
-  /** Returns the child rows for a row, enabling hierarchical (tree) data. When set, the expanded row model is registered, rows with children become expandable, and `<ExpandToggle>` can be dropped into a cell. With hierarchical data, `getRowId` must return ids that are globally unique across the whole tree — expansion, selection, and virtual keys are all keyed by row id. */
+  /** Returns the child rows for a row, enabling hierarchical (tree) data. Registers the expanded row model, and `<ExpandToggle>` can be dropped into a cell. `getRowId` must return ids globally unique across the whole tree — expansion, selection, and virtual keys are all keyed by row id. */
   getSubRows?: TableOptions<TData>['getSubRows']
   /** Enables expand/collapse. Defaults to true when `getSubRows` is set; pass false to render the hierarchy collapsed and non-interactive. */
   enableExpanding?: TableOptions<TData>['enableExpanding']
@@ -84,6 +84,8 @@ export interface DataGridProps<TData> {
   onExpandedChange?: (expanded: ExpandedState) => void
   /** Allows columns to be resized by dragging their right edge. On by default. */
   enableColumnResizing?: boolean
+  /** Column that absorbs the remaining width instead of taking its fixed `size`. Replaces the trailing filler track. */
+  fluidColumnId?: string
   /** Called when the user scrolls within `loadMoreThreshold` rows of the end, while `hasNextPage` is true and `isLoadingMore` is false. Should be referentially stable. */
   onLoadMore?: () => void
   /** Whether more rows can be loaded. The grid stops firing `onLoadMore` when false. */

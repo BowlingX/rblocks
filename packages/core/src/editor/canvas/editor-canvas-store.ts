@@ -86,7 +86,7 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
       const contentW = canvas.contentElement.offsetWidth
       const currentScale = getRenderedScale(canvas.contentElement, contentRect)
 
-      const { top = 0, right = 0, bottom = 0, left = 0 } = getChromeInsets()
+      const { top, right, bottom, left } = getChromeInsets()
       const safeWidth = canvasRect.width - left - right
       const safeHeight = canvasRect.height - top - bottom
 
@@ -94,7 +94,6 @@ export function createEditorCanvasStore(): EditorCanvasStoreBundle {
       const elW = rect.width / currentScale
       const elH = rect.height / currentScale
 
-      // Target 100% scale, but shrink to fit within the chrome-free safe area
       const newScale = Math.min(1, safeWidth / elW, safeHeight / elH)
 
       // Horizontal: position the document like the initial/reset state —

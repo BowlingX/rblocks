@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolvePackageJsonImports": true,
+    "customConditions": ["development"],
+    "types": ["node"]
+  },
+  "include": ["src", "css-modules.d.ts", "codegen.ts", "vitest.config.ts"]
+}

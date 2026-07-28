@@ -6,12 +6,17 @@ import { RouteObject, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 import { AuthRedirectGate } from '#app/auth/auth-redirect-gate.jsx'
+import { AuthorizeAppRoute } from '#app/auth/authorize-app'
 import { EmailChangedRoute } from '#app/auth/email-changed-screen.jsx'
 import { ResetPasswordRoute } from '#app/auth/reset-password-screen.jsx'
 import { AppLayout } from '#app/layouts/app-layout'
 import { DocumentRoute } from '#app/routes/editor/documents/document-route.jsx'
 import { EmptyState } from '#app/routes/empty-state'
-import { EMAIL_CHANGED_PATH, RESET_PASSWORD_PATH } from '#auth-actions'
+import {
+  EMAIL_CHANGED_PATH,
+  OAUTH_AUTHORIZE_PATH,
+  RESET_PASSWORD_PATH,
+} from '#auth-actions'
 
 const routes = [
   {
@@ -25,6 +30,10 @@ const routes = [
       {
         path: RESET_PASSWORD_PATH,
         Component: ResetPasswordRoute,
+      },
+      {
+        path: OAUTH_AUTHORIZE_PATH,
+        Component: AuthorizeAppRoute,
       },
       {
         path: '/',

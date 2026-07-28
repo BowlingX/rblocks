@@ -15,9 +15,8 @@ export interface SlotSliderOptions {
 
 /**
  * Wires an embla carousel to a slide slot: exposes the slot child count
- * (correct in SSR, live in the editor) and the selected snap, re-initializes
- * embla when the slot DOM changes (including reorders), and starts or stops
- * the autoplay plugin.
+ * (correct in SSR, live in the editor) and selected snap, re-initializes on
+ * slot DOM changes, and drives the autoplay plugin.
  */
 export function useSlotSlider<T extends SlotsRecord>(
   emblaApi: EmblaApi,

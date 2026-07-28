@@ -1,0 +1,62 @@
+import type {
+  McpDocumentTypeRegistry,
+  McpSchemaRegistry,
+} from './registry/types.js'
+import type { ServerInfo } from './server.js'
+
+import { createMcpRouteHandler } from './handler.js'
+import { createProtectedResourceMetadataHandler } from './protected-resource.js'
+import { MCP_REQUIRED_SCOPES, MCP_SUPPORTED_SCOPES } from './scopes.js'
+
+export interface McpEndpointsOptions {
+  schemaRegistry: McpSchemaRegistry
+  /** Document types a page or template may be created as. */
+  documentTypeRegistry?: McpDocumentTypeRegistry
+  /** GraphQL endpoint the content tools query as the requesting user. */
+  graphqlEndpoint: string
+  /** Websocket URL of the collaboration endpoint. */
+  collabUrl: string
+  /** Canonical public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`. */
+  resource: string
+  /** Base URL of the Blocks auth server, e.g. `https://api.example.com/api/auth`. */
+  authUrl: string
+  /** Expected `iss` claim. Defaults to `authUrl`. */
+  issuer?: string
+  resourceName?: string
+  serverInfo?: ServerInfo
+  /** Hostnames without ports. Defaults to the hostname of `resource`. */
+  allowedHosts?: string[]
+}
+
+export interface McpEndpoints {
+  /** Mount at the `resource` path. */
+  mcp: (request: Request) => Promise<Response>
+  /** Mount at `/.well-known/oauth-protected-resource/**`. */
+  protectedResource: (request: Request) => Response
+}
+
+/** Builds both surfaces from one config so their advertised scopes cannot drift. */
+export function createMcpEndpoints(options: McpEndpointsOptions): McpEndpoints {
+  return {
+    mcp: createMcpRouteHandler({
+      schemaRegistry: options.schemaRegistry,
+      ...(options.documentTypeRegistry
+        ? { documentTypeRegistry: options.documentTypeRegistry }
+        : {}),
+      graphqlEndpoint: options.graphqlEndpoint,
+      collabUrl: options.collabUrl,
+      resource: options.resource,
+      issuer: options.issuer ?? options.authUrl,
+      jwksUrl: `${options.authUrl}/jwks`,
+      requiredScopes: [...MCP_REQUIRED_SCOPES],
+      ...(options.serverInfo ? { serverInfo: options.serverInfo } : {}),
+      ...(options.allowedHosts ? { allowedHosts: options.allowedHosts } : {}),
+    }),
+    protectedResource: createProtectedResourceMetadataHandler({
+      resource: options.resource,
+      authorizationServers: [options.authUrl],
+      scopesSupported: [...MCP_SUPPORTED_SCOPES],
+      ...(options.resourceName ? { resourceName: options.resourceName } : {}),
+    }),
+  }
+}

@@ -23,10 +23,6 @@ interface MarkButtonProps {
   icon: ReactNode
 }
 
-/**
- * Generic toggle for an inline mark. Reads `isActive` and `can()` reactively
- * from the editor; toggles the mark on click.
- */
 const MarkButton = memo(function MarkButton({
   editor,
   mark,

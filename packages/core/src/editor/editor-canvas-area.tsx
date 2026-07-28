@@ -14,6 +14,7 @@ import { EditorEventLayer } from './event-layer/editor-event-layer.js'
 import { EditorIframe } from './iframe/editor-iframe.js'
 import { EditorVisualOverlay } from './overlays/visual-overlay.js'
 import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
+import { RemoteEditingOverlay } from './presence/remote-editing/index.js'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 
 export function EditorCanvasArea() {
@@ -25,6 +26,7 @@ export function EditorCanvasArea() {
     <CanvasContextMenu doc={currentDoc}>
       <EditorDragWrapper doc={currentDoc}>
         <EditorVisualOverlay doc={currentDoc} />
+        <RemoteEditingOverlay doc={currentDoc} />
         <EditorCanvas center="horizontal" viewportPadding={getChromeInsets}>
           <RichTextEditorOverlay />
           <EditorEventLayer doc={currentDoc} />

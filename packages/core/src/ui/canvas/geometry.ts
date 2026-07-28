@@ -37,8 +37,8 @@ export function zoomAtPoint(
   }
 }
 
-// Note: As the scroll momentum is different between trackpad and mouse wheel, we use different zoom speeds for each.
-// This works at least well on a MacBook Trackpad...We might want to tune this in the future for different devices.
+// Trackpad and mouse wheel report different scroll momentum, so each gets its
+// own zoom speed — tuned for a MacBook trackpad; other devices may need adjustment.
 const ZOOM_SPEED_TRACKPAD = 0.01
 const ZOOM_SPEED_MOUSE_WHEEL = 0.0015
 

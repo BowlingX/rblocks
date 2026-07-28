@@ -25,6 +25,7 @@ import {
   createDataGridColumns,
   createUserColumn,
 } from '#ui/data-grid'
+import { inlineRow } from '#ui/shared/inline-row.js'
 
 import { messages } from './history-dialog.lang.js'
 import styles from './history-dialog.module.css'
@@ -47,14 +48,14 @@ function WhenCell({ row }: CellContext<HistoryGridRow, unknown>) {
   const data = row.original
   if (data.kind === 'group') {
     return (
-      <span className={styles['cell']}>
+      <span className={inlineRow()}>
         <ExpandToggle row={row} />
         <span className={styles['groupName']}>{data.variantName}</span>
       </span>
     )
   }
   return (
-    <span className={styles['cell']}>
+    <span className={inlineRow()}>
       <ExpandToggle row={row} />
       <span>
         {intl.formatDate(data.createdAt, {

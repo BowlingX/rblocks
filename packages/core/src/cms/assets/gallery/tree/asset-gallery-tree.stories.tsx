@@ -175,12 +175,10 @@ function TreePanelHost({
 }
 
 /**
- * The gallery folder panel over a mocked folders-only subtree: a synthetic
- * "Uncategorized" root above the folder rows, folder selection, inline rename,
- * per-row actions and folder creation. Drops targeting the "Uncategorized" row
- * always move the dragged folder to the root level (native drag & drop is not
- * play-testable; the dispatch rules are pinned in
- * `use-asset-gallery-tree.spec.ts` and `asset-drop.spec.ts`).
+ * The gallery folder panel over a mocked folders-only subtree, covering
+ * selection, inline rename, per-row actions and folder creation. Native
+ * drag & drop is not play-testable; dispatch rules are pinned in
+ * `use-asset-gallery-tree.spec.ts` and `asset-drop.spec.ts`.
  */
 const meta = preview.meta({
   title: 'CMS/Assets/AssetGalleryTree',
@@ -251,9 +249,8 @@ export const SelectFolder = meta.story({
 
 /**
  * The per-row actions menu starts an inline rename; committing fires the
- * rename mutation with the trimmed name. A second rename on the same row
- * works, too (regression: the controlled editing state went stale after the
- * first commit, so the menu action only ever worked once).
+ * rename mutation. A second rename on the same row must also work
+ * (regression: the editing state went stale after the first commit).
  */
 export const RenameFolder = meta.story({
   render: () => <TreePanelHost />,

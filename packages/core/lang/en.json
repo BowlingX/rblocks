@@ -59,6 +59,9 @@
   "0BUTMv": {
     "defaultMessage": "Search..."
   },
+  "0FAFIn": {
+    "defaultMessage": "{name} via an agent"
+  },
   "0Sa7vU": {
     "defaultMessage": "Drag {name}"
   },
@@ -77,6 +80,9 @@
   "1WRNbs": {
     "defaultMessage": "Write, type '/' for commands…"
   },
+  "1d8d7T": {
+    "defaultMessage": "Requested access"
+  },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
@@ -85,6 +91,9 @@
   },
   "2FVKCi": {
     "defaultMessage": "New email address"
+  },
+  "2HVTEO": {
+    "defaultMessage": "Authorize application"
   },
   "2XkSLC": {
     "defaultMessage": "Could not rename the symbol. Please try again."
@@ -137,11 +146,17 @@
   "4aal2m": {
     "defaultMessage": "Detail"
   },
+  "4asPu+": {
+    "defaultMessage": "Create and change your content"
+  },
   "4fHiNl": {
     "defaultMessage": "Duplicate"
   },
   "4l6vz1": {
     "defaultMessage": "Copy"
+  },
+  "4oi1hj": {
+    "defaultMessage": "This authorization link is invalid or has expired. Start again from the application you want to connect."
   },
   "4oxUT5": {
     "defaultMessage": "Active until must be after active from."
@@ -169,6 +184,9 @@
   },
   "5Dh2Di": {
     "defaultMessage": "Download original"
+  },
+  "5DhA7r": {
+    "defaultMessage": "Read your media library"
   },
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
@@ -401,6 +419,9 @@
   "EO2f2y": {
     "defaultMessage": "Could not reorder the template. Please try again."
   },
+  "EWXlb+": {
+    "defaultMessage": "Read the audit log"
+  },
   "EYIw2M": {
     "defaultMessage": "Clear selection"
   },
@@ -542,6 +563,9 @@
   "KeviPm": {
     "defaultMessage": "Form errors"
   },
+  "KsOQ4d": {
+    "defaultMessage": "Read your content and its structure"
+  },
   "KwuGp1": {
     "defaultMessage": "Could not rename the document. Please try again."
   },
@@ -565,6 +589,9 @@
   },
   "M77Nuo": {
     "defaultMessage": "Invalid credentials"
+  },
+  "MED5Mq": {
+    "defaultMessage": "Upload and change media"
   },
   "MY9bC6": {
     "defaultMessage": "Publishing this would create a duplicate URL on the live site."
@@ -638,11 +665,23 @@
   "OwjS9p": {
     "defaultMessage": "Select a timezone"
   },
+  "P5zFSs": {
+    "defaultMessage": "Read published content"
+  },
+  "P8aU1j": {
+    "defaultMessage": "Authorizing…"
+  },
   "PCSt5T": {
     "defaultMessage": "Preferences"
   },
+  "PFgpja": {
+    "defaultMessage": "Parallel edits"
+  },
   "POJ46N": {
     "defaultMessage": "Restoring…"
+  },
+  "PWrsVH": {
+    "defaultMessage": "After approval you'll continue on {host}."
   },
   "PZ/vAI": {
     "defaultMessage": "or use the + button above"
@@ -682,6 +721,9 @@
   },
   "QpnPOl": {
     "defaultMessage": "Option {position}"
+  },
+  "QwnGVY": {
+    "defaultMessage": "Authorize"
   },
   "R3R1/S": {
     "defaultMessage": "Christmas takeover"
@@ -743,6 +785,9 @@
   "SgToND": {
     "defaultMessage": "By"
   },
+  "Si6ru5": {
+    "defaultMessage": "Hands access to an application running on your device. Continue only if you started this request yourself."
+  },
   "Srz+uU": {
     "defaultMessage": "Editor toolbar"
   },
@@ -758,11 +803,17 @@
   "TREF5U": {
     "defaultMessage": "Camera details"
   },
+  "Tegb8d": {
+    "defaultMessage": "Go to the editor"
+  },
   "ThZMaA": {
     "defaultMessage": "Dimensions"
   },
   "TkEsoc": {
     "defaultMessage": "Version history"
+  },
+  "Tn2+Pu": {
+    "defaultMessage": "Read publishing status and history"
   },
   "TqSTI0": {
     "defaultMessage": "Enable"
@@ -793,6 +844,9 @@
   },
   "V/JHlm": {
     "defaultMessage": "Forgot password?"
+  },
+  "VBfMnq": {
+    "defaultMessage": "{name} wants to act on your behalf. It will be able to:"
   },
   "VC9Ivy": {
     "defaultMessage": "Renaming the asset failed."
@@ -847,6 +901,9 @@
   },
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
+  },
+  "YTOYaZ": {
+    "defaultMessage": "Your account does not have the permissions this application asked for. Ask an administrator for access, then try again."
   },
   "YZaTRP": {
     "defaultMessage": "Pick a location…"
@@ -913,6 +970,9 @@
   },
   "bfa6lq": {
     "defaultMessage": "Could not add the folder. Please try again."
+  },
+  "branxe": {
+    "defaultMessage": "Your account does not have the permission to grant this."
   },
   "buCyWO": {
     "defaultMessage": "Give this passkey a name so you can recognize it later. Your browser will then ask you to confirm with your authenticator."
@@ -1022,6 +1082,9 @@
   "ff2VGL": {
     "defaultMessage": "Sending…"
   },
+  "fgzywp": {
+    "defaultMessage": "Stay connected without signing in again"
+  },
   "fr30KR": {
     "defaultMessage": "Add document"
   },
@@ -1054,6 +1117,9 @@
   },
   "h9aBq7": {
     "defaultMessage": "Password changed"
+  },
+  "hGotRF": {
+    "defaultMessage": "{name} via {client}"
   },
   "hVYDVU": {
     "defaultMessage": "Deleted variant"
@@ -1172,6 +1238,9 @@
   "lRpHBD": {
     "defaultMessage": "Follow your browser’s prompt to create the passkey…"
   },
+  "lZ6BPr": {
+    "defaultMessage": "We could not complete this authorization. Please try again."
+  },
   "leiRV9": {
     "defaultMessage": "Saving the asset metadata failed."
   },
@@ -1189,6 +1258,9 @@
   },
   "m8yUrm": {
     "defaultMessage": "Choose a location"
+  },
+  "mDyaGT": {
+    "defaultMessage": "An unnamed application"
   },
   "mIlwdk": {
     "defaultMessage": "Changes saved locally"
@@ -1231,6 +1303,9 @@
   },
   "olCGAB": {
     "defaultMessage": "The request timed out or was cancelled. Please try again."
+  },
+  "oryT0q": {
+    "defaultMessage": "Publish documents"
   },
   "owsFpi": {
     "defaultMessage": "The file content does not match its file type."
@@ -1489,6 +1564,9 @@
   },
   "zpPXXn": {
     "defaultMessage": "Could not move the template. Please try again."
+  },
+  "zqm/WX": {
+    "defaultMessage": "The connection lapses after 30 days without use."
   },
   "zz6ObK": {
     "defaultMessage": "Restore"

@@ -1,0 +1,57 @@
+---
+title: MCP Connectors
+description: OAuth, dynamic client registration, and the deployment wiring needed to connect Claude, ChatGPT, and other MCP clients.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+# MCP Connectors
+
+Blocks exposes an MCP server at `/api/mcp` on the frontend origin. Authorization follows the MCP specification: the endpoint answers unauthenticated requests with `401` and a `WWW-Authenticate` challenge pointing at the protected-resource metadata, clients discover the authorization server from there, register via OAuth 2.0 Dynamic Client Registration (RFC 7591), and complete an authorization-code + PKCE flow with user consent.
+
+Registration is open and anonymous by design. Every safeguard assumes untrusted clients: anonymous registrations are forced to public PKCE-only clients, requestable scopes are allow-listed, consent is never skipped, tokens are audience-bound to the MCP resource, and each request re-intersects the token's scopes with the user's live permissions.
+
+## Environment wiring
+
+The flow spans two origins — the Next.js app (MCP resource) and the backend (authorization server) — and every URL must agree **exactly**. MCP clients compare these strings verbatim; a scheme, port, or path difference breaks discovery or token validation.
+
+| Variable              | Package          | Value in production                                                                                                                                                  |
+| --------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BLOCKS_MCP_RESOURCE` | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`. This is the URL users paste into their MCP client.                                           |
+| `MCP_RESOURCES`       | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim — it is the token audience allow-list.                                                                   |
+| `BLOCKS_AUTH_URL`     | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`. Advertised to clients as the authorization server.                                      |
+| `AUTH_ISSUER`         | backend          | Same value as `BLOCKS_AUTH_URL`. The metadata document pins `issuer` to this while endpoint URLs follow the request origin, so a mismatch fails RFC 8414 validation. |
+| `AUTH_AUDIENCE`       | backend          | Public backend origin, e.g. `https://api.example.com`.                                                                                                               |
+| `ALLOWED_HOSTS`       | backend          | Must include the public backend host — better-auth derives its base URL from the request `Host` against this list.                                                   |
+| `TRUSTED_ORIGINS`     | backend          | Cookie-flow origins (the app itself). MCP clients do **not** need an entry here: registration and token exchange are token-authenticated and served with open CORS.  |
+
+The MCP endpoint additionally validates the request `Host` header against the hostname of `BLOCKS_MCP_RESOURCE` (DNS-rebinding protection). Behind a proxy, the original `Host` must be forwarded.
+
+## What each client needs
+
+- **Claude (claude.ai, Desktop, mobile)** runs the whole flow server-side from Anthropic's egress range `160.79.104.0/21` and redirects to `https://claude.ai/api/mcp/auth_callback`. No CORS involvement; if a WAF fronts either origin, allowlist that range — discovery requests to the auth server come from the same IPs.
+- **Claude Code** is a native client using an RFC 8252 loopback redirect on an ephemeral port. The authorization server accepts loopback redirect URIs port-agnostically, so no configuration is needed.
+- **ChatGPT** registers server-side via DCR like Claude's hosted surfaces.
+- **Browser-based clients** (MCP Inspector's web UI and similar) are supported: the MCP endpoint and the token-authenticated OAuth endpoints (`/oauth2/register`, `/oauth2/token`, `/oauth2/introspect`, `/oauth2/revoke`) serve wildcard, non-credentialed CORS. Cookie flows (`/oauth2/authorize`, `/oauth2/consent`) stay restricted to `TRUSTED_ORIGINS`.
+
+Clients time out quickly during the handshake — Claude allows 10 seconds for discovery, registration, and token requests — so the auth server must answer these without slow upstream work in the path.
+
+## Scopes
+
+The `401` challenge advertises the full requestable set (`content:read`, `content:write`, `asset:read`, `asset:write`, `offline_access`); current clients request exactly what the challenge names. Only `content:read` and `asset:read` are enforced at the endpoint — write tools appear per-token, and the consent screen withholds anything the signed-in user cannot grant themselves. `offline_access` matters: access tokens live five minutes, so a client that never obtains a refresh token loses its connection immediately.
+
+## Registration hygiene
+
+MCP clients register a **new** OAuth client on every fresh connection, so client rows accrue even with honest use. Two safeguards keep this bounded:
+
+- better-auth rate-limits `/oauth2/register` (5/min per IP) when `NODE_ENV=production` — the backend container sets this. The counters are in-memory per instance; when scaling beyond one backend instance, add an upstream rate limit or configure a shared better-auth rate-limit storage.
+- A daily worker task (`purgeStaleOauthClients`) deletes anonymous registrations older than `OAUTH_CLIENT_RETENTION_DAYS` (default 30) that never reached a consent or token. Clients a user consented to are never touched.
+
+<Callout title="Client identity is unverified">
+  A dynamically registered client chooses its own name — "Claude" proves
+  nothing. The consent screen therefore shows the redirect host from the signed
+  authorization request (the one claim registration cannot fake) and warns when
+  the redirect stays on the user's own device, where any local process could
+  receive it. Client-supplied logos and links are deliberately never rendered to
+  editors.
+</Callout>

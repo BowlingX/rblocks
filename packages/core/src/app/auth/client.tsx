@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 
+import { oauthProviderClient } from '@better-auth/oauth-provider/client'
 import { passkeyClient } from '@better-auth/passkey/client'
 import {
   inferAdditionalFields,
@@ -37,6 +38,7 @@ type AppAuthClient = ReturnType<
       ReturnType<typeof twoFactorClient>,
       ReturnType<typeof inferAdditionalFields<never, typeof userFieldsSchema>>,
       ReturnType<typeof reauthenticateClient>,
+      ReturnType<typeof oauthProviderClient>,
     ]
   }>
 >
@@ -55,6 +57,7 @@ const createAppAuthClient = (
       twoFactorClient(),
       inferAdditionalFields(userFieldsSchema),
       reauthenticateClient(),
+      oauthProviderClient(),
     ],
   })
 

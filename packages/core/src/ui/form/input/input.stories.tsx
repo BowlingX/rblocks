@@ -186,6 +186,7 @@ export const Disabled = meta.story({
  * Readonly input — shows a value that cannot be edited.
  */
 export const Readonly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: 'Read-only value',
     readOnly: true,

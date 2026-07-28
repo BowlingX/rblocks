@@ -49,28 +49,25 @@ function updateCaretProjection(
  * through when this wrapper wrote the current cursor value; everything else
  * passes through unchanged.
  *
- * The CMS binds several Tiptap editors (canvas iframes, form panel,
- * previews) to the *same* Y.XmlFragment under one shared awareness, which
- * trips two unfixed y-prosemirror bugs in `yCursorPlugin`:
+ * Several Tiptap editors here (canvas iframes, form panel, previews) share
+ * one Y.XmlFragment under one awareness, which trips two unfixed
+ * y-prosemirror bugs in `yCursorPlugin`:
  *
  * - Every non-focused editor clears the local `cursor` field whenever the
- *   position resolves in its fragment — with a shared fragment that is
- *   always, so every keystroke ping-pongs O(N) awareness updates.
- *   https://github.com/yjs/y-prosemirror/issues/85 (closed, not planned)
- * - `cursorStateField` (per-editor namespacing) is half-implemented:
- *   decorations and dedup still read the hardcoded `cursor` field, so
- *   setting it makes carets invisible AND breaks dedup.
+ *   position resolves in its fragment, so every keystroke ping-pongs O(N)
+ *   awareness updates. https://github.com/yjs/y-prosemirror/issues/85
+ * - `cursorStateField` (per-editor namespacing) is half-implemented —
+ *   decorations and dedup still read the hardcoded `cursor` field, so using
+ *   it makes carets invisible and breaks dedup.
  *   https://github.com/yjs/y-prosemirror/issues/86
- *   https://github.com/yjs/y-prosemirror/pull/159 (closed, not merged)
  *
- * Last-writer ownership fixes the ping-pong without forking y-prosemirror.
+ * Last-writer ownership here fixes the ping-pong without forking
+ * y-prosemirror.
  *
- * The wrapper also drops local-only `change` events from subscriptions made
- * through it: decorations render remote clients only, but each local write
- * would fan a meta transaction into every editor. Remote events whose changed
- * clients kept an identical `{user, cursor}` projection are dropped too, so
- * high-frequency presence fields (mouse pointers) never dispatch editor
- * transactions.
+ * The wrapper also drops local-only `change` events (decorations render
+ * remote clients only) and remote events whose changed clients kept an
+ * identical `{user, cursor}` projection, so high-frequency presence fields
+ * like mouse pointers never dispatch editor transactions.
  */
 export function createScopedAwareness(awareness: AwarenessLike) {
   let didWriteCursor = false

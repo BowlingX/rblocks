@@ -259,6 +259,7 @@ const meta = preview.meta({
  * gallery tree can accept folder moves.
  */
 export const Default = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <GridHost items={mediaItems} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -288,6 +289,7 @@ export const Default = meta.story({
  * the controlled sort prop.
  */
 export const Sorting = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <GridHost items={mediaItems} onSortChange={onSortChangeSpy} />,
   play: async ({ canvasElement }) => {
     onSortChangeSpy.mockClear()
@@ -330,6 +332,7 @@ export const Sorting = meta.story({
  * page while `hasNextPage` is true.
  */
 export const InfiniteScroll = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <GridHost items={manyItems} hasNextPage onLoadMore={onLoadMoreSpy} />
   ),
@@ -351,6 +354,7 @@ export const InfiniteScroll = meta.story({
  * bubble into the row activation.
  */
 export const RowActions = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <GridHost
       items={mediaItems}
@@ -391,13 +395,13 @@ export const RowActions = meta.story({
 })
 
 /**
- * In-flight uploads render as rows appended after the assets: a progress bar
- * while uploading, an indeterminate bar while processing and while the
- * automatic classification is analyzing the file, and the error with a retry
- * action after a failure. Upload rows are not draggable and offer cancel only
+ * In-flight uploads render as rows appended after the assets, each with a
+ * progress or status indicator for its stage (uploading, processing,
+ * analyzing, failed). Upload rows are not draggable and offer cancel only
  * while the upload can still be aborted.
  */
 export const UploadRows = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <GridHost
       items={mediaItems}
@@ -464,6 +468,7 @@ export const UploadRows = meta.story({
  * Read-only mode hides the actions column and disables row dragging.
  */
 export const ReadOnly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <GridHost
       items={mediaItems}

@@ -2,6 +2,26 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { type ExecutionResult, print } from 'graphql'
 
+import { UNAUTHENTICATED_CODE } from '#auth-actions'
+
+/** Carries the codes the API answered with, so a caller can tell an expired token from a real failure. */
+export class GraphQLRequestError extends Error {
+  readonly status: number
+  readonly codes: readonly string[]
+
+  constructor(message: string, status: number, codes: readonly string[]) {
+    super(message)
+    this.name = 'GraphQLRequestError'
+    this.status = status
+    this.codes = codes
+  }
+}
+
+export function isUnauthenticatedError(error: unknown): boolean {
+  if (!(error instanceof GraphQLRequestError)) return false
+  return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)
+}
+
 export interface ExecuteGraphQLOptions {
   /** Override the GraphQL endpoint (defaults to `process.env.BLOCKS_GRAPHQL_URL` or `/api/graphql`). */
   endpoint?: string
@@ -43,12 +63,21 @@ export async function executeGraphQL<TData, TVars>(
   }
   const response = await (options?.fetchFn ?? fetch)(endpointOf(options), init)
   if (!response.ok) {
-    throw new Error(`GraphQL request failed: ${response.status}`)
+    throw new GraphQLRequestError(
+      `GraphQL request failed: ${response.status}`,
+      response.status,
+      [],
+    )
   }
   const json = (await response.json()) as ExecutionResult<TData>
   if (json.errors?.length) {
-    throw new Error(
+    throw new GraphQLRequestError(
       `GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`,
+      response.status,
+      json.errors.flatMap((entry) => {
+        const code = entry.extensions?.['code']
+        return typeof code === 'string' ? [code] : []
+      }),
     )
   }
   if (!json.data) {

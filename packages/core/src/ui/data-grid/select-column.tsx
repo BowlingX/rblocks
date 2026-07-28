@@ -11,6 +11,7 @@ import type {
 import { useIntl } from 'react-intl'
 
 import { Checkbox } from '#ui/form/checkbox'
+import { VisuallyHidden } from '#ui/visually-hidden'
 
 import { messages } from './data-grid.lang.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
@@ -65,6 +66,15 @@ export function SelectCell<TData>({ row }: CellContext<TData, unknown>) {
   )
 }
 
+// A header cell with no accessible text fails axe's `empty-table-header`, so
+// the checkbox-less variant still names the column for assistive technology.
+function SelectColumnLabel() {
+  const intl = useIntl()
+  return (
+    <VisuallyHidden>{intl.formatMessage(messages.selectColumn)}</VisuallyHidden>
+  )
+}
+
 export function createSelectColumn<TData>(
   enableSelectAll = true,
 ): ColumnDef<TData, unknown> {
@@ -75,7 +85,7 @@ export function createSelectColumn<TData>(
     maxSize: SELECT_COLUMN_WIDTH,
     enableResizing: false,
     enableSorting: false,
-    header: enableSelectAll ? SelectHeader : undefined,
+    header: enableSelectAll ? SelectHeader : SelectColumnLabel,
     cell: SelectCell,
   }
 }

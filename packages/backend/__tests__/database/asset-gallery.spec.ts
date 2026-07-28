@@ -84,11 +84,14 @@ async function galleryIds(
     desc?: boolean
   } = {},
 ): Promise<string[]> {
+  // Mirrors the client: a term that is blank once trimmed is a folder listing,
+  // not a search of the whole tree.
+  const term = options.search?.trim()
   const { rows } = await client.query<{ id: string }>(
-    `select id from app_public.asset_gallery_nodes($1, $2, $3::app_public.asset_gallery_sort, $4)`,
+    `select id from app_public.${term ? 'asset_search_nodes' : 'asset_folder_nodes'}(
+       $1, $2::app_public.asset_gallery_sort, $3)`,
     [
-      options.parentId ?? null,
-      options.search ?? null,
+      term ? term : (options.parentId ?? null),
       options.sort ?? 'created_at',
       options.desc ?? true,
     ],
@@ -108,7 +111,7 @@ async function subtreeIds(
   return rows.map((row) => row.id)
 }
 
-describe('asset_gallery_nodes', () => {
+describe('asset_folder_nodes / asset_search_nodes', () => {
   test('folder mode lists only direct, live asset children', () =>
     withRootDb(async (client) => {
       const rootAsset = await seedGalleryAsset(client)
@@ -274,7 +277,7 @@ describe('asset_gallery_nodes', () => {
       expect(await list('natural', true)).toEqual([...byTreeOrder].reverse())
 
       const { rows: bareRows } = await client.query<{ id: string }>(
-        `select id from app_public.asset_gallery_nodes($1)`,
+        `select id from app_public.asset_folder_nodes($1)`,
         [folderId],
       )
       expect(bareRows.map((row) => row.id)).toEqual(byTreeOrder)
@@ -342,7 +345,7 @@ describe('asset_gallery_nodes', () => {
       expect(await galleryIds(client, { search: 'zzznope' })).toEqual([])
     }))
 
-  test('users without asset permissions see no gallery rows', () =>
+  test('users without asset permissions are refused, not served an empty gallery', () =>
     withRootDb(async (client) => {
       const assetId = await seedGalleryAsset(client)
       await becomeUser(client)
@@ -357,14 +360,20 @@ describe('asset_gallery_nodes', () => {
         `select set_config('jwt.claims.permissions', 'content_read', true)`,
       )
 
-      expect(await galleryIds(client, { parentId: folderId })).toEqual([])
+      // asset_folder_subtree is still RLS-gated and filters silently; the raise
+      // below aborts the transaction, so assert the quiet path first.
       expect(await subtreeIds(client)).toEqual([])
+      await expect(
+        galleryIds(client, { parentId: folderId }),
+      ).rejects.toMatchObject({ code: '42501' })
     }))
 
   test('anonymous callers are locked out at the database layer', async () => {
     await withAnonymous(async (client) => {
+      // anon holds no grant on the readable_* views, so it is stopped a step
+      // earlier than the permission check — 42501 either way.
       await expect(
-        client.query(`select * from app_public.asset_gallery_nodes()`),
+        client.query(`select * from app_public.asset_folder_nodes()`),
       ).rejects.toMatchObject({ code: '42501' })
     })
     await withAnonymous(async (client) => {

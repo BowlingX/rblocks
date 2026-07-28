@@ -1,4 +1,4 @@
-import { cache, isValidElement } from 'react'
+import { isValidElement } from 'react'
 
 import { cloneDeepWith } from 'es-toolkit'
 import { get, set } from 'es-toolkit/compat'
@@ -11,24 +11,16 @@ import {
 } from '#cms'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
 
+import { createResolveBatcher } from './resolve-batch.js'
+
 export type CachedResolve = (
   resolverName: string,
   input: unknown,
 ) => Promise<unknown>
 
 export function createCachedResolve(resolve: ResolveAction): CachedResolve {
-  const cachedCall = cache(async (resolverName: string, inputJson: string) => {
-    const input = JSON.parse(inputJson) as unknown
-    const responses = await resolve([
-      { resolver: resolverName, inputs: [input] },
-    ])
-    const response = responses[0]
-    if (response?.error !== undefined) throw new Error(response.error)
-    return response?.data?.[0]
-  })
-
-  return (resolverName, input) =>
-    cachedCall(resolverName, JSON.stringify(input))
+  const enqueue = createResolveBatcher(resolve)
+  return (resolverName, input) => enqueue(resolverName, JSON.stringify(input))
 }
 
 // Props may already contain rendered richtext — React elements are not

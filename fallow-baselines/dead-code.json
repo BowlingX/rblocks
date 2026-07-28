@@ -1,30 +1,21 @@
 {
   "unused_files": [
     "dev-import-loader.mjs",
+    "packages/backend/nft-prune.ts",
     "packages/backend/vite-database-env.ts",
     "packages/backend/vite-database-urls.ts",
     "packages/backend/vitest.global-setup.ts",
     "packages/docs/src/types/schema.ts",
-    "packages/next-integration/src/app/(cms)/[[...catchAll]]/page.module.css",
-    "packages/next-integration/src/components/cms/TestHocuspocus.tsx",
-    "packages/next-integration/src/lib/cms/components/Text.tsx",
-    "packages/next-integration/src/lib/cms/schemas/text.schema.tsx"
+    "packages/next-integration/src/app/(cms)/[[...catchAll]]/page.module.css"
   ],
   "unused_exports": [
     "packages/backend/vite-database-urls.ts:databaseNameOf",
-    "packages/backend/vite-database-urls.ts:templateDatabaseName",
     "packages/backend/vite-database-urls.ts:withDatabaseName",
+    "packages/backend/vite-database-urls.ts:templateDatabaseName",
     "packages/docs/src/app/llms.mdx/docs/[[...slug]]/route.ts:generateStaticParams",
-    "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams",
-    "packages/next-integration/src/lib/cms/resolvers/clock.ts:clockResolver",
-    "packages/next-integration/src/lib/cms/resolvers/image-meta.ts:imageMetaResolver",
-    "packages/next-integration/src/lib/cms/resolvers/products.ts:productsResolver",
-    "packages/next-integration/src/lib/cms/resolvers/weather.ts:weatherResolver",
-    "packages/next-integration/src/lib/cms/schemas/text.schema.tsx:textSchema"
+    "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams"
   ],
-  "unused_types": [
-    "packages/next-integration/src/lib/cms/schemas/text.schema.tsx:TextProps"
-  ],
+  "unused_types": [],
   "private_type_leaks": [],
   "unused_dependencies": [],
   "unused_dev_dependencies": [],
@@ -48,7 +39,7 @@
   ],
   "unlisted_dependencies": [],
   "duplicate_exports": [
-    "editor|packages/core/src/tiptap/editor-reset.module.css|packages/core/src/ui/form/json-form/theme/fields/richtext-field.module.css",
+    "editor|packages/core/src/tiptap/editor-reset.module.css|packages/core/src/ui/form/json-form/theme/fields/richtext-field/richtext-field.module.css",
     "panel|packages/core/src/ui/accordion/styles.module.css|packages/core/src/ui/panel/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
     "root|packages/core/src/ui/panel/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
     "trigger|packages/core/src/ui/accordion/styles.module.css|packages/core/src/ui/shared/collapsible-base.module.css",
@@ -56,6 +47,7 @@
   ],
   "type_only_dependencies": [],
   "test_only_dependencies": [],
+  "dev_dependencies_in_production": [],
   "boundary_violations": [],
   "boundary_coverage_violations": [],
   "boundary_call_violations": [],

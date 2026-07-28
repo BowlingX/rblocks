@@ -28,4 +28,36 @@
     border: 2px solid var(--blocks-border);
     box-shadow: 0 0 0 2px var(--blocks-background);
   }
+
+  .badged {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .badge {
+    position: absolute;
+    inset-block-end: -2px;
+    inset-inline-end: -2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    color: var(--blocks-background);
+    background-color: var(--blocks-foreground);
+    box-shadow: 0 0 0 2px var(--blocks-background);
+  }
+
+  .badge > svg {
+    inline-size: 8px;
+    block-size: 8px;
+  }
+
+  /* Names may embed an OAuth client name, which is attacker-chosen. */
+  .tooltipText {
+    display: block;
+    max-inline-size: 20rem;
+    overflow-wrap: anywhere;
+  }
 }

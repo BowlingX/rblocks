@@ -11,27 +11,32 @@ import {
   EMAIL_CHANGE_COMPLETED,
   EMAIL_CHANGE_CONFIRMED,
   EMAIL_CHANGED_PATH,
+  OAUTH_AUTHORIZE_PATH,
   PASSWORD_RESET,
   RESET_PASSWORD_PATH,
 } from '#auth-actions'
 import { useToast } from '#ui/toast'
 
 import { messages } from './auth-redirect-gate.lang.js'
+import { isAuthorizeRedirect } from './authorize-app/authorize-request.js'
 
 interface AuthRedirect {
   action: string | null
   error: string | null
   token: string | null
+  /** The OAuth provider's signed query must survive on `window.location.search`. */
+  oauth: boolean
 }
 
 function readAuthRedirect(): AuthRedirect | null {
   if (typeof window === 'undefined') return null
-  const params = new URLSearchParams(window.location.search)
+  const search = window.location.search
+  const params = new URLSearchParams(search)
   const action = params.get(AUTH_ACTION_PARAM)
   const error = params.get('error')
-  const token = params.get('token')
-  if (!action && !error) return null
-  return { action, error, token }
+  const oauth = isAuthorizeRedirect(search)
+  if (!action && !error && !oauth) return null
+  return { action, error, token: params.get('token'), oauth }
 }
 
 const COMPLETION_TARGETS: Record<string, string> = {
@@ -47,6 +52,7 @@ function passwordResetTarget(redirect: AuthRedirect) {
 }
 
 function targetFor(redirect: AuthRedirect) {
+  if (redirect.oauth) return OAUTH_AUTHORIZE_PATH
   if (redirect.action === PASSWORD_RESET) return passwordResetTarget(redirect)
   if (redirect.error) {
     return `${EMAIL_CHANGED_PATH}?error=${encodeURIComponent(redirect.error)}`
@@ -71,7 +77,7 @@ export function AuthRedirectGate() {
   const announced = useRef(false)
 
   useEffect(() => {
-    if (redirect) stripRealSearch()
+    if (redirect && !redirect.oauth) stripRealSearch()
   }, [redirect])
 
   useEffect(() => {

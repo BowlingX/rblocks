@@ -106,8 +106,8 @@ export function IFrame({
           interactive && styles['interactive'],
           className,
         )}
-        // This prop is deprecated, but the only way to remove potential scroll bars currently
-        /* e.g., scrollbar-width: none; has no effect */
+        // Deprecated, but still the only reliable way to hide scrollbars
+        // here — scrollbar-width: none has no effect.
         scrolling="no"
         // TODO: Consider enabling `sandbox`
         ref={mergeRefs(frameRef, ref)}

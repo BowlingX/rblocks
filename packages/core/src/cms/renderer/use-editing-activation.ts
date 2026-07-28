@@ -13,21 +13,16 @@ export function useEditingActivation(editor: Editor | null, isActive: boolean) {
 
     const prev = prevRef.current
     prevRef.current = { editor, isActive }
-    // Note:
-    // Skip the transition side-effects on first mount and on no-op
-    // re-renders. The blur + selection clear below must only fire when
-    // the user *leaves* an active edit — otherwise a render that just
-    // happens to start with `isActive === false` will steal the document
-    // selection from whatever element is actually focused (e.g. a
-    // sibling input in the popover form), leaving it focused but with
-    // no caret until the browser regains focus.
+    // Skip on first mount / no-op re-renders: the blur + selection-clear
+    // below must only fire when the user *leaves* an active edit, or it
+    // steals focus from whatever's actually focused (e.g. a sibling
+    // popover input) when a render just happens to start with isActive===false.
     if (!prev) return
 
     const isNewEditor = prev.editor !== editor
 
-    // Note: Deferred to a microtask: commands dispatch transactions, which make
-    // tiptap's React node views (e.g. assets) flushSync. This is forbidden while
-    // React is still flushing this effect after a discrete event.
+    // Deferred to a microtask: tiptap commands flushSync (e.g. asset node
+    // views), which React forbids while still flushing this effect.
     if (isActive && (isNewEditor || !prev.isActive)) {
       queueMicrotask(() => {
         if (!editor.isDestroyed) editor.commands.focus('end')

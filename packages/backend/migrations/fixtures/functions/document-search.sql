@@ -1,0 +1,153 @@
+-- Matching is a UNION of two index-driven branches, not `dt.search_text @@ q or
+-- dv.search_text @@ q`: an OR spanning two tables can use neither table's GIN index.
+-- SECURITY DEFINER for the reason in search-query.sql. The policies this replaces
+-- gate on `content_read`, re-asserted below — which drops the incidental reach a
+-- `content_read_published` token had into draft content via changed variants.
+create or replace function app_public.find_documents(
+  p_query text,
+  p_type text[] default null,
+  p_limit int default 50
+) returns setof app_public.document_tree
+language plpgsql stable security definer set search_path = pg_catalog, public
+parallel safe rows 50 as $$
+declare
+  -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
+  -- the planner keeps the tsvector statistics it needs to size the match set.
+  v_q tsquery := app_private.prefix_search_query(p_query);
+begin
+  perform app_private.assert_permission('content_read');
+
+  return query
+  with matched as (
+    select dt.id, true as name_hit, 0::real as content_rank
+    from app_public.document_tree dt
+    where dt.node_type = 'document'
+      and (p_type is null or dt.type = any(p_type))
+      and dt.search_text @@ v_q
+    union all
+    select dt.id, false, ts_rank_cd(dv.search_text, v_q)
+    from app_public.document_variant dv
+    join app_public.document_tree dt on dt.document_id = dv.document_id
+    where dv.search_text @@ v_q
+      and dv.id = app_private.baseline_variant_id(dv.document_id)
+      and dt.node_type = 'document'
+      and (p_type is null or dt.type = any(p_type))
+  ),
+  best as (
+    select id, bool_or(name_hit) as name_hit, max(content_rank) as content_rank
+    from matched
+    group by id
+  )
+  select dt.*
+  from best
+  join app_public.document_tree dt on dt.id = best.id
+  order by
+    best.name_hit desc,
+    ts_rank_cd(dt.search_text, v_q) desc,
+    best.content_rank desc,
+    dt.sort_path
+  limit least(coalesce(p_limit, 50), 200);
+end;
+$$;
+
+comment on function app_public.find_documents(text, text[], int) is 'Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `p_type` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).';
+
+grant execute on function app_public.find_documents(text, text[], int) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.find_symbols(
+  p_query text,
+  p_limit int default 50
+) returns setof app_public.symbol_tree
+language plpgsql stable security definer set search_path = pg_catalog, public
+parallel safe rows 50 as $$
+declare
+  -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
+  -- the planner keeps the tsvector statistics it needs to size the match set.
+  v_q tsquery := app_private.prefix_search_query(p_query);
+begin
+  perform app_private.assert_permission('content_read');
+
+  return query
+  with matched as (
+    select st.id, true as name_hit, 0::real as content_rank
+    from app_public.symbol_tree st
+    where st.node_type = 'symbol'
+      and st.search_text @@ v_q
+    union all
+    select st.id, false, ts_rank_cd(dv.search_text, v_q)
+    from app_public.document_variant dv
+    join app_public.symbol_tree st on st.document_id = dv.document_id
+    where dv.search_text @@ v_q
+      and dv.id = app_private.baseline_variant_id(dv.document_id)
+      and st.node_type = 'symbol'
+  ),
+  best as (
+    select id, bool_or(name_hit) as name_hit, max(content_rank) as content_rank
+    from matched
+    group by id
+  )
+  select st.*
+  from best
+  join app_public.symbol_tree st on st.id = best.id
+  order by
+    best.name_hit desc,
+    ts_rank_cd(st.search_text, v_q) desc,
+    best.content_rank desc,
+    st.sort_path
+  limit least(coalesce(p_limit, 50), 200);
+end;
+$$;
+
+comment on function app_public.find_symbols(text, int) is 'Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.';
+
+grant execute on function app_public.find_symbols(text, int) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.find_templates(
+  p_query text,
+  p_limit int default 50
+) returns setof app_public.template_tree
+language plpgsql stable security definer set search_path = pg_catalog, public
+parallel safe rows 50 as $$
+declare
+  -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
+  -- the planner keeps the tsvector statistics it needs to size the match set.
+  v_q tsquery := app_private.prefix_search_query(p_query);
+begin
+  perform app_private.assert_permission('content_read');
+
+  return query
+  with matched as (
+    select tt.id, true as name_hit, 0::real as content_rank
+    from app_public.template_tree tt
+    where tt.node_type = 'template'
+      and tt.search_text @@ v_q
+    union all
+    select tt.id, false, ts_rank_cd(dv.search_text, v_q)
+    from app_public.document_variant dv
+    join app_public.template_tree tt on tt.document_id = dv.document_id
+    where dv.search_text @@ v_q
+      and dv.id = app_private.baseline_variant_id(dv.document_id)
+      and tt.node_type = 'template'
+  ),
+  best as (
+    select id, bool_or(name_hit) as name_hit, max(content_rank) as content_rank
+    from matched
+    group by id
+  )
+  select tt.*
+  from best
+  join app_public.template_tree tt on tt.id = best.id
+  order by
+    best.name_hit desc,
+    ts_rank_cd(tt.search_text, v_q) desc,
+    best.content_rank desc,
+    tt.sort_path
+  limit least(coalesce(p_limit, 50), 200);
+end;
+$$;
+
+comment on function app_public.find_templates(text, int) is 'Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.';
+
+grant execute on function app_public.find_templates(text, int) to ":DB_ROLE_USER";

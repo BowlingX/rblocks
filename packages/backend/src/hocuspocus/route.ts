@@ -4,7 +4,15 @@ import type { UpgradeWebSocket } from 'hono/ws'
 
 import { auth } from '#lib/auth.js'
 
+import type { CollabContext } from './context.js'
+
+import { pool } from '../pg/pool.js'
+import { resolveCollabContext } from './authenticate.js'
 import { hocuspocus } from './instance.js'
+
+// Resolving costs a JWT verify plus two queries, so the gate hands its result
+// to the upgrade handler instead of deriving it twice; keyed by the shared request.
+const gatedContexts = new WeakMap<Request, CollabContext>()
 
 export function registerCollaborationRoute(
   app: Hono,
@@ -13,11 +21,19 @@ export function registerCollaborationRoute(
   app.get(
     '/api/collaboration',
     async (c, next) => {
-      const session = await auth.api.getSession({ headers: c.req.raw.headers })
-      if (!session) return c.text('Unauthorized', 401)
+      const context = await resolveCollabContext(c.req.raw.headers, {
+        auth,
+        pool,
+      }).catch(() => null)
+      if (!context) return c.text('Unauthorized', 401)
+      gatedContexts.set(c.req.raw, context)
       await next()
     },
     upgradeWebSocket((c) => {
+      const context = gatedContexts.get(c.req.raw)
+      if (!context) {
+        throw new Error('collaboration upgrade without a gated context')
+      }
       let clientConnection:
         | ReturnType<typeof hocuspocus.handleConnection>
         | undefined
@@ -25,7 +41,11 @@ export function registerCollaborationRoute(
       return {
         onOpen(_evt, ws) {
           if (!ws.raw) return
-          clientConnection = hocuspocus.handleConnection(ws.raw, c.req.raw)
+          clientConnection = hocuspocus.handleConnection(
+            ws.raw,
+            c.req.raw,
+            context,
+          )
         },
         onMessage(evt) {
           if (!clientConnection) return

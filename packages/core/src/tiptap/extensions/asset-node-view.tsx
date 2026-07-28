@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import type { RichTextAssetsMeta } from '#schema'
@@ -21,9 +22,12 @@ import styles from './asset-node.module.css'
 function AssetMedia({
   attrs,
   assets,
+  nodeClass,
 }: {
   attrs: AssetNodeAttrs
   assets: RichTextAssetsMeta | null
+  /** The field's own `nodeClasses.asset`, so editing shows what rendering will. */
+  nodeClass?: string
 }) {
   const base = useAssetProxyBase()
   const intl = useIntl()
@@ -41,7 +45,7 @@ function AssetMedia({
     return (
       // oxlint-disable-next-line next/no-img-element
       <img
-        className={styles['image']}
+        className={cx(styles['image'], nodeClass)}
         src={src ?? undefined}
         srcSet={sources.map((s) => `${s.url} ${s.width}w`).join(', ')}
         width={attrs.width ?? undefined}
@@ -56,7 +60,7 @@ function AssetMedia({
   if (attrs.kind === 'video') {
     return (
       <video
-        className={styles['video']}
+        className={cx(styles['video'], nodeClass)}
         src={assetDownloadUrl(attrs.id, base)}
         aria-label={intl.formatMessage(messages.videoLabel)}
         controls
@@ -70,8 +74,10 @@ function AssetMedia({
 }
 
 export function AssetNodeView({ node, selected, extension }: NodeViewProps) {
-  const assets = (extension.options as { assets?: RichTextAssetsMeta | null })
-    .assets
+  const options = extension.options as {
+    assets?: RichTextAssetsMeta | null
+    HTMLAttributes?: Record<string, string>
+  }
   return (
     <NodeViewWrapper
       className={selected ? styles['selectedNode'] : undefined}
@@ -79,7 +85,8 @@ export function AssetNodeView({ node, selected, extension }: NodeViewProps) {
     >
       <AssetMedia
         attrs={node.attrs as AssetNodeAttrs}
-        assets={assets ?? null}
+        assets={options.assets ?? null}
+        nodeClass={options.HTMLAttributes?.['class']}
       />
     </NodeViewWrapper>
   )

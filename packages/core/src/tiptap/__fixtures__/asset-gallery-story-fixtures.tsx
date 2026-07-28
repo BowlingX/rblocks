@@ -1,19 +1,18 @@
 import type { ComponentType } from 'react'
 
 import { ApolloProvider } from '@apollo/client/react'
-import { HttpResponse } from 'msw'
 
-import type { AssetGalleryNodesQuery } from '#cms/static/__mocks__/msw.js'
+import type { AssetFolderNodesQuery } from '#cms/static/__mocks__/msw.js'
 
 import {
   baseGalleryStoryHandlers,
   createGalleryStoryClient,
+  galleryNodeHandlers,
 } from '#cms/assets/gallery/__fixtures__/gallery-story-mocks.js'
-import { mockAssetGalleryNodesQueryBlocks } from '#cms/static/__mocks__/msw.js'
 import { Toast, Toaster } from '#ui/toast'
 
 type GalleryNodes = NonNullable<
-  AssetGalleryNodesQuery['assetGalleryNodes']
+  AssetFolderNodesQuery['assetFolderNodes']
 >['nodes']
 
 const THUMB_DATA_URL =
@@ -55,22 +54,10 @@ const galleryNodes = [
 /** msw handlers serving a single-image gallery ("Sunset" / asset-sunset). */
 export const galleryStoryHandlers = [
   ...baseGalleryStoryHandlers(),
-  mockAssetGalleryNodesQueryBlocks(() =>
-    HttpResponse.json({
-      data: {
-        assetGalleryNodes: {
-          __typename: 'AssetTreeConnection' as const,
-          nodes: galleryNodes,
-          pageInfo: {
-            __typename: 'PageInfo' as const,
-            hasNextPage: false,
-            endCursor: null,
-          },
-          totalCount: galleryNodes.length,
-        },
-      },
-    }),
-  ),
+  ...galleryNodeHandlers({
+    folder: () => galleryNodes,
+    search: () => galleryNodes,
+  }),
 ]
 
 const galleryStoryClient = createGalleryStoryClient()

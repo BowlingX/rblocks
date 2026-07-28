@@ -49,5 +49,6 @@ export const Dragging = meta.story({
  * Disabled surface, e.g. while the upload target is unavailable.
  */
 export const Disabled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: { disabled: true },
 })

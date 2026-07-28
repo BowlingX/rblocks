@@ -1,10 +1,10 @@
 import { getSchema } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
-import { beforeEach, expect } from 'vitest'
 import {
   prosemirrorJSONToYXmlFragment,
   yXmlFragmentToProseMirrorRootNode,
-} from 'y-prosemirror'
+} from '@tiptap/y-tiptap'
+import { beforeEach, expect } from 'vitest'
 import * as Y from 'yjs'
 
 import {
@@ -30,10 +30,21 @@ export function setupProxyTests() {
 export function pmDoc(text: string) {
   return {
     type: 'doc',
-    content: text
-      ? [{ type: 'paragraph', content: [{ type: 'text', text }] }]
-      : [],
+    content: text ? [paragraph(text)] : [],
   }
+}
+
+export function paragraph(text: string) {
+  return { type: 'paragraph', content: [{ type: 'text', text }] }
+}
+
+export function paragraphs(...texts: string[]) {
+  return { type: 'doc', content: texts.map((text) => paragraph(text)) }
+}
+
+export function fragmentOf(value: unknown): Y.XmlFragment {
+  if (!isRichText(value)) throw new Error('expected RichText')
+  return value.fragment
 }
 
 export function createArrayProxy<T>(initialValues: T[] = []): YArrayProxy<T> {

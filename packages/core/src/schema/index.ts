@@ -40,6 +40,8 @@ export type {
   InferRegistryType,
 } from './custom-field.js'
 export { createCustomField } from './custom-field.js'
+export type { FieldPathScope, FieldPathVisit } from './field-paths.js'
+export { collectFieldPaths } from './field-paths.js'
 export { field } from './fields/index.js'
 export type {
   ImageField,

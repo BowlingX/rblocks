@@ -7,13 +7,13 @@ export interface EditorActionContext<
   TApi extends EditorApiMethods = EditorApiMethods,
 > {
   /**
-   * Live writable draft of the node's stored props. Assignments persist to the
-   * document, sync to all collaborators and affect the published page.
+   * Live writable draft of the node's stored props; assignments persist,
+   * sync to collaborators, and affect the published page.
    */
   props: P
   /**
-   * The component's declared editor API (see `editorApi`). Calls fan out to
-   * every mounted canvas instance of the node and are never persisted.
+   * The component's declared editor API (see `editorApi`); fans out to every
+   * mounted canvas instance of the node and is never persisted.
    */
   api: TApi
 }

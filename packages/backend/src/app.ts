@@ -17,6 +17,19 @@ import { config } from './config.js'
 
 type AuthApi = (typeof auth)['api']
 
+// Token-authenticated endpoints of the OAuth flow: no cookie is ever read, so
+// the Origin carries no authority and browser MCP clients from origins we
+// can't enumerate must be able to call them. Cookie flows (authorize,
+// consent) stay allow-listed and credentialed.
+const PUBLIC_OAUTH_PATHS = new Set([
+  '/api/auth/oauth2/token',
+  '/api/auth/oauth2/register',
+  '/api/auth/oauth2/introspect',
+  '/api/auth/oauth2/revoke',
+  '/api/auth/oauth2/userinfo',
+  '/api/auth/.well-known/openid-configuration',
+])
+
 interface AuthInstance {
   handler: (typeof auth)['handler']
   api: Pick<AuthApi, 'getSession'> &
@@ -31,22 +44,25 @@ export function createApp(
 ) {
   app.get('/healthz', (c) => c.json({ status: 'ok' }))
 
-  app.use(
-    '/api/*',
-    cors({
-      origin: [...config.TRUSTED_ORIGINS],
-      credentials: true,
-    }),
+  const publicCors = cors({ origin: '*' })
+  const trustedCors = cors({
+    origin: [...config.TRUSTED_ORIGINS],
+    credentials: true,
+  })
+  app.use('/api/*', (c, next) =>
+    PUBLIC_OAUTH_PATHS.has(c.req.path)
+      ? publicCors(c, next)
+      : trustedCors(c, next),
   )
 
-  // RFC 8414 + OIDC discovery — required to live outside the `/api/auth`
-  // basePath (https://better-auth.com/docs/plugins/oauth-provider#well-known).
-  // The OAuth Authorization Server metadata path encodes the issuer-path; for
-  // basePath `/api/auth` that means `/.well-known/oauth-authorization-server/api/auth`.
+  // RFC 8414 + OIDC discovery must live outside the `/api/auth` basePath; the
+  // metadata path encodes it, giving `/.well-known/oauth-authorization-server/api/auth`.
   if (auth.api.getOAuthServerConfig) {
     const handler = oauthProviderAuthServerMetadata(
       auth as Parameters<typeof oauthProviderAuthServerMetadata>[0],
     )
+    // Public discovery document read by MCP clients from origins we can't enumerate.
+    app.use('/.well-known/oauth-authorization-server/*', publicCors)
     app.get('/.well-known/oauth-authorization-server/api/auth', (c) =>
       handler(c.req.raw),
     )

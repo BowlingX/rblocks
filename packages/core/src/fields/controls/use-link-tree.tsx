@@ -11,6 +11,8 @@ import { useTreeNodeLabel } from '#editor/sidebar/tree-browser'
 
 import type { LinkFieldValue } from '../link/types.js'
 
+import { linkMarker } from '../link/helpers.js'
+
 export const isNodeSelectable = (node: DocumentTreeNode) =>
   node.documentId !== null
 
@@ -49,7 +51,7 @@ export function useLinkTree() {
     (rowId: string): LinkFieldValue | null => {
       const node = resolvedDataSource.getNode(rowId)
       if (!node?.documentId || !node.slugPath) return null
-      return { $link: true, id: node.documentId, slugPath: node.slugPath }
+      return linkMarker(node.documentId, node.slugPath)
     },
     [resolvedDataSource],
   )

@@ -1,29 +1,19 @@
-create or replace function app_private.asset_search_query(p_term text) returns tsquery as $$
-  select to_tsquery('simple', string_agg(quote_literal(entry.lexeme) || ':*', ' & '))
-  from unnest(to_tsvector('simple', coalesce(p_term, ''))) as entry
-$$ language sql immutable parallel safe;
-
-comment on function app_private.asset_search_query(text) is 'Builds a prefix-matching AND tsquery from raw user input. Tokenizing through to_tsvector(''simple'') applies the same normalization as the indexed document; quote_literal guards embedded quotes so arbitrary input cannot break the tsquery syntax. Null when the input normalizes to zero lexemes, which matches nothing.';
-
-grant execute on function app_private.asset_search_query(text) to ":DB_ROLE_USER";
-
-
 create or replace function app_private.asset_search_text(
   p_asset_id uuid,
   p_filename text,
   p_alt_text text,
   p_tags text[]
 ) returns tsvector as $$
-  select setweight(to_tsvector('simple', coalesce((
+  select setweight(app_private.search_vector((
            select string_agg(t.name || ' ' || t.slug, ' ')
            from app_public.asset_tree t
-           where t.asset_id = p_asset_id), '')), 'A')
-      || setweight(to_tsvector('simple', coalesce(array_to_string(p_tags, ' '), '')), 'B')
-      || setweight(to_tsvector('simple', coalesce(p_filename, '')), 'C')
-      || setweight(to_tsvector('simple', coalesce(p_alt_text, '')), 'D')
+           where t.asset_id = p_asset_id)), 'A')
+      || setweight(app_private.search_vector(array_to_string(p_tags, ' ')), 'B')
+      || setweight(app_private.search_vector(p_filename), 'C')
+      || setweight(app_private.search_vector(p_alt_text), 'D')
 $$ language sql stable security definer;
 
-comment on function app_private.asset_search_text(uuid, text, text, text[]) is 'Computes the full-text search document for an asset: referencing tree node names and slugs (weight A), tags (B), original filename (C) and alt text (D), all under the ''simple'' configuration so matching is language-neutral.';
+comment on function app_private.asset_search_text(uuid, text, text, text[]) is 'Computes the full-text search document for an asset: referencing tree node names and slugs (weight A), tags (B), original filename (C) and alt text (D), all under the ''simple'' configuration so matching is language-neutral. Each field is indexed both as written and split on its separators, so a filename such as `hero-4-elounda-crete.jpg` is reachable by any of its parts.';
 
 
 create or replace function app_private.refresh_asset_search_text(p_asset_id uuid) returns void as $$

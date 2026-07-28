@@ -149,12 +149,9 @@ function* iterateIframeHitsAtPoint(
 }
 
 /**
- * Detects whether the cursor is over the canvas's empty-root drop placeholder
- * (rendered by `<EmptyCanvasPlaceholder/>` when a document has no root
- * children). Returns the iframe id + element + screen rect, or null. The
- * placeholder is identified by the `data-empty-root-drop` attribute so it
- * stays separate from real CMS nodes (no `data-node-id`, no selection, no
- * before/after positioning).
+ * Detects the canvas's empty-root drop placeholder (rendered by
+ * `<EmptyCanvasPlaceholder/>` for a document with no root children) under the
+ * cursor. Identified via `data-empty-root-drop`, distinct from real CMS nodes.
  */
 export function getEmptyRootDropAtPoint(
   transformedElementRef: RefObject<HTMLElement | null>,
@@ -222,11 +219,9 @@ export function getElementAtPoint(
     )
     if (!element) continue
 
-    // Find the immediate node (used for before/after positioning)
     let nodeElement = element.closest<HTMLElement>('[data-node-id]')
     if (!nodeElement) continue
 
-    // If inside a symbol, walk up to the symbol boundary matching the current doc
     const symbolSelector = currentDocId
       ? `[data-symbol-ref][data-doc-id="${currentDocId}"]`
       : '[data-symbol-ref]'
@@ -242,7 +237,6 @@ export function getElementAtPoint(
     let slotOwnerNodeId: string | null = null
 
     if (slotElement) {
-      // Find the node that OWNS this slot (the slot's parent component)
       const slotOwnerElement =
         slotElement.closest<HTMLElement>('[data-node-id]')
       slotOwnerNodeId = slotOwnerElement?.dataset['nodeId'] ?? null
@@ -282,9 +276,6 @@ export function getElementAtPoint(
   return null
 }
 
-/**
- * Find the next/previous CMS node sibling (skipping non-CMS DOM elements)
- */
 function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
   let sibling =
     direction === 'previous'
@@ -292,7 +283,6 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
       : element.nextElementSibling
 
   while (sibling) {
-    // Only consider elements with data-node-id (actual CMS nodes)
     if (
       sibling instanceof HTMLElement &&
       Object.hasOwn(sibling.dataset, 'nodeId')

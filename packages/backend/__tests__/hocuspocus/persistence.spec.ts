@@ -83,20 +83,13 @@ describe('storeDocumentState', () => {
   beforeAll(async () => {
     const user = await createTestUser('persist@test.com')
     context = {
-      session: {
-        user: {
-          id: user.id,
-          email: user.email ?? 'persist@test.com',
-          name: user.name ?? 'Persist',
-          role: 'user',
-        },
-        permissions: [
-          'content_read',
-          'content_write',
-          'content_read_published',
-        ],
-      },
-    } as CollabContext
+      userId: user.id,
+      email: user.email ?? 'persist@test.com',
+      name: user.name ?? 'Persist',
+      role: 'user',
+      permissions: ['content_read', 'content_write', 'content_read_published'],
+      clientId: null,
+    }
   })
 
   afterAll(async () => {
@@ -114,17 +107,16 @@ describe('storeDocumentState', () => {
     docId: string
     binary: Buffer
   }> {
-    // create_document_with_content requires is_authenticated() — wrap in a
-    // BEGIN/COMMIT so the set_config(..., true) calls in becomeUser are
-    // visible to the subsequent query. Outside a txn the LOCAL setting
-    // resets after the statement returns.
+    // create_document_with_content requires is_authenticated() — wrap in
+    // BEGIN/COMMIT so becomeUser's set_config(..., true) stays visible to the
+    // next query; outside a txn the LOCAL setting resets after the statement.
     await using handle = await openTestClient()
     await handle.client.query('begin')
     await becomeUser(
       handle.client,
-      context.session.user.id,
-      context.session.user.email,
-      context.session.user.name ?? 'Persist',
+      context.userId,
+      context.email,
+      context.name,
       'user',
     )
     const ydoc = new Y.Doc()
@@ -155,7 +147,6 @@ describe('storeDocumentState', () => {
     const { docId } = await newVariantBinary()
     const variantId = await getVariantId(docId)
 
-    // Snapshot the (valid) baseline state so we can prove it survives.
     await using owner = await openOwnerClient()
     const { rows: before } = await owner.client.query<{
       content_hash: string | null
@@ -181,9 +172,7 @@ describe('storeDocumentState', () => {
        from app_public.document_variant where id = $1`,
       [variantId],
     )
-    // Binary was written through (source of truth preserved).
     expect(after[0]!.data.equals(garbage)).toBe(true)
-    // current_* columns frozen at the prior valid state — not clobbered.
     expect(after[0]!.content_hash).toBe(before[0]!.content_hash)
     expect(after[0]!.current_content).toEqual(before[0]!.current_content)
   })

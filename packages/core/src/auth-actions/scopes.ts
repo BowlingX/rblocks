@@ -1,0 +1,59 @@
+import type { Permission } from '#gql/graphql.js'
+
+// Wire spelling of a permission; kept explicit since the reverse mapping is
+// ambiguous (`content_read_published` could be `content:read:published`).
+export const SCOPE_BY_PERMISSION = {
+  content_read: 'content:read',
+  content_write: 'content:write',
+  content_read_published: 'content:read_published',
+  document_publish: 'document:publish',
+  publish_read: 'publish:read',
+  audit_read: 'audit:read',
+  asset_read: 'asset:read',
+  asset_write: 'asset:write',
+} as const satisfies Record<Permission, string>
+
+export type OAuthScope = (typeof SCOPE_BY_PERMISSION)[Permission]
+
+/**
+ * Refresh-token scope; keeps the app working after its five-minute access
+ * token expires. Deliberately excluded from `SCOPE_BY_PERMISSION` — it names
+ * a duration, not an authority, so `permissionsForScopeString` drops it.
+ */
+export const OFFLINE_ACCESS_SCOPE = 'offline_access'
+
+export const PERMISSION_BY_SCOPE = Object.fromEntries(
+  Object.entries(SCOPE_BY_PERMISSION).map(([permission, scope]) => [
+    scope,
+    permission,
+  ]),
+) as Record<OAuthScope, Permission>
+
+export const ALL_OAUTH_SCOPES: readonly OAuthScope[] =
+  Object.values(SCOPE_BY_PERMISSION)
+
+export function scopeForPermission(permission: Permission): OAuthScope {
+  return SCOPE_BY_PERMISSION[permission]
+}
+
+export function permissionForScope(scope: string): Permission | null {
+  return PERMISSION_BY_SCOPE[scope as OAuthScope] ?? null
+}
+
+export function scopesForPermissions(
+  permissions: readonly Permission[],
+): OAuthScope[] {
+  return permissions.map((permission) => scopeForPermission(permission))
+}
+
+/** Permissions named by a space-separated scope string; unknown scopes are dropped. */
+export function permissionsForScopeString(scope: string): Permission[] {
+  const permissions: Permission[] = []
+  for (const token of scope.split(' ').filter(Boolean)) {
+    const permission = permissionForScope(token)
+    if (permission && !permissions.includes(permission)) {
+      permissions.push(permission)
+    }
+  }
+  return permissions
+}

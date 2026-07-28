@@ -20,7 +20,7 @@ export interface SelectionInfo {
 /**
  * Calculate screen rect for an element in an iframe
  */
-function calculateElementRect(
+export function calculateElementRect(
   element: Element,
   iframe: HTMLIFrameElement,
   scale: number,

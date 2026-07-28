@@ -25,7 +25,7 @@ import { messages } from './asset-gallery-dialog.lang.js'
 import { AssetGalleryUploadScope } from './asset-gallery-upload-scope.js'
 import { AssetEditDialog } from './edit/asset-edit-dialog.js'
 import { makeIsSelectable } from './gallery-selection.js'
-import { buildGalleryVariables, DEFAULT_GALLERY_SORT } from './gallery-state.js'
+import { DEFAULT_GALLERY_SORT } from './gallery-state.js'
 import styles from './styles.module.css'
 import { useAssetGalleryItems } from './use-asset-gallery-items.js'
 import { useAssetGalleryRefresh } from './use-asset-gallery-refresh.js'
@@ -61,7 +61,7 @@ export function AssetGalleryDialogContent({
   const effectiveReadOnly = readOnly || Boolean(picker)
 
   const { state, isSearching, selectFolder, setSearch, setSort } =
-    useAssetGalleryState()
+    useAssetGalleryState(picker?.accept ?? null)
   const {
     items,
     totalCount,
@@ -70,6 +70,7 @@ export function AssetGalleryDialogContent({
     hasNextPage,
     loadMore,
     refetch,
+    activeQuery,
   } = useAssetGalleryItems(state)
 
   const handleInvalidate = useCallback(() => {
@@ -80,9 +81,8 @@ export function AssetGalleryDialogContent({
     onInvalidate: handleInvalidate,
   })
 
-  const variables = useMemo(() => buildGalleryVariables(state), [state])
-  const moveAsset = useMoveAssetToFolder(variables)
-  const deleteAsset = useDeleteAssetNode(variables)
+  const moveAsset = useMoveAssetToFolder(activeQuery)
+  const deleteAsset = useDeleteAssetNode(activeQuery)
 
   const { data: configData, error: configError } = useQuery(
     AssetUploadConfigQuery,
@@ -129,12 +129,11 @@ export function AssetGalleryDialogContent({
     [deleteAsset],
   )
 
-  const pickerAccept = picker?.accept
   const pickerMaxSelectable = picker?.maxSelectable
   const pickerDisabledAssetIds = picker?.disabledAssetIds
   const isSelectable = useMemo(
-    () => makeIsSelectable(pickerAccept, pickerDisabledAssetIds),
-    [pickerAccept, pickerDisabledAssetIds],
+    () => makeIsSelectable(pickerDisabledAssetIds),
+    [pickerDisabledAssetIds],
   )
 
   const [selectedItems, setSelectedItems] = useState<

@@ -19,6 +19,7 @@ const meta = preview.meta({
  * Basic tooltip with an information icon trigger
  */
 export const Simple = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     open: true,
     trigger: <Info />,

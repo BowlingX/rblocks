@@ -106,6 +106,47 @@ describe('PresenceAvatars', () => {
     expect(screen.queryByRole('list')).toBeNull()
   })
 
+  it('labels an agent with the client it acts through', () => {
+    const { wrapper, setRemoteState } = createHarness()
+    render(<PresenceAvatars />, { wrapper })
+
+    setRemoteState(2, {
+      user: {
+        name: 'Ada',
+        color: '#111111',
+        kind: 'agent',
+        via: 'Claude Code',
+      },
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Ada via Claude Code' }),
+    ).toBeInTheDocument()
+  })
+
+  it('labels an agent generically when no client name came through', () => {
+    const { wrapper, setRemoteState } = createHarness()
+    render(<PresenceAvatars />, { wrapper })
+
+    setRemoteState(2, {
+      user: { name: 'Ada', color: '#111111', kind: 'agent' },
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Ada via an agent' }),
+    ).toBeInTheDocument()
+  })
+
+  it('leaves a human participant unlabelled', () => {
+    const { wrapper, setRemoteState } = createHarness()
+    render(<PresenceAvatars />, { wrapper })
+
+    setRemoteState(2, { user: { name: 'Ada', color: '#111111' } })
+
+    expect(screen.getByRole('button', { name: 'Ada' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /via/u })).toBeNull()
+  })
+
   it('renders nothing without a provider', () => {
     const { container } = render(<PresenceAvatars />, {
       wrapper: ({ children }: PropsWithChildren) =>

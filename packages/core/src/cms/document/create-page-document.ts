@@ -2,7 +2,7 @@ import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { get, set } from 'es-toolkit/compat'
 import * as Y from 'yjs'
 
-import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema'
+import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import {
   type ProxyConfig,
   Ytree,
@@ -247,11 +247,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     /**
-     * Non-throwing predicate mirroring the slot `allowedTypes` validation in
-     * {@link moveNodeRelativeTo} / {@link addNodeRelativeTo}. Returns `false`
-     * when placing `childType` relative to `targetId` would be rejected, so a
-     * `true` result guarantees the corresponding move/add will not throw on
-     * type validation. `targetId` may be a node id or a slot id
+     * Non-throwing predicate mirroring the `allowedTypes` validation used by
+     * {@link moveNodeRelativeTo} / {@link addNodeRelativeTo} — a `true` result
+     * guarantees the corresponding move/add will not throw on type
+     * validation. `targetId` may be a node id or a slot id
      * (`${nodeId}:${slotName}`).
      */
     canDropType(
@@ -360,9 +359,6 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       set(props, fieldPath, value)
     },
 
-    /**
-     * Get the CMS field metadata for a field at the given path.
-     */
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
       const nodeMap = values.get(nodeId)
       if (!nodeMap) return null
@@ -393,12 +389,10 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     },
 
     /**
-     * Move a node relative to a target node. The `targetId` can be a node ID
-     * or a slot ID (`${nodeId}:${slotName}`).
-     *
-     * - 'inside': Move into target as last child (or into slot if slotName provided)
-     * - 'before': Move before target (same parent as target)
-     * - 'after': Move after target (same parent as target)
+     * Move a node relative to a target node. `targetId` can be a node ID or
+     * a slot ID (`${nodeId}:${slotName}`).
+     * - 'inside': last child of target (or into slot, if `slotName` given)
+     * - 'before' / 'after': same parent as target
      */
     moveNodeRelativeTo(
       nodeId: string,

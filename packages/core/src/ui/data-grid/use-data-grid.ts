@@ -70,6 +70,7 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     defaultExpanded,
     onExpandedChange,
     enableColumnResizing = true,
+    fluidColumnId,
     onLoadMore,
     hasNextPage = false,
     isLoadingMore = false,
@@ -177,9 +178,16 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
   )
 
   const leafColumns = table.getVisibleLeafColumns()
+  const hasFluidColumn = leafColumns.some(
+    (column) => column.id === fluidColumnId,
+  )
   const gridTemplate = `${leafColumns
-    .map((column) => `var(--col-${column.id}-size)`)
-    .join(' ')} minmax(0, 1fr)`
+    .map((column) =>
+      column.id === fluidColumnId
+        ? 'minmax(0, 1fr)'
+        : `var(--col-${column.id}-size)`,
+    )
+    .join(' ')}${hasFluidColumn ? '' : ' minmax(0, 1fr)'}`
 
   return {
     table,

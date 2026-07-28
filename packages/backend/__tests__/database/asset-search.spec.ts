@@ -48,7 +48,7 @@ async function assetMatches(
   term: string,
 ): Promise<boolean> {
   const { rows } = await client.query<{ matched: boolean }>(
-    `select search_text @@ app_private.asset_search_query($2) as matched
+    `select search_text @@ app_private.prefix_search_query($2) as matched
      from app_public.asset where id = $1`,
     [assetId, term],
   )
@@ -189,23 +189,23 @@ describe('asset_tree search sync', () => {
     }))
 })
 
-describe('asset_search_query', () => {
+describe('prefix_search_query', () => {
   test('builds a prefix AND query from the tokenized input', () =>
     withRootDb(async (client) => {
       const { rows } = await client.query<{ q: string }>(
-        `select app_private.asset_search_query('hero im')::text as q`,
+        `select app_private.prefix_search_query('hero im')::text as q`,
       )
       expect(rows[0]!.q).toBe("'hero':* & 'im':*")
 
       const match = await client.query<{ m: boolean }>(
         `select to_tsvector('simple', 'hero image')
-           @@ app_private.asset_search_query('hero im') as m`,
+           @@ app_private.prefix_search_query('hero im') as m`,
       )
       expect(match.rows[0]!.m).toBe(true)
 
       const miss = await client.query<{ m: boolean }>(
         `select to_tsvector('simple', 'hero image')
-           @@ app_private.asset_search_query('hero imx') as m`,
+           @@ app_private.prefix_search_query('hero imx') as m`,
       )
       expect(miss.rows[0]!.m).toBe(false)
     }))
@@ -220,7 +220,7 @@ describe('asset_search_query', () => {
         'hero | image',
       ]
       const results = await client.query<{ q: string | null }>(
-        `select app_private.asset_search_query(input)::text as q
+        `select app_private.prefix_search_query(input)::text as q
          from unnest($1::text[]) as input`,
         [inputs],
       )
@@ -231,7 +231,37 @@ describe('asset_search_query', () => {
 
       const { rows } = await client.query<{ m: boolean }>(
         `select to_tsvector('simple', 'hero image')
-           @@ app_private.asset_search_query('hero & (image:*)') as m`,
+           @@ app_private.prefix_search_query('hero & (image:*)') as m`,
+      )
+      expect(rows[0]!.m).toBe(true)
+    }))
+
+  test('matches a separator-joined filename by any of its parts', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedSearchAsset(client, {
+        filename: 'hero-4-elounda-crete.jpg',
+      })
+
+      for (const term of [
+        'hero',
+        'hero-4',
+        'crete',
+        'elounda',
+        'hero-4-elounda-crete.jpg',
+        'crete jpg',
+      ]) {
+        expect(await assetMatches(client, assetId, term)).toBe(true)
+      }
+      for (const term of ['hero-5', 'santorini']) {
+        expect(await assetMatches(client, assetId, term)).toBe(false)
+      }
+    }))
+
+  test('still matches text indexed without normalization', () =>
+    withRootDb(async (client) => {
+      const { rows } = await client.query<{ m: boolean }>(
+        `select to_tsvector('simple', 'see example.com for more')
+           @@ app_private.prefix_search_query('example.com') as m`,
       )
       expect(rows[0]!.m).toBe(true)
     }))
@@ -243,9 +273,9 @@ describe('asset_search_query', () => {
         blank: boolean
         punctuation: boolean
       }>(
-        `select app_private.asset_search_query('') is null as empty,
-                app_private.asset_search_query('   ') is null as blank,
-                app_private.asset_search_query('&&& :::') is null as punctuation`,
+        `select app_private.prefix_search_query('') is null as empty,
+                app_private.prefix_search_query('   ') is null as blank,
+                app_private.prefix_search_query('&&& :::') is null as punctuation`,
       )
       expect(rows[0]).toEqual({ empty: true, blank: true, punctuation: true })
     }))

@@ -13,7 +13,11 @@ export {
   type SymbolRefNodeData,
   type SlotNodeData,
   type ComponentNodeData,
+  type ValidateNodePropsResult,
+  validateNodeProps,
 } from './document.js'
+export { encodeBlankDocBase64, encodeUpdateBase64 } from './encode-doc.js'
+export { executeGraphQL } from './execute-graphql.js'
 export {
   composeResolveAction,
   createExternalDataStore,

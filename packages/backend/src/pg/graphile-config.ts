@@ -53,9 +53,8 @@ function readPgErrorMeta(error: unknown): PgLikeError | null {
 }
 
 function maskError(error: GraphQLError) {
-  // grafserv re-wraps an error thrown from the grafast context callback as a
-  // bare `new GraphQLError(e.message)`, dropping its type and extensions — so a
-  // context-thrown UnauthenticatedError is only recognisable by message here.
+  // grafserv re-wraps context-callback errors as a bare `new
+  // GraphQLError(e.message)`, so UnauthenticatedError is only recognisable by message here.
   if (
     error instanceof UnauthenticatedError ||
     error.originalError instanceof UnauthenticatedError ||
@@ -176,7 +175,7 @@ export function createPreset<
         const basePg = args.contextValue?.pgSettings
         const settings =
           (await sessionPgSettings(headers, authInstance, basePg)) ??
-          (await bearerPgSettings(headers, authInstance, basePg))
+          (await bearerPgSettings(headers, authInstance, basePg, pool))
         if (settings) return { pgSettings: settings, requestOrigin }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()

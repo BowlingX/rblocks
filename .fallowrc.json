@@ -41,7 +41,8 @@
     "@shikijs/themes",
     "@graphql-typed-document-node/core",
     "super-release",
-    "@swc/plugin-formatjs"
+    "@swc/plugin-formatjs",
+    "hono"
   ],
   "health": {
     "thresholdOverrides": [

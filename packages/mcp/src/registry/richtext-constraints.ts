@@ -1,0 +1,104 @@
+import type {
+  CMSFieldMeta,
+  FieldPathVisit,
+  RichTextFieldMeta,
+} from '@rblocks/core/schema/meta'
+
+import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
+import {
+  HEADING_LEVELS,
+  resolveEnabledFeatures,
+} from '@rblocks/core/tiptap/schema'
+import { z } from 'zod'
+
+/** What a field accepts, and nothing more — decoupled from fields that exist only to be advertised. */
+export interface RichTextSchemaConstraint {
+  /** Dot-separated path of the richtext field within the component's props; a `*` segment stands for any array index. */
+  path: string
+  /** Enabled editor features in toolbar order, or `'auto'` for all; an empty array disables all optional features. */
+  features: RichTextFieldMeta['features'] | 'auto'
+  /** Set when the field holds exactly one block of the given tag. */
+  singleBlock?: RichTextFieldMeta['singleBlock']
+  /** Asset kinds insertable as block nodes; absent when assets are disabled. */
+  assetKinds?: readonly string[] | 'any'
+}
+
+export interface RichTextConstraint extends RichTextSchemaConstraint {
+  /** Levels a heading may use here; absent when this field cannot hold one. */
+  headingLevels?: readonly number[]
+  /**
+   * A minimal document this field accepts, the shape to copy: node names
+   * aren't derivable from `singleBlock` (tag `inline` → node `inlineSpan`).
+   */
+  example: unknown
+}
+
+const EXAMPLE_TEXT = 'Example text'
+
+function exampleDoc(singleBlock: RichTextFieldMeta['singleBlock']): unknown {
+  const content = [{ type: 'text', text: EXAMPLE_TEXT }]
+  if (singleBlock?.tag === 'inline') {
+    return { type: 'doc', content: [{ type: 'inlineSpan', content }] }
+  }
+  if (singleBlock?.tag === 'heading') {
+    return {
+      type: 'doc',
+      content: [{ type: 'heading', attrs: { level: 1 }, content }],
+    }
+  }
+  return { type: 'doc', content: [{ type: 'paragraph', content }] }
+}
+
+/** A `singleBlock` field is pinned to one node type, so headings are reachable only when that type IS heading. */
+function headingLevelsFor(
+  features: RichTextConstraint['features'],
+  singleBlock: RichTextFieldMeta['singleBlock'],
+): readonly number[] | undefined {
+  if (singleBlock) {
+    return singleBlock.tag === 'heading' ? HEADING_LEVELS : undefined
+  }
+  const resolved = resolveEnabledFeatures(
+    features === 'auto' ? undefined : features,
+  )
+  return resolved.heading ? HEADING_LEVELS : undefined
+}
+
+function richTextMetaOf(schema: z.ZodType): RichTextFieldMeta | undefined {
+  const meta: CMSFieldMeta | undefined = getFieldMeta(schema)
+  return meta?.widget === 'richtext' ? meta : undefined
+}
+
+function assetKinds(
+  meta: RichTextFieldMeta,
+): RichTextConstraint['assetKinds'] | undefined {
+  if (!meta.assets) return undefined
+  return meta.assets.accept ?? 'any'
+}
+
+function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
+  const meta = richTextMetaOf(visit.schema)
+  if (!meta) return null
+  const kinds = assetKinds(meta)
+  const features = meta.features ?? 'auto'
+  const levels = headingLevelsFor(features, meta.singleBlock)
+  return {
+    path: visit.path.join('.'),
+    features,
+    ...(meta.singleBlock ? { singleBlock: meta.singleBlock } : {}),
+    ...(kinds ? { assetKinds: kinds } : {}),
+    ...(levels ? { headingLevels: levels } : {}),
+    example: exampleDoc(meta.singleBlock),
+  }
+}
+
+/**
+ * Every richtext field a component or document type declares, with the
+ * constraints an agent must respect when authoring ProseMirror JSON. Neither
+ * `features` nor `singleBlock` is expressible in JSON Schema or enforced by
+ * the storage layer, so without this an agent authors blind.
+ */
+export function collectRichTextConstraints(
+  schema: z.ZodType,
+): RichTextConstraint[] {
+  return collectFieldPaths(schema, constraintFor)
+}

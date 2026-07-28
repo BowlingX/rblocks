@@ -7,7 +7,7 @@ interface Node {
 }
 
 """
-A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row.
+A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes.
 """
 type Document implements Node {
   """
@@ -22,6 +22,35 @@ type Document implements Node {
   deletedAt: Datetime
   createdAt: Datetime!
   updatedAt: Datetime!
+
+  """Reads and enables pagination through a set of `DocumentVariant`."""
+  documentVariants(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: DocumentVariantCondition
+
+    """The method to use when ordering `DocumentVariant`."""
+    orderBy: [DocumentVariantOrderBy!] = [PRIMARY_KEY_ASC]
+  ): DocumentVariantConnection!
 
   """
   Reads and enables pagination through a set of `DocumentPublishHistory`.
@@ -185,6 +214,144 @@ to unexpected results.
 """
 scalar Datetime
 
+"""A connection to a list of `DocumentVariant` values."""
+type DocumentVariantConnection {
+  """A list of `DocumentVariant` objects."""
+  nodes: [DocumentVariant]!
+
+  """
+  A list of edges which contains the `DocumentVariant` and cursor to aid in pagination.
+  """
+  edges: [DocumentVariantEdge]!
+
+  """Information to aid in pagination."""
+  pageInfo: PageInfo!
+
+  """
+  The count of *all* `DocumentVariant` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""
+A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.
+"""
+type DocumentVariant implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """
+  Symbol document id this variant belongs to. Null for non-symbol documents.
+  """
+  affectedSymbolId: UUID
+
+  """
+  Live page slug paths this variant's document is published under. Null for non-page documents.
+  """
+  affectedSlugPaths: [String]
+
+  """The user who published this variant."""
+  publishedByUser: UserProfile
+  rowId: UUID!
+  documentId: UUID!
+  displayName: String!
+  startAt: Datetime
+  endAt: Datetime
+
+  """
+  Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.
+  """
+  orderIndex: String!
+  publishedData: JSON
+  publishedMetadata: JSON
+
+  """Symbols this variant's published content references."""
+  publishedSymbolRefs: [UUID]!
+  publishedAt: Datetime
+  publishedBy: String
+  status: DocumentStatus!
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Document` that is related to this `DocumentVariant`."""
+  document: Document
+}
+
+"""Public profile of a referenced user."""
+type UserProfile {
+  rowId: String
+  name: String
+  image: String
+}
+
+"""
+Represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+enum DocumentStatus {
+  draft
+  published
+  changed
+}
+
+"""A `DocumentVariant` edge in the connection."""
+type DocumentVariantEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `DocumentVariant` at the end of the edge."""
+  node: DocumentVariant
+}
+
+"""A location in a connection that can be used for resuming pagination."""
+scalar Cursor
+
+"""Information about pagination in a connection."""
+type PageInfo {
+  """When paginating forwards, are there more items?"""
+  hasNextPage: Boolean!
+
+  """When paginating backwards, are there more items?"""
+  hasPreviousPage: Boolean!
+
+  """When paginating backwards, the cursor to continue."""
+  startCursor: Cursor
+
+  """When paginating forwards, the cursor to continue."""
+  endCursor: Cursor
+}
+
+"""
+A condition to be used against `DocumentVariant` object types. All fields are
+tested for equality and combined with a logical ‘and.’
+"""
+input DocumentVariantCondition {
+  """Checks for equality with the object’s `rowId` field."""
+  rowId: UUID
+
+  """Checks for equality with the object’s `documentId` field."""
+  documentId: UUID
+
+  """Checks for equality with the object’s `orderIndex` field."""
+  orderIndex: String
+}
+
+"""Methods to use when ordering `DocumentVariant`."""
+enum DocumentVariantOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ROW_ID_ASC
+  ROW_ID_DESC
+  DOCUMENT_ID_ASC
+  DOCUMENT_ID_DESC
+  ORDER_INDEX_ASC
+  ORDER_INDEX_DESC
+}
+
 """A connection to a list of `DocumentPublishHistory` values."""
 type DocumentPublishHistoryConnection {
   """A list of `DocumentPublishHistory` objects."""
@@ -257,76 +424,12 @@ type DocumentPublishHistory implements Node {
   variant: DocumentVariant
 }
 
-"""Public profile of a referenced user."""
-type UserProfile {
-  rowId: String
-  name: String
-  image: String
-}
-
-"""
-Represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
-"""
-scalar JSON
-
 """Binary data encoded using Base64"""
 scalar Base64EncodedBinary
 
 enum PublishHistoryAction {
   publish
   unpublish
-}
-
-"""
-A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.
-"""
-type DocumentVariant implements Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """
-  Symbol document id this variant belongs to. Null for non-symbol documents.
-  """
-  affectedSymbolId: UUID
-
-  """
-  Live page slug paths this variant's document is published under. Null for non-page documents.
-  """
-  affectedSlugPaths: [String]
-
-  """The user who published this variant."""
-  publishedByUser: UserProfile
-  rowId: UUID!
-  documentId: UUID!
-  displayName: String!
-  startAt: Datetime
-  endAt: Datetime
-
-  """
-  Fractional index string for sibling ordering. Higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.
-  """
-  orderIndex: String!
-  publishedData: JSON
-  publishedMetadata: JSON
-
-  """Symbols this variant's published content references."""
-  publishedSymbolRefs: [UUID]!
-  publishedAt: Datetime
-  publishedBy: String
-  status: DocumentStatus!
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `Document` that is related to this `DocumentVariant`."""
-  document: Document
-}
-
-enum DocumentStatus {
-  draft
-  published
-  changed
 }
 
 """A `DocumentPublishHistory` edge in the connection."""
@@ -336,24 +439,6 @@ type DocumentPublishHistoryEdge {
 
   """The `DocumentPublishHistory` at the end of the edge."""
   node: DocumentPublishHistory
-}
-
-"""A location in a connection that can be used for resuming pagination."""
-scalar Cursor
-
-"""Information about pagination in a connection."""
-type PageInfo {
-  """When paginating forwards, are there more items?"""
-  hasNextPage: Boolean!
-
-  """When paginating backwards, are there more items?"""
-  hasPreviousPage: Boolean!
-
-  """When paginating backwards, the cursor to continue."""
-  startCursor: Cursor
-
-  """When paginating forwards, the cursor to continue."""
-  endCursor: Cursor
 }
 
 """
@@ -1257,6 +1342,14 @@ enum Permission {
   asset_write
 }
 
+"""
+Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified.
+"""
+type OauthClientProfile {
+  clientId: String
+  name: String
+}
+
 """An input for mutations affecting `OrphanedDocument`"""
 input OrphanedDocumentInput {
   documentId: UUID
@@ -1817,57 +1910,6 @@ enum AssetTreeOrderBy {
   ORDER_INDEX_DESC
   SORT_PATH_ASC
   SORT_PATH_DESC
-}
-
-"""A connection to a list of `DocumentVariant` values."""
-type DocumentVariantConnection {
-  """A list of `DocumentVariant` objects."""
-  nodes: [DocumentVariant]!
-
-  """
-  A list of edges which contains the `DocumentVariant` and cursor to aid in pagination.
-  """
-  edges: [DocumentVariantEdge]!
-
-  """Information to aid in pagination."""
-  pageInfo: PageInfo!
-
-  """
-  The count of *all* `DocumentVariant` you could get from the connection.
-  """
-  totalCount: Int!
-}
-
-"""A `DocumentVariant` edge in the connection."""
-type DocumentVariantEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `DocumentVariant` at the end of the edge."""
-  node: DocumentVariant
-}
-
-"""
-A condition to be used against `DocumentVariant` object types. All fields are
-tested for equality and combined with a logical ‘and.’
-"""
-input DocumentVariantCondition {
-  """Checks for equality with the object’s `rowId` field."""
-  rowId: UUID
-
-  """Checks for equality with the object’s `documentId` field."""
-  documentId: UUID
-}
-
-"""Methods to use when ordering `DocumentVariant`."""
-enum DocumentVariantOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ROW_ID_ASC
-  ROW_ID_DESC
-  DOCUMENT_ID_ASC
-  DOCUMENT_ID_DESC
 }
 
 """A connection to a list of `Asset` values."""
@@ -3838,6 +3880,12 @@ type AssetPreview {
   name: String
   kind: AssetCategory!
 
+  """
+  Processing state. Only ready assets carry dimensions and a
+  thumbhash, and only ready images are delivered.
+  """
+  state: AssetState!
+
   """Detected MIME type. Null before processing."""
   mimeType: String
   width: Int
@@ -3888,6 +3936,11 @@ type Query implements Node {
   documentVariant(rowId: UUID!): DocumentVariant
 
   """
+  Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
+  """
+  currentClientId: String
+
+  """
   Returns the email address of the currently authenticated user, or null if not authenticated.
   """
   currentUserEmail: String
@@ -3919,6 +3972,11 @@ type Query implements Node {
   Returns the effective application permission set of the current session (e.g. `{document_publish, publish_read}`), or empty if none. Non-application tokens carried in the session are filtered out.
   """
   currentUserPermissions: [Permission]
+
+  """
+  The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token.
+  """
+  currentClient: OauthClientProfile
 
   """The user who deleted this document."""
   orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
@@ -3975,7 +4033,7 @@ type Query implements Node {
   resolveAssetPath(pUrlPath: String!): AssetTree
 
   """
-  Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`.
+  Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetFolderNodes` and `assetSearchNodes`.
   """
   assetFolderSubtree(
     pRootId: UUID
@@ -4015,6 +4073,11 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
+  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).
+  """
+  resolvePublishedPath(pUrlPath: String!): PublishedTree
+
+  """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
   """
   resolveSymbolPath(pUrlPath: String!): SymbolTree
@@ -4044,6 +4107,26 @@ type Query implements Node {
   fetchSymbolSubtree(
     pRootId: UUID
     pMaxDepth: Int
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): SymbolTreeConnection
+
+  """
+  Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.
+  """
+  findSymbols(
+    pQuery: String
+    pLimit: Int
 
     """Only read the first `n` values of the set."""
     first: Int
@@ -4103,6 +4186,26 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
+  Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.
+  """
+  findTemplates(
+    pQuery: String
+    pLimit: Int
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): TemplateTreeConnection
+
+  """
   Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slug_path` verbatim (URL-form text).
   """
   resolveTreePath(pUrlPath: String!): DocumentTree
@@ -4147,30 +4250,53 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
-  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).
+  Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `p_type` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).
   """
-  resolvePublishedPath(pUrlPath: String!): PublishedTree
+  findDocuments(
+    pQuery: String
+    pType: [String]
+    pLimit: Int
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): DocumentTreeConnection
 
   """
-  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
+  Lists the asset nodes directly inside a folder; a null parent means the tree root. `p_category` (null = all) restricts to the given media categories and `p_mime` (null = all) to exact content types, so a type-restricted picker never pages through assets it cannot use. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. Requires the `asset_read` permission (raises otherwise). Use `assetSearchNodes` to search the whole tree instead.
   """
-  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
-  """
-  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
-
-  """
-  Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
-  """
-  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
-
-  """
-  Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.
-  """
-  assetGalleryNodes(
+  assetFolderNodes(
     pParentId: UUID
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Finds asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match the search term (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `p_category` and `p_mime` narrow the result the same way as `assetFolderNodes`, and results follow the same flat tree order. Requires the `asset_read` permission (raises otherwise).
+  """
+  assetSearchNodes(
     pSearch: String
     pSort: AssetGallerySort
     pDesc: Boolean
@@ -4189,6 +4315,21 @@ type Query implements Node {
     """Read all values in the set after (below) this cursor."""
     after: Cursor
   ): AssetTreeConnection
+
+  """
+  Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
+  """
+  resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Returns the active variant for a document at the given moment, falling back to the baseline if nothing is currently published. Null only when the document has no variants.
+  """
+  resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
+
+  """
+  Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
+  """
+  resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
   """Reads a single `AssetFolder` using its globally unique `ID`."""
   assetFolderById(
@@ -4593,6 +4734,35 @@ type Query implements Node {
     orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): AssetTreeConnection
 
+  """Reads and enables pagination through a set of `PublishedTree`."""
+  publishedTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: PublishedTreeCondition
+
+    """The method to use when ordering `PublishedTree`."""
+    orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): PublishedTreeConnection
+
   """Reads and enables pagination through a set of `SymbolTree`."""
   symbolTrees(
     """Only read the first `n` values of the set."""
@@ -4679,35 +4849,6 @@ type Query implements Node {
     """The method to use when ordering `DocumentTree`."""
     orderBy: [DocumentTreeOrderBy!] = [PRIMARY_KEY_ASC]
   ): DocumentTreeConnection
-
-  """Reads and enables pagination through a set of `PublishedTree`."""
-  publishedTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: PublishedTreeCondition
-
-    """The method to use when ordering `PublishedTree`."""
-    orderBy: [PublishedTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): PublishedTreeConnection
 
   """Reads and enables pagination through a set of `DocumentVariant`."""
   documentVariants(
@@ -5193,7 +5334,9 @@ type Mutation {
     input: AddTreeNodeInput!
   ): AddTreeNodePayload
 
-  """Creates a document and its baseline variant in one call."""
+  """
+  Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not.
+  """
   createDocumentWithContent(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
@@ -5890,6 +6033,11 @@ type TemplateFolder implements TemplateTree & Node {
   """The user who last modified this node."""
   updatedByUser: UserProfile
 
+  """
+  The baseline variant holding this template's content. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
+
   """Unique identifier for the template tree node."""
   rowId: UUID!
 
@@ -5974,6 +6122,11 @@ type Template implements TemplateTree & Node {
 
   """The user who last modified this node."""
   updatedByUser: UserProfile
+
+  """
+  The baseline variant holding this template's content. Null for folder rows.
+  """
+  defaultVariant: DocumentVariant
 
   """Unique identifier for the template tree node."""
   rowId: UUID!
@@ -6175,13 +6328,13 @@ type PublishOperationAdd implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6233,13 +6386,13 @@ type PublishOperationMove implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6286,13 +6439,13 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6338,13 +6491,13 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6391,13 +6544,13 @@ type PublishOperationDelete implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6442,13 +6595,13 @@ type PublishOperationPublishContent implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!
@@ -6493,13 +6646,13 @@ type PublishOperationUnpublish implements PublishOperation & Node {
 
   """The user who created this operation."""
   createdByUser: UserProfile
-  symbolSource: SymbolTree
-  documentSource: DocumentTree
 
   """
   Root of the deleted subtree, carrying its displayed name, slug, and slug path.
   """
   deletedNode: PublishedTree
+  symbolSource: SymbolTree
+  documentSource: DocumentTree
   variant: DocumentVariant
   rowId: UUID!
   publishId: UUID!

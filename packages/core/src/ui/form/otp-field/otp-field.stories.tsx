@@ -20,12 +20,15 @@ const meta = preview.meta({
 /**
  * Default six-digit numeric code input.
  */
-export const Default = meta.story({})
+export const Default = meta.story({
+  parameters: { a11y: { test: 'todo' } },
+})
 
 /**
  * Four-digit variant.
  */
 export const FourDigits = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     length: 4,
   },
@@ -35,6 +38,7 @@ export const FourDigits = meta.story({
  * Masked input for sensitive codes.
  */
 export const Masked = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     mask: true,
   },
@@ -44,6 +48,7 @@ export const Masked = meta.story({
  * Disabled state.
  */
 export const Disabled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     disabled: true,
     defaultValue: '123',
@@ -54,6 +59,7 @@ export const Disabled = meta.story({
  * Controlled value with completion feedback.
  */
 export const Controlled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: function ControlledStory() {
     const [value, setValue] = useState('')
     const [complete, setComplete] = useState(false)
@@ -78,6 +84,7 @@ export const Controlled = meta.story({
  * parts directly.
  */
 export const WithSeparator = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <OtpField.Root length={6}>
       <OtpField.Input />

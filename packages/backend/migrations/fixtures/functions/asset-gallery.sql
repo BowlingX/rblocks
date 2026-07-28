@@ -1,26 +1,41 @@
-create or replace function app_public.asset_gallery_nodes(
+-- Owner-owned, so RLS does not apply inside them (see search-query.sql for why the
+-- indexes need that), with the same `asset_read` check re-imposed as an ordinary
+-- qual. Row-independent, so it compiles to a one-time filter and granting these to
+-- the app role exposes nothing: the check gates the scan itself.
+create or replace view app_private.readable_asset as
+  select a.* from app_public.asset a
+  where (select app_private.require_permission('asset_read'));
+
+create or replace view app_private.readable_asset_tree as
+  select t.* from app_public.asset_tree t
+  where (select app_private.require_permission('asset_read'));
+
+grant select on app_private.readable_asset to ":DB_ROLE_USER";
+grant select on app_private.readable_asset_tree to ":DB_ROLE_USER";
+
+
+-- Plain SQL and free of a SET clause so the planner inlines it: only an inlined
+-- body lets the caller's LIMIT reach the sort_path index and stop after one page.
+create or replace function app_public.asset_folder_nodes(
   p_parent_id uuid default null,
-  p_search text default null,
   p_sort app_public.asset_gallery_sort default 'natural',
   p_desc boolean default false,
   p_category app_public.asset_category[] default null,
   p_mime text[] default null
 ) returns setof app_public.asset_tree
-stable parallel safe rows 100
+language sql stable parallel safe rows 100
 begin atomic
   select dt.*
-  from app_public.asset_tree dt
-  join app_public.asset a on a.id = dt.asset_id
+  from app_private.readable_asset_tree dt
+  join app_private.readable_asset a on a.id = dt.asset_id
   where dt.node_type = 'asset'
     and a.deleted_at is null
     and a.state not in ('pending', 'expired')
     and (p_category is null or a.category = any(p_category))
     and (p_mime is null or a.content_type = any(p_mime))
-    and case
-      when nullif(trim(p_search), '') is null
-        then dt.parent_id is not distinct from p_parent_id
-      else a.search_text @@ app_private.asset_search_query(p_search)
-    end
+    -- Spelled out rather than `is not distinct from`: the null-safe operator
+    -- is not indexable, so a flat library degrades to a full scan of the tree.
+    and ((p_parent_id is null and dt.parent_id is null) or dt.parent_id = p_parent_id)
   order by
     case when p_sort = 'natural' and not p_desc then dt.sort_path end asc,
     case when p_sort = 'natural' and p_desc then dt.sort_path end desc,
@@ -35,11 +50,57 @@ begin atomic
     dt.id asc;
 end;
 
-comment on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded.';
+comment on function app_public.asset_folder_nodes(uuid, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Lists the asset nodes directly inside a folder; a null parent means the tree root. `p_category` (null = all) restricts to the given media categories and `p_mime` (null = all) to exact content types, so a type-restricted picker never pages through assets it cannot use. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. Requires the `asset_read` permission (raises otherwise). Use `assetSearchNodes` to search the whole tree instead.';
+
+grant execute on function app_public.asset_folder_nodes(uuid, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
+
+
+-- plpgsql, and so deliberately NOT inlined: with the caller's LIMIT pushed down the
+-- planner prefers walking sort_path and filtering, which never exits early for a
+-- rare or unmatched term. Kept opaque it always drives from the search_text GIN
+-- index, so cost tracks the number of matches, not the size of the library.
+create or replace function app_public.asset_search_nodes(
+  p_search text default null,
+  p_sort app_public.asset_gallery_sort default 'natural',
+  p_desc boolean default false,
+  p_category app_public.asset_category[] default null,
+  p_mime text[] default null
+) returns setof app_public.asset_tree
+language plpgsql stable parallel safe rows 100 as $$
+begin
+  perform app_private.assert_permission('asset_read');
+
+  return query
+  select dt.*
+  from app_private.readable_asset_tree dt
+  join app_private.readable_asset a on a.id = dt.asset_id
+  where dt.node_type = 'asset'
+    and a.deleted_at is null
+    and a.state not in ('pending', 'expired')
+    and (p_category is null or a.category = any(p_category))
+    and (p_mime is null or a.content_type = any(p_mime))
+    and a.search_text @@ app_private.prefix_search_query(p_search)
+  order by
+    case when p_sort = 'natural' and not p_desc then dt.sort_path end asc,
+    case when p_sort = 'natural' and p_desc then dt.sort_path end desc,
+    case when p_sort = 'name' and not p_desc then coalesce(nullif(dt.name, ''), dt.slug) end asc,
+    case when p_sort = 'name' and p_desc then coalesce(nullif(dt.name, ''), dt.slug) end desc,
+    case when p_sort = 'size' and not p_desc then a.size_bytes end asc nulls last,
+    case when p_sort = 'size' and p_desc then a.size_bytes end desc nulls last,
+    case when p_sort = 'content_type' and not p_desc then a.content_type end asc,
+    case when p_sort = 'content_type' and p_desc then a.content_type end desc,
+    case when p_sort = 'created_at' and not p_desc then a.created_at end asc,
+    case when p_sort = 'created_at' and p_desc then a.created_at end desc,
+    dt.id asc;
+end;
+$$;
+
+comment on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Finds asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match the search term (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `p_category` and `p_mime` narrow the result the same way as `assetFolderNodes`, and results follow the same flat tree order. Requires the `asset_read` permission (raises otherwise).';
+
+grant execute on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
 
 drop function if exists app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean);
-
-grant execute on function app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
+drop function if exists app_public.asset_gallery_nodes(uuid, text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]);
 
 
 create or replace function app_public.asset_folder_subtree(
@@ -71,6 +132,6 @@ begin
 end;
 $$ language plpgsql stable parallel safe rows 100;
 
-comment on function app_public.asset_folder_subtree(uuid, int) is 'Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`.';
+comment on function app_public.asset_folder_subtree(uuid, int) is 'Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetFolderNodes` and `assetSearchNodes`.';
 
 grant execute on function app_public.asset_folder_subtree(uuid, int) to ":DB_ROLE_USER";

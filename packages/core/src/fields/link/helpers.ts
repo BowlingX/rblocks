@@ -6,6 +6,13 @@ export function isLinkValue(value: unknown): value is LinkFieldValue {
   return candidate['$link'] === true && typeof candidate['id'] === 'string'
 }
 
+export function linkMarker(
+  documentId: string,
+  slugPath: string,
+): LinkFieldValue {
+  return { $link: true, id: documentId, slugPath }
+}
+
 export function linkHref(
   value: LinkFieldValue | null | undefined,
 ): string | null {

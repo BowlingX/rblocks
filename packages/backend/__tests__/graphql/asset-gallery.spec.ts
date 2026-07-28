@@ -41,18 +41,16 @@ const GalleryAddAssetNodeMutation = graphql(`
   }
 `)
 
-const AssetGalleryNodesQuery = graphql(`
-  query AssetGalleryNodes(
+const AssetFolderNodesQuery = graphql(`
+  query AssetFolderNodes(
     $parentId: UUID
-    $search: String
     $sort: AssetGallerySort
     $desc: Boolean
     $first: Int
     $after: Cursor
   ) {
-    assetGalleryNodes(
+    assetFolderNodes(
       pParentId: $parentId
-      pSearch: $search
       pSort: $sort
       pDesc: $desc
       first: $first
@@ -72,17 +70,30 @@ const AssetGalleryNodesQuery = graphql(`
   }
 `)
 
+const AssetSearchNodesQuery = graphql(`
+  query AssetSearchNodes(
+    $search: String
+    $sort: AssetGallerySort
+    $desc: Boolean
+  ) {
+    assetSearchNodes(pSearch: $search, pSort: $sort, pDesc: $desc) {
+      totalCount
+      nodes {
+        rowId
+        slug
+        name
+      }
+    }
+  }
+`)
+
 const AssetGalleryByCategoryQuery = graphql(`
-  query AssetGalleryNodesByCategory(
+  query AssetFolderNodesByCategory(
     $parentId: UUID
     $category: [AssetCategory]
     $mime: [String]
   ) {
-    assetGalleryNodes(
-      pParentId: $parentId
-      pCategory: $category
-      pMime: $mime
-    ) {
+    assetFolderNodes(pParentId: $parentId, pCategory: $category, pMime: $mime) {
       nodes {
         rowId
         slug
@@ -171,12 +182,12 @@ describe('asset gallery GraphQL', () => {
 
     const fetchPage = async (after: string | null) => {
       const result = await runAuthenticatedGraphQLQuery(
-        AssetGalleryNodesQuery,
+        AssetFolderNodesQuery,
         authHeaders,
         { parentId: folderId, sort: 'name', desc: false, first: 2, after },
       )
       expect(result.errors).toBeUndefined()
-      return result.data!.assetGalleryNodes!
+      return result.data!.assetFolderNodes!
     }
 
     const pageOne = await fetchPage(null)
@@ -199,30 +210,30 @@ describe('asset gallery GraphQL', () => {
     expect(rowIds).toEqual(created)
 
     const descending = await runAuthenticatedGraphQLQuery(
-      AssetGalleryNodesQuery,
+      AssetFolderNodesQuery,
       authHeaders,
       { parentId: folderId, sort: 'name', desc: true, first: 5 },
     )
     expect(
-      descending.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+      descending.data!.assetFolderNodes!.nodes.map((node) => node!.rowId),
     ).toEqual([...created].reverse())
 
     const natural = await runAuthenticatedGraphQLQuery(
-      AssetGalleryNodesQuery,
+      AssetFolderNodesQuery,
       authHeaders,
       { parentId: folderId, sort: 'natural', desc: false, first: 5 },
     )
     expect(
-      natural.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+      natural.data!.assetFolderNodes!.nodes.map((node) => node!.rowId),
     ).toEqual(created)
 
     const naturalDesc = await runAuthenticatedGraphQLQuery(
-      AssetGalleryNodesQuery,
+      AssetFolderNodesQuery,
       authHeaders,
       { parentId: folderId, sort: 'natural', desc: true, first: 5 },
     )
     expect(
-      naturalDesc.data!.assetGalleryNodes!.nodes.map((node) => node!.rowId),
+      naturalDesc.data!.assetFolderNodes!.nodes.map((node) => node!.rowId),
     ).toEqual([...created].reverse())
   })
 
@@ -252,12 +263,12 @@ describe('asset gallery GraphQL', () => {
     })
 
     const result = await runAuthenticatedGraphQLQuery(
-      AssetGalleryNodesQuery,
+      AssetSearchNodesQuery,
       authHeaders,
-      { parentId: folderOne, search: 'aurora', sort: 'name', desc: false },
+      { search: 'aurora', sort: 'name', desc: false },
     )
     expect(result.errors).toBeUndefined()
-    const connection = result.data!.assetGalleryNodes!
+    const connection = result.data!.assetSearchNodes!
     expect(connection.totalCount).toBe(2)
     expect(connection.nodes.map((node) => node!.rowId)).toEqual([
       dawnNode,
@@ -298,7 +309,7 @@ describe('asset gallery GraphQL', () => {
       )
       expect(result.errors).toBeUndefined()
       return result
-        .data!.assetGalleryNodes!.nodes.map((n) => n!.rowId)
+        .data!.assetFolderNodes!.nodes.map((n) => n!.rowId)
         .toSorted()
     }
 
@@ -312,7 +323,7 @@ describe('asset gallery GraphQL', () => {
   })
 
   test('anonymous requests surface UNAUTHENTICATED', async () => {
-    const result = await runAnonymousGraphQLQuery(AssetGalleryNodesQuery)
+    const result = await runAnonymousGraphQLQuery(AssetFolderNodesQuery)
 
     expect(Array.isArray(result.errors)).toBe(true)
     const [error] = (result.errors ?? []) as {

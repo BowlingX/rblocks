@@ -144,7 +144,7 @@ export default definePreview({
     },
     backgrounds: { disable: true },
     a11y: {
-      test: 'todo',
+      test: 'error',
       // base-ui's popover/menu/combobox focus guards are aria-hidden +
       // focusable by design; axe's aria-hidden-focus is a known false-positive
       // for focus-trap guards.

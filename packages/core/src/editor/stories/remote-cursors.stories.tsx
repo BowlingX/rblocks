@@ -1,96 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-
-import type { HocuspocusProvider } from '@hocuspocus/provider'
-
-import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 import { expect, fireEvent, waitFor, within } from 'storybook/test'
-import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
-import {
-  createPageDocument,
-  type PageDocument,
-  type SchemaRegistry,
-} from '#cms'
-import { Editor } from '#editor'
 import { getRenderedScale } from '#ui/canvas'
 
 import { getNodeScreenPosition } from '../utils.js'
+import {
+  CollabEditorStory,
+  createBannerDoc,
+  getActiveAwareness,
+} from './collab.story-fixtures.js'
 import { awaitCanvasReady } from './dnd-test-utils.js'
-import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
-
-type StubState = Record<string, unknown>
-
-function createAwarenessStub(clientID: number) {
-  const states = new Map<number, StubState>([[clientID, {}]])
-  const handlers = new Set<() => void>()
-  const emit = () => {
-    for (const handler of handlers) handler()
-  }
-  return {
-    clientID,
-    getLocalState: () => states.get(clientID) ?? null,
-    setLocalState: (state: StubState) => {
-      states.set(clientID, state)
-      emit()
-    },
-    setLocalStateField: (field: string, value: unknown) => {
-      const local = states.get(clientID) ?? {}
-      states.set(clientID, { ...local, [field]: value })
-      emit()
-    },
-    getStates: () => states,
-    setRemoteState: (clientId: number, state: StubState | null) => {
-      if (state) states.set(clientId, state)
-      else states.delete(clientId)
-      emit()
-    },
-    on: (_event: 'change', handler: () => void) => {
-      handlers.add(handler)
-    },
-    off: (_event: 'change', handler: () => void) => {
-      handlers.delete(handler)
-    },
-  }
-}
-
-type AwarenessStub = ReturnType<typeof createAwarenessStub>
-
-let activeAwareness: AwarenessStub | null = null
-
-function getActiveAwareness() {
-  if (!activeAwareness) throw new Error('Awareness stub not mounted')
-  return activeAwareness
-}
-
-function CollabEditorStory({ doc }: { doc: PageDocument<SchemaRegistry> }) {
-  const [awareness] = useState(() => createAwarenessStub(1))
-  const context = useMemo(
-    () => ({ provider: { awareness } as unknown as HocuspocusProvider }),
-    [awareness],
-  )
-  useEffect(() => {
-    activeAwareness = awareness
-    return () => {
-      if (activeAwareness === awareness) activeAwareness = null
-    }
-  }, [awareness])
-  return (
-    <HocuspocusRoomContext.Provider value={context}>
-      <Editor registry={storyComponentRegistry} doc={doc} />
-    </HocuspocusRoomContext.Provider>
-  )
-}
-
-function createCursorDoc() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: storyRegistry })
-  const bannerId = doc.addNode('root', 'banner', { text: 'Banner' })
-  doc.setNodeName(bannerId, 'Banner')
-  return doc
-}
 
 const meta = preview.meta({
   title: 'Editor/Remote Cursors',
@@ -98,7 +19,7 @@ const meta = preview.meta({
   render: ({ doc }) => <CollabEditorStory doc={doc} />,
 })
 
-const publisherDoc = createCursorDoc()
+const publisherDoc = createBannerDoc()
 
 /**
  * Moving the pointer over the canvas publishes zoom/pan-invariant
@@ -141,7 +62,7 @@ export const PublishesPointerAwareness = meta.story({
   },
 })
 
-const rendererDoc = createCursorDoc()
+const rendererDoc = createBannerDoc()
 
 /**
  * A remote pointer renders as a colored cursor with a name chip. Its screen

@@ -66,6 +66,7 @@ export const Success = meta.story({
  * Non-blocking warning state.
  */
 export const Warning = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     variant: 'warning',
     children: 'Stale',
@@ -76,6 +77,7 @@ export const Warning = meta.story({
  * Error or destructive state.
  */
 export const Destructive = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     variant: 'destructive',
     children: 'Removed',

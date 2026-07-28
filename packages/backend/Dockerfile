@@ -44,7 +44,8 @@ RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js
 WORKDIR /app/packages/backend
 USER backend
 ENV ENV=/app/packages/backend/container-profile.sh \
-    RBLOCKS_CLI_NAME=rblocks
+    RBLOCKS_CLI_NAME=rblocks \
+    NODE_ENV=production
 
 LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
 

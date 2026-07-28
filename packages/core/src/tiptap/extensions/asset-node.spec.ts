@@ -5,8 +5,8 @@ import {
   getSchema,
   type JSONContent,
 } from '@tiptap/core'
+import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
-import { yXmlFragmentToProseMirrorRootNode } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import { assetMarker } from '#fields/asset/helpers.js'

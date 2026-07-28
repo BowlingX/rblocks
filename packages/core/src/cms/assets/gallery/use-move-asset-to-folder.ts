@@ -5,18 +5,15 @@ import { useCallback } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
-import type { AssetGalleryNodesQueryVariables } from '#gql/graphql.js'
-
 import { useToast } from '#ui/toast'
 
+import type { ActiveGalleryQuery } from './gallery-state.js'
+
 import { MoveAssetNodeMutation } from '../../asset-tree/operations.js'
-import { AssetGalleryNodesQuery } from './operations.js'
 import { messages as treeMessages } from './tree/asset-gallery-tree.lang.js'
 import { messages } from './use-gallery-mutations.lang.js'
 
-export function useMoveAssetToFolder(
-  activeVariables: AssetGalleryNodesQueryVariables,
-) {
+export function useMoveAssetToFolder(activeQuery: ActiveGalleryQuery) {
   const intl = useIntl()
   const toast = useToast()
   const [moveMutation] = useMutation(MoveAssetNodeMutation)
@@ -29,9 +26,7 @@ export function useMoveAssetToFolder(
     ) => {
       void moveMutation({
         variables: { nodeId: nodeRowId, newParentId },
-        refetchQueries: [
-          { query: AssetGalleryNodesQuery, variables: activeVariables },
-        ],
+        refetchQueries: [activeQuery],
         onCompleted() {
           toast.add({
             title: intl.formatMessage(messages.assetMoved, {
@@ -49,6 +44,6 @@ export function useMoveAssetToFolder(
         },
       })
     },
-    [moveMutation, activeVariables, intl, toast],
+    [moveMutation, activeQuery, intl, toast],
   )
 }

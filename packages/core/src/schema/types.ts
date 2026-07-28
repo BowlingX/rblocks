@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import type {
   AssetKind,
@@ -39,9 +39,7 @@ export interface YjsFieldHandler<TYjsType = unknown> {
   isMatch: (value: unknown) => value is TYjsType
 }
 
-/**
- * Note: `label` map's to `title` within a JSONSchema
- */
+/** `label` maps to `title` within a JSONSchema. */
 export interface JsonSchemaAnnotations {
   /** Label shown in the UI for this field. */
   label?: string
@@ -54,9 +52,8 @@ export interface BaseFieldMeta extends JsonSchemaAnnotations {
   placeholder?: string
   /** Where the label is placed relative to the control. Defaults to `'side'`. */
   labelPosition?: 'side' | 'top'
-  /** Renders the field as non-editable */
   readonly?: boolean
-  /** @internal Y.js-specific initialization and handling; Usually this does not need to be touched for building fields. */
+  /** @internal Y.js-specific initialization and handling; usually left untouched when building fields. */
   yjs?: YjsFieldHandler
 }
 
@@ -114,17 +111,12 @@ export interface RichTextNodeClasses {
   blockquote?: string
   codeBlock?: string
   hardBreak?: string
-  /** Class for inline-mode span wrapper */
   inlineSpan?: string
-  /** Class for images */
   image?: string
-  /** Class for asset nodes */
   asset?: string
-  /** Class for asset link marks */
   assetLink?: string
 }
 
-/** Configuration for single block mode */
 export type SingleBlockConfig =
   | { tag: 'paragraph' }
   | { tag: 'heading' }
@@ -304,13 +296,8 @@ export interface ExternalFieldMeta extends Pick<
   'yjs' | 'labelPosition'
 > {
   widget: 'external'
-  /**
-   * The name of the resolver function to use.
-   */
   resolver: string
-  /**
-   * Define the refetch mode for this field when using within the editor. `always` will refetch the field on every change, `initial` will only refetch the field on initial load.
-   */
+  /** Refetch mode within the editor: `always` refetches on every change, `initial` only on load. */
   refetch?: ExternalRefetchMode
   /** @internal Static, serializable config merged into every resolver input for this field (cache-keyed). */
   resolverConfig?: unknown

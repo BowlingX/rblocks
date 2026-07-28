@@ -11,7 +11,7 @@ export type AssetSelectionMode = 'single' | 'multi'
 
 export interface AssetGalleryPickerConfig {
   mode: AssetSelectionMode
-  /** Restrict selectable assets to these kinds; others are disabled. */
+  /** Media kinds this picker accepts; the query filters to them server-side. */
   accept?: AssetKind[]
   /**
    * How many assets may still be selected in this picking session (multi
@@ -34,13 +34,6 @@ export interface AssetGridSelection {
   onRowSelectionChange?: (selection: RowSelectionState) => void
 }
 
-export function galleryItemKind(
-  item: AssetGalleryItemFragment,
-): AssetKind | null {
-  const asset = readFragment(AssetGalleryAssetFragment, item.asset)
-  return asset?.category ?? null
-}
-
 export function galleryItemAssetId(
   item: AssetGalleryItemFragment,
 ): string | null {
@@ -48,24 +41,16 @@ export function galleryItemAssetId(
   return asset?.rowId ?? null
 }
 
+/** Disables rows already picked in this session. */
 export function makeIsSelectable(
-  accept: AssetKind[] | undefined,
   disabledAssetIds?: readonly string[],
 ): ((item: AssetGalleryItemFragment) => boolean) | undefined {
-  const allowed = accept?.length ? new Set<AssetKind>(accept) : null
   const disabled = disabledAssetIds?.length
     ? new Set<string>(disabledAssetIds)
     : null
-  if (!allowed && !disabled) return undefined
+  if (!disabled) return undefined
   return (item) => {
-    if (allowed) {
-      const kind = galleryItemKind(item)
-      if (kind == null || !allowed.has(kind)) return false
-    }
-    if (disabled) {
-      const assetId = galleryItemAssetId(item)
-      if (assetId != null && disabled.has(assetId)) return false
-    }
-    return true
+    const assetId = galleryItemAssetId(item)
+    return assetId == null || !disabled.has(assetId)
   }
 }

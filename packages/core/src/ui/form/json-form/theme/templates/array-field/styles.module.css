@@ -5,15 +5,6 @@
     gap: var(--blocks-spacing-xs);
   }
 
-  /* Error icon in suffix */
-  .errorIcon {
-    flex-shrink: 0;
-    width: 1rem;
-    height: 1rem;
-    cursor: help;
-    color: var(--blocks-destructive);
-  }
-
   .description {
     font-size: var(--blocks-font-size-xs);
     color: var(--blocks-secondary-foreground);

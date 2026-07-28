@@ -159,6 +159,7 @@ export const KeyboardNavigationWraps = meta.story({
  * inserts the asset and the "/query" text is gone.
  */
 export const KeyboardSelectInsertsAsset = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: { assets: IMAGE_ASSETS },
   beforeEach({ msw }) {
     msw.use(...galleryStoryHandlers)
@@ -178,6 +179,7 @@ export const KeyboardSelectInsertsAsset = meta.story({
 
 /** Clicking a command with the mouse inserts through the gallery as well. */
 export const MouseSelectOpensGallery = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: { assets: IMAGE_ASSETS },
   beforeEach({ msw }) {
     msw.use(...galleryStoryHandlers)

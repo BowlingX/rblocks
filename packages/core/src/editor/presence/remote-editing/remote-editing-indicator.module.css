@@ -1,0 +1,77 @@
+@layer blocks.components {
+  .root {
+    position: fixed;
+    pointer-events: none;
+    box-sizing: border-box;
+    outline: 1px solid
+      color-mix(in oklch, var(--blocks-collab-color) 35%, transparent);
+    z-index: 1;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: color-mix(
+        in oklch,
+        var(--blocks-collab-color) 14%,
+        transparent
+      );
+    }
+  }
+
+  .chip {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 2px;
+    font-family: var(--blocks-font-sans);
+    font-size: var(--blocks-font-size-xs);
+    line-height: normal;
+    font-weight: normal;
+    letter-spacing: 0;
+    color: white;
+    background-color: var(--blocks-collab-color);
+    padding: 1px 6px;
+    border-radius: 8px 8px 8px 3px;
+    white-space: nowrap;
+    max-inline-size: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .root {
+      animation: blocks-remote-editing-enter 150ms ease-out;
+      transition: opacity 300ms ease-in;
+
+      &::before {
+        animation: blocks-remote-editing-pulse 1.6s ease-in-out infinite;
+      }
+    }
+  }
+
+  @keyframes blocks-remote-editing-enter {
+    from {
+      opacity: 0;
+      scale: 0.985;
+    }
+  }
+
+  @keyframes blocks-remote-editing-pulse {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+@layer blocks.modifiers {
+  .phaseExiting {
+    opacity: 0;
+  }
+}

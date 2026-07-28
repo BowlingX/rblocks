@@ -6,6 +6,7 @@ export {
   isListContainer,
   isRichText,
   isRichTextPlaceholder,
+  ITEM_ID_KEY,
   listContainerToJSON,
   type RichTextPlaceholder,
   resolveListSegment,

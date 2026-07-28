@@ -96,7 +96,6 @@ export const useSyncWindowHeadNodes = (
     const controller = new AbortController()
 
     const setupSync = () => {
-      // Disconnect previous observer if any
       observer?.disconnect()
 
       const frameDocument = iframe.contentWindow?.document

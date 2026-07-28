@@ -6,9 +6,8 @@ import { z } from 'zod'
 
 const REAUTHENTICATE_PATH = '/reauthenticate'
 
-// Freshness is derived from `session.createdAt`, so the session is replaced rather
-// than back-dated: that keeps `createdAt` truthful and rotates the token after a
-// successful step-up, the same swap better-auth does when enabling two-factor.
+// Freshness is derived from `session.createdAt`, so the session is replaced
+// rather than back-dated, keeping `createdAt` truthful and rotating the token.
 export const reauthenticate = () =>
   ({
     id: 'reauthenticate',

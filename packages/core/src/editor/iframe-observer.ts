@@ -11,8 +11,7 @@ interface IframeObserverEntry {
 const observers = new Map<string, IframeObserverEntry>()
 
 function notify(entry: IframeObserverEntry) {
-  // Debounce via requestAnimationFrame — coalesce multiple resize events
-  // into a single notification per frame
+  // rAF-debounced: coalesce multiple resize events into one notification per frame
   if (entry.rafId !== null) return
   entry.rafId = requestAnimationFrame(() => {
     entry.rafId = null
@@ -26,7 +25,7 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   const iframeDoc = iframeEl.contentWindow?.document
   if (!iframeDoc?.body) return
 
-  // Preserve existing subscribers when re-starting (e.g. after iframe reload)
+  // Preserve subscribers across a restart (e.g. iframe reload)
   const existingSubscribers = observers.get(iframeId)?.subscribers
   stopObservingInternal(iframeId)
 

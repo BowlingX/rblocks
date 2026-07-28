@@ -10,6 +10,23 @@ export const PASSWORD_RESET = 'password-reset'
 
 export const EMAIL_CHANGED_PATH = '/auth/email-changed'
 export const RESET_PASSWORD_PATH = '/auth/reset-password'
+export const OAUTH_AUTHORIZE_PATH = '/auth/authorize'
+
+// Their presence in the real query string is what the redirect gate keys on.
+export const OAUTH_SIGNATURE_PARAM = 'sig'
+export const OAUTH_CLIENT_ID_PARAM = 'client_id'
+
+export {
+  ALL_OAUTH_SCOPES,
+  type OAuthScope,
+  OFFLINE_ACCESS_SCOPE,
+  PERMISSION_BY_SCOPE,
+  SCOPE_BY_PERMISSION,
+  permissionForScope,
+  permissionsForScopeString,
+  scopeForPermission,
+  scopesForPermissions,
+} from './scopes.js'
 
 export const UNAUTHENTICATED_CODE = 'UNAUTHENTICATED'
 export const UNAUTHENTICATED_MESSAGE = 'Authentication required'

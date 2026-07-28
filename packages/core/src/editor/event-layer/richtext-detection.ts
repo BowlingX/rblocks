@@ -11,9 +11,6 @@ export interface RichTextAtPointResult {
   screenRect: OverlayRect
 }
 
-/**
- * Checks if a point is inside a rect.
- */
 export function isPointInRect(
   x: number,
   y: number,
@@ -34,13 +31,12 @@ export function getRichTextAtPoint(
 
   let richTextElement = target.closest<HTMLElement>('[data-richtext-field]')
 
-  // Find the containing node element
   const nodeElement =
     richTextElement?.closest<HTMLElement>('[data-node-id]') ??
     target.closest<HTMLElement>('[data-node-id]')
 
-  // Second try: if richtext not found directly, check richtext fields within the node
-  // This handles display:contents elements where clicks in margin areas miss the element
+  // display:contents fields don't receive hits in their margin area, so fall
+  // back to a bounds check against richtext fields inside the node.
   if (!richTextElement && nodeElement) {
     const nodeRichTextElements = nodeElement.querySelectorAll<HTMLElement>(
       '[data-richtext-field]',

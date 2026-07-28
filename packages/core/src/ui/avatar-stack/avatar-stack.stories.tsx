@@ -1,3 +1,4 @@
+import { Bot } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -56,6 +57,54 @@ export const Overflow = meta.story({
     await expect(within(list).getByText('G')).toBeInTheDocument()
     expect(within(list).queryByText('M')).toBeNull()
     expect(within(list).queryByText('K')).toBeNull()
+  },
+})
+
+/**
+ * A `badge` pins a marker to the avatar's lower corner — used for participants
+ * that are not people, such as an agent acting on a user's behalf. The badge is
+ * decorative; the name carries the meaning for assistive tech.
+ */
+export const WithBadge = meta.story({
+  args: {
+    items: [
+      { id: 1, name: 'Ada Lovelace', color: '#b45309' },
+      {
+        id: 2,
+        name: 'Ada Lovelace via Claude Code',
+        color: '#7c3aed',
+        badge: <Bot aria-hidden="true" />,
+      },
+    ],
+    label: 'Collaborators',
+    size: 'md',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('button', { name: 'Ada Lovelace via Claude Code' }),
+    ).toBeInTheDocument()
+    await expect(
+      canvas.getByRole('button', { name: 'Ada Lovelace' }),
+    ).toBeInTheDocument()
+  },
+})
+
+/**
+ * Client names come from open registration, so they are attacker-chosen. The
+ * stack must stay laid out whatever arrives on the wire.
+ */
+export const HostileName = meta.story({
+  args: {
+    items: [
+      {
+        id: 1,
+        name: `Ada via ${'Definitely-Official-Blocks-Client-'.repeat(3)}`,
+        color: '#be123c',
+        badge: <Bot aria-hidden="true" />,
+      },
+    ],
+    label: 'Collaborators',
   },
 })
 

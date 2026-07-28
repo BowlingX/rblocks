@@ -1,3 +1,6 @@
+-- Ahead of every table: the tree search_text generated columns call search_vector.
+--!include functions/search-query.sql
+
 drop table if exists app_public.document cascade;
 
 create type app_public.document_status as enum (
@@ -11,23 +14,23 @@ create table app_public.document (
   updated_at timestamptz not null default now()
 );
 
-comment on table app_public.document is 'A page or symbol''s identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row.';
+comment on table app_public.document is 'A page or symbol''s identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes.';
 comment on column app_public.document.deleted_at is 'Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.';
 create index document_deleted_at_idx on app_public.document (deleted_at) where deleted_at is not null;
 
 alter table app_public.document enable row level security;
 
 create policy document_select on app_public.document
-  for select using (app_private.can_read_content());
+  for select using ((select app_private.can_read_content()));
 
 create policy document_insert on app_public.document
-  for insert with check (app_public.has_permission('content_write'));
+  for insert with check ((select app_public.has_permission('content_write')));
 
 create policy document_update on app_public.document
-  for update using (app_public.has_permission('content_write'));
+  for update using ((select app_public.has_permission('content_write')));
 
 create policy document_delete on app_public.document
-  for delete using (app_public.has_permission('content_write'));
+  for delete using ((select app_public.has_permission('content_write')));
 
 grant select, insert(id, created_at), update(updated_at), delete on table app_public.document to ":DB_ROLE_USER";
 
@@ -57,24 +60,33 @@ create table app_public.document_variant (
   published_by          text references app_auth."user"(id) on delete set null,
   status                app_public.document_status not null default 'draft',
   created_at            timestamptz not null default now(),
-  updated_at            timestamptz not null default now()
+  updated_at            timestamptz not null default now(),
+
+  search_text tsvector generated always as (
+    setweight(jsonb_to_tsvector('simple', coalesce(current_metadata -> 'fields', '{}'::jsonb), '["string"]'), 'C') ||
+    setweight(jsonb_to_tsvector('simple', coalesce(current_content, '{}'::jsonb), '["string"]'), 'D')
+  ) stored
 );
 
--- Hot-path index for resolve_active_variant.
+create index document_variant_search_text_gin_idx
+  on app_public.document_variant using gin (search_text);
+
 create index document_variant_resolver_idx
   on app_public.document_variant (document_id, order_index desc, start_at desc, id)
   where status in ('published', 'changed');
 
+-- Serves baseline_variant_id: the resolver index above is partial and doesn't
+-- cover draft-only documents. Measured on 20k documents: 34.7s without this, 282ms with it.
+create index document_variant_baseline_idx
+  on app_public.document_variant (document_id, order_index, id);
+
 comment on table app_public.document_variant is E'@behavior -insert -update -delete\nA scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.';
-comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering. Higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.';
--- Expose document_id as a filterable + orderable column so the editor can
--- `documentVariants(condition: { documentId: $id })` without going through a
--- Document → documentVariants relation. PostGraphile V5 attribute behaviors
--- require the `attribute:` scope; `+attribute:filterBy` adds the column to
--- the Condition input type.
+comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.';
+-- PostGraphile V5 attribute behaviors need the `attribute:` scope to expose document_id for filtering/ordering.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';
 comment on column app_public.document_variant.published_symbol_refs is 'Symbols this variant''s published content references.';
+comment on column app_public.document_variant.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the draft''s metadata fields and content. Server-side only.';
 
 comment on column app_public.document_variant.data is E'@behavior -attribute:select\nGC-compacted Yjs binary of the live editing state. Read by Hocuspocus via direct SQL and by the gated resolvedDocument resolver — never selected as a GraphQL field.';
 comment on column app_public.document_variant.current_content is E'@behavior -attribute:select\nDraft static content. Served only through the permission-gated resolvedDocument resolver, never as a raw field.';
@@ -85,15 +97,15 @@ alter table app_public.document_variant enable row level security;
 
 create policy document_variant_select_published on app_public.document_variant
   for select using (
-    app_public.has_permission('content_read')
-    or (status in ('published', 'changed') and app_public.has_permission('content_read_published'))
+    (select app_public.has_permission('content_read'))
+    or (status in ('published', 'changed') and (select app_public.has_permission('content_read_published')))
   );
 create policy document_variant_insert on app_public.document_variant
-  for insert with check (app_public.has_permission('content_write'));
+  for insert with check ((select app_public.has_permission('content_write')));
 create policy document_variant_update on app_public.document_variant
-  for update using (app_public.has_permission('content_write'));
+  for update using ((select app_public.has_permission('content_write')));
 create policy document_variant_delete on app_public.document_variant
-  for delete using (app_public.has_permission('content_write'));
+  for delete using ((select app_public.has_permission('content_write')));
 
 grant select,
       insert (id, document_id, display_name, start_at, end_at,
@@ -124,28 +136,12 @@ create trigger document_variant_status_auto_update
   execute function app_private.document_variant_status_trigger();
 
 
--- "Every document keeps at least one variant" — the
--- `app_public.delete_document_variant` function enforces this directly.
--- We deliberately do NOT install a constraint trigger here:
---   - A non-deferred trigger would block the `document → variant` CASCADE
---     delete (children are deleted before the parent in PG; the trigger
---     would see "0 variants left, parent still there" and raise).
---   - A deferred trigger fires at commit time, which doesn't fire inside
---     test transactions that roll back.
--- The function-level check covers the common path (editor UI calls); direct
--- SQL deletes from migrations/admin bypass it — acceptable, since direct
--- SQL is already an admin-only escape hatch.
+-- "Every document keeps at least one variant" is enforced only in
+-- `app_public.delete_document_variant`, not a constraint trigger: non-deferred
+-- would block the `document` CASCADE delete; deferred skips rolled-back test transactions.
 
-
--- Ensure the shared trigger function exists before we attach our triggers.
--- Idempotent (create or replace) so 05-document-tree.sql can also include it
--- without conflict.
 --!include functions/graphql-subscription.sql
 
--- pg_notify-backed subscription triggers. Mirror document_tree's pattern
--- (see graphql-subscription.sql + 05-document-tree.sql) so the editor and
--- the Next.js cache layer can both react to variant lifecycle events
--- without polling.
 drop trigger if exists _900_graphql_variant_all_insert on app_public.document_variant;
 drop trigger if exists _900_graphql_variant_all_update on app_public.document_variant;
 drop trigger if exists _900_graphql_variant_all_delete on app_public.document_variant;
@@ -153,15 +149,8 @@ drop trigger if exists _900_graphql_variant_doc_insert on app_public.document_va
 drop trigger if exists _900_graphql_variant_doc_update on app_public.document_variant;
 drop trigger if exists _900_graphql_variant_doc_delete on app_public.document_variant;
 
--- UPDATE triggers narrowed to *settings* columns that actually affect
--- `resolve_active_variant` (or the editor's variants-list UI). Hocuspocus
--- persistence writes `data` / `content_hash` / `current_*` on every keystroke
--- — those don't change what the public sees (pages render `published_data`)
--- and emitting on them blew up the per-variant cache tag once per editor
--- save. `published_data` / `status` flips happen through `apply_publish_content`
--- + `apply_unpublish`, which `onPublish` already invalidates via
--- `affectedVariantIds`; narrowing here avoids the double-fan-out without
--- losing the settings-bypass case.
+-- Narrowed to *settings* columns: Hocuspocus writes `data`/`content_hash` on
+-- every keystroke and would blow up the per-variant cache tag otherwise.
 create trigger _900_graphql_variant_all_insert
   after insert on app_public.document_variant
   for each row execute function app_private.tg__graphql_subscription('create', 'document_variant:all');
@@ -202,15 +191,6 @@ begin
     select * into v_doc from app_public.document where id = p_row_id;
   end if;
 
-  -- Seed the document with its initial variant. order_index 'a0' marks it
-  -- as the baseline; subsequent variants (added later via the variants
-  -- form) get fresh UUIDs and higher fractional indices.
-  --
-  -- The baseline variant shares its `id` with the parent document. This
-  -- single-id-per-document convention lets the Hocuspocus room (keyed by
-  -- the persisted document's UUID for both pages and symbols) match the
-  -- variant the persistence layer reads/writes. Multi-variant documents
-  -- still allocate fresh UUIDs for the additional variants.
   insert into app_public.document_variant
     (id, document_id, display_name, data, order_index)
   values (v_doc.id, v_doc.id, 'Default', p_data, 'a0')
@@ -225,15 +205,11 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_with_content(uuid, bytea) is 'Creates a document and its baseline variant in one call.';
+comment on function app_public.create_document_with_content(uuid, bytea) is 'Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document''s id, so a collaboration room keyed by that id resolves to it; later variants do not.';
 
 grant execute on function app_public.create_document_with_content(uuid, bytea) to ":DB_ROLE_USER";
 
 
--- Returns the deterministic "baseline" variant for a document — the row with
--- the lowest order_index. Replaces the legacy default_variant_id() lookup that
--- keyed on variant_key='default'. Stable result for any document with at
--- least one variant (which is all of them per the min-1 trigger above).
 create or replace function app_private.baseline_variant_id(p_document_id uuid)
 returns uuid
 language sql stable as $$
@@ -315,6 +291,6 @@ comment on column app_public.document_publish_history.data is 'Binary snapshot o
 alter table app_public.document_publish_history enable row level security;
 
 create policy publish_history_select on app_public.document_publish_history
-  for select using (app_public.has_permission('content_read'));
+  for select using ((select app_public.has_permission('content_read')));
 
 grant select on app_public.document_publish_history to ":DB_ROLE_USER";

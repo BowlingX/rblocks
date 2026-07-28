@@ -12,10 +12,9 @@ import {
 import { Button } from '#ui/button'
 import { Toast, Toaster } from '#ui/toast'
 
-import type { AssetGalleryNodesQuery } from '../../static/__mocks__/msw.js'
+import type { AssetFolderNodesQuery } from '../../static/__mocks__/msw.js'
 
 import {
-  mockAssetGalleryNodesQueryBlocks,
   mockAssetUploadConfigQueryBlocks,
   mockCreateAssetUploadMutationBlocks,
   mockFinalizeAssetUploadMutationBlocks,
@@ -24,11 +23,12 @@ import {
 import {
   baseGalleryStoryHandlers,
   createGalleryStoryClient,
+  galleryNodeHandlers,
 } from './__fixtures__/gallery-story-mocks.js'
 import { AssetGalleryDialog } from './asset-gallery-dialog.js'
 
 type GalleryNodes = NonNullable<
-  AssetGalleryNodesQuery['assetGalleryNodes']
+  AssetFolderNodesQuery['assetFolderNodes']
 >['nodes']
 
 const THUMB_DATA_URL =
@@ -146,30 +146,19 @@ function listedRootItems() {
 
 const handlers = [
   ...baseGalleryStoryHandlers(folders),
-  mockAssetGalleryNodesQueryBlocks(({ variables }) => {
-    gallerySpy(variables)
-    const listed = listedRootItems()
-    const nodes = (
-      variables.search
-        ? [...listed, ...marketingItems]
-        : variables.folderId === 'folder-marketing'
+  ...galleryNodeHandlers({
+    folder: (variables) => {
+      gallerySpy({ mode: 'folder', ...variables })
+      return (
+        variables.folderId === 'folder-marketing'
           ? marketingItems
-          : listed
-    ) as GalleryNodes
-    return HttpResponse.json({
-      data: {
-        assetGalleryNodes: {
-          __typename: 'AssetTreeConnection' as const,
-          nodes,
-          pageInfo: {
-            __typename: 'PageInfo' as const,
-            hasNextPage: false,
-            endCursor: null,
-          },
-          totalCount: nodes.length,
-        },
-      },
-    })
+          : listedRootItems()
+      ) as GalleryNodes
+    },
+    search: (variables) => {
+      gallerySpy({ mode: 'search', ...variables })
+      return [...listedRootItems(), ...marketingItems] as GalleryNodes
+    },
   }),
   mockUpdateAssetMetadataMutationBlocks(({ variables }) =>
     HttpResponse.json({
@@ -300,10 +289,8 @@ async function awaitGallery(canvasElement: HTMLElement) {
 }
 
 /**
- * Clicks a folder in the tree and verifies the selection took effect,
- * re-clicking a freshly queried node if not: the tree re-renders while its
- * queries settle, and a click landing on a node detached by that churn is
- * silently swallowed.
+ * Clicks a folder and verifies the selection took, re-clicking if not: the
+ * tree re-renders while queries settle, so a click can hit a detached node.
  */
 async function selectFolder(body: ReturnType<typeof within>, name: string) {
   await waitFor(async () => {
@@ -323,6 +310,7 @@ async function selectFolder(body: ReturnType<typeof within>, name: string) {
  * "Uncategorized" returns to the root listing.
  */
 export const BrowseFolders = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     gallerySpy.mockClear()
@@ -331,7 +319,10 @@ export const BrowseFolders = meta.story({
     await selectFolder(body, 'Marketing')
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ folderId: 'folder-marketing', search: null }),
+        expect.objectContaining({
+          mode: 'folder',
+          folderId: 'folder-marketing',
+        }),
       ),
     )
     await waitFor(() =>
@@ -350,6 +341,7 @@ export const BrowseFolders = meta.story({
  * navigates to that folder.
  */
 export const Search = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     gallerySpy.mockClear()
@@ -361,7 +353,7 @@ export const Search = meta.story({
     await userEvent.type(search, 'hero')
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ search: 'hero', folderId: null }),
+        expect.objectContaining({ mode: 'search', search: 'hero' }),
       ),
     )
     await waitFor(() =>
@@ -374,7 +366,7 @@ export const Search = meta.story({
     await userEvent.click(body.getByRole('button', { name: 'Clear' }))
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ search: null }),
+        expect.objectContaining({ mode: 'folder' }),
       ),
     )
     await expect(
@@ -392,13 +384,16 @@ export const Search = meta.story({
     await waitFor(() => expect(searchAgain).toHaveValue('sun'))
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ search: 'sun' }),
+        expect.objectContaining({ mode: 'search', search: 'sun' }),
       ),
     )
     await selectFolder(body, 'Marketing')
     await waitFor(() =>
       expect(gallerySpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ folderId: 'folder-marketing', search: null }),
+        expect.objectContaining({
+          mode: 'folder',
+          folderId: 'folder-marketing',
+        }),
       ),
     )
     await waitFor(() =>
@@ -416,6 +411,7 @@ export const Search = meta.story({
  * clears the column sort and falls back to the natural tree order.
  */
 export const SortFromHeaders = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     gallerySpy.mockClear()
@@ -474,13 +470,13 @@ async function awaitFileInput(canvasElement: HTMLElement) {
 }
 
 /**
- * Picking a file uploads it in place: an upload row appears in the grid,
- * finalizes against the backend and settles at "Processing" (no websocket in
- * stories); once the listing returns the finished asset, the upload row is
- * replaced by the real one — and stays gone when the asset later leaves the
- * listing again (e.g. after being moved to another folder).
+ * Picking a file uploads it in place: a row appears, finalizes, and settles
+ * at "Processing" (no websocket in stories). Once the listing returns the
+ * finished asset, the upload row is replaced by the real one — and stays
+ * replaced even if the asset briefly leaves the listing again.
  */
 export const UploadFlow = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     uploadFinalized = false
@@ -529,6 +525,7 @@ export const UploadFlow = meta.story({
  * the tree becomes interactive again.
  */
 export const UploadDimsTree = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     uploadFinalized = false
@@ -564,12 +561,12 @@ export const UploadDimsTree = meta.story({
 })
 
 /**
- * The upload row keeps representing the asset until the whole pipeline is
- * done: while the listing reports the classification as pending the row shows
- * "Analyzing" and the listed duplicate stays hidden; once classification
- * completes, the row swaps for the real listing entry.
+ * The upload row represents the asset until classification completes: while
+ * pending it shows "Analyzing" and the listed duplicate stays hidden; once
+ * classified, it swaps for the real listing entry.
  */
 export const WaitsForClassification = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     uploadFinalized = false
@@ -617,12 +614,12 @@ export const WaitsForClassification = meta.story({
 })
 
 /**
- * A refetch that already lists the uploading asset mid-flight (its tree node
- * exists server-side from upload start) must not swap out the upload row or
- * cancel the transfer: the progress row stays until the upload completes and
- * the finalize call still happens.
+ * A refetch that already lists the uploading asset mid-flight must not swap
+ * out the upload row or cancel the transfer: it stays until the upload
+ * completes and finalize still happens.
  */
 export const ListedMidUploadKeepsTransfer = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     uploadFinalized = true
@@ -657,6 +654,7 @@ export const ListedMidUploadKeepsTransfer = meta.story({
  * surfaces as a toast.
  */
 export const RejectsForbiddenType = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <DialogHost />,
   play: async ({ canvasElement }) => {
     const body = await awaitGallery(canvasElement)
@@ -714,6 +712,7 @@ function rowCheckbox(body: ReturnType<typeof within>, name: string) {
  * rows beyond the cap become non-selectable until something is unchecked.
  */
 export const MultiPickerCap = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <PickerHost maxSelectable={1} />,
   play: async ({ canvasElement }) => {
     pickerConfirmSpy.mockClear()
@@ -752,6 +751,7 @@ export const MultiPickerCap = meta.story({
  * resolve to a different asset; clicking any other row confirms immediately.
  */
 export const SinglePickerDisabledCurrent = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <PickerHost mode="single" disabledAssetIds={['asset-sunset']} />
   ),
@@ -779,6 +779,7 @@ export const SinglePickerDisabledCurrent = meta.story({
  * non-selectable, so remaining capacity always maps to genuinely new assets.
  */
 export const MultiPickerDisabledPicked = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => (
     <PickerHost maxSelectable={2} disabledAssetIds={['asset-harbor']} />
   ),

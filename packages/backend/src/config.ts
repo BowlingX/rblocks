@@ -15,6 +15,10 @@ export const config = parseEnv(process.env, {
   DB_ROLE_ANON: z.string(),
   AUTH_ISSUER: z.string(),
   AUTH_AUDIENCE: z.string(),
+  /** URL of the app hosting the editor SPA — the OAuth login and consent screens live there. */
+  APP_URL: z.string(),
+  /** Extra RFC 8707 resources tokens may be audience-bound to, e.g. an MCP endpoint. */
+  MCP_RESOURCES: z.array(z.string()).default([]),
   PUBLISH_HISTORY_KEEP_RECENT: z.coerce.number().int().positive().default(20),
   PUBLISH_HISTORY_KEEP_MONTHLY_FOR_DAYS: z.coerce
     .number()
@@ -77,6 +81,7 @@ export const config = parseEnv(process.env, {
   ASSET_PENDING_TTL_HOURS: z.coerce.number().int().positive().default(24),
   ASSET_MAX_PENDING_PER_USER: z.coerce.number().int().positive().default(20),
   ASSET_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  OAUTH_CLIENT_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   ANTHROPIC_API_KEY: z.string().optional(),
   ASSET_CLASSIFICATION_MODEL: z.string().default('claude-haiku-4-5'),
 })

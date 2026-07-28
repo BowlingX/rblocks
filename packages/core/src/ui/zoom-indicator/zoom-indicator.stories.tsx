@@ -6,8 +6,7 @@ import { ZoomIndicator } from './zoom-indicator.js'
 
 /**
  * A dropdown-style zoom indicator that displays the current zoom level
- * and provides quick access to zoom controls. Uses a select-like trigger
- * with Menubar-styled popup and items.
+ * and provides quick access to zoom controls.
  */
 const meta = preview.meta({
   title: 'UI/ZoomIndicator',

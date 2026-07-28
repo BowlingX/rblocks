@@ -4,8 +4,8 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 
 import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
+import { prosemirrorJSONToYXmlFragment } from '@tiptap/y-tiptap'
 import { expect, userEvent, within } from 'storybook/test'
-import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'

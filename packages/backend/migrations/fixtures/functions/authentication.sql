@@ -53,6 +53,17 @@ comment on function app_public.current_user_role() is 'Returns the role of the c
 grant execute on function app_public.current_user_role() to ":DB_ROLE_USER";
 grant execute on function app_public.current_user_role() to ":DB_ROLE_ANON";
 
+create or replace function app_public.current_client_id() returns text
+stable parallel safe
+begin atomic
+  select nullif(current_setting('jwt.claims.client_id', true), '');
+end;
+
+comment on function app_public.current_client_id() is 'Returns the OAuth client acting on the user''s behalf, or null when the request comes from a first-party session rather than a delegated access token.';
+
+grant execute on function app_public.current_client_id() to ":DB_ROLE_USER";
+grant execute on function app_public.current_client_id() to ":DB_ROLE_ANON";
+
 create or replace function app_private.current_actor_json() returns json
 stable parallel safe
 begin atomic
@@ -61,11 +72,12 @@ begin atomic
     'email', current_setting('jwt.claims.email', true),
     'name', current_setting('jwt.claims.name', true),
     'role', current_setting('jwt.claims.role', true),
-    'permissions', current_setting('jwt.claims.permissions', true)
+    'permissions', current_setting('jwt.claims.permissions', true),
+    'client_id', current_setting('jwt.claims.client_id', true)
   );
 end;
 
-comment on function app_private.current_actor_json() is 'JSON actor envelope (id/email/name/role/permissions from jwt.claims) handed to worker jobs that act on behalf of the current user (forceReloadRoom, cleanupSymbolReferences).';
+comment on function app_private.current_actor_json() is 'JSON actor envelope (id/email/name/role/permissions/client_id from jwt.claims) handed to worker jobs that act on behalf of the current user (forceReloadRoom, cleanupSymbolReferences).';
 
 grant execute on function app_private.current_actor_json() to ":DB_ROLE_USER";
 
@@ -97,6 +109,11 @@ comment on function app_public.current_user_permissions() is 'Returns the effect
 grant execute on function app_public.current_user_permissions() to ":DB_ROLE_USER";
 grant execute on function app_public.current_user_permissions() to ":DB_ROLE_ANON";
 
+-- RLS policies must call this wrapped in a scalar subquery — `using ((select
+-- app_public.has_permission('x')))`. It inlines to a GUC parse plus an enum_range
+-- scan, and unwrapped the planner re-evaluates that for every row of every scan.
+-- The subquery makes it a one-time InitPlan, which is exact here because the
+-- result does not depend on the row.
 create or replace function app_public.has_permission(p_permission app_public.permission) returns boolean
 stable parallel safe
 begin atomic
@@ -133,6 +150,22 @@ end;
 $$ language plpgsql stable security definer;
 
 grant execute on function app_private.assert_permission(app_public.permission) to ":DB_ROLE_USER";
+
+
+-- Raises rather than returning false, so a caller missing the permission is told
+-- instead of reading a filtered-to-empty result as "there is nothing here".
+-- Callable from a WHERE clause, which `assert_permission` (returning void) is not.
+create or replace function app_private.require_permission(p_permission app_public.permission) returns boolean
+language plpgsql stable as $$
+begin
+  perform app_private.assert_permission(p_permission);
+  return true;
+end;
+$$;
+
+comment on function app_private.require_permission(app_public.permission) is 'Boolean form of `assert_permission`, for gating a view or a query predicate.';
+
+grant execute on function app_private.require_permission(app_public.permission) to ":DB_ROLE_USER";
 
 create or replace function app_private.assert_content_write() returns void as $$
 begin

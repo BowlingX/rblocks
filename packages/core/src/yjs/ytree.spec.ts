@@ -138,13 +138,10 @@ describe('YTree', () => {
     it('should not trigger structural recomputation', () => {
       tree.createNode('root', 'node1', { name: 'Original' })
 
-      // Get children to populate cache
       const childrenBefore = tree.getNodeChildrenFromKey('root')
 
-      // Update value - should not invalidate cache
       tree.updateNodeValue('node1', { name: 'Updated' })
 
-      // Children should still be cached (same reference if no dirty flag)
       const childrenAfter = tree.getNodeChildrenFromKey('root')
       expect(childrenAfter).toEqual(childrenBefore)
     })
@@ -509,7 +506,6 @@ describe('YTree', () => {
     })
 
     it('should notify node observer when node is created', () => {
-      // Pre-register observer for a node that will be created
       const observer = vi.fn()
       tree.observeNode('future-node', observer)
 
@@ -586,26 +582,22 @@ describe('YTree', () => {
       tree.observeNode('node1', observer2)
 
       tree.unobserveNode('node1', observer1)
-      // One observer still registered - should still notify
       tree.updateNodeValue('node1', { name: 'Update 1' })
       expect(observer2).toHaveBeenCalledTimes(1)
 
       tree.unobserveNode('node1', observer2)
-      // No observers - should not throw, just silently do nothing
       tree.updateNodeValue('node1', { name: 'Update 2' })
-      expect(observer2).toHaveBeenCalledTimes(1) // Still just 1
+      expect(observer2).toHaveBeenCalledTimes(1)
     })
 
     it('should handle observing non-existent node gracefully', () => {
       const observer = vi.fn()
 
-      // Should not throw
       expect(() => tree.observeNode('nonexistent', observer)).not.toThrow()
       expect(() => tree.unobserveNode('nonexistent', observer)).not.toThrow()
     })
 
     it('should notify on nested Y.Map changes', () => {
-      // Create a tree with Y.Map values
       const structure = ydoc.getMap('nestedStructure') as Y.Map<Y.Map<string>>
       const values = ydoc.getMap('nestedValues') as Y.Map<Y.Map<unknown> | null>
       const nestedTree = new Ytree<Y.Map<unknown> | null>(structure, values)
@@ -617,7 +609,6 @@ describe('YTree', () => {
       const observer = vi.fn()
       nestedTree.observeNode('node1', observer)
 
-      // Modify nested property
       const storedValue = nestedTree.getNodeValueFromKey(
         'node1',
       ) as Y.Map<unknown>
@@ -627,20 +618,12 @@ describe('YTree', () => {
     })
 
     it('should notify when modifying deeply nested array item (document structure)', () => {
-      // This test mimics the exact document structure:
-      // values (Y.Map - Ytree observes this)
-      //   └── nodeId (Y.Map - the "node value")
-      //         └── 'type' (string)
-      //         └── 'props' (Y.Map)
-      //               └── 'stats' (Y.Array)
-      //                     └── 0 (Y.Map)
-      //                           └── 'value' (string)
+      // Mirrors document shape: values -> node (Y.Map) -> props -> stats (Y.Array) -> item.value
 
       const structure = ydoc.getMap('docStructure') as Y.Map<Y.Map<string>>
       const values = ydoc.getMap('docValues') as Y.Map<Y.Map<unknown> | null>
       const docTree = new Ytree<Y.Map<unknown> | null>(structure, values)
 
-      // Create the nested structure like the document does
       const statItem = new Y.Map<unknown>([
         ['value', '10K+'],
         ['label', 'Users'],
@@ -657,33 +640,24 @@ describe('YTree', () => {
       const observer = vi.fn()
       docTree.observeNode('node1', observer)
 
-      // Modify the deeply nested property: stats[0].value
-      // Get the nested Y.Map via the stored structure
       const storedNode = docTree.getNodeValueFromKey('node1') as Y.Map<unknown>
       const storedProps = storedNode.get('props') as Y.Map<unknown>
       const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>
       const storedStatItem = storedStats.get(0)
       storedStatItem.set('value', '20K+')
 
-      // The observer should be notified
       expect(observer).toHaveBeenCalled()
     })
 
     it('should notify when node value set separately from tree.createNode (document pattern)', () => {
-      // The document uses this pattern:
-      // 1. tree.createNode(parentId, nodeId, null)  - passes null
-      // 2. values.set(nodeId, nodeMap)  - sets the actual nodeMap separately
-      //
-      // This test verifies the observer works with this pattern
+      // Mirrors document.addNode: createNode(null) then values.set() separately
 
       const structure = ydoc.getMap('docStructure2') as Y.Map<Y.Map<string>>
       const values = ydoc.getMap('docValues2') as Y.Map<Y.Map<unknown> | null>
       const docTree = new Ytree<Y.Map<unknown> | null>(structure, values)
 
-      // Step 1: Create node with null value (like document.addNode does)
       docTree.createNode('root', 'node1', null)
 
-      // Step 2: Set the actual nodeMap separately (like document.addNode does)
       const statItem = new Y.Map<unknown>([
         ['value', '10K+'],
         ['label', 'Users'],
@@ -696,24 +670,20 @@ describe('YTree', () => {
       ])
       values.set('node1', nodeMap)
 
-      // Register observer AFTER the node is fully set up
       const observer = vi.fn()
       docTree.observeNode('node1', observer)
 
-      // Modify the deeply nested property: stats[0].value
       const storedNode = values.get('node1') as Y.Map<unknown>
       const storedProps = storedNode.get('props') as Y.Map<unknown>
       const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>
       const storedStatItem = storedStats.get(0)
       storedStatItem.set('value', '20K+')
 
-      // The observer should be notified
       expect(observer).toHaveBeenCalled()
     })
 
     it('should notify when modifying array item via delete+insert (proxy pattern)', () => {
-      // When proxy sets array[index] = value, it does delete(index) + insert(index, value)
-      // This test verifies the observer is triggered for this pattern
+      // Proxy array-item set does delete(index) + insert(index), not an in-place update
 
       const structure = ydoc.getMap('docStructure3') as Y.Map<Y.Map<string>>
       const values = ydoc.getMap('docValues3') as Y.Map<Y.Map<unknown> | null>
@@ -736,8 +706,6 @@ describe('YTree', () => {
       const observer = vi.fn()
       docTree.observeNode('node1', observer)
 
-      // Simulate what the proxy does when setting array[0] = newValue
-      // It deletes the old item and inserts a new one
       const storedNode = values.get('node1') as Y.Map<unknown>
       const storedProps = storedNode.get('props') as Y.Map<unknown>
       const storedStats = storedProps.get('stats') as Y.Array<Y.Map<unknown>>
@@ -768,7 +736,6 @@ describe('YTree', () => {
         tree.updateNodeValue('node2', { name: 'Updated 2' })
       })
 
-      // Both should be notified (possibly in a single batch)
       expect(observer1).toHaveBeenCalled()
       expect(observer2).toHaveBeenCalled()
     })
@@ -903,7 +870,6 @@ describe('YTree', () => {
     it('should handle observing non-existent parent gracefully', () => {
       const observer = vi.fn()
 
-      // Should not throw
       expect(() => tree.observeChildren('nonexistent', observer)).not.toThrow()
       expect(() =>
         tree.unobserveChildren('nonexistent', observer),
@@ -917,14 +883,12 @@ describe('YTree', () => {
       tree.observeChildren('root', observer2)
 
       tree.unobserveChildren('root', observer1)
-      // One observer still registered
       tree.createNode('root', 'child1', { name: 'Child 1' })
       expect(observer2).toHaveBeenCalledTimes(1)
 
       tree.unobserveChildren('root', observer2)
-      // No observers - should not throw
       tree.createNode('root', 'child2', { name: 'Child 2' })
-      expect(observer2).toHaveBeenCalledTimes(1) // Still just 1
+      expect(observer2).toHaveBeenCalledTimes(1)
     })
 
     it('should notify on setNodeAfter reorder', () => {
@@ -1004,9 +968,7 @@ describe('YTree', () => {
 
       tree.deleteNodeAndDescendants('parent')
 
-      // Root's children changed (parent was removed)
       expect(rootObserver).toHaveBeenCalled()
-      // Parent's observer should also be called for the children deletion
       expect(parentObserver).toHaveBeenCalled()
     })
 
@@ -1016,10 +978,8 @@ describe('YTree', () => {
       const observer = vi.fn()
       tree.observeChildren('parent', observer)
 
-      // No children yet, observer registered
       expect(observer).not.toHaveBeenCalled()
 
-      // Now add a child
       tree.createNode('parent', 'child', { name: 'Child' })
 
       expect(observer).toHaveBeenCalled()
@@ -1035,7 +995,6 @@ describe('YTree', () => {
       tree.createNode('root', 'temp3', { name: 'Temp 3' })
       tree.deleteNode('temp2')
 
-      // Should have been called for each operation
       expect(observer.mock.calls.length).toBeGreaterThanOrEqual(4)
     })
 
@@ -1047,7 +1006,6 @@ describe('YTree', () => {
       tree.observeChildren('root', childrenObserver)
       tree.observeNode('node1', nodeObserver)
 
-      // Update node value - should only trigger node observer
       tree.updateNodeValue('node1', { name: 'Updated' })
       expect(nodeObserver).toHaveBeenCalled()
       expect(childrenObserver).not.toHaveBeenCalled()
@@ -1055,7 +1013,6 @@ describe('YTree', () => {
       nodeObserver.mockClear()
       childrenObserver.mockClear()
 
-      // Add new child - should only trigger children observer
       tree.createNode('root', 'node2', { name: 'Node 2' })
       expect(childrenObserver).toHaveBeenCalled()
       expect(nodeObserver).not.toHaveBeenCalled()
@@ -1133,19 +1090,15 @@ describe('YTree', () => {
     it('should notify children observer when remote peer adds a child', () => {
       const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
-      // Initial sync to get root on tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observer on tree2 (the receiving end)
       const observer = vi.fn()
       tree2.observeChildren('root', observer)
 
-      // Add node on tree1 (remote)
       tree1.createNode('root', 'child1', { name: 'Child 1' })
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(observer).toHaveBeenCalled()
@@ -1157,21 +1110,17 @@ describe('YTree', () => {
 
       tree1.createNode('root', 'child1', { name: 'Child 1' })
 
-      // Initial sync - tree2 must be created AFTER sync to have correct state
+      // Initial sync - tree2 must be created after sync to have correct state
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Verify tree2 has the node
       expect(tree2.hasNode('child1')).toBe(true)
 
-      // Set up observer on tree2
       const observer = vi.fn()
       tree2.observeChildren('root', observer)
 
-      // Delete node on tree1 (remote)
       tree1.deleteNode('child1')
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(observer).toHaveBeenCalled()
@@ -1184,25 +1133,21 @@ describe('YTree', () => {
       tree1.createNode('root', 'parent2', { name: 'Parent 2' })
       tree1.createNode('parent1', 'child', { name: 'Child' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observers on tree2
       const observer1 = vi.fn()
       const observer2 = vi.fn()
       tree2.observeChildren('parent1', observer1)
       tree2.observeChildren('parent2', observer2)
 
-      // Move on tree1 (remote)
       tree1.moveChildToParent('child', 'parent2')
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      expect(observer1).toHaveBeenCalled() // Old parent notified
-      expect(observer2).toHaveBeenCalled() // New parent notified
+      expect(observer1).toHaveBeenCalled()
+      expect(observer2).toHaveBeenCalled()
       expect(tree2.getNodeChildrenFromKey('parent1')).not.toContain('child')
       expect(tree2.getNodeChildrenFromKey('parent2')).toContain('child')
     })
@@ -1214,19 +1159,15 @@ describe('YTree', () => {
       tree1.createNode('root', 'b', { name: 'B' })
       tree1.createNode('root', 'c', { name: 'C' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observer on tree2
       const observer = vi.fn()
       tree2.observeChildren('root', observer)
 
-      // Reorder on tree1 (remote)
       tree1.setNodeOrderToStart('c')
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(observer).toHaveBeenCalled()
@@ -1238,19 +1179,15 @@ describe('YTree', () => {
 
       tree1.createNode('root', 'node1', { name: 'Original' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observer on tree2
       const observer = vi.fn()
       tree2.observeNode('node1', observer)
 
-      // Update on tree1 (remote)
       tree1.updateNodeValue('node1', { name: 'Updated' })
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       expect(observer).toHaveBeenCalled()
@@ -1290,12 +1227,10 @@ describe('YTree', () => {
       tree1.createNode('parent', 'child1', { name: 'Child 1' })
       tree1.createNode('parent', 'child2', { name: 'Child 2' })
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Set up observers on tree2
       const rootObserver = vi.fn()
       const parentObserver = vi.fn()
       const child1Observer = vi.fn()
@@ -1303,13 +1238,11 @@ describe('YTree', () => {
       tree2.observeChildren('parent', parentObserver)
       tree2.observeNode('child1', child1Observer)
 
-      // Delete on tree1 (remote)
       tree1.deleteNodeAndDescendants('parent')
 
-      // Sync to tree2
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      expect(rootObserver).toHaveBeenCalled() // Root lost 'parent'
+      expect(rootObserver).toHaveBeenCalled()
       expect(tree2.hasNode('parent')).toBe(false)
       expect(tree2.hasNode('child1')).toBe(false)
       expect(tree2.hasNode('child2')).toBe(false)
@@ -1318,30 +1251,23 @@ describe('YTree', () => {
     it('should maintain parent cache correctly across remote syncs', () => {
       const { doc1, doc2, structure2, values2, tree1 } = createDocPair()
 
-      // Initial sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
 
-      // Create nodes on tree1
       tree1.createNode('root', 'parent', { name: 'Parent' })
       tree1.createNode('parent', 'child', { name: 'Child' })
 
-      // Sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      // Verify tree2's parent cache is correct
       expect(tree2.getNodeParentFromKey('child')).toBe('parent')
       expect(tree2.getNodeParentFromKey('parent')).toBe('root')
 
-      // Move on tree1
       tree1.createNode('root', 'newParent', { name: 'New Parent' })
       tree1.moveChildToParent('child', 'newParent')
 
-      // Sync
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
 
-      // Verify tree2's parent cache is updated
       expect(tree2.getNodeParentFromKey('child')).toBe('newParent')
     })
 
@@ -1359,31 +1285,24 @@ describe('YTree', () => {
 
       const tree1 = new Ytree<{ name: string }>(structure1, values1)
 
-      // Initial sync to all
       Y.applyUpdate(doc2, Y.encodeStateAsUpdate(doc1))
       Y.applyUpdate(doc3, Y.encodeStateAsUpdate(doc1))
 
       const tree2 = new Ytree<{ name: string }>(structure2, values2)
       const tree3 = new Ytree<{ name: string }>(structure3, values3)
 
-      // Set up observer on tree3
       const observer = vi.fn()
       tree3.observeChildren('root', observer)
 
-      // Concurrent adds from tree1 and tree2
       tree1.createNode('root', 'from-tree1', { name: 'From Tree 1' })
       tree2.createNode('root', 'from-tree2', { name: 'From Tree 2' })
 
-      // Sync tree1 to tree3
       Y.applyUpdate(doc3, Y.encodeStateAsUpdate(doc1))
 
-      // Sync tree2 to tree3
       Y.applyUpdate(doc3, Y.encodeStateAsUpdate(doc2))
 
-      // Observer should have been called for both additions
       expect(observer.mock.calls.length).toBeGreaterThanOrEqual(2)
 
-      // Both nodes should exist
       expect(tree3.hasNode('from-tree1')).toBe(true)
       expect(tree3.hasNode('from-tree2')).toBe(true)
     })
@@ -1450,14 +1369,11 @@ describe('YTree', () => {
       tree.createNode('root', 'parent1', { name: 'Parent 1' })
       tree.createNode('root', 'parent2', { name: 'Parent 2' })
 
-      // Populate caches
       tree.getNodeChildrenFromKey('parent1')
       tree.getNodeChildrenFromKey('parent2')
 
-      // Add to parent1 - only parent1 should need re-sort
       tree.createNode('parent1', 'child', { name: 'Child' })
 
-      // parent2's cached children should still be valid
       const parent2Children = tree.getNodeChildrenFromKey('parent2')
       expect(parent2Children).toEqual([])
     })
@@ -1468,12 +1384,10 @@ describe('YTree', () => {
       tree.createNode('root', 'parent3', { name: 'Parent 3' })
       tree.createNode('parent1', 'child', { name: 'Child' })
 
-      // Populate all caches
       tree.getNodeChildrenFromKey('parent1')
       tree.getNodeChildrenFromKey('parent2')
       tree.getNodeChildrenFromKey('parent3')
 
-      // Move from parent1 to parent2 - parent3 should be unaffected
       tree.moveChildToParent('child', 'parent2')
 
       expect(tree.getNodeChildrenFromKey('parent1')).toEqual([])
@@ -1516,7 +1430,6 @@ describe('YTree', () => {
       const children = tree.getNodeChildrenFromKey('root')
       expect(children).toHaveLength(100)
 
-      // Verify order is maintained
       for (let i = 0; i < 100; i++) {
         expect(children[i]).toBe(`node-${i}`)
       }
@@ -1527,13 +1440,11 @@ describe('YTree', () => {
       tree.createNode('root', 'b', { name: 'B' })
       tree.createNode('root', 'c', { name: 'C' })
 
-      // Multiple reorders
       tree.setNodeOrderToStart('c')
       tree.setNodeOrderToEnd('c')
       tree.setNodeAfter('a', 'b')
       tree.setNodeBefore('a', 'c')
 
-      // Should not throw and should have valid order
       const children = tree.getNodeChildrenFromKey('root')
       expect(children).toHaveLength(3)
       expect(new Set(children)).toEqual(new Set(['a', 'b', 'c']))

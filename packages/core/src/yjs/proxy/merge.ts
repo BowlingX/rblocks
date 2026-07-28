@@ -19,16 +19,14 @@ import { isPlainObject } from './utils.js'
  * A richtext placeholder (`{ type: 'doc' }` with no `content` array) means
  * "leave this fragment unchanged" — the form snapshot emits it for richtext
  * fields it isn't editing. Real ProseMirror JSON (a `content` array present)
- * replaces the fragment's contents in place, preserving the instance so any
- * bound editor keeps its binding.
+ * is diffed into the fragment in place: untouched nodes keep their Yjs
+ * identity, so concurrent edits elsewhere in the field survive and any bound
+ * editor keeps its binding.
  */
 function tryMergeFragment(existing: Y.XmlFragment, newValue: unknown): boolean {
   if (isRichTextPlaceholder(newValue)) return true
   if (!isProseMirrorJson(newValue)) return false
-  existing.delete(0, existing.length)
-  if (Array.isArray(newValue.content) && newValue.content.length > 0) {
-    populateFragment(existing, newValue)
-  }
+  populateFragment(existing, newValue)
   return true
 }
 

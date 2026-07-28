@@ -18,10 +18,6 @@ import type {
 import { AssetLinkMark } from './asset-link-mark.js'
 import { AssetNode } from './asset-node.js'
 
-/**
- * Creates an inline span node for inline-only richtext fields.
- * Renders as a <span> and only allows (optional) inline content (text with marks).
- */
 function createInlineSpanNode(className?: string) {
   return TiptapNode.create({
     name: 'inlineSpan',
@@ -43,10 +39,7 @@ function createInlineSpanNode(className?: string) {
   })
 }
 
-/**
- * Creates a TipTap document node that restricts content to a single block type.
- * Used for fields like "title" that should only allow one heading.
- */
+/** Restricts editor content to a single block type, e.g. a "title" field limited to one heading. */
 function createSingleBlockDocument(config: SingleBlockConfig) {
   const content = config.tag === 'inline' ? 'inlineSpan' : config.tag
   return TiptapNode.create({
@@ -151,9 +144,9 @@ export interface BuildExtensionsOptions {
   /**
    * Enable Tiptap's built-in undo/redo. Default: false.
    *
-   * Note: The Yjs `Collaboration` extension provides its own history (and warns at
-   * runtime if Tiptap's undoRedo is also active). This should only be enabled during the initial creation, in case
-   * the editor is not yet bound to the global document.
+   * The Yjs `Collaboration` extension provides its own history and warns at
+   * runtime if Tiptap's undoRedo is also active; only enable this before the
+   * editor is bound to the global document.
    */
   undoRedo?: false | Record<string, never>
   /** `readonly` drops interaction-only plugins but keeps the schema identical to `editing`. Default: `editing`. */

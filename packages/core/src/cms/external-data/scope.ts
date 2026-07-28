@@ -6,9 +6,10 @@ import { type ExternalFieldDescriptor, unwrapZodSchema } from '#schema'
 
 import { expandWildcardPaths } from '../wildcard-paths.js'
 
+/** Takes only what it reads, so a path/scope pair from any field walk can ask. */
 export function isDescriptorInScope(
   props: Record<string, unknown>,
-  descriptor: ExternalFieldDescriptor,
+  descriptor: Pick<ExternalFieldDescriptor, 'path' | 'scope'>,
 ): boolean {
   if (!descriptor.scope) return true
   if ('discriminatorPath' in descriptor.scope) {

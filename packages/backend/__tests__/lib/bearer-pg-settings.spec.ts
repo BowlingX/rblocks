@@ -1,0 +1,204 @@
+import { describe, expect, test } from 'vitest'
+
+import { config } from '#config.js'
+import { CONTENT_READ_SCOPE, USER_GRANTABLE_SCOPES } from '#lib/auth.js'
+import { bearerPgSettings, SERVICE_ROLE } from '#pg/pg-settings.js'
+
+import {
+  createTestOAuthClient,
+  fetchClientCredentialsToken,
+  fetchDelegatedToken,
+} from '../helpers/oauth.js'
+import {
+  createTestUser,
+  getAuthPool,
+  getTestApp,
+  getTestAuth,
+  loginTestUser,
+  setup,
+  setUserRole,
+  uniqueId,
+} from '../helpers/utils.js'
+
+setup()
+
+const MCP_RESOURCE = config.MCP_RESOURCES[0]!
+
+function bearer(token: string) {
+  return new Headers({ authorization: `Bearer ${token}` })
+}
+
+function settingsFor(token: string) {
+  return bearerPgSettings(
+    bearer(token),
+    getTestAuth(),
+    undefined,
+    getAuthPool(),
+  )
+}
+
+async function delegatedToken(
+  userId: string,
+  scope: string,
+  resource: string = config.AUTH_AUDIENCE,
+) {
+  const { headers } = await loginTestUser(userId)
+  return await fetchDelegatedToken(getTestApp(), headers, {
+    scope,
+    resource,
+    clientName: uniqueId('agent'),
+    grantableScopes: USER_GRANTABLE_SCOPES,
+  })
+}
+
+async function newUser(role?: string) {
+  const user = await createTestUser(
+    `${uniqueId('bearer')}@example.com`,
+    'test-password-123',
+  )
+  if (role) await setUserRole(user.id, role)
+  return user
+}
+
+describe('machine tokens', () => {
+  test('are attributed to the client and pinned to the service role', async () => {
+    const client = await createTestOAuthClient()
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+    )
+    const settings = await settingsFor(token)
+
+    expect(settings?.['jwt.claims.user_id']).toBe(client.clientId)
+    expect(settings?.['jwt.claims.client_id']).toBe(client.clientId)
+    expect(settings?.['jwt.claims.role']).toBe(SERVICE_ROLE)
+  })
+
+  test('never carry write permissions', async () => {
+    const client = await createTestOAuthClient({
+      scopes: [...USER_GRANTABLE_SCOPES],
+    })
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+    )
+    const settings = await settingsFor(token)
+
+    expect(settings?.['jwt.claims.permissions']).not.toContain('content_write')
+  })
+})
+
+describe('delegated tokens', () => {
+  test('are attributed to the user, not the client', async () => {
+    const user = await newUser()
+    const { accessToken, clientId } = await delegatedToken(
+      user.id,
+      CONTENT_READ_SCOPE,
+    )
+    const settings = await settingsFor(accessToken)
+
+    expect(settings?.['jwt.claims.user_id']).toBe(user.id)
+    expect(settings?.['jwt.claims.client_id']).toBe(clientId)
+  })
+
+  test('carry the user real role rather than `service`', async () => {
+    const user = await newUser('publisher')
+    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const settings = await settingsFor(accessToken)
+
+    expect(settings?.['jwt.claims.role']).toBe('publisher')
+  })
+
+  test('are limited to the scopes that were granted', async () => {
+    const user = await newUser('publisher')
+    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    const settings = await settingsFor(accessToken)
+
+    expect(settings?.['jwt.claims.permissions']).toBe('content_read')
+  })
+
+  test('cannot exceed the permissions the role carries', async () => {
+    const user = await newUser('user')
+    const { accessToken } = await delegatedToken(
+      user.id,
+      `${CONTENT_READ_SCOPE} document:publish`,
+    )
+    const settings = await settingsFor(accessToken)
+
+    // `user` has no document_publish, so the granted scope is dropped.
+    expect(settings?.['jwt.claims.permissions']).toBe('content_read')
+  })
+
+  test('lose authority as soon as the role is downgraded', async () => {
+    const user = await newUser('publisher')
+    const { accessToken } = await delegatedToken(
+      user.id,
+      `${CONTENT_READ_SCOPE} document:publish`,
+    )
+    expect((await settingsFor(accessToken))?.['jwt.claims.permissions']).toBe(
+      'content_read document_publish',
+    )
+
+    await setUserRole(user.id, 'user')
+
+    expect((await settingsFor(accessToken))?.['jwt.claims.permissions']).toBe(
+      'content_read',
+    )
+  })
+
+  test('are rejected once the user is banned', async () => {
+    const user = await newUser()
+    const { accessToken } = await delegatedToken(user.id, CONTENT_READ_SCOPE)
+    await getAuthPool().query(`update "user" set banned = true where id = $1`, [
+      user.id,
+    ])
+
+    await expect(settingsFor(accessToken)).rejects.toThrow(
+      'Invalid or expired access token',
+    )
+  })
+})
+
+describe('audience', () => {
+  test('a token minted for the MCP endpoint reaches this API', async () => {
+    const user = await newUser('publisher')
+    const { accessToken } = await delegatedToken(
+      user.id,
+      CONTENT_READ_SCOPE,
+      MCP_RESOURCE,
+    )
+    const settings = await settingsFor(accessToken)
+
+    expect(settings?.['jwt.claims.user_id']).toBe(user.id)
+    expect(settings?.['jwt.claims.permissions']).toBe('content_read')
+  })
+
+  test('still binds the token to a registered audience', async () => {
+    const user = await newUser()
+    const { accessToken } = await delegatedToken(
+      user.id,
+      CONTENT_READ_SCOPE,
+      MCP_RESOURCE,
+    )
+    const { aud } = JSON.parse(
+      Buffer.from(accessToken.split('.')[1]!, 'base64url').toString(),
+    ) as { aud: string }
+    // An audience outside `validAudiences` cannot be minted at all, so the
+    // negative path is enforced by the authorization server, not here.
+    expect(aud).toBe(MCP_RESOURCE)
+  })
+})
+
+describe('invalid bearers', () => {
+  test('fail closed rather than falling through to anon', async () => {
+    await expect(settingsFor('not-a-token')).rejects.toThrow(
+      'Invalid or expired access token',
+    )
+  })
+
+  test('are ignored when no Authorization header is present', async () => {
+    await expect(
+      bearerPgSettings(new Headers(), getTestAuth(), undefined, getAuthPool()),
+    ).resolves.toBeNull()
+  })
+})

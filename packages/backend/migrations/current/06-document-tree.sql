@@ -21,6 +21,10 @@ create table app_public.document_tree (
   updated_by  text references app_auth."user"(id) on delete set null,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
+  search_text tsvector generated always as (
+    setweight(app_private.search_vector(name), 'A') ||
+    setweight(app_private.search_vector(replace(slug_path, '/', ' ')), 'B')
+  ) stored,
 
   constraint document_tree_slug_format check (slug is null or slug ~ '^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$'),
   constraint document_tree_shape_check check (
@@ -39,6 +43,7 @@ comment on column app_public.document_tree.slug_path is E'@behavior -insert -upd
 comment on column app_public.document_tree.order_index is 'Fractional index string for sibling ordering, computed client-side.';
 comment on column app_public.document_tree.sort_path is E'@behavior -insert -update\nSort key for stable tree ordering.';
 comment on column app_public.document_tree.name is 'Display name of the document. Empty string when unset; UI falls back to the slug.';
+comment on column app_public.document_tree.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the node name and slug path. Server-side only.';
 comment on column app_public.document_tree.type is 'Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.';
 comment on column app_public.document_tree.node_type is 'Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.';
 comment on column app_public.document_tree.created_by is 'User who created this node.';
@@ -50,6 +55,8 @@ create index document_tree_parent_id_idx on app_public.document_tree(parent_id);
 create index document_tree_document_id_idx on app_public.document_tree(document_id);
 create index document_tree_parent_order_idx on app_public.document_tree(parent_id, order_index);
 create index document_tree_sort_path_idx on app_public.document_tree(sort_path);
+create index document_tree_search_text_gin_idx
+  on app_public.document_tree using gin (search_text);
 
 create unique index document_tree_document_slug_unique_per_parent
   on app_public.document_tree (parent_id, slug)
@@ -91,13 +98,13 @@ alter table app_public.document_tree enable row level security;
 -- NOTE: `document_tree_select` is created in 12-published-tree.sql — its policy
 -- references `published_tree`, which doesn't exist yet at this point.
 create policy document_tree_insert on app_public.document_tree
-  for insert with check (app_public.has_permission('content_write'));
+  for insert with check ((select app_public.has_permission('content_write')));
 
 create policy document_tree_update on app_public.document_tree
-  for update using (app_public.has_permission('content_write'));
+  for update using ((select app_public.has_permission('content_write')));
 
 create policy document_tree_delete on app_public.document_tree
-  for delete using (app_public.has_permission('content_write'));
+  for delete using ((select app_public.has_permission('content_write')));
 
 grant select, insert, update, delete on app_public.document_tree to ":DB_ROLE_USER";
 

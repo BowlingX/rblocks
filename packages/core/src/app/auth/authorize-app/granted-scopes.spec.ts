@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+
+import { permissionsForScopeString } from '#auth-actions'
+
+import {
+  conveysAuthority,
+  grantableScopes,
+  resolveScopeGrants,
+} from './granted-scopes.js'
+
+describe('resolveScopeGrants', () => {
+  it('marks scopes the user holds as grantable', () => {
+    expect(resolveScopeGrants(['content:read'], ['content_read'])).toEqual([
+      { scope: 'content:read', grantable: true, kind: 'permission' },
+    ])
+  })
+
+  it('withholds scopes outside the user permissions', () => {
+    const grants = resolveScopeGrants(
+      ['content:read', 'document:publish'],
+      ['content_read'],
+    )
+    expect(grants).toEqual([
+      { scope: 'content:read', grantable: true, kind: 'permission' },
+      { scope: 'document:publish', grantable: false, kind: 'permission' },
+    ])
+  })
+
+  it('withholds scopes that map to no known permission', () => {
+    expect(
+      resolveScopeGrants(['made:up'], ['content_read', 'content_write']),
+    ).toEqual([{ scope: 'made:up', grantable: false, kind: 'permission' }])
+  })
+
+  it('grants offline_access to a user who holds no permissions', () => {
+    expect(resolveScopeGrants(['offline_access'], [])).toEqual([
+      { scope: 'offline_access', grantable: true, kind: 'session' },
+    ])
+  })
+
+  it('never turns offline_access into a permission', () => {
+    expect(permissionsForScopeString('offline_access')).toEqual([])
+  })
+
+  it('preserves the order the application requested', () => {
+    const requested = [
+      'asset:write',
+      'content:read',
+      'offline_access',
+      'audit:read',
+    ]
+    expect(
+      resolveScopeGrants(requested, ['content_read', 'asset_write']).map(
+        (grant) => grant.scope,
+      ),
+    ).toEqual(requested)
+  })
+})
+
+describe('conveysAuthority', () => {
+  it('is true when the user can delegate a permission', () => {
+    expect(
+      conveysAuthority(
+        resolveScopeGrants(
+          ['content:read', 'offline_access'],
+          ['content_read'],
+        ),
+      ),
+    ).toBe(true)
+  })
+
+  it('is false when offline_access is all that is grantable', () => {
+    expect(
+      conveysAuthority(
+        resolveScopeGrants(
+          ['content:write', 'offline_access'],
+          ['content_read'],
+        ),
+      ),
+    ).toBe(false)
+  })
+
+  it('is false for a request made up of durations alone', () => {
+    expect(conveysAuthority(resolveScopeGrants(['offline_access'], []))).toBe(
+      false,
+    )
+  })
+})
+
+describe('grantableScopes', () => {
+  it('keeps only what the user can delegate', () => {
+    const grants = resolveScopeGrants(
+      ['content:read', 'content:write', 'audit:read'],
+      ['content_read', 'content_write'],
+    )
+    expect(grantableScopes(grants)).toEqual(['content:read', 'content:write'])
+  })
+
+  it('keeps offline_access so it starts ticked', () => {
+    const grants = resolveScopeGrants(
+      ['content:read', 'offline_access'],
+      ['content_read'],
+    )
+    expect(grantableScopes(grants)).toEqual(['content:read', 'offline_access'])
+  })
+
+  it('is empty when the user holds nothing that was asked for', () => {
+    expect(
+      grantableScopes(resolveScopeGrants(['audit:read'], ['content_read'])),
+    ).toEqual([])
+  })
+})

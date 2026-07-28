@@ -25,7 +25,7 @@ export interface RichTextEditingState {
   dimensions: { width: number; height: number } | null
   fragment: Y.XmlFragment | null
   nodeClasses: RichTextNodeClasses | null
-  // Single block configuration (null = multi-block allowed)
+  // null = multi-block allowed
   singleBlock: SingleBlockConfig | null
 }
 

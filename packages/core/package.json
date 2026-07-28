@@ -67,6 +67,7 @@
     "@apollo/client": "^4.2.8",
     "@base-ui/react": "^1.6.0",
     "@base-ui/utils": "^0.3.1",
+    "@better-auth/oauth-provider": "^1.6.25",
     "@better-auth/passkey": "^1.6.25",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -107,7 +108,6 @@
     "react-router": "^8.3.0",
     "thumbhash": "^0.1.1",
     "ws": "^8.21.0",
-    "y-prosemirror": "^1.3.7",
     "yjs": "^13.6.30",
     "zod": "^4.4.3",
     "zustand": "^5.0.13"

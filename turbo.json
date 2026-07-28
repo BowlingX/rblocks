@@ -20,13 +20,14 @@
     },
     "lint-ts": {
       "dependsOn": ["build-lib", "^build-lib"],
-      "inputs": ["src/**", "tsconfig.json", ".storybook/**/*.ts"],
+      "inputs": ["src/**", "__tests__/**", "tsconfig.json", ".storybook/**/*.ts"],
       "outputs": []
     },
     "qa": {
       "dependsOn": ["lint-ts"],
       "inputs": [
         "src/**",
+        "__tests__/**",
         ".storybook/**",
         ".oxlintrc.json",
         ".oxfmtrc.json",
@@ -69,7 +70,13 @@
       "outputs": ["junit.xml"]
     },
     "fix": {
-      "inputs": ["src/**", ".storybook/**", ".oxlintrc.json", ".oxfmtrc.json"],
+      "inputs": [
+        "src/**",
+        "__tests__/**",
+        ".storybook/**",
+        ".oxlintrc.json",
+        ".oxfmtrc.json"
+      ],
       "outputs": [],
       "cache": false
     },

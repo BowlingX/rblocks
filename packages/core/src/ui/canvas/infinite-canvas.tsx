@@ -38,16 +38,11 @@ export interface CanvasControls {
   zoomIn: () => void
   zoomOut: () => void
   /**
-   * Attach the canvas's full gesture-capture suite (wheel, Safari gesture
-   * events, touch pinch/pan) to a target. Use this from a secondary capture
-   * site like an iframe `contentDocument` so the canvas receives those
-   * gestures even when the iframe is interactive.
-   *
-   * `translateClient` maps the target's local viewport coordinates (e.g. an
-   * iframe's `clientX`) into the parent document's viewport. Defaults to
-   * identity (suitable when the target lives in the parent document).
-   *
-   * Returns a cleanup function that removes all listeners.
+   * Attach the canvas's gesture-capture suite (wheel, Safari gesture events,
+   * touch pinch/pan) to a target, e.g. an iframe `contentDocument` so it
+   * receives gestures while interactive. `translateClient` maps the target's
+   * local viewport coordinates into the parent document's; defaults to
+   * identity. Returns a cleanup function.
    */
   attachGestureListeners: (
     target: Document | HTMLElement,
@@ -164,7 +159,6 @@ function InfiniteCanvas({
   const cameraRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
-  // Track if we're currently transforming
   const isTransformingRef = useRef(false)
   const transformEndTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const foldTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -199,7 +193,6 @@ function InfiniteCanvas({
       isTransformingRef.current = true
       onTransformStart?.()
     }
-    // Clear any pending end timeout
     if (transformEndTimeoutRef.current) {
       clearTimeout(transformEndTimeoutRef.current)
       transformEndTimeoutRef.current = null
@@ -207,7 +200,6 @@ function InfiniteCanvas({
   }, [onTransformStart])
 
   const handleTransformEnd = useCallback(() => {
-    // Debounce the end event to avoid flickering during rapid transforms
     if (transformEndTimeoutRef.current) {
       clearTimeout(transformEndTimeoutRef.current)
     }
@@ -238,8 +230,8 @@ function InfiniteCanvas({
         if (transform.scale !== bakedScaleRef.current) {
           scheduleFold()
         }
-        // Skip debounced transform start/end during drag mode — the
-        // useEffect on dragModeEnabled already manages isCanvasTransforming.
+        // Skip debounced start/end during drag mode — setDragModeEnabled
+        // already manages the transforming flag when drag mode toggles.
         if (!isDragging && !dragModeEnabledRef.current) {
           handleTransformStart()
           handleTransformEnd()
@@ -262,7 +254,6 @@ function InfiniteCanvas({
 
   const cancelAnimationRef = useRef<(() => void) | null>(null)
 
-  // Gesture handling
   const {
     transformStateRef,
     setTransform,
@@ -287,7 +278,6 @@ function InfiniteCanvas({
 
   dragModeEnabledRef.current = dragModeEnabled
 
-  // Center content in viewport on mount
   const hasCenteredRef = useRef(false)
   useIsoLayoutEffect(() => {
     if (
@@ -325,7 +315,6 @@ function InfiniteCanvas({
     setTransform,
   ])
 
-  // Animation
   const { animateTransform, cancelAnimation } = useCanvasAnimation({
     transformRef: transformStateRef,
     setTransform,

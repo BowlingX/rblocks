@@ -105,11 +105,10 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const { singleBlock, featuresConfig, assets, placeholder } =
     fieldOptions(uiSchema)
   const portalContainer = usePortalContainer()
-  // Inside a form popover the bubble menu appends to the popup itself, or
-  // Base UI treats toolbar clicks as outside-press dismissals. Resolved
-  // through a stable function at show() time: with `immediatelyRender` the
-  // menus mount before the popup element registers, and the BubbleMenu
-  // plugin swallows the first appendTo update after registration.
+  // Bubble menu must render inside the form popup, else Base UI treats its
+  // clicks as outside-press dismissals. Resolved via a stable function since
+  // `immediatelyRender` mounts menus before the popup registers, and
+  // BubbleMenu swallows the first appendTo update after that.
   const formPopupElement = useFormPopupElement()
   const formPopupElementRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
@@ -146,7 +145,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     fieldPathId,
   })
 
-  // Note: fragment is in deps to recreate editor when transitioning to collaborative
+  // fragment is in deps: recreates the editor on transition to collaborative
   const editor = useEditor(
     editorConfigFor({
       extensions,

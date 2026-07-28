@@ -139,8 +139,12 @@ function createClient(uri: string) {
         Query: {
           fields: {
             orphanedDocuments: { keyArgs: [], merge: mergeNodesConnection },
-            assetGalleryNodes: {
-              keyArgs: ['pParentId', 'pSearch', 'pSort', 'pDesc'],
+            assetFolderNodes: {
+              keyArgs: ['pParentId', 'pSort', 'pDesc', 'pCategory'],
+              merge: mergeNodesConnection,
+            },
+            assetSearchNodes: {
+              keyArgs: ['pSearch', 'pSort', 'pDesc', 'pCategory'],
               merge: mergeNodesConnection,
             },
           },

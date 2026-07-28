@@ -68,9 +68,8 @@ const meta = preview.meta({
 const inMenu = () => within(document.body)
 
 /**
- * Clicks the menu button until `done` reports the effect landed: the bubble
- * menu re-renders on every selection change and transaction, so a click on
- * a node detached by that churn is silently swallowed.
+ * Retries the click until `done` reports success: the bubble menu re-renders
+ * on every selection change, so a click can hit a node that's already detached.
  */
 async function clickMenuButtonUntil(
   user: ReturnType<typeof userEvent.setup>,
@@ -107,9 +106,8 @@ function expectNoMenuCombobox(name: RegExp) {
 }
 
 /**
- * Default selection-following behavior: the menu only appears once the user
- * has a non-empty text selection, and toggling Bold from the menu applies
- * the mark.
+ * The menu appears only once there's a non-empty text selection; toggling
+ * Bold from the menu applies the mark.
  */
 export const SelectionOpensMenuAndTogglesBold = meta.story({
   args: {},
@@ -185,6 +183,7 @@ export const ParagraphSingleBlock = meta.story({
  * alignment. Selecting H2 from the dropdown rewrites the active block.
  */
 export const HeadingSingleBlock = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     singleBlock: { tag: 'heading' },
     initialHtml: '<h1>Heading text</h1>',
@@ -307,11 +306,12 @@ export const TogglesBulletList = meta.story({
 })
 
 /**
- * A richtext field with an `assets` config shows the "Link asset" toolbar
- * item; picking an asset wraps the selection in an asset link mark, and
- * "Remove asset link" strips it again.
+ * Shows the "Link asset" toolbar item when an `assets` config is set.
+ * Picking an asset wraps the selection in an asset link mark; "Remove asset
+ * link" strips it again.
  */
 export const LinkAssetFromGallery = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     assets: { accept: ['image'], image: { widths: [400, 800] } },
   },

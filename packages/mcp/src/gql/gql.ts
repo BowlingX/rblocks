@@ -1,0 +1,142 @@
+/* eslint-disable */
+import * as types from './graphql.js';
+import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+
+/**
+ * Map of all GraphQL operations in the project.
+ *
+ * This map has several performance disadvantages:
+ * 1. It is not tree-shakeable, so it will include all operations in the project.
+ * 2. It is not minifiable, so the string of a GraphQL query will be multiple times inside the bundle.
+ * 3. It does not support dead code elimination, so it will add unused operations.
+ *
+ * Therefore it is highly recommended to use the babel or swc plugin for production.
+ * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
+ */
+type Documents = {
+    "\n  query McpFindDocuments($query: String!, $type: [String], $limit: Int) {\n    findDocuments(pQuery: $query, pType: $type, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.McpFindDocumentsDocument,
+    "\n  query McpFindSymbols($query: String!, $limit: Int) {\n    findSymbols(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.McpFindSymbolsDocument,
+    "\n  query McpFindTemplates($query: String!, $limit: Int) {\n    findTemplates(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Template {\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.McpFindTemplatesDocument,
+    "\n  query McpResolvePage($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": typeof types.McpResolvePageDocument,
+    "\n  query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ... on PageNode {\n          resolvedDocument(variantId: $variantId)\n          inlinedSymbolIds\n        }\n      }\n    }\n  }\n": typeof types.McpDraftDocumentDocument,
+    "\n  query McpSearchAssets($search: String, $limit: Int) {\n    assetSearchNodes(pSearch: $search, first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.McpSearchAssetsDocument,
+    "\n  query McpListAssets($limit: Int) {\n    assetFolderNodes(first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.McpListAssetsDocument,
+    "\n  mutation McpCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.McpCreateDocumentDocument,
+    "\n  mutation McpAddTreeNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n    $type: String\n  ) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pType: $type\n        pNodeType: document\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": typeof types.McpAddTreeNodeDocument,
+    "\n  mutation McpCreateSymbol(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n    $parentId: UUID\n  ) {\n    createSymbolWithDocument(\n      input: {\n        pSymbolId: $symbolId\n        pData: $data\n        pName: $name\n        pSlug: $slug\n        pParentId: $parentId\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": typeof types.McpCreateSymbolDocument,
+    "\n  mutation McpAddTemplateNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n  ) {\n    addTemplateNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pNodeType: template\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": typeof types.McpAddTemplateNodeDocument,
+    "\n  query McpAgentIdentity {\n    currentUserName\n    currentClientId\n    currentClient {\n      name\n    }\n  }\n": typeof types.McpAgentIdentityDocument,
+    "\n  query McpVariantStamp($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      updatedAt\n      status\n    }\n  }\n": typeof types.McpVariantStampDocument,
+    "\n  query McpResolveSymbol($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": typeof types.McpResolveSymbolDocument,
+    "\n  query McpResolveTemplate($rowId: UUID!) {\n    templateTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Template {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": typeof types.McpResolveTemplateDocument,
+    "\n  query McpSymbolDocument($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.McpSymbolDocumentDocument,
+    "\n  query McpAssetPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      state\n      width\n      height\n      thumbhash\n    }\n  }\n": typeof types.McpAssetPreviewsDocument,
+};
+const documents: Documents = {
+    "\n  query McpFindDocuments($query: String!, $type: [String], $limit: Int) {\n    findDocuments(pQuery: $query, pType: $type, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n": types.McpFindDocumentsDocument,
+    "\n  query McpFindSymbols($query: String!, $limit: Int) {\n    findSymbols(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n": types.McpFindSymbolsDocument,
+    "\n  query McpFindTemplates($query: String!, $limit: Int) {\n    findTemplates(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Template {\n          documentId\n        }\n      }\n    }\n  }\n": types.McpFindTemplatesDocument,
+    "\n  query McpResolvePage($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": types.McpResolvePageDocument,
+    "\n  query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ... on PageNode {\n          resolvedDocument(variantId: $variantId)\n          inlinedSymbolIds\n        }\n      }\n    }\n  }\n": types.McpDraftDocumentDocument,
+    "\n  query McpSearchAssets($search: String, $limit: Int) {\n    assetSearchNodes(pSearch: $search, first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n": types.McpSearchAssetsDocument,
+    "\n  query McpListAssets($limit: Int) {\n    assetFolderNodes(first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n": types.McpListAssetsDocument,
+    "\n  mutation McpCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.McpCreateDocumentDocument,
+    "\n  mutation McpAddTreeNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n    $type: String\n  ) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pType: $type\n        pNodeType: document\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": types.McpAddTreeNodeDocument,
+    "\n  mutation McpCreateSymbol(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n    $parentId: UUID\n  ) {\n    createSymbolWithDocument(\n      input: {\n        pSymbolId: $symbolId\n        pData: $data\n        pName: $name\n        pSlug: $slug\n        pParentId: $parentId\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": types.McpCreateSymbolDocument,
+    "\n  mutation McpAddTemplateNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n  ) {\n    addTemplateNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pNodeType: template\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": types.McpAddTemplateNodeDocument,
+    "\n  query McpAgentIdentity {\n    currentUserName\n    currentClientId\n    currentClient {\n      name\n    }\n  }\n": types.McpAgentIdentityDocument,
+    "\n  query McpVariantStamp($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      updatedAt\n      status\n    }\n  }\n": types.McpVariantStampDocument,
+    "\n  query McpResolveSymbol($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": types.McpResolveSymbolDocument,
+    "\n  query McpResolveTemplate($rowId: UUID!) {\n    templateTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Template {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n": types.McpResolveTemplateDocument,
+    "\n  query McpSymbolDocument($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n": types.McpSymbolDocumentDocument,
+    "\n  query McpAssetPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      state\n      width\n      height\n      thumbhash\n    }\n  }\n": types.McpAssetPreviewsDocument,
+};
+
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ *
+ *
+ * @example
+ * ```ts
+ * const query = graphql(`query GetUser($id: ID!) { user(id: $id) { name } }`);
+ * ```
+ *
+ * The query argument is unknown!
+ * Please regenerate the types.
+ */
+export function graphql(source: string): unknown;
+
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpFindDocuments($query: String!, $type: [String], $limit: Int) {\n    findDocuments(pQuery: $query, pType: $type, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpFindDocuments($query: String!, $type: [String], $limit: Int) {\n    findDocuments(pQuery: $query, pType: $type, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpFindSymbols($query: String!, $limit: Int) {\n    findSymbols(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpFindSymbols($query: String!, $limit: Int) {\n    findSymbols(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpFindTemplates($query: String!, $limit: Int) {\n    findTemplates(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Template {\n          documentId\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpFindTemplates($query: String!, $limit: Int) {\n    findTemplates(pQuery: $query, pLimit: $limit) {\n      nodes {\n        rowId\n        name\n        slugPath\n        ... on Template {\n          documentId\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpResolvePage($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpResolvePage($rowId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ... on PageNode {\n          resolvedDocument(variantId: $variantId)\n          inlinedSymbolIds\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpDraftDocument($rowId: UUID!, $variantId: UUID!) {\n    documentTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        ... on PageNode {\n          resolvedDocument(variantId: $variantId)\n          inlinedSymbolIds\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpSearchAssets($search: String, $limit: Int) {\n    assetSearchNodes(pSearch: $search, first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpSearchAssets($search: String, $limit: Int) {\n    assetSearchNodes(pSearch: $search, first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpListAssets($limit: Int) {\n    assetFolderNodes(first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpListAssets($limit: Int) {\n    assetFolderNodes(first: $limit) {\n      nodes {\n        __typename\n        rowId\n        name\n        slug\n        ... on AssetNode {\n          asset {\n            __typename\n            rowId\n            category\n            state\n            contentType\n            originalFilename\n            altText\n            ... on ImageAsset {\n              width\n              height\n              thumbhash\n            }\n            ... on VideoAsset {\n              width\n              height\n              durationSeconds\n            }\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpCreateDocument($rowId: UUID!, $data: Base64EncodedBinary!) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpAddTreeNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n    $type: String\n  ) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pType: $type\n        pNodeType: document\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpAddTreeNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n    $type: String\n  ) {\n    addTreeNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pType: $type\n        pNodeType: document\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpCreateSymbol(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n    $parentId: UUID\n  ) {\n    createSymbolWithDocument(\n      input: {\n        pSymbolId: $symbolId\n        pData: $data\n        pName: $name\n        pSlug: $slug\n        pParentId: $parentId\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpCreateSymbol(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n    $parentId: UUID\n  ) {\n    createSymbolWithDocument(\n      input: {\n        pSymbolId: $symbolId\n        pData: $data\n        pName: $name\n        pSlug: $slug\n        pParentId: $parentId\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpAddTemplateNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n  ) {\n    addTemplateNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pNodeType: template\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpAddTemplateNode(\n    $parentId: UUID\n    $slug: String!\n    $documentId: UUID!\n    $orderIndex: String!\n    $name: String!\n  ) {\n    addTemplateNode(\n      input: {\n        pParentId: $parentId\n        pSlug: $slug\n        pDocumentId: $documentId\n        pOrderIndex: $orderIndex\n        pName: $name\n        pNodeType: template\n      }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpAgentIdentity {\n    currentUserName\n    currentClientId\n    currentClient {\n      name\n    }\n  }\n"): (typeof documents)["\n  query McpAgentIdentity {\n    currentUserName\n    currentClientId\n    currentClient {\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpVariantStamp($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      updatedAt\n      status\n    }\n  }\n"): (typeof documents)["\n  query McpVariantStamp($variantId: UUID!) {\n    documentVariant(rowId: $variantId) {\n      rowId\n      updatedAt\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpResolveSymbol($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpResolveSymbol($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpResolveTemplate($rowId: UUID!) {\n    templateTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Template {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpResolveTemplate($rowId: UUID!) {\n    templateTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Template {\n          documentId\n          defaultVariant {\n            rowId\n          }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpSymbolDocument($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpSymbolDocument($rowId: UUID!) {\n    symbolTrees(condition: { rowId: $rowId }, first: 1) {\n      nodes {\n        rowId\n        name\n        ... on Symbol {\n          documentId\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query McpAssetPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      state\n      width\n      height\n      thumbhash\n    }\n  }\n"): (typeof documents)["\n  query McpAssetPreviews($ids: [UUID!]!) {\n    assetPreviews(ids: $ids) {\n      id\n      kind\n      state\n      width\n      height\n      thumbhash\n    }\n  }\n"];
+
+export function graphql(source: string) {
+  return (documents as any)[source] ?? {};
+}
+
+export type DocumentType<TDocumentNode extends DocumentNode<any, any>> = TDocumentNode extends DocumentNode<  infer TType,  any>  ? TType  : never;

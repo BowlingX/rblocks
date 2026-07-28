@@ -71,10 +71,8 @@ export const EditorVisualOverlay = memo(function EditorVisualOverlay({
 
   const selectParent = useEditorStore((s) => s.selectParent)
 
-  // Hide overlays during canvas transform
   const showOverlays = !isCanvasTransforming
 
-  // When editing richtext, don't show selection/hover overlays
   if (isEditingRichText) {
     return null
   }

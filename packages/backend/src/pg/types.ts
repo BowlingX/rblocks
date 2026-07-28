@@ -17,6 +17,8 @@ export interface AppPgSettings extends Record<string, string | undefined> {
   'jwt.claims.name'?: string
   'jwt.claims.role'?: SessionRole
   'jwt.claims.permissions'?: string
+  /** OAuth client acting on the user's behalf, absent for first-party sessions. */
+  'jwt.claims.client_id'?: string
 }
 
 declare global {

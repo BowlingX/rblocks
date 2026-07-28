@@ -60,16 +60,13 @@ export function useCanvasGestures({
     lastTime: 0,
   })
 
-  // Interaction state
   const [dragModeEnabled, setDragModeEnabled] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const dragStartRef = useRef({ x: 0, y: 0, transformX: 0, transformY: 0 })
 
-  // Mirror dragging state into a ref so `setTransform` (and everything that
-  // depends on it via useCallback) stays referentially stable across drag
-  // transitions. Without this, every drag start/stop would re-run any effect
-  // that depends on setTransform — including the canvas's gesture-listener
-  // attachment effect, which would tear down + reattach 9 native listeners.
+  // Mirrored into a ref (not state) so `setTransform` stays referentially
+  // stable across drag transitions — otherwise every drag start/stop would
+  // tear down and reattach the canvas's 9 native gesture listeners.
   const isDraggingRef = useRef(isDragging)
   isDraggingRef.current = isDragging
 
@@ -135,20 +132,15 @@ export function useCanvasGestures({
     [canvasRef, cancelAnimationRef, setTransform, zoomToPoint],
   )
 
-  // Set initial transform on mount
   useEffect(() => {
     onChange(transformStateRef.current, false)
   }, [onChange])
 
   /**
-   * Attaches the canvas's full gesture-capture suite (wheel, Safari gesture
-   * events, touch pinch/pan) to a target. Pass an optional `translateClient`
-   * to map the target's local viewport coordinates into the parent document's
-   * viewport — used when the target is an iframe `contentDocument` whose
-   * `clientX/Y` is in iframe-local space and needs `iframeRect.left + cx * scale`
-   * translation to align with the canvas's coordinate system.
-   *
-   * Returns a cleanup function that removes all listeners.
+   * Attaches the canvas's gesture-capture suite (wheel, Safari gesture
+   * events, touch pinch/pan) to a target. `translateClient` maps the
+   * target's local viewport coordinates into the parent document's — needed
+   * when target is an iframe `contentDocument`. Returns a cleanup function.
    */
   const attachGestureListeners = useCallback(
     (
@@ -162,9 +154,8 @@ export function useCanvasGestures({
       const controller = new AbortController()
       const { signal } = controller
 
-      // Per-attachment gesture state. Kept local so a gesture leaking past
-      // detachment (listener torn down before gestureend fires) cannot block
-      // future wheel events on a different attachment site.
+      // Per-attachment gesture state, kept local so a gesture leaking past
+      // detachment can't block wheel events on a different attachment site.
       let isInGesture = false
       let lastTouchCenter: { x: number; y: number } | null = null
 

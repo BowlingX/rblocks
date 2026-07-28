@@ -57,6 +57,7 @@ const nullishEnumForm = componentSchemaToFormSchemaProps(
  * Selecting a value when the current value is null should work on the first click.
  */
 export const NullishEnum = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     schema: nullishEnumForm.jsonSchema,
     uiSchema: nullishEnumForm.uiSchema,
@@ -522,10 +523,8 @@ async function clickErrorForField(
 }
 
 /**
- * Walks into the variant popover (and any wrapping popovers), clears the
- * text input to surface a real validation error, escapes back out, and
- * opens the errors popover ready to click. Returns once the inner field
- * has been removed from the DOM and the errors trigger is visible.
+ * Walks into the variant popover(s), clears the text field to surface a
+ * real validation error, then opens the errors popover.
  */
 async function setupClosedUnionWithError({
   canvasElement,

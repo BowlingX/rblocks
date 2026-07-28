@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 
-import { prosemirrorJSONToYXmlFragment } from 'y-prosemirror'
+import { Node as PmNode } from '@tiptap/pm/model'
+import { prosemirrorToYXmlFragment } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
 import { isProseMirrorJson } from '#tiptap/json.js'
@@ -13,7 +14,15 @@ import { ITEM_ID_KEY, type ConversionContext } from './types.js'
 
 export function populateFragment(fragment: Y.XmlFragment, json: JSONContent) {
   const docJson = json.type === 'doc' ? json : { type: 'doc', content: [json] }
-  prosemirrorJSONToYXmlFragment(getPmSchema(), docJson, fragment)
+  const pmDoc = PmNode.fromJSON(getPmSchema(), docJson)
+  const ydoc = fragment.doc
+  if (ydoc) {
+    ydoc.transact(() => {
+      prosemirrorToYXmlFragment(pmDoc, fragment)
+    })
+    return
+  }
+  prosemirrorToYXmlFragment(pmDoc, fragment)
 }
 
 export function processPendingFragments(ctx: ConversionContext) {

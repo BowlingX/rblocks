@@ -1,0 +1,231 @@
+import { makeYDoc } from '@rblocks/core/yjs'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { WebSocket as NodeWebSocket } from 'ws'
+import * as Y from 'yjs'
+
+import { config } from '#config.js'
+import {
+  CONTENT_READ_SCOPE,
+  MACHINE_SCOPES,
+  USER_GRANTABLE_SCOPES,
+} from '#lib/auth.js'
+
+import {
+  docValue,
+  openCollabClient,
+  providerEvent,
+  resetCollaboration,
+  seedVariantWithContent,
+  serverDocValue,
+  untilServerDocValue,
+} from '../helpers/collab.js'
+import {
+  bearerHeaders,
+  createTestOAuthClient,
+  fetchClientCredentialsToken,
+  fetchDelegatedToken,
+} from '../helpers/oauth.js'
+import {
+  createTestUser,
+  getTestApp,
+  loginTestUser,
+  openOwnerClient,
+  setup,
+  setUserRole,
+} from '../helpers/utils.js'
+import { startWsServer, type WsTestServer } from '../helpers/ws.js'
+
+setup()
+
+const MCP_RESOURCE = config.MCP_RESOURCES[0]!
+const CONTENT_WRITE_SCOPE = 'content:write'
+
+async function delegated(userId: string, scope: string) {
+  const { headers } = await loginTestUser(userId)
+  return await fetchDelegatedToken(getTestApp(), headers, {
+    scope,
+    resource: MCP_RESOURCE,
+    grantableScopes: USER_GRANTABLE_SCOPES,
+  })
+}
+
+async function readVariantData(variantId: string): Promise<Buffer> {
+  await using owner = await openOwnerClient()
+  const { rows } = await owner.client.query<{ data: Buffer }>(
+    `select data from app_public.document_variant where id = $1`,
+    [variantId],
+  )
+  return rows[0]!.data
+}
+
+function markerOf(data: Buffer, key: string): unknown {
+  using doc = makeYDoc()
+  Y.applyUpdate(doc, new Uint8Array(data))
+  return doc.getMap('structure').get(key)
+}
+
+describe('collaboration bearer auth', () => {
+  let server: WsTestServer
+  let writerId: string
+  let readerId: string
+  const docIds: string[] = []
+
+  beforeAll(async () => {
+    server = await startWsServer()
+    const writer = await createTestUser('collab-bearer-writer@test.com')
+    writerId = writer.id
+    const reader = await createTestUser('collab-bearer-reader@test.com')
+    readerId = reader.id
+    await setUserRole(readerId, 'user')
+  })
+
+  afterAll(async () => {
+    await using owner = await openOwnerClient()
+    if (docIds.length > 0) {
+      await owner.client.query(
+        `delete from app_public.document where id = any($1)`,
+        [docIds],
+      )
+    }
+    await owner.client.query(`delete from app_auth."user" where id = any($1)`, [
+      [writerId, readerId],
+    ])
+    await server[Symbol.asyncDispose]()
+  }, 30_000)
+
+  afterEach(async () => {
+    await resetCollaboration()
+  })
+
+  test('a delegated bearer token opens a room and its write persists', async () => {
+    const { variantId, docId } = await seedVariantWithContent({ id: writerId })
+    docIds.push(docId)
+    const { accessToken } = await delegated(
+      writerId,
+      `${CONTENT_READ_SCOPE} ${CONTENT_WRITE_SCOPE}`,
+    )
+
+    await using client = await openCollabClient({
+      port: server.port,
+      headers: bearerHeaders(accessToken),
+      room: variantId,
+    })
+    await providerEvent(client.provider, 'synced')
+    expect(client.provider.authorizedScope).toBe('read-write')
+    expect(await docValue(client.doc, 'structure', 'marker')).toBe('seeded')
+
+    client.doc.getMap('structure').set('bearer', 'wrote')
+    await untilServerDocValue(variantId, 'structure', 'bearer', 'wrote')
+    await resetCollaboration()
+
+    expect(markerOf(await readVariantData(variantId), 'bearer')).toBe('wrote')
+  })
+
+  test('a read-scoped token connects read-only and its write never persists', async () => {
+    const { variantId, docId } = await seedVariantWithContent({ id: writerId })
+    docIds.push(docId)
+    const { accessToken } = await delegated(readerId, CONTENT_READ_SCOPE)
+
+    await using client = await openCollabClient({
+      port: server.port,
+      headers: bearerHeaders(accessToken),
+      room: variantId,
+    })
+    await providerEvent(client.provider, 'synced')
+    expect(client.provider.authorizedScope).toBe('readonly')
+
+    client.doc.getMap('structure').set('reader', 'attempted')
+
+    // The server drops the update silently, so absence alone proves nothing.
+    // The sentinel write is the barrier: once it lands, the reader's update
+    // has demonstrably been processed and discarded, in a room proven writable.
+    const writer = await delegated(
+      writerId,
+      `${CONTENT_READ_SCOPE} ${CONTENT_WRITE_SCOPE}`,
+    )
+    await using sentinel = await openCollabClient({
+      port: server.port,
+      headers: bearerHeaders(writer.accessToken),
+      room: variantId,
+    })
+    await providerEvent(sentinel.provider, 'synced')
+    sentinel.doc.getMap('structure').set('sentinel', 'landed')
+    await untilServerDocValue(variantId, 'structure', 'sentinel', 'landed')
+
+    expect(serverDocValue(variantId, 'structure', 'reader')).toBeUndefined()
+    await resetCollaboration()
+
+    expect(markerOf(await readVariantData(variantId), 'reader')).toBeUndefined()
+    expect(markerOf(await readVariantData(variantId), 'sentinel')).toBe(
+      'landed',
+    )
+  })
+
+  test('refuses a token that cannot read content, before any room streams', async () => {
+    // A room hands over the whole draft on sync, and if another editor already
+    // holds it open no RLS query runs at all — read access can't rely on the DB.
+    const { accessToken } = await delegated(readerId, 'asset:read')
+    expect(
+      await upgradeOutcome(server.port, bearerHeaders(accessToken)),
+    ).toContain('401')
+  })
+
+  test('rejects the upgrade for a machine (client_credentials) token', async () => {
+    const client = await createTestOAuthClient({ scopes: MACHINE_SCOPES })
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+      { resource: MCP_RESOURCE },
+    )
+
+    expect(await upgradeOutcome(server.port, bearerHeaders(token))).toContain(
+      '401',
+    )
+  })
+
+  test('a rejected bearer does not fall back to a session cookie sent alongside it', async () => {
+    const client = await createTestOAuthClient({ scopes: MACHINE_SCOPES })
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+      { resource: MCP_RESOURCE },
+    )
+    const { headers } = await loginTestUser(writerId)
+    const cookie = headers.get('cookie')
+    if (!cookie) throw new Error('login did not return cookie')
+
+    // The cookie alone would authenticate, so this proves the bearer is treated
+    // as the credential rather than as an optional upgrade over the cookie.
+    expect(await upgradeOutcome(server.port, { cookie })).toBe('open')
+    expect(
+      await upgradeOutcome(server.port, { cookie, ...bearerHeaders(token) }),
+    ).toContain('401')
+  })
+
+  test('rejects the upgrade for a malformed bearer token', async () => {
+    expect(
+      await upgradeOutcome(server.port, bearerHeaders('not-a-jwt')),
+    ).toContain('401')
+  })
+
+  test('still rejects the upgrade with no credential at all', async () => {
+    expect(await upgradeOutcome(server.port, {})).toContain('401')
+  })
+})
+
+function upgradeOutcome(
+  port: number,
+  headers: Record<string, string>,
+): Promise<string> {
+  return new Promise<string>((resolve) => {
+    const socket = new NodeWebSocket(
+      `ws://127.0.0.1:${port}/api/collaboration`,
+      { headers },
+    )
+    socket.on('error', (error) => resolve(error.message))
+    socket.on('open', () => {
+      socket.close()
+      resolve('open')
+    })
+  })
+}

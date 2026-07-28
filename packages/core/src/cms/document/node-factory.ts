@@ -1,7 +1,9 @@
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import { type DefaultSlotChild, resolveStructuralDefaults } from '#schema'
+import type { DefaultSlotChild } from '#schema'
+
+import { resolveStructuralDefaults } from '#schema/meta'
 
 import type { SlotRules } from './slot-rules.js'
 import type { SchemaRegistry } from './types.js'
@@ -14,11 +16,25 @@ import {
 } from './node-map.js'
 import { populatePropsFromSchema } from './populate-props.js'
 
-function parseNodeProps(
+export type ValidateNodePropsResult =
+  | {
+      success: true
+      mergedProps: Record<string, unknown>
+      shape: Record<string, z.ZodType>
+      parsedProps: Record<string, unknown>
+    }
+  | { success: false; message: string }
+
+/**
+ * Merges a component's defaults into `providedProps` and validates against
+ * its schema, exactly as node creation does. Returns a result rather than
+ * throwing so a caller validating a batch can report every failure at once.
+ */
+export function validateNodeProps(
   schema: SchemaRegistry[string],
   type: string,
   providedProps: Record<string, unknown>,
-) {
+): ValidateNodePropsResult {
   const mergedProps = {
     ...schema.defaultValues?.(),
     ...providedProps,
@@ -27,15 +43,27 @@ function parseNodeProps(
   resolveStructuralDefaults(shape, mergedProps)
   const result = schema.props.safeParse(mergedProps)
   if (!result.success) {
-    throw new Error(
-      `Invalid props for "${type}":\n\n${z.prettifyError(result.error)}`,
-    )
+    return {
+      success: false,
+      message: `Invalid props for "${type}":\n\n${z.prettifyError(result.error)}`,
+    }
   }
   return {
+    success: true,
     mergedProps,
     shape,
     parsedProps: result.data as Record<string, unknown>,
   }
+}
+
+function parseNodeProps(
+  schema: SchemaRegistry[string],
+  type: string,
+  providedProps: Record<string, unknown>,
+) {
+  const result = validateNodeProps(schema, type, providedProps)
+  if (!result.success) throw new Error(result.message)
+  return result
 }
 
 export function createNodeFactory(deps: {

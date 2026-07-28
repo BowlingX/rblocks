@@ -381,7 +381,6 @@ export const PropsFormEndToEnd = meta.story({
       { timeout: 3000 },
     )
 
-    // Removing a chip goes through the same Yjs list container.
     await userEvent.keyboard('{Escape}')
     await userEvent.click(canvas.getByRole('button', { name: /remove home/iu }))
     await waitFor(

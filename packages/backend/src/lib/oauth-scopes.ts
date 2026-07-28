@@ -1,3 +1,57 @@
-export const PUBLISH_READ_SCOPE = 'publish:read'
-export const CONTENT_READ_PUBLISHED_SCOPE = 'content:read_published'
-export const OAUTH_SCOPES = [PUBLISH_READ_SCOPE, CONTENT_READ_PUBLISHED_SCOPE]
+import type { Permission } from '@rblocks/core/cms/static'
+
+import {
+  ALL_OAUTH_SCOPES,
+  type OAuthScope,
+  OFFLINE_ACCESS_SCOPE,
+  scopeForPermission,
+  scopesForPermissions,
+} from '@rblocks/core/auth-actions'
+
+export type { OAuthScope }
+export { OFFLINE_ACCESS_SCOPE }
+
+/** A permission scope, or the one scope that names a duration instead. */
+export type ProviderScope = OAuthScope | typeof OFFLINE_ACCESS_SCOPE
+
+export const PUBLISH_READ_SCOPE = scopeForPermission('publish_read')
+export const CONTENT_READ_PUBLISHED_SCOPE = scopeForPermission(
+  'content_read_published',
+)
+export const CONTENT_READ_SCOPE = scopeForPermission('content_read')
+export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
+export const ASSET_READ_SCOPE = scopeForPermission('asset_read')
+export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
+
+// Fixed rather than derived from a role: no user sits behind a machine token.
+export const MACHINE_PERMISSIONS: readonly Permission[] = [
+  'content_read_published',
+  'publish_read',
+]
+
+export const MACHINE_SCOPES: OAuthScope[] =
+  scopesForPermissions(MACHINE_PERMISSIONS)
+
+// Upper bound only: effective grant is this ∩ the user's own permissions, re-checked per use.
+export const USER_GRANTABLE_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
+
+export const OAUTH_SCOPES: OAuthScope[] = [...ALL_OAUTH_SCOPES]
+
+export const OAUTH_PROVIDER_SCOPES: ProviderScope[] = [
+  ...OAUTH_SCOPES,
+  OFFLINE_ACCESS_SCOPE,
+]
+
+export const CLIENT_REGISTRATION_ALLOWED_SCOPES: ProviderScope[] = [
+  ...USER_GRANTABLE_SCOPES,
+  OFFLINE_ACCESS_SCOPE,
+]
+
+/** `/authorize` validates against a client's stored scopes, so the default must include `offline_access`. */
+export const CLIENT_REGISTRATION_DEFAULT_SCOPES: ProviderScope[] = [
+  CONTENT_READ_SCOPE,
+  CONTENT_WRITE_SCOPE,
+  ASSET_READ_SCOPE,
+  ASSET_WRITE_SCOPE,
+  OFFLINE_ACCESS_SCOPE,
+]

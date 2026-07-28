@@ -1,7 +1,4 @@
-/**
- * Note: Tailwind should only be used for application-level components
- * All Editor/CMS Specific styles should use CSS Modules
- */
+/* Tailwind is for application-level components only; Editor/CMS styles use CSS Modules. */
 @import 'tailwindcss';
 @plugin "tailwindcss-motion";
 @plugin "@tailwindcss/typography";

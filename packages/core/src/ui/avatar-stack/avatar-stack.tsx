@@ -1,6 +1,12 @@
 'use client'
 
-import { type ComponentProps, type CSSProperties, memo, useMemo } from 'react'
+import {
+  type ComponentProps,
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  useMemo,
+} from 'react'
 
 import { cx } from 'cva'
 
@@ -18,6 +24,8 @@ interface AvatarStackItem {
   color?: string
   /** Avatar image URL */
   src?: string
+  /** Small marker pinned to the avatar's lower corner, e.g. a bot glyph */
+  badge?: ReactNode
 }
 
 interface AvatarStackProps {
@@ -48,20 +56,38 @@ const StackedAvatar = memo(function StackedAvatar({
     () => ({ '--blocks-collab-color': item.color }) as CSSProperties,
     [item.color],
   )
+  // The trigger's only visible content is an image or an initial, so it needs
+  // an explicit name — the tooltip supplies one on hover, not to assistive tech.
+  const triggerProps = useMemo(
+    () => ({ ...TRIGGER_PROPS, 'aria-label': item.name }),
+    [item.name],
+  )
+  const avatar = (
+    <Avatar
+      size={size}
+      src={item.src}
+      alt={item.name}
+      className={styles['avatar']}
+      style={style}
+    />
+  )
   return (
     <Tooltip
       trigger={
-        <Avatar
-          size={size}
-          src={item.src}
-          alt={item.name}
-          className={styles['avatar']}
-          style={style}
-        />
+        item.badge ? (
+          <span className={styles['badged']}>
+            {avatar}
+            <span className={styles['badge']} aria-hidden="true">
+              {item.badge}
+            </span>
+          </span>
+        ) : (
+          avatar
+        )
       }
-      triggerProps={TRIGGER_PROPS}
+      triggerProps={triggerProps}
     >
-      {item.name}
+      <span className={styles['tooltipText']}>{item.name}</span>
     </Tooltip>
   )
 })

@@ -51,13 +51,10 @@ function RichTextFieldLabel({
 }
 
 /**
- * RichTextField - Custom field component for richtext content.
- *
- * Unlike the widget version, this field handles objects directly:
- * - When XmlFragment exists: collaborative mode, formData shows placeholder
- * - When no fragment: standalone mode, formData contains JSONContent object
- *
- * The proxy handles converting JSONContent objects to XmlFragments when stored.
+ * Custom field for richtext content, handling objects directly rather than
+ * through the widget path. Collaborative mode (XmlFragment present) shows a
+ * placeholder in formData; standalone mode carries the JSONContent object.
+ * The proxy converts JSONContent to XmlFragments when stored.
  */
 export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   fieldPathId,
@@ -90,9 +87,8 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     uiSchema,
   })
 
-  // Note: We don't require yjsContext for standalone mode.
-  // When yjsContext is null, the field operates in standalone mode only,
-  // which is still functional (just without collaborative editing support).
+  // yjsContext is optional — when null, the field runs standalone (no
+  // collaborative editing) instead of requiring it.
 
   return (
     <div className={styles['fieldWrapper']} data-field-type="richtext">

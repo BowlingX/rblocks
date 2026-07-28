@@ -140,12 +140,7 @@ function setOnXmlFragment(
     return
   }
   if (isProseMirrorJson(value)) {
-    config.doc.transact(() => {
-      existing.delete(0, existing.length)
-      if (Array.isArray(value.content) && value.content.length > 0) {
-        populateFragment(existing, value)
-      }
-    })
+    populateFragment(existing, value)
     return
   }
   setReplace(ymap, prop, value, config)

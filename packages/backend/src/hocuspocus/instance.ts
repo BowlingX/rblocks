@@ -3,10 +3,10 @@ import { type Extension, Hocuspocus } from '@hocuspocus/server'
 import { Redis as IORedis } from 'ioredis'
 
 import { config } from '#config.js'
-import { auth } from '#lib/auth.js'
 
 import type { CollabContext } from './context.js'
 
+import { collabReadOnly } from './authenticate.js'
 import { databaseExtension } from './persistence.js'
 
 function buildExtensions(): Extension[] {
@@ -21,12 +21,16 @@ function buildExtensions(): Extension[] {
 
 export const hocuspocus = new Hocuspocus<CollabContext>({
   extensions: buildExtensions(),
-  async onAuthenticate({ requestHeaders }) {
-    const session = await auth.api.getSession({ headers: requestHeaders })
-    if (!session) {
+  onAuthenticate({ context, connectionConfig }) {
+    // The upgrade gate resolved this and passed it to `handleConnection`; a
+    // connection that reached here without one is not authenticated at all.
+    if (!context.userId) {
       throw new Error('Unauthorized')
     }
-    return { session }
+    // RLS rejects the persisted write, but only after it's broadcast to the
+    // room and Hocuspocus swallows the store failure. readOnly stops it at the source.
+    connectionConfig.readOnly = collabReadOnly(context)
+    return Promise.resolve(context)
   },
 })
 

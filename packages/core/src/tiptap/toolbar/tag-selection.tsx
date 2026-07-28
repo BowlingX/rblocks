@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl'
 
 import type { SingleBlockConfig } from '#schema'
 
+import { HEADING_LEVELS } from '#tiptap/schema'
 import { Select, type SelectOption } from '#ui/form/select'
 import { Toolbar } from '#ui/toolbar'
 
@@ -22,8 +23,6 @@ interface TagSelectProps {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
 }
-
-const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const
 
 export function TagSelection({ editor, singleBlock }: TagSelectProps) {
   const intl = useIntl()

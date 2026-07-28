@@ -20,21 +20,22 @@ async function openUserTxn(context: CollabContext): Promise<UserTxn> {
   const client = await pool.connect()
   try {
     await client.query('begin')
-    const { id, email, name, role } = context.session.user
     await client.query(
       `SELECT set_config('role', $1::text, true),
               set_config('jwt.claims.user_id', $2::text, true),
               set_config('jwt.claims.email', $3::text, true),
               set_config('jwt.claims.name', $4::text, true),
               set_config('jwt.claims.role', $5::text, true),
-              set_config('jwt.claims.permissions', $6::text, true)`,
+              set_config('jwt.claims.permissions', $6::text, true),
+              set_config('jwt.claims.client_id', $7::text, true)`,
       [
         config.DB_ROLE_USER,
-        id,
-        email,
-        name,
-        role ?? DEFAULT_ROLE,
-        context.session.permissions.join(' '),
+        context.userId,
+        context.email,
+        context.name,
+        context.role || DEFAULT_ROLE,
+        context.permissions.join(' '),
+        context.clientId ?? '',
       ],
     )
   } catch (e) {

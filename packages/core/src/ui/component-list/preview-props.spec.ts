@@ -73,7 +73,6 @@ describe('buildComponentListEntries', () => {
 
       expect(data.items).toHaveLength(3)
       const ids = data.items.map((item) => item.__id)
-      // every item gets a string id, and the ids are unique
       expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(
         true,
       )

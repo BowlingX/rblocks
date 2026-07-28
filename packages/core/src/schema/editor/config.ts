@@ -26,8 +26,8 @@ export interface ComponentEditorConfig<
   /** Draggable value handles on the node's box edges. */
   spacing?: readonly SpacingKnob<EditorWritableProps<TProps>>[]
   /**
-   * Shallow prop overrides applied ONLY in the editor canvas render;
-   * Usefully to e.g. disable certain behaviour like animations, autoplay's etc. within the editor
+   * Shallow prop overrides applied only in the editor canvas render, e.g. to
+   * disable animations or autoplay.
    */
   overrideProps?: Partial<EditorWritableProps<TProps>>
 }

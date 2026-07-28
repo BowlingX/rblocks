@@ -24,9 +24,8 @@ type EditorCanvasProps = Omit<
 >
 
 /**
- * EditorCanvas wraps InfiniteCanvas and automatically integrates with the
- * editor store for transform state, content element ref tracking, and
- * provides canvas controls via a Zustand store + context.
+ * Wraps InfiniteCanvas, wiring it to the editor store for transform state,
+ * ref tracking, and canvas controls.
  *
  * Must be rendered inside an `<EditorCanvasProvider>`.
  */
@@ -48,7 +47,6 @@ export const EditorCanvas = memo(function EditorCanvas({
     })),
   )
 
-  // Register refs with the editor store on mount
   useEffect(() => {
     setTransformedElementRef({
       get current() {
@@ -102,7 +100,6 @@ export const EditorCanvas = memo(function EditorCanvas({
     [canvasRef],
   )
 
-  // Subscribe to tool for the useCanvasKeyBindings hook
   const { tool, setTool, setSpaceDragActive } = useStore(
     store,
     useShallow((s) => ({

@@ -188,3 +188,16 @@ end;
 comment on function app_public.resolve_template_path(text) is 'Resolves a slash-separated path (e.g. `navigation/header`) to a template tree node.';
 
 grant execute on function app_public.resolve_template_path(text) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.template_tree_default_variant(
+  p_row app_public.template_tree
+) returns app_public.document_variant
+language sql stable as $$
+  select * from app_public.resolve_default_variant(p_row.document_id)
+  where p_row.document_id is not null;
+$$;
+
+comment on function app_public.template_tree_default_variant(app_public.template_tree) is 'The baseline variant holding this template''s content. Null for folder rows.';
+
+grant execute on function app_public.template_tree_default_variant(app_public.template_tree) to ":DB_ROLE_USER";

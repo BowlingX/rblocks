@@ -1,0 +1,84 @@
+import type { RefObject } from 'react'
+
+import {
+  NODE_TYPE_SYMBOL_REF,
+  type PageDocument,
+  type SchemaRegistry,
+} from '#cms'
+
+import type { OverlayRect, RegisteredIframe } from '../store.js'
+
+import { getElementAtPoint } from '../utils.js'
+
+export interface DragSourceNode {
+  iframeId: string
+  nodeId: string
+  nodeType: string
+  element: Element
+  rect?: OverlayRect
+}
+
+export function resolveToolbarDragSource(
+  iframes: Map<string, RegisteredIframe>,
+  selection: { nodeId: string | null; iframeId: string | null },
+): DragSourceNode | null {
+  const { nodeId, iframeId } = selection
+  if (!nodeId || !iframeId) return null
+
+  const element = iframes
+    .get(iframeId)
+    ?.iframeRef.current?.contentWindow?.document.querySelector<HTMLElement>(
+      `[data-node-id="${nodeId}"]`,
+    )
+  if (!element) return null
+
+  const nodeType = element.dataset['type']
+  if (!nodeType) return null
+
+  return { iframeId, nodeId, nodeType, element }
+}
+
+export function resolvePointDragSource(
+  transformedElementRef: RefObject<HTMLElement | null>,
+  iframes: Map<string, RegisteredIframe>,
+  clientX: number,
+  clientY: number,
+  docId: string,
+): DragSourceNode | null {
+  const result = getElementAtPoint(
+    transformedElementRef,
+    iframes,
+    clientX,
+    clientY,
+    docId,
+  )
+  if (!result) return null
+
+  // FIXME: Replace with reading data from schema
+  const nodeType = result.element.dataset['type']
+  if (!nodeType) return null
+
+  return {
+    iframeId: result.iframeId,
+    nodeId: result.nodeId,
+    nodeType,
+    element: result.element,
+    rect: result.rect,
+  }
+}
+
+export function resolveDragLabel(
+  doc: PageDocument<SchemaRegistry>,
+  source: DragSourceNode,
+  symbolFallback: string,
+): string {
+  const nodeName = doc.getNodeName(source.nodeId)
+  if (nodeName) return nodeName
+
+  if (source.nodeType === NODE_TYPE_SYMBOL_REF) {
+    const symbolId = doc.getSymbolRefId(source.nodeId)
+    if (symbolId) return doc.getSymbolName(symbolId) ?? symbolFallback
+  }
+
+  return doc.registry[source.nodeType]?.displayLabel ?? source.nodeType
+}

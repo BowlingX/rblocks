@@ -5,9 +5,8 @@ import { truncate } from '#ui/shared/truncate.js'
 import styles from './field-trigger.module.css'
 
 /**
- * Shared cva primitives for select-like field triggers (Combobox, TreeSelect),
- * so the bordered wrapper / input / value / clear / chevron chrome lives in one
- * place. See `field-trigger.module.css`.
+ * Shared cva primitives for select-like field triggers (Combobox, TreeSelect).
+ * See `field-trigger.module.css`.
  */
 
 export const fieldRoot = cva({ base: styles['triggerWrapper'] })

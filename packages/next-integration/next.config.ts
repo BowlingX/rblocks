@@ -5,6 +5,7 @@ import path from 'node:path'
 import { withBlocksCore } from '../../next-config.blocks.mjs'
 
 const nextConfig: NextConfig = withBlocksCore({
+  transpilePackages: ['@rblocks/mcp'],
   cacheComponents: true,
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),

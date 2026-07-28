@@ -13,6 +13,7 @@ export interface PointerAwarenessState {
 export interface PresenceAwarenessState {
   user?: unknown
   pointer?: unknown
+  editing?: unknown
 }
 
 export interface PresenceAwareness {

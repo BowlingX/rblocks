@@ -6,12 +6,10 @@ import { useOptionalHocuspocusProvider } from '#sync'
 
 import type { PresenceAwareness, RemotePointer } from './pointer-presence.js'
 
-import { useDocumentNavigation } from '../document-navigation.js'
 import styles from './styles.module.css'
 import { useBroadcastPointer } from './use-broadcast-pointer.js'
+import { usePresenceDocKey } from './use-presence-doc-key.js'
 import { useRemotePointers } from './use-remote-pointers.js'
-
-const ROOT_DOC_KEY = 'root'
 
 const RemoteCursor = memo(function RemoteCursor({
   pointer,
@@ -45,10 +43,9 @@ const RemoteCursor = memo(function RemoteCursor({
 })
 
 export const RemoteCursorLayer = memo(function RemoteCursorLayer() {
-  const navigation = useDocumentNavigation()
   const provider = useOptionalHocuspocusProvider()
   const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
-  const docKey = navigation?.stack.at(-1)?.symbolId ?? ROOT_DOC_KEY
+  const docKey = usePresenceDocKey()
 
   useBroadcastPointer(awareness, docKey)
   const pointers = useRemotePointers(awareness, docKey)

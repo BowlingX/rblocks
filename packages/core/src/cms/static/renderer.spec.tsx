@@ -25,10 +25,9 @@ import { StaticPageRenderer } from './renderer.js'
 import styles from './renderer.module.css'
 import { serializeDocument } from './serialize.js'
 
-// Note: As we test RSC here, we have to resolve the tree first.
-// When a function component is unwrapped, the original element's `key` is on
-// the wrapper (not in props) and would be lost — clone the resolved output
-// with the original key so React's list-key warnings don't fire.
+// Resolves the RSC tree before rendering. When unwrapping a function
+// component, its `key` lives on the wrapper (not props) — reapply it to the
+// resolved output so React's list-key warnings don't fire.
 async function resolveAsyncTree(node: ReactNode): Promise<ReactNode> {
   if (!isValidElement(node)) {
     if (Array.isArray(node)) return Promise.all(node.map(resolveAsyncTree))
@@ -989,9 +988,6 @@ describe('StaticPageRenderer slot counts', () => {
 describe('StaticPageRenderer __id propagation', () => {
   afterEach(cleanup)
 
-  // A minimal schema with an array of objects so we can verify the
-  // `__id` synthesised by the proxy survives the
-  // serializeDocument → StaticPageRenderer pipeline.
   const itemListSchema = defineComponent({
     type: 'itemList',
     props: field.object({
@@ -1027,7 +1023,6 @@ describe('StaticPageRenderer __id propagation', () => {
 
     const staticDoc = serializeDocument(pageDoc)
 
-    // The serialized props should already carry __id strings.
     const node = staticDoc.root[0]!
     const items = (node.props as { items: { __id?: string }[] }).items
     for (const item of items) {
@@ -1047,8 +1042,6 @@ describe('StaticPageRenderer __id propagation', () => {
     expect(screen.getByTestId('item-b')).toBeInTheDocument()
     expect(screen.getByTestId('item-c')).toBeInTheDocument()
 
-    // The component received items with __id populated (this is the bit
-    // that consumers rely on for stable React keys in canvas / preview).
     expect(ItemListComponent).toHaveBeenCalled()
     const props = ItemListComponent.mock.calls[0]![0] as ItemListProps
     for (const item of props.items ?? []) {
@@ -1057,10 +1050,8 @@ describe('StaticPageRenderer __id propagation', () => {
   })
 
   it('renders inlined symbol-ref children through the registry', async () => {
-    // The backend resolver replaces `$symbol-ref` nodes with their inlined
-    // symbol document content (recursively). The renderer must walk into
-    // the inlined `children` rather than bailing out on the unknown
-    // `$symbol-ref` type.
+    // The backend inlines `$symbol-ref` recursively; the renderer must walk
+    // into its `children` rather than bailing out on the unknown type.
     const tree = doc([
       {
         id: 'sym-ref-1',
@@ -1097,10 +1088,8 @@ describe('StaticPageRenderer __id propagation', () => {
   })
 
   it('renders a symbol-ref with empty children as nothing (unresolved symbol)', async () => {
-    // If the backend couldn't resolve the symbol (target document missing,
-    // never published, etc.), `inlineSymbols` leaves the symbol-ref with
-    // empty children. The renderer should render nothing rather than
-    // throw or render the placeholder.
+    // Unresolved symbols come through with empty children; render nothing
+    // rather than throw or show the placeholder.
     const tree = doc([
       {
         id: 'sym-ref-2',

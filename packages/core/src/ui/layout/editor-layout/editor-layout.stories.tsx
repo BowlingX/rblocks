@@ -388,10 +388,8 @@ export const Default = meta.story({
 })
 
 /**
- * Full features editor layout with Tree and JsonForm components.
- * - Left sidebar: Tree component showing page structure
- * - Right sidebar: JsonForm for property editing
- * - Double-click resize handles to expand to max width
+ * Full features editor layout: Tree sidebar for page structure and JsonForm
+ * sidebar for property editing, both resizable (double-click to expand to max width).
  */
 export const FullFeatures = meta.story({
   render: function FullFeaturesStory() {
@@ -547,12 +545,8 @@ export const FullFeatures = meta.story({
 })
 
 /**
- * Full features editor with complex nested form.
- * Tests the JsonForm with:
- * - Nested objects (content, styling)
- * - Deeply nested objects (cta, spacing)
- * - Arrays of objects with nested objects (features)
- * - Simple arrays (tags)
+ * Full features editor exercising JsonForm with nested objects, deeply
+ * nested objects, arrays of objects, and simple arrays.
  */
 export const ComplexNestedForm = meta.story({
   render: function ComplexNestedFormStory() {

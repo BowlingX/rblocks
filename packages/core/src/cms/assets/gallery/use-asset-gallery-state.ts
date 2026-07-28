@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+
+import type { AssetKind } from '#cms/assets'
 
 import {
   type AssetGallerySortState,
@@ -9,26 +11,35 @@ import {
   isSearchActive,
 } from './gallery-state.js'
 
-const INITIAL_STATE: AssetGalleryViewState = {
+type BrowseState = Omit<AssetGalleryViewState, 'category'>
+
+const INITIAL_STATE: BrowseState = {
   folderId: null,
   search: '',
   sort: DEFAULT_GALLERY_SORT,
 }
 
-export function useAssetGalleryState() {
-  const [state, setState] = useState<AssetGalleryViewState>(INITIAL_STATE)
+export function useAssetGalleryState(category: AssetKind[] | null = null) {
+  const [browse, setBrowse] = useState<BrowseState>(INITIAL_STATE)
 
   const selectFolder = useCallback((id: string | null) => {
-    setState((previous) => ({ ...previous, folderId: id, search: '' }))
+    setBrowse((previous) => ({ ...previous, folderId: id, search: '' }))
   }, [])
 
   const setSearch = useCallback((term: string) => {
-    setState((previous) => ({ ...previous, search: term }))
+    setBrowse((previous) => ({ ...previous, search: term }))
   }, [])
 
   const setSort = useCallback((sort: AssetGallerySortState) => {
-    setState((previous) => ({ ...previous, sort }))
+    setBrowse((previous) => ({ ...previous, sort }))
   }, [])
+
+  // Merged rather than seeded into state: the accepted kinds come from the
+  // picker's props and must follow them, not the first render.
+  const state = useMemo<AssetGalleryViewState>(
+    () => ({ ...browse, category }),
+    [browse, category],
+  )
 
   return {
     state,

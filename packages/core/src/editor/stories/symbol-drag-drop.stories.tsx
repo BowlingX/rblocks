@@ -147,6 +147,7 @@ function createWritableDataTransfer() {
  * A symbol-library row must start its drag with a copy-capable `effectAllowed`.
  */
 export const SymbolDragSetsCopyTransfer = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: { doc: createDocWithSymbol() },
   render: () => (
     <SymbolSourceTree symbolId={SOURCE_SYMBOL_ID} name={SYMBOL_NAME} />

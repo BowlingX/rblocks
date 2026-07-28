@@ -58,12 +58,10 @@ interface Point {
 
 type DragEventName = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd'
 
-// If we pass `dataTransfer` in the EventInit, testing-library's createEvent
-// rewrites it onto a fresh DataTransfer by copying only own properties — and
-// since real DataTransfer methods live on the prototype, our set data is
-// lost between events. Instead we build the event without dataTransfer, then
-// pin our shared instance via defineProperty before dispatching. fireEvent
-// still wraps the dispatch in act() so React state flushes between events.
+// testing-library's createEvent copies only own properties onto a fresh
+// DataTransfer, dropping our set data (real methods live on the prototype).
+// Build the event without dataTransfer, then pin our shared instance via
+// defineProperty before dispatching.
 export function dispatchDragEvent(
   el: Element,
   name: DragEventName,

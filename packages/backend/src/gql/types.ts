@@ -512,6 +512,11 @@ export type AssetPreview = {
    * placed in the tree.
    */
   name?: Maybe<Scalars['String']['output']>;
+  /**
+   * Processing state. Only ready assets carry dimensions and a
+   * thumbhash, and only ready images are delivered.
+   */
+  state: AssetState;
   thumbhash?: Maybe<Scalars['String']['output']>;
   width?: Maybe<Scalars['Int']['output']>;
 };
@@ -1342,7 +1347,7 @@ export type DeleteTreeNodePayload = {
   result?: Maybe<Scalars['UUID']['output']>;
 };
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type Document = Node & {
   __typename?: 'Document';
   createdAt: Scalars['Datetime']['output'];
@@ -1352,6 +1357,8 @@ export type Document = Node & {
   documentPublishHistories: DocumentPublishHistoryConnection;
   /** Reads and enables pagination through a set of `DocumentTree`. */
   documentTrees: DocumentTreeConnection;
+  /** Reads and enables pagination through a set of `DocumentVariant`. */
+  documentVariants: DocumentVariantConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Reads and enables pagination through a set of `PublishedTree`. */
@@ -1365,7 +1372,7 @@ export type Document = Node & {
 };
 
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type DocumentDocumentPublishHistoriesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1377,7 +1384,7 @@ export type DocumentDocumentPublishHistoriesArgs = {
 };
 
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type DocumentDocumentTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1389,7 +1396,19 @@ export type DocumentDocumentTreesArgs = {
 };
 
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
+export type DocumentDocumentVariantsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  condition?: InputMaybe<DocumentVariantCondition>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  orderBy?: InputMaybe<Array<DocumentVariantOrderBy>>;
+};
+
+
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type DocumentPublishedTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1401,7 +1420,7 @@ export type DocumentPublishedTreesArgs = {
 };
 
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type DocumentSymbolTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1413,7 +1432,7 @@ export type DocumentSymbolTreesArgs = {
 };
 
 
-/** A page or symbol's identity row. All content lives in `document_variant` rows (every document has at least one). Tree rows (document_tree / symbol_tree) reference this row. */
+/** A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes. */
 export type DocumentTemplateTreesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -1754,7 +1773,7 @@ export type DocumentVariant = Node & {
   endAt?: Maybe<Scalars['Datetime']['output']>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** Fractional index string for sibling ordering. Higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant. */
+  /** Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant. */
   orderIndex: Scalars['String']['output'];
   publishedAt?: Maybe<Scalars['Datetime']['output']>;
   publishedBy?: Maybe<Scalars['String']['output']>;
@@ -1784,6 +1803,8 @@ export type DocumentVariantChangedPayload = {
 export type DocumentVariantCondition = {
   /** Checks for equality with the object’s `documentId` field. */
   documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Checks for equality with the object’s `orderIndex` field. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
   /** Checks for equality with the object’s `rowId` field. */
   rowId?: InputMaybe<Scalars['UUID']['input']>;
 };
@@ -1815,6 +1836,8 @@ export type DocumentVariantOrderBy =
   | 'DOCUMENT_ID_ASC'
   | 'DOCUMENT_ID_DESC'
   | 'NATURAL'
+  | 'ORDER_INDEX_ASC'
+  | 'ORDER_INDEX_DESC'
   | 'PRIMARY_KEY_ASC'
   | 'PRIMARY_KEY_DESC'
   | 'ROW_ID_ASC'
@@ -2149,7 +2172,7 @@ export type Mutation = {
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
   /** Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
-  /** Creates a document and its baseline variant in one call. */
+  /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
   /** Creates a document, baseline variant, and symbol tree node atomically. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
@@ -2583,6 +2606,13 @@ export type MutationUpdateDocumentVariantSettingsArgs = {
 export type Node = {
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
+};
+
+/** Public profile of an OAuth client. `name` is chosen by the client at registration and is not verified. */
+export type OauthClientProfile = {
+  __typename?: 'OauthClientProfile';
+  clientId?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type OrphanedDocument = {
@@ -3430,10 +3460,10 @@ export type Query = Node & {
   assetDelivery: Array<AssetDeliveryRow>;
   /** Reads a single `AssetFolder` using its globally unique `ID`. */
   assetFolderById?: Maybe<AssetFolder>;
-  /** Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetGalleryNodes`. */
+  /** Lists the asset nodes directly inside a folder; a null parent means the tree root. `p_category` (null = all) restricts to the given media categories and `p_mime` (null = all) to exact content types, so a type-restricted picker never pages through assets it cannot use. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. Requires the `asset_read` permission (raises otherwise). Use `assetSearchNodes` to search the whole tree instead. */
+  assetFolderNodes?: Maybe<AssetTreeConnection>;
+  /** Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetFolderNodes` and `assetSearchNodes`. */
   assetFolderSubtree?: Maybe<AssetTreeConnection>;
-  /** Lists the asset nodes of a folder (direct children; null parent means the tree root), or, when a search term is given, all asset nodes matching the full-text search across the whole tree. `p_category` (null = all) restricts to the given media categories; `p_mime` (null = all) restricts to exact content types — both narrow a type-restricted picker server-side. Sorted by tree order (`natural`, the default; search results follow the same flat tree order), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. */
-  assetGalleryNodes?: Maybe<AssetTreeConnection>;
   /** Reads a single `AssetNode` using its globally unique `ID`. */
   assetNodeById?: Maybe<AssetNode>;
   /**
@@ -3442,6 +3472,8 @@ export type Query = Node & {
    * enrichment. Unknown and soft-deleted ids are skipped.
    */
   assetPreviews: Array<AssetPreview>;
+  /** Finds asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match the search term (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `p_category` and `p_mime` narrow the result the same way as `assetFolderNodes`, and results follow the same flat tree order. Requires the `asset_read` permission (raises otherwise). */
+  assetSearchNodes?: Maybe<AssetTreeConnection>;
   /** Reads and enables pagination through a set of `AssetTree`. */
   assetTrees?: Maybe<AssetTreeConnection>;
   /** Accepted MIME types and per-category size limits in bytes. */
@@ -3464,6 +3496,10 @@ export type Query = Node & {
   auditTemplateDetailById?: Maybe<AuditTemplateDetail>;
   /** Reads and enables pagination through a set of `AuditTemplateDetail`. */
   auditTemplateDetails?: Maybe<AuditTemplateDetailConnection>;
+  /** The OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  currentClient?: Maybe<OauthClientProfile>;
+  /** Returns the OAuth client acting on the user's behalf, or null when the request comes from a first-party session rather than a delegated access token. */
+  currentClientId?: Maybe<Scalars['String']['output']>;
   /** Returns the email address of the currently authenticated user, or null if not authenticated. */
   currentUserEmail?: Maybe<Scalars['String']['output']>;
   /** Returns the ID of the currently authenticated user, or null if not authenticated. */
@@ -3508,6 +3544,12 @@ export type Query = Node & {
   fetchTemplateSubtree?: Maybe<TemplateTreeConnection>;
   /** Reads a single `FileAsset` using its globally unique `ID`. */
   fileAssetById?: Maybe<FileAsset>;
+  /** Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `p_type` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise). */
+  findDocuments?: Maybe<DocumentTreeConnection>;
+  /** Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`. */
+  findSymbols?: Maybe<SymbolTreeConnection>;
+  /** Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`. */
+  findTemplates?: Maybe<TemplateTreeConnection>;
   /** Returns true if the current session holds the named permission (e.g. `document_publish`). */
   hasPermission?: Maybe<Scalars['Boolean']['output']>;
   /** The root query type must be a `Node` to work well with Relay 1 mutations. This just resolves to `query`. */
@@ -3646,17 +3688,7 @@ export type QueryAssetFolderByIdArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
-export type QueryAssetFolderSubtreeArgs = {
-  after?: InputMaybe<Scalars['Cursor']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
-  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
-  pRootId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-
-/** The root query type which gives access points into the data universe. */
-export type QueryAssetGalleryNodesArgs = {
+export type QueryAssetFolderNodesArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
@@ -3664,8 +3696,17 @@ export type QueryAssetGalleryNodesArgs = {
   pDesc?: InputMaybe<Scalars['Boolean']['input']>;
   pMime?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
-  pSearch?: InputMaybe<Scalars['String']['input']>;
   pSort?: InputMaybe<AssetGallerySort>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetFolderSubtreeArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pMaxDepth?: InputMaybe<Scalars['Int']['input']>;
+  pRootId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -3678,6 +3719,19 @@ export type QueryAssetNodeByIdArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAssetPreviewsArgs = {
   ids: Array<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAssetSearchNodesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pCategory?: InputMaybe<Array<InputMaybe<AssetCategory>>>;
+  pDesc?: InputMaybe<Scalars['Boolean']['input']>;
+  pMime?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+  pSort?: InputMaybe<AssetGallerySort>;
 };
 
 
@@ -3905,6 +3959,37 @@ export type QueryFetchTemplateSubtreeArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryFileAssetByIdArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryFindDocumentsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pLimit?: InputMaybe<Scalars['Int']['input']>;
+  pQuery?: InputMaybe<Scalars['String']['input']>;
+  pType?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryFindSymbolsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pLimit?: InputMaybe<Scalars['Int']['input']>;
+  pQuery?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryFindTemplatesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pLimit?: InputMaybe<Scalars['Int']['input']>;
+  pQuery?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -5255,6 +5340,8 @@ export type Template = Node & TemplateTree & {
   createdBy?: Maybe<Scalars['String']['output']>;
   /** The user who created this node. */
   createdByUser?: Maybe<UserProfile>;
+  /** The baseline variant holding this template's content. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
   /** Reads a single `Document` that is related to this `TemplateTree`. */
   document?: Maybe<Document>;
   /** Reference to the template document. Required for template nodes, null for folders. */
@@ -5310,6 +5397,8 @@ export type TemplateFolder = Node & TemplateTree & {
   createdBy?: Maybe<Scalars['String']['output']>;
   /** The user who created this node. */
   createdByUser?: Maybe<UserProfile>;
+  /** The baseline variant holding this template's content. Null for folder rows. */
+  defaultVariant?: Maybe<DocumentVariant>;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
   /** Display name of the template or folder. Empty string when unset; UI falls back to the slug. */

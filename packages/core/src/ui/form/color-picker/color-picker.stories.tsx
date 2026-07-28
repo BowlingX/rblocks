@@ -24,18 +24,21 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#3b82f6',
   },
 })
 
 export const WithCssVariable = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: 'var(--blocks-primary)',
   },
 })
 
 export const CustomPresets = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#1e40af',
     presets: [
@@ -51,6 +54,7 @@ export const CustomPresets = meta.story({
 
 /** Presets can include CSS custom properties. onChange returns the var() string. */
 export const CssVariablePresets = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: 'var(--blocks-primary)',
     presets: [
@@ -84,11 +88,13 @@ const ControlledExample = () => {
 }
 
 export const Controlled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   render: () => <ControlledExample />,
 })
 
 /** Colors with transparency. The alpha slider and hexa output are wired up. */
 export const WithTransparency = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#3b82f680',
     presets: [
@@ -115,6 +121,7 @@ export const WithTransparency = meta.story({
 
 /** Only the preset list is shown — no color area, sliders, or hex input. */
 export const PresetsOnly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#1e40af',
     presetsOnly: true,
@@ -130,6 +137,7 @@ export const PresetsOnly = meta.story({
 })
 
 export const Clearable = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#3b82f6',
     clearable: true,
@@ -137,6 +145,7 @@ export const Clearable = meta.story({
 })
 
 export const Disabled = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     defaultValue: '#3b82f6',
     disabled: true,
@@ -276,6 +285,7 @@ export const ValidationOnBlur = meta.story({
  * Readonly color picker — shows the selected color but prevents changes
  */
 export const Readonly = meta.story({
+  parameters: { a11y: { test: 'todo' } },
   args: {
     value: '#3b82f6',
     readOnly: true,
