@@ -120,6 +120,9 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
         path: '/api',
         sameSite: 'lax',
       },
+      ipAddress: {
+        ipAddressHeaders: config.CLIENT_IP_HEADERS as string[],
+      },
     },
     plugins: [
       openAPI(),

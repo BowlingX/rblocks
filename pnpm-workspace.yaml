@@ -102,6 +102,10 @@ minimumReleaseAgeExclude:
   - postgraphile@5.1.0
   - ruru@2.0.1
   - concurrently@10.0.4
+  - '@modelcontextprotocol/client@2.0.0'
+  - '@modelcontextprotocol/core@2.0.0'
+  - '@modelcontextprotocol/hono@2.0.0'
+  - '@modelcontextprotocol/server@2.0.0'
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
