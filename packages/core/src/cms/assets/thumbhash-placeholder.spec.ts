@@ -16,6 +16,10 @@ describe('thumbhashToDataUrl', () => {
     expect(url).toMatch(/^data:image\/png;base64,/u)
   })
 
+  it('encodes a downscaled placeholder that stays small', () => {
+    expect(thumbhashToDataUrl(SAMPLE_HASH)!.length).toBeLessThan(1500)
+  })
+
   it('memoizes decoded hashes', () => {
     expect(thumbhashToDataUrl(SAMPLE_HASH)).toBe(
       thumbhashToDataUrl(SAMPLE_HASH),
