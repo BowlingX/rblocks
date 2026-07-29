@@ -10,9 +10,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { McpSchemaRegistry } from '../registry/types.js'
+import type { FindDocumentsInput, GetDocumentInput } from './content-read.js'
 
+import {
+  DraftDocumentQuery,
+  FindDocumentsQuery,
+  FindSymbolsQuery,
+  ResolvePageQuery,
+} from '../graphql/operations.js'
 import { createMcpRouteHandler } from '../handler.js'
 import { MCP_REQUIRED_SCOPES } from '../scopes.js'
+import { answer, type QueuedAnswer } from './tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
 const HOST = 'app.example.com'
@@ -52,7 +60,7 @@ interface Recorded {
 }
 
 let recorded: Recorded[] = []
-let nextData: unknown = {}
+let responses: QueuedAnswer[] = []
 let nextErrors: { message: string; extensions?: { code: string } }[] | null =
   null
 
@@ -71,7 +79,8 @@ function stubFetch(): typeof fetch {
       query: body.query,
       variables: body.variables,
     })
-    const payload = nextErrors ? { errors: nextErrors } : { data: nextData }
+    const data = responses.shift()?.data ?? {}
+    const payload = nextErrors ? { errors: nextErrors } : { data }
     return new Response(JSON.stringify(payload), {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -110,21 +119,32 @@ async function connect() {
   return client
 }
 
+function findDocuments(client: Client, args: FindDocumentsInput) {
+  return client.callTool({ name: 'find_documents', arguments: args })
+}
+
+function getDocument(client: Client, args: GetDocumentInput) {
+  return client.callTool({ name: 'get_document', arguments: args })
+}
+
 beforeEach(() => {
   recorded = []
-  nextData = {}
+  responses = []
   nextErrors = null
 })
 
 describe('content read tools', () => {
   it('queries GraphQL as the caller, forwarding their bearer token', async () => {
-    nextData = { findDocuments: { nodes: [{ rowId: 'r1', name: 'About' }] } }
+    responses = [
+      answer(FindDocumentsQuery, {
+        findDocuments: {
+          nodes: [{ rowId: 'r1', name: 'About' }],
+        },
+      }),
+    ]
     const client = await connect()
 
-    const result = await client.callTool({
-      name: 'find_documents',
-      arguments: { query: 'about' },
-    })
+    const result = await findDocuments(client, { query: 'about' })
 
     expect(recorded).toHaveLength(1)
     expect(recorded[0]!.url).toBe(GRAPHQL_ENDPOINT)
@@ -136,26 +156,20 @@ describe('content read tools', () => {
   })
 
   it('routes kind to the matching tree search', async () => {
-    nextData = { findSymbols: { nodes: [] } }
+    responses = [answer(FindSymbolsQuery, { findSymbols: { nodes: [] } })]
     const client = await connect()
 
-    await client.callTool({
-      name: 'find_documents',
-      arguments: { query: 'footer', kind: 'symbol' },
-    })
+    await findDocuments(client, { query: 'footer', kind: 'symbol' })
 
     expect(recorded[0]!.query).toContain('McpFindSymbols')
     await client.close()
   })
 
   it('passes the type filter through only for pages', async () => {
-    nextData = { findDocuments: { nodes: [] } }
+    responses = [answer(FindDocumentsQuery, { findDocuments: { nodes: [] } })]
     const client = await connect()
 
-    await client.callTool({
-      name: 'find_documents',
-      arguments: { query: 'report', type: ['post'] },
-    })
+    await findDocuments(client, { query: 'report', type: ['post'] })
 
     expect(recorded[0]!.variables).toMatchObject({
       query: 'report',
@@ -165,13 +179,10 @@ describe('content read tools', () => {
   })
 
   it('reports a missing document rather than returning an empty result', async () => {
-    nextData = { documentTrees: { nodes: [] } }
+    responses = [answer(ResolvePageQuery, { documentTrees: { nodes: [] } })]
     const client = await connect()
 
-    const result = await client.callTool({
-      name: 'get_document',
-      arguments: { rowId: 'missing' },
-    })
+    const result = await getDocument(client, { rowId: 'missing' })
 
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('find_documents')
@@ -181,28 +192,35 @@ describe('content read tools', () => {
   it('reads the assembled copy from GraphQL when asked for it', async () => {
     // The default path reads the live room instead, which needs a running
     // collaboration server and is covered end to end rather than here.
-    nextData = {
-      documentTrees: {
-        nodes: [
-          {
-            rowId: 'r1',
-            name: 'About',
-            slugPath: 'about',
-            type: 'page',
-            documentId: 'd1',
-            defaultVariant: { rowId: 'v1' },
-            resolvedDocument: { root: [] },
-            inlinedSymbolIds: ['sym1'],
-          },
-        ],
-      },
-    }
+    responses = [
+      answer(ResolvePageQuery, {
+        documentTrees: {
+          nodes: [
+            {
+              rowId: 'r1',
+              name: 'About',
+              slugPath: 'about',
+              type: 'page',
+              documentId: 'd1',
+              defaultVariant: { rowId: 'v1' },
+            },
+          ],
+        },
+      }),
+      answer(DraftDocumentQuery, {
+        documentTrees: {
+          nodes: [
+            {
+              resolvedDocument: { root: [] },
+              inlinedSymbolIds: ['sym1'],
+            },
+          ],
+        },
+      }),
+    ]
     const client = await connect()
 
-    const result = await client.callTool({
-      name: 'get_document',
-      arguments: { rowId: 'r1', assembled: true },
-    })
+    const result = await getDocument(client, { rowId: 'r1', assembled: true })
 
     expect(result.structuredContent).toMatchObject({
       rowId: 'r1',
@@ -226,10 +244,7 @@ describe('error redaction', () => {
 
   async function findDocumentsError() {
     const client = await connect()
-    const result = await client.callTool({
-      name: 'find_documents',
-      arguments: { query: 'a' },
-    })
+    const result = await findDocuments(client, { query: 'a' })
     await client.close()
     expect(result.isError).toBe(true)
     return JSON.stringify(result.content)

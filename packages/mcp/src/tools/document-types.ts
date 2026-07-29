@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { DocumentTypeDescriptor } from '../registry/document-types.js'
 import type { ToolServer } from './guard.js'
 
+import { RichTextConstraintSchema } from './constraint-schemas.js'
 import { jsonResult } from './result.js'
 
 const OutputSchema = z.object({
@@ -12,7 +13,7 @@ const OutputSchema = z.object({
       displayLabel: z.string().optional(),
       metaSchema: z.record(z.string(), z.unknown()),
       externalFields: z.array(z.string()),
-      richText: z.array(z.record(z.string(), z.unknown())),
+      richText: z.array(RichTextConstraintSchema),
     }),
   ),
 })

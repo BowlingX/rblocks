@@ -87,6 +87,33 @@ const InputSchema = z.object({
 
 type EditInput = z.infer<typeof InputSchema>
 
+const OutputSchema = z.object({
+  rowId: z.string(),
+  variantId: z.string(),
+  applied: z.number().describe('Number of ops applied, all or nothing.'),
+  created: z
+    .array(
+      z.object({
+        index: z.number().describe('Index of the op that created it.'),
+        id: z.string(),
+        type: z.string(),
+        ref: z.string().optional().describe('The alias the op was given.'),
+      }),
+    )
+    .optional(),
+  richtext: z
+    .array(
+      z.object({
+        index: z.number().describe('Index of the op that wrote it.'),
+        node: z.string(),
+        path: z.string(),
+        blocks: z.number().describe('Block count of the field after the edit.'),
+        changed: z.array(z.number()).describe('Final indices written.'),
+      }),
+    )
+    .optional(),
+})
+
 export interface EditDocumentDeps {
   gql: GraphQLClient
   components: ComponentDescriptor[]
@@ -341,8 +368,9 @@ export function registerEditDocumentTool(
       title: 'Edit document',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    (input: EditInput) => runEdit(deps, input),
+    (input) => runEdit(deps, input),
   )
 }

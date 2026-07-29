@@ -1,27 +1,36 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { callTool, recordingClient } from '../tool-harness.js'
+import type { FindAssetsInput } from './find-assets.js'
+
+import {
+  BrowseAssetsQuery,
+  SearchAssetsQuery,
+} from '../../graphql/operations.js'
+import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerAssetTools } from './find-assets.js'
 
 let client = recordingClient()
 
-function findAssets(args: Record<string, unknown>) {
+function findAssets(args: FindAssetsInput) {
   return callTool((server) => registerAssetTools(server, client.gql), args)
 }
 
 function assetNode(rowId: string, slugPath: string, parentId?: string) {
   return {
-    __typename: 'AssetNode',
+    __typename: 'AssetNode' as const,
     rowId,
     name: 'Hero shot',
     slugPath,
     ...(parentId ? { parentId } : {}),
     asset: {
-      __typename: 'ImageAsset',
+      __typename: 'ImageAsset' as const,
       rowId: `asset-${rowId}`,
-      category: 'image',
-      state: 'ready',
+      category: 'image' as const,
+      state: 'ready' as const,
       contentType: 'image/png',
+      originalFilename: 'hero-shot.png',
+      tags: [],
+      customMetadata: {},
       width: 1600,
       height: 900,
       thumbhash: 'abc123',
@@ -29,36 +38,35 @@ function assetNode(rowId: string, slugPath: string, parentId?: string) {
   }
 }
 
+const FOLDERS = [
+  { rowId: 'f1', name: 'Marketing', slugPath: 'marketing', parentId: null },
+  {
+    rowId: 'f2',
+    name: 'Crete',
+    slugPath: 'marketing/crete',
+    parentId: 'f1',
+  },
+]
+
 beforeEach(() => {
   client = recordingClient()
 })
 
 describe('find_assets', () => {
   it('lists assets from every folder and names the folders holding them', async () => {
-    client.respondWith({
-      assetFolderSubtree: {
-        nodes: [
-          {
-            rowId: 'f1',
-            name: 'Marketing',
-            slugPath: 'marketing',
-            parentId: null,
-          },
-          {
-            rowId: 'f2',
-            name: 'Crete',
-            slugPath: 'marketing/crete',
-            parentId: 'f1',
-          },
-        ],
-        pageInfo: { hasNextPage: false },
-      },
-      assetSubtreeNodes: {
-        nodes: [assetNode('n1', 'marketing/crete/hero-shot.png', 'f2')],
-        pageInfo: { hasNextPage: false, endCursor: 'c1' },
-        totalCount: 1,
-      },
-    })
+    client.respondWith(
+      answer(BrowseAssetsQuery, {
+        assetFolderSubtree: {
+          nodes: FOLDERS,
+          pageInfo: { hasNextPage: false },
+        },
+        assetSubtreeNodes: {
+          nodes: [assetNode('n1', 'marketing/crete/hero-shot.png', 'f2')],
+          pageInfo: { hasNextPage: false, endCursor: 'c1' },
+          totalCount: 1,
+        },
+      }),
+    )
 
     const result = await findAssets({})
 
@@ -85,8 +93,10 @@ describe('find_assets', () => {
           kind: 'image',
           state: 'ready',
           contentType: 'image/png',
-          originalFilename: undefined,
+          originalFilename: 'hero-shot.png',
           altText: undefined,
+          tags: [],
+          customMetadata: {},
           width: 1600,
           height: 900,
           thumbhash: 'abc123',
@@ -97,30 +107,19 @@ describe('find_assets', () => {
   })
 
   it('reports what is nested inside the browsed folder, and where the folder list stops', async () => {
-    client.respondWith({
-      assetFolderSubtree: {
-        nodes: [
-          {
-            rowId: 'f1',
-            name: 'Marketing',
-            slugPath: 'marketing',
-            parentId: null,
-          },
-          {
-            rowId: 'f2',
-            name: 'Crete',
-            slugPath: 'marketing/crete',
-            parentId: 'f1',
-          },
-        ],
-        pageInfo: { hasNextPage: true },
-      },
-      assetSubtreeNodes: {
-        nodes: [],
-        pageInfo: { hasNextPage: true, endCursor: 'c2' },
-        totalCount: 90,
-      },
-    })
+    client.respondWith(
+      answer(BrowseAssetsQuery, {
+        assetFolderSubtree: {
+          nodes: FOLDERS,
+          pageInfo: { hasNextPage: true },
+        },
+        assetSubtreeNodes: {
+          nodes: [],
+          pageInfo: { hasNextPage: true, endCursor: 'c2' },
+          totalCount: 90,
+        },
+      }),
+    )
 
     const result = await findAssets({
       folder: 'f1',
@@ -144,13 +143,15 @@ describe('find_assets', () => {
   })
 
   it('drops the folder tree from follow-up pages, which cannot discover new ids', async () => {
-    client.respondWith({
-      assetSubtreeNodes: {
-        nodes: [],
-        pageInfo: { hasNextPage: false, endCursor: null },
-        totalCount: 90,
-      },
-    })
+    client.respondWith(
+      answer(BrowseAssetsQuery, {
+        assetSubtreeNodes: {
+          nodes: [],
+          pageInfo: { hasNextPage: false, endCursor: null },
+          totalCount: 90,
+        },
+      }),
+    )
 
     const result = await findAssets({ folder: 'f1', cursor: 'c2' })
 
@@ -162,14 +163,16 @@ describe('find_assets', () => {
   })
 
   it('refuses a folder id the library does not hold', async () => {
-    client.respondWith({
-      assetFolderSubtree: { nodes: [], pageInfo: { hasNextPage: false } },
-      assetSubtreeNodes: {
-        nodes: [],
-        pageInfo: { hasNextPage: false, endCursor: null },
-        totalCount: 0,
-      },
-    })
+    client.respondWith(
+      answer(BrowseAssetsQuery, {
+        assetFolderSubtree: { nodes: [], pageInfo: { hasNextPage: false } },
+        assetSubtreeNodes: {
+          nodes: [],
+          pageInfo: { hasNextPage: false, endCursor: null },
+          totalCount: 0,
+        },
+      }),
+    )
 
     const result = await findAssets({ folder: 'nope' })
 
@@ -178,13 +181,15 @@ describe('find_assets', () => {
   })
 
   it('searches the whole tree instead of browsing when a term is given', async () => {
-    client.respondWith({
-      assetSearchNodes: {
-        nodes: [assetNode('n1', 'marketing/crete/hero-shot.png', 'f2')],
-        pageInfo: { hasNextPage: false, endCursor: null },
-        totalCount: 1,
-      },
-    })
+    client.respondWith(
+      answer(SearchAssetsQuery, {
+        assetSearchNodes: {
+          nodes: [assetNode('n1', 'marketing/crete/hero-shot.png', 'f2')],
+          pageInfo: { hasNextPage: false, endCursor: null },
+          totalCount: 1,
+        },
+      }),
+    )
 
     const result = await findAssets({ query: '  hero  ', cursor: 'c1' })
 

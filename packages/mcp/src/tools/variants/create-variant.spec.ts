@@ -1,20 +1,29 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { callTool, recordingClient } from '../tool-harness.js'
+import type { CreateVariantInput } from './create-variant.js'
+
+import {
+  CreateDocumentVariantMutation,
+  HighestVariantOrderQuery,
+  ResolvePageQuery,
+} from '../../graphql/operations.js'
+import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerCreateVariantTool } from './create-variant.js'
 
 let client = recordingClient()
 
-function createVariant(args: Record<string, unknown>) {
+function createVariant(args: CreateVariantInput) {
   return callTool(
     (server) => registerCreateVariantTool(server, client.gql),
     args,
   )
 }
 
-const PAGE = {
-  documentTrees: { nodes: [{ rowId: 'r1', documentId: 'd1' }] },
-}
+const PAGE = answer(ResolvePageQuery, {
+  documentTrees: {
+    nodes: [{ rowId: 'r1', name: 'About', documentId: 'd1' }],
+  },
+})
 
 beforeEach(() => {
   client = recordingClient()
@@ -24,12 +33,19 @@ describe('create_variant', () => {
   it('appends past the highest existing variant key', async () => {
     client.queue(
       PAGE,
-      { documentVariants: { nodes: [{ orderIndex: 'a1' }] } },
-      {
+      answer(HighestVariantOrderQuery, {
+        documentVariants: { nodes: [{ orderIndex: 'a1' }] },
+      }),
+      answer(CreateDocumentVariantMutation, {
         createDocumentVariant: {
-          result: { rowId: 'v2', displayName: 'Christmas', status: 'draft' },
+          result: {
+            rowId: 'v2',
+            displayName: 'Christmas',
+            orderIndex: 'a2',
+            status: 'draft',
+          },
         },
-      },
+      }),
     )
 
     const result = await createVariant({
@@ -48,10 +64,17 @@ describe('create_variant', () => {
   it('starts the key sequence when the highest cannot be read', async () => {
     client.queue(
       PAGE,
-      {},
-      {
-        createDocumentVariant: { result: { rowId: 'v2', status: 'draft' } },
-      },
+      answer(HighestVariantOrderQuery, {}),
+      answer(CreateDocumentVariantMutation, {
+        createDocumentVariant: {
+          result: {
+            rowId: 'v2',
+            displayName: 'First',
+            orderIndex: 'a0',
+            status: 'draft',
+          },
+        },
+      }),
     )
 
     await createVariant({ rowId: 'r1', displayName: 'First' })
@@ -60,7 +83,7 @@ describe('create_variant', () => {
   })
 
   it('refuses a row that carries no document', async () => {
-    client.queue({ documentTrees: { nodes: [] } })
+    client.queue(answer(ResolvePageQuery, { documentTrees: { nodes: [] } }))
 
     const result = await createVariant({ rowId: 'nope', displayName: 'X' })
 

@@ -1,6 +1,7 @@
 import type { ServerContext } from '@modelcontextprotocol/server'
 
 import { assetCategoryForMime } from '@rblocks/core/cms/assets'
+import { z } from 'zod'
 
 import type { GraphQLClient } from '../../graphql/client.js'
 
@@ -10,6 +11,7 @@ import {
   AssetUploadConfigQuery,
   FinalizeAssetUploadMutation,
 } from './operations.js'
+import { AssetStateSchema } from './result-schemas.js'
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?$/u
 
@@ -35,18 +37,7 @@ export function progressReporter(ctx: ServerContext): ProgressReporter {
   }
 }
 
-export interface AssetState {
-  assetId: string
-  state: string
-  ready: boolean
-  errorReason?: string | null
-  contentType?: string | null
-  sizeBytes?: string | null
-  width?: number | null
-  height?: number | null
-  thumbhash?: string | null
-  sha256?: string | null
-}
+export type AssetState = z.infer<typeof AssetStateSchema>
 
 export function slugFromFilename(filename: string): string {
   const cleaned = filename
@@ -103,21 +94,27 @@ export function assertAcceptedMime(
   )
 }
 
+/** The presigned headers arrive as a JSON scalar, which codegen types as opaque. */
+export function signedHeaders(value: unknown): Record<string, string> {
+  if (typeof value !== 'object' || value === null) return {}
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) =>
+      typeof entry === 'string' ? [[key, entry] as const] : [],
+    ),
+  )
+}
+
 /**
  * `content-type` is signed, so the returned headers go back verbatim — SVG is
  * presigned as `application/octet-stream` while the row keeps `image/svg+xml`.
  */
 export async function putBytes(
-  target: { method: string; url: string; headers: unknown },
+  target: { method: string; url: string; headers: Record<string, string> },
   bytes: Buffer,
 ) {
-  const headers =
-    typeof target.headers === 'object' && target.headers !== null
-      ? (target.headers as Record<string, string>)
-      : {}
   const response = await fetch(target.url, {
     method: target.method,
-    headers,
+    headers: target.headers,
     body: new Uint8Array(bytes),
   })
   if (!response.ok) {

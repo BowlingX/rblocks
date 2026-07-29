@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-import type { AssetCategory, McpBrowseAssetsQuery } from '../../gql/graphql.js'
+import type { McpBrowseAssetsQuery } from '../../gql/graphql.js'
 import type { GraphQLClient } from '../../graphql/client.js'
 import type { ToolServer } from '../guard.js'
-import type { TreeResult } from './asset-results.js'
+import type { TreeResult } from './result-schemas.js'
 
 import {
   BrowseAssetsQuery,
@@ -12,6 +12,11 @@ import {
 import { jsonResult } from '../result.js'
 import { ToolError } from '../tool-error.js'
 import { assetResults, folderResults } from './asset-results.js'
+import {
+  ASSET_CATEGORIES,
+  AssetResultSchema,
+  TreeResultSchema,
+} from './result-schemas.js'
 
 const FIND_ASSETS_DESCRIPTION = [
   'Find assets in the media library. Omitting `query` lists every asset in the',
@@ -33,14 +38,8 @@ const FIND_ASSETS_DESCRIPTION = [
   '`customMetadata` this project defines — which update_asset patches.',
 ].join(' ')
 
-const CATEGORIES = [
-  'image',
-  'video',
-  'other',
-] as const satisfies AssetCategory[]
-
 const CategorySchema = z
-  .enum(CATEGORIES)
+  .enum(ASSET_CATEGORIES)
   .describe('Restrict the result to one media category.')
 
 const InputSchema = z.object({
@@ -62,15 +61,17 @@ const InputSchema = z.object({
     .describe('`nextCursor` from an earlier call, to read the next page.'),
 })
 
+const OutputSchema = z.object({
+  results: z.array(AssetResultSchema),
+  total: z.number(),
+  nextCursor: z.string().optional(),
+  folders: z.array(TreeResultSchema).optional(),
+  foldersTruncated: z.boolean().optional(),
+})
+
 const DEFAULT_LIMIT = 25
 
-interface FindAssetsArgs {
-  query?: string
-  folder?: string
-  category?: (typeof CATEGORIES)[number]
-  limit?: number
-  cursor?: string
-}
+export type FindAssetsInput = z.infer<typeof InputSchema>
 
 type AssetConnection = NonNullable<McpBrowseAssetsQuery['assetSubtreeNodes']>
 
@@ -85,7 +86,7 @@ function assetPage(connection: AssetConnection | null | undefined) {
   }
 }
 
-function variablesOf(args: FindAssetsArgs) {
+function variablesOf(args: FindAssetsInput) {
   return {
     category: args.category ? [args.category] : null,
     limit: args.limit ?? DEFAULT_LIMIT,
@@ -115,7 +116,7 @@ function folderPage(
   }
 }
 
-async function browse(gql: GraphQLClient, args: FindAssetsArgs) {
+async function browse(gql: GraphQLClient, args: FindAssetsInput) {
   const data = await gql(BrowseAssetsQuery, {
     folder: args.folder ?? null,
     withFolders: !args.cursor,
@@ -127,7 +128,7 @@ async function browse(gql: GraphQLClient, args: FindAssetsArgs) {
   })
 }
 
-async function search(gql: GraphQLClient, args: FindAssetsArgs, term: string) {
+async function search(gql: GraphQLClient, args: FindAssetsInput, term: string) {
   const data = await gql(SearchAssetsQuery, {
     search: term,
     ...variablesOf(args),
@@ -142,9 +143,10 @@ export function registerAssetTools(server: ToolServer, gql: GraphQLClient) {
       title: 'Find assets',
       description: FIND_ASSETS_DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    (args: FindAssetsArgs) => {
+    (args) => {
       const term = args.query?.trim()
       return term ? search(gql, args, term) : browse(gql, args)
     },

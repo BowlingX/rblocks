@@ -1,5 +1,8 @@
+import type { StaticDocument, StaticNode } from '@rblocks/core/cms/static'
+
 import { z } from 'zod'
 
+import type { McpResolvePageQuery } from '../gql/graphql.js'
 import type { GraphQLClient } from '../graphql/client.js'
 import type { ToolServer } from './guard.js'
 import type { LiveReadResult } from './read-live.js'
@@ -12,7 +15,11 @@ import {
   ResolvePageQuery,
 } from '../graphql/operations.js'
 import { errorResult, jsonResult } from './result.js'
-import { selectVariant, variantsOf } from './variants/resolve.js'
+import {
+  selectVariant,
+  VariantSummarySchema,
+  variantsOf,
+} from './variants/resolve.js'
 
 const KindSchema = z
   .enum(['page', 'symbol', 'template'])
@@ -50,14 +57,7 @@ const GET_DESCRIPTION = [
   'baseline — so on a scheduled page that is not necessarily the baseline.',
 ].join(' ')
 
-interface FindArgs {
-  query: string
-  kind?: 'page' | 'symbol' | 'template'
-  type?: string[]
-  limit?: number
-}
-
-async function searchSymbols(gql: GraphQLClient, args: FindArgs) {
+async function searchSymbols(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindSymbolsQuery, {
     query: args.query,
     limit: args.limit ?? null,
@@ -65,7 +65,7 @@ async function searchSymbols(gql: GraphQLClient, args: FindArgs) {
   return data.findSymbols?.nodes ?? []
 }
 
-async function searchTemplates(gql: GraphQLClient, args: FindArgs) {
+async function searchTemplates(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindTemplatesQuery, {
     query: args.query,
     limit: args.limit ?? null,
@@ -73,7 +73,7 @@ async function searchTemplates(gql: GraphQLClient, args: FindArgs) {
   return data.findTemplates?.nodes ?? []
 }
 
-async function searchPages(gql: GraphQLClient, args: FindArgs) {
+async function searchPages(gql: GraphQLClient, args: FindDocumentsInput) {
   const data = await gql(FindDocumentsQuery, {
     query: args.query,
     type: args.type ?? null,
@@ -81,6 +81,8 @@ async function searchPages(gql: GraphQLClient, args: FindArgs) {
   })
   return data.findDocuments?.nodes ?? []
 }
+
+export type FindDocumentsInput = z.infer<typeof FindInputSchema>
 
 const FindInputSchema = z.object({
   query: z.string().min(1).describe('Search terms.'),
@@ -91,6 +93,52 @@ const FindInputSchema = z.object({
     .describe('Restrict to these document types. Pages only.'),
   limit: z.number().int().min(1).max(200).optional(),
 })
+
+const DocumentRowSchema = z.object({
+  rowId: z.string().describe('Pass this to get_document and edit_document.'),
+  name: z.string(),
+  slugPath: z.string().nullish(),
+  type: z.string().nullish(),
+  documentId: z.string().nullish(),
+})
+
+const FindOutputSchema = z.object({
+  results: z.array(DocumentRowSchema),
+})
+
+const StaticNodeSchema: z.ZodType<StaticNode, StaticNode> = z.lazy(() =>
+  z.object({
+    id: z
+      .string()
+      .describe('The id edit_document addresses; a slot is `id:slotName`.'),
+    type: z.string(),
+    props: z.record(z.string(), z.unknown()),
+    slotName: z.string().optional(),
+    symbolId: z.string().optional(),
+    children: z.array(StaticNodeSchema),
+  }),
+)
+
+const GetOutputSchema = DocumentRowSchema.extend({
+  variantId: z.string().optional(),
+  isBaseline: z.boolean().optional(),
+  variants: z
+    .array(VariantSummarySchema)
+    .optional()
+    .describe('Only when the document holds more than one variant.'),
+  content: z.object({ root: z.array(StaticNodeSchema) }).nullish(),
+  metadata: z
+    .record(z.string(), z.unknown())
+    .nullish()
+    .describe('Null until something writes it. Absent when `assembled`.'),
+  names: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe('Editor-facing node names, by node id.'),
+  inlinedSymbolIds: z.array(z.string()).optional(),
+})
+
+type GetOutput = z.infer<typeof GetOutputSchema>
 
 const GetInputSchema = z.object({
   rowId: z.string().describe('Tree row id, as returned by find_documents.'),
@@ -108,6 +156,8 @@ const GetInputSchema = z.object({
     ),
 })
 
+export type GetDocumentInput = z.infer<typeof GetInputSchema>
+
 const SEARCH_BY_KIND = {
   symbol: searchSymbols,
   template: searchTemplates,
@@ -121,11 +171,15 @@ function registerFind(server: ToolServer, deps: ContentReadDeps) {
       title: 'Find documents',
       description: FIND_DESCRIPTION,
       inputSchema: FindInputSchema,
+      outputSchema: FindOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (args: FindArgs) => {
+    async (args) => {
       const search = SEARCH_BY_KIND[args.kind ?? 'page']
-      return jsonResult({ results: await search(deps.gql, args) })
+      const nodes = await search(deps.gql, args)
+      return jsonResult({
+        results: nodes.flatMap((node) => (node ? [node] : [])),
+      })
     },
   )
 }
@@ -142,18 +196,55 @@ function documentIdOf(node: unknown): string | undefined {
   return record.documentId ?? undefined
 }
 
+/** The resolver answers `{ root }` or nothing; the JSON scalar types it as opaque. */
+function staticContentOf(value: unknown): StaticDocument | null {
+  if (typeof value !== 'object' || value === null) return null
+  const document = value as StaticDocument
+  return Array.isArray(document.root) ? document : null
+}
+
+type ResolvedRow = NonNullable<
+  NonNullable<McpResolvePageQuery['documentTrees']>['nodes'][number]
+>
+
+function rowFields(node: ResolvedRow): z.infer<typeof DocumentRowSchema> {
+  if (!('slugPath' in node)) return { rowId: node.rowId, name: node.name }
+  return {
+    rowId: node.rowId,
+    name: node.name,
+    slugPath: node.slugPath,
+    type: node.type,
+    documentId: node.documentId,
+  }
+}
+
+function liveFields(
+  live: LiveReadResult,
+): Pick<GetOutput, 'content' | 'metadata' | 'names' | 'inlinedSymbolIds'> {
+  return {
+    content: live.content,
+    metadata: live.metadata,
+    ...(Object.keys(live.names).length > 0 ? { names: live.names } : {}),
+    inlinedSymbolIds: [],
+  }
+}
+
 /**
  * Naming the variant selects the draft; omitting it serves the published
  * mirror, null until someone publishes.
  */
-async function draftOf(gql: GraphQLClient, rowId: string, variantId: string) {
+async function draftOf(
+  gql: GraphQLClient,
+  rowId: string,
+  variantId: string,
+): Promise<Pick<GetOutput, 'content' | 'inlinedSymbolIds'>> {
   const draft = await gql(DraftDocumentQuery, { rowId, variantId })
   const node = draft.documentTrees?.nodes?.[0]
   if (!node || !('resolvedDocument' in node)) {
-    return { content: null, inlinedSymbolIds: [] as string[] }
+    return { content: null, inlinedSymbolIds: [] }
   }
   return {
-    content: node.resolvedDocument,
+    content: staticContentOf(node.resolvedDocument),
     inlinedSymbolIds: node.inlinedSymbolIds,
   }
 }
@@ -165,6 +256,7 @@ function registerGet(server: ToolServer, deps: ContentReadDeps) {
       title: 'Get document',
       description: GET_DESCRIPTION,
       inputSchema: GetInputSchema,
+      outputSchema: GetOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ rowId, assembled, variant }) => {
@@ -176,33 +268,20 @@ function registerGet(server: ToolServer, deps: ContentReadDeps) {
         )
       }
       const defaultVariantId = variantOf(node)
-      if (!defaultVariantId) return jsonResult(node)
+      if (!defaultVariantId) return jsonResult(rowFields(node))
 
       const documentId = documentIdOf(node) ?? defaultVariantId
       const variants = variantsOf(node)
       const variantId = selectVariant(variants, variant, defaultVariantId)
-      const read = {
+      return jsonResult({
+        ...rowFields(node),
         variantId,
         isBaseline: variants[0]?.variantId === variantId,
         // Only worth reporting where there is a choice to make.
         ...(variants.length > 1 ? { variants } : {}),
-      }
-
-      if (assembled) {
-        return jsonResult({
-          ...node,
-          ...read,
-          ...(await draftOf(deps.gql, rowId, variantId)),
-        })
-      }
-      const live = await deps.readLive({ variantId, documentId })
-      return jsonResult({
-        ...node,
-        ...read,
-        content: live.content,
-        metadata: live.metadata,
-        ...(Object.keys(live.names).length > 0 ? { names: live.names } : {}),
-        inlinedSymbolIds: [],
+        ...(assembled
+          ? await draftOf(deps.gql, rowId, variantId)
+          : liveFields(await deps.readLive({ variantId, documentId }))),
       })
     },
   )

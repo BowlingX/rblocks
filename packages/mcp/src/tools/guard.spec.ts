@@ -38,13 +38,13 @@ describe('guardToolCallback', () => {
     const seen: unknown[] = []
     const guarded = guardToolCallback(
       'find_documents',
-      async (...args: never[]) => {
+      async (...args: unknown[]) => {
         seen.push(...args)
         return value
       },
     )
 
-    const result = await guarded('a' as never, 'b' as never)
+    const result = await guarded('a', 'b')
 
     expect(result).toBe(value)
     expect(seen).toEqual(['a', 'b'])

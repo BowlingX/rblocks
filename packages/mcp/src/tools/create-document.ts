@@ -52,10 +52,10 @@ const InputSchema = z.object({
     ),
 })
 
-type CreateInput = z.infer<typeof InputSchema>
+export type CreateDocumentInput = z.infer<typeof InputSchema>
 
 function validateType(
-  input: CreateInput,
+  input: CreateDocumentInput,
   documentTypes: DocumentTypeDescriptor[],
 ): string | null {
   if (input.fromTemplate && input.kind !== 'page') {
@@ -86,7 +86,7 @@ async function templateDocumentId(gql: GraphQLClient, rowId: string) {
 /** A templated page inherits the template's type unless the caller names one. */
 async function seedContent(
   gql: GraphQLClient,
-  input: CreateInput,
+  input: CreateDocumentInput,
   documentId: string,
 ): Promise<string | null> {
   if (!input.fromTemplate) {
@@ -103,7 +103,7 @@ async function seedContent(
   return input.type ?? data.createDocumentFromTemplate?.result?.type ?? null
 }
 
-async function createPage(gql: GraphQLClient, input: CreateInput) {
+async function createPage(gql: GraphQLClient, input: CreateDocumentInput) {
   const parentId = input.parentId ?? null
   const orderIndex = nextOrderIndex(await TREES.page.childOrders(gql, parentId))
   const documentId = crypto.randomUUID()
@@ -119,7 +119,7 @@ async function createPage(gql: GraphQLClient, input: CreateInput) {
   return { documentId, node: data.addTreeNode?.result }
 }
 
-async function createTemplate(gql: GraphQLClient, input: CreateInput) {
+async function createTemplate(gql: GraphQLClient, input: CreateDocumentInput) {
   const parentId = input.parentId ?? null
   const orderIndex = nextOrderIndex(
     await TREES.template.childOrders(gql, parentId),
@@ -139,7 +139,7 @@ async function createTemplate(gql: GraphQLClient, input: CreateInput) {
   return { documentId, node: data.addTemplateNode?.result }
 }
 
-async function createSymbol(gql: GraphQLClient, input: CreateInput) {
+async function createSymbol(gql: GraphQLClient, input: CreateDocumentInput) {
   const parentId = input.parentId ?? null
   const orderIndex = nextOrderIndex(
     await TREES.symbol.childOrders(gql, parentId),
@@ -162,6 +162,14 @@ const CREATE_BY_KIND = {
   symbol: createSymbol,
 } as const
 
+const OutputSchema = z.object({
+  kind: InputSchema.shape.kind,
+  documentId: z.string(),
+  rowId: z.string(),
+  slug: z.string(),
+  slugPath: z.string(),
+})
+
 export function registerCreateDocumentTool(
   server: ToolServer,
   gql: GraphQLClient,
@@ -173,16 +181,18 @@ export function registerCreateDocumentTool(
       title: 'Create document',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    async (input: CreateInput) => {
+    async (input) => {
       const typeError = validateType(input, documentTypes)
       if (typeError) return errorResult(typeError)
 
       // The content row must commit before anything opens its collaboration
       // room: the server refuses a room whose variant row does not exist.
       const created = await CREATE_BY_KIND[input.kind](gql, input)
-      if (!created.node) {
+      const node = created.node
+      if (!node?.slug || !node.slugPath) {
         return errorResult(
           `Created the ${input.kind} content but the tree node was not returned; it may be orphaned.`,
         )
@@ -190,9 +200,9 @@ export function registerCreateDocumentTool(
       return jsonResult({
         kind: input.kind,
         documentId: created.documentId,
-        rowId: created.node.rowId,
-        slug: created.node.slug,
-        slugPath: created.node.slugPath,
+        rowId: node.rowId,
+        slug: node.slug,
+        slugPath: node.slugPath,
       })
     },
   )

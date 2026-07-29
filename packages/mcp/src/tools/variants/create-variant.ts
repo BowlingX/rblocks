@@ -11,6 +11,7 @@ import {
   ResolveSymbolQuery,
 } from '../../graphql/operations.js'
 import { errorResult, jsonResult } from '../result.js'
+import { DOCUMENT_STATUSES } from './resolve.js'
 
 const DESCRIPTION = [
   'Add a scheduled variant to a page or symbol, seeded with a copy of the',
@@ -32,7 +33,16 @@ const InputSchema = z.object({
     .describe('Name shown in the editor’s variant switcher.'),
 })
 
-type CreateVariantInput = z.infer<typeof InputSchema>
+export type CreateVariantInput = z.infer<typeof InputSchema>
+
+const OutputSchema = z.object({
+  rowId: z.string(),
+  variantId: z
+    .string()
+    .describe('Pass this as `variant` to get_document and edit_document.'),
+  displayName: z.string(),
+  status: z.enum(DOCUMENT_STATUSES),
+})
 
 function documentIdOf(node: unknown): string | undefined {
   if (typeof node !== 'object' || node === null) return undefined
@@ -68,9 +78,10 @@ export function registerCreateVariantTool(
       title: 'Create variant',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    async (input: CreateVariantInput) => {
+    async (input) => {
       const documentId = await resolveDocumentId(gql, input)
       if (!documentId) {
         return errorResult(

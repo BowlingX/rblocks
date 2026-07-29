@@ -4,6 +4,10 @@ import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { ToolServer } from './guard.js'
 
 import { summarizeComponent } from '../registry/project-schema.js'
+import {
+  ReferenceFieldSchema,
+  RichTextConstraintSchema,
+} from './constraint-schemas.js'
 import { errorResult, jsonResult } from './result.js'
 
 const SummarySchema = z.object({
@@ -14,6 +18,28 @@ const SummarySchema = z.object({
 
 const ListOutputSchema = z.object({ components: z.array(SummarySchema) })
 
+const SlotSchema = z.object({
+  name: z.string(),
+  label: z.string().optional(),
+  allowedTypes: z.array(z.string()),
+})
+
+const DescriptorSchema = z.object({
+  type: z.string(),
+  displayLabel: z.string().optional(),
+  propsSchema: z.record(z.string(), z.unknown()),
+  slots: z.array(SlotSchema),
+  externalFields: z.array(z.string()),
+  richText: z.array(RichTextConstraintSchema),
+  references: z.array(ReferenceFieldSchema),
+  defaultProps: z.record(z.string(), z.unknown()).optional(),
+  defaultSlots: z.record(z.string(), z.array(z.string())).optional(),
+})
+
+const DescribeOutputSchema = z.object({
+  components: z.array(DescriptorSchema),
+})
+
 const DescribeInputSchema = z.object({
   types: z
     .array(z.string())
@@ -22,6 +48,8 @@ const DescribeInputSchema = z.object({
       'Component type names from list_components. Pass every type you intend to author in one call.',
     ),
 })
+
+export type DescribeComponentInput = z.infer<typeof DescribeInputSchema>
 
 const LIST_DESCRIPTION = [
   'List the CMS component types this project defines, as a summary:',
@@ -102,6 +130,7 @@ export function registerComponentTools(
       title: 'Describe components',
       description: DESCRIBE_DESCRIPTION,
       inputSchema: DescribeInputSchema,
+      outputSchema: DescribeOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ types }) => {

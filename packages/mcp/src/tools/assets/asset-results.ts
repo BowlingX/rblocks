@@ -2,6 +2,7 @@ import type { ResultOf } from '@graphql-typed-document-node/core'
 
 import type { McpBrowseAssetsQuery } from '../../gql/graphql.js'
 import type { AssetTreeRowFragment } from '../../graphql/operations.js'
+import type { AssetResult, TreeResult } from './result-schemas.js'
 
 type AssetTreeRow = ResultOf<typeof AssetTreeRowFragment>
 
@@ -12,33 +13,6 @@ type FolderNode = NonNullable<
 type AssetRow = NonNullable<
   Extract<AssetTreeRow, { __typename: 'AssetNode' }>['asset']
 >
-
-type ImageRow = Extract<AssetRow, { __typename: 'ImageAsset' }>
-type VideoRow = Extract<AssetRow, { __typename: 'VideoAsset' }>
-
-export interface TreeResult {
-  /** Tree row of the library entry — addresses the entry, never a prop. */
-  nodeRowId: string
-  name: string
-  slugPath: string
-  parentId?: string
-}
-
-interface AssetResult extends TreeResult {
-  /** The id an asset prop or a richtext asset node references. */
-  assetId?: string
-  kind?: AssetRow['category']
-  state?: AssetRow['state']
-  contentType?: string
-  originalFilename?: string
-  altText?: string | null
-  tags?: AssetRow['tags']
-  customMetadata?: AssetRow['customMetadata']
-  width?: ImageRow['width']
-  height?: ImageRow['height']
-  thumbhash?: ImageRow['thumbhash']
-  durationSeconds?: VideoRow['durationSeconds']
-}
 
 /** Only an image or video row carries these, and each carries its own set. */
 function intrinsics(asset: AssetRow): Partial<AssetResult> {

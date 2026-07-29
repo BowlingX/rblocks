@@ -1,17 +1,25 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { ManageTreeInput } from './manage-tree.js'
+
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
-import { callTool, recordingClient } from '../tool-harness.js'
+import { answer, callTool, recordingClient } from '../tool-harness.js'
 import { registerManageTreeTool } from './manage-tree.js'
+import {
+  AddDocumentFolderMutation,
+  AssetSubtreeQuery,
+  DeleteDocumentNodeMutation,
+  DocumentSubtreeQuery,
+  MoveDocumentNodeMutation,
+  RenameDocumentNodeMutation,
+  ReslugDocumentNodeMutation,
+} from './operations.js'
 
 const SCOPES = [CONTENT_WRITE_SCOPE, ASSET_WRITE_SCOPE]
 
 let client = recordingClient()
 
-function manageTree(
-  args: Record<string, unknown>,
-  scopes: readonly string[] = SCOPES,
-) {
+function manageTree(args: ManageTreeInput, scopes: readonly string[] = SCOPES) {
   return callTool(
     (server) => registerManageTreeTool(server, { gql: client.gql, scopes }),
     args,
@@ -24,7 +32,7 @@ function node(
     parentId: string | null
     orderIndex: string
     slugPath: string | null
-    typename: string
+    typename: 'PageNode' | 'DocumentFolder'
   }> = {},
 ) {
   return {
@@ -38,9 +46,18 @@ function node(
   }
 }
 
-function subtree(nodes: unknown[]) {
-  return { fetchSubtree: { nodes } }
+function subtree(nodes: ReturnType<typeof node>[]) {
+  return answer(DocumentSubtreeQuery, { fetchSubtree: { nodes } })
 }
+
+const assetSubtree = answer(AssetSubtreeQuery, {
+  fetchAssetSubtree: { nodes: [] },
+})
+
+const moved = answer(MoveDocumentNodeMutation, {})
+const renamed = answer(RenameDocumentNodeMutation, {})
+const reslugged = answer(ReslugDocumentNodeMutation, {})
+const removed = answer(DeleteDocumentNodeMutation, {})
 
 beforeEach(() => {
   client = recordingClient()
@@ -73,7 +90,7 @@ describe('manage_tree move', () => {
         node('b', { parentId: 'folder', orderIndex: 'a1' }),
         node('mover', { orderIndex: 'a0' }),
       ]),
-      {},
+      moved,
     )
 
     await manageTree({
@@ -97,7 +114,7 @@ describe('manage_tree move', () => {
         node('b', { orderIndex: 'a2' }),
         node('mover', { orderIndex: 'a5' }),
       ]),
-      {},
+      moved,
     )
 
     await manageTree({
@@ -115,7 +132,7 @@ describe('manage_tree move', () => {
   it('resolves a node by slug path as well as by row id', async () => {
     client.queue(
       subtree([node('target', { slugPath: 'about/team' }), node('dest')]),
-      {},
+      moved,
     )
 
     await manageTree({
@@ -169,7 +186,7 @@ describe('manage_tree delete', () => {
   })
 
   it('deletes once confirmed', async () => {
-    client.queue(tree, {})
+    client.queue(tree, removed)
 
     const result = await manageTree({
       tree: 'page',
@@ -189,9 +206,12 @@ describe('manage_tree delete', () => {
 describe('manage_tree create_folder', () => {
   // document_tree_shape_check rejects a page folder that carries a slug.
   it('creates a page folder without a slug', async () => {
-    client.queue(subtree([]), {
-      addTreeNode: { result: { rowId: 'f1', name: 'Hotels', slug: null } },
-    })
+    client.queue(
+      subtree([]),
+      answer(AddDocumentFolderMutation, {
+        addTreeNode: { result: { rowId: 'f1', name: 'Hotels', slug: null } },
+      }),
+    )
 
     const result = await manageTree({
       tree: 'page',
@@ -221,7 +241,7 @@ describe('manage_tree create_folder', () => {
   })
 
   it('still requires a slug in the trees whose folders have one', async () => {
-    client.queue({ fetchAssetSubtree: { nodes: [] } })
+    client.queue(assetSubtree)
 
     const result = await manageTree({
       tree: 'asset',
@@ -238,7 +258,7 @@ describe('manage_tree rename', () => {
   const uuid = '123e4567-e89b-12d3-a456-426614174000'
 
   it('renames a row id without reading the tree', async () => {
-    client.queue({})
+    client.queue(renamed)
 
     await manageTree({
       tree: 'page',
@@ -255,7 +275,7 @@ describe('manage_tree rename', () => {
   })
 
   it('still resolves a slug path through the tree', async () => {
-    client.queue(subtree([node('target', { slugPath: 'about/team' })]), {})
+    client.queue(subtree([node('target', { slugPath: 'about/team' })]), renamed)
 
     await manageTree({
       tree: 'page',
@@ -286,7 +306,7 @@ describe('manage_tree rename_slug', () => {
   })
 
   it('warns that the live URL only moves on publish', async () => {
-    client.queue(subtree([node('p')]), {})
+    client.queue(subtree([node('p')]), reslugged)
 
     const result = await manageTree({
       tree: 'page',
@@ -321,7 +341,7 @@ describe('manage_tree validation', () => {
   })
 
   it('still lists a tree the token cannot write', async () => {
-    client.queue({ fetchAssetSubtree: { nodes: [] } })
+    client.queue(assetSubtree)
 
     const result = await manageTree({ tree: 'asset', action: 'list' }, [])
 

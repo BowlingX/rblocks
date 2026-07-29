@@ -62,7 +62,15 @@ const InputSchema = z.object({
     ),
 })
 
-type UpdateAssetInput = z.infer<typeof InputSchema>
+export type UpdateAssetInput = z.infer<typeof InputSchema>
+
+const OutputSchema = z.object({
+  assetId: z.string(),
+  name: z.string().optional().describe('Only when the entry was renamed.'),
+  altText: z.string().nullable(),
+  tags: z.array(z.string().nullable()),
+  customMetadata: z.unknown(),
+})
 
 function mergeTags(
   current: readonly (string | null)[],
@@ -140,7 +148,7 @@ function writtenResult(
     assetId: input.assetId,
     ...(input.name === undefined ? {} : { name: input.name }),
     altText: written?.altText ?? null,
-    tags: written?.tags ?? [],
+    tags: [...(written?.tags ?? [])],
     customMetadata: written?.customMetadata ?? {},
   }
 }
@@ -180,8 +188,9 @@ export function registerUpdateAssetTool(
       title: 'Update asset',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    (input: UpdateAssetInput) => runUpdate(gql, input),
+    (input) => runUpdate(gql, input),
   )
 }

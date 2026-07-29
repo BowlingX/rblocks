@@ -1,19 +1,34 @@
 import type { ResultOf } from '@graphql-typed-document-node/core'
 
+import { z } from 'zod'
+
+import type { DocumentStatus } from '../../gql/graphql.js'
+
 import { VariantRowFragment } from '../../graphql/operations.js'
 import { ToolError } from '../tool-error.js'
 
 type VariantRow = ResultOf<typeof VariantRowFragment>
 
-export interface VariantSummary {
-  variantId: string
-  displayName: VariantRow['displayName']
-  startAt: VariantRow['startAt']
-  endAt: VariantRow['endAt']
-  status: VariantRow['status']
-  /** The lowest-`orderIndex` row, which holds the document's baseline content. */
-  isBaseline: boolean
-}
+export const DOCUMENT_STATUSES = [
+  'draft',
+  'changed',
+  'published',
+] as const satisfies DocumentStatus[]
+
+export const VariantSummarySchema = z.object({
+  variantId: z.string(),
+  displayName: z.string(),
+  startAt: z.string().nullish(),
+  endAt: z.string().nullish(),
+  status: z.enum(DOCUMENT_STATUSES),
+  isBaseline: z
+    .boolean()
+    .describe(
+      'Set on the lowest-`orderIndex` row, which holds the baseline content.',
+    ),
+})
+
+export type VariantSummary = z.infer<typeof VariantSummarySchema>
 
 interface WithVariants {
   document?: {

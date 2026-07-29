@@ -6,10 +6,10 @@ import type { ToolServer } from '../guard.js'
 import type { TreeName, TreeRow } from './descriptors.js'
 
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from '../../scopes.js'
-import { errorResult, jsonResult } from '../result.js'
+import { jsonResult } from '../result.js'
 import { SLUG_DESCRIPTION, SLUG_PATTERN } from '../slug.js'
 import { ToolError } from '../tool-error.js'
-import { projectRows, TREE_KINDS, TREES } from './descriptors.js'
+import { projectRows, TREE_KINDS, TREES, TreeRowSchema } from './descriptors.js'
 
 const DESCRIPTION = [
   'Read and restructure the four content trees: pages, symbols, templates and',
@@ -73,7 +73,43 @@ const InputSchema = z.object({
     .describe('Required to actually perform a `delete`.'),
 })
 
-type ManageTreeInput = z.infer<typeof InputSchema>
+export type ManageTreeInput = z.infer<typeof InputSchema>
+
+const TreeSchema = z.enum(TREE_KINDS)
+
+const ActedOnSchema = z.object({ tree: TreeSchema, nodeId: z.string() })
+
+const DeletedSchema = ActedOnSchema.extend({
+  action: z.literal('delete'),
+  confirmed: z.boolean(),
+})
+
+const OutputSchema = z.union([
+  z.object({ tree: TreeSchema, nodes: z.array(TreeRowSchema) }),
+  ActedOnSchema.extend({
+    action: z.literal('move'),
+    parentId: z.string().nullable(),
+  }),
+  ActedOnSchema.extend({ action: z.literal('rename'), name: z.string() }),
+  ActedOnSchema.extend({
+    action: z.literal('rename_slug'),
+    slug: z.string(),
+    note: z.string(),
+  }),
+  ActedOnSchema.extend({
+    action: z.literal('create_folder'),
+    name: z.string(),
+    parentId: z.string().nullable(),
+  }),
+  DeletedSchema.extend({
+    wouldDelete: z.number().describe('Set when nothing was deleted yet.'),
+    slugPaths: z.array(z.string()),
+    hint: z.string(),
+  }),
+  DeletedSchema.extend({ deleted: z.number() }),
+])
+
+type ManageTreeOutput = z.infer<typeof OutputSchema>
 
 function requireField<K extends keyof ManageTreeInput>(
   input: ManageTreeInput,
@@ -156,9 +192,9 @@ async function runList(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-) {
+): Promise<ManageTreeOutput> {
   const rows = projectRows(await TREES[tree].subtree(gql, input.parent ?? null))
-  return jsonResult({ tree, nodes: rows })
+  return { tree, nodes: rows }
 }
 
 async function runMove(
@@ -166,7 +202,7 @@ async function runMove(
   tree: TreeName,
   input: ManageTreeInput,
   rows: readonly TreeRow[],
-) {
+): Promise<ManageTreeOutput> {
   const target = findRow(rows, requireField(input, 'node'))
   const parentId = resolveParent(rows, input.parent, target.parentId)
   if (parentId === target.nodeId) {
@@ -178,7 +214,7 @@ async function runMove(
     parentId,
     orderIndex: placementIndex(rows, parentId, input, target.nodeId),
   })
-  return jsonResult({ tree, action: 'move', nodeId: target.nodeId, parentId })
+  return { tree, action: 'move', nodeId: target.nodeId, parentId }
 }
 
 async function runDelete(
@@ -186,13 +222,13 @@ async function runDelete(
   tree: TreeName,
   input: ManageTreeInput,
   rows: readonly TreeRow[],
-) {
+): Promise<ManageTreeOutput> {
   const target = findRow(rows, requireField(input, 'node'))
   const descendants = descendantsOf(rows, target.nodeId)
   const affected = [target, ...descendants]
 
   if (!input.confirm) {
-    return jsonResult({
+    return {
       tree,
       action: 'delete',
       confirmed: false,
@@ -202,17 +238,17 @@ async function runDelete(
         row.slugPath ? [row.slugPath] : [],
       ),
       hint: 'Nothing was changed. Call again with "confirm": true to delete these.',
-    })
+    }
   }
 
   await TREES[tree].remove(gql, { nodeId: target.nodeId })
-  return jsonResult({
+  return {
     tree,
     action: 'delete',
     confirmed: true,
     nodeId: target.nodeId,
     deleted: affected.length,
-  })
+  }
 }
 
 /** `document_tree_shape_check` rejects a page folder that carries a slug. */
@@ -229,7 +265,7 @@ async function runCreateFolder(
   tree: TreeName,
   input: ManageTreeInput,
   rows: readonly TreeRow[],
-) {
+): Promise<ManageTreeOutput> {
   const parentId = resolveParent(rows, input.parent, null)
   const created = await TREES[tree].addFolder(gql, {
     parentId,
@@ -240,15 +276,15 @@ async function runCreateFolder(
     ),
   })
   if (!created) {
-    return errorResult('The folder was not created; nothing changed.')
+    throw new ToolError('The folder was not created; nothing changed.')
   }
-  return jsonResult({
+  return {
     tree,
     action: 'create_folder',
     nodeId: created.rowId,
     name: created.name,
     parentId,
-  })
+  }
 }
 
 /** The backend rejects it anyway; naming the scope makes the refusal actionable. */
@@ -281,13 +317,11 @@ async function runRename(
   gql: GraphQLClient,
   tree: TreeName,
   input: ManageTreeInput,
-) {
+): Promise<ManageTreeOutput> {
   const nodeId = await resolveNodeId(gql, tree, requireField(input, 'node'))
-  await TREES[tree].rename(gql, {
-    nodeId,
-    name: requireField(input, 'name'),
-  })
-  return jsonResult({ tree, action: 'rename', nodeId, name: input.name })
+  const name = requireField(input, 'name')
+  await TREES[tree].rename(gql, { nodeId, name })
+  return { tree, action: 'rename', nodeId, name }
 }
 
 async function runReslug(
@@ -295,24 +329,22 @@ async function runReslug(
   tree: TreeName,
   input: ManageTreeInput,
   rows: readonly TreeRow[],
-) {
+): Promise<ManageTreeOutput> {
   const target = findRow(rows, requireField(input, 'node'))
   if (target.isFolder) {
     throw new ToolError(
       'Folders carry no slug. Rename its display name instead.',
     )
   }
-  await TREES[tree].reslug(gql, {
-    nodeId: target.nodeId,
-    slug: requireField(input, 'slug'),
-  })
-  return jsonResult({
+  const slug = requireField(input, 'slug')
+  await TREES[tree].reslug(gql, { nodeId: target.nodeId, slug })
+  return {
     tree,
     action: 'rename_slug',
     nodeId: target.nodeId,
-    slug: input.slug,
+    slug,
     note: 'The live URL changes only when this is published.',
-  })
+  }
 }
 
 async function run(deps: ManageTreeDeps, input: ManageTreeInput) {
@@ -351,12 +383,13 @@ export function registerManageTreeTool(
       title: 'Manage tree',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
         openWorldHint: false,
       },
     },
-    (input: ManageTreeInput) => run(deps, input),
+    async (input) => jsonResult(await run(deps, input)),
   )
 }

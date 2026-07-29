@@ -5,6 +5,7 @@ import type { ToolServer } from '../guard.js'
 
 import { jsonResult } from '../result.js'
 import { AbortAssetUploadMutation } from './operations.js'
+import { AssetStateResultSchema } from './result-schemas.js'
 import {
   finalize,
   progressReporter,
@@ -30,7 +31,10 @@ const InputSchema = z.object({
     .describe('Abandon the upload rather than completing it.'),
 })
 
-type FinishInput = z.infer<typeof InputSchema>
+const OutputSchema = z.union([
+  AssetStateResultSchema,
+  z.object({ assetId: z.string(), cancelled: z.literal(true) }),
+])
 
 export function registerFinishUploadTool(
   server: ToolServer,
@@ -42,9 +46,10 @@ export function registerFinishUploadTool(
       title: 'Finish asset upload',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    async (input: FinishInput, ctx) => {
+    async (input, ctx) => {
       if (input.cancel) {
         await gql(AbortAssetUploadMutation, { assetId: input.assetId })
         return jsonResult({ assetId: input.assetId, cancelled: true })

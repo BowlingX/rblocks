@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import type { McpSchemaRegistry } from './registry/types.js'
+import type { DescribeComponentInput } from './tools/components.js'
 
 import { createMcpRouteHandler } from './handler.js'
 import {
@@ -81,6 +82,7 @@ const verifier: OAuthTokenVerifier = {
 function createHandler() {
   return createMcpRouteHandler({
     schemaRegistry,
+    assetMetadataSchema: z.object({ credit: z.string().optional() }),
     resource: RESOURCE,
     issuer: 'https://auth.example.com/api/auth',
     jwksUrl: 'https://auth.example.com/api/auth/jwks',
@@ -284,6 +286,10 @@ describe('createMcpRouteHandler protocol revisions', () => {
   })
 })
 
+function describeComponent(client: Client, args: DescribeComponentInput) {
+  return client.callTool({ name: 'describe_component', arguments: args })
+}
+
 describe('createMcpRouteHandler tools', () => {
   it('exposes the full tool surface', async () => {
     const client = await connect(VALID)
@@ -291,6 +297,7 @@ describe('createMcpRouteHandler tools', () => {
     expect(tools.map((tool) => tool.name).toSorted()).toEqual([
       'create_document',
       'create_variant',
+      'describe_asset_metadata',
       'describe_component',
       'edit_document',
       'find_assets',
@@ -303,6 +310,16 @@ describe('createMcpRouteHandler tools', () => {
       'update_asset',
       'upload_asset',
     ])
+    await client.close()
+  })
+
+  it('declares an output schema for every tool', async () => {
+    const client = await connect(VALID)
+    const { tools } = await client.listTools()
+
+    expect(
+      tools.filter((tool) => !tool.outputSchema).map((tool) => tool.name),
+    ).toEqual([])
     await client.close()
   })
 
@@ -320,10 +337,7 @@ describe('createMcpRouteHandler tools', () => {
 
   it('returns the full projection from describe_component', async () => {
     const client = await connect(VALID)
-    const result = await client.callTool({
-      name: 'describe_component',
-      arguments: { types: ['hero'] },
-    })
+    const result = await describeComponent(client, { types: ['hero'] })
     expect(result.structuredContent).toEqual({
       components: [
         {
@@ -347,9 +361,8 @@ describe('createMcpRouteHandler tools', () => {
 
   it('describes several types in one call, in the order asked', async () => {
     const client = await connect(VALID)
-    const result = await client.callTool({
-      name: 'describe_component',
-      arguments: { types: ['banner', 'hero'] },
+    const result = await describeComponent(client, {
+      types: ['banner', 'hero'],
     })
     expect(
       (
@@ -361,10 +374,7 @@ describe('createMcpRouteHandler tools', () => {
 
   it('describes a repeated type once', async () => {
     const client = await connect(VALID)
-    const result = await client.callTool({
-      name: 'describe_component',
-      arguments: { types: ['hero', 'hero'] },
-    })
+    const result = await describeComponent(client, { types: ['hero', 'hero'] })
     expect(
       (result.structuredContent as { components: unknown[] }).components,
     ).toHaveLength(1)
@@ -381,10 +391,7 @@ describe('createMcpRouteHandler tools', () => {
 
   it('names the known types when asked to describe an unknown component', async () => {
     const client = await connect(VALID)
-    const result = await client.callTool({
-      name: 'describe_component',
-      arguments: { types: ['nope'] },
-    })
+    const result = await describeComponent(client, { types: ['nope'] })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('hero')
     await client.close()
@@ -392,10 +399,7 @@ describe('createMcpRouteHandler tools', () => {
 
   it('refuses the whole call when one type of several is unknown', async () => {
     const client = await connect(VALID)
-    const result = await client.callTool({
-      name: 'describe_component',
-      arguments: { types: ['hero', 'nope'] },
-    })
+    const result = await describeComponent(client, { types: ['hero', 'nope'] })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('nope')
     await client.close()

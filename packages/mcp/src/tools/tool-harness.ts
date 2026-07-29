@@ -1,3 +1,4 @@
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import type { McpServer } from '@modelcontextprotocol/server'
 import type { ZodType } from 'zod'
 
@@ -18,27 +19,43 @@ export interface SentRequest {
   variables: Record<string, unknown>
 }
 
+export interface QueuedAnswer<TData = unknown> {
+  data: TData
+}
+
+/**
+ * Pairs a fixture with the document it answers, so it is checked against that
+ * operation's result type rather than passed as an opaque object.
+ */
+export function answer<TData, TVars>(
+  _document: TypedDocumentNode<TData, TVars>,
+  data: TData,
+): QueuedAnswer<TData> {
+  return { data }
+}
+
 export interface RecordingClient {
   gql: GraphQLClient
   sent: SentRequest[]
   /** Answers requests in order; an exhausted queue returns `{}`. */
-  queue: (...responses: unknown[]) => void
+  queue: (...responses: QueuedAnswer[]) => void
   /** Answers every request with the same payload, for single-query tools. */
-  respondWith: (response: unknown) => void
+  respondWith: (response: QueuedAnswer) => void
   operationNames: () => (string | undefined)[]
   lastCall: () => SentRequest
 }
 
 export function recordingClient(): RecordingClient {
   const sent: SentRequest[] = []
-  let responses: unknown[] = []
-  let sticky: unknown
+  let responses: QueuedAnswer[] = []
+  let sticky: QueuedAnswer | undefined
   const gql = ((document: never, variables: never) => {
     sent.push({
       query: print(document),
       variables: variables as Record<string, unknown>,
     })
-    return Promise.resolve(responses.shift() ?? sticky ?? {})
+    const next = responses.shift() ?? sticky
+    return Promise.resolve(next ? next.data : {})
   }) as GraphQLClient
 
   return {
@@ -56,23 +73,29 @@ export function recordingClient(): RecordingClient {
   }
 }
 
-/** Parses args with the schema the tool registered, as the transport would. */
-export function callTool(
+/**
+ * Parses args with the schema the tool registered and checks the result against
+ * its `outputSchema`, as the transport and the server would.
+ */
+export async function callTool<Args extends Record<string, unknown>>(
   register: (server: ToolServer) => void,
-  args: Record<string, unknown>,
+  args: Args,
 ): Promise<ToolResult> {
   let callback: ((args: unknown) => Promise<ToolResult>) | undefined
-  let schema: ZodType | undefined
+  let config: { inputSchema: ZodType; outputSchema?: ZodType } | undefined
   const server = new ToolServer({
     registerTool: (
       _name: string,
-      config: { inputSchema: ZodType },
+      registered: { inputSchema: ZodType; outputSchema?: ZodType },
       cb: unknown,
     ) => {
-      schema = config.inputSchema
+      config = registered
       callback = cb as (args: unknown) => Promise<ToolResult>
     },
   } as unknown as McpServer)
   register(server)
-  return callback!(schema!.parse(args))
+
+  const result = await callback!(config!.inputSchema.parse(args))
+  if (!result.isError) config!.outputSchema?.parse(result.structuredContent)
+  return result
 }

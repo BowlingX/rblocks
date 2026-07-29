@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { GraphQLClient } from '../../graphql/client.js'
 
 import {
@@ -37,15 +39,17 @@ export const TREE_KINDS = ['page', 'symbol', 'template', 'asset'] as const
 
 export type TreeName = (typeof TREE_KINDS)[number]
 
-export interface TreeRow {
-  nodeId: string
-  name: string
-  slug: string | null
-  slugPath: string | null
-  parentId: string | null
-  orderIndex: string
-  isFolder: boolean
-}
+export const TreeRowSchema = z.object({
+  nodeId: z.string(),
+  name: z.string(),
+  slug: z.string().nullable(),
+  slugPath: z.string().nullable(),
+  parentId: z.string().nullable(),
+  orderIndex: z.string(),
+  isFolder: z.boolean(),
+})
+
+export type TreeRow = z.infer<typeof TreeRowSchema>
 
 interface RawRow {
   __typename: string

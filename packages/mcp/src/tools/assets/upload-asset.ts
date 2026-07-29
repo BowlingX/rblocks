@@ -15,12 +15,14 @@ import {
   AbortAssetUploadMutation,
   CreateAssetUploadMutation,
 } from './operations.js'
+import { AssetStateResultSchema } from './result-schemas.js'
 import {
   assertAcceptedMime,
   finalize,
   limitForContentType,
   progressReporter,
   putBytes,
+  signedHeaders,
   slugFromFilename,
   uploadLimits,
   waitForReady,
@@ -73,6 +75,23 @@ const InputSchema = z.object({
 
 type UploadInput = z.infer<typeof InputSchema>
 
+const OutputSchema = z.union([
+  AssetStateResultSchema.extend({ slug: z.string() }),
+  z
+    .object({
+      assetId: z.string(),
+      slug: z.string(),
+      method: z.string(),
+      url: z.string(),
+      headers: z
+        .record(z.string(), z.string())
+        .describe('Send these verbatim; they are signed.'),
+      expiresAt: z.string(),
+      next: z.string(),
+    })
+    .describe('The presigned mode, when no `sourceUrl` was given.'),
+])
+
 function isSlugConflict(error: unknown) {
   return (
     error instanceof GraphQLRequestError &&
@@ -84,7 +103,7 @@ interface CreatedUpload {
   assetId: string
   method: string
   url: string
-  headers: unknown
+  headers: Record<string, string>
   expiresAt: string
   slug: string
 }
@@ -124,7 +143,7 @@ async function claimSlug(
       assetId,
       method: created.method,
       url: created.url,
-      headers: created.headers,
+      headers: signedHeaders(created.headers),
       expiresAt: created.expiresAt,
       slug,
     }
@@ -258,9 +277,10 @@ export function registerUploadAssetTool(
       title: 'Upload asset',
       description: DESCRIPTION,
       inputSchema: InputSchema,
+      outputSchema: OutputSchema,
       annotations: { readOnlyHint: false, openWorldHint: true },
     },
-    async (input: UploadInput, ctx) => {
+    async (input, ctx) => {
       const report = progressReporter(ctx)
       return input.sourceUrl
         ? await uploadFromSource(

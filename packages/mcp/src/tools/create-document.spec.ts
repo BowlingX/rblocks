@@ -13,9 +13,20 @@ import type {
   McpDocumentTypeRegistry,
   McpSchemaRegistry,
 } from '../registry/types.js'
+import type { CreateDocumentInput } from './create-document.js'
 
+import {
+  AddTreeNodeMutation,
+  CreateDocumentFromTemplateMutation,
+  CreateDocumentMutation,
+  CreateSymbolMutation,
+  ResolveTemplateQuery,
+  SymbolChildOrdersQuery,
+  TreeChildOrdersQuery,
+} from '../graphql/operations.js'
 import { createMcpRouteHandler } from '../handler.js'
 import { CONTENT_WRITE_SCOPE, MCP_REQUIRED_SCOPES } from '../scopes.js'
+import { answer, type QueuedAnswer } from './tool-harness.js'
 
 const RESOURCE = 'https://app.example.com/api/mcp'
 const HOST = 'app.example.com'
@@ -58,7 +69,7 @@ const verifier: OAuthTokenVerifier = {
 }
 
 let sent: { query: string; variables: Record<string, unknown> }[] = []
-let responses: unknown[] = []
+let responses: QueuedAnswer[] = []
 
 function stubFetch(): typeof fetch {
   return (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -67,7 +78,7 @@ function stubFetch(): typeof fetch {
       variables: Record<string, unknown>
     }
     sent.push(body)
-    const data = responses.shift() ?? {}
+    const data = responses.shift()?.data ?? {}
     return new Response(JSON.stringify({ data }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -107,8 +118,30 @@ async function connect(token: string) {
   return client
 }
 
-function siblingOrders(field: string, orders: string[]) {
-  return { [field]: { nodes: orders.map((orderIndex) => ({ orderIndex })) } }
+function createDocument(client: Client, args: CreateDocumentInput) {
+  return client.callTool({ name: 'create_document', arguments: args })
+}
+
+function orderRows(orders: string[]) {
+  return { nodes: orders.map((orderIndex) => ({ orderIndex })) }
+}
+
+function pageOrders(orders: string[]) {
+  return answer(TreeChildOrdersQuery, { treeChildren: orderRows(orders) })
+}
+
+function symbolOrders(orders: string[]) {
+  return answer(SymbolChildOrdersQuery, { symbolChildren: orderRows(orders) })
+}
+
+const seeded = answer(CreateDocumentMutation, {
+  createDocumentWithContent: { result: { documentId: 'd1' } },
+})
+
+function treeNode(rowId: string, slug: string) {
+  return answer(AddTreeNodeMutation, {
+    addTreeNode: { result: { rowId, slug, slugPath: slug } },
+  })
 }
 
 function operationNames() {
@@ -147,20 +180,14 @@ describe('write scope gating', () => {
 
 describe('create_document', () => {
   it('commits the content row before the tree node, so the room can load', async () => {
-    responses = [
-      siblingOrders('treeChildren', []),
-      { createDocumentWithContent: { result: { documentId: 'd1' } } },
-      {
-        addTreeNode: {
-          result: { rowId: 'r1', slug: 'about', slugPath: 'about' },
-        },
-      },
-    ]
+    responses = [pageOrders([]), seeded, treeNode('r1', 'about')]
     const client = await connect(WRITER)
 
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'page', name: 'About', slug: 'about', type: 'page' },
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'About',
+      slug: 'about',
+      type: 'page',
     })
 
     expect(operationNames()).toEqual([
@@ -176,17 +203,33 @@ describe('create_document', () => {
     await client.close()
   })
 
-  it('appends after the existing siblings instead of colliding on the default', async () => {
-    responses = [
-      siblingOrders('treeChildren', ['a0', 'a1']),
-      { createDocumentWithContent: { result: { documentId: 'd1' } } },
-      { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
-    ]
+  it('advertises the output schema its structured content is validated against', async () => {
     const client = await connect(WRITER)
 
-    await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'page', name: 'X', slug: 'x', type: 'page' },
+    const tool = (await client.listTools()).tools.find(
+      (entry) => entry.name === 'create_document',
+    )
+
+    expect(tool?.outputSchema).toMatchObject({ type: 'object' })
+    expect(tool?.outputSchema?.['required']).toEqual([
+      'kind',
+      'documentId',
+      'rowId',
+      'slug',
+      'slugPath',
+    ])
+    await client.close()
+  })
+
+  it('appends after the existing siblings instead of colliding on the default', async () => {
+    responses = [pageOrders(['a0', 'a1']), seeded, treeNode('r1', 'x')]
+    const client = await connect(WRITER)
+
+    await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'x',
+      type: 'page',
     })
 
     expect(lastCall().variables['orderIndex']).toBe('a2')
@@ -194,16 +237,14 @@ describe('create_document', () => {
   })
 
   it('seeds the content row with a blank document carrying the type', async () => {
-    responses = [
-      siblingOrders('treeChildren', []),
-      { createDocumentWithContent: { result: { documentId: 'd1' } } },
-      { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
-    ]
+    responses = [pageOrders([]), seeded, treeNode('r1', 'x')]
     const client = await connect(WRITER)
 
-    await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'page', name: 'X', slug: 'x', type: 'page' },
+    await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'x',
+      type: 'page',
     })
 
     const ydoc = new Y.Doc()
@@ -217,18 +258,19 @@ describe('create_document', () => {
 
   it('creates a symbol in a single atomic mutation', async () => {
     responses = [
-      siblingOrders('symbolChildren', []),
-      {
+      symbolOrders([]),
+      answer(CreateSymbolMutation, {
         createSymbolWithDocument: {
           result: { rowId: 's1', slug: 'footer', slugPath: 'footer' },
         },
-      },
+      }),
     ]
     const client = await connect(WRITER)
 
-    await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'symbol', name: 'Footer', slug: 'footer' },
+    await createDocument(client, {
+      kind: 'symbol',
+      name: 'Footer',
+      slug: 'footer',
     })
 
     expect(operationNames()).toEqual([
@@ -240,25 +282,26 @@ describe('create_document', () => {
 
   it('seeds a page from a template and inherits its type', async () => {
     responses = [
-      siblingOrders('treeChildren', []),
-      { templateTrees: { nodes: [{ documentId: 'tpl-doc' }] } },
-      {
+      pageOrders([]),
+      answer(ResolveTemplateQuery, {
+        templateTrees: {
+          nodes: [{ rowId: 'tpl-row', name: 'Tpl', documentId: 'tpl-doc' }],
+        },
+      }),
+      answer(CreateDocumentFromTemplateMutation, {
         createDocumentFromTemplate: {
           result: { documentId: 'd1', type: 'page' },
         },
-      },
-      { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
+      }),
+      treeNode('r1', 'x'),
     ]
     const client = await connect(WRITER)
 
-    await client.callTool({
-      name: 'create_document',
-      arguments: {
-        kind: 'page',
-        name: 'X',
-        slug: 'x',
-        fromTemplate: 'tpl-row',
-      },
+    await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'x',
+      fromTemplate: 'tpl-row',
     })
 
     expect(operationNames()).toEqual([
@@ -273,19 +316,16 @@ describe('create_document', () => {
 
   it('reports a template row that does not exist', async () => {
     responses = [
-      siblingOrders('treeChildren', []),
-      { templateTrees: { nodes: [] } },
+      pageOrders([]),
+      answer(ResolveTemplateQuery, { templateTrees: { nodes: [] } }),
     ]
     const client = await connect(WRITER)
 
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: {
-        kind: 'page',
-        name: 'X',
-        slug: 'x',
-        fromTemplate: 'nope',
-      },
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'x',
+      fromTemplate: 'nope',
     })
 
     expect(result.isError).toBe(true)
@@ -296,14 +336,11 @@ describe('create_document', () => {
   it('refuses a template seed for anything but a page', async () => {
     const client = await connect(WRITER)
 
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: {
-        kind: 'symbol',
-        name: 'X',
-        slug: 'x',
-        fromTemplate: 'tpl-row',
-      },
+    const result = await createDocument(client, {
+      kind: 'symbol',
+      name: 'X',
+      slug: 'x',
+      fromTemplate: 'tpl-row',
     })
 
     expect(result.isError).toBe(true)
@@ -313,14 +350,11 @@ describe('create_document', () => {
 
   it('rejects a type on a symbol, which has none', async () => {
     const client = await connect(WRITER)
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: {
-        kind: 'symbol',
-        name: 'Footer',
-        slug: 'footer',
-        type: 'page',
-      },
+    const result = await createDocument(client, {
+      kind: 'symbol',
+      name: 'Footer',
+      slug: 'footer',
+      type: 'page',
     })
     expect(result.isError).toBe(true)
     expect(sent).toHaveLength(0)
@@ -329,9 +363,11 @@ describe('create_document', () => {
 
   it('rejects an unknown document type before writing anything', async () => {
     const client = await connect(WRITER)
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'page', name: 'X', slug: 'x', type: 'nope' },
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'x',
+      type: 'nope',
     })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('page')
@@ -341,9 +377,10 @@ describe('create_document', () => {
 
   it('rejects a slug the tree constraint would reject', async () => {
     const client = await connect(WRITER)
-    const result = await client.callTool({
-      name: 'create_document',
-      arguments: { kind: 'page', name: 'X', slug: 'Not A Slug' },
+    const result = await createDocument(client, {
+      kind: 'page',
+      name: 'X',
+      slug: 'Not A Slug',
     })
     expect(result.isError).toBe(true)
     expect(sent).toHaveLength(0)
