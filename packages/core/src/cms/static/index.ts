@@ -5,6 +5,12 @@ export {
   variantCacheTag,
 } from './cache.js'
 export { createResolveAction } from './create-resolve-action.js'
+export { type ResolverFailure } from './resolve-external-fields.js'
+export {
+  collectStaticExternalData,
+  type ResolveFailure,
+  type StaticExternalData,
+} from './external-collect.js'
 export {
   fetchDocumentBySlug,
   fetchSymbolBySlug,
@@ -16,6 +22,7 @@ export {
 export {
   createDocumentMetaResolver,
   type DocumentMetaResolverConfig,
+  type MetaResolveFailure,
   type ResolvedDocumentMeta,
 } from './metadata.js'
 export { StaticPageRenderer } from './renderer.js'

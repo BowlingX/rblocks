@@ -21,6 +21,7 @@ export {
   executeGraphQL,
   GraphQLRequestError,
   isForbiddenError,
+  isTransientRequestError,
   isUnauthenticatedError,
 } from './execute-graphql.js'
 export {
@@ -28,6 +29,7 @@ export {
   createExternalDataStore,
   type ExternalDataStore,
   type ExternalDataStoreConfig,
+  externalFieldsOf,
   type ExternalFieldEntry,
   type ExternalPreview,
   type ExternalResolver,
@@ -37,6 +39,8 @@ export {
   type ResolveAction,
   type ResolveRequest,
   type ResolveResponse,
+  type ScopedFieldPath,
+  scopedFieldPaths,
   wrapResolverInput,
 } from './external-data/index.js'
 export {

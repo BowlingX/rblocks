@@ -2,9 +2,13 @@ import type { z } from 'zod'
 
 import { get } from 'es-toolkit/compat'
 
-import { type ExternalFieldDescriptor, unwrapZodSchema } from '#schema'
+import {
+  type ComponentSchemaInput,
+  type ExternalFieldDescriptor,
+  unwrapZodSchema,
+} from '#schema'
 
-import { expandWildcardPaths } from '../wildcard-paths.js'
+import { expandWildcardPaths, pathKey } from '../wildcard-paths.js'
 
 /** Takes only what it reads, so a path/scope pair from any field walk can ask. */
 export function isDescriptorInScope(
@@ -25,6 +29,33 @@ export function isDescriptorInScope(
     fieldKey,
   ])
   return concretePaths.length > 0
+}
+
+export interface ScopedFieldPath {
+  descriptor: ExternalFieldDescriptor
+  path: string[]
+  fieldPath: string
+}
+
+export function* scopedFieldPaths(
+  props: Record<string, unknown>,
+  descriptors: ExternalFieldDescriptor[],
+): Generator<ScopedFieldPath> {
+  for (const descriptor of descriptors) {
+    if (!isDescriptorInScope(props, descriptor)) continue
+    for (const path of expandWildcardPaths(props, descriptor.path)) {
+      yield { descriptor, path, fieldPath: pathKey(path) }
+    }
+  }
+}
+
+export function externalFieldsOf(
+  schema: ComponentSchemaInput,
+): ExternalFieldDescriptor[] {
+  const schemaWithExternal = schema as ComponentSchemaInput & {
+    externalFields?: ExternalFieldDescriptor[]
+  }
+  return schemaWithExternal.externalFields ?? []
 }
 
 export function getInputAtPath(

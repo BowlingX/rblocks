@@ -2,8 +2,13 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { unpublishVariantSync, withPublisher } from '../helpers/publish.js'
 import {
+  currentDraftId,
+  unpublishVariantSync,
+  withPublisher,
+} from '../helpers/publish.js'
+import {
+  addTreeNode,
   createDocumentWithContent,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
@@ -160,7 +165,7 @@ describe('publishing', () => {
   })
 
   describe('publish RLS', () => {
-    test("plain 'user' role cannot see publishes or operations", () =>
+    test("plain 'user' role sees the shared publish queue", () =>
       withRootDb(async (client) => {
         // Seed a publish + op as publisher.
         await becomeUser(
@@ -180,11 +185,46 @@ describe('publishing', () => {
         const { rows: publishes } = await client.query(
           `select id from app_public.publish`,
         )
-        expect(publishes).toHaveLength(0)
+        expect(publishes.length).toBeGreaterThan(0)
         const { rows: ops } = await client.query(
           `select id from app_public.publish_operation`,
         )
-        expect(ops).toHaveLength(0)
+        expect(ops.length).toBeGreaterThan(0)
+      }))
+
+    test('writer edits enqueue ops the writer can read; submit stays publisher-only', () =>
+      withUser(async (client) => {
+        const node = await addTreeNode(client, null, 'writer-page')
+        await client.query(
+          `update app_public.document_variant
+           set data = $1, content_hash = 'writer-edit-hash'
+           where id = app_private.baseline_variant_id($2)`,
+          [Buffer.from('writer-edit'), node.document_id],
+        )
+
+        const publishId = await currentDraftId(client)
+        const { rows: publishes } = await client.query(
+          `select id, status from app_public.publish where id = $1`,
+          [publishId],
+        )
+        expect(publishes[0]).toMatchObject({ status: 'draft' })
+
+        const { rows: ops } = await client.query(
+          `select operation, status from app_public.publish_operation
+           where publish_id = $1
+           order by created_at`,
+          [publishId],
+        )
+        expect(ops).toEqual(
+          expect.arrayContaining([
+            { operation: 'add', status: 'pending' },
+            { operation: 'publish_content', status: 'pending' },
+          ]),
+        )
+
+        await expect(
+          client.query(`select app_public.submit_publish($1)`, [publishId]),
+        ).rejects.toMatchObject({ code: '42501' })
       }))
 
     test('publisher role can see publishes + operations', () =>

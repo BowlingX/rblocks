@@ -1,7 +1,7 @@
 // fallow-ignore-file code-duplication
 // spec-local component schemas intentionally match external-data.spec.ts shapes
 
-import React, { type ReactNode, cloneElement, isValidElement } from 'react'
+import React, { isValidElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,39 +20,12 @@ import {
 
 import type { StaticDocument } from './types.js'
 
+import { renderAsync } from '../__tests__/render-helpers.js'
 import { resolveActionFrom } from '../__tests__/resolver-helpers.js'
+import { collectStaticExternalData } from './external-collect.js'
 import { StaticPageRenderer } from './renderer.js'
 import styles from './renderer.module.css'
 import { serializeDocument } from './serialize.js'
-
-// Resolves the RSC tree before rendering. When unwrapping a function
-// component, its `key` lives on the wrapper (not props) — reapply it to the
-// resolved output so React's list-key warnings don't fire.
-async function resolveAsyncTree(node: ReactNode): Promise<ReactNode> {
-  if (!isValidElement(node)) {
-    if (Array.isArray(node)) return Promise.all(node.map(resolveAsyncTree))
-    return node
-  }
-  const { type, props, key } = node
-  if (typeof type === 'function') {
-    const result = (type as (p: unknown) => unknown)(props)
-    const resolved = (await resolveAsyncTree(
-      (result instanceof Promise ? await result : result) as ReactNode,
-    )) as ReactNode
-    if (key != null && isValidElement(resolved)) {
-      return cloneElement(resolved, { key })
-    }
-    return resolved
-  }
-  const p = props as Record<string, unknown>
-  if (p['children'] === undefined) return node
-  const resolved = await resolveAsyncTree(p['children'] as ReactNode)
-  return { ...node, props: { ...p, children: resolved } } as typeof node
-}
-
-async function renderAsync(element: ReactNode) {
-  return render((await resolveAsyncTree(element)) as React.JSX.Element)
-}
 
 const textSchema = defineComponent({
   type: 'text',
@@ -532,6 +505,7 @@ describe('StaticPageRenderer', () => {
   })
 
   it('renders error state when resolver fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const resolver = vi.fn<ExternalResolver>(async () => {
       throw new Error('Network error')
     })
@@ -555,6 +529,40 @@ describe('StaticPageRenderer', () => {
     expect(screen.getByTestId('product-error')).toHaveTextContent(
       'Error loading Widget',
     )
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
+  it('renders from a pre-built external handle with a single resolve call', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'product',
+        props: { name: 'Widget', details: { sku: 'ABC-123' } },
+        children: [],
+      },
+    ])
+    const productResolver: ExternalResolver = (inputs) =>
+      Promise.resolve(inputs.map(() => ({ price: 42, currency: 'EUR' })))
+    const resolveAction = vi.fn(
+      resolveActionFrom({ products: productResolver }),
+    )
+    const external = collectStaticExternalData(
+      tree,
+      testComponentRegistry,
+      resolveAction,
+    )
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+      resolve: resolveAction,
+      external,
+    })
+    await renderAsync(jsx)
+
+    expect(screen.getByTestId('product-price')).toHaveTextContent('42 EUR')
+    expect(resolveAction).toHaveBeenCalledTimes(1)
   })
 
   it('renders slots with nested children', async () => {

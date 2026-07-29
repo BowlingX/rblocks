@@ -1,6 +1,6 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
-import { type ExecutionResult, print } from 'graphql'
+import { type DocumentNode, type ExecutionResult, print } from 'graphql'
 
 import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
 
@@ -38,6 +38,16 @@ export function isForbiddenError(error: unknown): boolean {
   return error.status === 403 || error.codes.includes(FORBIDDEN_CODE)
 }
 
+/**
+ * Whether a request failure may pass on its own: a network error (`fetch`
+ * rejects with a `TypeError`) or a 5xx answer. Anything else — a 4xx, a
+ * response carrying errors, a malformed body — is a definitive answer.
+ */
+export function isTransientRequestError(error: unknown): boolean {
+  if (error instanceof GraphQLRequestError) return error.status >= 500
+  return error instanceof TypeError
+}
+
 export interface ExecuteGraphQLOptions {
   /** Override the GraphQL endpoint (defaults to `process.env.BLOCKS_GRAPHQL_URL` or `/api/graphql`). */
   endpoint?: string
@@ -54,6 +64,17 @@ function endpointOf(options?: ExecuteGraphQLOptions): string {
       ? null
       : (process.env['BLOCKS_GRAPHQL_URL'] ?? null)
   return fromEnv ?? '/api/graphql'
+}
+
+const printedDocuments = new WeakMap<DocumentNode, string>()
+
+function printDocument(document: DocumentNode): string {
+  let query = printedDocuments.get(document)
+  if (query === undefined) {
+    query = print(document)
+    printedDocuments.set(document, query)
+  }
+  return query
 }
 
 export async function executeGraphQL<TData, TVars>(
@@ -75,7 +96,7 @@ export async function executeGraphQL<TData, TVars>(
       ...headers,
       ...(options?.fetchInit?.headers as Record<string, string> | undefined),
     },
-    body: JSON.stringify({ query: print(document), variables }),
+    body: JSON.stringify({ query: printDocument(document), variables }),
   }
   const response = await (options?.fetchFn ?? fetch)(endpointOf(options), init)
   if (!response.ok) {

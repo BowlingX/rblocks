@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   type DocumentTypeRegistry,
@@ -148,6 +148,40 @@ describe('createDocumentMetaResolver', () => {
       | undefined
     expect(fields?.cover.status).toBe('error')
     expect(fields?.cover.data).toBeUndefined()
+  })
+
+  it('reports resolver failures once through onFailures', async () => {
+    const onFailures = vi.fn()
+    const resolveMeta = createDocumentMetaResolver({
+      registry,
+      resolve: failingResolve,
+      onFailures,
+    })
+
+    await resolveMeta({
+      type: 'media',
+      fields: { title: 'Gallery', cover: { url: 'pic.png' } },
+    })
+
+    expect(onFailures).toHaveBeenCalledExactlyOnceWith([
+      { resolver: 'cover', fieldPath: 'cover', message: 'boom' },
+    ])
+  })
+
+  it('does not call onFailures when every field resolves', async () => {
+    const onFailures = vi.fn()
+    const resolveMeta = createDocumentMetaResolver({
+      registry,
+      resolve,
+      onFailures,
+    })
+
+    await resolveMeta({
+      type: 'media',
+      fields: { title: 'Gallery', cover: { url: 'pic.png' } },
+    })
+
+    expect(onFailures).not.toHaveBeenCalled()
   })
 
   it('does not resolve an external field the author never set', async () => {

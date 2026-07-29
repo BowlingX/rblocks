@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { Form, type FormActions } from '@base-ui/react/form'
 import { Send, X } from 'lucide-react'
@@ -19,8 +19,7 @@ import { PublishFailedBanner } from './publish-failed-banner.js'
 import { messages } from './publish-form.lang.js'
 import styles from './publish-form.module.css'
 import { PublishOpsGrid } from './publish-ops-grid.js'
-
-const EMPTY_OPS: never[] = []
+import { useOpsSelection } from './use-ops-selection.js'
 
 interface PublishFormValues {
   comment: string
@@ -40,6 +39,8 @@ interface PublishFormProps {
   restoringOpId?: string | null
   /** Error surfaced when an inline restore fails. */
   restoreError?: string | null
+  /** Show the ops list without selection, comment or submit (viewer lacks the publish permission). */
+  readOnly?: boolean
 }
 
 function nullIfEmpty(s: string): string | null {
@@ -60,41 +61,16 @@ export function PublishForm(props: PublishFormProps) {
     onRestoreDelete,
     restoringOpId,
     restoreError,
+    readOnly = false,
   } = props
 
   const actionsRef = useRef<FormActions>(null)
-
-  const ops = useMemo(
-    () => draft?.ops.filter((op) => op.status === 'pending') ?? EMPTY_OPS,
-    [draft],
-  )
-  const hasOps = ops.length > 0
-
-  const [deselected, setDeselected] = useState<Set<string>>(() => new Set())
-
-  const { selection, selectedIds } = useMemo(() => {
-    const map: RowSelectionState = {}
-    const ids: string[] = []
-    for (const op of ops) {
-      if (deselected.has(op.rowId)) continue
-      map[op.rowId] = true
-      ids.push(op.rowId)
-    }
-    return { selection: map, selectedIds: ids }
-  }, [ops, deselected])
-
-  const onSelectionChange = useCallback(
-    (next: RowSelectionState) => {
-      setDeselected(() => {
-        const d = new Set<string>()
-        for (const op of ops) if (!next[op.rowId]) d.add(op.rowId)
-        return d
-      })
-    },
-    [ops],
+  const { ops, selection, selectedIds, onSelectionChange } = useOpsSelection(
+    draft,
+    readOnly,
   )
 
-  const showOps = hasOps || latestFailed === null
+  const showOps = ops.length > 0 || latestFailed === null
   const canSubmit = !submitting && selectedIds.length > 0
 
   const onFormSubmit = useCallback(
@@ -126,48 +102,101 @@ export function PublishForm(props: PublishFormProps) {
             <PublishFailedBanner errorReason={latestFailed.errorReason} />
           ) : null}
           {showOps ? (
-            <>
-              <PublishOpsGrid
-                ops={ops}
-                loading={loading}
-                selection={selection}
-                onSelectionChange={onSelectionChange}
-                onRestoreDelete={onRestoreDelete}
-                restoringOpId={restoringOpId}
-              />
-              <Field
-                name="comment"
-                label={intl.formatMessage(messages.commentLabel)}
-              >
-                <Input
-                  name="comment"
-                  type="text"
-                  placeholder={intl.formatMessage(messages.commentPlaceholder)}
-                  disabled={submitting}
-                />
-              </Field>
-            </>
+            <OpsSection
+              ops={ops}
+              loading={loading}
+              submitting={submitting}
+              readOnly={readOnly}
+              selection={selection}
+              onSelectionChange={onSelectionChange}
+              onRestoreDelete={onRestoreDelete}
+              restoringOpId={restoringOpId}
+            />
           ) : null}
-          {error ? <Alert variant="destructive">{error}</Alert> : null}
-          {restoreError ? (
-            <Alert variant="destructive">{restoreError}</Alert>
-          ) : null}
+          <FormAlerts error={error} restoreError={restoreError} />
         </Panel.Body>
-        {showOps ? (
-          <Panel.Footer>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              startIcon={<Send size={14} />}
-              disabled={!canSubmit}
-            >
-              <FormattedMessage defaultMessage="Publish now" />
-            </Button>
-          </Panel.Footer>
-        ) : null}
+        {showOps && !readOnly ? <SubmitFooter disabled={!canSubmit} /> : null}
       </Panel.Root>
     </Form>
+  )
+}
+
+interface OpsSectionProps {
+  ops: PublishOp[]
+  loading: boolean
+  submitting: boolean
+  readOnly: boolean
+  selection?: RowSelectionState
+  onSelectionChange?: (selection: RowSelectionState) => void
+  onRestoreDelete?: (op: PublishOp) => void
+  restoringOpId?: string | null
+}
+
+function OpsSection({
+  ops,
+  loading,
+  submitting,
+  readOnly,
+  selection,
+  onSelectionChange,
+  onRestoreDelete,
+  restoringOpId,
+}: OpsSectionProps) {
+  const intl = useIntl()
+  return (
+    <>
+      <PublishOpsGrid
+        ops={ops}
+        loading={loading}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
+        onRestoreDelete={onRestoreDelete}
+        restoringOpId={restoringOpId}
+      />
+      {readOnly ? null : (
+        <Field name="comment" label={intl.formatMessage(messages.commentLabel)}>
+          <Input
+            name="comment"
+            type="text"
+            placeholder={intl.formatMessage(messages.commentPlaceholder)}
+            disabled={submitting}
+          />
+        </Field>
+      )}
+    </>
+  )
+}
+
+function FormAlerts({
+  error,
+  restoreError,
+}: {
+  error: string | null
+  restoreError?: string | null
+}) {
+  const alerts = { submit: error, restore: restoreError }
+  return Object.entries(alerts).map(([key, message]) =>
+    message ? (
+      <Alert key={key} variant="destructive">
+        {message}
+      </Alert>
+    ) : null,
+  )
+}
+
+function SubmitFooter({ disabled }: { disabled: boolean }) {
+  return (
+    <Panel.Footer>
+      <Button
+        type="submit"
+        variant="primary"
+        size="sm"
+        startIcon={<Send size={14} />}
+        disabled={disabled}
+      >
+        <FormattedMessage defaultMessage="Publish now" />
+      </Button>
+    </Panel.Footer>
   )
 }
 

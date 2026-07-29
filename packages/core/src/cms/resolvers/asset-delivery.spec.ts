@@ -10,22 +10,29 @@ import { createBuiltinResolvers } from './index.js'
 interface CapturedRequest {
   url: string
   authorization: string | null
+  signal: AbortSignal | undefined
   body: { query: string; variables: Record<string, unknown> }
 }
 
-function mockFetch(rows: unknown[], status = 200) {
+function graphqlOk(rows: unknown[], status = 200) {
+  return new Response(JSON.stringify({ data: { assetDelivery: rows } }), {
+    status,
+  })
+}
+
+function mockFetch(thunks: Array<() => Response>) {
   const requests: CapturedRequest[] = []
   const fetchFn = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      const headers = new Headers(init?.headers)
       requests.push({
         url: String(input),
-        authorization: headers.get('authorization'),
+        authorization: new Headers(init?.headers).get('authorization'),
+        signal: init?.signal ?? undefined,
         body: JSON.parse(String(init?.body)) as CapturedRequest['body'],
       })
-      return new Response(JSON.stringify({ data: { assetDelivery: rows } }), {
-        status,
-      })
+      const next = thunks.shift()
+      if (!next) throw new Error('unexpected request')
+      return next()
     },
   )
   return { fetchFn, requests }
@@ -51,7 +58,7 @@ function row(id: string) {
 
 describe('createAssetDeliveryFetcher', () => {
   it('posts the typed AssetDelivery query with a bearer token and maps rows by id', async () => {
-    const { fetchFn, requests } = mockFetch([row('a')])
+    const { fetchFn, requests } = mockFetch([() => graphqlOk([row('a')])])
     const fetchDelivery = createAssetDeliveryFetcher({
       tokenClient,
       endpoint: 'https://api.test/api/graphql',
@@ -83,37 +90,132 @@ describe('createAssetDeliveryFetcher', () => {
     expect(fetchFn).not.toHaveBeenCalled()
   })
 
-  it('rejects on GraphQL errors and non-200 responses', async () => {
-    const failing = vi.fn(
-      async () =>
+  it('rejects on GraphQL errors without retrying', async () => {
+    const { fetchFn, requests } = mockFetch([
+      () =>
         new Response(JSON.stringify({ errors: [{ message: 'nope' }] }), {
           status: 200,
         }),
-    )
+    ])
     await expect(
-      createAssetDeliveryFetcher({ tokenClient, fetchFn: failing })(['a']),
+      createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
     ).rejects.toThrow(/nope/u)
+    expect(requests).toHaveLength(1)
+  })
 
-    const { fetchFn } = mockFetch([], 500)
+  it('rejects on a malformed success answer without retrying', async () => {
+    const { fetchFn, requests } = mockFetch([
+      () => new Response(JSON.stringify({}), { status: 200 }),
+    ])
+    await expect(
+      createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
+    ).rejects.toThrow(/missing data/u)
+    expect(requests).toHaveLength(1)
+  })
+
+  it('rejects on a persistent 5xx after one retry', async () => {
+    const { fetchFn, requests } = mockFetch([
+      () => graphqlOk([], 500),
+      () => graphqlOk([], 500),
+    ])
     await expect(
       createAssetDeliveryFetcher({ tokenClient, fetchFn })(['a']),
     ).rejects.toThrow(/500/u)
+    expect(requests).toHaveLength(2)
+  })
+
+  it('retries once with a fresh token when the API rejects the bearer', async () => {
+    let current = 'stale-token'
+    const rotating = {
+      getAccessToken: vi.fn(async () => current),
+      invalidate: vi.fn(() => {
+        current = 'fresh-token'
+      }),
+    }
+    const { fetchFn, requests } = mockFetch([
+      () => new Response('', { status: 401 }),
+      () => graphqlOk([row('a')]),
+    ])
+
+    const rows = await createAssetDeliveryFetcher({
+      tokenClient: rotating,
+      fetchFn,
+    })(['a'])
+
+    expect(requests.map((r) => r.authorization)).toEqual([
+      'Bearer stale-token',
+      'Bearer fresh-token',
+    ])
+    expect(rotating.invalidate).toHaveBeenCalledTimes(1)
+    expect(rows.get('a')?.src).toBe('signed/a')
+  })
+
+  it('retries a transient 5xx once', async () => {
+    const { fetchFn, requests } = mockFetch([
+      () => new Response('bad gateway', { status: 502 }),
+      () => graphqlOk([row('a')]),
+    ])
+
+    const rows = await createAssetDeliveryFetcher({ tokenClient, fetchFn })([
+      'a',
+    ])
+
+    expect(requests).toHaveLength(2)
+    expect(rows.get('a')?.src).toBe('signed/a')
+  })
+
+  it('retries a network failure once', async () => {
+    const { fetchFn } = mockFetch([
+      () => {
+        throw new TypeError('fetch failed')
+      },
+      () => graphqlOk([row('a')]),
+    ])
+
+    const rows = await createAssetDeliveryFetcher({ tokenClient, fetchFn })([
+      'a',
+    ])
+
+    expect(rows.get('a')?.src).toBe('signed/a')
+  })
+
+  it('retries when acquiring the token fails', async () => {
+    const flaky = {
+      getAccessToken: vi
+        .fn<() => Promise<string>>()
+        .mockRejectedValueOnce(new Error('OAuth token request failed: 503'))
+        .mockResolvedValue('service-token'),
+    }
+    const { fetchFn, requests } = mockFetch([() => graphqlOk([row('a')])])
+
+    const rows = await createAssetDeliveryFetcher({
+      tokenClient: flaky,
+      fetchFn,
+    })(['a'])
+
+    expect(flaky.getAccessToken).toHaveBeenCalledTimes(2)
+    expect(requests.map((r) => r.authorization)).toEqual([
+      'Bearer service-token',
+    ])
+    expect(rows.get('a')?.src).toBe('signed/a')
   })
 })
 
 describe('createBuiltinResolvers', () => {
   it('registers the asset resolver and resolves end to end', async () => {
-    const { fetchFn } = mockFetch([row('a')])
+    const { fetchFn, requests } = mockFetch([() => graphqlOk([row('a')])])
     const registry = createBuiltinResolvers({ tokenClient, fetchFn })
 
     expect(Object.keys(registry)).toEqual([ASSET_RESOLVER_NAME])
 
+    const signal = new AbortController().signal
     const marker: AssetFieldValue = { $asset: true, id: 'a', kind: 'image' }
     const out = await registry[ASSET_RESOLVER_NAME]!(
       [{ value: marker, config: { image: { widths: [400] } } }],
-      { signal: new AbortController().signal },
+      { signal },
     )
 
     expect((out[0] as AssetDeliveryRaw).src).toBe('signed/a')
+    expect(requests[0]!.signal).toBe(signal)
   })
 })

@@ -15,6 +15,7 @@ interface AssetResolverInput {
 export type FetchAssetDelivery = (
   ids: string[],
   config?: AssetDeliveryConfig,
+  signal?: AbortSignal,
 ) => Promise<Map<string, AssetDeliveryRaw>>
 
 /** Mutable per-asset data merged into locally-built editor rows. */
@@ -83,7 +84,7 @@ function mapInputs(inputs: AssetResolverInput[], rowFor: RowFor) {
 export function createAssetResolver(
   fetchDelivery: FetchAssetDelivery,
 ): ExternalResolver {
-  return async (inputs) => {
+  return async (inputs, context) => {
     const typed = inputs as AssetResolverInput[]
 
     const groups = new Map<
@@ -103,7 +104,10 @@ export function createAssetResolver(
     const byConfig = new Map<string, Map<string, AssetDeliveryRaw>>()
     await Promise.all(
       [...groups.entries()].map(async ([key, group]) => {
-        byConfig.set(key, await fetchDelivery([...group.ids], group.config))
+        byConfig.set(
+          key,
+          await fetchDelivery([...group.ids], group.config, context.signal),
+        )
       }),
     )
 

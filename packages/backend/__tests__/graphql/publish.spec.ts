@@ -324,6 +324,20 @@ describe('publish GraphQL', () => {
     )
   })
 
+  test('regular user contributes to and reads the publish queue', async () => {
+    const { publishId } = await seedDraftWithContent(regularHeaders, 'reg-read')
+
+    const fetched = await runAuthenticatedGraphQLQuery(
+      FetchPublishWithOps,
+      regularHeaders,
+      { rowId: publishId },
+    )
+    expect(fetched.errors).toBeUndefined()
+    const publish = fetched.data!.publish!
+    expect(publish.status).toBe('draft')
+    expect(publish.publishOperations.nodes.length).toBeGreaterThan(0)
+  })
+
   test('regular user cannot submit', async () => {
     const draft = await runAuthenticatedGraphQLQuery(
       CurrentDraftPublishMutation,
@@ -357,12 +371,15 @@ describe('publish GraphQL', () => {
     )
     expect(fetched.errors).toBeUndefined()
     const ops = fetched.data?.publish?.publishOperations?.nodes ?? []
-    const contentOp = ops.find((o) => o?.operation === 'publish_content')
     const variantId = await queryAsOwner<{ id: string }>(
       `select app_private.baseline_variant_id($1) as id`,
       [docId],
     )
-    expect(contentOp?.targetId).toBe(variantId[0]!.id)
+    const contentOp = ops.find(
+      (o) =>
+        o?.operation === 'publish_content' && o.targetId === variantId[0]!.id,
+    )
+    expect(contentOp?.status).toBe('pending')
   })
 
   test('documentSource resolves to the wrapping tree row for every op kind', async () => {

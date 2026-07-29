@@ -5,8 +5,8 @@ import { get, set } from 'es-toolkit/compat'
 
 import {
   type ResolveAction,
-  expandWildcardPaths,
-  isDescriptorInScope,
+  type ScopedFieldPath,
+  scopedFieldPaths,
   wrapResolverInput,
 } from '#cms'
 import { type ExternalField, type ExternalFieldDescriptor } from '#schema'
@@ -20,7 +20,41 @@ export type CachedResolve = (
 
 export function createCachedResolve(resolve: ResolveAction): CachedResolve {
   const enqueue = createResolveBatcher(resolve)
-  return (resolverName, input) => enqueue(resolverName, JSON.stringify(input))
+  return (resolverName, input) =>
+    enqueue(resolverName, input, JSON.stringify(input))
+}
+
+export interface ExternalFieldRequest extends ScopedFieldPath {
+  value: Record<string, unknown>
+  input: unknown
+}
+
+/** One resolver call that failed while resolving a field. */
+export interface ResolverFailure {
+  resolver: string
+  fieldPath: string
+  message: string
+}
+
+export function failureMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+export function externalFieldRequests(
+  props: Record<string, unknown>,
+  externalFields: ExternalFieldDescriptor[],
+): ExternalFieldRequest[] {
+  const requests: ExternalFieldRequest[] = []
+  for (const scoped of scopedFieldPaths(props, externalFields)) {
+    const value = get(props, scoped.path) as Record<string, unknown> | undefined
+    if (!value) continue
+    requests.push({
+      ...scoped,
+      value,
+      input: wrapResolverInput(scoped.descriptor, value),
+    })
+  }
+  return requests
 }
 
 // Props may already contain rendered richtext — React elements are not
@@ -33,42 +67,35 @@ function cloneProps(value: unknown): unknown {
 
 export async function resolveExternalFields(
   props: Record<string, unknown>,
-  externalFields: ExternalFieldDescriptor[],
+  requests: ExternalFieldRequest[],
   cachedResolve: CachedResolve,
+  options?: { clone?: boolean },
 ): Promise<Record<string, unknown>> {
-  const result = cloneProps(props) as Record<string, unknown>
+  const result = (
+    options?.clone === false ? props : cloneProps(props)
+  ) as Record<string, unknown>
 
   await Promise.all(
-    externalFields.flatMap((descriptor) => {
-      if (!isDescriptorInScope(result, descriptor)) return []
-      const concretePaths = expandWildcardPaths(result, descriptor.path)
-      return concretePaths.map(async (path) => {
-        const input = get(result, path) as Record<string, unknown> | undefined
-        if (!input) return
-
-        try {
-          const resolved = await cachedResolve(
-            descriptor.resolver,
-            wrapResolverInput(descriptor, input),
-          )
-          const data = descriptor.select
-            ? descriptor.select(resolved, input)
-            : resolved
-          set(result, path, {
-            input,
-            status: 'resolved',
-            data,
-            error: undefined,
-          } satisfies ExternalField)
-        } catch (error) {
-          set(result, path, {
-            input,
-            status: 'error',
-            data: undefined,
-            error,
-          } satisfies ExternalField)
-        }
-      })
+    requests.map(async ({ descriptor, path, value, input }) => {
+      try {
+        const resolved = await cachedResolve(descriptor.resolver, input)
+        const data = descriptor.select
+          ? descriptor.select(resolved, value)
+          : resolved
+        set(result, path, {
+          input: value,
+          status: 'resolved',
+          data,
+          error: undefined,
+        } satisfies ExternalField)
+      } catch (error) {
+        set(result, path, {
+          input: value,
+          status: 'error',
+          data: undefined,
+          error,
+        } satisfies ExternalField)
+      }
     }),
   )
 

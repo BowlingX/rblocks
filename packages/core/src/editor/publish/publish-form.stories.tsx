@@ -78,6 +78,21 @@ const slugCollisionFailure = {
   errorReason: 'Slug already in use',
 }
 
+const deleteOp = () =>
+  op({
+    operation: 'delete',
+    __typename: 'PublishOperationDelete',
+    deletedNode: {
+      __typename: 'PublishedTree',
+      rowId: crypto.randomUUID(),
+      nodeType: 'document',
+      name: 'Winter Campaign Landing',
+      slug: 'winter-campaign',
+      slugPath: 'campaigns/winter-campaign',
+      documentId: crypto.randomUUID(),
+    },
+  } as Partial<PublishOp>)
+
 async function expectFailedBanner(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)
   expect(await canvas.findByText(/last publish failed/iu)).toBeInTheDocument()
@@ -213,41 +228,28 @@ export const FailedBannerWithPendingOps: Story = {
 
 export const WithDeletedOp: Story = {
   args: {
-    draft: draft([
-      op({
-        operation: 'delete',
-        __typename: 'PublishOperationDelete',
-        deletedNode: {
-          __typename: 'PublishedTree',
-          rowId: crypto.randomUUID(),
-          nodeType: 'document',
-          name: 'Winter Campaign Landing',
-          slug: 'winter-campaign',
-          slugPath: 'campaigns/winter-campaign',
-          documentId: crypto.randomUUID(),
-        },
-      } as Partial<PublishOp>),
-    ]),
+    draft: draft([deleteOp()]),
+  },
+}
+
+export const ReadOnly: Story = {
+  args: {
+    draft: draft([op({ operation: 'publish_content' }), deleteOp()]),
+    readOnly: true,
+    onRestoreDelete: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Restore' })
+    expect(canvas.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(canvas.queryByRole('button', { name: 'Publish now' })).toBeNull()
+    expect(canvas.queryByRole('textbox')).toBeNull()
   },
 }
 
 export const RestoreDeletedOp: Story = {
   args: {
-    draft: draft([
-      op({
-        operation: 'delete',
-        __typename: 'PublishOperationDelete',
-        deletedNode: {
-          __typename: 'PublishedTree',
-          rowId: crypto.randomUUID(),
-          nodeType: 'document',
-          name: 'Winter Campaign Landing',
-          slug: 'winter-campaign',
-          slugPath: 'campaigns/winter-campaign',
-          documentId: crypto.randomUUID(),
-        },
-      } as Partial<PublishOp>),
-    ]),
+    draft: draft([deleteOp()]),
     onRestoreDelete: fn(),
   },
   play: async ({ args, canvasElement }) => {

@@ -92,11 +92,13 @@ describe('GraphQL subscriptions end-to-end', () => {
     )
   })
 
-  test('publishChanged rejects a plain user lacking publish_read', async () => {
-    await expectSubscriptionRejected(
+  test('publishChanged delivers events to a plain user (writers watch the shared queue)', async () => {
+    const { message } = await expectPublishCreateEvent(
+      serverHandle.port,
       { Cookie: userCookie },
-      `subscription { publishChanged { event publish { rowId status } } }`,
+      'subs-user-trigger',
     )
+    expect(message.payload?.data?.publishChanged?.publish).not.toBeNull()
   })
 
   test('publishChanged rejects anonymous subscribers before any event leaks', async () => {

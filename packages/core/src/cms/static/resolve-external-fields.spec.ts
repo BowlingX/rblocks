@@ -5,7 +5,10 @@ import { z } from 'zod'
 
 import type { ExternalFieldDescriptor } from '#schema'
 
-import { resolveExternalFields } from './resolve-external-fields.js'
+import {
+  externalFieldRequests,
+  resolveExternalFields,
+} from './resolve-external-fields.js'
 
 const marker = { $asset: true, id: 'x', kind: 'image' }
 
@@ -24,9 +27,10 @@ function baseDescriptor(
 describe('resolveExternalFields', () => {
   it('passes the raw input through when no resolverConfig is set', async () => {
     const cachedResolve = vi.fn().mockResolvedValue({ ok: true })
+    const props = { hero: marker }
     const result = await resolveExternalFields(
-      { hero: marker },
-      [baseDescriptor()],
+      props,
+      externalFieldRequests(props, [baseDescriptor()]),
       cachedResolve,
     )
     expect(cachedResolve).toHaveBeenCalledWith('blocks:asset', marker)
@@ -47,9 +51,12 @@ describe('resolveExternalFields', () => {
       projected: resolved,
     }))
 
+    const props = { hero: marker }
     const result = await resolveExternalFields(
-      { hero: marker },
-      [baseDescriptor({ resolverConfig: config, select })],
+      props,
+      externalFieldRequests(props, [
+        baseDescriptor({ resolverConfig: config, select }),
+      ]),
       cachedResolve,
     )
 
@@ -74,9 +81,10 @@ describe('resolveExternalFields', () => {
     const cachedResolve = vi.fn().mockResolvedValue({ ok: true })
     const body = createElement('div', {}, 'rendered richtext')
 
+    const props = { hero: marker, body, nested: { deep: body } }
     const result = await resolveExternalFields(
-      { hero: marker, body, nested: { deep: body } },
-      [baseDescriptor()],
+      props,
+      externalFieldRequests(props, [baseDescriptor()]),
       cachedResolve,
     )
 

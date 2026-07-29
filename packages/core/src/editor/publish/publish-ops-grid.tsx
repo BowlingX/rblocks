@@ -85,8 +85,9 @@ function TreeCell({ row }: CellContext<PublishOp, unknown>) {
 interface PublishOpsGridProps {
   ops: PublishOp[]
   loading: boolean
-  selection: RowSelectionState
-  onSelectionChange: (selection: RowSelectionState) => void
+  /** When provided together with `onSelectionChange`, rows are selectable via a checkbox column. */
+  selection?: RowSelectionState
+  onSelectionChange?: (selection: RowSelectionState) => void
   /** When provided, `delete` rows gain an inline "Restore" action that un-deletes the node. */
   onRestoreDelete?: (op: PublishOp) => void
   /** Row id of the delete op currently being restored, if any. */
@@ -165,7 +166,7 @@ export function PublishOpsGrid({
       columns={columns}
       data={ops}
       getRowId={getRowId}
-      enableRowSelection
+      enableRowSelection={onSelectionChange != null}
       rowSelection={selection}
       onRowSelectionChange={onSelectionChange}
       isLoading={loading}

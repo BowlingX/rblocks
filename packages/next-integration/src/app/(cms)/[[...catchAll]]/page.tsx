@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 import {
   StaticPageRenderer,
+  collectStaticExternalData,
   createDocumentMetaResolver,
   fetchDocumentBySlug,
   pageCacheTag,
@@ -19,12 +20,9 @@ import { componentRegistry } from '@/lib/cms/registry'
 import { resolve } from '@/lib/cms/resolve'
 import { getServiceToken } from '@/lib/service-token'
 
+import { reportDegraded } from './degraded-policy'
+import { DegradedRenderReport } from './degraded-report'
 import { documentMetaToMetadata } from './metadata'
-
-const resolveDocumentMeta = createDocumentMetaResolver({
-  registry: documentTypeRegistry,
-  resolve,
-})
 
 export default function PublicPage({ params }: PageProps<'/[[...catchAll]]'>) {
   return (
@@ -39,6 +37,12 @@ async function resolvePageMetadata(slug: string): Promise<Metadata> {
   cacheTag(pageCacheTag(slug))
   const resolved = await resolvePublishedPage(slug)
   if (resolved.kind === 'notfound') return {}
+  const resolveDocumentMeta = createDocumentMetaResolver({
+    registry: documentTypeRegistry,
+    resolve,
+    onFailures: (failures) =>
+      reportDegraded(`document meta for "${slug}"`, failures),
+  })
   return documentMetaToMetadata(
     await resolveDocumentMeta(resolved.data.metadata),
     resolved.data.variant.displayName,
@@ -63,12 +67,21 @@ async function PublishedPageContent({
   const slug = `/${(t.catchAll ?? []).join('/')}`
   const resolved = await resolvePublishedPage(slug)
   if (resolved.kind === 'notfound') notFound()
+  const external = collectStaticExternalData(
+    resolved.data.staticDoc,
+    componentRegistry,
+    resolve,
+  )
   return (
-    <StaticPageRenderer
-      document={resolved.data.staticDoc}
-      registry={componentRegistry}
-      resolve={resolve}
-    />
+    <>
+      <StaticPageRenderer
+        document={resolved.data.staticDoc}
+        registry={componentRegistry}
+        resolve={resolve}
+        external={external}
+      />
+      <DegradedRenderReport external={external} slug={slug} />
+    </>
   )
 }
 

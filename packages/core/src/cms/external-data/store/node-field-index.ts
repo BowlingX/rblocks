@@ -5,17 +5,14 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '../../document.js'
+import { matchesWildcardPath } from '../../wildcard-paths.js'
 import {
-  expandWildcardPaths,
-  matchesWildcardPath,
-  pathKey,
-} from '../../wildcard-paths.js'
-import { isDescriptorInScope } from '../scope.js'
+  type ScopedFieldPath as ScopedFieldPathBase,
+  externalFieldsOf,
+  scopedFieldPaths,
+} from '../scope.js'
 
-export interface ScopedFieldPath {
-  descriptor: ExternalFieldDescriptor
-  path: string[]
-  fieldPath: string
+export interface ScopedFieldPath extends ScopedFieldPathBase {
   props: Record<string, unknown>
 }
 
@@ -25,10 +22,10 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
   function getExternalFieldsForType(
     nodeType: string,
   ): ExternalFieldDescriptor[] | null {
-    const schema = doc.registry[nodeType] as
-      | (ComponentSchemaInput & { externalFields?: ExternalFieldDescriptor[] })
-      | undefined
-    return schema?.externalFields?.length ? schema.externalFields : null
+    const schema = doc.registry[nodeType] as ComponentSchemaInput | undefined
+    if (!schema) return null
+    const fields = externalFieldsOf(schema)
+    return fields.length > 0 ? fields : null
   }
 
   function invalidateDocCache() {
@@ -71,12 +68,8 @@ export function createNodeFieldIndex(doc: PageDocument<SchemaRegistry>) {
   function* inScopeFieldPaths(nodeId: string): Generator<ScopedFieldPath> {
     const ext = getNodeExternalFields(nodeId)
     if (!ext) return
-    const { fields, props } = ext
-    for (const descriptor of fields) {
-      if (!isDescriptorInScope(props, descriptor)) continue
-      for (const path of expandWildcardPaths(props, descriptor.path)) {
-        yield { descriptor, path, fieldPath: pathKey(path), props }
-      }
+    for (const scoped of scopedFieldPaths(ext.props, ext.fields)) {
+      yield { ...scoped, props: ext.props }
     }
   }
 

@@ -1,7 +1,5 @@
 import { type ReactNode } from 'react'
 
-import { get } from 'es-toolkit/compat'
-
 import {
   type ComponentRegistry,
   NODE_TYPE_SLOT,
@@ -10,49 +8,43 @@ import {
 import {
   type ResolveAction,
   type SchemaRegistry,
-  expandWildcardPaths,
-  isDescriptorInScope,
+  externalFieldsOf,
   pathKey,
   processPropsForRender,
-  wrapResolverInput,
 } from '#cms'
-import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
-import {
-  type ComponentSchemaInput,
-  type ExternalFieldDescriptor,
-} from '#schema'
 
 import type { StaticDocument, StaticNode } from './types.js'
 
 import { writeSlotCounts } from '../renderer/slot-counts.js'
+import {
+  type StaticExternalData,
+  collectStaticExternalData,
+} from './external-collect.js'
 import styles from './renderer.module.css'
 import {
   type CachedResolve,
-  createCachedResolve,
+  externalFieldRequests,
   resolveExternalFields,
 } from './resolve-external-fields.js'
-import {
-  resolveRichTextAssets,
-  richTextAssetRequests,
-} from './static-richtext.js'
+import { resolveRichTextAssets } from './static-richtext.js'
 
 interface StaticRendererProps<TRegistry extends SchemaRegistry> {
   document: StaticDocument
   registry: ComponentRegistry<TRegistry>
   resolve?: ResolveAction
+  external?: StaticExternalData
 }
 
 export function StaticPageRenderer<TRegistry extends SchemaRegistry>({
   document,
   registry,
   resolve,
+  external,
 }: StaticRendererProps<TRegistry>) {
-  const cachedResolve = resolve ? createCachedResolve(resolve) : null
-
-  // One synchronous pass, so every asset joins the same batch.
-  if (cachedResolve) {
-    prefetchExternalData(document.root, registry, cachedResolve)
-  }
+  const externalData =
+    external ??
+    (resolve ? collectStaticExternalData(document, registry, resolve) : null)
+  const cachedResolve = externalData?.cachedResolve ?? null
 
   return (
     <>
@@ -114,19 +106,20 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
     await resolveRichTextAssets(node.props, schema.props, cachedResolve),
   )
 
-  const schemaWithExternal = schema as ComponentSchemaInput & {
-    externalFields?: ExternalFieldDescriptor[]
-  }
-  const externalFields = schemaWithExternal.externalFields
-  if (externalFields?.length && cachedResolve) {
+  const externalFields = externalFieldsOf(schema)
+  if (externalFields.length > 0 && cachedResolve) {
     processedProps = await resolveExternalFields(
       processedProps,
-      externalFields,
+      externalFieldRequests(
+        node.props as Record<string, unknown>,
+        externalFields,
+      ),
       cachedResolve,
+      { clone: false },
     )
   }
 
-  if (externalFields?.length && resolve) {
+  if (externalFields.length > 0 && resolve) {
     const fieldResolverMap: Record<string, string> = {}
     const fieldConfigMap: Record<string, unknown> = {}
     for (const descriptor of externalFields) {
@@ -201,54 +194,4 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
       <Component {...props} />
     </div>
   )
-}
-
-function prefetchExternalData<TRegistry extends SchemaRegistry>(
-  nodes: StaticNode[],
-  registry: ComponentRegistry<TRegistry>,
-  cachedResolve: CachedResolve,
-) {
-  for (const node of nodes) {
-    if (node.type === NODE_TYPE_SLOT || node.type === NODE_TYPE_SYMBOL_REF) {
-      prefetchExternalData(node.children, registry, cachedResolve)
-      continue
-    }
-
-    const entry = registry[node.type]
-    if (!entry) continue
-
-    const schemaWithExternal = entry.schema as ComponentSchemaInput & {
-      externalFields?: ExternalFieldDescriptor[]
-    }
-
-    if (schemaWithExternal.externalFields?.length) {
-      const props = node.props as Record<string, unknown>
-      for (const descriptor of schemaWithExternal.externalFields) {
-        if (!isDescriptorInScope(props, descriptor)) continue
-        const concretePaths = expandWildcardPaths(props, descriptor.path)
-        for (const path of concretePaths) {
-          const inputValue = get(node.props, path) as
-            | Record<string, unknown>
-            | undefined
-          if (inputValue) {
-            cachedResolve(
-              descriptor.resolver,
-              wrapResolverInput(descriptor, inputValue),
-            ).catch(() => {})
-          }
-        }
-      }
-    }
-
-    for (const { input } of richTextAssetRequests(
-      node.props as Record<string, unknown>,
-      entry.schema.props,
-    )) {
-      cachedResolve(ASSET_RESOLVER_NAME, input).catch(() => {})
-    }
-
-    if (node.children.length > 0) {
-      prefetchExternalData(node.children, registry, cachedResolve)
-    }
-  }
 }

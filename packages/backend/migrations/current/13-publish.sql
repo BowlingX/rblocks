@@ -98,10 +98,10 @@ alter table app_public.publish enable row level security;
 alter table app_public.publish_operation enable row level security;
 
 -- Publishes (drafts + applied + their ops) are visible to anyone holding the
--- `publish_read` permission: publisher/admin (the global draft is shared so the
--- popover shows pending changes) and OAuth bearer clients granted the
--- `publish:read` scope (hydrating publish events for cache invalidation). Plain
--- users don't see pre-release work.
+-- `publish_read` permission: every authenticated app role — content writers
+-- contribute ops to the shared draft and need to see it — plus OAuth bearer
+-- clients granted the `publish:read` scope (hydrating publish events for cache
+-- invalidation). Submitting stays gated on `document_publish`.
 create policy publish_select on app_public.publish
   for select
   using ((select app_public.has_permission('publish_read')));

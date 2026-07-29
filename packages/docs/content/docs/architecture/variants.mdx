@@ -91,7 +91,7 @@ The tab is not all-or-nothing, because the mutations behind it do not share a pe
 | Rename, schedule, reorder or delete a variant | `document_publish` |
 | Submit the publish that applies it            | `document_publish` |
 
-So an editor without `document_publish` still sees every variant, switches between them, queues a publish and adds a variant through the **Add variant** form, while the variants list itself renders read-only with no add/remove/reorder affordances. The same split holds over MCP: `get_document` and `edit_document` take a `variant`, `create_variant` needs only `content_write`, and scheduling is deliberately not exposed.
+So an editor without `document_publish` still sees every variant, switches between them, queues a publish and adds a variant through the **Add variant** form — and follows the queued ops read-only in the publish popover — while the variants list itself renders read-only with no add/remove/reorder affordances. The same split holds over MCP: `get_document` and `edit_document` take a `variant`, `create_variant` needs only `content_write`, and scheduling is deliberately not exposed.
 
 ## Publishing a variant
 

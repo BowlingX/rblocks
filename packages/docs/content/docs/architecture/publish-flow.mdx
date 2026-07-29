@@ -5,7 +5,7 @@ description: How editor edits become published content.
 
 # Publish flow
 
-Edits never publish directly. Every change appends an **op** to the single global draft `publish` row; calling `submit_publish` flips it to `pending` and a worker applies each op atomically. `submit_publish` can publish the **whole draft** or an explicit **subset of op ids** — selected ops split into a new `pending` publish while the unselected ops stay in the draft for a later submit.
+Edits never publish directly. Every change appends an **op** to the single global draft `publish` row; calling `submit_publish` flips it to `pending` and a worker applies each op atomically. `submit_publish` can publish the **whole draft** or an explicit **subset of op ids** — selected ops split into a new `pending` publish while the unselected ops stay in the draft for a later submit. The queue is visible to every authenticated role (`publish_read`); submitting requires `document_publish`, so content writers contribute ops and watch the shared draft read-only.
 
 ## Lifecycle
 

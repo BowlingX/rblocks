@@ -14,17 +14,23 @@ import { Spinner } from '#ui/spinner'
 import { messages } from './publish-button.lang.js'
 import styles from './publish-button.module.css'
 import { PublishForm } from './publish-form.js'
+import { pendingOps } from './use-ops-selection.js'
 import { usePublishPopover } from './use-publish-popover.js'
 import { useRestoreDeleteOp } from './use-restore-delete-op.js'
 
 const POSITIONER_PROPS = { sideOffset: 8, align: 'end' as const }
 
 interface PublishButtonProps {
-  /** Disable the trigger (e.g. when the user lacks publish permission) */
+  /** Disable the trigger (e.g. when the user may not read the publish queue) */
   disabled?: boolean
+  /** Show the queue read-only, without submit (viewer lacks the publish permission). */
+  readOnly?: boolean
 }
 
-export function PublishButton({ disabled }: PublishButtonProps) {
+export function PublishButton({
+  disabled,
+  readOnly = false,
+}: PublishButtonProps) {
   const intl = useIntl()
 
   const {
@@ -55,8 +61,7 @@ export function PublishButton({ disabled }: PublishButtonProps) {
     [intl],
   )
 
-  const pendingCount =
-    draft?.ops.filter((op) => op.status === 'pending').length ?? 0
+  const pendingCount = pendingOps(draft).length
   const loadingTrigger = inFlight || submitting || loading
 
   return (
@@ -81,6 +86,7 @@ export function PublishButton({ disabled }: PublishButtonProps) {
         onRestoreDelete={onRestoreDelete}
         restoringOpId={restoringOpId}
         restoreError={restoreError}
+        readOnly={readOnly}
       />
     </Popover>
   )

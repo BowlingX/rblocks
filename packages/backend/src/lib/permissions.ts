@@ -31,7 +31,7 @@ export const user = ac.newRole({
   content,
   asset,
   document: [],
-  publish: [],
+  publish: ['read'],
   audit: [],
 })
 

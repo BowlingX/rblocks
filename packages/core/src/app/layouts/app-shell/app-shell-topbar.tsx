@@ -64,7 +64,10 @@ export const AppShellTopbar = () => {
           <>
             <PresenceAvatars />
             <AppShellSyncStatus />
-            <PublishButton disabled={!can('document_publish')} />
+            <PublishButton
+              disabled={!can('publish_read')}
+              readOnly={!can('document_publish')}
+            />
             <AppShellUserMenu />
           </>
         }
