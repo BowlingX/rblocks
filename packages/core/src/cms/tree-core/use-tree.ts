@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useMutation } from '@apollo/client/react'
-import { generateKeyBetween } from 'fractional-indexing'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { TreeDropEvent } from '#ui/tree/tree-context.jsx'
 import type { TreeNode } from '#ui/tree/tree-data-source.js'
 
+import { nextOrderIndex } from '#cms/tree-order'
 import { useToast } from '#ui/toast'
 
 import {
@@ -59,8 +59,7 @@ export function useTree<
     (parentId: string | null, slug: string, opts?: AddNodeOpts) => {
       const nodes = nodesRef.current
       const tempId = crypto.randomUUID()
-      const siblings = getSiblings(nodes, parentId)
-      const orderIndex = generateKeyBetween(siblings.at(-1) ?? null, null)
+      const orderIndex = nextOrderIndex(getSiblings(nodes, parentId))
       const sortPath = computeSortPath(nodes, parentId, orderIndex)
       const nodeType = opts?.nodeType ?? 'document'
       const isFolder = nodeType === 'folder'
@@ -129,8 +128,7 @@ export function useTree<
       const isCrossParent = currentParentId !== newParentId
 
       const orderIndex =
-        newOrderIndex ??
-        generateKeyBetween(getSiblings(nodes, newParentId).at(-1) ?? null, null)
+        newOrderIndex ?? nextOrderIndex(getSiblings(nodes, newParentId))
 
       if (isCrossParent) pending.add(nodeId)
       const sortPath = computeSortPath(nodes, newParentId, orderIndex)

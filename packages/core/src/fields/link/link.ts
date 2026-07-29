@@ -6,20 +6,25 @@ import { createCustomField } from '#schema'
 
 import type { BuiltinControls } from '../controls/index.js'
 
-import { LINK_CONTROL_NAME, LINK_LIST_CONTROL_NAME } from './control-names.js'
+import {
+  LINK_CONTROL_NAME,
+  LINK_LIST_CONTROL_NAME,
+  LINK_REFERENCE_SCHEMA_ID,
+} from './control-names.js'
 
 export type LinkFieldOptions = Omit<BaseFieldMeta, 'yjs'>
 
 const linkCustomField = createCustomField<BuiltinControls>()
 
-const createLinkValueSchema = () =>
-  z.object({
+const linkValueSchema = z
+  .object({
     $link: z.literal(true),
     id: z.uuid(),
     slugPath: z.string(),
   })
+  .meta({ id: LINK_REFERENCE_SCHEMA_ID })
 
-type LinkValueSchema = ReturnType<typeof createLinkValueSchema>
+type LinkValueSchema = typeof linkValueSchema
 
 /**
  * A document reference picked from the document tree. Stores
@@ -38,13 +43,13 @@ export function link(
   const { multiple, ...meta } = options
 
   if (multiple) {
-    return linkCustomField(createLinkValueSchema().array().default([]), {
+    return linkCustomField(linkValueSchema.array().default([]), {
       ...meta,
       control: { name: LINK_LIST_CONTROL_NAME },
     })
   }
 
-  return linkCustomField(createLinkValueSchema().nullable().default(null), {
+  return linkCustomField(linkValueSchema.nullable().default(null), {
     ...meta,
     control: { name: LINK_CONTROL_NAME },
   })

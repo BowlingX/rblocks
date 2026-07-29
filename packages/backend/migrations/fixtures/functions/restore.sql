@@ -447,6 +447,6 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.restore_document_content(uuid, uuid) is 'Restores a document variant''s content to a previously published version. When the history entry''s original variant was deleted, p_variant_id selects which existing variant to restore into.';
+comment on function app_public.restore_document_content(uuid, uuid) is 'Restores a document variant''s content to a previously published version. When the history entry''s original variant was deleted, `pVariantId` selects which existing variant to restore into.';
 
 grant execute on function app_public.restore_document_content(uuid, uuid) to ":DB_ROLE_USER";

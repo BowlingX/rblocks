@@ -121,7 +121,11 @@ function prepareAndApply(
 ) {
   const prepared = prepareRichTextEdits(doc, [op], checkCtx(assets))
   expect(prepared.problems).toEqual([])
-  applyOp(doc, op, 0, new Map(), prepared.targets)
+  applyOp(doc, op, 0, {
+    symbols: new Map(),
+    richtext: prepared.targets,
+    refs: new Map(),
+  })
   return prepared.targets.get(0)!
 }
 

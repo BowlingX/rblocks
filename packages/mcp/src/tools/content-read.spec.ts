@@ -5,7 +5,8 @@ import {
   StreamableHTTPClientTransport,
 } from '@modelcontextprotocol/client'
 import { OAuthError, OAuthErrorCode } from '@modelcontextprotocol/server'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { ErrorCode } from '@rblocks/core/errors'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import type { McpSchemaRegistry } from '../registry/types.js'
@@ -52,6 +53,8 @@ interface Recorded {
 
 let recorded: Recorded[] = []
 let nextData: unknown = {}
+let nextErrors: { message: string; extensions?: { code: string } }[] | null =
+  null
 
 function stubFetch(): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -68,7 +71,8 @@ function stubFetch(): typeof fetch {
       query: body.query,
       variables: body.variables,
     })
-    return new Response(JSON.stringify({ data: nextData }), {
+    const payload = nextErrors ? { errors: nextErrors } : { data: nextData }
+    return new Response(JSON.stringify(payload), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     })
@@ -109,6 +113,7 @@ async function connect() {
 beforeEach(() => {
   recorded = []
   nextData = {}
+  nextErrors = null
 })
 
 describe('content read tools', () => {
@@ -206,54 +211,56 @@ describe('content read tools', () => {
     })
     await client.close()
   })
+})
 
-  it('surfaces the id, kind and layout snapshot an asset reference needs', async () => {
-    nextData = {
-      assetSearchNodes: {
-        nodes: [
-          {
-            __typename: 'AssetNode',
-            rowId: 'n1',
-            name: 'Hero shot',
-            slug: 'hero-shot',
-            asset: {
-              __typename: 'ImageAsset',
-              rowId: 'a1',
-              category: 'image',
-              state: 'ready',
-              contentType: 'image/png',
-              width: 1600,
-              height: 900,
-              thumbhash: 'abc123',
-            },
-          },
-        ],
-      },
-    }
+describe('error redaction', () => {
+  let errorLog: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    errorLog.mockRestore()
+  })
+
+  async function findDocumentsError() {
     const client = await connect()
-
     const result = await client.callTool({
-      name: 'find_assets',
-      arguments: { query: 'hero' },
-    })
-
-    // width/height/thumbhash are what let a page reserve space before the
-    // image loads; they live on ImageAsset, not on the Asset interface.
-    // `assetId` is the asset's own row — `nodeRowId` addresses the library
-    // entry holding it, and writing that one into a prop resolves to nothing.
-    expect(result.structuredContent).toMatchObject({
-      results: [
-        {
-          nodeRowId: 'n1',
-          assetId: 'a1',
-          kind: 'image',
-          state: 'ready',
-          width: 1600,
-          height: 900,
-          thumbhash: 'abc123',
-        },
-      ],
+      name: 'find_documents',
+      arguments: { query: 'a' },
     })
     await client.close()
+    expect(result.isError).toBe(true)
+    return JSON.stringify(result.content)
+  }
+
+  it('redacts internal GraphQL errors instead of forwarding them', async () => {
+    nextErrors = [
+      {
+        message:
+          'Cannot query field "findDocuments" on type "Query". Did you mean "documents"?',
+      },
+    ]
+
+    const text = await findDocumentsError()
+
+    expect(text).not.toContain('Cannot query field')
+    expect(text).toContain('find_documents')
+    expect(errorLog).toHaveBeenCalled()
+  })
+
+  it('forwards backend-masked messages for known error codes', async () => {
+    nextErrors = [
+      {
+        message: 'A document with this slug already exists at this level.',
+        extensions: { code: ErrorCode.SlugConflict },
+      },
+    ]
+
+    const text = await findDocumentsError()
+
+    expect(text).toContain('A document with this slug already exists')
+    expect(text).not.toContain('GraphQL errors')
   })
 })

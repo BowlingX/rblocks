@@ -50,9 +50,36 @@ begin atomic
     dt.id asc;
 end;
 
-comment on function app_public.asset_folder_nodes(uuid, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Lists the asset nodes directly inside a folder; a null parent means the tree root. `p_category` (null = all) restricts to the given media categories and `p_mime` (null = all) to exact content types, so a type-restricted picker never pages through assets it cannot use. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. Requires the `asset_read` permission (raises otherwise). Use `assetSearchNodes` to search the whole tree instead.';
+comment on function app_public.asset_folder_nodes(uuid, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.';
 
 grant execute on function app_public.asset_folder_nodes(uuid, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
+
+
+-- Plain SQL and free of a SET clause for the same reason as asset_folder_nodes:
+-- inlined, the caller's LIMIT reaches the sort_path index, which already orders
+-- the tree depth-first. Containment narrows that walk but cannot seek into it,
+-- so a rooted listing still pays for the rows sorted ahead of the subtree.
+create or replace function app_public.asset_subtree_nodes(
+  p_root_id uuid default null,
+  p_category app_public.asset_category[] default null
+) returns setof app_public.asset_tree
+language sql stable parallel safe rows 100
+begin atomic
+  select dt.*
+  from app_private.readable_asset_tree dt
+  join app_private.readable_asset a on a.id = dt.asset_id
+  where dt.node_type = 'asset'
+    and a.deleted_at is null
+    and a.state not in ('pending', 'expired')
+    and (p_category is null or a.category = any(p_category))
+    and (p_root_id is null or dt.path <@ (
+      select t.path from app_private.readable_asset_tree t where t.id = p_root_id))
+  order by dt.sort_path, dt.id;
+end;
+
+comment on function app_public.asset_subtree_nodes(uuid, app_public.asset_category[]) is 'Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.';
+
+grant execute on function app_public.asset_subtree_nodes(uuid, app_public.asset_category[]) to ":DB_ROLE_USER";
 
 
 -- plpgsql, and so deliberately NOT inlined: with the caller's LIMIT pushed down the
@@ -95,7 +122,7 @@ begin
 end;
 $$;
 
-comment on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Finds asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match the search term (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `p_category` and `p_mime` narrow the result the same way as `assetFolderNodes`, and results follow the same flat tree order. Requires the `asset_read` permission (raises otherwise).';
+comment on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) is 'Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.';
 
 grant execute on function app_public.asset_search_nodes(text, app_public.asset_gallery_sort, boolean, app_public.asset_category[], text[]) to ":DB_ROLE_USER";
 
@@ -132,6 +159,6 @@ begin
 end;
 $$ language plpgsql stable parallel safe rows 100;
 
-comment on function app_public.asset_folder_subtree(uuid, int) is 'Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetFolderNodes` and `assetSearchNodes`.';
+comment on function app_public.asset_folder_subtree(uuid, int) is 'Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. A null `pRootId` means the whole library and a null `pMaxDepth` the full depth. Assets are listed separately via `assetFolderNodes`, `assetSubtreeNodes` or `assetSearchNodes`.';
 
 grant execute on function app_public.asset_folder_subtree(uuid, int) to ":DB_ROLE_USER";

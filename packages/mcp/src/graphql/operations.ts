@@ -46,6 +46,18 @@ export const FindTemplatesQuery = graphql(`
   }
 `)
 
+/** Rides along on the resolve query rather than costing a second round trip. */
+export const VariantRowFragment = graphql(`
+  fragment McpVariantRow on DocumentVariant {
+    rowId
+    displayName
+    orderIndex
+    startAt
+    endAt
+    status
+  }
+`)
+
 export const ResolvePageQuery = graphql(`
   query McpResolvePage($rowId: UUID!) {
     documentTrees(condition: { rowId: $rowId }, first: 1) {
@@ -58,6 +70,16 @@ export const ResolvePageQuery = graphql(`
           documentId
           defaultVariant {
             rowId
+          }
+          document {
+            documentVariants(
+              orderBy: [ORDER_INDEX_ASC, PRIMARY_KEY_ASC]
+              first: 100
+            ) {
+              nodes {
+                ...McpVariantRow
+              }
+            }
           }
         }
       }
@@ -83,73 +105,101 @@ export const DraftDocumentQuery = graphql(`
   }
 `)
 
-// The asset selection is spelled out in both queries rather than shared through a
-// fragment: nothing here unmasks a fragment (tool results are serialised untyped),
-// so an exported fragment document would be an export with no consumer.
-export const SearchAssetsQuery = graphql(`
-  query McpSearchAssets($search: String, $limit: Int) {
-    assetSearchNodes(pSearch: $search, first: $limit) {
-      nodes {
+// Both asset queries project their rows through assetResults, so the selection
+// is shared: spelled out twice, a field added to one and not the other would
+// surface as a type error in the projection rather than in the query.
+export const AssetTreeRowFragment = graphql(`
+  fragment McpAssetTreeRow on AssetTree {
+    __typename
+    rowId
+    name
+    slugPath
+    parentId
+    ... on AssetNode {
+      asset {
         __typename
         rowId
-        name
-        slug
-        ... on AssetNode {
-          asset {
-            __typename
-            rowId
-            category
-            state
-            contentType
-            originalFilename
-            altText
-            ... on ImageAsset {
-              width
-              height
-              thumbhash
-            }
-            ... on VideoAsset {
-              width
-              height
-              durationSeconds
-            }
-          }
+        category
+        state
+        contentType
+        originalFilename
+        altText
+        tags
+        customMetadata
+        ... on ImageAsset {
+          width
+          height
+          thumbhash
+        }
+        ... on VideoAsset {
+          width
+          height
+          durationSeconds
         }
       }
     }
   }
 `)
 
-export const ListAssetsQuery = graphql(`
-  query McpListAssets($limit: Int) {
-    assetFolderNodes(first: $limit) {
+export const SearchAssetsQuery = graphql(`
+  query McpSearchAssets(
+    $search: String
+    $category: [AssetCategory]
+    $limit: Int
+    $cursor: Cursor
+  ) {
+    assetSearchNodes(
+      pSearch: $search
+      pCategory: $category
+      first: $limit
+      after: $cursor
+    ) {
       nodes {
-        __typename
+        ...McpAssetTreeRow
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
+    }
+  }
+`)
+
+export const BrowseAssetsQuery = graphql(`
+  query McpBrowseAssets(
+    $folder: UUID
+    $category: [AssetCategory]
+    $limit: Int
+    $cursor: Cursor
+    $withFolders: Boolean!
+  ) {
+    assetFolderSubtree(pRootId: $folder, first: 200)
+      @include(if: $withFolders) {
+      nodes {
         rowId
         name
-        slug
-        ... on AssetNode {
-          asset {
-            __typename
-            rowId
-            category
-            state
-            contentType
-            originalFilename
-            altText
-            ... on ImageAsset {
-              width
-              height
-              thumbhash
-            }
-            ... on VideoAsset {
-              width
-              height
-              durationSeconds
-            }
-          }
-        }
+        slugPath
+        parentId
       }
+      pageInfo {
+        hasNextPage
+      }
+    }
+    assetSubtreeNodes(
+      pRootId: $folder
+      pCategory: $category
+      first: $limit
+      after: $cursor
+    ) {
+      nodes {
+        ...McpAssetTreeRow
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      totalCount
     }
   }
 `)
@@ -159,6 +209,20 @@ export const CreateDocumentMutation = graphql(`
     createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {
       result {
         documentId
+      }
+    }
+  }
+`)
+
+/** Copies the template's baseline content; the tree node is a separate step. */
+export const CreateDocumentFromTemplateMutation = graphql(`
+  mutation McpCreateDocumentFromTemplate($rowId: UUID!, $templateId: UUID!) {
+    createDocumentFromTemplate(
+      input: { pRowId: $rowId, pTemplateId: $templateId }
+    ) {
+      result {
+        documentId
+        type
       }
     }
   }
@@ -200,6 +264,7 @@ export const CreateSymbolMutation = graphql(`
     $name: String!
     $slug: String!
     $parentId: UUID
+    $orderIndex: String!
   ) {
     createSymbolWithDocument(
       input: {
@@ -208,6 +273,7 @@ export const CreateSymbolMutation = graphql(`
         pName: $name
         pSlug: $slug
         pParentId: $parentId
+        pOrderIndex: $orderIndex
       }
     ) {
       result {
@@ -277,6 +343,16 @@ export const ResolveSymbolQuery = graphql(`
           defaultVariant {
             rowId
           }
+          document {
+            documentVariants(
+              orderBy: [ORDER_INDEX_ASC, PRIMARY_KEY_ASC]
+              first: 100
+            ) {
+              nodes {
+                ...McpVariantRow
+              }
+            }
+          }
         }
       }
     }
@@ -293,6 +369,16 @@ export const ResolveTemplateQuery = graphql(`
           documentId
           defaultVariant {
             rowId
+          }
+          document {
+            documentVariants(
+              orderBy: [ORDER_INDEX_ASC, PRIMARY_KEY_ASC]
+              first: 100
+            ) {
+              nodes {
+                ...McpVariantRow
+              }
+            }
           }
         }
       }
@@ -323,6 +409,117 @@ export const AssetPreviewsQuery = graphql(`
       width
       height
       thumbhash
+    }
+  }
+`)
+
+/** `updateAssetMetadata` replaces every field, so a patch has to read first. */
+export const AssetMetadataQuery = graphql(`
+  query McpAssetMetadata($assetId: UUID!) {
+    assets(condition: { rowId: $assetId }, first: 1) {
+      nodes {
+        rowId
+        state
+        altText
+        tags
+        customMetadata
+      }
+    }
+  }
+`)
+
+export const UpdateAssetMetadataMutation = graphql(`
+  mutation McpUpdateAssetMetadata(
+    $assetId: UUID!
+    $altText: String
+    $tags: [String]
+    $customMetadata: JSON
+  ) {
+    updateAssetMetadata(
+      input: {
+        pAssetId: $assetId
+        pAltText: $altText
+        pTags: $tags
+        pCustomMetadata: $customMetadata
+      }
+    ) {
+      result {
+        rowId
+        altText
+        tags
+        customMetadata
+      }
+    }
+  }
+`)
+
+/** The highest order key, which the ascending page above cannot report. */
+export const HighestVariantOrderQuery = graphql(`
+  query McpHighestVariantOrder($documentId: UUID!) {
+    documentVariants(
+      condition: { documentId: $documentId }
+      orderBy: [ORDER_INDEX_DESC]
+      first: 1
+    ) {
+      nodes {
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const CreateDocumentVariantMutation = graphql(`
+  mutation McpCreateDocumentVariant(
+    $documentId: UUID!
+    $variantId: UUID!
+    $displayName: String!
+    $orderIndex: String!
+  ) {
+    createDocumentVariant(
+      input: {
+        pDocumentId: $documentId
+        pVariantId: $variantId
+        pDisplayName: $displayName
+        pOrderIndex: $orderIndex
+      }
+    ) {
+      result {
+        rowId
+        displayName
+        orderIndex
+        status
+      }
+    }
+  }
+`)
+
+// Sibling keys for a fresh fractional index; the `a0` server default collides.
+export const TreeChildOrdersQuery = graphql(`
+  query McpTreeChildOrders($parentId: UUID) {
+    treeChildren(pParentId: $parentId, first: 500) {
+      nodes {
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const SymbolChildOrdersQuery = graphql(`
+  query McpSymbolChildOrders($parentId: UUID) {
+    symbolChildren(pParentId: $parentId, first: 500) {
+      nodes {
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const TemplateChildOrdersQuery = graphql(`
+  query McpTemplateChildOrders($parentId: UUID) {
+    templateChildren(pParentId: $parentId, first: 500) {
+      nodes {
+        orderIndex
+      }
     }
   }
 `)

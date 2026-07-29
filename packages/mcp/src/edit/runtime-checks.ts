@@ -19,6 +19,7 @@ import type { OpProblem } from './static-checks.js'
 import { isTouchedIssue, mergedProps } from './merged-props.js'
 import { movePlacementProblem } from './move-placement.js'
 import { referenceProblems } from './reference-check.js'
+import { isRefAddress } from './refs.js'
 import { applyAssetResolutions } from './resolve-assets.js'
 import { richTextProblems } from './richtext-check.js'
 import { richTextTargets } from './richtext-targets.js'
@@ -295,11 +296,13 @@ function metaProblems(
 
 function dropProblems(
   doc: PageDocument<SchemaRegistry>,
-  op: Extract<EditOp, { op: 'add_component' }>,
+  op: Extract<EditOp, { op: 'add_component' | 'add_symbol_ref' }>,
   index: number,
 ): OpProblem[] {
-  // Root isn't a node in `values` — canDropType throws internally if asked about it.
-  if (op.parent === ROOT) return []
+  // Root isn't a node in `values` — canDropType throws internally if asked about
+  // it. A ref names a slot this batch has yet to create, and refProblems already
+  // proved it exists on that type and accepts this child.
+  if (op.parent === ROOT || isRefAddress(op.parent)) return []
 
   if (doc.getNodeType(op.parent) !== NODE_TYPE_SLOT) {
     return problems(
@@ -308,11 +311,16 @@ function dropProblems(
       `"${op.parent}" is not a slot in this document. Slots exist only once their component does; get_document lists the current ids.`,
     )
   }
-  if (doc.canDropType(op.type, op.parent, 'inside')) return []
+
+  const symbolRef = op.op === 'add_symbol_ref'
+  const childType = symbolRef ? NODE_TYPE_SYMBOL_REF : op.type
+  if (doc.canDropType(childType, op.parent, 'inside')) return []
   return problems(
     index,
     op.op,
-    `"${op.type}" is not an allowed child of "${op.parent}". Check the slot's allowedTypes with describe_component.`,
+    symbolRef
+      ? `This slot does not accept symbol references. A slot that restricts its children must list "${NODE_TYPE_SYMBOL_REF}" in allowedTypes.`
+      : `"${childType}" is not an allowed child of "${op.parent}". Check the slot's allowedTypes with describe_component.`,
   )
 }
 
@@ -327,20 +335,7 @@ function symbolRefProblems(
   if (documentId === doc.documentId) {
     return problems(index, op.op, 'A symbol cannot reference itself.')
   }
-  if (op.parent === ROOT) return []
-  if (doc.getNodeType(op.parent) !== NODE_TYPE_SLOT) {
-    return problems(
-      index,
-      op.op,
-      `"${op.parent}" is not a slot in this document.`,
-    )
-  }
-  if (doc.canDropType(NODE_TYPE_SYMBOL_REF, op.parent, 'inside')) return []
-  return problems(
-    index,
-    op.op,
-    `This slot does not accept symbol references. A slot that restricts its children must list "${NODE_TYPE_SYMBOL_REF}" in allowedTypes.`,
-  )
+  return dropProblems(doc, op, index)
 }
 
 function moveProblems(

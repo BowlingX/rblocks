@@ -2,6 +2,8 @@ import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { EditOp, RichTextEditStep } from './ops.js'
 
 import { editContentBlocks } from './ops.js'
+import { refProblems } from './ref-checks.js'
+import { isRefAddress } from './refs.js'
 
 const ROOT = 'root'
 
@@ -20,7 +22,7 @@ function checkPlacement(
   index: number,
   op: string,
 ): OpProblem[] {
-  if (parent === ROOT || isSlotId(parent)) return []
+  if (parent === ROOT || isSlotId(parent) || isRefAddress(parent)) return []
   return [
     {
       index,
@@ -30,20 +32,42 @@ function checkPlacement(
   ]
 }
 
+/** Core seeds only slots the type declares, so an unnamed one would be a silent no-op. */
+function checkSeededSlots(
+  op: Extract<EditOp, { op: 'add_component' }>,
+  index: number,
+  descriptor: ComponentDescriptor,
+): OpProblem[] {
+  if (!Array.isArray(op.seedDefaultSlots)) return []
+  const declared = descriptor.slots.map((slot) => slot.name)
+  return op.seedDefaultSlots
+    .filter((name) => !declared.includes(name))
+    .map((name) => ({
+      index,
+      op: op.op,
+      message:
+        declared.length > 0
+          ? `\`seedDefaultSlots\` names "${name}", which is not a slot of "${op.type}". Its slots are: ${declared.join(', ')}.`
+          : `\`seedDefaultSlots\` names "${name}", but "${op.type}" declares no slots.`,
+    }))
+}
+
 function checkAdd(
   op: Extract<EditOp, { op: 'add_component' }>,
   index: number,
   components: ComponentDescriptor[],
 ): OpProblem[] {
   const problems = checkPlacement(op.parent, index, op.op)
-  if (!components.some((component) => component.type === op.type)) {
+  const descriptor = components.find((component) => component.type === op.type)
+  if (!descriptor) {
     problems.push({
       index,
       op: op.op,
       message: `Unknown component type "${op.type}". Call list_components for the types this project defines.`,
     })
+    return problems
   }
-  return problems
+  return [...problems, ...checkSeededSlots(op, index, descriptor)]
 }
 
 /**
@@ -255,5 +279,5 @@ export function staticOpProblems(
         return []
     }
   })
-  return [...perOp, ...crossFieldProblems(ops)]
+  return [...perOp, ...crossFieldProblems(ops), ...refProblems(ops, components)]
 }

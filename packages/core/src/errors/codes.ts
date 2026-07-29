@@ -29,6 +29,7 @@ export const ErrorCode = {
   AssetPendingLimit: 'ASSET_PENDING_LIMIT',
   AssetMimeForbidden: 'ASSET_MIME_FORBIDDEN',
   AssetTooLarge: 'ASSET_TOO_LARGE',
+  AssetMetadataTooLarge: 'ASSET_METADATA_TOO_LARGE',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
 } as const
 
@@ -128,6 +129,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     sqlstate: 'BL003',
     code: ErrorCode.AssetPendingLimit,
     message: 'Too many uploads in progress — finish or cancel some first.',
+  },
+  {
+    sqlstate: '23514',
+    constraint: 'asset_custom_metadata_size',
+    code: ErrorCode.AssetMetadataTooLarge,
+    message: 'The custom metadata for this asset exceeds the 64 KiB limit.',
   },
   {
     sqlstate: '23505',

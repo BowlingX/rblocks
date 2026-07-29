@@ -2,24 +2,40 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
 import { type ExecutionResult, print } from 'graphql'
 
-import { UNAUTHENTICATED_CODE } from '#auth-actions'
+import { FORBIDDEN_CODE, UNAUTHENTICATED_CODE } from '#auth-actions'
 
-/** Carries the codes the API answered with, so a caller can tell an expired token from a real failure. */
+export interface GraphQLErrorEntry {
+  message: string
+  code: string | null
+}
+
+/** Carries the individual errors the API answered with, so a caller can tell an expired token from a real failure. */
 export class GraphQLRequestError extends Error {
   readonly status: number
+  readonly errors: readonly GraphQLErrorEntry[]
   readonly codes: readonly string[]
 
-  constructor(message: string, status: number, codes: readonly string[]) {
+  constructor(
+    message: string,
+    status: number,
+    errors: readonly GraphQLErrorEntry[],
+  ) {
     super(message)
     this.name = 'GraphQLRequestError'
     this.status = status
-    this.codes = codes
+    this.errors = errors
+    this.codes = errors.flatMap((entry) => (entry.code ? [entry.code] : []))
   }
 }
 
 export function isUnauthenticatedError(error: unknown): boolean {
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)
+}
+
+export function isForbiddenError(error: unknown): boolean {
+  if (!(error instanceof GraphQLRequestError)) return false
+  return error.status === 403 || error.codes.includes(FORBIDDEN_CODE)
 }
 
 export interface ExecuteGraphQLOptions {
@@ -74,9 +90,12 @@ export async function executeGraphQL<TData, TVars>(
     throw new GraphQLRequestError(
       `GraphQL errors: ${json.errors.map((e) => e.message).join('; ')}`,
       response.status,
-      json.errors.flatMap((entry) => {
+      json.errors.map((entry) => {
         const code = entry.extensions?.['code']
-        return typeof code === 'string' ? [code] : []
+        return {
+          message: entry.message,
+          code: typeof code === 'string' ? code : null,
+        }
       }),
     )
   }

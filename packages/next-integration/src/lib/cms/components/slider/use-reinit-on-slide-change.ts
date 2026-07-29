@@ -13,9 +13,17 @@ export function useReinitOnSlideChange(emblaApi: EmblaApi) {
 
     const observer = new MutationObserver(() => {
       const index = emblaApi.selectedSnap()
+      const selectedNode = emblaApi.slideNodes()[index]
       emblaApi.reInit()
       const total = emblaApi.snapList().length
-      if (total > 0) emblaApi.goTo(Math.min(index, total - 1), true)
+      if (total === 0) return
+      const restored = selectedNode
+        ? emblaApi.slideNodes().indexOf(selectedNode)
+        : -1
+      emblaApi.goTo(
+        restored === -1 ? Math.min(index, total - 1) : restored,
+        true,
+      )
     })
 
     observer.observe(target, { childList: true })

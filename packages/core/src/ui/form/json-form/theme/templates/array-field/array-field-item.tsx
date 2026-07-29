@@ -14,6 +14,7 @@ import { FormContextType } from '#ui/form/json-form/theme/templates/form-context
 
 import { LazyArrayItem } from './lazy-array-item.js'
 import { useLazyArrayItem } from './lazy-item-context.js'
+import { useArrayOrderable } from './orderable-context.js'
 import { SortableItem } from './sortable-item.js'
 
 interface ChildFieldProps {
@@ -41,8 +42,7 @@ function ArrayFieldItemTemplateImpl<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >(props: ArrayFieldItemTemplateProps<T, S, F>) {
-  const { children, buttonsProps, itemKey, uiSchema, registry, disabled } =
-    props
+  const { children, buttonsProps, itemKey, uiSchema, registry } = props
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const ArrayFieldItemButtonsTemplate = getTemplate<
     'ArrayFieldItemButtonsTemplate',
@@ -52,13 +52,14 @@ function ArrayFieldItemTemplateImpl<
   >('ArrayFieldItemButtonsTemplate', registry, uiOptions)
 
   const lazyMount = useLazyArrayItem()
+  const orderable = useArrayOrderable()
   const childProps = getChildProps(children)
   const useLazy = lazyMount && shouldLazyMount(childProps)
 
   return (
     <SortableItem
       id={itemKey}
-      disabled={disabled}
+      orderable={orderable}
       actions={<ArrayFieldItemButtonsTemplate {...buttonsProps} />}
     >
       {useLazy ? (

@@ -1,3 +1,4 @@
+import type { McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import type {
   McpDocumentTypeRegistry,
   McpSchemaRegistry,
@@ -12,6 +13,10 @@ export interface McpEndpointsOptions {
   schemaRegistry: McpSchemaRegistry
   /** Document types a page or template may be created as. */
   documentTypeRegistry?: McpDocumentTypeRegistry
+  /** The workspace's `assetMetadataSchema`, describing an asset's custom fields. */
+  assetMetadataSchema?: McpAssetMetadataSchema
+  /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
+  uploadAllowedHosts?: readonly string[]
   /** GraphQL endpoint the content tools query as the requesting user. */
   graphqlEndpoint: string
   /** Websocket URL of the collaboration endpoint. */
@@ -42,6 +47,12 @@ export function createMcpEndpoints(options: McpEndpointsOptions): McpEndpoints {
       schemaRegistry: options.schemaRegistry,
       ...(options.documentTypeRegistry
         ? { documentTypeRegistry: options.documentTypeRegistry }
+        : {}),
+      ...(options.assetMetadataSchema
+        ? { assetMetadataSchema: options.assetMetadataSchema }
+        : {}),
+      ...(options.uploadAllowedHosts
+        ? { uploadAllowedHosts: options.uploadAllowedHosts }
         : {}),
       graphqlEndpoint: options.graphqlEndpoint,
       collabUrl: options.collabUrl,

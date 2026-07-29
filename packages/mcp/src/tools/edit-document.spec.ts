@@ -1,4 +1,4 @@
-import { type SchemaRegistry } from '@rblocks/core/cms'
+import { type SchemaRegistry, createPageDocument } from '@rblocks/core/cms'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
@@ -48,6 +48,23 @@ const registry = {
     props: z.object({ title: z.string().default('') }),
     externalFields: [],
   },
+  hero: {
+    type: 'hero',
+    props: z.object({ title: z.string().default('') }),
+    externalFields: [],
+  },
+  slider: {
+    type: 'slider',
+    props: z.object({}),
+    slots: { slides: { allowedTypes: [{ type: 'hero' }] } },
+    defaultSlots: {
+      slides: [
+        { type: 'hero', props: { title: 'Seeded 1' } },
+        { type: 'hero', props: { title: 'Seeded 2' } },
+      ],
+    },
+    externalFields: [],
+  },
 } as unknown as SchemaRegistry
 
 const components: ComponentDescriptor[] = [
@@ -55,6 +72,22 @@ const components: ComponentDescriptor[] = [
     type: 'article',
     propsSchema: {},
     slots: [],
+    externalFields: [],
+    references: [],
+    richText: [],
+  },
+  {
+    type: 'hero',
+    propsSchema: {},
+    slots: [],
+    externalFields: [],
+    references: [],
+    richText: [],
+  },
+  {
+    type: 'slider',
+    propsSchema: {},
+    slots: [{ name: 'slides', allowedTypes: ['hero'] }],
     externalFields: [],
     references: [],
     richText: [],
@@ -100,6 +133,58 @@ describe('editInRoom', () => {
     ])
     expect(events[0]).toEqual({ type: 'hold', targets: [] })
     expect(events[1]!.targets).toEqual([{ node: outcome.created[0]!.id }])
+  })
+
+  it('fills a fresh component in one batch, without seeded content', async () => {
+    const { editing, events } = fakeEditing()
+    const ydoc = new Y.Doc()
+    roomFake.ydoc = ydoc
+    roomFake.editing = editing
+
+    const outcome = await editInRoom(
+      deps,
+      target,
+      [
+        {
+          op: 'add_component',
+          parent: 'root',
+          type: 'slider',
+          ref: 's',
+          seedDefaultSlots: false,
+        },
+        {
+          op: 'add_component',
+          parent: '@s:slides',
+          type: 'hero',
+          props: { title: 'Written 1' },
+        },
+        {
+          op: 'add_component',
+          parent: '@s:slides',
+          type: 'hero',
+          props: { title: 'Written 2' },
+        },
+      ],
+      resolutions,
+    )
+
+    expect(outcome.problems).toEqual([])
+    expect(outcome.created).toHaveLength(3)
+    expect(outcome.created[0]).toMatchObject({ index: 0, ref: 's' })
+    expect(outcome.created[1]?.ref).toBeUndefined()
+
+    const doc = createPageDocument({ ydoc, registry, documentId: 'd1' })
+    const slides = doc.getChildren(`${outcome.created[0]!.id}:slides`)
+    expect(slides).toEqual([outcome.created[1]!.id, outcome.created[2]!.id])
+    expect(
+      slides.map((id) => (doc.getNodeProps(id) as { title: string }).title),
+    ).toEqual(['Written 1', 'Written 2'])
+
+    // "@s" is not a node id anyone can resolve — the extend claims the real ids.
+    expect(events[0]).toEqual({ type: 'hold', targets: [] })
+    expect(events[1]!.targets).toEqual(
+      outcome.created.map((node) => ({ node: node.id })),
+    )
   })
 
   it('settles without applying when validation refuses the batch', async () => {

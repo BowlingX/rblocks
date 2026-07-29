@@ -15,6 +15,7 @@ import {
   collectRichTextConstraints,
   type RichTextConstraint,
 } from './richtext-constraints.js'
+import { STUBBABLE_SCHEMA_IDS, stubSchemaDefs } from './stub-defs.js'
 
 export interface SlotDescriptor {
   name: string
@@ -115,7 +116,10 @@ export function projectComponentSchema(
 ): ComponentDescriptor {
   const descriptor: ComponentDescriptor = {
     type,
-    propsSchema: z.toJSONSchema(schema.props, { io: 'input' }),
+    propsSchema: stubSchemaDefs(
+      z.toJSONSchema(schema.props, { io: 'input' }),
+      STUBBABLE_SCHEMA_IDS,
+    ),
     slots: projectSlots(schema.slots),
     externalFields: schema.externalFields.map((field) => field.path.join('.')),
     richText: collectRichTextConstraints(schema.props),

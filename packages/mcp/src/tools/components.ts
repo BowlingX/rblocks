@@ -1,8 +1,7 @@
-import type { McpServer } from '@modelcontextprotocol/server'
-
 import { z } from 'zod'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
+import type { ToolServer } from './guard.js'
 
 import { summarizeComponent } from '../registry/project-schema.js'
 import { errorResult, jsonResult } from './result.js'
@@ -15,35 +14,53 @@ const SummarySchema = z.object({
 
 const ListOutputSchema = z.object({ components: z.array(SummarySchema) })
 
+const DescribeInputSchema = z.object({
+  types: z
+    .array(z.string())
+    .min(1)
+    .describe(
+      'Component type names from list_components. Pass every type you intend to author in one call.',
+    ),
+})
+
 const LIST_DESCRIPTION = [
   'List the CMS component types this project defines, as a summary:',
   'the type name, its label, and the names of the slots it exposes.',
-  'Call describe_component for a type before authoring its props —',
-  'the full prop schemas are deliberately not returned here.',
+  'Call describe_component before authoring props — it takes a list of types,',
+  'so describe every type the page needs in one call rather than one at a time.',
+  'The full prop schemas are deliberately not returned here.',
 ].join(' ')
 
 const DESCRIBE_DESCRIPTION = [
-  'Describe one component type: its props as a JSON Schema, the slots it',
-  'exposes and which child types each accepts, the prop paths resolved from',
-  'external data sources, the defaults applied on creation, and the authoring',
-  'constraints on any richtext prop.',
+  'Describe one or more component types: their props as a JSON Schema, the',
+  'slots each exposes and which child types those accept, the prop paths',
+  'resolved from external data sources, the defaults applied on creation, and',
+  'the authoring constraints on any richtext prop. Pass every type the page',
+  'needs in one call; describing them one at a time only costs round trips.',
   'Read `defaultProps` and `defaultSlots` before creating one. A prop omitted',
   'entirely is filled from `defaultProps`, but that merge is one level deep:',
   'naming a key replaces its whole value, so a partial object loses the sibling',
   "defaults nested inside it — either falling back to that prop schema's own",
   'default or failing validation. To change one field of a nested object, send',
   'the whole object.',
-  'Every slot named in `defaultSlots` is',
-  'created already holding those child types as real nodes with real content —',
-  'so appending to such a slot ADDS to that content rather than filling an',
-  'empty slot, and the seeded copy is shared with every other document built',
-  'from this component.',
+  'Every slot named in `defaultSlots` is created already holding those child',
+  'types as real nodes with real content — so appending to such a slot ADDS to',
+  'that content rather than filling an empty slot, and the seeded copy is',
+  "shared with every other document built from this component. edit_document's",
+  'add_component takes `"seedDefaultSlots": false` to create those slots empty',
+  'instead, or `["<slotName>", …]` to empty only the slots it names. Only the',
+  'child types are reported here, not the copy they carry — read it back with',
+  'get_document if you need to see what a seeded slot holds.',
   'Richtext constraints are not expressible in JSON Schema: each entry carries',
   'an `example` document to copy, the `headingLevels` it accepts where it can',
   'hold a heading, and `singleBlock` when it holds exactly one block. Node',
   'names do not follow the tag name — tag `inline` requires a node named',
-  '`inlineSpan` — so copy the `example`. edit_document validates richtext',
-  "against the field's own schema and rejects a batch that violates it, naming",
+  '`inlineSpan` — so copy the `example`. Where a field declares `assetKinds`',
+  'the `example` also carries an `asset` block node, the shape an image takes',
+  'inside richtext: it names `attrs.id` alone and the remaining attributes are',
+  'filled from the library row on write, exactly as a reference prop is.',
+  "edit_document validates richtext against the field's own schema and rejects",
+  'a batch that violates it, naming',
   'each problem; content reaching storage by other routes is not checked and is',
   'silently dropped when an editor next opens the document.',
   'A multi-block richtext field on an existing document is edited per block',
@@ -60,7 +77,7 @@ const DESCRIBE_DESCRIPTION = [
 ].join(' ')
 
 export function registerComponentTools(
-  server: McpServer,
+  server: ToolServer,
   components: ComponentDescriptor[],
 ) {
   server.registerTool(
@@ -82,22 +99,29 @@ export function registerComponentTools(
   server.registerTool(
     'describe_component',
     {
-      title: 'Describe component',
+      title: 'Describe components',
       description: DESCRIBE_DESCRIPTION,
-      inputSchema: z.object({
-        type: z.string().describe('Component type name from list_components.'),
-      }),
+      inputSchema: DescribeInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ type }) => {
-      const descriptor = components.find((component) => component.type === type)
-      if (!descriptor) {
+    ({ types }) => {
+      const byType = new Map(
+        components.map((component) => [component.type, component]),
+      )
+      const found: ComponentDescriptor[] = []
+      const unknown: string[] = []
+      for (const type of new Set(types)) {
+        const descriptor = byType.get(type)
+        if (descriptor) found.push(descriptor)
+        else unknown.push(`"${type}"`)
+      }
+      if (unknown.length > 0) {
         const known = components.map((component) => component.type).join(', ')
         return errorResult(
-          `Unknown component type "${type}". Known types: ${known}`,
+          `Unknown component ${unknown.length > 1 ? 'types' : 'type'} ${unknown.join(', ')}. Known types: ${known}`,
         )
       }
-      return jsonResult(descriptor)
+      return jsonResult({ components: found })
     },
   )
 }

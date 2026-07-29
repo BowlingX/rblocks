@@ -28,6 +28,23 @@ describe('link', () => {
     assertType<LinkFieldValue[]>([] as z.infer<typeof multi>)
   })
 
+  it('shares one definition across single and multiple link fields', () => {
+    const props = z.object({
+      primary: link(),
+      secondary: link(),
+      related: link({ multiple: true }),
+    })
+    const json = z.toJSONSchema(props, { io: 'input' })
+
+    expect(Object.keys(json.$defs ?? {})).toEqual(['LinkReference'])
+    expect(
+      props.safeParse({ primary: widgets, related: [widgets] }).success,
+    ).toBe(true)
+    expect(
+      props.safeParse({ primary: { $link: true, id: 'nope' } }).success,
+    ).toBe(false)
+  })
+
   it('binds single values to the blocks:link control only', () => {
     const bound = customField(link(), {
       label: 'Link',

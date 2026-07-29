@@ -1,3 +1,4 @@
+import { PROSEMIRROR_NODE_SCHEMA_ID } from '@rblocks/core/schema'
 import { z } from 'zod'
 
 import type { McpDocumentSchema, McpDocumentTypeRegistry } from './types.js'
@@ -6,6 +7,7 @@ import {
   collectRichTextConstraints,
   type RichTextConstraint,
 } from './richtext-constraints.js'
+import { stubSchemaDefs } from './stub-defs.js'
 
 export interface DocumentTypeDescriptor {
   type: string
@@ -21,7 +23,11 @@ function projectDocumentSchema(
 ): DocumentTypeDescriptor {
   const descriptor: DocumentTypeDescriptor = {
     type,
-    metaSchema: z.toJSONSchema(schema.meta, { io: 'input' }),
+    // Only the richtext def: set_document_meta parses metadata literally, so an
+    // asset or link field here is transcribed whole rather than written as an id.
+    metaSchema: stubSchemaDefs(z.toJSONSchema(schema.meta, { io: 'input' }), [
+      PROSEMIRROR_NODE_SCHEMA_ID,
+    ]),
     externalFields: schema.externalFields.map((field) => field.path.join('.')),
     richText: collectRichTextConstraints(schema.meta),
   }

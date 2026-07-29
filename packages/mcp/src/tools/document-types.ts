@@ -1,8 +1,7 @@
-import type { McpServer } from '@modelcontextprotocol/server'
-
 import { z } from 'zod'
 
 import type { DocumentTypeDescriptor } from '../registry/document-types.js'
+import type { ToolServer } from './guard.js'
 
 import { jsonResult } from './result.js'
 
@@ -27,7 +26,7 @@ const DESCRIPTION = [
 ].join(' ')
 
 export function registerDocumentTypesTool(
-  server: McpServer,
+  server: ToolServer,
   documentTypes: DocumentTypeDescriptor[],
 ) {
   server.registerTool(

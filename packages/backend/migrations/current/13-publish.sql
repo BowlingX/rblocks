@@ -78,7 +78,7 @@ create table app_public.publish_operation (
 );
 
 comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
-comment on column app_public.publish_operation.target_id is 'For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.';
+comment on column app_public.publish_operation.target_id is 'For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.';
 comment on column app_public.publish_operation.payload is E'@behavior -attribute:select\nOp-specific input. Hidden from GraphQL; consumers use typed per-variant fields (e.g. PublishOperationRenameSlug.newSlug).';
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot.';
 comment on column app_public.publish_operation.before_published_content is E'@behavior -attribute:select\nPre-apply audit snapshot, internal.';

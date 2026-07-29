@@ -41,6 +41,56 @@ describe('staticOpProblems', () => {
     expect(problem?.message).toContain('slot id')
   })
 
+  it('accepts a ref address as a parent, and reports it through the ref checks', () => {
+    expect(
+      check(
+        { op: 'add_component', parent: 'root', type: 'hero', ref: 'h' },
+        { op: 'add_component', parent: '@h:actions', type: 'hero' },
+      ),
+    ).toEqual([])
+
+    const messages = check({
+      op: 'add_component',
+      parent: '@h:actions',
+      type: 'hero',
+    }).map((problem) => problem.message)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('No op in this batch defines ref "h"')
+  })
+
+  it('reports a ref address with no slot once, as a ref problem', () => {
+    const messages = check(
+      { op: 'add_component', parent: 'root', type: 'hero', ref: 'h' },
+      { op: 'add_component', parent: '@h', type: 'hero' },
+    ).map((problem) => problem.message)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('names a ref but no slot')
+  })
+
+  it('rejects a seedDefaultSlots name the type does not declare', () => {
+    // Core seeds only declared slots, so a typo here would silently seed
+    // everything the caller thought it had suppressed.
+    const [problem] = check({
+      op: 'add_component',
+      parent: 'root',
+      type: 'hero',
+      seedDefaultSlots: ['action'],
+    })
+    expect(problem?.message).toContain('is not a slot of "hero"')
+    expect(problem?.message).toContain('Its slots are: actions.')
+  })
+
+  it('accepts a seedDefaultSlots name the type declares', () => {
+    expect(
+      check({
+        op: 'add_component',
+        parent: 'root',
+        type: 'hero',
+        seedDefaultSlots: ['actions'],
+      }),
+    ).toEqual([])
+  })
+
   it('rejects an unknown component type', () => {
     expect(
       check({ op: 'add_component', parent: 'root', type: 'nope' })[0]?.message,

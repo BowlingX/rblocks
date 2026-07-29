@@ -1,9 +1,14 @@
+import { asset, link } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import type { McpSchemaRegistry } from './types.js'
 
-import { projectSchemaRegistry } from './project-schema.js'
+import {
+  projectComponentSchema,
+  projectSchemaRegistry,
+} from './project-schema.js'
 
 const textSchema = {
   type: 'text',
@@ -65,6 +70,28 @@ describe('projectSchemaRegistry', () => {
 
   it('produces a JSON-serializable result', () => {
     expect(() => JSON.stringify(projectSchemaRegistry(registry))).not.toThrow()
+  })
+
+  it('projects differently-restricted reference fields onto shared stubs', () => {
+    const media = projectComponentSchema('media', {
+      type: 'media',
+      props: z.object({
+        poster: asset({ accept: ['image'] }),
+        clip: asset({ accept: ['video'] }),
+        body: field.richtext({ assets: {} }),
+        target: link(),
+        related: link({ multiple: true }),
+      }),
+      externalFields: [],
+    })
+
+    expect(media.propsSchema).toMatchSnapshot()
+    expect(media.references).toEqual([
+      { path: 'poster', kind: 'asset', multiple: false },
+      { path: 'clip', kind: 'asset', multiple: false },
+      { path: 'target', kind: 'link', multiple: false },
+      { path: 'related', kind: 'link', multiple: true },
+    ])
   })
 
   it('omits both default fields when the schema declares neither', () => {

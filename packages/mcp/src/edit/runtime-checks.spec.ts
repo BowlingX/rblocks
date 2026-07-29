@@ -155,6 +155,29 @@ describe('runtimeOpProblems', () => {
     expect(problems[0]?.message).toContain('is not a slot in this document')
   })
 
+  it('leaves a ref parent to the static checks', () => {
+    // The slot exists only once this batch creates its component, so the
+    // document cannot answer — refProblems already did, from the descriptors.
+    const doc = makeDoc()
+    expect(
+      check(doc, { op: 'add_component', parent: '@s:slides', type: 'hero' }),
+    ).toEqual([])
+    expect(
+      runtimeOpProblems(
+        doc,
+        [{ op: 'add_symbol_ref', parent: '@s:slides', symbol: 'row-1' }],
+        {
+          components,
+          schemaRegistry: registry,
+          documentTypes: {},
+          symbols: new Map([[0, 'doc-1']]),
+          assets: new Map(),
+          links: new Map(),
+        },
+      ),
+    ).toEqual([])
+  })
+
   it('rejects ops against a node that does not exist', () => {
     const doc = makeDoc()
     expect(check(doc, { op: 'delete', node: 'missing' })[0]?.message).toContain(

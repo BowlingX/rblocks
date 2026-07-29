@@ -1,6 +1,6 @@
-import { generateKeyBetween } from 'fractional-indexing'
-
 import type { DropPosition } from '#ui/tree/tree-context.jsx'
+
+import { nextOrderIndex, orderIndexBetween } from '#cms/tree-order'
 
 import { type TreeRowLike } from './types.js'
 
@@ -50,22 +50,14 @@ function nearestAbove(orders: string[], pivot: string) {
   return best
 }
 
-function keyBetween(before: string | null, after: string | null) {
-  if (before !== null && after !== null && before >= after) {
-    return generateKeyBetween(before, null)
-  }
-  return generateKeyBetween(before, after)
-}
-
 export function computeDropTarget(
   nodes: TreeRows,
   { draggedId, targetId, position }: ReorderRequest,
 ): DropTarget {
   if (position === 'inside') {
-    const siblings = getSiblings(nodes, targetId, draggedId)
     return {
       parentId: targetId,
-      orderIndex: generateKeyBetween(siblings.at(-1) ?? null, null),
+      orderIndex: nextOrderIndex(getSiblings(nodes, targetId, draggedId)),
     }
   }
 
@@ -77,7 +69,7 @@ export function computeDropTarget(
   if (targetOrder === null) {
     return {
       parentId: targetParentId,
-      orderIndex: generateKeyBetween(siblings.at(-1) ?? null, null),
+      orderIndex: nextOrderIndex(siblings),
     }
   }
 
@@ -88,6 +80,6 @@ export function computeDropTarget(
 
   return {
     parentId: targetParentId,
-    orderIndex: keyBetween(before, after),
+    orderIndex: orderIndexBetween(before, after),
   }
 }

@@ -441,6 +441,12 @@
       "value": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
     }
   ],
+  "5U2wOH": [
+    {
+      "type": 0,
+      "value": "Variante hinzufügen"
+    }
+  ],
   "5UoW6K": [
     {
       "type": 0,
@@ -1965,6 +1971,12 @@
       "value": "Zu viele laufende Uploads — schließe zuerst einige ab oder brich sie ab."
     }
   ],
+  "XHjpIN": [
+    {
+      "type": 0,
+      "value": "Die Variante konnte nicht erstellt werden. Bitte versuche es erneut."
+    }
+  ],
   "XMUL1w": [
     {
       "type": 0,
@@ -2255,6 +2267,12 @@
     {
       "type": 0,
       "value": "Verifizierungs-E-Mail gesendet"
+    }
+  ],
+  "dgPRmw": [
+    {
+      "type": 0,
+      "value": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
     }
   ],
   "doTRpC": [
@@ -3063,6 +3081,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "sFMK25": [
+    {
+      "type": 0,
+      "value": "Wird hinzugefügt…"
     }
   ],
   "sYryBa": [

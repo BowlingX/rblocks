@@ -9,11 +9,13 @@ import { useSearchParams } from 'react-router'
 
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
+import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { JsonForm } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
 
+import { AddVariantForm } from './add-variant-form.js'
 import { PublishVariantButton } from './publish-variant-button.js'
 import { UnpublishVariantButton } from './unpublish-variant-button.js'
 import { useDocumentVariants } from './use-document-variants.js'
@@ -24,6 +26,7 @@ import {
 } from './variant-schema.js'
 import { VariantSwitcherSelect } from './variant-switcher-select.js'
 import { messages } from './variants-settings-section.lang.js'
+import { withEditingAffordances } from './variants-ui-schema.js'
 
 interface VariantsSettingsSectionProps {
   documentId: string
@@ -109,12 +112,17 @@ export function VariantsSettingsSection({
   const variantsArraySchemaProps = useVariantsArraySchemaProps()
   const [params] = useSearchParams()
   const activeId = params.get('v')
-  const { activeVariant, loadFailed } = useDocumentVariants(
+  const { variants, activeVariant, loadFailed } = useDocumentVariants(
     documentId,
     activeId,
   )
   const { formData, setFormData, isDirty, loading, saving, save, reset } =
     useVariantsForm(documentId)
+
+  // Renaming, scheduling, reordering and deleting assert `document_publish`;
+  // listing, switching, publishing and creating need only `content_write`.
+  const { can } = useCurrentUserPermissions()
+  const canManage = can('document_publish')
 
   const handleChange = useCallback(
     (event: IChangeEvent<VariantsArrayFormData>) => {
@@ -126,6 +134,16 @@ export function VariantsSettingsSection({
   const actions = useMemo(
     () => <FormActions saving={saving} isDirty={isDirty} onReset={reset} />,
     [saving, isDirty, reset],
+  )
+
+  const uiSchema = useMemo(
+    () => withEditingAffordances(variantsArraySchemaProps.uiSchema, canManage),
+    [variantsArraySchemaProps.uiSchema, canManage],
+  )
+
+  const orderIndexes = useMemo(
+    () => variants.map((variant) => variant.orderIndex),
+    [variants],
   )
 
   const empty = formData.variants.length === 0
@@ -142,14 +160,18 @@ export function VariantsSettingsSection({
       <JsonForm<VariantsArrayFormData>
         title={intl.formatMessage(messages.variantsTitle)}
         schema={variantsArraySchemaProps.jsonSchema}
-        uiSchema={variantsArraySchemaProps.uiSchema}
+        uiSchema={uiSchema}
         validator={variantsArraySchemaProps.validator}
         formData={formData}
         onChange={handleChange}
         onSubmit={save}
+        readonly={!canManage}
       >
-        {actions}
+        {canManage ? actions : null}
       </JsonForm>
+      {canManage ? null : (
+        <AddVariantForm documentId={documentId} orderIndexes={orderIndexes} />
+      )}
     </>
   )
 }

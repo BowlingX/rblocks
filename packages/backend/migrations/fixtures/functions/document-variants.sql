@@ -4,7 +4,9 @@ create or replace function app_public.create_document_variant(
   p_variant_id   uuid default null,
   p_start_at     timestamptz default null,
   p_end_at       timestamptz default null,
-  p_order_index  text default 'm0'
+  -- Must be a key `fractional-indexing` can mint, or every later reorder of this
+  -- document's variants throws; 'a1' sorts above the baseline's 'a0'.
+  p_order_index  text default 'a1'
 ) returns app_public.document_variant as $$
 declare
   v_variant app_public.document_variant;
@@ -32,7 +34,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side.';
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants — the default is a valid key but collides with every other variant created without one.';
 
 grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
 
@@ -76,7 +78,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates display_name / start_at / end_at / order_index for a variant. Use p_clear_start / p_clear_end to set null (omitting the field keeps the existing value). p_order_index null means "leave unchanged".';
+comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged".';
 
 grant execute on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) to ":DB_ROLE_USER";
 
@@ -188,6 +190,6 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   end;
 $$;
 
-comment on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) is 'Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).';
+comment on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) is 'Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).';
 
 grant execute on function app_public.resolve_active_or_draft_variant(uuid, timestamptz, uuid) to ":DB_ROLE_USER";

@@ -5,15 +5,20 @@ import { type PropsOf, defineComponent, field } from '#schema'
 
 import { messages } from './variant-schema.lang.js'
 
+/** Shared with the append-only Add variant form, so the two cannot drift. */
+export function variantDisplayNameField(intl: IntlShape) {
+  return field
+    .string({
+      label: intl.formatMessage(messages.displayNameLabel),
+      placeholder: intl.formatMessage(messages.displayNamePlaceholder),
+    })
+    .min(1, { message: intl.formatMessage(messages.displayNameRequired) })
+}
+
 function createVariantItemFields(intl: IntlShape) {
   return field
     .object({
-      displayName: field
-        .string({
-          label: intl.formatMessage(messages.displayNameLabel),
-          placeholder: intl.formatMessage(messages.displayNamePlaceholder),
-        })
-        .min(1, { message: intl.formatMessage(messages.displayNameRequired) }),
+      displayName: variantDisplayNameField(intl),
       rowId: field.string({ label: 'rowId', readonly: true }).optional(),
       startAt: field
         .datetime({ label: intl.formatMessage(messages.startAtLabel) })

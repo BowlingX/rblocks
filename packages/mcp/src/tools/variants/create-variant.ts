@@ -1,0 +1,99 @@
+import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
+import { z } from 'zod'
+
+import type { GraphQLClient } from '../../graphql/client.js'
+import type { ToolServer } from '../guard.js'
+
+import {
+  CreateDocumentVariantMutation,
+  HighestVariantOrderQuery,
+  ResolvePageQuery,
+  ResolveSymbolQuery,
+} from '../../graphql/operations.js'
+import { errorResult, jsonResult } from '../result.js'
+
+const DESCRIPTION = [
+  'Add a scheduled variant to a page or symbol, seeded with a copy of the',
+  "baseline's content, and return its id for get_document and edit_document.",
+  'The variant is a draft: it serves nobody until it is published, and the',
+  'window that decides when it goes live — `startAt` and `endAt` — is set in the',
+  'editor by someone who can publish, not here.',
+].join(' ')
+
+const InputSchema = z.object({
+  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
+  kind: z
+    .enum(['page', 'symbol'])
+    .optional()
+    .describe('Which tree the row belongs to. Defaults to pages.'),
+  displayName: z
+    .string()
+    .min(1)
+    .describe('Name shown in the editor’s variant switcher.'),
+})
+
+type CreateVariantInput = z.infer<typeof InputSchema>
+
+function documentIdOf(node: unknown): string | undefined {
+  if (typeof node !== 'object' || node === null) return undefined
+  return (node as { documentId?: string | null }).documentId ?? undefined
+}
+
+async function resolveDocumentId(
+  gql: GraphQLClient,
+  input: CreateVariantInput,
+) {
+  if (input.kind === 'symbol') {
+    const data = await gql(ResolveSymbolQuery, { rowId: input.rowId })
+    return documentIdOf(data.symbolTrees?.nodes?.[0])
+  }
+  const data = await gql(ResolvePageQuery, { rowId: input.rowId })
+  return documentIdOf(data.documentTrees?.nodes?.[0])
+}
+
+/** Variants order by the same fractional keys as tree siblings, and collide the same way. */
+async function nextVariantOrderIndex(gql: GraphQLClient, documentId: string) {
+  const data = await gql(HighestVariantOrderQuery, { documentId })
+  const highest = data.documentVariants?.nodes?.[0]?.orderIndex
+  return nextOrderIndex(highest ? [highest] : [])
+}
+
+export function registerCreateVariantTool(
+  server: ToolServer,
+  gql: GraphQLClient,
+) {
+  server.registerTool(
+    'create_variant',
+    {
+      title: 'Create variant',
+      description: DESCRIPTION,
+      inputSchema: InputSchema,
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    async (input: CreateVariantInput) => {
+      const documentId = await resolveDocumentId(gql, input)
+      if (!documentId) {
+        return errorResult(
+          `No ${input.kind ?? 'page'} for row "${input.rowId}". If this row came from a different tree, pass \`kind\`.`,
+        )
+      }
+
+      const data = await gql(CreateDocumentVariantMutation, {
+        documentId,
+        variantId: crypto.randomUUID(),
+        displayName: input.displayName,
+        orderIndex: await nextVariantOrderIndex(gql, documentId),
+      })
+      const created = data.createDocumentVariant?.result
+      if (!created) {
+        return errorResult('The variant was not created; nothing changed.')
+      }
+      return jsonResult({
+        rowId: input.rowId,
+        variantId: created.rowId,
+        displayName: created.displayName,
+        status: created.status,
+      })
+    },
+  )
+}

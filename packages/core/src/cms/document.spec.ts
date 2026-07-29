@@ -7,7 +7,11 @@ import * as Y from 'yjs'
 import { defineComponent, field } from '#schema'
 
 import { stackSchema, testRegistry, textSchema } from './__tests__/fixtures.js'
-import { type SchemaRegistry, createPageDocument } from './document.js'
+import {
+  NODE_TYPE_SLOT,
+  type SchemaRegistry,
+  createPageDocument,
+} from './document.js'
 
 describe('PageDocument', () => {
   let ydoc: Y.Doc
@@ -281,6 +285,34 @@ describe('PageDocument', () => {
         (doc.getNodeProps(stackSlotChildren[0]!) as { content: string })
           ?.content,
       ).toBe('Overridden child')
+    })
+
+    it('should create the slot empty but addressable for an empty override', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode('root', 'stackWithDefaults', { gap: 10 }, {})
+
+      expect(doc.getChildren(`${nodeId}:children`)).toEqual([])
+      expect(doc.getNode(`${nodeId}:children`)?.type).toBe(NODE_TYPE_SLOT)
+    })
+
+    it('should replace the schema defaults with an explicit override', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      const nodeId = doc.addNode(
+        'root',
+        'stackWithDefaults',
+        { gap: 10 },
+        {
+          children: [{ type: 'text', props: { content: 'Only child' } }],
+        },
+      )
+      const slotChildren = doc.getChildren(`${nodeId}:children`)
+
+      expect(slotChildren).toHaveLength(1)
+      expect(
+        (doc.getNodeProps(slotChildren[0]!) as { content: string })?.content,
+      ).toBe('Only child')
     })
   })
 

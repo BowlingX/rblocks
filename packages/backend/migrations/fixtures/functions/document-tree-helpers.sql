@@ -141,6 +141,8 @@ declare
   user_id text := current_setting('jwt.claims.user_id', true);
   is_descendant boolean;
 begin
+  perform app_private.assert_content_write();
+
   select path, order_index
   into strict old_path, final_order_index
   from app_public.document_tree where id = p_node_id;
@@ -227,6 +229,8 @@ declare
   parent_prefix text;
   user_id text := current_setting('jwt.claims.user_id', true);
 begin
+  perform app_private.assert_content_write();
+
   select parent_id, node_type
   into strict node_parent_id, node_node_type
   from app_public.document_tree where id = p_node_id;

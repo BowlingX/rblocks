@@ -29,19 +29,24 @@ export const proseMirrorMarkSchema = z.object({
   attrs: z.record(z.string(), z.unknown()).optional(),
 })
 
+/** `$defs` key the node schema is emitted under by every JSON Schema consumer. */
+export const PROSEMIRROR_NODE_SCHEMA_ID = 'ProseMirrorNode'
+
 /** Zod schema for ProseMirror nodes (recursive) */
 export const proseMirrorNodeSchema: z.ZodType<
   ProseMirrorNode,
   ProseMirrorNode
-> = z.lazy(() =>
-  z.object({
-    type: z.string(),
-    content: z.array(proseMirrorNodeSchema).optional(),
-    text: z.string().optional(),
-    attrs: z.record(z.string(), z.unknown()).optional(),
-    marks: z.array(proseMirrorMarkSchema).optional(),
-  }),
-)
+> = z
+  .lazy(() =>
+    z.object({
+      type: z.string(),
+      content: z.array(proseMirrorNodeSchema).optional(),
+      text: z.string().optional(),
+      attrs: z.record(z.string(), z.unknown()).optional(),
+      marks: z.array(proseMirrorMarkSchema).optional(),
+    }),
+  )
+  .meta({ id: PROSEMIRROR_NODE_SCHEMA_ID })
 
 declare const RichTextBrand: unique symbol
 /** RichText field renders as ReactNode but stores as ProseMirrorJSON */

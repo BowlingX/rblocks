@@ -36,7 +36,7 @@ export function useSlotSlider<T extends SlotsRecord>(
     const onReinit = () => {
       setSelected(emblaApi.selectedSnap())
       const autoplayPlugin = emblaApi.plugins().autoplay
-      if (autoplay) autoplayPlugin?.play()
+      if (autoplay && emblaApi.snapList().length > 1) autoplayPlugin?.play()
       else autoplayPlugin?.stop()
     }
 

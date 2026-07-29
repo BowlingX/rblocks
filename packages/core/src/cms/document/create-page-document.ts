@@ -2,6 +2,8 @@ import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { get, set } from 'es-toolkit/compat'
 import * as Y from 'yjs'
 
+import type { DefaultSlotChild } from '#schema'
+
 import { type CMSFieldMeta, getFieldMetaAtPath } from '#schema/meta'
 import {
   type ProxyConfig,
@@ -319,14 +321,18 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
     /**
      * Add a new node. The `parentId` can be `'root'`, a node ID, or a
      * slot ID using the `${nodeId}:${slotName}` convention.
+     *
+     * `defaultSlots` replaces the schema's own seeding for this node — `{}`
+     * creates every declared slot empty.
      */
     addNode<TType extends ComponentType>(
       parentId: string,
       type: TType,
       props?: Partial<InputPropsForType<TRegistry, TType>>,
+      defaultSlots?: Record<string, DefaultSlotChild[]>,
     ) {
       return ydoc.transact(() => {
-        return addNodeInternal(parentId, type, props ?? {})
+        return addNodeInternal(parentId, type, props ?? {}, defaultSlots)
       })
     },
 

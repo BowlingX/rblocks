@@ -393,7 +393,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.queue_publish_content(uuid) is 'Adds a publish_content op for the document''s default variant. Convenience wrapper around queue_variant_publish_content.';
+comment on function app_public.queue_publish_content(uuid) is 'Adds a `publish_content` op for the document''s default variant. Convenience wrapper around `queueVariantPublishContent`.';
 grant execute on function app_public.queue_publish_content(uuid) to ":DB_ROLE_USER";
 
 
@@ -496,7 +496,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. p_op_ids null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
+comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[]) to ":DB_ROLE_USER";
 
 

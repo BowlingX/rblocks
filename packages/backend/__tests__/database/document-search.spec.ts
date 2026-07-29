@@ -52,6 +52,25 @@ async function setVariantCache(
   )
 }
 
+async function seedVariant(
+  client: PoolClient,
+  documentId: string,
+  displayName: string,
+  content: unknown,
+) {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.create_document_variant($1, $2)`,
+    [documentId, displayName],
+  )
+  await client.query(
+    `update app_public.document_variant
+       set current_content = $2::jsonb
+     where id = $1`,
+    [rows[0]!.id, JSON.stringify(content)],
+  )
+  return rows[0]!.id
+}
+
 async function findDocuments(
   client: PoolClient,
   query: string,
@@ -172,6 +191,39 @@ describe('find_documents', () => {
       )
 
       expect(await findDocuments(client, 'kryptonite')).toEqual(['evolving'])
+    })
+  })
+
+  test('matches content that exists only in a non-baseline variant', async () => {
+    await withRootDb(async (client) => {
+      await becomeUser(client)
+      const { documentId } = await seedPage(client, {
+        slug: 'landing',
+        name: 'Landing',
+      })
+
+      await seedVariant(client, documentId, 'Christmas', {
+        body: 'gingerbread',
+      })
+
+      expect(await findDocuments(client, 'gingerbread')).toEqual(['landing'])
+    })
+  })
+
+  test('returns one row for a document matching in several variants', async () => {
+    await withRootDb(async (client) => {
+      await becomeUser(client)
+      const { documentId } = await seedPage(client, {
+        slug: 'seasonal',
+        name: 'Seasonal',
+        content: { body: 'gingerbread' },
+      })
+
+      await seedVariant(client, documentId, 'Christmas', {
+        body: 'gingerbread',
+      })
+
+      expect(await findDocuments(client, 'gingerbread')).toEqual(['seasonal'])
     })
   })
 })

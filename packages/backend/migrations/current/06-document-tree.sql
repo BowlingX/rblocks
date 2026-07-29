@@ -45,7 +45,7 @@ comment on column app_public.document_tree.sort_path is E'@behavior -insert -upd
 comment on column app_public.document_tree.name is 'Display name of the document. Empty string when unset; UI falls back to the slug.';
 comment on column app_public.document_tree.search_text is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nSearch vector over the node name and slug path. Server-side only.';
 comment on column app_public.document_tree.type is 'Document type identifier from the workspace document-type registry. Null for folder nodes and when no registry is configured.';
-comment on column app_public.document_tree.node_type is 'Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.';
+comment on column app_public.document_tree.node_type is 'Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.';
 comment on column app_public.document_tree.created_by is 'User who created this node.';
 comment on column app_public.document_tree.updated_by is 'User who last modified this node.';
 

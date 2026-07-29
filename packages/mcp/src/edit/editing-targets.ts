@@ -4,13 +4,15 @@ import { normalizeEditingTargets } from '@rblocks/core/sync/awareness'
 
 import type { EditOp } from './ops.js'
 
+import { isRefAddress } from './refs.js'
+
 function parentNodeOf(parent: string): string | null {
-  if (parent === 'root') return null
+  if (parent === 'root' || isRefAddress(parent)) return null
   const [nodeId] = parent.split(':')
   return nodeId && nodeId !== 'root' ? nodeId : null
 }
 
-/** Root-created nodes and `duplicate` copies have no id yet; the post-apply `extend` covers the created ones. */
+/** Nodes created at root, under a ref parent, or by `duplicate` have no id yet; the post-apply `extend` covers the created ones. */
 function targetOf(op: EditOp): EditingTarget | null {
   switch (op.op) {
     case 'set_props':

@@ -5,14 +5,16 @@ description: Per-document variants for time-windowed content.
 
 # Variants
 
-Every document has at least one `document_variant` with `variant_key='default'`. Additional variants carry their own Yjs binary + cached projections + publish lifecycle, plus an optional `start_at` / `end_at` window. Render-time resolution picks the right variant; there is no scheduled-job promotion.
+Every document has at least one `document_variant`. The **baseline** is whichever row sorts lowest by `order_index` (`app_private.baseline_variant_id`) — there is no `variant_key` column. Additional variants carry their own Yjs binary + cached projections + publish lifecycle, plus an optional `start_at` / `end_at` window. Render-time resolution picks the right variant; there is no scheduled-job promotion.
+
+`order_index` is a fractional-indexing key and must be one `generateKeyBetween` can extend, so callers compute it from the document's existing variants rather than relying on the function default.
 
 ## Composition
 
 ```mermaid
 flowchart LR
   doc[document<br/>id + audit]
-  v_default[default variant<br/>start_at=null<br/>end_at=null]
+  v_default[baseline variant<br/>lowest order_index<br/>start_at=null]
   v_xmas[christmas-2026<br/>start_at=2026-12-01<br/>end_at=2026-12-26]
   v_launch[launch-2026<br/>start_at=2026-09-01<br/>end_at=null]
 
@@ -75,7 +77,21 @@ sequenceDiagram
   Editor->>Hoc: edits update variant.data and current_
 ```
 
-The variants Settings tab (right-rail inspector) drives explicit save through the JSON-form generator. Fields: `variantKey`, `displayName`, `startAt`, `endAt`. The default row is editable too — its `start_at` controls when the page goes live.
+The variants Settings tab (right-rail inspector) drives explicit save through the JSON-form generator. Fields: `displayName`, `startAt`, `endAt`. The baseline row is editable too — its `start_at` controls when the page goes live.
+
+## Who may change what
+
+The tab is not all-or-nothing, because the mutations behind it do not share a permission:
+
+| Operation                                     | Requires           |
+| --------------------------------------------- | ------------------ |
+| List and switch variants                      | `content_read`     |
+| Create a variant                              | `content_write`    |
+| Publish / unpublish a variant (queues the op) | `content_write`    |
+| Rename, schedule, reorder or delete a variant | `document_publish` |
+| Submit the publish that applies it            | `document_publish` |
+
+So an editor without `document_publish` still sees every variant, switches between them, queues a publish and adds a variant through the **Add variant** form, while the variants list itself renders read-only with no add/remove/reorder affordances. The same split holds over MCP: `get_document` and `edit_document` take a `variant`, `create_variant` needs only `content_write`, and scheduling is deliberately not exposed.
 
 ## Publishing a variant
 

@@ -191,6 +191,9 @@
   "5OxwFz": {
     "defaultMessage": "Could not reorder the symbol. Please try again."
   },
+  "5U2wOH": {
+    "defaultMessage": "Add variant"
+  },
   "5UoW6K": {
     "defaultMessage": "Highlight"
   },
@@ -887,6 +890,9 @@
   "XHYdTL": {
     "defaultMessage": "Too many uploads in progress — finish or cancel some first."
   },
+  "XHjpIN": {
+    "defaultMessage": "Could not create the variant. Please try again."
+  },
   "XMUL1w": {
     "defaultMessage": "Object"
   },
@@ -1030,6 +1036,9 @@
   },
   "dcgyVs": {
     "defaultMessage": "Verification email sent"
+  },
+  "dgPRmw": {
+    "defaultMessage": "The custom metadata for this asset is too large."
   },
   "doTRpC": {
     "defaultMessage": "Could not remove passkey"
@@ -1387,6 +1396,9 @@
   },
   "s88ium": {
     "defaultMessage": "{count, plural, one {# result} other {# results}}"
+  },
+  "sFMK25": {
+    "defaultMessage": "Adding…"
   },
   "sYryBa": {
     "defaultMessage": "Confirmation email sent"

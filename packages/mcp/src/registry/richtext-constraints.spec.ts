@@ -173,6 +173,33 @@ describe('collectRichTextConstraints', () => {
     })
   })
 
+  it('shows an asset block in the example when the field accepts assets', () => {
+    const props = z.object({ body: richtext({ assets: {} }) })
+    expect(collectRichTextConstraints(props)[0]?.example).toMatchObject({
+      type: 'doc',
+      content: [
+        { type: 'paragraph' },
+        { type: 'asset', attrs: { id: expect.any(String) } },
+      ],
+    })
+  })
+
+  it('leaves the example asset-free when the field declares no assets', () => {
+    const props = z.object({ body: richtext({}) })
+    expect(collectRichTextConstraints(props)[0]?.example).toMatchObject({
+      content: [{ type: 'paragraph' }],
+    })
+  })
+
+  it('omits the asset block from a singleBlock example, which holds one block', () => {
+    const props = z.object({
+      caption: richtext({ singleBlock: { tag: 'paragraph' }, assets: {} }),
+    })
+    expect(collectRichTextConstraints(props)[0]?.example).toMatchObject({
+      content: [{ type: 'paragraph' }],
+    })
+  })
+
   it('terminates on a self-referencing schema', () => {
     const node: z.ZodType = z.object({
       body: richtext({}),
@@ -195,6 +222,15 @@ describe('advertised examples', () => {
     ['heading', { singleBlock: { tag: 'heading' } }],
     ['unrestricted', {}],
     ['features disabled', { features: [] }],
+    ['assets enabled', { assets: {} }],
+    ['assets restricted to images', { assets: { accept: ['image'] } }],
+    [
+      'single paragraph with assets',
+      {
+        singleBlock: { tag: 'paragraph' },
+        assets: {},
+      },
+    ],
   ])('the %s example passes the write-time check', (_label, meta) => {
     const props = z.object({ body: richtext(meta) })
     const constraint = collectRichTextConstraints(props)[0]

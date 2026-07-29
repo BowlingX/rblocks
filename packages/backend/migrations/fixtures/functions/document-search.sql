@@ -29,7 +29,6 @@ begin
     from app_public.document_variant dv
     join app_public.document_tree dt on dt.document_id = dv.document_id
     where dv.search_text @@ v_q
-      and dv.id = app_private.baseline_variant_id(dv.document_id)
       and dt.node_type = 'document'
       and (p_type is null or dt.type = any(p_type))
   ),
@@ -50,7 +49,7 @@ begin
 end;
 $$;
 
-comment on function app_public.find_documents(text, text[], int) is 'Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `p_type` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).';
+comment on function app_public.find_documents(text, text[], int) is 'Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).';
 
 grant execute on function app_public.find_documents(text, text[], int) to ":DB_ROLE_USER";
 
@@ -79,7 +78,6 @@ begin
     from app_public.document_variant dv
     join app_public.symbol_tree st on st.document_id = dv.document_id
     where dv.search_text @@ v_q
-      and dv.id = app_private.baseline_variant_id(dv.document_id)
       and st.node_type = 'symbol'
   ),
   best as (
@@ -99,7 +97,7 @@ begin
 end;
 $$;
 
-comment on function app_public.find_symbols(text, int) is 'Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.';
+comment on function app_public.find_symbols(text, int) is 'Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.';
 
 grant execute on function app_public.find_symbols(text, int) to ":DB_ROLE_USER";
 
@@ -128,7 +126,6 @@ begin
     from app_public.document_variant dv
     join app_public.template_tree tt on tt.document_id = dv.document_id
     where dv.search_text @@ v_q
-      and dv.id = app_private.baseline_variant_id(dv.document_id)
       and tt.node_type = 'template'
   ),
   best as (
@@ -148,6 +145,6 @@ begin
 end;
 $$;
 
-comment on function app_public.find_templates(text, int) is 'Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.';
+comment on function app_public.find_templates(text, int) is 'Searches template nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.';
 
 grant execute on function app_public.find_templates(text, int) to ":DB_ROLE_USER";

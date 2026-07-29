@@ -26,7 +26,7 @@ create table app_public.audit_log (
 comment on table app_public.audit_log is E'@interface mode:relational type:entity_type\n@type publish references:app_public.audit_publish_detail\n@type template references:app_public.audit_template_detail\n@behavior -insert -update -delete\nAudit trail for content management operations. Documents and symbols are audited at publish time; templates are audited on direct edits.';
 comment on column app_public.audit_log.action is 'The action that was performed.';
 comment on column app_public.audit_log.entity_type is 'The type of entity that was affected.';
-comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the publish.id. For template rows: the template_tree.id.';
+comment on column app_public.audit_log.entity_id is 'For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id.';
 comment on column app_public.audit_log.user_id is 'The user who performed the action. Null for system actions.';
 
 create index audit_log_entity_idx on app_public.audit_log(entity_type, entity_id);

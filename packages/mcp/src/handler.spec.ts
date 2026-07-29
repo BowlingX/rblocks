@@ -18,6 +18,7 @@ import type { McpSchemaRegistry } from './registry/types.js'
 
 import { createMcpRouteHandler } from './handler.js'
 import {
+  ASSET_WRITE_SCOPE,
   CONTENT_WRITE_SCOPE,
   MCP_REQUIRED_SCOPES,
   MCP_SUPPORTED_SCOPES,
@@ -33,6 +34,13 @@ const schemaRegistry: McpSchemaRegistry = {
     displayLabel: 'Hero',
     props: z.object({ title: z.string() }),
     slots: { actions: { label: 'Actions', allowedTypes: [] } },
+    externalFields: [],
+  },
+  banner: {
+    type: 'banner',
+    displayLabel: 'Banner',
+    props: z.object({ text: z.string() }),
+    slots: {},
     externalFields: [],
   },
 }
@@ -54,7 +62,11 @@ const verifier: OAuthTokenVerifier = {
   verifyAccessToken(token) {
     if (token === VALID) {
       return Promise.resolve(
-        authInfo(token, [...MCP_REQUIRED_SCOPES, CONTENT_WRITE_SCOPE]),
+        authInfo(token, [
+          ...MCP_REQUIRED_SCOPES,
+          CONTENT_WRITE_SCOPE,
+          ASSET_WRITE_SCOPE,
+        ]),
       )
     }
     if (token === NARROW) {
@@ -278,13 +290,18 @@ describe('createMcpRouteHandler tools', () => {
     const { tools } = await client.listTools()
     expect(tools.map((tool) => tool.name).toSorted()).toEqual([
       'create_document',
+      'create_variant',
       'describe_component',
       'edit_document',
       'find_assets',
       'find_documents',
+      'finish_asset_upload',
       'get_document',
       'list_components',
       'list_document_types',
+      'manage_tree',
+      'update_asset',
+      'upload_asset',
     ])
     await client.close()
   })
@@ -293,7 +310,10 @@ describe('createMcpRouteHandler tools', () => {
     const client = await connect(VALID)
     const result = await client.callTool({ name: 'list_components' })
     expect(result.structuredContent).toEqual({
-      components: [{ type: 'hero', displayLabel: 'Hero', slots: ['actions'] }],
+      components: [
+        { type: 'hero', displayLabel: 'Hero', slots: ['actions'] },
+        { type: 'banner', displayLabel: 'Banner', slots: [] },
+      ],
     })
     await client.close()
   })
@@ -302,22 +322,52 @@ describe('createMcpRouteHandler tools', () => {
     const client = await connect(VALID)
     const result = await client.callTool({
       name: 'describe_component',
-      arguments: { type: 'hero' },
+      arguments: { types: ['hero'] },
     })
     expect(result.structuredContent).toEqual({
-      type: 'hero',
-      displayLabel: 'Hero',
-      propsSchema: {
-        $schema: 'https://json-schema.org/draft/2020-12/schema',
-        type: 'object',
-        properties: { title: { type: 'string' } },
-        required: ['title'],
-      },
-      slots: [{ name: 'actions', label: 'Actions', allowedTypes: [] }],
-      externalFields: [],
-      richText: [],
-      references: [],
+      components: [
+        {
+          type: 'hero',
+          displayLabel: 'Hero',
+          propsSchema: {
+            $schema: 'https://json-schema.org/draft/2020-12/schema',
+            type: 'object',
+            properties: { title: { type: 'string' } },
+            required: ['title'],
+          },
+          slots: [{ name: 'actions', label: 'Actions', allowedTypes: [] }],
+          externalFields: [],
+          richText: [],
+          references: [],
+        },
+      ],
     })
+    await client.close()
+  })
+
+  it('describes several types in one call, in the order asked', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({
+      name: 'describe_component',
+      arguments: { types: ['banner', 'hero'] },
+    })
+    expect(
+      (
+        result.structuredContent as { components: { type: string }[] }
+      ).components.map((component) => component.type),
+    ).toEqual(['banner', 'hero'])
+    await client.close()
+  })
+
+  it('describes a repeated type once', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({
+      name: 'describe_component',
+      arguments: { types: ['hero', 'hero'] },
+    })
+    expect(
+      (result.structuredContent as { components: unknown[] }).components,
+    ).toHaveLength(1)
     await client.close()
   })
 
@@ -333,10 +383,21 @@ describe('createMcpRouteHandler tools', () => {
     const client = await connect(VALID)
     const result = await client.callTool({
       name: 'describe_component',
-      arguments: { type: 'nope' },
+      arguments: { types: ['nope'] },
     })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('hero')
+    await client.close()
+  })
+
+  it('refuses the whole call when one type of several is unknown', async () => {
+    const client = await connect(VALID)
+    const result = await client.callTool({
+      name: 'describe_component',
+      arguments: { types: ['hero', 'nope'] },
+    })
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('nope')
     await client.close()
   })
 })

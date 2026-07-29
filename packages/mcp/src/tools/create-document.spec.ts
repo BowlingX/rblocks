@@ -107,6 +107,18 @@ async function connect(token: string) {
   return client
 }
 
+function siblingOrders(field: string, orders: string[]) {
+  return { [field]: { nodes: orders.map((orderIndex) => ({ orderIndex })) } }
+}
+
+function operationNames() {
+  return sent.map((call) => call.query.match(/(?:query|mutation) (\w+)/u)?.[1])
+}
+
+function lastCall() {
+  return sent.at(-1)!
+}
+
 beforeEach(() => {
   sent = []
   responses = []
@@ -136,6 +148,7 @@ describe('write scope gating', () => {
 describe('create_document', () => {
   it('commits the content row before the tree node, so the room can load', async () => {
     responses = [
+      siblingOrders('treeChildren', []),
       { createDocumentWithContent: { result: { documentId: 'd1' } } },
       {
         addTreeNode: {
@@ -150,9 +163,11 @@ describe('create_document', () => {
       arguments: { kind: 'page', name: 'About', slug: 'about', type: 'page' },
     })
 
-    expect(
-      sent.map((call) => call.query.match(/mutation (\w+)/u)?.[1]),
-    ).toEqual(['McpCreateDocument', 'McpAddTreeNode'])
+    expect(operationNames()).toEqual([
+      'McpTreeChildOrders',
+      'McpCreateDocument',
+      'McpAddTreeNode',
+    ])
     expect(result.structuredContent).toMatchObject({
       kind: 'page',
       rowId: 'r1',
@@ -161,8 +176,26 @@ describe('create_document', () => {
     await client.close()
   })
 
+  it('appends after the existing siblings instead of colliding on the default', async () => {
+    responses = [
+      siblingOrders('treeChildren', ['a0', 'a1']),
+      { createDocumentWithContent: { result: { documentId: 'd1' } } },
+      { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
+    ]
+    const client = await connect(WRITER)
+
+    await client.callTool({
+      name: 'create_document',
+      arguments: { kind: 'page', name: 'X', slug: 'x', type: 'page' },
+    })
+
+    expect(lastCall().variables['orderIndex']).toBe('a2')
+    await client.close()
+  })
+
   it('seeds the content row with a blank document carrying the type', async () => {
     responses = [
+      siblingOrders('treeChildren', []),
       { createDocumentWithContent: { result: { documentId: 'd1' } } },
       { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
     ]
@@ -176,7 +209,7 @@ describe('create_document', () => {
     const ydoc = new Y.Doc()
     Y.applyUpdate(
       ydoc,
-      Buffer.from(String(sent[0]!.variables['data']), 'base64'),
+      Buffer.from(String(sent[1]!.variables['data']), 'base64'),
     )
     expect(ydoc.getMap('meta').get('type')).toBe('page')
     await client.close()
@@ -184,6 +217,7 @@ describe('create_document', () => {
 
   it('creates a symbol in a single atomic mutation', async () => {
     responses = [
+      siblingOrders('symbolChildren', []),
       {
         createSymbolWithDocument: {
           result: { rowId: 's1', slug: 'footer', slugPath: 'footer' },
@@ -197,8 +231,83 @@ describe('create_document', () => {
       arguments: { kind: 'symbol', name: 'Footer', slug: 'footer' },
     })
 
-    expect(sent).toHaveLength(1)
-    expect(sent[0]!.query).toContain('McpCreateSymbol')
+    expect(operationNames()).toEqual([
+      'McpSymbolChildOrders',
+      'McpCreateSymbol',
+    ])
+    await client.close()
+  })
+
+  it('seeds a page from a template and inherits its type', async () => {
+    responses = [
+      siblingOrders('treeChildren', []),
+      { templateTrees: { nodes: [{ documentId: 'tpl-doc' }] } },
+      {
+        createDocumentFromTemplate: {
+          result: { documentId: 'd1', type: 'page' },
+        },
+      },
+      { addTreeNode: { result: { rowId: 'r1', slug: 'x', slugPath: 'x' } } },
+    ]
+    const client = await connect(WRITER)
+
+    await client.callTool({
+      name: 'create_document',
+      arguments: {
+        kind: 'page',
+        name: 'X',
+        slug: 'x',
+        fromTemplate: 'tpl-row',
+      },
+    })
+
+    expect(operationNames()).toEqual([
+      'McpTreeChildOrders',
+      'McpResolveTemplate',
+      'McpCreateDocumentFromTemplate',
+      'McpAddTreeNode',
+    ])
+    expect(lastCall().variables['type']).toBe('page')
+    await client.close()
+  })
+
+  it('reports a template row that does not exist', async () => {
+    responses = [
+      siblingOrders('treeChildren', []),
+      { templateTrees: { nodes: [] } },
+    ]
+    const client = await connect(WRITER)
+
+    const result = await client.callTool({
+      name: 'create_document',
+      arguments: {
+        kind: 'page',
+        name: 'X',
+        slug: 'x',
+        fromTemplate: 'nope',
+      },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('No template for row')
+    await client.close()
+  })
+
+  it('refuses a template seed for anything but a page', async () => {
+    const client = await connect(WRITER)
+
+    const result = await client.callTool({
+      name: 'create_document',
+      arguments: {
+        kind: 'symbol',
+        name: 'X',
+        slug: 'x',
+        fromTemplate: 'tpl-row',
+      },
+    })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('Only a page')
     await client.close()
   })
 

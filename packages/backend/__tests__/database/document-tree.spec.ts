@@ -1,3 +1,5 @@
+import type { PoolClient } from 'pg'
+
 import { describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
@@ -16,6 +18,12 @@ import {
   withRootDb,
   withUser,
 } from '../helpers/utils.js'
+
+async function dropToContentRead(client: PoolClient) {
+  await client.query(
+    `select set_config('jwt.claims.permissions', 'content_read', true)`,
+  )
+}
 
 describe('document_tree', () => {
   describe('add_tree_node', () => {
@@ -638,6 +646,31 @@ describe('document_tree', () => {
           [node!.id, doc!.id],
         )
         expect(await visibleToReadPublished()).toBe(1)
+      }))
+
+    // These run through SECURITY DEFINER impls, so RLS never sees them.
+    test('content_read alone cannot move nodes', () =>
+      withUser(async (client) => {
+        const parent = await addTreeNode(client, null, 'parent')
+        const child = await addTreeNode(client, null, 'child')
+        await dropToContentRead(client)
+
+        await expect(moveTreeNode(client, child.id, parent.id)).rejects.toThrow(
+          /content_write permission required/iu,
+        )
+      }))
+
+    test('content_read alone cannot re-slug nodes', () =>
+      withUser(async (client) => {
+        const node = await addTreeNode(client, null, 'child')
+        await dropToContentRead(client)
+
+        await expect(
+          client.query(
+            `select * from app_public.rename_tree_node_slug($1, 'renamed')`,
+            [node.id],
+          ),
+        ).rejects.toThrow(/content_write permission required/iu)
       }))
   })
 })

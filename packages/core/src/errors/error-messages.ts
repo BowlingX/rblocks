@@ -44,6 +44,9 @@ export const errorMessages: Record<ErrorCode | 'generic', MessageDescriptor> =
     ASSET_TOO_LARGE: {
       defaultMessage: 'This file exceeds the maximum allowed size.',
     },
+    ASSET_METADATA_TOO_LARGE: {
+      defaultMessage: 'The custom metadata for this asset is too large.',
+    },
     STORAGE_NOT_CONFIGURED: {
       defaultMessage: 'File storage is not configured on this server.',
     },

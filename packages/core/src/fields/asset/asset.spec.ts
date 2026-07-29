@@ -1,7 +1,7 @@
 import { assertType, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import type { AssetDeliveryConfig } from '#cms/assets'
+import type { AssetDeliveryConfig, AssetKind } from '#cms/assets'
 import type {
   CMSFieldMetaWithControl,
   ExternalField,
@@ -15,6 +15,7 @@ import type { AssetDelivery } from './types.js'
 
 import { asset, createAssetField } from './asset.js'
 import { ASSET_CONTROL_NAME, ASSET_LIST_CONTROL_NAME } from './control-names.js'
+import { assetMarker } from './helpers.js'
 
 const UUID = 'a1b2c3d4-1234-4abc-8def-1234567890ab'
 
@@ -89,6 +90,61 @@ describe('asset() field', () => {
       schema.safeParse({ $asset: true, id: UUID, kind: 'video' }).success,
     ).toBe(false)
     expect(schema.safeParse(null).success).toBe(true)
+  })
+
+  it('keeps accept lists independent across fields of one props schema', () => {
+    // All asset fields share one value schema instance, so a per-field
+    // `accept` must attach to a clone and never to the shared one.
+    const marker = (kind: AssetKind) => assetMarker(UUID, kind)
+    const props = z.object({
+      poster: asset({ accept: ['image'] }),
+      clip: asset({ accept: ['video'] }),
+      either: asset(),
+    })
+
+    expect(
+      props.safeParse({
+        poster: marker('image'),
+        clip: marker('video'),
+        either: marker('other'),
+      }).success,
+    ).toBe(true)
+    expect(
+      props.safeParse({ poster: marker('video'), clip: marker('video') })
+        .success,
+    ).toBe(false)
+    expect(
+      props.safeParse({ poster: marker('image'), clip: marker('image') })
+        .success,
+    ).toBe(false)
+    expect(
+      props.safeParse({
+        poster: marker('image'),
+        clip: marker('video'),
+        either: marker('video'),
+      }).success,
+    ).toBe(true)
+  })
+
+  it('shares one definition across asset fields, which accept never narrowed', () => {
+    // `accept` is a refinement, so no JSON Schema ever expressed it — one
+    // shared `$defs` entry for every asset path loses nothing.
+    const props = z.object({
+      poster: asset({ accept: ['image'] }),
+      clip: asset({ accept: ['video'] }),
+    })
+    const json = z.toJSONSchema(props, { io: 'input' })
+    const defs = (json.$defs ?? {}) as unknown as Record<
+      string,
+      { properties: { kind: { enum: string[] } } }
+    >
+
+    expect(Object.keys(defs)).toEqual(['AssetReference'])
+    expect(defs['AssetReference']?.properties.kind.enum).toEqual([
+      'image',
+      'video',
+      'other',
+    ])
   })
 
   it('createAssetField types customMetadata from the metadata schema', () => {

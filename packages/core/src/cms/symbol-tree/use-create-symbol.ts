@@ -9,6 +9,7 @@ import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import { CreateSymbolMutation } from './operations.js'
+import { useNextOrderIndex } from './use-next-order-index.js'
 
 interface CreateSymbolInput {
   name: string
@@ -32,6 +33,7 @@ type SymbolRow = NonNullable<
 
 export function useCreateSymbol() {
   const [createSymbol] = useMutation(CreateSymbolMutation)
+  const nextOrderIndex = useNextOrderIndex()
   return useCallback(
     async ({
       name,
@@ -45,7 +47,14 @@ export function useCreateSymbol() {
         : encodeBlankDocBase64()
 
       const result = await createSymbol({
-        variables: { symbolId, data, name, slug, parentId: parentId ?? null },
+        variables: {
+          symbolId,
+          data,
+          name,
+          slug,
+          parentId: parentId ?? null,
+          orderIndex: nextOrderIndex(parentId ?? null),
+        },
         update(cache, { data: payload }) {
           const created = payload?.createSymbolWithDocument?.result
           if (!created) return
@@ -79,6 +88,6 @@ export function useCreateSymbol() {
         slug: row?.slug ?? slug,
       }
     },
-    [createSymbol],
+    [createSymbol, nextOrderIndex],
   )
 }

@@ -59,6 +59,69 @@ export const WithArray = meta.story({
     },
     onChange: fn(),
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => {
+      expect(canvas.getAllByRole('button', { name: /reorder/iu })).toHaveLength(
+        3,
+      )
+    })
+  },
+})
+
+const TASK_ROWS = {
+  tasks: [
+    { title: 'First task', priority: 'high', completed: false },
+    { title: 'Second task', priority: 'medium', completed: true },
+  ],
+}
+
+function expectNoReorderAffordance(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  return waitFor(() => {
+    expect(canvas.getByText('Tasks')).toBeInTheDocument()
+    expect(canvas.queryByRole('button', { name: /reorder/iu })).toBeNull()
+  })
+}
+
+/**
+ * A read-only array must not offer drag-and-drop: the reorder would appear to
+ * work and then be discarded, since nothing can be saved.
+ */
+export const ReadonlyArrayCannotReorder = meta.story({
+  args: {
+    schema: arrayForm.jsonSchema,
+    uiSchema: arrayForm.uiSchema,
+    validator: arrayForm.validator,
+    formData: TASK_ROWS,
+    readonly: true,
+    onChange: fn(),
+  },
+  play: ({ canvasElement }) => expectNoReorderAffordance(canvasElement),
+})
+
+/**
+ * `orderable: false` takes the drag handle away without making the array
+ * read-only — copy and remove stay available.
+ */
+export const NonOrderableArrayCannotReorder = meta.story({
+  args: {
+    schema: arrayForm.jsonSchema,
+    uiSchema: {
+      ...arrayForm.uiSchema,
+      tasks: {
+        ...arrayForm.uiSchema['tasks'],
+        'ui:options': {
+          ...arrayForm.uiSchema['tasks']?.['ui:options'],
+          orderable: false,
+        },
+      },
+    },
+    validator: arrayForm.validator,
+    formData: TASK_ROWS,
+    onChange: fn(),
+  },
+  play: ({ canvasElement }) => expectNoReorderAffordance(canvasElement),
 })
 
 const simpleArrayForm = componentSchemaToFormSchemaProps(

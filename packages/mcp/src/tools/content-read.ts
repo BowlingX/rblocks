@@ -1,8 +1,7 @@
-import type { McpServer } from '@modelcontextprotocol/server'
-
 import { z } from 'zod'
 
 import type { GraphQLClient } from '../graphql/client.js'
+import type { ToolServer } from './guard.js'
 import type { LiveReadResult } from './read-live.js'
 
 import {
@@ -10,12 +9,10 @@ import {
   FindDocumentsQuery,
   FindSymbolsQuery,
   FindTemplatesQuery,
-  ListAssetsQuery,
   ResolvePageQuery,
-  SearchAssetsQuery,
 } from '../graphql/operations.js'
-import { assetResults } from './asset-results.js'
 import { errorResult, jsonResult } from './result.js'
+import { selectVariant, variantsOf } from './variants/resolve.js'
 
 const KindSchema = z
   .enum(['page', 'symbol', 'template'])
@@ -26,7 +23,10 @@ const FIND_DESCRIPTION = [
   'Every term must match and terms match by prefix, so "abo pri" finds',
   '"About Pricing". Name and slug matches rank above content matches.',
   'Searches draft content only — published content is not indexed — and lags',
-  'a document someone is editing right now by a few seconds.',
+  'a document someone is editing right now by a few seconds. Content matches',
+  'span every variant of a document, which is returned once however many of its',
+  'variants matched, so a hit may be text that only a non-default variant',
+  "carries; get_document's `variants` is what tells them apart.",
 ].join(' ')
 
 const GET_DESCRIPTION = [
@@ -43,18 +43,11 @@ const GET_DESCRIPTION = [
   'every symbol expanded in place — better for reviewing headings and copy',
   'across a whole page, but those ids cannot be edited here and it reports no',
   'metadata, being served from the database rather than the live room.',
-].join(' ')
-
-const FIND_ASSETS_DESCRIPTION = [
-  'Find assets in the media library by filename, alt text, tags or the names of',
-  'the folders holding them. Asset props and richtext asset nodes reference an',
-  'asset by id, never by URL, so use this to obtain the id before writing one:',
-  'that id is `assetId`, not `nodeRowId`, which addresses the library entry',
-  'holding it. Only assets in the `ready` state can be referenced; anything',
-  'else is still being processed. Images and videos also report their intrinsic',
-  'width and height, and images a thumbhash placeholder — a page reserves the',
-  'right space with them before the image loads, so edit_document stores them',
-  'alongside the id and there is no need to pass them.',
+  'Reports the `variantId` it read and whether that is the baseline. A document',
+  'holding more than one variant also reports `variants`; pass one of their ids',
+  'as `variant` to read that one instead. Omitting `variant` reads whatever the',
+  'editor opens — the variant published and in its window right now, else the',
+  'baseline — so on a scheduled page that is not necessarily the baseline.',
 ].join(' ')
 
 interface FindArgs {
@@ -89,27 +82,45 @@ async function searchPages(gql: GraphQLClient, args: FindArgs) {
   return data.findDocuments?.nodes ?? []
 }
 
+const FindInputSchema = z.object({
+  query: z.string().min(1).describe('Search terms.'),
+  kind: KindSchema.optional(),
+  type: z
+    .array(z.string())
+    .optional()
+    .describe('Restrict to these document types. Pages only.'),
+  limit: z.number().int().min(1).max(200).optional(),
+})
+
+const GetInputSchema = z.object({
+  rowId: z.string().describe('Tree row id, as returned by find_documents.'),
+  assembled: z
+    .boolean()
+    .optional()
+    .describe(
+      'Expand symbols in place and read the saved copy instead of the live session. For review, not for editing.',
+    ),
+  variant: z
+    .string()
+    .optional()
+    .describe(
+      'Variant id to read, from the `variants` this tool reports. Omit for the variant the editor opens.',
+    ),
+})
+
 const SEARCH_BY_KIND = {
   symbol: searchSymbols,
   template: searchTemplates,
   page: searchPages,
 } as const
 
-function registerFind(server: McpServer, deps: ContentReadDeps) {
+function registerFind(server: ToolServer, deps: ContentReadDeps) {
   server.registerTool(
     'find_documents',
     {
       title: 'Find documents',
       description: FIND_DESCRIPTION,
-      inputSchema: z.object({
-        query: z.string().min(1).describe('Search terms.'),
-        kind: KindSchema.optional(),
-        type: z
-          .array(z.string())
-          .optional()
-          .describe('Restrict to these document types. Pages only.'),
-        limit: z.number().int().min(1).max(200).optional(),
-      }),
+      inputSchema: FindInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args: FindArgs) => {
@@ -147,26 +158,16 @@ async function draftOf(gql: GraphQLClient, rowId: string, variantId: string) {
   }
 }
 
-function registerGet(server: McpServer, deps: ContentReadDeps) {
+function registerGet(server: ToolServer, deps: ContentReadDeps) {
   server.registerTool(
     'get_document',
     {
       title: 'Get document',
       description: GET_DESCRIPTION,
-      inputSchema: z.object({
-        rowId: z
-          .string()
-          .describe('Tree row id, as returned by find_documents.'),
-        assembled: z
-          .boolean()
-          .optional()
-          .describe(
-            'Expand symbols in place and read the saved copy instead of the live session. For review, not for editing.',
-          ),
-      }),
+      inputSchema: GetInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ rowId, assembled }) => {
+    async ({ rowId, assembled, variant }) => {
       const data = await deps.gql(ResolvePageQuery, { rowId })
       const node = data.documentTrees?.nodes?.[0]
       if (!node) {
@@ -174,56 +175,34 @@ function registerGet(server: McpServer, deps: ContentReadDeps) {
           `No document tree row "${rowId}". Use find_documents to obtain a row id.`,
         )
       }
-      const variantId = variantOf(node)
-      if (!variantId) return jsonResult(node)
+      const defaultVariantId = variantOf(node)
+      if (!defaultVariantId) return jsonResult(node)
+
+      const documentId = documentIdOf(node) ?? defaultVariantId
+      const variants = variantsOf(node)
+      const variantId = selectVariant(variants, variant, defaultVariantId)
+      const read = {
+        variantId,
+        isBaseline: variants[0]?.variantId === variantId,
+        // Only worth reporting where there is a choice to make.
+        ...(variants.length > 1 ? { variants } : {}),
+      }
 
       if (assembled) {
         return jsonResult({
           ...node,
+          ...read,
           ...(await draftOf(deps.gql, rowId, variantId)),
         })
       }
-      const documentId = documentIdOf(node) ?? variantId
       const live = await deps.readLive({ variantId, documentId })
       return jsonResult({
         ...node,
+        ...read,
         content: live.content,
         metadata: live.metadata,
+        ...(Object.keys(live.names).length > 0 ? { names: live.names } : {}),
         inlinedSymbolIds: [],
-      })
-    },
-  )
-}
-
-function registerFindAssets(server: McpServer, deps: ContentReadDeps) {
-  server.registerTool(
-    'find_assets',
-    {
-      title: 'Find assets',
-      description: FIND_ASSETS_DESCRIPTION,
-      inputSchema: z.object({
-        query: z
-          .string()
-          .optional()
-          .describe('Search terms. Omit to list the library root.'),
-        limit: z.number().int().min(1).max(100).optional(),
-      }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async ({ query, limit }) => {
-      const term = query?.trim()
-      if (!term) {
-        const listed = await deps.gql(ListAssetsQuery, { limit: limit ?? 25 })
-        return jsonResult({
-          results: assetResults(listed.assetFolderNodes?.nodes ?? []),
-        })
-      }
-      const found = await deps.gql(SearchAssetsQuery, {
-        search: term,
-        limit: limit ?? 25,
-      })
-      return jsonResult({
-        results: assetResults(found.assetSearchNodes?.nodes ?? []),
       })
     },
   )
@@ -239,10 +218,9 @@ export interface ContentReadDeps {
 }
 
 export function registerContentReadTools(
-  server: McpServer,
+  server: ToolServer,
   deps: ContentReadDeps,
 ) {
   registerFind(server, deps)
   registerGet(server, deps)
-  registerFindAssets(server, deps)
 }

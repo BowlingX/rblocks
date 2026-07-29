@@ -1,5 +1,5 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { StaticDocument } from '@rblocks/core/cms/static'
+import type { StaticDocument, StaticNode } from '@rblocks/core/cms/static'
 
 import { createPageDocument } from '@rblocks/core/cms'
 import { serializeDocument } from '@rblocks/core/cms/static'
@@ -18,12 +18,24 @@ export interface LiveReadResult {
   content: StaticDocument
   /** Null until something writes metadata; document types carry the defaults. */
   metadata: Record<string, unknown> | null
+  /** Editor-facing node names, by node id. Only nodes that carry one appear. */
+  names: Record<string, string>
 }
 
-/**
- * `getMetaFieldsProxy` creates the fields map when missing, which would make
- * reading a document mutate it. Probing first keeps the read side-effect free.
- */
+/** Names live in each node's Yjs `meta`, which the published projection drops. */
+function collectNames(
+  doc: PageDocument<SchemaRegistry>,
+  nodes: readonly StaticNode[],
+  into: Record<string, string> = {},
+): Record<string, string> {
+  for (const node of nodes) {
+    const name = doc.getNodeName(node.id)
+    if (name) into[node.id] = name
+    collectNames(doc, node.children, into)
+  }
+  return into
+}
+
 export function readMetadata(
   doc: PageDocument<SchemaRegistry>,
 ): Record<string, unknown> | null {
@@ -34,16 +46,6 @@ export function readMetadata(
   >
 }
 
-/**
- * Reads from the collaboration room, not the database: the DB copy is written
- * by a debounced store and can trail live edits by seconds, long enough that
- * an agent could address node ids that have already moved. The room holds the
- * same state `edit_document` mutates, so a read followed by an edit is consistent.
- *
- * Symbol bodies are NOT spliced in — this is exactly the tree the document
- * owns, the set of nodes an edit can address. A `$symbol-ref` node marks where
- * a symbol is placed; read its content by opening that symbol's own document.
- */
 export async function readLiveDocument(
   options: LiveReadOptions,
 ): Promise<LiveReadResult> {
@@ -53,6 +55,11 @@ export async function readLiveDocument(
       registry: options.registry,
       documentId: options.documentId,
     })
-    return { content: serializeDocument(doc), metadata: readMetadata(doc) }
+    const content = serializeDocument(doc)
+    return {
+      content,
+      metadata: readMetadata(doc),
+      names: collectNames(doc, content.root),
+    }
   })
 }

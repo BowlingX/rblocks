@@ -16,6 +16,7 @@ import {
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
+  ASSET_REFERENCE_SCHEMA_ID,
   ASSET_RESOLVER_NAME,
 } from './control-names.js'
 import { makeAssetSelect } from './select.js'
@@ -62,8 +63,8 @@ export type ZodSingleAssetField<TData> = z.ZodDefault<
 export type ZodMultiAssetField<TData> = z.ZodType<AssetFieldValue[]> &
   ZodExternalField<TData[]>
 
-const createAssetValueSchema = () =>
-  z.object({
+const assetValueSchema = z
+  .object({
     $asset: z.literal(true),
     id: z.uuid(),
     kind: z.enum(['image', 'video', 'other']),
@@ -71,6 +72,7 @@ const createAssetValueSchema = () =>
     height: z.number().nullish(),
     thumbhash: z.string().nullish(),
   })
+  .meta({ id: ASSET_REFERENCE_SCHEMA_ID })
 
 function acceptRefine<T extends z.ZodType<AssetFieldValue>>(
   schema: T,
@@ -111,7 +113,7 @@ export function asset<TMeta = Record<string, never>>(
     labelPosition,
   } = options
 
-  const value = acceptRefine(createAssetValueSchema(), accept)
+  const value = acceptRefine(assetValueSchema, accept)
   const resolverConfig: AssetDeliveryConfig = {
     image: serializeImageDeliveryConfig(image),
   }

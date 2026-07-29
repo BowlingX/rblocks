@@ -2,6 +2,7 @@ export {
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
+  ASSET_REFERENCE_SCHEMA_ID,
   ASSET_RESOLVER_NAME,
 } from './asset/control-names.js'
 export {
@@ -46,6 +47,7 @@ export type {
 export {
   LINK_CONTROL_NAME,
   LINK_LIST_CONTROL_NAME,
+  LINK_REFERENCE_SCHEMA_ID,
 } from './link/control-names.js'
 export { isLinkValue, linkHref, linkMarker } from './link/helpers.js'
 export { link, type LinkFieldOptions } from './link/link.js'

@@ -12,14 +12,14 @@ import styles from './styles.module.css'
 
 interface SortableItemProps {
   id: string
-  disabled?: boolean
+  orderable?: boolean
   children: ReactNode
   actions?: ReactNode
 }
 
 export function SortableItem({
   id,
-  disabled,
+  orderable = true,
   children,
   actions,
 }: SortableItemProps) {
@@ -35,7 +35,7 @@ export function SortableItem({
     isOver,
   } = useSortable({
     id,
-    disabled,
+    disabled: !orderable,
   })
 
   const style = useMemo(
@@ -54,18 +54,19 @@ export function SortableItem({
       data-dragging={isDragging || undefined}
       data-over={isOver || undefined}
     >
-      <IconButton
-        ref={setActivatorNodeRef}
-        type="button"
-        variant="muted"
-        className={styles['dragHandle']}
-        disabled={disabled}
-        {...attributes}
-        {...listeners}
-        aria-label={intl.formatMessage(messages.dragToReorder)}
-      >
-        <GripVertical />
-      </IconButton>
+      {orderable ? (
+        <IconButton
+          ref={setActivatorNodeRef}
+          type="button"
+          variant="muted"
+          className={styles['dragHandle']}
+          {...attributes}
+          {...listeners}
+          aria-label={intl.formatMessage(messages.dragToReorder)}
+        >
+          <GripVertical />
+        </IconButton>
+      ) : null}
       <div className={styles['itemContent']}>{children}</div>
       <div className={styles['itemActions']}>{actions}</div>
     </div>

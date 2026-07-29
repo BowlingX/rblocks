@@ -3,6 +3,7 @@ import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import { McpServer } from '@modelcontextprotocol/server'
 
+import type { GraphQLClient } from './graphql/client.js'
 import type { DocumentTypeDescriptor } from './registry/document-types.js'
 import type { ComponentDescriptor } from './registry/project-schema.js'
 import type { McpDocumentTypeRegistry } from './registry/types.js'
@@ -10,13 +11,21 @@ import type { McpDocumentTypeRegistry } from './registry/types.js'
 import packageJson from '../package.json' with { type: 'json' }
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
-import { CONTENT_WRITE_SCOPE } from './scopes.js'
+import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from './scopes.js'
+import { registerAssetMetadataTool } from './tools/assets/describe-metadata.js'
+import { registerAssetTools } from './tools/assets/find-assets.js'
+import { registerFinishUploadTool } from './tools/assets/finish-upload.js'
+import { registerUpdateAssetTool } from './tools/assets/update-asset.js'
+import { registerUploadAssetTool } from './tools/assets/upload-asset.js'
 import { registerComponentTools } from './tools/components.js'
 import { registerContentReadTools } from './tools/content-read.js'
 import { registerCreateDocumentTool } from './tools/create-document.js'
 import { registerDocumentTypesTool } from './tools/document-types.js'
 import { registerEditDocumentTool } from './tools/edit-document.js'
+import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
+import { registerManageTreeTool } from './tools/trees/manage-tree.js'
+import { registerCreateVariantTool } from './tools/variants/create-variant.js'
 
 export interface ServerInfo {
   name: string
@@ -39,8 +48,9 @@ const SERVER_INSTRUCTIONS = [
   'whole value — so send a nested object whole rather than partially, or the',
   'defaults nested inside it are lost. A slot named in `defaultSlots` arrives',
   'already holding real child nodes with real copy shared across every document',
-  'using that component — usually worth rewriting with set_props rather than',
-  'appending to.',
+  'using that component — pass `"seedDefaultSlots": false` on the add_component',
+  'to create its slots empty instead of appending to that content, or a list of',
+  'slot names to empty only those.',
   '',
   'Text-bearing props are richtext holding ProseMirror JSON, not strings. Node',
   'names do not follow the tag name, so copy the `example` document that',
@@ -54,18 +64,40 @@ const SERVER_INSTRUCTIONS = [
   'human edit. Only the addressed blocks change. A whole-field set_props write',
   'is for first fills, `singleBlock` fields, and deliberate full rewrites.',
   '',
-  'Node ids are generated, so creating a component and filling its slots takes',
-  'two batches: the `created` ids that edit_document returns are what build a',
-  '`${nodeId}:${slotName}` slot id for the next one.',
+  'Node ids are generated, so the slot id of a node that already exists is',
+  '`${nodeId}:${slotName}`, built from get_document or from the `created` ids',
+  'edit_document returns.',
+  '',
+  'Within ONE batch no id is needed: give the add_component that creates the',
+  'parent a `ref` — a short alias you choose — and address its slots from later',
+  'ops as `@<ref>:<slotName>`. The defining op must come first, refs chain, and',
+  '`@` addresses only `parent`; every other field takes a real node id, so a',
+  'set_props or edit_richtext on a node this batch creates waits for the next',
+  'one.',
   '',
   'Assets and page links are referenced by id, never by URL or path — resolve',
-  'one with find_assets or find_documents first. An empty asset library means',
-  'image props stay null; never invent an id.',
+  'one with find_assets or find_documents first. find_assets with no arguments',
+  'covers every folder, so an empty result there really is an empty library.',
+  'Never invent an id: either add the file with upload_asset, or leave the prop',
+  'null. An asset can only be referenced once its state is `ready`.',
   '',
   'Write such a prop as the id alone (`{"image": "<assetId>"}`) and let',
   'edit_document build the reference from the row: the object describe_component',
   'shows under that path is what gets stored, not what you send. Writing part of',
   'one, as in `image.id`, stores a reference the editor cannot render.',
+  '',
+  'That shorthand belongs to component props — add_component `props` and',
+  'set_props `patch` — and nowhere else. set_document_meta parses each field',
+  'against the document type schema exactly as list_document_types reports it,',
+  'so an asset field there takes the whole object (`$asset`, `id`, `kind`,',
+  '`width`, `height`, `thumbhash`) and refuses a bare id; find_assets already',
+  'reports every value it needs.',
+  '',
+  'A document holds one or more variants — time-windowed alternatives sharing',
+  'one slug. get_document and edit_document act on the variant the editor opens',
+  'unless a `variant` id is passed, and get_document lists the others. Searching',
+  'matches content in ANY variant, so a hit whose text you cannot find is',
+  'probably in a variant you are not reading.',
   '',
   'Edits land on the draft in a live collaboration room a human may be editing',
   'at the same time. Publishing is a separate, deliberate act that these tools',
@@ -83,8 +115,78 @@ export interface McpServerFactoryOptions {
   schemaRegistry: SchemaRegistry
   /** The live document-type schemas, needed to validate document metadata. */
   documentTypeRegistry: McpDocumentTypeRegistry
+  /** Projected custom asset-metadata schema; absent when the app defines none. */
+  assetMetadataSchema?: Record<string, unknown>
+  /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
+  uploadAllowedHosts?: readonly string[]
   serverInfo?: ServerInfo
   fetchFn?: typeof fetch
+}
+
+function registerReadTools(
+  tools: ToolServer,
+  options: McpServerFactoryOptions,
+  gql: GraphQLClient,
+  token: string,
+) {
+  registerContentReadTools(tools, {
+    gql,
+    readLive: async (target) =>
+      await readLiveDocument({
+        collabUrl: options.collabUrl,
+        token,
+        variantId: target.variantId,
+        documentId: target.documentId,
+        user: () => agentIdentity(gql),
+        registry: options.schemaRegistry,
+      }),
+  })
+  registerAssetTools(tools, gql)
+  if (options.assetMetadataSchema) {
+    registerAssetMetadataTool(tools, options.assetMetadataSchema)
+  }
+}
+
+/**
+ * The gate requires only the read pair, so write scopes are checked here; the
+ * backend re-derives the user's live permissions on every request anyway.
+ */
+function registerWriteTools(
+  tools: ToolServer,
+  options: McpServerFactoryOptions,
+  gql: GraphQLClient,
+  token: string,
+  scopes: readonly string[],
+) {
+  if (scopes.includes(ASSET_WRITE_SCOPE)) {
+    registerUpdateAssetTool(tools, gql)
+    registerUploadAssetTool(tools, {
+      gql,
+      ...(options.uploadAllowedHosts
+        ? { allowedHosts: options.uploadAllowedHosts }
+        : {}),
+    })
+    registerFinishUploadTool(tools, gql)
+  }
+  // One tool spans all four trees, and the asset tree answers to another scope.
+  if (
+    scopes.includes(CONTENT_WRITE_SCOPE) ||
+    scopes.includes(ASSET_WRITE_SCOPE)
+  ) {
+    registerManageTreeTool(tools, { gql, scopes })
+  }
+  if (!scopes.includes(CONTENT_WRITE_SCOPE)) return
+
+  registerCreateDocumentTool(tools, gql, options.documentTypes)
+  registerCreateVariantTool(tools, gql)
+  registerEditDocumentTool(tools, {
+    gql,
+    components: options.components,
+    schemaRegistry: options.schemaRegistry,
+    documentTypeRegistry: options.documentTypeRegistry,
+    collabUrl: options.collabUrl,
+    token,
+  })
 }
 
 export function buildMcpServerFactory(
@@ -95,8 +197,9 @@ export function buildMcpServerFactory(
     const server = new McpServer(serverInfo, {
       instructions: SERVER_INSTRUCTIONS,
     })
-    registerComponentTools(server, options.components)
-    registerDocumentTypesTool(server, options.documentTypes)
+    const tools = new ToolServer(server)
+    registerComponentTools(tools, options.components)
+    registerDocumentTypesTool(tools, options.documentTypes)
 
     // Content tools act as the caller, so they exist only where a token does.
     // The endpoint gate already rejects unauthenticated requests; this guards
@@ -108,32 +211,8 @@ export function buildMcpServerFactory(
         token,
         ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}),
       })
-      registerContentReadTools(server, {
-        gql,
-        readLive: async (target) =>
-          await readLiveDocument({
-            collabUrl: options.collabUrl,
-            token,
-            variantId: target.variantId,
-            documentId: target.documentId,
-            user: () => agentIdentity(gql),
-            registry: options.schemaRegistry,
-          }),
-      })
-      // The gate only requires content:read, so write is enforced here. Whether
-      // the USER still holds the permission is re-derived from their live role
-      // on every GraphQL request and room connection.
-      if (ctx.authInfo?.scopes?.includes(CONTENT_WRITE_SCOPE)) {
-        registerCreateDocumentTool(server, gql, options.documentTypes)
-        registerEditDocumentTool(server, {
-          gql,
-          components: options.components,
-          schemaRegistry: options.schemaRegistry,
-          documentTypeRegistry: options.documentTypeRegistry,
-          collabUrl: options.collabUrl,
-          token,
-        })
-      }
+      registerReadTools(tools, options, gql, token)
+      registerWriteTools(tools, options, gql, token, ctx.authInfo?.scopes ?? [])
     }
     return server
   }

@@ -596,6 +596,30 @@ describe('StaticPageRenderer', () => {
     )
   })
 
+  it('delivers declared slots even when the node has no children', async () => {
+    const tree = doc([
+      {
+        id: 'n1',
+        type: 'container',
+        props: { title: 'Empty section' },
+        children: [],
+      },
+    ])
+
+    const jsx = await StaticPageRenderer({
+      document: tree,
+      registry: testComponentRegistry,
+    })
+    const { container } = await renderAsync(jsx)
+
+    expect(screen.getByTestId('container-title')).toHaveTextContent(
+      'Empty section',
+    )
+    const slotElement = container.querySelector('[data-slot="children"]')
+    expect(slotElement).not.toBeNull()
+    expect(slotElement).toHaveAttribute('data-slot-count', '0')
+  })
+
   it('renders richtext nested in objects and arrays', async () => {
     const tree = doc([
       {

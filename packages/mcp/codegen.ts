@@ -7,6 +7,9 @@ const config: CodegenConfig = {
   generates: {
     './src/gql/': {
       preset: 'client',
+      // Tool results are serialised untyped, so nothing ever unmasks: masking
+      // would only stop a shared selection from being read where it is used.
+      presetConfig: { fragmentMasking: false },
       config: {
         useTypeImports: true,
         emitLegacyCommonJSImports: false,

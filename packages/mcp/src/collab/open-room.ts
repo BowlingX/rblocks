@@ -7,12 +7,13 @@ import { WebSocket as NodeWebSocket } from 'ws'
 import type { AgentAwarenessUser } from './awareness.js'
 import type { EditingPresence } from './editing-presence.js'
 
+import { ToolError } from '../tools/tool-error.js'
 import { bearerWebSocket } from './bearer-websocket.js'
 import { createEditingPresence } from './editing-presence.js'
 
 const SYNC_TIMEOUT_MS = 15_000
 
-export class CollabSessionError extends Error {}
+export class CollabSessionError extends ToolError {}
 
 export interface OpenRoom {
   provider: HocuspocusProvider

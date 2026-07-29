@@ -17,7 +17,12 @@ export {
   validateNodeProps,
 } from './document.js'
 export { encodeBlankDocBase64, encodeUpdateBase64 } from './encode-doc.js'
-export { executeGraphQL } from './execute-graphql.js'
+export {
+  executeGraphQL,
+  GraphQLRequestError,
+  isForbiddenError,
+  isUnauthenticatedError,
+} from './execute-graphql.js'
 export {
   composeResolveAction,
   createExternalDataStore,

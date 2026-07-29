@@ -161,6 +161,7 @@ export const CreateSymbolMutation = graphql(`
     $name: String!
     $slug: String!
     $parentId: UUID
+    $orderIndex: String!
   ) {
     createSymbolWithDocument(
       input: {
@@ -169,6 +170,7 @@ export const CreateSymbolMutation = graphql(`
         pName: $name
         pSlug: $slug
         pParentId: $parentId
+        pOrderIndex: $orderIndex
       }
     ) {
       result {

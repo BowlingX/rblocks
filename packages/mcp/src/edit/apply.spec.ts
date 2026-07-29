@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
+import type { ApplyContext } from './apply.js'
 import type { EditOp } from './ops.js'
 import type { RichTextEditTarget } from './richtext-edit.js'
 
@@ -28,6 +29,16 @@ const registry = {
     slots: { children: {} },
     externalFields: [],
   },
+  gallery: {
+    type: 'gallery',
+    props: z.object({}),
+    slots: { tiles: {}, caption: {} },
+    defaultSlots: {
+      tiles: [{ type: 'hero' }, { type: 'hero' }],
+      caption: [{ type: 'hero' }],
+    },
+    externalFields: [],
+  },
   banner: {
     type: 'banner',
     props: z.object({
@@ -47,8 +58,17 @@ function makeDoc() {
   return createPageDocument({ ydoc: new Y.Doc(), registry })
 }
 
-function apply(doc: ReturnType<typeof makeDoc>, op: EditOp, index = 0) {
-  return applyOp(doc, op, index, new Map(), new Map())
+function apply(
+  doc: ReturnType<typeof makeDoc>,
+  op: EditOp,
+  ctx: Partial<ApplyContext> = {},
+) {
+  return applyOp(doc, op, 0, {
+    symbols: new Map(),
+    richtext: new Map(),
+    refs: new Map(),
+    ...ctx,
+  })
 }
 
 describe('applyOp', () => {
@@ -91,6 +111,59 @@ describe('applyOp', () => {
       type: 'slider',
     })
     expect(doc.getChildren(`${id!}:slides`)).toHaveLength(2)
+  })
+
+  it('creates every slot empty but addressable when seedDefaultSlots is false', () => {
+    const doc = makeDoc()
+    const id = apply(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'slider',
+      seedDefaultSlots: false,
+    })
+    expect(doc.getChildren(`${id!}:slides`)).toEqual([])
+    expect(doc.getNodeType(`${id!}:slides`)).toBe('$slot')
+  })
+
+  it('empties only the slots seedDefaultSlots names', () => {
+    const doc = makeDoc()
+    const id = apply(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'gallery',
+      seedDefaultSlots: ['tiles'],
+    })
+    expect(doc.getChildren(`${id!}:tiles`)).toEqual([])
+    expect(doc.getChildren(`${id!}:caption`)).toHaveLength(1)
+  })
+
+  it('resolves a ref parent to the slot of the node it names', () => {
+    const doc = makeDoc()
+    const slider = apply(doc, {
+      op: 'add_component',
+      parent: 'root',
+      type: 'slider',
+      ref: 's',
+      seedDefaultSlots: false,
+    })
+    const slide = apply(
+      doc,
+      { op: 'add_component', parent: '@s:slides', type: 'hero' },
+      { refs: new Map([['s', slider!]]) },
+    )
+    expect(doc.getChildren(`${slider!}:slides`)).toEqual([slide])
+  })
+
+  it('creates nothing for a ref that resolves to no node', () => {
+    const doc = makeDoc()
+    expect(
+      apply(doc, {
+        op: 'add_component',
+        parent: '@missing:slides',
+        type: 'hero',
+      }),
+    ).toBeNull()
+    expect(doc.getChildren('root')).toEqual([])
   })
 
   it('applies defaultValues to props the op omitted', () => {
@@ -146,7 +219,7 @@ describe('applyOp', () => {
       path: 'title',
       edits: [{ action: 'append', content: { type: 'paragraph' } }],
     }
-    expect(applyOp(doc, op, 0, new Map(), new Map())).toBeNull()
+    expect(apply(doc, op)).toBeNull()
     expect(doc.getNode(id!)?.props).toMatchObject({ title: 'Seeded title' })
 
     const target: RichTextEditTarget = {
@@ -158,7 +231,7 @@ describe('applyOp', () => {
       },
       changed: [0],
     }
-    expect(applyOp(doc, op, 0, new Map(), new Map([[0, target]]))).toBeNull()
+    expect(apply(doc, op, { richtext: new Map([[0, target]]) })).toBeNull()
     expect(String(doc.getNode(id!)?.props?.['title'])).toContain('Written')
   })
 })

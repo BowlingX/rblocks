@@ -7,7 +7,7 @@ interface Node {
 }
 
 """
-A page or symbol's identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes.
+A page or symbol's identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes.
 """
 type Document implements Node {
   """
@@ -234,7 +234,7 @@ type DocumentVariantConnection {
 }
 
 """
-A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.
+A scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest `orderIndex`.
 """
 type DocumentVariant implements Node {
   """
@@ -261,7 +261,7 @@ type DocumentVariant implements Node {
   endAt: Datetime
 
   """
-  Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.
+  Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-`orderIndex` row is the baseline variant.
   """
   orderIndex: String!
   publishedData: JSON
@@ -532,7 +532,7 @@ interface DocumentTree implements Node {
   type: String
 
   """
-  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.
+  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
 
@@ -975,14 +975,14 @@ type PublishedTree implements Node {
   """
   activeVariant(at: Datetime, variantId: UUID): DocumentVariant
 
-  """Matches the corresponding `document_tree.id` (1:1)."""
+  """Matches the `rowId` of the corresponding `DocumentTree` node (1:1)."""
   rowId: UUID!
   parentId: UUID
   documentId: UUID
   path: LTree!
   slug: String
 
-  """Folders are URL-transparent, so folder rows have null slug_path."""
+  """Folders are URL-transparent, so folder rows have a null `slugPath`."""
   slugPath: String
   orderIndex: String!
   sortPath: String!
@@ -1241,7 +1241,7 @@ interface PublishOperation implements Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -1326,10 +1326,7 @@ enum PublishOperationOrderBy {
 }
 
 """
-Catalogue of application permissions enforced by RLS policies and SQL functions.
-The single source of truth — exposed through GraphQL so the frontend consumes it
-from the generated schema. Underscore-separated (resource_action) to satisfy
-GraphQL enum naming.
+Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`.
 """
 enum Permission {
   content_read
@@ -1515,6 +1512,13 @@ type AssetTreeEdge {
   node: AssetTree
 }
 
+"""Media category of an asset, fixed at upload start."""
+enum AssetCategory {
+  image
+  video
+  other
+}
+
 """
 Sort field for the asset gallery listing. `natural` follows the tree order (sibling order indexes).
 """
@@ -1524,13 +1528,6 @@ enum AssetGallerySort {
   size
   content_type
   created_at
-}
-
-"""Media category of an asset, fixed at upload start."""
-enum AssetCategory {
-  image
-  video
-  other
 }
 
 """A connection to a list of `Document` values."""
@@ -1800,7 +1797,7 @@ interface AuditLog implements Node {
   entityType: AuditEntityType!
 
   """
-  For publish-entity rows: the publish.id. For template rows: the template_tree.id.
+  For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id.
   """
   entityId: UUID!
 
@@ -2735,41 +2732,6 @@ input RestoreDeletedSymbolNodeInput {
   pRestoreToRoot: Boolean
 }
 
-"""The output of our `createSymbolWithDocument` mutation."""
-type CreateSymbolWithDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: SymbolTree
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `SymbolTree`. May be used by Relay 1."""
-  symbolTreeEdge(
-    """The method to use when ordering `SymbolTree`."""
-    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): SymbolTreeEdge
-}
-
-"""All input for the `createSymbolWithDocument` mutation."""
-input CreateSymbolWithDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pSymbolId: UUID
-  pData: Base64EncodedBinary
-  pName: String
-  pSlug: String
-  pParentId: UUID
-}
-
 """The output of our `addSymbolNode` mutation."""
 type AddSymbolNodePayload {
   """
@@ -2804,6 +2766,42 @@ input AddSymbolNodeInput {
   pDocumentId: UUID
   pOrderIndex: String
   pName: String
+}
+
+"""The output of our `createSymbolWithDocument` mutation."""
+type CreateSymbolWithDocumentPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: SymbolTree
+
+  """
+  Our root query field type. Allows us to run any query from our mutation payload.
+  """
+  query: Query
+
+  """An edge for our `SymbolTree`. May be used by Relay 1."""
+  symbolTreeEdge(
+    """The method to use when ordering `SymbolTree`."""
+    orderBy: [SymbolTreeOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): SymbolTreeEdge
+}
+
+"""All input for the `createSymbolWithDocument` mutation."""
+input CreateSymbolWithDocumentInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  pSymbolId: UUID
+  pData: Base64EncodedBinary
+  pName: String
+  pSlug: String
+  pParentId: UUID
+  pOrderIndex: String
 }
 
 """The output of our `renameTemplateNodeName` mutation."""
@@ -4033,7 +4031,7 @@ type Query implements Node {
   resolveAssetPath(pUrlPath: String!): AssetTree
 
   """
-  Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. Backs the gallery folder pane, which pages assets separately via `assetFolderNodes` and `assetSearchNodes`.
+  Returns only the folder nodes of an asset subtree as a flat list, ordered for depth-first traversal. A null `pRootId` means the whole library and a null `pMaxDepth` the full depth. Assets are listed separately via `assetFolderNodes`, `assetSubtreeNodes` or `assetSearchNodes`.
   """
   assetFolderSubtree(
     pRootId: UUID
@@ -4073,9 +4071,75 @@ type Query implements Node {
   ): AssetTreeConnection
 
   """
-  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).
+  Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).
   """
   resolvePublishedPath(pUrlPath: String!): PublishedTree
+
+  """
+  Lists the usable asset nodes anywhere beneath a folder; a null `pRootId` means the whole library. `pCategory` (null = all) restricts to the given media categories. Ordered depth-first, so assets arrive grouped under the folder holding them. Use `assetFolderNodes` for one folder level at a time, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetSubtreeNodes(
+    pRootId: UUID
+    pCategory: [AssetCategory]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Lists the usable asset nodes directly inside a folder; a null `pParentId` means the tree root. `pCategory` (null = all) restricts to the given media categories and `pMime` (null = all) to exact content types. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time. Use `assetSubtreeNodes` to include nested folders, or `assetSearchNodes` to match a term. Requires the `asset_read` permission.
+  """
+  assetFolderNodes(
+    pParentId: UUID
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
+
+  """
+  Finds usable asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match `pSearch` (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `pCategory` and `pMime` narrow the result the same way as `assetFolderNodes`, and results follow the same order. Requires the `asset_read` permission.
+  """
+  assetSearchNodes(
+    pSearch: String
+    pSort: AssetGallerySort
+    pDesc: Boolean
+    pCategory: [AssetCategory]
+    pMime: [String]
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+  ): AssetTreeConnection
 
   """
   Resolves a slash-separated path (e.g. `/navigation/header`) to a symbol tree node. Leading and trailing slashes are stripped.
@@ -4122,7 +4186,7 @@ type Query implements Node {
   ): SymbolTreeConnection
 
   """
-  Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.
+  Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.
   """
   findSymbols(
     pQuery: String
@@ -4186,7 +4250,7 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
-  Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `find_documents`.
+  Searches template nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`.
   """
   findTemplates(
     pQuery: String
@@ -4206,7 +4270,7 @@ type Query implements Node {
   ): TemplateTreeConnection
 
   """
-  Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slug_path` verbatim (URL-form text).
+  Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slugPath` verbatim (URL-form text).
   """
   resolveTreePath(pUrlPath: String!): DocumentTree
 
@@ -4230,7 +4294,7 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
-  Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `max_depth` to limit traversal depth.
+  Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `pMaxDepth` to limit traversal depth.
   """
   fetchSubtree(
     pRootId: UUID
@@ -4250,7 +4314,7 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
-  Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `p_type` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).
+  Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise).
   """
   findDocuments(
     pQuery: String
@@ -4271,52 +4335,6 @@ type Query implements Node {
   ): DocumentTreeConnection
 
   """
-  Lists the asset nodes directly inside a folder; a null parent means the tree root. `p_category` (null = all) restricts to the given media categories and `p_mime` (null = all) to exact content types, so a type-restricted picker never pages through assets it cannot use. Sorted by tree order (`natural`, the default), display name, file size, content type or upload time, with a stable id tiebreaker. Soft-deleted assets, pending uploads (no bytes yet) and expired uploads are excluded. Requires the `asset_read` permission (raises otherwise). Use `assetSearchNodes` to search the whole tree instead.
-  """
-  assetFolderNodes(
-    pParentId: UUID
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
-  Finds asset nodes anywhere in the tree whose filename, alt text, tags or holding folder names match the search term (prefix match, all terms required). Returns nothing for a term that normalizes to no searchable text. `p_category` and `p_mime` narrow the result the same way as `assetFolderNodes`, and results follow the same flat tree order. Requires the `asset_read` permission (raises otherwise).
-  """
-  assetSearchNodes(
-    pSearch: String
-    pSort: AssetGallerySort
-    pDesc: Boolean
-    pCategory: [AssetCategory]
-    pMime: [String]
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-  ): AssetTreeConnection
-
-  """
   Returns the published variant for a document whose schedule window contains the given moment (null or omitted means now()). Null when no variant matches.
   """
   resolveActiveVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
@@ -4327,7 +4345,7 @@ type Query implements Node {
   resolveDefaultVariant(pDocumentId: UUID, pAt: Datetime): DocumentVariant
 
   """
-  Resolves a variant for a document. With `p_variant_id`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
+  Resolves a variant for a document. With `pVariantId`, returns that variant if it belongs to the document, else the baseline. Without it, returns the active variant for the given moment (or null if none matches).
   """
   resolveActiveOrDraftVariant(pDocumentId: UUID, pAt: Datetime, pVariantId: UUID): DocumentVariant
 
@@ -5051,7 +5069,7 @@ type Mutation {
   ): CreateDocumentFromTemplatePayload
 
   """
-  Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant.
+  Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant.
   """
   publishDocument(
     """
@@ -5069,7 +5087,7 @@ type Mutation {
   ): CurrentDraftPublishPayload
 
   """
-  Submits a draft publish for immediate apply. p_op_ids null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.
+  Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.
   """
   submitPublish(
     """
@@ -5188,14 +5206,6 @@ type Mutation {
     input: RestoreDeletedSymbolNodeInput!
   ): RestoreDeletedSymbolNodePayload
 
-  """Creates a document, baseline variant, and symbol tree node atomically."""
-  createSymbolWithDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateSymbolWithDocumentInput!
-  ): CreateSymbolWithDocumentPayload
-
   """
   Creates a new symbol tree node (folder or symbol) under the given parent.
   """
@@ -5205,6 +5215,16 @@ type Mutation {
     """
     input: AddSymbolNodeInput!
   ): AddSymbolNodePayload
+
+  """
+  Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one.
+  """
+  createSymbolWithDocument(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateSymbolWithDocumentInput!
+  ): CreateSymbolWithDocumentPayload
 
   """
   Updates the display name of a template tree node (folder or template) without affecting its slug.
@@ -5325,7 +5345,7 @@ type Mutation {
   ): RestoreDeletedTreeNodePayload
 
   """
-  Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `p_node_type` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.
+  Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `pNodeType` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.
   """
   addTreeNode(
     """
@@ -5345,7 +5365,7 @@ type Mutation {
   ): CreateDocumentWithContentPayload
 
   """
-  Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, p_variant_id selects which existing variant to restore into.
+  Restores a document variant's content to a previously published version. When the history entry's original variant was deleted, `pVariantId` selects which existing variant to restore into.
   """
   restoreDocumentContent(
     """
@@ -5355,7 +5375,7 @@ type Mutation {
   ): RestoreDocumentContentPayload
 
   """
-  Creates a new variant of a document, seeded from the baseline variant. Pass `p_variant_id` to pre-allocate the ID client-side.
+  Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side.
   """
   createDocumentVariant(
     """
@@ -5365,7 +5385,7 @@ type Mutation {
   ): CreateDocumentVariantPayload
 
   """
-  Updates display_name / start_at / end_at / order_index for a variant. Use p_clear_start / p_clear_end to set null (omitting the field keeps the existing value). p_order_index null means "leave unchanged".
+  Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged".
   """
   updateDocumentVariantSettings(
     """
@@ -5375,7 +5395,7 @@ type Mutation {
   ): UpdateDocumentVariantSettingsPayload
 
   """
-  Adds a publish_content op for the document's default variant. Convenience wrapper around queue_variant_publish_content.
+  Adds a `publish_content` op for the document's default variant. Convenience wrapper around `queueVariantPublishContent`.
   """
   queuePublishContent(
     """
@@ -5634,7 +5654,7 @@ type DocumentFolder implements DocumentTree & Node {
   type: String
 
   """
-  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.
+  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
 
@@ -5743,7 +5763,7 @@ type PageNode implements DocumentTree & Node {
   type: String
 
   """
-  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `document_id` and a `slug_path`.
+  Node type discriminator: `folder` or `document`. Folders are URL-transparent grouping nodes; documents carry a `documentId` and a `slugPath`.
   """
   nodeType: DocumentTreeNodeType!
 
@@ -6255,7 +6275,7 @@ type AuditPublishDetail implements Node & AuditLog {
   entityType: AuditEntityType!
 
   """
-  For publish-entity rows: the publish.id. For template rows: the template_tree.id.
+  For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id.
   """
   entityId: UUID!
 
@@ -6297,7 +6317,7 @@ type AuditTemplateDetail implements Node & AuditLog {
   entityType: AuditEntityType!
 
   """
-  For publish-entity rows: the publish.id. For template rows: the template_tree.id.
+  For publish-entity rows: the `Publish` row id. For template rows: the `TemplateTree` row id.
   """
   entityId: UUID!
 
@@ -6342,7 +6362,7 @@ type PublishOperationAdd implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6400,7 +6420,7 @@ type PublishOperationMove implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6453,7 +6473,7 @@ type PublishOperationRenameSlug implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6505,7 +6525,7 @@ type PublishOperationUpdateMetadata implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6558,7 +6578,7 @@ type PublishOperationDelete implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6609,7 +6629,7 @@ type PublishOperationPublishContent implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!
@@ -6660,7 +6680,7 @@ type PublishOperationUnpublish implements PublishOperation & Node {
   operation: PublishOpKind!
 
   """
-  For tree ops: document_tree.id / symbol_tree.id. For publish_content: document_variant.id.
+  For tree ops: the `DocumentTree` or `SymbolTree` row id. For `publish_content`: the `DocumentVariant` row id.
   """
   targetId: UUID!
   status: PublishOpStatus!

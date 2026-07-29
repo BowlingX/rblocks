@@ -40,6 +40,41 @@ Clients time out quickly during the handshake — Claude allows 10 seconds for d
 
 The `401` challenge advertises the full requestable set (`content:read`, `content:write`, `asset:read`, `asset:write`, `offline_access`); current clients request exactly what the challenge names. Only `content:read` and `asset:read` are enforced at the endpoint — write tools appear per-token, and the consent screen withholds anything the signed-in user cannot grant themselves. `offline_access` matters: access tokens live five minutes, so a client that never obtains a refresh token loses its connection immediately.
 
+## Tools
+
+Schema tools (`list_components`, `describe_component`, `list_document_types`, and `describe_asset_metadata` where the workspace configures custom asset fields) need no token. Reads (`find_documents`, `get_document`, `find_assets`) need the endpoint's read pair. Writes appear per scope:
+
+| Scope           | Tools                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `content:write` | `create_document`, `edit_document`, `create_variant`, and `manage_tree` on the page, symbol and template trees |
+| `asset:write`   | `upload_asset`, `finish_asset_upload`, `update_asset`, and `manage_tree` on the asset tree                     |
+
+`manage_tree` covers all four trees with one schema — `list`, `move`, `rename`, `rename_slug`, `delete` and `create_folder`. `list` is how an agent discovers folder ids, which no search returns. `delete` cascades, so without `confirm` it changes nothing and reports the subtree it would remove instead.
+
+Structural changes queue publish operations exactly as the editor does; nothing here publishes.
+
+## Uploading
+
+`upload_asset` works two ways.
+
+Given a `sourceUrl`, the server fetches the bytes itself, stores them through a presigned PUT and waits for processing. This is the only mode that works from clients with no shell and no arbitrary HTTP — claude.ai and ChatGPT among them.
+
+Given `contentType` and `sizeBytes` and no `sourceUrl`, it returns the presigned upload instead: the caller PUTs the bytes and then calls `finish_asset_upload`. Nothing passes through this server, so it suits large files and callers that already hold the bytes. The returned `headers` are signed and must be sent back verbatim — an SVG is presigned as `application/octet-stream` even though the asset keeps `image/svg+xml`.
+
+Either way an asset is only referenceable once its state is `ready`; the wait is bounded and reports progress, and `finish_asset_upload` resumes it for anything still processing.
+
+<Callout title="The server-side fetch is guarded">
+  `sourceUrl` makes this deployment issue an outbound request to an address the
+  caller chooses. Only `http`/`https` are followed, at most three redirects and
+  each one re-validated, the response is capped at the media type's size limit
+  and a timeout, and the caller's token is never forwarded. DNS resolution is
+  pinned so the address that passed the check is the address connected to, which
+  closes the rebinding window; loopback, link-local (including the cloud
+  metadata endpoint), private and reserved ranges are refused. Set
+  `BLOCKS_MCP_UPLOAD_ALLOWED_HOSTS` to a comma-separated host list to narrow it
+  further.
+</Callout>
+
 ## Registration hygiene
 
 MCP clients register a **new** OAuth client on every fresh connection, so client rows accrue even with honest use. Two safeguards keep this bounded:

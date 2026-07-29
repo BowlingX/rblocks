@@ -1,10 +1,10 @@
-import { generateKeyBetween } from 'fractional-indexing'
-
 import type {
   CreateDocumentVariantMutationVariables,
   DocumentVariantFragment as DocumentVariantData,
   UpdateDocumentVariantSettingsMutationVariables,
 } from '#gql/graphql.js'
+
+import { orderIndexBetween } from '#cms/tree-order'
 
 import type { VariantFormItem } from './variant-schema.js'
 
@@ -73,7 +73,7 @@ function assignOrderKeys(
       (nextBound === null || curr < nextBound)
 
     const next: string =
-      canKeep && curr !== null ? curr : generateKeyBetween(prevKey, nextBound)
+      canKeep && curr !== null ? curr : orderIndexBetween(prevKey, nextBound)
     keys[i] = next
     prevKey = next
   }

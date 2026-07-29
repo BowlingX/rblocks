@@ -5,10 +5,10 @@ import {
 
 const CONTENT_READ_SCOPE = scopeForPermission('content_read')
 const ASSET_READ_SCOPE = scopeForPermission('asset_read')
-const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
 
-/** Exported for the per-tool write gate in server.ts. */
+/** Exported for the per-tool write gates in server.ts. */
 export const CONTENT_WRITE_SCOPE = scopeForPermission('content_write')
+export const ASSET_WRITE_SCOPE = scopeForPermission('asset_write')
 
 /**
  * The endpoint gate, AND-semantics. The read scopes alone, so a token without

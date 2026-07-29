@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+
+import { ToolError } from '../tool-error.js'
+import { selectVariant, type VariantSummary, variantsOf } from './resolve.js'
+
+function row(rowId: string, displayName: string, orderIndex: string) {
+  return {
+    rowId,
+    displayName,
+    orderIndex,
+    startAt: null,
+    endAt: null,
+    status: 'draft',
+  }
+}
+
+function node(nodes: unknown[]) {
+  return { document: { documentVariants: { nodes } } }
+}
+
+function variant(overrides: Partial<VariantSummary>): VariantSummary {
+  return {
+    variantId: 'v1',
+    displayName: 'Default',
+    startAt: null,
+    endAt: null,
+    status: 'draft',
+    isBaseline: false,
+    ...overrides,
+  }
+}
+
+describe('variantsOf', () => {
+  it('flags the first row — the lowest orderIndex — as the baseline', () => {
+    const result = variantsOf(
+      node([row('v1', 'Default', 'a0'), row('v2', 'Christmas', 'a1')]),
+    )
+
+    expect(result.map((entry) => [entry.variantId, entry.isBaseline])).toEqual([
+      ['v1', true],
+      ['v2', false],
+    ])
+  })
+
+  it('skips null rows rather than reporting holes', () => {
+    expect(variantsOf(node([null]))).toEqual([])
+  })
+
+  it('reports nothing for a node that carries no document', () => {
+    expect(variantsOf({})).toEqual([])
+    expect(variantsOf(null)).toEqual([])
+  })
+})
+
+describe('selectVariant', () => {
+  const variants = [
+    variant({ variantId: 'v1', isBaseline: true }),
+    variant({ variantId: 'v2', displayName: 'Christmas' }),
+  ]
+
+  it('falls back to what the editor opens when none is requested', () => {
+    expect(selectVariant(variants, undefined, 'v2')).toBe('v2')
+  })
+
+  it('honours a variant belonging to the document', () => {
+    expect(selectVariant(variants, 'v1', 'v2')).toBe('v1')
+  })
+
+  // A silent fallback would land the edit in a different collaboration room.
+  it('refuses a variant from another document instead of falling back', () => {
+    expect(() => selectVariant(variants, 'other', 'v1')).toThrow(ToolError)
+    expect(() => selectVariant(variants, 'other', 'v1')).toThrow(
+      /v1 \(Default\), v2 \(Christmas\)/u,
+    )
+  })
+})

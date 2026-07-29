@@ -99,6 +99,18 @@ async function galleryIds(
   return rows.map((row) => row.id)
 }
 
+async function subtreeAssetIds(
+  client: PoolClient,
+  rootId: string | null = null,
+  category: string[] | null = null,
+): Promise<string[]> {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.asset_subtree_nodes($1, $2::app_public.asset_category[])`,
+    [rootId, category],
+  )
+  return rows.map((row) => row.id)
+}
+
 async function subtreeIds(
   client: PoolClient,
   rootId: string | null = null,
@@ -382,6 +394,137 @@ describe('asset_folder_nodes / asset_search_nodes', () => {
       ).rejects.toThrow(/ltree|permission denied/iu)
     })
   })
+})
+
+describe('asset_subtree_nodes', () => {
+  test('lists live assets at every depth beneath the root', () =>
+    withRootDb(async (client) => {
+      const rootAsset = await seedGalleryAsset(client)
+      const childAsset = await seedGalleryAsset(client)
+      const deepAsset = await seedGalleryAsset(client)
+      const deletedAsset = await seedGalleryAsset(client)
+      const pendingAsset = await seedGalleryAsset(client)
+      await becomeUser(client)
+
+      const folderId = await addFolder(client, 'subtree-folder')
+      const subId = await addFolder(client, 'subtree-sub', {
+        parentId: folderId,
+        orderIndex: 'a2',
+      })
+      const rootNode = await addAssetNode(client, {
+        slug: 'root.png',
+        assetId: rootAsset,
+        orderIndex: 'a5',
+      })
+      const childNode = await addAssetNode(client, {
+        parentId: folderId,
+        slug: 'child.png',
+        assetId: childAsset,
+      })
+      await addAssetNode(client, {
+        parentId: folderId,
+        slug: 'in-flight.png',
+        assetId: pendingAsset,
+        orderIndex: 'a1',
+      })
+      const deepNode = await addAssetNode(client, {
+        parentId: subId,
+        slug: 'deep.png',
+        assetId: deepAsset,
+      })
+      await addAssetNode(client, {
+        parentId: subId,
+        slug: 'deleted.png',
+        assetId: deletedAsset,
+        orderIndex: 'a1',
+      })
+
+      await becomeOwner(client)
+      await client.query(
+        `update app_public.asset set deleted_at = now() where id = $1`,
+        [deletedAsset],
+      )
+      await client.query(
+        `update app_public.asset set state = 'pending' where id = $1`,
+        [pendingAsset],
+      )
+      await becomeUser(client)
+
+      expect(await subtreeAssetIds(client)).toEqual([
+        childNode,
+        deepNode,
+        rootNode,
+      ])
+      expect(await subtreeAssetIds(client, folderId)).toEqual([
+        childNode,
+        deepNode,
+      ])
+      expect(await subtreeAssetIds(client, subId)).toEqual([deepNode])
+      expect(await galleryIds(client, { parentId: folderId })).toEqual([
+        childNode,
+      ])
+    }))
+
+  test('narrows to the requested categories', () =>
+    withRootDb(async (client) => {
+      const imageAsset = await seedGalleryAsset(client)
+      const videoAsset = await seedGalleryAsset(client, {
+        contentType: 'video/mp4',
+      })
+      const fileAsset = await seedGalleryAsset(client, {
+        contentType: 'application/pdf',
+      })
+      await becomeUser(client)
+
+      const folderId = await addFolder(client, 'subtree-categories')
+      const subId = await addFolder(client, 'subtree-categories-sub', {
+        parentId: folderId,
+        orderIndex: 'a1',
+      })
+      const imageNode = await addAssetNode(client, {
+        parentId: folderId,
+        slug: 'photo.png',
+        assetId: imageAsset,
+      })
+      const videoNode = await addAssetNode(client, {
+        parentId: subId,
+        slug: 'clip.mp4',
+        assetId: videoAsset,
+      })
+      await addAssetNode(client, {
+        parentId: subId,
+        slug: 'sheet.pdf',
+        assetId: fileAsset,
+        orderIndex: 'a1',
+      })
+
+      expect(await subtreeAssetIds(client, folderId, ['image'])).toEqual([
+        imageNode,
+      ])
+      expect(
+        await subtreeAssetIds(client, folderId, ['image', 'video']),
+      ).toEqual([imageNode, videoNode])
+    }))
+
+  test('users without asset permissions are refused, not served an empty tree', () =>
+    withRootDb(async (client) => {
+      const assetId = await seedGalleryAsset(client)
+      await becomeUser(client)
+      const folderId = await addFolder(client, 'subtree-hidden')
+      await addAssetNode(client, {
+        parentId: folderId,
+        slug: 'hidden.png',
+        assetId,
+      })
+
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read', true)`,
+      )
+
+      await expect(subtreeAssetIds(client)).rejects.toMatchObject({
+        code: '42501',
+      })
+    }))
 })
 
 describe('asset_folder_subtree', () => {

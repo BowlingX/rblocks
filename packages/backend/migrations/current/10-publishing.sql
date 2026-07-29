@@ -71,7 +71,7 @@ begin
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.publish_document(uuid, uuid) is 'Publishes a single document synchronously. With p_variant_id null, publishes the baseline variant.';
+comment on function app_public.publish_document(uuid, uuid) is 'Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant.';
 
 grant execute on function app_public.publish_document(uuid, uuid) to ":DB_ROLE_USER";
 

@@ -1,0 +1,187 @@
+import { z } from 'zod'
+
+import type { GraphQLClient } from '../../graphql/client.js'
+import type { ToolServer } from '../guard.js'
+
+import {
+  AssetMetadataQuery,
+  UpdateAssetMetadataMutation,
+} from '../../graphql/operations.js'
+import { jsonResult } from '../result.js'
+import { ToolError } from '../tool-error.js'
+import { RenameAssetNodeMutation } from '../trees/operations.js'
+
+const DESCRIPTION = [
+  'Update what an editor may write on an asset: its alt text, its tags and any',
+  'custom metadata fields this project defines.',
+  'Only the fields named are changed — the rest are read back and rewritten, so',
+  'setting alt text cannot drop existing tags. Pass `replaceTags` with the full',
+  'list to overwrite them, or an empty list to clear them.',
+  'Custom metadata is merged key by key; a key set to null is removed.',
+  'The display name shown in the library belongs to the tree entry, not the',
+  'asset, so it is changed here through `name` and reported by find_assets as',
+  'the entry’s `name`.',
+].join(' ')
+
+const InputSchema = z.object({
+  assetId: z
+    .string()
+    .describe('Asset id, as `assetId` from find_assets — not `nodeRowId`.'),
+  nodeRowId: z
+    .string()
+    .optional()
+    .describe('Library entry id, required only when renaming.'),
+  name: z
+    .string()
+    .optional()
+    .describe('Display name for the library entry. Needs `nodeRowId`.'),
+  altText: z
+    .string()
+    .nullable()
+    .optional()
+    .describe('Alternative text. Null clears it.'),
+  addTags: z
+    .array(z.string())
+    .optional()
+    .describe('Tags to add to the existing ones.'),
+  removeTags: z
+    .array(z.string())
+    .optional()
+    .describe('Tags to drop from the existing ones.'),
+  replaceTags: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Replaces the whole tag list. Cannot be combined with add/remove.',
+    ),
+  customMetadata: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'Custom fields to merge in; call describe_asset_metadata for the shape this project expects. A key set to null is removed.',
+    ),
+})
+
+type UpdateAssetInput = z.infer<typeof InputSchema>
+
+function mergeTags(
+  current: readonly (string | null)[],
+  input: UpdateAssetInput,
+): string[] {
+  if (input.replaceTags) {
+    if (input.addTags || input.removeTags) {
+      throw new ToolError(
+        '`replaceTags` already sets the whole list; drop `addTags` and `removeTags`.',
+      )
+    }
+    return [...new Set(input.replaceTags)]
+  }
+  const removed = new Set(input.removeTags ?? [])
+  const kept = current.filter(
+    (tag): tag is string => typeof tag === 'string' && !removed.has(tag),
+  )
+  return [...new Set([...kept, ...(input.addTags ?? [])])]
+}
+
+function mergeCustomMetadata(
+  current: unknown,
+  patch: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const base =
+    typeof current === 'object' && current !== null && !Array.isArray(current)
+      ? { ...(current as Record<string, unknown>) }
+      : {}
+  if (!patch) return base
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) delete base[key]
+    else base[key] = value
+  }
+  return base
+}
+
+async function readCurrent(gql: GraphQLClient, assetId: string) {
+  const read = await gql(AssetMetadataQuery, { assetId })
+  const current = read.assets?.nodes?.[0]
+  if (!current) {
+    throw new ToolError(
+      `No asset "${assetId}". find_assets reports it as \`assetId\`.`,
+    )
+  }
+  return current
+}
+
+type CurrentAsset = Awaited<ReturnType<typeof readCurrent>>
+
+/** Every column is rewritten, so an unnamed field carries its current value. */
+function metadataWrite(current: CurrentAsset, input: UpdateAssetInput) {
+  return {
+    assetId: input.assetId,
+    altText:
+      input.altText === undefined ? (current.altText ?? null) : input.altText,
+    tags: mergeTags(current.tags, input),
+    customMetadata: mergeCustomMetadata(
+      current.customMetadata,
+      input.customMetadata,
+    ),
+  }
+}
+
+interface WrittenMetadata {
+  altText?: string | null
+  tags?: readonly (string | null)[] | null
+  customMetadata?: unknown
+}
+
+function writtenResult(
+  input: UpdateAssetInput,
+  written: WrittenMetadata | null,
+) {
+  return {
+    assetId: input.assetId,
+    ...(input.name === undefined ? {} : { name: input.name }),
+    altText: written?.altText ?? null,
+    tags: written?.tags ?? [],
+    customMetadata: written?.customMetadata ?? {},
+  }
+}
+
+async function runUpdate(gql: GraphQLClient, input: UpdateAssetInput) {
+  if (input.name !== undefined && !input.nodeRowId) {
+    throw new ToolError(
+      'Renaming needs `nodeRowId`, the library entry find_assets reports alongside `assetId`.',
+    )
+  }
+
+  const current = await readCurrent(gql, input.assetId)
+  const data = await gql(
+    UpdateAssetMetadataMutation,
+    metadataWrite(current, input),
+  )
+
+  if (input.nodeRowId && input.name !== undefined) {
+    await gql(RenameAssetNodeMutation, {
+      nodeId: input.nodeRowId,
+      name: input.name,
+    })
+  }
+
+  return jsonResult(
+    writtenResult(input, data.updateAssetMetadata?.result ?? null),
+  )
+}
+
+export function registerUpdateAssetTool(
+  server: ToolServer,
+  gql: GraphQLClient,
+) {
+  server.registerTool(
+    'update_asset',
+    {
+      title: 'Update asset',
+      description: DESCRIPTION,
+      inputSchema: InputSchema,
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    (input: UpdateAssetInput) => runUpdate(gql, input),
+  )
+}

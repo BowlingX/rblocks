@@ -87,7 +87,7 @@ create type app_public.permission as enum (
   'asset_read', 'asset_write'
 );
 
-comment on type app_public.permission is 'Catalogue of application permissions enforced by RLS policies and SQL functions. The single source of truth — exposed through GraphQL so the frontend consumes it from the generated schema. Underscore-separated (resource_action) to satisfy GraphQL enum naming.';
+comment on type app_public.permission is 'Catalogue of application permissions. Each value names a resource and the action it allows, as `resource_action`.';
 
 create or replace function app_public.current_user_permissions() returns app_public.permission[]
 stable parallel safe

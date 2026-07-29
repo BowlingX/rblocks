@@ -445,6 +445,12 @@
       "value": "Could not reorder the symbol. Please try again."
     }
   ],
+  "5U2wOH": [
+    {
+      "type": 0,
+      "value": "Add variant"
+    }
+  ],
   "5UoW6K": [
     {
       "type": 0,
@@ -1965,6 +1971,12 @@
       "value": "Too many uploads in progress — finish or cancel some first."
     }
   ],
+  "XHjpIN": [
+    {
+      "type": 0,
+      "value": "Could not create the variant. Please try again."
+    }
+  ],
   "XMUL1w": [
     {
       "type": 0,
@@ -2255,6 +2267,12 @@
     {
       "type": 0,
       "value": "Verification email sent"
+    }
+  ],
+  "dgPRmw": [
+    {
+      "type": 0,
+      "value": "The custom metadata for this asset is too large."
     }
   ],
   "doTRpC": [
@@ -3063,6 +3081,12 @@
       },
       "offset": 0,
       "pluralType": "cardinal"
+    }
+  ],
+  "sFMK25": [
+    {
+      "type": 0,
+      "value": "Adding…"
     }
   ],
   "sYryBa": [

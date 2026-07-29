@@ -49,9 +49,12 @@ describe('editingTargetsOf', () => {
     expect(editingTargetsOf(ops)).toEqual([{ node: 'n1' }, { node: 'n2' }])
   })
 
-  it('yields nothing for root parents and document metadata', () => {
+  it('yields nothing for root parents, ref parents and document metadata', () => {
+    // A ref names a node this batch has yet to create; the post-apply `extend`
+    // marks it, and publishing "@s" would be a node id nobody can resolve.
     const ops: EditOp[] = [
       { op: 'add_component', parent: 'root', type: 'card' },
+      { op: 'add_component', parent: '@s:slides', type: 'card' },
       { op: 'set_document_meta', patch: { title: 'x' } },
     ]
     expect(editingTargetsOf(ops)).toEqual([])

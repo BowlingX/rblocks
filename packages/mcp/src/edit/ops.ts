@@ -10,12 +10,28 @@ const NodeId = z.string().min(1)
 const ParentId = z
   .string()
   .min(1)
-  .describe('`root`, or a slot id in the form `${nodeId}:${slotName}`.')
+  .describe(
+    '`root`, a slot id in the form `${nodeId}:${slotName}`, or `@${ref}:${slotName}` naming the `ref` of an EARLIER add_component in this same batch.',
+  )
+
+const Ref = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u)
+  .describe(
+    'Alias for the node this op creates, so later ops in the same batch can address its slots as `@<ref>:<slotName>` without knowing the generated id. Defined once per batch, usable only by ops after this one, and echoed back under `created`.',
+  )
 
 const AddComponentOp = z.object({
   op: z.literal('add_component'),
   parent: ParentId,
   type: z.string().min(1).describe('Component type from list_components.'),
+  ref: Ref.optional(),
+  seedDefaultSlots: z
+    .union([z.boolean(), z.array(z.string()).min(1)])
+    .optional()
+    .describe(
+      'False creates this component with every declared slot EMPTY, skipping the child nodes `defaultSlots` seeds; an array of slot names empties only those and leaves the rest seeded. Defaults to true, so children this batch adds land after the seeded example content.',
+    ),
   props: z
     .record(z.string(), z.unknown())
     .optional()
@@ -89,7 +105,11 @@ const EditRichTextOp = z.object({
 const SetNodeNameOp = z.object({
   op: z.literal('set_node_name'),
   node: NodeId,
-  name: z.string(),
+  name: z
+    .string()
+    .describe(
+      'Label for this node in the editor’s layers panel, replacing the component type shown by default. Editorial only — it never reaches the rendered page.',
+    ),
 })
 
 const MoveOp = z.object({

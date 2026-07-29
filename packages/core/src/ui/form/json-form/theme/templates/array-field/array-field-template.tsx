@@ -40,6 +40,7 @@ import { ObjectPreview } from '#ui/form/json-form/theme/templates/object-field/o
 import { getDepth } from '#ui/form/json-form/theme/templates/object-field/utils.js'
 
 import { LazyArrayItemContext } from './lazy-item-context.js'
+import { ArrayOrderableContext } from './orderable-context.js'
 import { ArrayRemovalLockedContext } from './removal-lock-context.js'
 import styles from './styles.module.css'
 import {
@@ -60,6 +61,10 @@ function arrayPreview(
 
 const POINTER_SENSOR_OPTIONS = {
   activationConstraint: { distance: 8 },
+}
+
+const KEYBOARD_SENSOR_OPTIONS = {
+  coordinateGetter: sortableKeyboardCoordinates,
 }
 
 interface InternalArrayFieldProps {
@@ -104,9 +109,7 @@ export function ArrayFieldTemplate<
 
   const sensors = useSensors(
     useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
   )
   const showOptionalDataControlInTitle = !readonly && !disabled
 
@@ -230,34 +233,43 @@ export function ArrayFieldTemplate<
   } = registry.templates
 
   const addable = uiOptions.addable !== false
+  const orderable = uiOptions.orderable !== false && !readonly && !disabled
 
   const minItems = typeof schema.minItems === 'number' ? schema.minItems : 0
   const removalLocked = items.length <= minItems
 
+  const sortableItems = (
+    <VirtualizedSortableItems
+      items={items}
+      isUnion={isUnion}
+      activeId={activeId}
+      virtualizerRef={virtualizerRef}
+    />
+  )
+
   const arrayItems = (
     <ArrayRemovalLockedContext value={removalLocked}>
-      <LazyArrayItemContext value={depth >= 1}>
-        {items.length === 0 ? (
-          <div className={styles['emptyState']}>
-            {intl.formatMessage(messages.noItems)}
-          </div>
-        ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragStart={handleDragStart}
-            onDragCancel={handleDragCancel}
-            onDragEnd={handleDragEnd}
-          >
-            <VirtualizedSortableItems
-              items={items}
-              isUnion={isUnion}
-              activeId={activeId}
-              virtualizerRef={virtualizerRef}
-            />
-          </DndContext>
-        )}
-      </LazyArrayItemContext>
+      <ArrayOrderableContext value={orderable}>
+        <LazyArrayItemContext value={depth >= 1}>
+          {items.length === 0 ? (
+            <div className={styles['emptyState']}>
+              {intl.formatMessage(messages.noItems)}
+            </div>
+          ) : orderable ? (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
+              onDragCancel={handleDragCancel}
+              onDragEnd={handleDragEnd}
+            >
+              {sortableItems}
+            </DndContext>
+          ) : (
+            sortableItems
+          )}
+        </LazyArrayItemContext>
+      </ArrayOrderableContext>
     </ArrayRemovalLockedContext>
   )
 

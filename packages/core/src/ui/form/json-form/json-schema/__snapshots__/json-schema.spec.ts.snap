@@ -70,6 +70,9 @@ exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a si
 exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a three-variant union with optionLabels > jsonSchema 1`] = `
 {
   "$defs": {
+    "ProseMirrorNode": {
+      "$ref": "#/$defs/__schema3",
+    },
     "__schema0": {
       "dependencies": {
         "variant": {
@@ -136,7 +139,7 @@ exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a th
       "type": "object",
     },
     "__schema2": {
-      "$ref": "#/$defs/__schema3",
+      "$ref": "#/$defs/ProseMirrorNode",
     },
     "__schema3": {
       "properties": {
@@ -149,7 +152,7 @@ exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a th
         },
         "content": {
           "items": {
-            "$ref": "#/$defs/__schema3",
+            "$ref": "#/$defs/ProseMirrorNode",
           },
           "type": "array",
         },

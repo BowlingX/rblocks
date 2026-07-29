@@ -31,7 +31,8 @@ create or replace function app_public.create_symbol_with_document(
   p_data bytea,
   p_name text,
   p_slug text,
-  p_parent_id uuid default null
+  p_parent_id uuid default null,
+  p_order_index text default 'a0'
 ) returns app_public.symbol_tree as $$
 declare
   v_node app_public.symbol_tree;
@@ -40,15 +41,15 @@ begin
 
   perform app_public.create_document_with_content(p_symbol_id, p_data);
   v_node := app_public.add_symbol_node(
-    p_parent_id, p_slug, 'symbol', p_symbol_id, 'a0', p_name
+    p_parent_id, p_slug, 'symbol', p_symbol_id, p_order_index, p_name
   );
   return v_node;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) is 'Creates a document, baseline variant, and symbol tree node atomically.';
+comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent''s existing children, since the `a0` default collides with every other symbol created without one.';
 
-grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid) to ":DB_ROLE_USER";
+grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) to ":DB_ROLE_USER";
 
 
 create or replace function app_public.move_symbol_node(

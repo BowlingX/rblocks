@@ -6,6 +6,7 @@ import type {
 
 import { collectFieldPaths, getFieldMeta } from '@rblocks/core/schema/meta'
 import {
+  ASSET_NODE_NAME,
   HEADING_LEVELS,
   resolveEnabledFeatures,
 } from '@rblocks/core/tiptap/schema'
@@ -34,8 +35,13 @@ export interface RichTextConstraint extends RichTextSchemaConstraint {
 }
 
 const EXAMPLE_TEXT = 'Example text'
+/** Not a uuid, so copying it verbatim fails by name instead of hitting a real asset. */
+const EXAMPLE_ASSET_ID = '<assetId from find_assets>'
 
-function exampleDoc(singleBlock: RichTextFieldMeta['singleBlock']): unknown {
+function exampleDoc(
+  singleBlock: RichTextFieldMeta['singleBlock'],
+  acceptsAssets: boolean,
+): unknown {
   const content = [{ type: 'text', text: EXAMPLE_TEXT }]
   if (singleBlock?.tag === 'inline') {
     return { type: 'doc', content: [{ type: 'inlineSpan', content }] }
@@ -46,7 +52,17 @@ function exampleDoc(singleBlock: RichTextFieldMeta['singleBlock']): unknown {
       content: [{ type: 'heading', attrs: { level: 1 }, content }],
     }
   }
-  return { type: 'doc', content: [{ type: 'paragraph', content }] }
+  const paragraph = { type: 'paragraph', content }
+  if (singleBlock || !acceptsAssets) {
+    return { type: 'doc', content: [paragraph] }
+  }
+  return {
+    type: 'doc',
+    content: [
+      paragraph,
+      { type: ASSET_NODE_NAME, attrs: { id: EXAMPLE_ASSET_ID } },
+    ],
+  }
 }
 
 /** A `singleBlock` field is pinned to one node type, so headings are reachable only when that type IS heading. */
@@ -87,7 +103,7 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
     ...(meta.singleBlock ? { singleBlock: meta.singleBlock } : {}),
     ...(kinds ? { assetKinds: kinds } : {}),
     ...(levels ? { headingLevels: levels } : {}),
-    example: exampleDoc(meta.singleBlock),
+    example: exampleDoc(meta.singleBlock, kinds !== undefined),
   }
 }
 

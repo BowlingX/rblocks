@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`projectSchemaRegistry > projects differently-restricted reference fields onto shared stubs 1`] = `
+{
+  "$defs": {
+    "AssetReference": {
+      "description": "How an asset reference is stored, not what to write. Write the prop as an asset id from find_assets and edit_document builds this from the library row; \`references\` lists the paths that take one.",
+      "type": "object",
+    },
+    "LinkReference": {
+      "description": "How a page link is stored, not what to write. Write the prop as a page row id from find_documents and edit_document builds this from the row; \`references\` lists the paths that take one.",
+      "type": "object",
+    },
+    "ProseMirrorNode": {
+      "description": "A ProseMirror document. This field accepts a restricted subset of it — copy the \`example\` from the \`richText\` entry whose \`path\` names the prop being written, and respect its \`singleBlock\` and \`headingLevels\`.",
+      "type": "object",
+    },
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "body": {
+      "$ref": "#/$defs/ProseMirrorNode",
+      "default": {
+        "type": "doc",
+      },
+    },
+    "clip": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AssetReference",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "default": null,
+    },
+    "poster": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AssetReference",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "default": null,
+    },
+    "related": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LinkReference",
+      },
+      "type": "array",
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LinkReference",
+        },
+        {
+          "type": "null",
+        },
+      ],
+      "default": null,
+    },
+  },
+  "type": "object",
+}
+`;

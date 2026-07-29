@@ -1,4 +1,3 @@
-import type { McpServer } from '@modelcontextprotocol/server'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 import type * as Y from 'yjs'
 
@@ -9,6 +8,7 @@ import type { OpProblem } from '../edit/static-checks.js'
 import type { GraphQLClient } from '../graphql/client.js'
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { McpDocumentTypeRegistry } from '../registry/types.js'
+import type { ToolServer } from './guard.js'
 
 import { agentIdentity } from '../collab/identity.js'
 import { withDocumentRoom } from '../collab/pool.js'
@@ -35,6 +35,7 @@ import {
   ResolveTemplateQuery,
 } from '../graphql/operations.js'
 import { errorResult, jsonResult } from './result.js'
+import { selectVariant, variantsOf } from './variants/resolve.js'
 
 const DESCRIPTION = [
   'Apply a batch of edits to one document, as one change that other editors in',
@@ -44,13 +45,18 @@ const DESCRIPTION = [
   'rather than written.',
   'Node ids and slot ids come from get_document; a slot is `${nodeId}:${slotName}`.',
   'The result reports `created` — the id of every node an add_component or',
-  'add_symbol_ref op made, in op order — so a follow-up batch can address them',
-  'without re-reading the document. An id cannot be predicted, so a component',
-  'and the content of its slots still need two batches: create the parent, then',
-  'use the returned id to build `${nodeId}:${slotName}`.',
+  'add_symbol_ref op made, in op order, each carrying the `ref` it was given —',
+  'so a follow-up batch can address them without re-reading the document.',
+  'A node this batch creates is addressable within the same batch: put',
+  '`"ref": "<alias>"` on the add_component that creates the parent and write a',
+  "child's `parent` as `@<alias>:<slotName>`. The defining op must come first,",
+  'an alias is defined once, and `@` addresses only `parent` — `node` and',
+  '`target` still take real ids.',
   'Creating a component also materialises its `defaultProps` and any',
-  '`defaultSlots` children; describe_component reports both, and a slot seeded',
-  'that way is already populated.',
+  '`defaultSlots` children; describe_component reports both. Pass',
+  '`"seedDefaultSlots": false` to create every slot empty instead, or a list of',
+  'slot names to empty only those and leave the rest seeded — otherwise',
+  'children this batch adds land after the seeded example content.',
   'A richtext field that already holds content is edited per block with the',
   '`edit_richtext` op: address top-level blocks by their 0-based index from',
   'get_document, pass `expect` so a stale index refuses instead of overwriting,',
@@ -59,6 +65,9 @@ const DESCRIPTION = [
   'the resulting block count and the final indices written. Whole-field',
   'richtext via set_props suits first fills, `singleBlock` fields, and',
   'deliberate full rewrites.',
+  'The `set_node_name` op labels a node in the editor’s layers panel, which is',
+  'worth doing for the handful of nodes a human will look for; get_document',
+  'reports the ones that carry a name under `names`.',
 ].join(' ')
 
 const InputSchema = z.object({
@@ -67,6 +76,12 @@ const InputSchema = z.object({
     .enum(['page', 'symbol', 'template'])
     .optional()
     .describe('Which tree the row belongs to. Defaults to pages.'),
+  variant: z
+    .string()
+    .optional()
+    .describe(
+      'Variant id to edit, from the `variants` get_document reports. Omit for the variant the editor opens.',
+    ),
   ops: z.array(EditOp).min(1).describe('Applied in order, as one transaction.'),
 })
 
@@ -95,6 +110,8 @@ interface CreatedNode {
   index: number
   id: string
   type: string
+  /** Echoed back so a follow-up batch can match an alias to its real id. */
+  ref?: string
 }
 
 function createdTypeOf(op: EditInput['ops'][number]): string {
@@ -119,7 +136,7 @@ function targetOf(node: unknown): EditTarget | null {
   return variantId && documentId ? { variantId, documentId } : null
 }
 
-async function resolveTarget(
+async function resolveNode(
   deps: EditDocumentDeps,
   rowId: string,
   kind: 'page' | 'symbol' | 'template',
@@ -127,14 +144,29 @@ async function resolveTarget(
   // A row id is only meaningful alongside the tree (kind) it came from.
   if (kind === 'symbol') {
     const data = await deps.gql(ResolveSymbolQuery, { rowId })
-    return targetOf(data.symbolTrees?.nodes?.[0])
+    return data.symbolTrees?.nodes?.[0]
   }
   if (kind === 'template') {
     const data = await deps.gql(ResolveTemplateQuery, { rowId })
-    return targetOf(data.templateTrees?.nodes?.[0])
+    return data.templateTrees?.nodes?.[0]
   }
   const data = await deps.gql(ResolvePageQuery, { rowId })
-  return targetOf(data.documentTrees?.nodes?.[0])
+  return data.documentTrees?.nodes?.[0]
+}
+
+async function resolveTarget(
+  deps: EditDocumentDeps,
+  rowId: string,
+  kind: 'page' | 'symbol' | 'template',
+  variant: string | undefined,
+) {
+  const node = await resolveNode(deps, rowId, kind)
+  const target = targetOf(node)
+  if (!target || !variant) return target
+  return {
+    ...target,
+    variantId: selectVariant(variantsOf(node), variant, target.variantId),
+  }
 }
 
 interface EditResolutions {
@@ -173,21 +205,33 @@ function applyBatch(
     // document has more than one variant.
     documentId: target.documentId,
   })
-  const ctx = {
+  const checkCtx = {
     components: deps.components,
     schemaRegistry: deps.schemaRegistry,
     documentTypes: deps.documentTypeRegistry,
     ...resolutions,
   }
-  const prepared = prepareRichTextEdits(doc, ops, ctx)
-  const problems = [...runtimeOpProblems(doc, ops, ctx), ...prepared.problems]
+  const prepared = prepareRichTextEdits(doc, ops, checkCtx)
+  const problems = [
+    ...runtimeOpProblems(doc, ops, checkCtx),
+    ...prepared.problems,
+  ]
   if (problems.length > 0) return { problems, created: [], richtext: [] }
 
   const created: CreatedNode[] = []
+  const refs = new Map<string, string>()
+  const applyCtx = {
+    symbols: resolutions.symbols,
+    richtext: prepared.targets,
+    refs,
+  }
   ydoc.transact(() => {
     ops.forEach((op, index) => {
-      const id = applyOp(doc, op, index, resolutions.symbols, prepared.targets)
-      if (id) created.push({ index, id, type: createdTypeOf(op) })
+      const id = applyOp(doc, op, index, applyCtx)
+      if (!id) return
+      const ref = op.op === 'add_component' ? op.ref : undefined
+      created.push({ index, id, type: createdTypeOf(op), ref })
+      if (ref) refs.set(ref, id)
     })
   })
   const richtext: EditedRichText[] = [...prepared.targets].map(
@@ -262,7 +306,7 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
       ...new Set([...embeddedAssetIdsOf(input.ops), ...referenced.assets]),
     ]),
     fetchLinkTargets(deps.gql, referenced.links),
-    resolveTarget(deps, input.rowId, kind),
+    resolveTarget(deps, input.rowId, kind, input.variant),
   ])
   if (symbols.problems.length > 0) return problemReport(symbols.problems)
   if (!target) {
@@ -288,7 +332,7 @@ async function runEdit(deps: EditDocumentDeps, input: EditInput) {
 }
 
 export function registerEditDocumentTool(
-  server: McpServer,
+  server: ToolServer,
   deps: EditDocumentDeps,
 ) {
   server.registerTool(

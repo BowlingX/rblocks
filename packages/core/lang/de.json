@@ -191,6 +191,9 @@
   "5OxwFz": {
     "defaultMessage": "Das Symbol konnte nicht neu angeordnet werden. Bitte versuche es erneut."
   },
+  "5U2wOH": {
+    "defaultMessage": "Variante hinzufügen"
+  },
   "5UoW6K": {
     "defaultMessage": "Hervorheben"
   },
@@ -887,6 +890,9 @@
   "XHYdTL": {
     "defaultMessage": "Zu viele laufende Uploads — schließe zuerst einige ab oder brich sie ab."
   },
+  "XHjpIN": {
+    "defaultMessage": "Die Variante konnte nicht erstellt werden. Bitte versuche es erneut."
+  },
   "XMUL1w": {
     "defaultMessage": "Objekt"
   },
@@ -1030,6 +1036,9 @@
   },
   "dcgyVs": {
     "defaultMessage": "Verifizierungs-E-Mail gesendet"
+  },
+  "dgPRmw": {
+    "defaultMessage": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
   },
   "doTRpC": {
     "defaultMessage": "Passkey konnte nicht entfernt werden"
@@ -1387,6 +1396,9 @@
   },
   "s88ium": {
     "defaultMessage": "{count, plural, one {# Ergebnis} other {# Ergebnisse}}"
+  },
+  "sFMK25": {
+    "defaultMessage": "Wird hinzugefügt…"
   },
   "sYryBa": {
     "defaultMessage": "Bestätigungs-E-Mail gesendet"

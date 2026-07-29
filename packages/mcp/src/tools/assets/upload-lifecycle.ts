@@ -1,0 +1,172 @@
+import type { ServerContext } from '@modelcontextprotocol/server'
+
+import { assetCategoryForMime } from '@rblocks/core/cms/assets'
+
+import type { GraphQLClient } from '../../graphql/client.js'
+
+import { ToolError } from '../tool-error.js'
+import {
+  AssetStateQuery,
+  AssetUploadConfigQuery,
+  FinalizeAssetUploadMutation,
+} from './operations.js'
+
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9._~-]*[a-z0-9])?$/u
+
+export type ProgressReporter = (message: string) => void
+
+/**
+ * The spec forbids progress a client did not ask for, and delivery is advisory
+ * anyway — `json` response mode drops mid-call notifications.
+ */
+export function progressReporter(ctx: ServerContext): ProgressReporter {
+  const progressToken = ctx.mcpReq._meta?.progressToken
+  if (progressToken === undefined) return () => {}
+
+  let progress = 0
+  return (message) => {
+    progress += 1
+    void ctx.mcpReq
+      .notify({
+        method: 'notifications/progress',
+        params: { progressToken, progress, message },
+      })
+      .catch(() => {})
+  }
+}
+
+export interface AssetState {
+  assetId: string
+  state: string
+  ready: boolean
+  errorReason?: string | null
+  contentType?: string | null
+  sizeBytes?: string | null
+  width?: number | null
+  height?: number | null
+  thumbhash?: string | null
+  sha256?: string | null
+}
+
+export function slugFromFilename(filename: string): string {
+  const cleaned = filename
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9._~-]+/gu, '-')
+    .replaceAll(/-{2,}/gu, '-')
+    .replace(/^[^a-z0-9]+/u, '')
+    .replace(/[^a-z0-9]+$/u, '')
+  return SLUG_PATTERN.test(cleaned) ? cleaned : `file-${Date.now()}`
+}
+
+export function withSlugSuffix(slug: string, attempt: number): string {
+  if (attempt === 0) return slug
+  const dot = slug.lastIndexOf('.')
+  const suffix = Math.random().toString(36).slice(2, 8)
+  if (dot <= 0) return `${slug}-${suffix}`
+  return `${slug.slice(0, dot)}-${suffix}${slug.slice(dot)}`
+}
+
+export async function uploadLimits(gql: GraphQLClient) {
+  const data = await gql(AssetUploadConfigQuery, {})
+  return data.assetUploadConfig
+}
+
+export function limitForContentType(
+  limits: Awaited<ReturnType<typeof uploadLimits>>,
+  contentType: string,
+): number {
+  if (contentType === 'image/svg+xml') return Number(limits.maxBytesSvg)
+  const category = assetCategoryForMime(contentType)
+  if (category === 'image') return Number(limits.maxBytesImage)
+  if (category === 'video') return Number(limits.maxBytesVideo)
+  return Number(limits.maxBytesOther)
+}
+
+export function widestLimit(
+  limits: Awaited<ReturnType<typeof uploadLimits>>,
+): number {
+  return Math.max(
+    Number(limits.maxBytesImage),
+    Number(limits.maxBytesVideo),
+    Number(limits.maxBytesOther),
+    Number(limits.maxBytesSvg),
+  )
+}
+
+export function assertAcceptedMime(
+  limits: Awaited<ReturnType<typeof uploadLimits>>,
+  contentType: string,
+) {
+  if (limits.acceptedMimeTypes.includes(contentType)) return
+  throw new ToolError(
+    `"${contentType}" is not an accepted media type. This project accepts: ${limits.acceptedMimeTypes.join(', ')}.`,
+  )
+}
+
+/**
+ * `content-type` is signed, so the returned headers go back verbatim — SVG is
+ * presigned as `application/octet-stream` while the row keeps `image/svg+xml`.
+ */
+export async function putBytes(
+  target: { method: string; url: string; headers: unknown },
+  bytes: Buffer,
+) {
+  const headers =
+    typeof target.headers === 'object' && target.headers !== null
+      ? (target.headers as Record<string, string>)
+      : {}
+  const response = await fetch(target.url, {
+    method: target.method,
+    headers,
+    body: new Uint8Array(bytes),
+  })
+  if (!response.ok) {
+    throw new ToolError(
+      `Storage refused the upload with HTTP ${response.status}.`,
+    )
+  }
+}
+
+export async function readAssetState(
+  gql: GraphQLClient,
+  assetId: string,
+): Promise<AssetState> {
+  const data = await gql(AssetStateQuery, { assetId })
+  const row = data.assets?.nodes?.[0]
+  if (!row) throw new ToolError(`No asset "${assetId}".`)
+  const image = 'thumbhash' in row ? row : null
+  const sized = 'width' in row ? row : null
+  return {
+    assetId: row.rowId,
+    state: row.state,
+    ready: row.state === 'ready',
+    errorReason: row.errorReason,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+    ...(sized ? { width: sized.width, height: sized.height } : {}),
+    ...(image ? { thumbhash: image.thumbhash, sha256: image.sha256 } : {}),
+  }
+}
+
+const POLL_DELAYS_MS = [250, 500, 1000, 1500, 2000, 3000, 3000, 3000]
+
+/** Bounded: processing is a worker job that can outlast any sensible wait. */
+export async function waitForReady(
+  gql: GraphQLClient,
+  assetId: string,
+  onProgress?: ProgressReporter,
+  attempt = 0,
+): Promise<AssetState> {
+  const current = await readAssetState(gql, assetId)
+  const delay = POLL_DELAYS_MS[attempt]
+  if (current.ready || current.state === 'failed' || delay === undefined) {
+    return current
+  }
+  onProgress?.(`processing (${current.state})`)
+  await new Promise((resolve) => setTimeout(resolve, delay))
+  return await waitForReady(gql, assetId, onProgress, attempt + 1)
+}
+
+export async function finalize(gql: GraphQLClient, assetId: string) {
+  await gql(FinalizeAssetUploadMutation, { assetId })
+}

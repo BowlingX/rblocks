@@ -22,7 +22,7 @@ begin
 end;
 $$ language plpgsql volatile;
 
-comment on function app_public.add_tree_node(uuid, text, uuid, text, text, text, app_public.document_tree_node_type) is 'Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `p_node_type` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.';
+comment on function app_public.add_tree_node(uuid, text, uuid, text, text, text, app_public.document_tree_node_type) is 'Creates a new tree node under the given parent. Pass `null` as parent to create a root-level node. `pNodeType` must be `document` (default) or `folder`. Folders are URL-transparent and do not contribute to descendant `slugPath`s.';
 
 grant execute on function app_public.add_tree_node(uuid, text, uuid, text, text, text, app_public.document_tree_node_type) to ":DB_ROLE_USER";
 
@@ -169,7 +169,7 @@ begin
 end;
 $$ language plpgsql stable parallel safe rows 100;
 
-comment on function app_public.fetch_subtree(uuid, int) is 'Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `max_depth` to limit traversal depth.';
+comment on function app_public.fetch_subtree(uuid, int) is 'Returns all page nodes in a subtree as a flat list, ordered for depth-first traversal. Pass `null` as root to get the entire tree. Use `pMaxDepth` to limit traversal depth.';
 
 grant execute on function app_public.fetch_subtree(uuid, int) to ":DB_ROLE_USER";
 
@@ -184,7 +184,7 @@ begin atomic
   where dt.slug_path = trim(both '/' from p_url_path);
 end;
 
-comment on function app_public.resolve_tree_path(text) is 'Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slug_path` verbatim (URL-form text).';
+comment on function app_public.resolve_tree_path(text) is 'Resolves a URL path (e.g. `/products/widgets`) to a page node. Leading and trailing slashes are stripped; the remainder matches `slugPath` verbatim (URL-form text).';
 
 grant execute on function app_public.resolve_tree_path(text) to ":DB_ROLE_USER";
 

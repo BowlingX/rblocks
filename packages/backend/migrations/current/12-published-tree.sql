@@ -23,8 +23,8 @@ create table app_public.published_tree (
 );
 
 comment on table app_public.published_tree is 'The live (published) tree structure. URL resolution reads from here.';
-comment on column app_public.published_tree.id is 'Matches the corresponding `document_tree.id` (1:1).';
-comment on column app_public.published_tree.slug_path is 'Folders are URL-transparent, so folder rows have null slug_path.';
+comment on column app_public.published_tree.id is 'Matches the `rowId` of the corresponding `DocumentTree` node (1:1).';
+comment on column app_public.published_tree.slug_path is 'Folders are URL-transparent, so folder rows have a null `slugPath`.';
 comment on column app_public.published_tree.published_at is 'When this node was last applied to the mirror.';
 comment on column app_public.published_tree.published_by is 'The user whose publish caused the last apply.';
 
@@ -75,7 +75,7 @@ begin atomic
   where pt.slug_path = trim(both '/' from p_url_path);
 end;
 
-comment on function app_public.resolve_published_path(text) is 'Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slug_path` verbatim (URL-form text).';
+comment on function app_public.resolve_published_path(text) is 'Resolves a URL path against the live (published) tree. Leading and trailing slashes are stripped; otherwise the input matches `slugPath` verbatim (URL-form text).';
 
 grant execute on function app_public.resolve_published_path(text) to ":DB_ROLE_USER";
 

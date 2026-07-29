@@ -14,7 +14,7 @@ create table app_public.document (
   updated_at timestamptz not null default now()
 );
 
-comment on table app_public.document is 'A page or symbol''s identity row; all content lives in `document_variant` rows (every document has at least one). Referenced by document_tree / symbol_tree nodes.';
+comment on table app_public.document is 'A page or symbol''s identity row; all content lives in `DocumentVariant` rows (every document has at least one). Referenced by `PageNode` and `Symbol` tree nodes.';
 comment on column app_public.document.deleted_at is 'Set when the document is orphaned (no longer referenced by any tree node). The content is retained and restorable.';
 create index document_deleted_at_idx on app_public.document (deleted_at) where deleted_at is not null;
 
@@ -80,8 +80,8 @@ create index document_variant_resolver_idx
 create index document_variant_baseline_idx
   on app_public.document_variant (document_id, order_index, id);
 
-comment on table app_public.document_variant is E'@behavior -insert -update -delete\nA scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest order_index.';
-comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-order_index row is the baseline variant.';
+comment on table app_public.document_variant is E'@behavior -insert -update -delete\nA scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest `orderIndex`.';
+comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-`orderIndex` row is the baseline variant.';
 -- PostGraphile V5 attribute behaviors need the `attribute:` scope to expose document_id for filtering/ordering.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';

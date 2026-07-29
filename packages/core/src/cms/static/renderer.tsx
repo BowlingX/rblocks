@@ -160,33 +160,35 @@ async function NodeRenderer<TRegistry extends SchemaRegistry>({
   }
 
   let slots: Record<string, ReactNode> | undefined
-  if (schema.slots && node.children.length > 0) {
+  if (schema.slots) {
+    const childrenBySlot: Record<string, StaticNode[]> = {}
+    for (const slotNode of node.children) {
+      if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
+        childrenBySlot[slotNode.slotName] = slotNode.children
+      }
+    }
     slots = {}
     const counts: Record<string, number> = {}
     for (const slotName of Object.keys(schema.slots)) {
-      counts[slotName] = 0
-    }
-    for (const slotNode of node.children) {
-      if (slotNode.type === NODE_TYPE_SLOT && slotNode.slotName) {
-        counts[slotNode.slotName] = slotNode.children.length
-        slots[slotNode.slotName] = (
-          <div
-            data-slot={slotNode.slotName}
-            data-slot-count={slotNode.children.length}
-            className={styles['slot']}
-          >
-            {slotNode.children.map((child) => (
-              <NodeRenderer
-                key={child.id}
-                node={child}
-                registry={registry}
-                cachedResolve={cachedResolve}
-                resolve={resolve}
-              />
-            ))}
-          </div>
-        )
-      }
+      const slotChildren = childrenBySlot[slotName] ?? []
+      counts[slotName] = slotChildren.length
+      slots[slotName] = (
+        <div
+          data-slot={slotName}
+          data-slot-count={slotChildren.length}
+          className={styles['slot']}
+        >
+          {slotChildren.map((child) => (
+            <NodeRenderer
+              key={child.id}
+              node={child}
+              registry={registry}
+              cachedResolve={cachedResolve}
+              resolve={resolve}
+            />
+          ))}
+        </div>
+      )
     }
     writeSlotCounts(slots, counts)
   }

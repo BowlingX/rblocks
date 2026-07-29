@@ -1,0 +1,389 @@
+import { graphql } from '../../gql/gql.js'
+
+/** Same columns under four type names, spelled out per tree, projected as one shape. */
+export const DocumentSubtreeQuery = graphql(`
+  query McpDocumentSubtree($rootId: UUID) {
+    fetchSubtree(pRootId: $rootId, first: 1000) {
+      nodes {
+        __typename
+        rowId
+        name
+        slug
+        slugPath
+        parentId
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const SymbolSubtreeQuery = graphql(`
+  query McpSymbolSubtree($rootId: UUID) {
+    fetchSymbolSubtree(pRootId: $rootId, first: 1000) {
+      nodes {
+        __typename
+        rowId
+        name
+        slug
+        slugPath
+        parentId
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const TemplateSubtreeQuery = graphql(`
+  query McpTemplateSubtree($rootId: UUID) {
+    fetchTemplateSubtree(pRootId: $rootId, first: 1000) {
+      nodes {
+        __typename
+        rowId
+        name
+        slug
+        slugPath
+        parentId
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const AssetSubtreeQuery = graphql(`
+  query McpAssetSubtree($rootId: UUID) {
+    fetchAssetSubtree(pRootId: $rootId, first: 1000) {
+      nodes {
+        __typename
+        rowId
+        name
+        slug
+        slugPath
+        parentId
+        orderIndex
+      }
+    }
+  }
+`)
+
+export const MoveDocumentNodeMutation = graphql(`
+  mutation McpMoveDocumentNode(
+    $nodeId: UUID!
+    $parentId: UUID
+    $orderIndex: String!
+  ) {
+    moveTreeNode(
+      input: {
+        pNodeId: $nodeId
+        pNewParentId: $parentId
+        pNewOrderIndex: $orderIndex
+      }
+    ) {
+      result {
+        rowId
+        parentId
+        slugPath
+      }
+    }
+  }
+`)
+
+export const MoveSymbolNodeMutation = graphql(`
+  mutation McpMoveSymbolNode(
+    $nodeId: UUID!
+    $parentId: UUID
+    $orderIndex: String!
+  ) {
+    moveSymbolNode(
+      input: {
+        pNodeId: $nodeId
+        pNewParentId: $parentId
+        pNewOrderIndex: $orderIndex
+      }
+    ) {
+      result {
+        rowId
+        parentId
+        slugPath
+      }
+    }
+  }
+`)
+
+export const MoveTemplateNodeMutation = graphql(`
+  mutation McpMoveTemplateNode(
+    $nodeId: UUID!
+    $parentId: UUID
+    $orderIndex: String!
+  ) {
+    moveTemplateNode(
+      input: {
+        pNodeId: $nodeId
+        pNewParentId: $parentId
+        pNewOrderIndex: $orderIndex
+      }
+    ) {
+      result {
+        rowId
+        parentId
+        slugPath
+      }
+    }
+  }
+`)
+
+export const MoveAssetNodeMutation = graphql(`
+  mutation McpMoveAssetNode(
+    $nodeId: UUID!
+    $parentId: UUID
+    $orderIndex: String!
+  ) {
+    moveAssetNode(
+      input: {
+        pNodeId: $nodeId
+        pNewParentId: $parentId
+        pNewOrderIndex: $orderIndex
+      }
+    ) {
+      result {
+        rowId
+        parentId
+        slugPath
+      }
+    }
+  }
+`)
+
+export const RenameDocumentNodeMutation = graphql(`
+  mutation McpRenameDocumentNode($nodeId: UUID!, $name: String!) {
+    renameTreeNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+      result {
+        rowId
+        name
+      }
+    }
+  }
+`)
+
+export const RenameSymbolNodeMutation = graphql(`
+  mutation McpRenameSymbolNode($nodeId: UUID!, $name: String!) {
+    renameSymbolNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+      result {
+        rowId
+        name
+      }
+    }
+  }
+`)
+
+export const RenameTemplateNodeMutation = graphql(`
+  mutation McpRenameTemplateNode($nodeId: UUID!, $name: String!) {
+    renameTemplateNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+      result {
+        rowId
+        name
+      }
+    }
+  }
+`)
+
+export const RenameAssetNodeMutation = graphql(`
+  mutation McpRenameAssetNode($nodeId: UUID!, $name: String!) {
+    renameAssetNodeName(input: { pNodeId: $nodeId, pNewName: $name }) {
+      result {
+        rowId
+        name
+      }
+    }
+  }
+`)
+
+export const ReslugDocumentNodeMutation = graphql(`
+  mutation McpReslugDocumentNode($nodeId: UUID!, $slug: String!) {
+    renameTreeNodeSlug(input: { pNodeId: $nodeId, pNewSlug: $slug }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const ReslugSymbolNodeMutation = graphql(`
+  mutation McpReslugSymbolNode($nodeId: UUID!, $slug: String!) {
+    renameSymbolNodeSlug(input: { pNodeId: $nodeId, pNewSlug: $slug }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const ReslugTemplateNodeMutation = graphql(`
+  mutation McpReslugTemplateNode($nodeId: UUID!, $slug: String!) {
+    renameTemplateNodeSlug(input: { pNodeId: $nodeId, pNewSlug: $slug }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const ReslugAssetNodeMutation = graphql(`
+  mutation McpReslugAssetNode($nodeId: UUID!, $slug: String!) {
+    renameAssetNodeSlug(input: { pNodeId: $nodeId, pNewSlug: $slug }) {
+      result {
+        rowId
+        slug
+        slugPath
+      }
+    }
+  }
+`)
+
+export const DeleteDocumentNodeMutation = graphql(`
+  mutation McpDeleteDocumentNode($nodeId: UUID!) {
+    deleteTreeNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const DeleteSymbolNodeMutation = graphql(`
+  mutation McpDeleteSymbolNode($nodeId: UUID!) {
+    deleteSymbolNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const DeleteTemplateNodeMutation = graphql(`
+  mutation McpDeleteTemplateNode($nodeId: UUID!) {
+    deleteTemplateNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const DeleteAssetNodeMutation = graphql(`
+  mutation McpDeleteAssetNode($nodeId: UUID!) {
+    deleteAssetNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+/** A page-tree folder is URL-transparent, so its slug must be null. */
+export const AddDocumentFolderMutation = graphql(`
+  mutation McpAddDocumentFolder(
+    $parentId: UUID
+    $slug: String
+    $name: String!
+    $orderIndex: String!
+  ) {
+    addTreeNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pNodeType: folder
+      }
+    ) {
+      result {
+        rowId
+        name
+        slug
+      }
+    }
+  }
+`)
+
+export const AddSymbolFolderMutation = graphql(`
+  mutation McpAddSymbolFolder(
+    $parentId: UUID
+    $slug: String
+    $name: String!
+    $orderIndex: String!
+  ) {
+    addSymbolNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pNodeType: folder
+      }
+    ) {
+      result {
+        rowId
+        name
+        slug
+      }
+    }
+  }
+`)
+
+export const AddTemplateFolderMutation = graphql(`
+  mutation McpAddTemplateFolder(
+    $parentId: UUID
+    $slug: String
+    $name: String!
+    $orderIndex: String!
+  ) {
+    addTemplateNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pNodeType: folder
+      }
+    ) {
+      result {
+        rowId
+        name
+        slug
+      }
+    }
+  }
+`)
+
+export const AddAssetFolderMutation = graphql(`
+  mutation McpAddAssetFolder(
+    $parentId: UUID
+    $slug: String
+    $name: String!
+    $orderIndex: String!
+  ) {
+    addAssetNode(
+      input: {
+        pParentId: $parentId
+        pSlug: $slug
+        pName: $name
+        pOrderIndex: $orderIndex
+        pNodeType: folder
+      }
+    ) {
+      result {
+        rowId
+        name
+        slug
+      }
+    }
+  }
+`)
+
+export const AssetChildOrdersQuery = graphql(`
+  query McpAssetChildOrders($parentId: UUID) {
+    assetChildren(pParentId: $parentId, first: 500) {
+      nodes {
+        orderIndex
+      }
+    }
+  }
+`)

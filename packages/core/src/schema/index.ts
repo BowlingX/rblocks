@@ -51,6 +51,7 @@ export type {
   RichTextField,
 } from './prosemirror.js'
 export {
+  PROSEMIRROR_NODE_SCHEMA_ID,
   proseMirrorMarkSchema,
   proseMirrorNodeSchema,
   yjsRichTextHandler,
