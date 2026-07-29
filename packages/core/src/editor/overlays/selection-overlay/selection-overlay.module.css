@@ -9,8 +9,9 @@
 
   .toolbarAnchor {
     position: absolute;
-    bottom: calc(100% + var(--blocks-spacing-xs));
-    right: 0;
+    /* the 2px are the outline of the selection */
+    bottom: calc(100% + var(--blocks-spacing-xs) + 2px);
+    right: var(--blocks-spacing-xs);
     pointer-events: auto;
   }
 
