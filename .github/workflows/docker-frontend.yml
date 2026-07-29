@@ -6,6 +6,7 @@ on:
     paths:
       - packages/next-integration/**
       - packages/core/**
+      - packages/mcp/**
       - .dockerignore
       - tsconfig.base.json
       - next-config.blocks.mjs
