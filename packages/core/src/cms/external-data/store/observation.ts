@@ -1,5 +1,7 @@
 import type * as Y from 'yjs'
 
+import { eventBranchKeyIn } from '#yjs/event-branch-key.js'
+
 import type { PageDocument, SchemaRegistry } from '../../document.js'
 import type { NodeFieldIndex } from './node-field-index.js'
 
@@ -29,9 +31,9 @@ export function createValuesObservation(deps: {
         scheduleAddedNodes(event)
         continue
       }
-      const path = event.path
-      if (path.length > 0 && typeof path[0] === 'string') {
-        deps.onNodeEvent(path[0])
+      const nodeId = eventBranchKeyIn(knownValueMaps, event.target)
+      if (nodeId) {
+        deps.onNodeEvent(nodeId)
       }
     }
   }

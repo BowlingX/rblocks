@@ -513,6 +513,32 @@ describe('YTree', () => {
 
       expect(observer).toHaveBeenCalled()
     })
+
+    it('notifies every node changed by one transaction while their values carry their own deep observers', () => {
+      const doc = new Y.Doc()
+      const deepTree = new Ytree<Y.Map<unknown>>(
+        doc.getMap('structure') as Y.Map<Y.Map<string>>,
+        doc.getMap('values') as Y.Map<Y.Map<unknown> | null>,
+      )
+      const nodeIds = ['node1', 'node2', 'node3']
+      const valueMaps = nodeIds.map((nodeId) => {
+        const value = new Y.Map<unknown>()
+        deepTree.createNode('root', nodeId, value)
+        value.observeDeep(() => {})
+        return value
+      })
+
+      const observers = nodeIds.map(() => vi.fn())
+      nodeIds.forEach((nodeId, i) =>
+        deepTree.observeNode(nodeId, observers[i]!),
+      )
+
+      doc.transact(() => {
+        for (const value of valueMaps) value.set('image', 'asset-id')
+      })
+
+      for (const observer of observers) expect(observer).toHaveBeenCalled()
+    })
   })
 
   describe('observeNode richtext fragment filtering', () => {

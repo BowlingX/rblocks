@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
 
+import { eventBranchKey } from '../event-branch-key.js'
 import { createYMapProxy } from '../proxy/index.js'
 import { config, doc, setupProxyTests } from './proxy-test-setup.js'
 
@@ -66,10 +67,10 @@ test('should trigger observeDeep when observing from document values level (real
   ]
 
   // Track observeDeep events on the VALUES map (as Ytree does)
-  const eventPaths: (string | number)[][] = []
+  const branchKeys: (string | null)[] = []
   values.observeDeep((evts) => {
     for (const evt of evts) {
-      eventPaths.push(evt.path.slice())
+      branchKeys.push(eventBranchKey(values, evt.target))
     }
   })
 
@@ -80,13 +81,10 @@ test('should trigger observeDeep when observing from document values level (real
   expect(proxy.stats[0]!.value).toBe('20K+')
 
   // Verify observeDeep was triggered
-  expect(eventPaths.length).toBeGreaterThan(0)
+  expect(branchKeys.length).toBeGreaterThan(0)
 
-  // Verify the path starts with the nodeId so Ytree can extract it
-  const hasPathWithNodeId = eventPaths.some(
-    (path) => path.length > 0 && path[0] === nodeId,
-  )
-  expect(hasPathWithNodeId).toBe(true)
+  // Verify the event resolves to the nodeId so Ytree can extract it
+  expect(branchKeys).toContain(nodeId)
 })
 
 test('should trigger observeDeep when modifying any nested property', () => {

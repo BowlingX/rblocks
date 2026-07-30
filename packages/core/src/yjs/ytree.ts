@@ -1,6 +1,8 @@
 import { generateKeyBetween } from 'fractional-indexing'
 import * as Y from 'yjs'
 
+import { directChildKey, eventBranchKey } from './event-branch-key.js'
+
 type TreeObserver = () => void
 
 /**
@@ -138,10 +140,8 @@ export class Ytree<T = unknown> {
           }
         }
       } else {
-        const path = event.path
-        if (path.length === 1 && typeof path[0] === 'string') {
-          const nodeKey = path[0]
-
+        const nodeKey = directChildKey(this.#structure, event.target)
+        if (nodeKey) {
           for (const [key, change] of event.changes.keys) {
             if (key === 'parentKey') {
               const oldParent = change.oldValue as string | undefined
@@ -194,9 +194,9 @@ export class Ytree<T = unknown> {
       } else {
         const target = event.target as unknown as Y.AbstractType<unknown>
         if (this.#isInsideRichTextFragment(target)) continue
-        const path = event.path
-        if (path.length > 0 && typeof path[0] === 'string') {
-          changedNodeIds.add(path[0])
+        const nodeKey = eventBranchKey(this.#values, target)
+        if (nodeKey) {
+          changedNodeIds.add(nodeKey)
         }
       }
     }
