@@ -18,7 +18,7 @@ import {
 } from './operations.js'
 import { useDocumentVariants } from './use-document-variants.js'
 import { messages } from './use-variants-form.lang.js'
-import { byOrderIndexDesc } from './variant-order.js'
+import { byOrderIndexAsc } from './variant-order.js'
 import {
   type VariantFormItem,
   type VariantsArrayFormData,
@@ -36,7 +36,7 @@ function toFormItem(v: DocumentVariantData): VariantFormItem {
 function variantsToFormData(
   variants: DocumentVariantData[],
 ): VariantsArrayFormData {
-  const sorted = [...variants].toSorted(byOrderIndexDesc)
+  const sorted = [...variants].toSorted(byOrderIndexAsc)
   return { variants: sorted.map((v) => toFormItem(v)) }
 }
 
@@ -79,7 +79,7 @@ export function useVariantsForm(documentId: string): VariantsFormController {
     [documentId],
   )
 
-  const pending = diffVariants(variants, [...formData.variants].toReversed())
+  const pending = diffVariants(variants, formData.variants)
   const isDirty = hasChanges(pending)
 
   const [saving, setSaving] = useState(false)

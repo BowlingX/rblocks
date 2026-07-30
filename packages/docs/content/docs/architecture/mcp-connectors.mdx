@@ -44,10 +44,10 @@ The `401` challenge advertises the full requestable set (`content:read`, `conten
 
 Schema tools (`list_components`, `describe_component`, `list_document_types`, and `describe_asset_metadata` where the workspace configures custom asset fields) need no token. Reads (`find_documents`, `get_document`, `find_assets`) need the endpoint's read pair. Writes appear per scope:
 
-| Scope           | Tools                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `content:write` | `create_document`, `edit_document`, `create_variant`, and `manage_tree` on the page, symbol and template trees |
-| `asset:write`   | `upload_asset`, `finish_asset_upload`, `update_asset`, and `manage_tree` on the asset tree                     |
+| Scope           | Tools                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `content:write` | `create_document`, `edit_document`, `create_variant`, `update_variant`, and `manage_tree` on the page, symbol and template trees |
+| `asset:write`   | `upload_asset`, `finish_asset_upload`, `update_asset`, and `manage_tree` on the asset tree                                       |
 
 `manage_tree` covers all four trees with one schema — `list`, `move`, `rename`, `rename_slug`, `delete` and `create_folder`. `list` is how an agent discovers folder ids, which no search returns. `delete` cascades, so without `confirm` it changes nothing and reports the subtree it would remove instead.
 

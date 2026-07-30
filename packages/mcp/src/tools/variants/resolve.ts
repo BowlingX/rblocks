@@ -7,13 +7,31 @@ import type { DocumentStatus } from '../../gql/graphql.js'
 import { VariantRowFragment } from '../../graphql/operations.js'
 import { ToolError } from '../tool-error.js'
 
-type VariantRow = ResultOf<typeof VariantRowFragment>
+export type VariantRow = ResultOf<typeof VariantRowFragment>
 
 export const DOCUMENT_STATUSES = [
   'draft',
   'changed',
   'published',
 ] as const satisfies DocumentStatus[]
+
+export const WINDOW_NEVER_SERVES =
+  '`endAt` must be after `startAt`; that window would never serve.'
+
+export function isWindowOrdered(
+  startAt?: string | null,
+  endAt?: string | null,
+) {
+  return !startAt || !endAt || Date.parse(endAt) > Date.parse(startAt)
+}
+
+export function scheduleWindowRule<
+  Schema extends z.ZodType<{ startAt?: string | null; endAt?: string | null }>,
+>(schema: Schema): Schema {
+  return schema.refine((v) => isWindowOrdered(v.startAt, v.endAt), {
+    message: WINDOW_NEVER_SERVES,
+  })
+}
 
 export const VariantSummarySchema = z.object({
   variantId: z.string(),

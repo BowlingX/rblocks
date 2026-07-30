@@ -16,17 +16,20 @@ import { JsonForm } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
 
 import { AddVariantForm } from './add-variant-form.js'
+import { EditDraftVariantForm } from './edit-draft-variant-form.js'
 import { PublishVariantButton } from './publish-variant-button.js'
 import { UnpublishVariantButton } from './unpublish-variant-button.js'
 import { useDocumentVariants } from './use-document-variants.js'
-import { useVariantsForm } from './use-variants-form.js'
+import {
+  type VariantsFormController,
+  useVariantsForm,
+} from './use-variants-form.js'
 import {
   type VariantsArrayFormData,
   useVariantsArraySchemaProps,
 } from './variant-schema.js'
 import { VariantSwitcherSelect } from './variant-switcher-select.js'
 import { messages } from './variants-settings-section.lang.js'
-import { withEditingAffordances } from './variants-ui-schema.js'
 
 interface VariantsSettingsSectionProps {
   documentId: string
@@ -88,6 +91,15 @@ function ActiveVariantPanel({
   )
 }
 
+function DraftVariantEditor({
+  variant,
+}: {
+  variant: DocumentVariantData | null
+}) {
+  if (variant?.status !== 'draft') return null
+  return <EditDraftVariantForm key={variant.rowId} variant={variant} />
+}
+
 function VariantsPlaceholderPanel({ loadFailed }: { loadFailed: boolean }) {
   const intl = useIntl()
   return (
@@ -105,49 +117,60 @@ function VariantsPlaceholderPanel({ loadFailed }: { loadFailed: boolean }) {
   )
 }
 
+function VariantsListForm({ form }: { form: VariantsFormController }) {
+  const intl = useIntl()
+  const variantsArraySchemaProps = useVariantsArraySchemaProps()
+
+  const handleChange = useCallback(
+    (event: IChangeEvent<VariantsArrayFormData>) => {
+      if (event.formData) form.setFormData(event.formData)
+    },
+    [form],
+  )
+
+  return (
+    <JsonForm<VariantsArrayFormData>
+      title={intl.formatMessage(messages.variantsTitle)}
+      schema={variantsArraySchemaProps.jsonSchema}
+      uiSchema={variantsArraySchemaProps.uiSchema}
+      validator={variantsArraySchemaProps.validator}
+      formData={form.formData}
+      onChange={handleChange}
+      onSubmit={form.save}
+    >
+      <FormActions
+        saving={form.saving}
+        isDirty={form.isDirty}
+        onReset={form.reset}
+      />
+    </JsonForm>
+  )
+}
+
 export function VariantsSettingsSection({
   documentId,
 }: VariantsSettingsSectionProps) {
-  const intl = useIntl()
-  const variantsArraySchemaProps = useVariantsArraySchemaProps()
   const [params] = useSearchParams()
   const activeId = params.get('v')
   const { variants, activeVariant, loadFailed } = useDocumentVariants(
     documentId,
     activeId,
   )
-  const { formData, setFormData, isDirty, loading, saving, save, reset } =
-    useVariantsForm(documentId)
+  const form = useVariantsForm(documentId)
 
-  // Renaming, scheduling, reordering and deleting assert `document_publish`;
-  // listing, switching, publishing and creating need only `content_write`.
+  // Reordering, deleting and touching published variants assert
+  // `document_publish`; listing, switching, publishing, creating and editing
+  // unpublished drafts need only `content_write`.
   const { can } = useCurrentUserPermissions()
   const canManage = can('document_publish')
-
-  const handleChange = useCallback(
-    (event: IChangeEvent<VariantsArrayFormData>) => {
-      if (event.formData) setFormData(event.formData)
-    },
-    [setFormData],
-  )
-
-  const actions = useMemo(
-    () => <FormActions saving={saving} isDirty={isDirty} onReset={reset} />,
-    [saving, isDirty, reset],
-  )
-
-  const uiSchema = useMemo(
-    () => withEditingAffordances(variantsArraySchemaProps.uiSchema, canManage),
-    [variantsArraySchemaProps.uiSchema, canManage],
-  )
 
   const orderIndexes = useMemo(
     () => variants.map((variant) => variant.orderIndex),
     [variants],
   )
 
-  const empty = formData.variants.length === 0
-  if (empty && (loadFailed || loading)) {
+  const empty = form.formData.variants.length === 0
+  if (empty && (loadFailed || form.loading)) {
     return <VariantsPlaceholderPanel loadFailed={loadFailed} />
   }
 
@@ -157,20 +180,13 @@ export function VariantsSettingsSection({
         documentId={documentId}
         activeVariant={activeVariant}
       />
-      <JsonForm<VariantsArrayFormData>
-        title={intl.formatMessage(messages.variantsTitle)}
-        schema={variantsArraySchemaProps.jsonSchema}
-        uiSchema={uiSchema}
-        validator={variantsArraySchemaProps.validator}
-        formData={formData}
-        onChange={handleChange}
-        onSubmit={save}
-        readonly={!canManage}
-      >
-        {canManage ? actions : null}
-      </JsonForm>
-      {canManage ? null : (
-        <AddVariantForm documentId={documentId} orderIndexes={orderIndexes} />
+      {canManage ? (
+        <VariantsListForm form={form} />
+      ) : (
+        <>
+          <DraftVariantEditor variant={activeVariant} />
+          <AddVariantForm documentId={documentId} orderIndexes={orderIndexes} />
+        </>
       )}
     </>
   )

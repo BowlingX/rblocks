@@ -308,6 +308,7 @@ describe('createMcpRouteHandler tools', () => {
       'list_document_types',
       'manage_tree',
       'update_asset',
+      'update_variant',
       'upload_asset',
     ])
     await client.close()

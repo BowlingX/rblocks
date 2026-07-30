@@ -143,7 +143,7 @@ create or replace function app_private.apply_op_add(
 declare
   v_dt app_public.document_tree;
   v_path ltree;
-  v_sort_path text;
+  v_sort_path text collate "C";
   v_slug_path text;
 begin
   -- Symbol-tree adds carry no URL/path semantics — the live "published"
@@ -209,9 +209,9 @@ declare
   v_new_order_index text := p_op.payload->>'new_order_index';
   v_id_label text := replace(p_op.target_id::text, '-', '_');
   v_new_parent_path ltree;
-  v_new_parent_sort_path text;
+  v_new_parent_sort_path text collate "C";
   v_new_path ltree;
-  v_new_sort_path text;
+  v_new_sort_path text collate "C";
 begin
   -- Symbol-tree moves don't surface in `published_tree` (symbols have no
   -- URL path). The library reorder is a draft-only concern.

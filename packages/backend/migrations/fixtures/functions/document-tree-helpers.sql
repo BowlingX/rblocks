@@ -89,10 +89,10 @@ create or replace function app_private.add_document_node_with_id_impl(
 declare
   id_label text := replace(p_id::text, '-', '_');
   parent_path ltree;
-  parent_sort_path text;
+  parent_sort_path text collate "C";
   new_path ltree;
   new_slug_path text;
-  new_sort_path text;
+  new_sort_path text collate "C";
   user_id text := current_setting('jwt.claims.user_id', true);
 begin
   perform app_private.assert_content_write();
@@ -132,11 +132,11 @@ create or replace function app_private.move_document_node_impl(
 declare
   old_path ltree;
   new_parent_path ltree;
-  new_parent_sort_path text;
+  new_parent_sort_path text collate "C";
   new_parent_prefix text;
   new_path ltree;
-  new_sort_path text;
-  final_order_index text;
+  new_sort_path text collate "C";
+  final_order_index text collate "C";
   id_label text := replace(p_node_id::text, '-', '_');
   user_id text := current_setting('jwt.claims.user_id', true);
   is_descendant boolean;

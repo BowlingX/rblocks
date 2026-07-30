@@ -83,15 +83,19 @@ The variants Settings tab (right-rail inspector) drives explicit save through th
 
 The tab is not all-or-nothing, because the mutations behind it do not share a permission:
 
-| Operation                                     | Requires           |
-| --------------------------------------------- | ------------------ |
-| List and switch variants                      | `content_read`     |
-| Create a variant                              | `content_write`    |
-| Publish / unpublish a variant (queues the op) | `content_write`    |
-| Rename, schedule, reorder or delete a variant | `document_publish` |
-| Submit the publish that applies it            | `document_publish` |
+| Operation                                            | Requires           |
+| ---------------------------------------------------- | ------------------ |
+| List and switch variants                             | `content_read`     |
+| Create a variant (optionally with a schedule window) | `content_write`    |
+| Rename or reschedule an unpublished draft variant    | `content_write`    |
+| Publish / unpublish a variant (queues the op)        | `content_write`    |
+| Rename or reschedule a published variant             | `document_publish` |
+| Reorder or delete any variant                        | `document_publish` |
+| Submit the publish that applies it                   | `document_publish` |
 
-So an editor without `document_publish` still sees every variant, switches between them, queues a publish and adds a variant through the **Add variant** form — and follows the queued ops read-only in the publish popover — while the variants list itself renders read-only with no add/remove/reorder affordances. The same split holds over MCP: `get_document` and `edit_document` take a `variant`, `create_variant` needs only `content_write`, and scheduling is deliberately not exposed.
+Reordering always escalates because a key below the baseline's would re-baseline the document; for the same reason `create_document_variant` with an `order_index` at or below the baseline's also needs `document_publish` — a publisher may deliberately create a new baseline (e.g. by dragging a new row to the top of the list), while `content_write` alone can only add above it. The variants list shows the baseline first (ascending `order_index`); the writer-facing Add variant form always appends at the end.
+
+So an editor without `document_publish` still sees every variant in the switcher, queues a publish, adds a variant — with an optional window — through the **Add variant** form (collapsed by default), and renames or reschedules the active variant through the **Edit variant** form while it stays a draft; the publisher-facing variants list form is not rendered for them at all. They also follow the queued ops read-only in the publish popover. The same split holds over MCP: `get_document` and `edit_document` take a `variant`, while `create_variant` and `update_variant` need only `content_write` — `update_variant` refuses published variants, whose schedule is a publish-side concern.
 
 ## Publishing a variant
 

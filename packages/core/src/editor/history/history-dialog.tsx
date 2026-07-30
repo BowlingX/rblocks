@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { byOrderIndexDesc, useDocumentVariants } from '#cms/document-variants'
+import { byOrderIndexAsc, useDocumentVariants } from '#cms/document-variants'
 import {
   groupHistoryByVariant,
   type HistoryEntryRow,
@@ -60,7 +60,7 @@ export function HistoryDialog({
 
   const variantOptions = useMemo<VariantOption[]>(
     () =>
-      [...variants].toSorted(byOrderIndexDesc).map((variant) => ({
+      [...variants].toSorted(byOrderIndexAsc).map((variant) => ({
         value: variant.rowId,
         label: variant.displayName,
       })),

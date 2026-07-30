@@ -9,32 +9,42 @@ create or replace function app_public.create_document_variant(
   p_order_index  text default 'a1'
 ) returns app_public.document_variant as $$
 declare
-  v_variant app_public.document_variant;
-  v_seed    bytea;
-  v_id      uuid := coalesce(p_variant_id, uuidv7());
+  v_variant  app_public.document_variant;
+  v_baseline app_public.document_variant;
+  v_id       uuid := coalesce(p_variant_id, uuidv7());
 begin
   perform app_private.assert_content_write();
 
+  -- Lock the parent so a concurrent create/delete can't move the baseline
+  -- between the guard below and the insert.
+  perform 1 from app_public.document where id = p_document_id for update;
+
   -- Seed the new variant from the document's baseline variant's binary so the
   -- Yjs editor opens with that state instead of a blank document.
-  select data into v_seed
+  select * into v_baseline
   from app_public.document_variant
   where id = app_private.baseline_variant_id(p_document_id);
-  if v_seed is null then
+  if not found then
     raise exception 'document % has no variants yet', p_document_id;
+  end if;
+
+  -- A key at or below the baseline's re-baselines the document, which is a
+  -- reorder in effect and gated the same way.
+  if p_order_index collate "C" <= v_baseline.order_index then
+    perform app_private.assert_publisher();
   end if;
 
   insert into app_public.document_variant
     (id, document_id, display_name, start_at, end_at, order_index, data)
   values (v_id, p_document_id, p_display_name, p_start_at, p_end_at,
-          p_order_index, v_seed)
+          p_order_index, v_baseline.data)
   returning * into v_variant;
 
   return v_variant;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants — the default is a valid key but collides with every other variant created without one.';
+comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document''s existing variants. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way.';
 
 grant execute on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) to ":DB_ROLE_USER";
 
@@ -51,7 +61,22 @@ create or replace function app_public.update_document_variant_settings(
 declare
   v_variant app_public.document_variant;
 begin
-  perform app_private.assert_publisher();
+  select * into v_variant
+  from app_public.document_variant
+  where id = p_variant_id
+  for update;
+  if v_variant.id is null then
+    raise exception 'variant % not found', p_variant_id;
+  end if;
+
+  -- Draft variants serve nobody, so their author may adjust them. Order
+  -- changes always escalate: a key below the baseline's would re-baseline
+  -- the document, which affects live resolution.
+  if p_order_index is not null or v_variant.status <> 'draft' then
+    perform app_private.assert_publisher();
+  else
+    perform app_private.assert_content_write();
+  end if;
 
   update app_public.document_variant
   set display_name = coalesce(p_display_name, display_name),
@@ -70,15 +95,11 @@ begin
   where id = p_variant_id
   returning * into v_variant;
 
-  if v_variant.id is null then
-    raise exception 'variant % not found', p_variant_id;
-  end if;
-
   return v_variant;
 end;
 $$ language plpgsql volatile security definer;
 
-comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged".';
+comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.';
 
 grant execute on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) to ":DB_ROLE_USER";
 

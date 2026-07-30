@@ -85,8 +85,8 @@ describe('groupHistoryByVariant', () => {
       DELETED,
     )
     expect(groups.map((g) => g.variantName)).toEqual([
-      'Campaign',
       'Default',
+      'Campaign',
       DELETED,
     ])
   })

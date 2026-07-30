@@ -1,6 +1,6 @@
 import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphql.js'
 
-import { byOrderIndexDesc } from '#cms/document-variants'
+import { byOrderIndexAsc } from '#cms/document-variants'
 
 import type { DocumentHistoryRow } from './use-document-history.js'
 
@@ -36,7 +36,7 @@ export function groupHistoryByVariant(
   )
   const orderRank = new Map(
     [...variants]
-      .toSorted(byOrderIndexDesc)
+      .toSorted(byOrderIndexAsc)
       .map((variant, index) => [variant.rowId, index] as const),
   )
 

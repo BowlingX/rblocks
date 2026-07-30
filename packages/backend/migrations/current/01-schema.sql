@@ -1,3 +1,11 @@
+-- This is the rblocks database schema ---
+
+-- General Notes:
+
+-- Fractional-index keys (order_index, sort_path) are declared `collate "C"`:
+-- the clients compare them by byte, a libc collation would not.
+-- see also https://medium.com/@adarsh2801/understanding-collations-in-postgresql-648e4fa333e1
+
 drop schema if exists app_public cascade;
 drop schema if exists app_auth cascade;
 drop schema if exists app_private cascade;

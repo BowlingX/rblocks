@@ -474,6 +474,8 @@ export const CreateDocumentVariantMutation = graphql(`
     $variantId: UUID!
     $displayName: String!
     $orderIndex: String!
+    $startAt: Datetime
+    $endAt: Datetime
   ) {
     createDocumentVariant(
       input: {
@@ -481,13 +483,51 @@ export const CreateDocumentVariantMutation = graphql(`
         pVariantId: $variantId
         pDisplayName: $displayName
         pOrderIndex: $orderIndex
+        pStartAt: $startAt
+        pEndAt: $endAt
       }
     ) {
       result {
         rowId
         displayName
         orderIndex
+        startAt
+        endAt
         status
+      }
+    }
+  }
+`)
+
+export const VariantSettingsQuery = graphql(`
+  query McpVariantSettings($variantId: UUID!) {
+    documentVariant(rowId: $variantId) {
+      ...McpVariantRow
+    }
+  }
+`)
+
+export const UpdateDocumentVariantSettingsMutation = graphql(`
+  mutation McpUpdateDocumentVariantSettings(
+    $variantId: UUID!
+    $displayName: String
+    $startAt: Datetime
+    $endAt: Datetime
+    $clearStart: Boolean
+    $clearEnd: Boolean
+  ) {
+    updateDocumentVariantSettings(
+      input: {
+        pVariantId: $variantId
+        pDisplayName: $displayName
+        pStartAt: $startAt
+        pEndAt: $endAt
+        pClearStart: $clearStart
+        pClearEnd: $clearEnd
+      }
+    ) {
+      result {
+        ...McpVariantRow
       }
     }
   }

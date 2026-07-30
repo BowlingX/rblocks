@@ -9,20 +9,25 @@ import { useIntl } from 'react-intl'
 
 import { FormActions } from '#app/ui/form-actions'
 import { nextOrderIndex } from '#cms/tree-order'
+import { Collapsible } from '#ui/collapsible'
 import { JsonForm, useJsonFormState } from '#ui/form/json-form'
 import { useToast } from '#ui/toast'
 
 import { messages } from './add-variant-form.lang.js'
 import {
-  type AddVariantFormData,
-  useAddVariantSchemaProps,
-} from './add-variant-schema.js'
+  type DraftVariantFormData,
+  useDraftVariantSchemaProps,
+} from './draft-variant-schema.js'
 import {
   CreateDocumentVariantMutation,
   FetchDocumentVariantsQuery,
 } from './operations.js'
 
-const INITIAL_DATA: AddVariantFormData = { displayName: '' }
+const INITIAL_DATA: DraftVariantFormData = {
+  displayName: '',
+  startAt: undefined,
+  endAt: undefined,
+}
 
 interface AddVariantFormProps {
   documentId: string
@@ -37,14 +42,14 @@ export function AddVariantForm({
 }: AddVariantFormProps) {
   const intl = useIntl()
   const toast = useToast()
-  const schemaProps = useAddVariantSchemaProps()
+  const schemaProps = useDraftVariantSchemaProps()
   const { formData, handleChange, reset, formKey } =
     useJsonFormState(INITIAL_DATA)
   const [saving, setSaving] = useState(false)
   const [createVariant] = useMutation(CreateDocumentVariantMutation)
 
   const handleSubmit = useCallback(
-    async (event: IChangeEvent<AddVariantFormData>) => {
+    async (event: IChangeEvent<DraftVariantFormData>) => {
       const displayName = event.formData?.displayName?.trim()
       if (!displayName) return
       setSaving(true)
@@ -54,8 +59,8 @@ export function AddVariantForm({
             documentId,
             variantId: crypto.randomUUID(),
             displayName,
-            startAt: null,
-            endAt: null,
+            startAt: event.formData?.startAt ?? null,
+            endAt: event.formData?.endAt ?? null,
             orderIndex: nextOrderIndex(orderIndexes),
           },
           refetchQueries: [
@@ -77,22 +82,26 @@ export function AddVariantForm({
   )
 
   return (
-    <JsonForm<AddVariantFormData>
-      key={formKey}
+    <Collapsible
       title={intl.formatMessage(messages.addVariantTitle)}
-      schema={schemaProps.jsonSchema}
-      uiSchema={schemaProps.uiSchema}
-      validator={schemaProps.validator}
-      formData={formData}
-      onChange={handleChange}
-      onSubmit={handleSubmit}
+      defaultOpen={false}
     >
-      <FormActions
-        panel
-        submitting={saving}
-        label={intl.formatMessage(messages.addVariantTitle)}
-        submittingLabel={intl.formatMessage(messages.adding)}
-      />
-    </JsonForm>
+      <JsonForm<DraftVariantFormData>
+        key={formKey}
+        plain
+        schema={schemaProps.jsonSchema}
+        uiSchema={schemaProps.uiSchema}
+        validator={schemaProps.validator}
+        formData={formData}
+        onChange={handleChange}
+        onSubmit={handleSubmit}
+      >
+        <FormActions
+          submitting={saving}
+          label={intl.formatMessage(messages.create)}
+          submittingLabel={intl.formatMessage(messages.adding)}
+        />
+      </JsonForm>
+    </Collapsible>
   )
 }

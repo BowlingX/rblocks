@@ -9,7 +9,7 @@ import { Field } from '#ui/form/field'
 import { Select, type SelectOption } from '#ui/form/select'
 
 import { useDocumentVariants } from './use-document-variants.js'
-import { byOrderIndexDesc } from './variant-order.js'
+import { byOrderIndexAsc } from './variant-order.js'
 import { messages } from './variant-switcher-select.lang.js'
 
 interface VariantSwitcherSelectProps {
@@ -27,7 +27,7 @@ export function VariantSwitcherSelect({
   const options = useMemo<SelectOption<string>[]>(
     () =>
       [...variants]
-        .toSorted(byOrderIndexDesc)
+        .toSorted(byOrderIndexAsc)
         .map((v) => ({ value: v.rowId, label: v.displayName })),
     [variants],
   )

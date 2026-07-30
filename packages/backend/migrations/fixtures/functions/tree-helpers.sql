@@ -34,10 +34,10 @@ declare
   id_label text := replace(p_id::text, '-', '_');
   parent_path ltree;
   parent_slug_path text;
-  parent_sort_path text;
+  parent_sort_path text collate "C";
   new_path ltree;
   new_slug_path text;
-  new_sort_path text;
+  new_sort_path text collate "C";
   user_id text := current_setting('jwt.claims.user_id', true);
 begin
   perform app_private.assert_permission(p_permission);
@@ -91,15 +91,15 @@ create or replace function app_private.move_tree_node_impl(
 ) returns uuid as $$
 declare
   old_path ltree;
-  old_sort_path text;
+  old_sort_path text collate "C";
   new_parent_path ltree;
   new_parent_slug_path text;
-  new_parent_sort_path text;
+  new_parent_sort_path text collate "C";
   new_path ltree;
   new_slug_path text;
-  new_sort_path text;
+  new_sort_path text collate "C";
   node_slug text;
-  final_order_index text;
+  final_order_index text collate "C";
   id_label text := replace(p_node_id::text, '-', '_');
   user_id text := current_setting('jwt.claims.user_id', true);
   is_descendant boolean;
@@ -189,9 +189,9 @@ create or replace function app_private.reorder_tree_node_impl(
   p_permission app_public.permission default 'content_write'
 ) returns uuid as $$
 declare
-  old_sort_path text;
-  new_sort_path text;
-  parent_sort_path text;
+  old_sort_path text collate "C";
+  new_sort_path text collate "C";
+  parent_sort_path text collate "C";
   node_path ltree;
   user_id text := current_setting('jwt.claims.user_id', true);
 begin

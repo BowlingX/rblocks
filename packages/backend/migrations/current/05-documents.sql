@@ -47,7 +47,7 @@ create table app_public.document_variant (
   display_name          text not null,
   start_at              timestamptz,
   end_at                timestamptz,
-  order_index           text not null default 'a0',
+  order_index           text collate "C" not null default 'a0',
   data                  bytea not null,
   current_content       jsonb,
   current_metadata      jsonb,
@@ -61,6 +61,9 @@ create table app_public.document_variant (
   status                app_public.document_status not null default 'draft',
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
+
+  constraint document_variant_window_check
+    check (start_at is null or end_at is null or start_at < end_at),
 
   search_text tsvector generated always as (
     setweight(jsonb_to_tsvector('simple', coalesce(current_metadata -> 'fields', '{}'::jsonb), '["string"]'), 'C') ||
@@ -82,6 +85,7 @@ create index document_variant_baseline_idx
 
 comment on table app_public.document_variant is E'@behavior -insert -update -delete\nA scheduled (time-windowed) variant of a document. Every document has at least one variant; the "baseline" is the one with the lowest `orderIndex`.';
 comment on column app_public.document_variant.order_index is 'Fractional index string for sibling ordering; higher key = higher priority at resolution time. The lowest-`orderIndex` row is the baseline variant.';
+comment on constraint document_variant_window_check on app_public.document_variant is 'A window with start_at >= end_at would never serve (end_at is exclusive).';
 -- PostGraphile V5 attribute behaviors need the `attribute:` scope to expose document_id for filtering/ordering.
 comment on column app_public.document_variant.document_id is E'@behavior +attribute:filterBy +attribute:orderBy';
 comment on column app_public.document_variant.content_hash is E'@behavior -attribute:select\nsha256 of canonical `JSON` of (`current_content` + `current_metadata`). Used for the publishing pipeline.';

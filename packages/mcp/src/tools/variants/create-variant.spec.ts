@@ -42,6 +42,8 @@ describe('create_variant', () => {
             rowId: 'v2',
             displayName: 'Christmas',
             orderIndex: 'a2',
+            startAt: null,
+            endAt: null,
             status: 'draft',
           },
         },
@@ -54,11 +56,77 @@ describe('create_variant', () => {
     })
 
     expect(client.lastCall().variables['orderIndex']).toBe('a2')
+    expect(client.lastCall().variables['startAt']).toBeNull()
+    expect(client.lastCall().variables['endAt']).toBeNull()
     expect(result.structuredContent).toMatchObject({
       variantId: 'v2',
       displayName: 'Christmas',
+      startAt: null,
+      endAt: null,
       status: 'draft',
     })
+  })
+
+  it('forwards a schedule window and echoes it back', async () => {
+    client.queue(
+      PAGE,
+      answer(HighestVariantOrderQuery, {
+        documentVariants: { nodes: [{ orderIndex: 'a1' }] },
+      }),
+      answer(CreateDocumentVariantMutation, {
+        createDocumentVariant: {
+          result: {
+            rowId: 'v2',
+            displayName: 'Christmas',
+            orderIndex: 'a2',
+            startAt: '2026-12-01T12:00:00.000Z',
+            endAt: '2026-12-24T12:00:00.000Z',
+            status: 'draft',
+          },
+        },
+      }),
+    )
+
+    const result = await createVariant({
+      rowId: 'r1',
+      displayName: 'Christmas',
+      startAt: '2026-12-01T12:00:00.000Z',
+      endAt: '2026-12-24T12:00:00.000Z',
+    })
+
+    expect(client.lastCall().variables['startAt']).toBe(
+      '2026-12-01T12:00:00.000Z',
+    )
+    expect(client.lastCall().variables['endAt']).toBe(
+      '2026-12-24T12:00:00.000Z',
+    )
+    expect(result.structuredContent).toMatchObject({
+      startAt: '2026-12-01T12:00:00.000Z',
+      endAt: '2026-12-24T12:00:00.000Z',
+    })
+  })
+
+  it('rejects a window whose end is not after its start before any request', async () => {
+    await expect(
+      createVariant({
+        rowId: 'r1',
+        displayName: 'Backwards',
+        startAt: '2026-12-24T12:00:00.000Z',
+        endAt: '2026-12-01T12:00:00.000Z',
+      }),
+    ).rejects.toThrow(/endAt/u)
+    expect(client.sent).toHaveLength(0)
+  })
+
+  it('rejects a non-ISO schedule instant', async () => {
+    await expect(
+      createVariant({
+        rowId: 'r1',
+        displayName: 'X',
+        startAt: 'tomorrow' as never,
+      }),
+    ).rejects.toThrow(/invalid/iu)
+    expect(client.sent).toHaveLength(0)
   })
 
   it('starts the key sequence when the highest cannot be read', async () => {
@@ -71,6 +139,8 @@ describe('create_variant', () => {
             rowId: 'v2',
             displayName: 'First',
             orderIndex: 'a0',
+            startAt: null,
+            endAt: null,
             status: 'draft',
           },
         },

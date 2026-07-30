@@ -64,26 +64,6 @@ async function resolveActiveVariant(
   return rows[0] ?? null
 }
 
-function describeVariantPermissionGuards(
-  label: string,
-  callSql: string,
-  callArgs: unknown[] = [],
-) {
-  test(`${label}: errors when the variant does not exist`, () =>
-    withPublisher(async (client) => {
-      await expect(client.query(`select ${callSql}`, callArgs)).rejects.toThrow(
-        /not found/u,
-      )
-    }))
-
-  test(`${label}: rejects callers without the document_publish permission`, () =>
-    withUser(async (client) => {
-      await expect(client.query(`select ${callSql}`, callArgs)).rejects.toThrow(
-        /document_publish/u,
-      )
-    }))
-}
-
 async function createOverlappingPublishedVariants(
   client: PoolClient,
   docId: string,
@@ -127,17 +107,18 @@ describe('document_variant CRUD', () => {
       withUser(async (client) => {
         const docId = await createDocumentWithContent(client, 'seed-binary')
         const future = new Date(Date.now() + 3_600_000)
+        const later = new Date(Date.now() + 7_200_000)
 
         const { rows } = await client.query(
           `select * from app_public.create_document_variant(
-             $1, $2, null, $3, null, 'b0')`,
-          [docId, 'Christmas takeover', future],
+             $1, $2, null, $3, $4, 'b0')`,
+          [docId, 'Christmas takeover', future, later],
         )
         const variant = rows[0]!
         expect(variant.display_name).toBe('Christmas takeover')
         expect(variant.order_index).toBe('b0')
         expect(variant.start_at).toBeInstanceOf(Date)
-        expect(variant.end_at).toBeNull()
+        expect(variant.end_at).toBeInstanceOf(Date)
         expect(variant.data.toString()).toBe('seed-binary')
 
         const variants = await listVariants(client, docId)
@@ -184,6 +165,70 @@ describe('document_variant CRUD', () => {
           ),
         ).rejects.toThrow(/permission denied/iu)
       }))
+
+    test('rejects an inverted schedule window', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const start = new Date(Date.now() + 3_600_000)
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'Bad', null, $2, $3, 'b0')`,
+            [docId, start, new Date(start.getTime() - 60_000)],
+          ),
+        ).rejects.toThrow(/document_variant_window_check/u)
+      }))
+
+    test('rejects an empty schedule window (start equals end)', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const start = new Date(Date.now() + 3_600_000)
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'Empty', null, $2, $2, 'b0')`,
+            [docId, start],
+          ),
+        ).rejects.toThrow(/document_variant_window_check/u)
+      }))
+
+    test("plain 'user' role cannot create below the baseline (re-baselining is a publisher move)", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'Low', null, null, null, 'Zz')`,
+            [docId],
+          ),
+        ).rejects.toThrow(/document_publish/u)
+      }))
+
+    test("plain 'user' role cannot create tying the baseline's key", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        await expect(
+          client.query(
+            `select app_public.create_document_variant($1, 'Tie', null, null, null, 'a0')`,
+            [docId],
+          ),
+        ).rejects.toThrow(/document_publish/u)
+      }))
+
+    test('publisher can create below the baseline, making the new variant the baseline', () =>
+      withPublisher(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query<{ id: string }>(
+          `select id from app_public.create_document_variant($1, 'New base', null, null, null, 'Zz')`,
+          [docId],
+        )
+        const {
+          rows: [{ id: baseline } = { id: '' }],
+        } = await client.query<{ id: string }>(
+          `select app_private.baseline_variant_id($1) as id`,
+          [docId],
+        )
+        expect(baseline).toBe(created!.id)
+      }))
   })
 
   describe('update_document_variant_settings', () => {
@@ -215,11 +260,12 @@ describe('document_variant CRUD', () => {
       withPublisher(async (client) => {
         const docId = await createDocumentWithContent(client)
         const future = new Date(Date.now() + 60_000)
+        const later = new Date(Date.now() + 3_600_000)
         const {
           rows: [created],
         } = await client.query(
-          `select * from app_public.create_document_variant($1, 'Temp', null, $2, $2, 'b0')`,
-          [docId, future],
+          `select * from app_public.create_document_variant($1, 'Temp', null, $2, $3, 'b0')`,
+          [docId, future, later],
         )
         expect(created.start_at).toBeInstanceOf(Date)
         expect(created.end_at).toBeInstanceOf(Date)
@@ -234,10 +280,98 @@ describe('document_variant CRUD', () => {
         expect(cleared.end_at).toBeNull()
       }))
 
-    describeVariantPermissionGuards(
-      'update_document_variant_settings',
-      `app_public.update_document_variant_settings(uuidv7(), 'X', null, null)`,
-    )
+    test('errors when the variant does not exist', () =>
+      withPublisher(async (client) => {
+        await expect(
+          client.query(
+            `select app_public.update_document_variant_settings(uuidv7(), 'X', null, null)`,
+          ),
+        ).rejects.toThrow(/not found/u)
+      }))
+
+    test("plain 'user' role can rename and reschedule a draft variant", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Draft', null, null, null, 'b0')`,
+          [docId],
+        )
+
+        const start = new Date(Date.now() + 60_000)
+        const end = new Date(Date.now() + 3_600_000)
+        const {
+          rows: [updated],
+        } = await client.query(
+          `select * from app_public.update_document_variant_settings($1, $2, $3, $4)`,
+          [created.id, 'Draft 2026', start, end],
+        )
+        expect(updated.display_name).toBe('Draft 2026')
+        expect(updated.start_at).toBeInstanceOf(Date)
+
+        const {
+          rows: [cleared],
+        } = await client.query(
+          `select * from app_public.update_document_variant_settings($1, null, null, null, true, true)`,
+          [created.id],
+        )
+        expect(cleared.start_at).toBeNull()
+        expect(cleared.end_at).toBeNull()
+      }))
+
+    test("plain 'user' role cannot change a variant's order_index", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Draft', null, null, null, 'b0')`,
+          [docId],
+        )
+        await expect(
+          client.query(
+            `select app_public.update_document_variant_settings($1, null, null, null, false, false, 'c0')`,
+            [created.id],
+          ),
+        ).rejects.toThrow(/document_publish/u)
+      }))
+
+    test("plain 'user' role cannot touch a published variant", () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Live', null, null, null, 'b0')`,
+          [docId],
+        )
+        await publishVariant(client, created.id)
+        await expect(
+          client.query(
+            `select app_public.update_document_variant_settings($1, 'Renamed')`,
+            [created.id],
+          ),
+        ).rejects.toThrow(/document_publish/u)
+      }))
+
+    test('rejects updating the window to an inverted range', () =>
+      withUser(async (client) => {
+        const docId = await createDocumentWithContent(client)
+        const {
+          rows: [created],
+        } = await client.query(
+          `select * from app_public.create_document_variant($1, 'Draft', null, null, null, 'b0')`,
+          [docId],
+        )
+        const start = new Date(Date.now() + 3_600_000)
+        await expect(
+          client.query(
+            `select app_public.update_document_variant_settings($1, null, $2, $3)`,
+            [created.id, start, new Date(start.getTime() - 60_000)],
+          ),
+        ).rejects.toThrow(/document_variant_window_check/u)
+      }))
   })
 
   describe('delete_document_variant', () => {
@@ -306,10 +440,19 @@ describe('document_variant CRUD', () => {
         expect(newBaseline).toBe(newer!.id)
       }))
 
-    describeVariantPermissionGuards(
-      'delete_document_variant',
-      `app_public.delete_document_variant(uuidv7())`,
-    )
+    test('errors when the variant does not exist', () =>
+      withPublisher(async (client) => {
+        await expect(
+          client.query(`select app_public.delete_document_variant(uuidv7())`),
+        ).rejects.toThrow(/not found/u)
+      }))
+
+    test('rejects callers without the document_publish permission', () =>
+      withUser(async (client) => {
+        await expect(
+          client.query(`select app_public.delete_document_variant(uuidv7())`),
+        ).rejects.toThrow(/document_publish/u)
+      }))
 
     test('concurrent deletes of a 2-variant document are serialized — exactly one wins, the other hits the min-1 guard', async () => {
       // Needs two live connections at READ COMMITTED: the withRootDb harness

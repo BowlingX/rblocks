@@ -26,6 +26,7 @@ import { ToolServer } from './tools/guard.js'
 import { readLiveDocument } from './tools/read-live.js'
 import { registerManageTreeTool } from './tools/trees/manage-tree.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
+import { registerUpdateVariantTool } from './tools/variants/update-variant.js'
 
 export interface ServerInfo {
   name: string
@@ -179,6 +180,7 @@ function registerWriteTools(
 
   registerCreateDocumentTool(tools, gql, options.documentTypes)
   registerCreateVariantTool(tools, gql)
+  registerUpdateVariantTool(tools, gql)
   registerEditDocumentTool(tools, {
     gql,
     components: options.components,
