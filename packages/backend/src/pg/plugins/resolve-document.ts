@@ -282,7 +282,8 @@ export const ResolveDocumentPlugin = extendSchema((build) => {
         Resolves a symbol by its path (e.g. \`navigation/header\`). Returns the
         symbol whose resolved content reflects the published version at the given
         moment. Symbols have no published tree mirror, so the row is read from the
-        draft symbol tree and requires the \`content_read\` permission.
+        draft symbol tree; readable with \`content_read\` or \`content_read_published\`
+        so the public renderer can resolve layout symbols by slug.
         """
         resolvePublishedSymbol(slugPath: String!, at: Datetime): SymbolTree
 

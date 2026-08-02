@@ -1135,6 +1135,7 @@ export type CreateSymbolWithDocumentInput = {
   clientMutationId?: InputMaybe<Scalars['String']['input']>;
   pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
   pName?: InputMaybe<Scalars['String']['input']>;
+  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
   pParentId?: InputMaybe<Scalars['UUID']['input']>;
   pSlug?: InputMaybe<Scalars['String']['input']>;
   pSymbolId?: InputMaybe<Scalars['UUID']['input']>;
@@ -2172,11 +2173,11 @@ export type Mutation = {
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
-  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side. */
+  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
-  /** Creates a document, baseline variant, and symbol tree node atomically. */
+  /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; compute it from the target parent's existing children, since the `a0` default collides with every other symbol created without one. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
@@ -2266,7 +2267,7 @@ export type Mutation = {
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
   updateDocumentById?: Maybe<UpdateDocumentPayload>;
-  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". */
+  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
 };
 
@@ -3543,11 +3544,11 @@ export type Query = Node & {
   fetchTemplateSubtree?: Maybe<TemplateTreeConnection>;
   /** Reads a single `FileAsset` using its globally unique `ID`. */
   fileAssetById?: Maybe<FileAsset>;
-  /** Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise). */
+  /** Searches page nodes by name, slug path, metadata and draft content (prefix match, all terms required); `pType` restricts to given document types (null = all). Draft content is searched across **every** variant, so a page matches on text that exists only in a scheduled variant and is returned once regardless of how many of its variants matched. Published content is not searched, and no rows come back for a query with no searchable terms. Requires the `content_read` permission (raises otherwise). */
   findDocuments?: Maybe<DocumentTreeConnection>;
-  /** Searches symbol nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
+  /** Searches symbol nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
   findSymbols?: Maybe<SymbolTreeConnection>;
-  /** Searches template nodes by name, slug path and draft content. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
+  /** Searches template nodes by name, slug path and draft content across every variant. Matching, ranking and the required `content_read` permission follow `findDocuments`. */
   findTemplates?: Maybe<TemplateTreeConnection>;
   /** Returns true if the current session holds the named permission (e.g. `document_publish`). */
   hasPermission?: Maybe<Scalars['Boolean']['output']>;
@@ -3627,7 +3628,8 @@ export type Query = Node & {
    * Resolves a symbol by its path (e.g. `navigation/header`). Returns the
    * symbol whose resolved content reflects the published version at the given
    * moment. Symbols have no published tree mirror, so the row is read from the
-   * draft symbol tree and requires the `content_read` permission.
+   * draft symbol tree; readable with `content_read` or `content_read_published`
+   * so the public renderer can resolve layout symbols by slug.
    */
   resolvePublishedSymbol?: Maybe<SymbolTree>;
   /**
@@ -6587,6 +6589,17 @@ export type SymResSymbolQuery = { __typename?: 'Query', resolveSymbol?:
     | { __typename?: 'SymbolFolder' }
    | null };
 
+export type SymResDraftSymbolQueryVariables = Exact<{
+  slugPath: Scalars['String']['input'];
+  variantId: Scalars['UUID']['input'];
+}>;
+
+
+export type SymResDraftSymbolQuery = { __typename?: 'Query', resolveSymbol?:
+    | { __typename?: 'Symbol', rowId: string, slug: string, resolvedDocument?: unknown | null }
+    | { __typename?: 'SymbolFolder' }
+   | null };
+
 export type SymResAddPageMutationVariables = Exact<{
   slug: Scalars['String']['input'];
   documentId?: InputMaybe<Scalars['UUID']['input']>;
@@ -6857,6 +6870,7 @@ export const SymResPublishDocument = {"kind":"Document","definitions":[{"kind":"
 export const SymResPublishedPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"__typename"}},{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]} as unknown as DocumentNode<SymResPublishedPageQuery, SymResPublishedPageQueryVariables>;
 export const SymResPublishedSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResPublishedSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolvePublishedSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResPublishedSymbolQuery, SymResPublishedSymbolQueryVariables>;
 export const SymResSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"}}]}}]}}]}}]} as unknown as DocumentNode<SymResSymbolQuery, SymResSymbolQueryVariables>;
+export const SymResDraftSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SymResDraftSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"resolveSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"slugPath"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slugPath"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slug"}},{"kind":"Field","name":{"kind":"Name","value":"resolvedDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"variantId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"variantId"}}}]}]}}]}}]}}]} as unknown as DocumentNode<SymResDraftSymbolQuery, SymResDraftSymbolQueryVariables>;
 export const SymResAddPageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddPage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddPageMutation, SymResAddPageMutationVariables>;
 export const SymResAddSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pParentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"parentId"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"symbol"}},{"kind":"ObjectField","name":{"kind":"Name","value":"pDocumentId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"documentId"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"Symbol"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"slugPath"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddSymbolMutation, SymResAddSymbolMutationVariables>;
 export const SymResAddFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SymResAddFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"slug"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"pSlug"},"value":{"kind":"Variable","name":{"kind":"Name","value":"slug"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"pNodeType"},"value":{"kind":"EnumValue","value":"folder"}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"InlineFragment","typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"SymbolFolder"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]}}]} as unknown as DocumentNode<SymResAddFolderMutation, SymResAddFolderMutationVariables>;

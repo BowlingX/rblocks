@@ -8,6 +8,7 @@ import { graphql } from '#gql/gql.js'
 import { contentHash } from '#lib/canonical-json.js'
 import { serializeFromBinary } from '#lib/serialize.js'
 
+import { baselineVariantId } from '../helpers/publish.js'
 import {
   createTestUser,
   loginTestUser,
@@ -194,6 +195,18 @@ const ResolveSymbolQuery = graphql(`
         rowId
         slug
         resolvedDocument
+      }
+    }
+  }
+`)
+
+const ResolveDraftSymbolQuery = graphql(`
+  query SymResDraftSymbol($slugPath: String!, $variantId: UUID!) {
+    resolveSymbol(slugPath: $slugPath) {
+      ... on Symbol {
+        rowId
+        slug
+        resolvedDocument(variantId: $variantId)
       }
     }
   }
@@ -427,13 +440,15 @@ describe('resolve symbols e2e', () => {
   })
 
   describe('resolvePublishedSymbol', () => {
+    let symbolDocId: string
+
     beforeAll(async () => {
       const folderId = await addSymbolFolder('resolve-nav')
       if (folderId) {
         trackCleanup('symbol_tree', folderId)
       }
 
-      await createAndPublishSymbol(
+      symbolDocId = await createAndPublishSymbol(
         'main-links',
         (doc) => {
           doc.addNode('root', 'Button', { label: 'Home', href: '/' })
@@ -459,22 +474,41 @@ describe('resolve symbols e2e', () => {
       expect(sanitize(sym?.resolvedDocument)).toMatchSnapshot()
     })
 
-    test('works for an editor (slug resolution reads the draft symbol tree)', async () => {
-      // resolvePublishedSymbol resolves by slug against symbol_tree (the draft
-      // tree — there is no published symbol mirror), so it requires content_read.
-      // The public renderer never resolves symbols by slug; it inlines them by
-      // document content, so the published-only service role isn't expected here.
+    test('resolves for the published-only service token', async () => {
+      // Symbols have no published mirror; slug resolution reads the draft
+      // symbol_tree, whose select policy admits content_read_published so the
+      // public renderer can fetch layout symbols by slug.
       const result = await runAuthenticatedGraphQLQuery(
         ResolvePublishedSymbolQuery,
-        publisherHeaders,
+        serviceHeaders,
         { slugPath: 'resolve-nav/main-links' },
       )
 
       expect(result.errors).toBeUndefined()
       const sym = result.data?.resolvePublishedSymbol as {
+        slug: string
         resolvedDocument: unknown
       }
+      expect(sym?.slug).toBe('main-links')
       expect(sym?.resolvedDocument).toBeDefined()
+    })
+
+    test('draft variant content stays blocked for the service token', async () => {
+      const variantId = await baselineVariantId(getDbPool(), symbolDocId)
+
+      const result = await runAuthenticatedGraphQLQuery(
+        ResolveDraftSymbolQuery,
+        serviceHeaders,
+        { slugPath: 'resolve-nav/main-links', variantId },
+      )
+
+      expect(result.errors).toBeUndefined()
+      const sym = result.data?.resolveSymbol as {
+        slug: string
+        resolvedDocument: unknown
+      }
+      expect(sym?.slug).toBe('main-links')
+      expect(sym?.resolvedDocument).toBeNull()
     })
 
     test('resolveSymbol returns content for authenticated users', async () => {

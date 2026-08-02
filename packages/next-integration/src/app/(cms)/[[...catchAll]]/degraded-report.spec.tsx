@@ -38,12 +38,12 @@ describe('DegradedRenderReport', () => {
 
     const result = await DegradedRenderReport({
       external: externalWith(failures),
-      slug: '/pricing',
+      scope: 'page "/pricing"',
     })
 
     expect(result).toBeNull()
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '[blocks] static render for "/pricing" degraded:',
+      '[blocks] static render for page "/pricing" degraded:',
       failures,
     )
     expect(cacheLife).toHaveBeenCalledExactlyOnceWith({ revalidate: 30 })
@@ -52,7 +52,7 @@ describe('DegradedRenderReport', () => {
   it('does nothing when every resolver succeeded', async () => {
     const result = await DegradedRenderReport({
       external: externalWith([]),
-      slug: '/pricing',
+      scope: 'page "/pricing"',
     })
 
     expect(result).toBeNull()

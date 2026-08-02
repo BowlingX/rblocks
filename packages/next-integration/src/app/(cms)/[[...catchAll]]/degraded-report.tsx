@@ -4,13 +4,13 @@ import { reportDegraded } from './degraded-policy'
 
 export async function DegradedRenderReport({
   external,
-  slug,
+  scope,
 }: {
   external: StaticExternalData
-  slug: string
+  scope: string
 }) {
   const failures = await external.failures
   if (failures.length === 0) return null
-  reportDegraded(`static render for "${slug}"`, failures)
+  reportDegraded(`static render for ${scope}`, failures)
   return null
 }

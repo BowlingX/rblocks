@@ -54,10 +54,8 @@ create index symbol_tree_search_text_gin_idx
 
 alter table app_public.symbol_tree enable row level security;
 
--- Editor-only draft symbol tree: `content_read`. Symbols have no public URL —
--- the renderer inlines them by document content, never by enumerating this tree.
 create policy symbol_tree_select on app_public.symbol_tree
-  for select using ((select app_public.has_permission('content_read')));
+  for select using ((select app_private.can_read_content()));
 
 create policy symbol_tree_insert on app_public.symbol_tree
   for insert with check ((select app_public.has_permission('content_write')));

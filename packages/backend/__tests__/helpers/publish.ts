@@ -87,7 +87,7 @@ export function createPublishTestContext(userId: string) {
 }
 
 export async function baselineVariantId(
-  client: PoolClient,
+  client: Pool | PoolClient,
   documentId: string,
 ): Promise<string> {
   const { rows } = await client.query<{ id: string }>(

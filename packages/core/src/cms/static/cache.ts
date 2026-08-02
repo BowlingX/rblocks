@@ -1,4 +1,4 @@
-import type { FetchedDocumentVariant } from './fetch.js'
+import type { FetchedDocument, FetchedDocumentVariant } from './fetch.js'
 
 /** Per-slug cache tag — invalidated when content for that slug republishes or a live variant settings change affects its document. */
 export function pageCacheTag(slug: string): string {
@@ -13,6 +13,28 @@ export function symbolCacheTag(symbolId: string): string {
 /** Per-variant cache tag — invalidated on publish apply and on live settings events (start_at/end_at/display_name/order_index/delete) via the documentVariantChanged subscription. */
 export function variantCacheTag(variantId: string): string {
   return `variant:${variantId}`
+}
+
+/**
+ * Every cache tag a fetched document's consumer must register: its variant,
+ * every transitively inlined symbol, and each ancestor slug. Symbols
+ * additionally tag their own document id so republishing the symbol
+ * invalidates consumers that fetched it by slug.
+ */
+export function fetchedDocumentCacheTags(
+  fetched: Pick<
+    FetchedDocument,
+    'variant' | 'inlinedSymbolIds' | 'breadcrumbSlugs'
+  >,
+  kind: 'page' | 'symbol',
+): string[] {
+  const tags = [
+    variantCacheTag(fetched.variant.rowId),
+    ...fetched.inlinedSymbolIds.map(symbolCacheTag),
+    ...fetched.breadcrumbSlugs.map(pageCacheTag),
+  ]
+  if (kind === 'symbol') tags.push(symbolCacheTag(fetched.variant.documentId))
+  return tags
 }
 
 /**
