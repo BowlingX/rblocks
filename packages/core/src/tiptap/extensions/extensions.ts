@@ -196,10 +196,10 @@ function buildStarterKitOptions(
       color: false as const,
       class: dropCursorClass,
     }),
+    trailingNode: false as const,
     ...(readonly
       ? {
           gapcursor: false as const,
-          trailingNode: false as const,
           link: { openOnClick: false, autolink: false, linkOnPaste: false },
         }
       : {}),

@@ -1,6 +1,7 @@
+import { Editor } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 
-import { resolveEnabledFeatures } from './extensions.js'
+import { buildExtensions, resolveEnabledFeatures } from './extensions.js'
 
 const ALL_KEYS = [
   'bold',
@@ -69,5 +70,31 @@ describe('resolveEnabledFeatures', () => {
     expect(f.bulletList).toBe(true)
     expect(f.orderedList).toBe(true)
     expect(f.heading).toBe(false)
+  })
+})
+
+describe('buildExtensions', () => {
+  it('does not append a trailing paragraph after a non-paragraph last node', () => {
+    const editor = new Editor({
+      extensions: buildExtensions(),
+      content: '<ul><li>one</li></ul>',
+    })
+    editor.commands.setTextSelection(3)
+    editor.commands.insertContent('two')
+
+    expect(editor.getJSON().content?.at(-1)?.type).toBe('bulletList')
+    editor.destroy()
+  })
+
+  it('keeps a deleted trailing empty paragraph deleted', () => {
+    const editor = new Editor({
+      extensions: buildExtensions(),
+      content: '<ul><li>one</li></ul><p></p>',
+    })
+    const end = editor.state.doc.content.size
+    editor.commands.deleteRange({ from: end - 2, to: end })
+
+    expect(editor.getJSON().content?.at(-1)?.type).toBe('bulletList')
+    editor.destroy()
   })
 })
