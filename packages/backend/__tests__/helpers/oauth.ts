@@ -4,7 +4,8 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import { config } from '#config.js'
 import { createClientCredentialsClient } from '#lib/oauth-clients/create-client.js'
-import { authPool } from '#pg/pool.js'
+
+import { getCtx } from './test-context.js'
 
 interface OAuthTestClient {
   clientId: string
@@ -18,7 +19,7 @@ export async function createTestOAuthClient(
 ): Promise<OAuthTestClient> {
   counter += 1
   const { clientId, clientSecret } = await createClientCredentialsClient(
-    authPool,
+    getCtx().authPool,
     {
       clientId: `test-client-${counter}-${Date.now().toString(36)}`,
       scopes: options.scopes,
@@ -29,7 +30,7 @@ export async function createTestOAuthClient(
 }
 
 export async function disableOAuthClient(clientId: string) {
-  await authPool.query(
+  await getCtx().authPool.query(
     `update app_auth."oauthClient" set disabled = true where "clientId" = $1`,
     [clientId],
   )

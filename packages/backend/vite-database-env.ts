@@ -1,10 +1,14 @@
+import type { Client } from 'pg'
 import type { Environment } from 'vitest/environments'
 
-import dotenvx from '@dotenvx/dotenvx'
-import { Client, Pool } from 'pg'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { Pool } from 'pg'
 
 import {
   databaseNameOf,
+  openAdminClient,
+  quoteIdent,
+  requireEnv,
   templateDatabaseName,
   withDatabaseName,
 } from './vite-database-urls.js'
@@ -13,38 +17,45 @@ declare global {
   function getDbPool(): Pool
 }
 
-const { parsed: env } = dotenvx.config({
-  path: ['.env', '.migrate.env', '.env.test'],
-  override: true,
-  quiet: true,
-})
+const baseUrl = requireEnv('DATABASE_URL')
+const owner = decodeURIComponent(new URL(baseUrl).username)
 
-function requireEnv(key: 'DATABASE_URL' | 'ROOT_DATABASE_URL'): string {
-  const value = env?.[key]
-  if (!value) throw new Error(`${key} is not configured`)
-  return value
-}
+const OBJECT_IN_USE = '55006'
+const DROP_RETRY_DELAY_MS = 100
+const DROP_DRAIN_DEADLINE_MS = 2000
 
-function workerDatabaseName(): string {
-  const poolId = process.env['VITEST_POOL_ID']
-  if (!poolId) throw new Error('VITEST_POOL_ID is not set')
-  return `${databaseNameOf(requireEnv('DATABASE_URL'))}_w${poolId}`
-}
-
-async function provisionWorkerDatabase(workerDb: string): Promise<void> {
-  const baseUrl = requireEnv('DATABASE_URL')
-  const owner = decodeURIComponent(new URL(baseUrl).username)
-  const admin = new Client({
-    connectionString: requireEnv('ROOT_DATABASE_URL'),
-  })
-  await admin.connect()
+// A plain drop while just-released clients are still draining raises 55006,
+// and `with (force)` instead would kill them mid-close as unhandled 57P01
+// errors — so retry gracefully and force only once the deadline passes.
+async function dropWhenIdle(
+  admin: Client,
+  workerDb: string,
+  deadlineAt: number,
+): Promise<void> {
   try {
-    await admin.query(`drop database if exists "${workerDb}" with (force)`)
-    await admin.query(
-      `create database "${workerDb}" template "${templateDatabaseName(baseUrl)}" owner "${owner}"`,
+    await admin.query(`drop database if exists "${quoteIdent(workerDb)}"`)
+  } catch (error) {
+    if ((error as { code?: string }).code !== OBJECT_IN_USE) throw error
+    if (Date.now() >= deadlineAt) {
+      await admin.query(
+        `drop database if exists "${quoteIdent(workerDb)}" with (force)`,
+      )
+      return
+    }
+    await sleep(DROP_RETRY_DELAY_MS)
+    return dropWhenIdle(admin, workerDb, deadlineAt)
+  }
+}
+
+async function dropWorkerDatabase(workerDb: string): Promise<void> {
+  try {
+    await using admin = await openAdminClient()
+    await dropWhenIdle(admin, workerDb, Date.now() + DROP_DRAIN_DEADLINE_MS)
+  } catch (error) {
+    console.warn(
+      `[database-env] failed to drop worker database "${workerDb}"`,
+      error,
     )
-  } finally {
-    await admin.end()
   }
 }
 
@@ -52,30 +63,49 @@ export default <Environment>{
   name: 'database',
   viteEnvironment: 'ssr',
   async setup() {
-    const workerDb = workerDatabaseName()
-    await provisionWorkerDatabase(workerDb)
-
-    const workerUrl = withDatabaseName(requireEnv('DATABASE_URL'), workerDb)
-    process.env['DATABASE_URL'] = workerUrl
-    process.env['OWNER_DATABASE_URL'] = withDatabaseName(
-      env?.['OWNER_DATABASE_URL'] ?? workerUrl,
-      workerDb,
-    )
-
-    let dbPool: Pool | null = new Pool({ connectionString: workerUrl })
-
-    globalThis.getDbPool = () => {
-      if (!dbPool) throw new Error('Database pool not initialized')
-      return dbPool
+    const workerDb = `${databaseNameOf(baseUrl)}_w${process.pid}`
+    {
+      await using admin = await openAdminClient()
+      await dropWhenIdle(admin, workerDb, Date.now() + DROP_DRAIN_DEADLINE_MS)
+      await admin.query(
+        `create database "${quoteIdent(workerDb)}" template "${quoteIdent(templateDatabaseName(baseUrl))}" owner "${quoteIdent(owner)}"`,
+      )
     }
 
-    return {
-      async teardown() {
-        if (dbPool) {
-          await dbPool.end()
-          dbPool = null
-        }
-      },
+    try {
+      const workerUrl = withDatabaseName(baseUrl, workerDb)
+      process.env['DATABASE_URL'] = workerUrl
+      process.env['OWNER_DATABASE_URL'] = withDatabaseName(
+        process.env['OWNER_DATABASE_URL'] ?? workerUrl,
+        workerDb,
+      )
+
+      let dbPool: Pool | null = new Pool({
+        connectionString: workerUrl,
+        max: 5,
+      })
+
+      globalThis.getDbPool = () => {
+        if (!dbPool) throw new Error('Database pool not initialized')
+        return dbPool
+      }
+
+      return {
+        async teardown() {
+          try {
+            if (dbPool) {
+              const pool = dbPool
+              dbPool = null
+              await pool.end()
+            }
+          } finally {
+            await dropWorkerDatabase(workerDb)
+          }
+        },
+      }
+    } catch (error) {
+      await dropWorkerDatabase(workerDb)
+      throw error
     }
   },
 }

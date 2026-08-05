@@ -1,7 +1,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
-import { testUtils } from 'better-auth/plugins'
 import { Hono } from 'hono'
+import { randomUUID } from 'node:crypto'
 import { Pool, type PoolClient } from 'pg'
 import { postgraphile } from 'postgraphile'
 import { print } from 'postgraphile/graphql'
@@ -9,7 +9,6 @@ import { afterAll, beforeAll, expect } from 'vitest'
 
 import { createApp } from '#app.js'
 import { config } from '#config.js'
-import { createAuth } from '#lib/auth.js'
 import { permissionsForRole } from '#lib/permissions.js'
 import { createPreset } from '#pg/graphile-config.js'
 
@@ -18,26 +17,11 @@ import {
   createTestOAuthClient,
   fetchClientCredentialsToken,
 } from './oauth.js'
+import { releasePostgraphile, settle } from './teardown.js'
+import { createTestAuth, getCtx, peekCtx, setCtx } from './test-context.js'
 
 const DB_ROLE_ANON = config.DB_ROLE_ANON
 const DB_ROLE_USER = config.DB_ROLE_USER
-
-function createTestAuth(pool: Pool) {
-  return createAuth(pool, [testUtils()])
-}
-
-type TestAuth = ReturnType<typeof createTestAuth>
-
-interface TestContext {
-  pool: Pool
-  authPool: Pool
-  auth: TestAuth
-  testHelpers: Awaited<TestAuth['$context']>['test']
-  app: Hono
-  pgl: ReturnType<typeof postgraphile>
-}
-
-let ctx: TestContext | null = null
 
 export function setup() {
   beforeAll(async () => {
@@ -45,6 +29,7 @@ export function setup() {
     const authPool = new Pool({
       connectionString: config.DATABASE_URL,
       options: '-c search_path=app_auth',
+      max: 3,
     })
     const auth = createTestAuth(authPool)
     const preset = createPreset(pool, auth)
@@ -55,21 +40,25 @@ export function setup() {
     await ready
 
     const { test: testHelpers } = await auth.$context
-    ctx = { pool, authPool, auth, testHelpers, app, pgl }
+    setCtx({ pool, authPool, auth, testHelpers, app, pgl })
   })
 
   afterAll(async () => {
-    if (ctx) {
-      await ctx.pgl.release()
-      await ctx.authPool.end()
-      ctx = null
+    const current = peekCtx()
+    if (!current) return
+    try {
+      await releasePostgraphile(current.pgl)
+    } finally {
+      setCtx(null)
+      const { pool: singletonPool, authPool: singletonAuthPool } =
+        await import('#pg/pool.js')
+      await Promise.all([
+        settle('auth pool end', () => current.authPool.end()),
+        settle('singleton app pool end', () => singletonPool.end()),
+        settle('singleton auth pool end', () => singletonAuthPool.end()),
+      ])
     }
   })
-}
-
-function getCtx() {
-  if (!ctx) throw new Error('Test context not initialized — call setup()')
-  return ctx
 }
 
 export function getTestApp() {
@@ -85,7 +74,7 @@ export function getAuthPool() {
 }
 
 export function uniqueId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return `${prefix}-${randomUUID()}`
 }
 
 export function authedPost(headers: Headers, path: string, body: unknown) {
@@ -144,7 +133,7 @@ export async function runGraphQLQuery(args: {
   variables?: Record<string, unknown>
   headers?: Headers | Record<string, string>
 }): Promise<{ data?: unknown; errors?: unknown[] }> {
-  getCtx()
+  const { app } = getCtx()
 
   const reqHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -162,7 +151,7 @@ export async function runGraphQLQuery(args: {
   const queryString =
     typeof args.query === 'string' ? args.query : print(args.query)
 
-  const res = await ctx!.app.request('/api/graphql', {
+  const res = await app.request('/api/graphql', {
     method: 'POST',
     headers: reqHeaders,
     body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os'
 import { defineConfig, mergeConfig } from 'vitest/config'
 
 import viteConfig from './vite.config'
@@ -8,9 +9,11 @@ export default mergeConfig(
     test: {
       globalSetup: './vitest.global-setup.ts',
       environment: './vite-database-env.ts',
-      maxWorkers: 2,
+      pool: 'forks',
+      maxWorkers: Math.min(8, Math.max(1, availableParallelism() - 1)),
       include: ['__tests__/**/*.spec.ts'],
       testTimeout: 30_000,
+      teardownTimeout: 30_000,
     },
   }),
 )

@@ -175,7 +175,7 @@ export function createPreset<
         const basePg = args.contextValue?.pgSettings
         const settings =
           (await sessionPgSettings(headers, authInstance, basePg)) ??
-          (await bearerPgSettings(headers, authInstance, basePg, pool))
+          (await bearerPgSettings(headers, authInstance, basePg, pgPool))
         if (settings) return { pgSettings: settings, requestOrigin }
 
         if (hasSessionCookie(headers)) throw new UnauthenticatedError()

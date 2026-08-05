@@ -36,12 +36,12 @@
       "outputs": []
     },
     "test": {
-      "inputs": ["src/**", "vitest.config.*", ".storybook/**"],
+      "inputs": ["src/**", "vitest.config.*", "vitest.setup.*", ".storybook/**"],
       "outputs": [],
       "cache": false
     },
     "test-ci": {
-      "inputs": ["src/**", "vitest.config.*", ".storybook/**"],
+      "inputs": ["src/**", "vitest.config.*", "vitest.setup.*", ".storybook/**"],
       "outputs": ["junit.xml", "coverage/**"]
     },
     "test-db": {
@@ -49,6 +49,7 @@
         "src/**",
         "__tests__/**",
         "vitest.config.*",
+        "vitest.setup.*",
         "vitest.global-setup.*",
         "vite-database-env.*",
         "vite-database-urls.*",
@@ -62,6 +63,7 @@
         "src/**",
         "__tests__/**",
         "vitest.config.*",
+        "vitest.setup.*",
         "vitest.global-setup.*",
         "vite-database-env.*",
         "vite-database-urls.*",

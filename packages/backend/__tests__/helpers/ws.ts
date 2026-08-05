@@ -14,6 +14,7 @@ import { registerCollaborationRoute } from '#hocuspocus/route.js'
 import { createAuth } from '#lib/auth.js'
 import { createPreset } from '#pg/graphile-config.js'
 
+import { releasePostgraphile, settle } from './teardown.js'
 import { openOwnerClient } from './utils.js'
 
 export interface SubscriptionMessage<T = unknown> {
@@ -69,10 +70,11 @@ export interface WsTestServer extends AsyncDisposable {
 
 export async function startWsServer(): Promise<WsTestServer> {
   const { Pool } = await import('pg')
-  const pool = new Pool({ connectionString: config.DATABASE_URL })
+  const pool = new Pool({ connectionString: config.DATABASE_URL, max: 5 })
   const authPool = new Pool({
     connectionString: config.DATABASE_URL,
     options: '-c search_path=app_auth',
+    max: 3,
   })
   const auth = createAuth(authPool)
   const preset = createPreset(pool, auth)
@@ -98,15 +100,24 @@ export async function startWsServer(): Promise<WsTestServer> {
   return {
     port,
     async [Symbol.asyncDispose]() {
-      await withTimeout(
-        new Promise<void>((resolve) => server!.close(() => resolve())),
-        2000,
-      )
-      await Promise.allSettled([
-        withTimeout(pool.end(), 2000),
-        withTimeout(authPool.end(), 2000),
-      ])
-      await withTimeout(Promise.resolve(pgl.release()), 2000)
+      try {
+        await releasePostgraphile(pgl)
+      } finally {
+        wss.close()
+        try {
+          await settle(
+            'ws server close',
+            () =>
+              new Promise<void>((resolve) => server!.close(() => resolve())),
+            2000,
+          )
+        } finally {
+          await Promise.all([
+            settle('app pool end', () => pool.end()),
+            settle('auth pool end', () => authPool.end()),
+          ])
+        }
+      }
     },
   }
 }
