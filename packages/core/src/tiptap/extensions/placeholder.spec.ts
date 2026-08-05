@@ -1,5 +1,5 @@
 import { Editor, type JSONContent } from '@tiptap/core'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ASSET_NODE_NAME } from './asset-node.js'
 import { buildExtensions } from './extensions.js'
@@ -43,14 +43,24 @@ const BOTH_TEXTS: PlaceholderTexts = {
   placeholder: PLACEHOLDER,
 }
 
+const editors: Editor[] = []
+
+afterEach(() => {
+  for (const editor of editors.splice(0)) {
+    editor.destroy()
+  }
+})
+
 function createEditor(
   content: JSONContent,
   texts: PlaceholderTexts = BOTH_TEXTS,
 ) {
-  return new Editor({
+  const editor = new Editor({
     extensions: [...buildExtensions(), createPlaceholderExtension(texts)],
     content,
   })
+  editors.push(editor)
+  return editor
 }
 
 function setFocused(editor: Editor, focused: boolean) {

@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { buildExtensions } from './extensions.js'
@@ -9,6 +9,14 @@ import {
   type FragmentMapping,
   PrebuiltFragmentDoc,
 } from './prebuilt-fragment-doc.js'
+
+const editors: Editor[] = []
+
+afterEach(() => {
+  for (const editor of editors.splice(0)) {
+    editor.destroy()
+  }
+})
 
 function appendParagraph(fragment: Y.XmlFragment, text: string) {
   const paragraph = new Y.XmlElement('paragraph')
@@ -48,6 +56,7 @@ function createCollaborativeEditor(fragment: Y.XmlFragment) {
       transactions += 1
     },
   })
+  editors.push(editor)
   return { editor, mapping, transactionCount: () => transactions }
 }
 
@@ -74,6 +83,7 @@ describe('PrebuiltFragmentDoc', () => {
         transactions += 1
       },
     })
+    editors.push(editor)
 
     expect(editor.getJSON()).toEqual({
       type: 'doc',

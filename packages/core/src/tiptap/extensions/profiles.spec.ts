@@ -12,12 +12,20 @@ import {
   ySyncPluginKey,
   yUndoPluginKey,
 } from '@tiptap/y-tiptap'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
 type Interaction = 'readonly' | 'editing'
+
+const editors: Editor[] = []
+
+afterEach(() => {
+  for (const editor of editors.splice(0)) {
+    editor.destroy()
+  }
+})
 
 function createFragment(text = 'Hello world') {
   const ydoc = new Y.Doc()
@@ -65,12 +73,14 @@ function createProfileEditor(
     { wrapper },
   )
   const isEditing = interaction === 'editing'
-  return new Editor({
+  const editor = new Editor({
     extensions: result.current,
     editable: isEditing,
     enableInputRules: isEditing,
     enablePasteRules: isEditing,
   })
+  editors.push(editor)
+  return editor
 }
 
 function typeAt(editor: Editor, pos: number, text: string) {

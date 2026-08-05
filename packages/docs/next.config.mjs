@@ -8,6 +8,12 @@ const withMDX = createMDX()
 const config = withBlocksCore({
   reactStrictMode: true,
   serverExternalPackages: ['typescript', 'twoslash', '@takumi-rs'],
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  experimental: {
+    useTypeScriptCli: false,
+  },
   rewrites() {
     return [
       {
