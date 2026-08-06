@@ -13,7 +13,7 @@ export const EmptyState = () => {
         <FormattedMessage defaultMessage="No document open" />
       </Text>
       <Text variant="secondary">
-        <FormattedMessage defaultMessage="Create a new page or pick one from the Pages tab." />
+        <FormattedMessage defaultMessage="Create a new document or pick one from the Documents tab." />
       </Text>
     </div>
   )

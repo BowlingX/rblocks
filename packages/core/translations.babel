@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<babeledit_project be_version="5.6.0" version="1.3">
+<babeledit_project be_version="5.5.1" version="1.3">
 	<!--
 
     BabelEdit project file
@@ -290,7 +290,52 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>0FAFIn</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>0Sa7vU</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>0t8z1W</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>1d8d7T</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -440,6 +485,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>2HVTEO</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>2XkSLC</name>
 						<description/>
 						<comment/>
@@ -575,6 +635,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>4asPu+</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>4BjjZV</name>
 						<description/>
 						<comment/>
@@ -606,6 +681,21 @@
 					</concept_node>
 					<concept_node>
 						<name>4l6vz1</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>4oi1hj</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -725,6 +815,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>5DhA7r</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>5j/gIz</name>
 						<description/>
 						<comment/>
@@ -756,6 +861,21 @@
 					</concept_node>
 					<concept_node>
 						<name>5sg7KC</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>5U2wOH</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -1460,6 +1580,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>Aafhz5</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>Ac+ezE</name>
 						<description/>
 						<comment/>
@@ -1611,6 +1746,21 @@
 					</concept_node>
 					<concept_node>
 						<name>APGChM</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>aPMmc8</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -1836,6 +1986,21 @@
 					</concept_node>
 					<concept_node>
 						<name>BOTqvW</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>branxe</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -2330,6 +2495,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>dgPRmw</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>Dkkmwm</name>
 						<description/>
 						<comment/>
@@ -2630,6 +2810,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>EWXlb+</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>EYIw2M</name>
 						<description/>
 						<comment/>
@@ -2811,6 +3006,21 @@
 					</concept_node>
 					<concept_node>
 						<name>fGrFXI</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>fgzywp</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -3155,6 +3365,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>H6FcyX</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>h9aBq7</name>
 						<description/>
 						<comment/>
@@ -3186,6 +3411,21 @@
 					</concept_node>
 					<concept_node>
 						<name>HaRPzJ</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>hGotRF</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -3306,21 +3546,6 @@
 					</concept_node>
 					<concept_node>
 						<name>hyw/Cv</name>
-						<description/>
-						<comment/>
-						<translations>
-							<translation>
-								<language>de-DE</language>
-								<approved>false</approved>
-							</translation>
-							<translation>
-								<language>en-US</language>
-								<approved>false</approved>
-							</translation>
-						</translations>
-					</concept_node>
-					<concept_node>
-						<name>i2TIdM</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -4070,6 +4295,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>KsOQ4d</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>KwuGp1</name>
 						<description/>
 						<comment/>
@@ -4325,6 +4565,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>lZ6BPr</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>lziheh</name>
 						<description/>
 						<comment/>
@@ -4415,6 +4670,36 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>mDyaGT</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>MED5Mq</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>Mfgs+g</name>
 						<description/>
 						<comment/>
@@ -4491,6 +4776,21 @@
 					</concept_node>
 					<concept_node>
 						<name>MZpd+6</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>N2IrpM</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -4895,6 +5195,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>oryT0q</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>oT3u80</name>
 						<description/>
 						<comment/>
@@ -5000,7 +5315,52 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>P5zFSs</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>P8aU1j</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>PCSt5T</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>PFgpja</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -5136,6 +5496,21 @@
 					</concept_node>
 					<concept_node>
 						<name>pOSP8v</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>PWrsVH</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -5390,6 +5765,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>QwnGVY</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>QZRsyl</name>
 						<description/>
 						<comment/>
@@ -5451,21 +5841,6 @@
 					</concept_node>
 					<concept_node>
 						<name>R4eTbo</name>
-						<description/>
-						<comment/>
-						<translations>
-							<translation>
-								<language>de-DE</language>
-								<approved>false</approved>
-							</translation>
-							<translation>
-								<language>en-US</language>
-								<approved>false</approved>
-							</translation>
-						</translations>
-					</concept_node>
-					<concept_node>
-						<name>r5pj/5</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -5750,6 +6125,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>S8/4ZI</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>S8VmMn</name>
 						<description/>
 						<comment/>
@@ -5795,7 +6185,37 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>sFMK25</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>SgToND</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>Si6ru5</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -6020,6 +6440,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>Tegb8d</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>tFQdah</name>
 						<description/>
 						<comment/>
@@ -6080,6 +6515,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>Tn2+Pu</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>tOhfn5</name>
 						<description/>
 						<comment/>
@@ -6126,6 +6576,21 @@
 					</concept_node>
 					<concept_node>
 						<name>tsx/60</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>TWZdCI</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -6395,6 +6860,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>VBfMnq</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>vBlT6y</name>
 						<description/>
 						<comment/>
@@ -6471,6 +6951,21 @@
 					</concept_node>
 					<concept_node>
 						<name>vLV/ZO</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>vnZRop</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -6606,6 +7101,21 @@
 					</concept_node>
 					<concept_node>
 						<name>W/5hwr</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
+						<name>w/ArXE</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -6920,6 +7430,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>XHjpIN</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>XHYdTL</name>
 						<description/>
 						<comment/>
@@ -7220,6 +7745,21 @@
 						</translations>
 					</concept_node>
 					<concept_node>
+						<name>YTOYaZ</name>
+						<description/>
+						<comment/>
+						<translations>
+							<translation>
+								<language>de-DE</language>
+								<approved>false</approved>
+							</translation>
+							<translation>
+								<language>en-US</language>
+								<approved>false</approved>
+							</translation>
+						</translations>
+					</concept_node>
+					<concept_node>
 						<name>YtxGgO</name>
 						<description/>
 						<comment/>
@@ -7370,7 +7910,7 @@
 						</translations>
 					</concept_node>
 					<concept_node>
-						<name>zTbLfn</name>
+						<name>zqm/WX</name>
 						<description/>
 						<comment/>
 						<translations>
@@ -7446,7 +7986,11 @@
 	<editor_configuration>
 		<save_empty_translations>true</save_empty_translations>
 		<translation_order>alphabetically</translation_order>
-		<copy_templates/>
+		<copy_templates>
+			<copy_template/>
+			<copy_template/>
+			<copy_template/>
+		</copy_templates>
 		<custom_languages/>
 		<id_extractor_ignores/>
 		<machine_translation_formality>default</machine_translation_formality>

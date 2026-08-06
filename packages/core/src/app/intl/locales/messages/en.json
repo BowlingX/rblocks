@@ -1063,6 +1063,12 @@
       "value": "Asset name"
     }
   ],
+  "H6FcyX": [
+    {
+      "type": 0,
+      "value": "Create a new document or pick one from the Documents tab."
+    }
+  ],
   "HAlOn1": [
     {
       "type": 0,
@@ -2517,12 +2523,6 @@
     {
       "type": 0,
       "value": "Trust this device"
-    }
-  ],
-  "i2TIdM": [
-    {
-      "type": 0,
-      "value": "Create a new page or pick one from the Pages tab."
     }
   ],
   "iFsDVR": [

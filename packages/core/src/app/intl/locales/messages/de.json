@@ -1063,6 +1063,12 @@
       "value": "Asset-Name"
     }
   ],
+  "H6FcyX": [
+    {
+      "type": 0,
+      "value": "Erstellen Sie ein neues Dokument oder wählen Sie eines auf der Registerkarte „Dokumente“ aus."
+    }
+  ],
   "HAlOn1": [
     {
       "type": 0,
@@ -2517,12 +2523,6 @@
     {
       "type": 0,
       "value": "Diesem Gerät vertrauen"
-    }
-  ],
-  "i2TIdM": [
-    {
-      "type": 0,
-      "value": "Erstelle eine neue Seite oder wähle eine im Tab „Seiten“ aus."
     }
   ],
   "iFsDVR": [

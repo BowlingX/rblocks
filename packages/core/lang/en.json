@@ -479,6 +479,9 @@
   "H2dli1": {
     "defaultMessage": "Asset name"
   },
+  "H6FcyX": {
+    "defaultMessage": "Create a new document or pick one from the Documents tab."
+  },
   "HAlOn1": {
     "defaultMessage": "Name"
   },
@@ -1150,9 +1153,6 @@
   },
   "hyw/Cv": {
     "defaultMessage": "Trust this device"
-  },
-  "i2TIdM": {
-    "defaultMessage": "Create a new page or pick one from the Pages tab."
   },
   "iFsDVR": {
     "defaultMessage": "Loading"
