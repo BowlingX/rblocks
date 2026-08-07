@@ -1,6 +1,6 @@
 # 𝕣blocks
 
-![Coverage](.github/badges/coverage.svg) ![Health](.github/badges/health.svg)
+![Health](.github/badges/health.svg)
 
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
@@ -13,14 +13,14 @@
 
 ## Repository layout
 
-| Package                                                  | Description                                                                |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit |
-| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        |
-| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            |
-| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                |
-| [`packages/docs`](packages/docs)                         | Documentation site                                                         |
-| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           |
+| Package                                                  | Description                                                                | Coverage                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit | ![Coverage](.github/badges/coverage-core.svg)                |
+| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        | ![Coverage](.github/badges/coverage-backend.svg)             |
+| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Coverage](.github/badges/coverage-mcp.svg)                 |
+| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Coverage](.github/badges/coverage-next-integration.svg)    |
+| [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                            |
+| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           | —                                                            |
 
 ## Development
 

@@ -69,7 +69,7 @@
         "vite-database-urls.*",
         "migrations/**"
       ],
-      "outputs": ["junit.xml"]
+      "outputs": ["junit.xml", "coverage/**"]
     },
     "fix": {
       "inputs": [

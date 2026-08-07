@@ -14,6 +14,15 @@ export default mergeConfig(
       include: ['__tests__/**/*.spec.ts'],
       testTimeout: 30_000,
       teardownTimeout: 30_000,
+      coverage: {
+        reporter: ['text-summary', 'json', 'json-summary'],
+        thresholds: {
+          lines: 83,
+          statements: 81,
+          functions: 84,
+          branches: 68,
+        },
+      },
     },
   }),
 )
