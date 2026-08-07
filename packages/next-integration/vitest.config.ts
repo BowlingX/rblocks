@@ -10,6 +10,12 @@ export default defineConfig({
     environment: 'jsdom',
     coverage: {
       reporter: ['text-summary', 'json', 'json-summary'],
+      thresholds: {
+        lines: 91,
+        statements: 92,
+        functions: 84,
+        branches: 77,
+      },
     },
   },
 })

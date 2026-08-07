@@ -10,13 +10,16 @@ import path from 'node:path'
 
 type CoverageSummary = { total: { lines: { covered: number; total: number } } }
 
+const readCoverageMap = (file: string): Record<string, unknown> =>
+  JSON.parse(readFileSync(file, 'utf8'), (_key, value: unknown) =>
+    typeof value === 'number' ? Math.max(0, value) : value,
+  )
+
 const root = path.join(import.meta.dirname, '..')
 const packagesDir = path.join(root, 'packages')
 const badgesDir = path.join(root, '.github', 'badges')
 
-let covered = 0
-let total = 0
-let packagesFound = 0
+const coverageByPackage = new Map<string, number>()
 const merged: Record<string, unknown> = {}
 for (const pkg of readdirSync(packagesDir)) {
   const dir = path.join(packagesDir, pkg, 'coverage')
@@ -24,21 +27,17 @@ for (const pkg of readdirSync(packagesDir)) {
   const summary: CoverageSummary = JSON.parse(
     readFileSync(path.join(dir, 'coverage-summary.json'), 'utf8'),
   )
-  covered += summary.total.lines.covered
-  total += summary.total.lines.total
-  Object.assign(
-    merged,
-    JSON.parse(readFileSync(path.join(dir, 'coverage-final.json'), 'utf8')),
-  )
-  packagesFound++
+  const { covered, total } = summary.total.lines
+  coverageByPackage.set(pkg, (covered / total) * 100)
+  Object.assign(merged, readCoverageMap(path.join(dir, 'coverage-final.json')))
 }
 
-if (packagesFound === 0) {
-  console.error('generate-badges: no coverage found — run `pnpm test-ci` first')
+if (coverageByPackage.size === 0) {
+  console.error(
+    'generate-badges: no coverage found — run `pnpm test-ci` (and `pnpm test-db-ci`) first',
+  )
   process.exit(1)
 }
-
-const pct = (covered / total) * 100
 
 const mergedDir = path.join(root, 'coverage', 'merged')
 mkdirSync(mergedDir, { recursive: true })
@@ -79,14 +78,14 @@ const badge = (label: string, value: string, color: string): string => {
 
 mkdirSync(badgesDir, { recursive: true })
 
-const coverageValue = `${pct.toFixed(1)}%`
-writeFileSync(
-  path.join(badgesDir, 'coverage.svg'),
-  badge('coverage', coverageValue, coverageColor(pct)),
-)
-console.log(
-  `generate-badges: coverage ${coverageValue} (${covered}/${total} lines, ${packagesFound} packages)`,
-)
+for (const [pkg, pct] of coverageByPackage) {
+  const value = `${pct.toFixed(1)}%`
+  writeFileSync(
+    path.join(badgesDir, `coverage-${pkg}.svg`),
+    badge('coverage', value, coverageColor(pct)),
+  )
+  console.log(`generate-badges: ${pkg} coverage ${value}`)
+}
 
 const health = execFileSync(
   'pnpm',

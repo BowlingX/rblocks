@@ -34,6 +34,7 @@ jobs:
       actions: write
       contents: read
       artifact-metadata: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v5
@@ -63,6 +64,42 @@ jobs:
           name: coverage-reports
           path: packages/*/coverage/coverage-*.json
           retention-days: 7
+      - name: Fetch base coverage
+        id: base-coverage
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=develop&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name coverage-reports --dir coverage-base --repo "$GITHUB_REPOSITORY" || true
+          fi
+          found=true
+          for p in core mcp next-integration; do
+            [ -f "coverage-base/$p/coverage/coverage-summary.json" ] || found=false
+          done
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+      - name: Coverage report (core)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: core
+          working-directory: packages/core
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/core/coverage/coverage-summary.json' || '' }}
+      - name: Coverage report (mcp)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: mcp
+          working-directory: packages/mcp
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/mcp/coverage/coverage-summary.json' || '' }}
+      - name: Coverage report (next-integration)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: next-integration
+          working-directory: packages/next-integration
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/next-integration/coverage/coverage-summary.json' || '' }}
       - name: Test report
         if: ${{ !cancelled() }}
         uses: dorny/test-reporter@v3
@@ -74,7 +111,7 @@ jobs:
   badges:
     name: Update badges
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: [test]
+    needs: [test, test-db]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,7 +129,8 @@ jobs:
 
       - uses: actions/download-artifact@v6
         with:
-          name: coverage-reports
+          pattern: coverage-reports*
+          merge-multiple: true
           path: packages
 
       - run: pnpm badges
@@ -144,6 +182,7 @@ jobs:
       actions: write
       contents: read
       artifact-metadata: write
+      pull-requests: write
     services:
       postgres:
         image: postgres:18
@@ -215,3 +254,29 @@ jobs:
           name: Database Test Results
           path: '**/junit.xml'
           reporter: java-junit
+      - name: Upload coverage
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-reports-db
+          path: packages/*/coverage/coverage-*.json
+          retention-days: 7
+      - name: Fetch base coverage
+        id: base-coverage
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=develop&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name coverage-reports-db --dir coverage-base --repo "$GITHUB_REPOSITORY" || true
+          fi
+          found=true
+          [ -f coverage-base/backend/coverage/coverage-summary.json ] || found=false
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+      - name: Coverage report (backend)
+        if: github.event_name == 'pull_request'
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          name: backend
+          working-directory: packages/backend
+          json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/backend/coverage/coverage-summary.json' || '' }}
