@@ -15,6 +15,9 @@ export default defineConfig({
     onUnhandledError(error) {
       if (error.message.includes('ResizeObserver loop')) return false
     },
+    coverage: {
+      reporter: ['text-summary', 'json', 'json-summary'],
+    },
     projects: [
       {
         extends: true,

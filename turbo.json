@@ -85,6 +85,21 @@
     "dev": {
       "persistent": true,
       "cache": false
+    },
+    "//#qa-root": {
+      "inputs": [
+        "scripts/**",
+        "tsconfig.json",
+        "tsconfig.base.json",
+        ".oxlintrc.json",
+        ".oxfmtrc.json"
+      ],
+      "outputs": []
+    },
+    "//#fix-root": {
+      "inputs": ["scripts/**", ".oxlintrc.json", ".oxfmtrc.json"],
+      "outputs": [],
+      "cache": false
     }
   }
 }

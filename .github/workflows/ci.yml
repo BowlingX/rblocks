@@ -57,6 +57,12 @@ jobs:
             packages/**/junit.xml
             !packages/**/node_modules/**/junit.xml
           retention-days: 30
+      - name: Upload coverage
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-reports
+          path: packages/*/coverage/coverage-*.json
+          retention-days: 7
       - name: Test report
         if: ${{ !cancelled() }}
         uses: dorny/test-reporter@v3
@@ -65,6 +71,41 @@ jobs:
           name: Test Results
           path: '**/junit.xml'
           reporter: java-junit
+  badges:
+    name: Update badges
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @rblocks/root
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: coverage-reports
+          path: packages
+
+      - run: pnpm badges
+
+      - name: Commit badges
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/badges
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update badges [skip ci]"
+          git push || (git pull --rebase origin develop && git push)
+
   smell:
     permissions:
       actions: write

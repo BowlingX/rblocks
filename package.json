@@ -2,7 +2,8 @@
   "name": "@rblocks/root",
   "license": "FSL-1.1-ALv2",
   "scripts": {
-    "qa": "turbo run qa",
+    "qa": "turbo run qa qa-root",
+    "qa-root": "oxlint scripts && oxfmt --check scripts && tsc --noEmit",
     "fallow-audit": "fallow audit",
     "fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json -q ; true",
     "test": "turbo run test",
@@ -10,7 +11,9 @@
     "test-db": "turbo run test-db",
     "test-db-ci": "turbo run test-db-ci",
     "build": "turbo run build",
-    "fix": "turbo run fix"
+    "fix": "turbo run fix fix-root",
+    "fix-root": "oxfmt scripts && oxlint --fix scripts",
+    "badges": "node scripts/generate-badges.mts"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",

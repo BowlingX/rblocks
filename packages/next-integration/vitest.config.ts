@@ -8,5 +8,8 @@ export default defineConfig({
   test: {
     include: ['**/*.spec.{ts,tsx}'],
     environment: 'jsdom',
+    coverage: {
+      reporter: ['text-summary', 'json', 'json-summary'],
+    },
   },
 })
