@@ -1,5 +1,7 @@
 # 𝕣blocks
 
+![Coverage](.github/badges/coverage.svg) ![Health](.github/badges/health.svg)
+
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
 **𝕣blocks** (reactive-blocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
