@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 𝕣blocks
 
-## Getting Started
+> A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
-First, run the development server:
+**𝕣blocks** (reactive-blocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
+
+- **Schema-first** — one `defineComponent` schema per component drives prop types (`PropsOf`), runtime validation, and the generated editing UI.
+- **Real-time collaborative** — multiplayer editing built on Yjs and Hocuspocus: presence, variants, symbols, and a publish workflow.
+- **AI-native** — a built-in [MCP](https://modelcontextprotocol.io) server makes AI agents first-class content authors, collaborating live alongside humans.
+- **Self-hostable** — Node + Postgres backend (GraphQL via PostGraphile), S3-compatible asset pipeline, prebuilt Docker images.
+
+## Repository layout
+
+| Package                                                  | Description                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit |
+| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        |
+| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            |
+| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                |
+| [`packages/docs`](packages/docs)                         | Documentation site                                                         |
+| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           |
+
+## Development
+
+Requires Node 24+, [pnpm](https://pnpm.io), and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+docker compose up -d                            # Postgres, MinIO, imgproxy, Redis, Mailcrab
+pnpm --filter @rblocks/backend migrate-apply    # apply database migrations
+pnpm --filter @rblocks/backend fixtures:import  # local users & OAuth clients
+pnpm --filter @rblocks/backend dev              # API + collaboration server on :9005
+pnpm --filter @rblocks/next-integration dev     # editor + site on :3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Log in at `http://localhost:3000/editor` with the local fixtures user `admin@localhost.com` / `admin`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The documentation lives in [`packages/docs`](packages/docs) (`pnpm --filter @rblocks/docs dev`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Docker images
 
-## Learn More
+- `ghcr.io/bowlingx/rblocks-backend` — the backend, usable as-is; run `rblocks --help` inside the container for the ops CLI.
+- `ghcr.io/bowlingx/rblocks-frontend` — the reference host app, intended as a demo/starting point.
 
-To learn more about Next.js, take a look at the following resources:
+## Status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Early stage, pre-release: APIs, schemas, and the database layout may still change without notice.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+𝕣blocks is [Fair Source](https://fair.io/), licensed under the [Functional Source License, Version 1.1, Apache 2.0 Future License](LICENSE.md) (`FSL-1.1-ALv2`). In short: you may read, run, self-host, modify, and redistribute it for any purpose except offering a competing product or service — and each release automatically becomes Apache 2.0 two years after publication.

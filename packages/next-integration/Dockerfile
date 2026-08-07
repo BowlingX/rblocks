@@ -31,6 +31,7 @@ WORKDIR /app
 COPY --from=builder --chown=node:node /app/packages/next-integration/.next/standalone .
 COPY --from=builder --chown=node:node /app/packages/next-integration/.next/static ./packages/next-integration/.next/static
 COPY --from=builder --chown=node:node /app/packages/next-integration/public ./packages/next-integration/public
+COPY LICENSE.md /app/LICENSE.md
 
 LABEL org.opencontainers.image.licenses=FSL-1.1-ALv2
 

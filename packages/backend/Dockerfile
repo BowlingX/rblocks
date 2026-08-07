@@ -37,6 +37,7 @@ COPY --from=installer /app/packages/backend/migrations ./packages/backend/migrat
 COPY --from=installer /app/packages/backend/.gmrc ./packages/backend/.gmrc
 COPY packages/backend/docker-entrypoint.sh ./packages/backend/docker-entrypoint.sh
 COPY packages/backend/container-profile.sh ./packages/backend/container-profile.sh
+COPY LICENSE.md /app/LICENSE.md
 
 RUN printf '#!/bin/sh\ncd /app/packages/backend || exit 1\nexec node dist/cli.js "$@"\n' > /usr/local/bin/rblocks && \
     chmod 755 /usr/local/bin/rblocks
