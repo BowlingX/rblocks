@@ -297,6 +297,12 @@
       "value": "Ohne Titel"
     }
   ],
+  "3uUZCr": [
+    {
+      "type": 0,
+      "value": "Update verfügbar"
+    }
+  ],
   "3xkLyH": [
     {
       "type": 0,
@@ -2383,6 +2389,12 @@
       "value": "Neues Passwort"
     }
   ],
+  "fdCS5/": [
+    {
+      "type": 0,
+      "value": "Neu laden"
+    }
+  ],
   "ff2VGL": [
     {
       "type": 0,
@@ -3463,6 +3475,12 @@
     {
       "type": 0,
       "value": "“ existiert bereits auf dieser Ebene."
+    }
+  ],
+  "ysWe/x": [
+    {
+      "type": 0,
+      "value": "Eine neue Version des Editors ist bereit."
     }
   ],
   "yuQ593": [

@@ -2,10 +2,12 @@
 
 import { type KeyboardEvent, useCallback } from 'react'
 
-import { type Header, flexRender } from '@tanstack/react-table'
+import { flexRender } from '@tanstack/react-table'
 import { cx } from 'cva'
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
 import { useIntl } from 'react-intl'
+
+import type { Header, RowData } from './table-features.js'
 
 import { messages } from './data-grid.lang.js'
 import { SELECT_COLUMN_ID } from './select-column.js'
@@ -14,7 +16,7 @@ import styles from './styles.module.css'
 const RESIZE_STEP = 8
 const MIN_COLUMN_SIZE = 20
 
-interface DataGridHeaderCellProps<TData> {
+interface DataGridHeaderCellProps<TData extends RowData> {
   header: Header<TData, unknown>
   enableColumnResizing: boolean
 }
@@ -30,7 +32,7 @@ function SortIcon({ direction }: { direction: false | 'asc' | 'desc' }) {
   )
 }
 
-export function DataGridHeaderCell<TData>({
+export function DataGridHeaderCell<TData extends RowData>({
   header,
   enableColumnResizing,
 }: DataGridHeaderCellProps<TData>) {

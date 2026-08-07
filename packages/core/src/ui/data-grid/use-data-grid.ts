@@ -2,25 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import {
-  type ColumnSizingState,
-  type ExpandedState,
-  type OnChangeFn,
-  type RowSelectionState,
-  type SortingState,
-  type Table,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from '@tanstack/react-table'
+import { useTable } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 
 import type { DataGridProps } from './data-grid.js'
+import type {
+  ColumnSizingState,
+  ExpandedState,
+  OnChangeFn,
+  RowData,
+  RowSelectionState,
+  SortingState,
+  Table,
+} from './table-features.js'
 
 import { getColumnSizeVars } from './column-size-vars.js'
 import { syncParentSelection } from './parent-selection.js'
 import { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
+import { dataGridFeatures } from './table-features.js'
 import { useInfiniteScroll } from './use-infinite-scroll.js'
 
 function useControllableTableState<T>(
@@ -47,7 +46,9 @@ function useControllableTableState<T>(
   return [value, handleChange]
 }
 
-export function useDataGrid<TData>(props: DataGridProps<TData>) {
+export function useDataGrid<TData extends RowData>(
+  props: DataGridProps<TData>,
+) {
   const {
     columns,
     data,
@@ -117,7 +118,8 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     return [createSelectColumn<TData>(enableSelectAll), ...columns]
   }, [columns, enableRowSelection, hasSelectColumn, enableSelectAll])
 
-  const table = useReactTable<TData>({
+  const table = useTable({
+    features: dataGridFeatures,
     data,
     columns: resolvedColumns,
     state: {
@@ -140,10 +142,6 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     onSortingChange: handleSortingChange,
     onExpandedChange: handleExpandedChange,
     onColumnSizingChange: setColumnSizing,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel:
-      enableSorting && !manualSorting ? getSortedRowModel() : undefined,
-    getExpandedRowModel: getSubRows ? getExpandedRowModel() : undefined,
   })
 
   useEffect(() => {
@@ -177,7 +175,7 @@ export function useDataGrid<TData>(props: DataGridProps<TData>) {
     [rowVirtualizer],
   )
 
-  const leafColumns = table.getVisibleLeafColumns()
+  const leafColumns = table.getAllLeafColumns()
   const hasFluidColumn = leafColumns.some(
     (column) => column.id === fluidColumnId,
   )

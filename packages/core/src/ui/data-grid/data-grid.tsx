@@ -8,16 +8,17 @@ import {
   useMemo,
 } from 'react'
 
+import { cx } from 'cva'
+import { useIntl } from 'react-intl'
+
 import type {
   ColumnDef,
   ExpandedState,
+  RowData,
   RowSelectionState,
   SortingState,
   TableOptions,
-} from '@tanstack/react-table'
-
-import { cx } from 'cva'
-import { useIntl } from 'react-intl'
+} from './table-features.js'
 
 import { DataGridHeader } from './data-grid-header.js'
 import { DataGridRow } from './data-grid-row.js'
@@ -29,19 +30,22 @@ import { useDataGrid } from './use-data-grid.js'
 
 const LOADING_MORE_SKELETON_ROWS = 3
 
-export type DataGridColumn<TData, TValue = unknown> = ColumnDef<TData, TValue>
+export type DataGridColumn<TData extends RowData, TValue = unknown> = ColumnDef<
+  TData,
+  TValue
+>
 
 /**
  * Identity helper that locks `TData` so every column's `cell`/`header` callback
  * is inferred without per-column generic annotations.
  */
-export function createDataGridColumns<TData>(
+export function createDataGridColumns<TData extends RowData>(
   columns: Array<DataGridColumn<TData>>,
 ) {
   return columns
 }
 
-export interface DataGridProps<TData> {
+export interface DataGridProps<TData extends RowData> {
   /** Column definitions. Use `createDataGridColumns<TData>([...])` for inference. */
   columns: Array<DataGridColumn<TData>>
   /** Rows to render. For infinite scroll, append fetched pages to this array; the grid windows them. */
@@ -120,7 +124,7 @@ export interface DataGridProps<TData> {
   className?: string
 }
 
-function DataGridImpl<TData>(props: DataGridProps<TData>) {
+function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
   const intl = useIntl()
   const {
     stickyHeader = true,

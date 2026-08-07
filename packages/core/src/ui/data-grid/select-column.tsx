@@ -2,16 +2,17 @@
 
 import { useCallback, useId } from 'react'
 
-import type {
-  CellContext,
-  ColumnDef,
-  HeaderContext,
-} from '@tanstack/react-table'
-
 import { useIntl } from 'react-intl'
 
 import { Checkbox } from '#ui/form/checkbox'
 import { VisuallyHidden } from '#ui/visually-hidden'
+
+import type {
+  CellContext,
+  ColumnDef,
+  HeaderContext,
+  RowData,
+} from './table-features.js'
 
 import { messages } from './data-grid.lang.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
@@ -21,7 +22,9 @@ export const SELECT_COLUMN_ID = '__select'
 
 const SELECT_COLUMN_WIDTH = 44
 
-export function SelectHeader<TData>({ table }: HeaderContext<TData, unknown>) {
+export function SelectHeader<TData extends RowData>({
+  table,
+}: HeaderContext<TData, unknown>) {
   const intl = useIntl()
   const id = useId()
   const handleChange = useCallback(
@@ -44,7 +47,9 @@ export function SelectHeader<TData>({ table }: HeaderContext<TData, unknown>) {
   )
 }
 
-export function SelectCell<TData>({ row }: CellContext<TData, unknown>) {
+export function SelectCell<TData extends RowData>({
+  row,
+}: CellContext<TData, unknown>) {
   const intl = useIntl()
   const id = useId()
   const handleChange = useCallback(
@@ -75,7 +80,7 @@ function SelectColumnLabel() {
   )
 }
 
-export function createSelectColumn<TData>(
+export function createSelectColumn<TData extends RowData>(
   enableSelectAll = true,
 ): ColumnDef<TData, unknown> {
   return {

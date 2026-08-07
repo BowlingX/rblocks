@@ -7,10 +7,19 @@ import { Main } from '@rblocks/core/app'
 import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
+import { EDITOR_PATH, SW_URL } from '@/lib/pwa'
 
 interface Props {
   resolve: ResolveAction
   baseURL: string
+}
+
+const serviceWorker = {
+  url: SW_URL,
+  scope: EDITOR_PATH,
+  enabled:
+    process.env.NODE_ENV === 'production' ||
+    process.env.NEXT_PUBLIC_ENABLE_SW === '1',
 }
 
 export function CmsApp({ resolve, baseURL }: Props) {
@@ -21,6 +30,7 @@ export function CmsApp({ resolve, baseURL }: Props) {
       documentTypeRegistry={documentTypeRegistry}
       resolve={resolve}
       assetMetadataSchema={assetMetadataSchema}
+      serviceWorker={serviceWorker}
     />
   )
 }

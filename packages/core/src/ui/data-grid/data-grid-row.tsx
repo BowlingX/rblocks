@@ -2,15 +2,15 @@
 
 import { type CSSProperties, type HTMLAttributes, useMemo } from 'react'
 
-import type { Row } from '@tanstack/react-table'
-
 import { cx } from 'cva'
+
+import type { Row, RowData } from './table-features.js'
 
 import { DataGridCell } from './data-grid-cell.js'
 import { isRowEffectivelySelected } from './parent-selection.js'
 import styles from './styles.module.css'
 
-interface DataGridRowProps<TData> {
+interface DataGridRowProps<TData extends RowData> {
   row: Row<TData>
   gridTemplate: string
   rowHeight: number
@@ -18,7 +18,7 @@ interface DataGridRowProps<TData> {
   rowProps?: HTMLAttributes<HTMLTableRowElement>
 }
 
-export function DataGridRow<TData>({
+export function DataGridRow<TData extends RowData>({
   row,
   gridTemplate,
   rowHeight,
@@ -47,7 +47,7 @@ export function DataGridRow<TData>({
       aria-selected={row.getCanSelect() ? isSelected : undefined}
       data-selected={isSelected || undefined}
     >
-      {row.getVisibleCells().map((cell) => (
+      {row.getAllCells().map((cell) => (
         <DataGridCell key={cell.id} cell={cell} />
       ))}
     </tr>

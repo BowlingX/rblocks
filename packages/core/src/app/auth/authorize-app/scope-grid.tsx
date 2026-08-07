@@ -2,10 +2,10 @@
 
 import { useMemo } from 'react'
 
-import type { Table } from '@tanstack/react-table'
-
 import { Info } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
+
+import type { Table } from '#ui/data-grid'
 
 import {
   type CellContext,

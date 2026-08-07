@@ -8,11 +8,10 @@ import {
   useMemo,
 } from 'react'
 
-import type { Row } from '@tanstack/react-table'
-
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment as AssetGalleryItemData } from '#gql/graphql.js'
+import type { Row } from '#ui/data-grid'
 
 import {
   type CellContext,

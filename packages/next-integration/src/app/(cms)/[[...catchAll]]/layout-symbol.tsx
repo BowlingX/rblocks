@@ -25,7 +25,7 @@ export async function LayoutSymbol({
 
 async function resolveLayoutSymbol(slug: string) {
   'use cache'
-  return await resolvePublishedDocument('symbol', (authToken) =>
-    fetchSymbolBySlug(slug, { authToken }),
+  return await resolvePublishedDocument('symbol', (options) =>
+    fetchSymbolBySlug(slug, options),
   )
 }

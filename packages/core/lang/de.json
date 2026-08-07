@@ -110,6 +110,9 @@
   "3OGyhq": {
     "defaultMessage": "Sitzung abgelaufen"
   },
+  "3uUZCr": {
+    "defaultMessage": "Update verfügbar"
+  },
   "3xkLyH": {
     "defaultMessage": "Dateigröße"
   },
@@ -583,6 +586,9 @@
   },
   "FazwRl": {
     "defaultMessage": "Erneut versuchen"
+  },
+  "fdCS5/": {
+    "defaultMessage": "Neu laden"
   },
   "FDHrXx": {
     "defaultMessage": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
@@ -1543,6 +1549,9 @@
   },
   "yRdZwO": {
     "defaultMessage": "Zur Anmeldung"
+  },
+  "ysWe/x": {
+    "defaultMessage": "Eine neue Version des Editors ist bereit."
   },
   "YTOYaZ": {
     "defaultMessage": "Ihr Konto verfügt nicht über die Berechtigungen, die diese Anwendung angefordert hat. Bitten Sie eine Administratorin oder einen Administrator um Zugriff und versuchen Sie es erneut."

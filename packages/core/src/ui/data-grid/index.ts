@@ -20,4 +20,5 @@ export type {
   Row,
   RowSelectionState,
   SortingState,
-} from '@tanstack/react-table'
+  Table,
+} from './table-features.js'

@@ -6,26 +6,44 @@ import {
 } from '@rblocks/core/cms/static'
 import { cacheLife, cacheTag } from 'next/cache'
 
+import { serverConfig } from '@/config'
 import { getServiceToken } from '@/lib/service-token'
 
 export type ResolvedDocument =
   | { kind: 'notfound' }
   | { kind: 'found'; data: FetchedDocument }
 
+export interface PublishedFetchOptions {
+  authToken: string
+  endpoint: string
+}
+
+const FAILED = Symbol('failed')
+
+async function loadPublishedDocument(
+  fetch: (options: PublishedFetchOptions) => Promise<FetchedDocument | null>,
+): Promise<FetchedDocument | null | typeof FAILED> {
+  try {
+    const authToken = await getServiceToken()
+    return await fetch({
+      authToken,
+      endpoint: serverConfig.BLOCKS_GRAPHQL_URL,
+    })
+  } catch (err) {
+    console.error('[blocks] failed to load published document:', err)
+    return FAILED
+  }
+}
+
 export async function resolvePublishedDocument(
   kind: 'page' | 'symbol',
-  fetch: (authToken: string) => Promise<FetchedDocument | null>,
+  fetch: (options: PublishedFetchOptions) => Promise<FetchedDocument | null>,
 ): Promise<ResolvedDocument> {
-  let authToken: string
-  try {
-    authToken = await getServiceToken()
-  } catch (err) {
-    console.error('[blocks] failed to acquire service token for render:', err)
+  const fetched = await loadPublishedDocument(fetch)
+  if (fetched === FAILED) {
     cacheLife({ revalidate: 5 })
     return { kind: 'notfound' }
   }
-
-  const fetched = await fetch(authToken)
   if (!fetched) {
     cacheLife({ revalidate: 60 })
     return { kind: 'notfound' }

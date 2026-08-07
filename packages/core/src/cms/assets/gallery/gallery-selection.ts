@@ -1,7 +1,6 @@
-import type { RowSelectionState } from '@tanstack/react-table'
-
 import type { AssetKind } from '#cms/assets'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
+import type { RowSelectionState } from '#ui/data-grid'
 
 import { useFragment as readFragment } from '#gql/fragment-masking.js'
 

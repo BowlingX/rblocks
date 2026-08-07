@@ -2,23 +2,25 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
-import type { Row } from '@tanstack/react-table'
-
 import { ChevronRight } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
+
+import type { Row, RowData } from './table-features.js'
 
 import { messages } from './data-grid.lang.js'
 import styles from './styles.module.css'
 
 const INDENT_PER_LEVEL = 16
 
-interface ExpandToggleProps<TData> {
+interface ExpandToggleProps<TData extends RowData> {
   row: Row<TData>
 }
 
-export function ExpandToggle<TData>({ row }: ExpandToggleProps<TData>) {
+export function ExpandToggle<TData extends RowData>({
+  row,
+}: ExpandToggleProps<TData>) {
   const intl = useIntl()
   const indentStyle = useMemo<CSSProperties>(
     () => ({ marginInlineStart: row.depth * INDENT_PER_LEVEL }),

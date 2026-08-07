@@ -2,11 +2,11 @@
 
 import type { ComponentProps } from 'react'
 
-import type { CellContext, ColumnDef } from '@tanstack/react-table'
-
 import { UserBadge } from '#ui/user-badge'
 
-interface UserColumnOptions<TData> {
+import type { CellContext, ColumnDef, RowData } from './table-features.js'
+
+interface UserColumnOptions<TData extends RowData> {
   /** Column id. */
   id: string
   /** Column header label. */
@@ -20,7 +20,7 @@ interface UserColumnOptions<TData> {
 }
 
 /** A data-grid column that renders a referenced user's avatar and name. */
-export function createUserColumn<TData>({
+export function createUserColumn<TData extends RowData>({
   id,
   header,
   size,

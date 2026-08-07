@@ -2,21 +2,21 @@
 
 import { type CSSProperties, useMemo } from 'react'
 
-import type { HeaderGroup } from '@tanstack/react-table'
-
 import { cx } from 'cva'
+
+import type { HeaderGroup, RowData } from './table-features.js'
 
 import { DataGridHeaderCell } from './data-grid-header-cell.js'
 import styles from './styles.module.css'
 
-interface DataGridHeaderProps<TData> {
+interface DataGridHeaderProps<TData extends RowData> {
   headerGroups: Array<HeaderGroup<TData>>
   gridTemplate: string
   sticky: boolean
   enableColumnResizing: boolean
 }
 
-export function DataGridHeader<TData>({
+export function DataGridHeader<TData extends RowData>({
   headerGroups,
   gridTemplate,
   sticky,

@@ -301,6 +301,12 @@
       "value": "Untitled"
     }
   ],
+  "3uUZCr": [
+    {
+      "type": 0,
+      "value": "Update available"
+    }
+  ],
   "3xkLyH": [
     {
       "type": 0,
@@ -2383,6 +2389,12 @@
       "value": "New password"
     }
   ],
+  "fdCS5/": [
+    {
+      "type": 0,
+      "value": "Reload"
+    }
+  ],
   "ff2VGL": [
     {
       "type": 0,
@@ -3455,6 +3467,12 @@
     {
       "type": 0,
       "value": "\" already exists at this level."
+    }
+  ],
+  "ysWe/x": [
+    {
+      "type": 0,
+      "value": "A new version of the editor is ready to use."
     }
   ],
   "yuQ593": [

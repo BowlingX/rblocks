@@ -69,6 +69,30 @@ export const Types = meta.story({
 })
 
 /**
+ * A persistent toast (`timeout: 0`) with an action button supplied via
+ * `actionProps`, as used by the editor's update prompt.
+ */
+export const WithAction = meta.story({
+  render: function WithActionStory() {
+    const toast = useToast()
+    return (
+      <Button
+        onClick={() =>
+          toast.add({
+            title: 'Update available',
+            description: 'A new version of the editor is ready to use.',
+            timeout: 0,
+            actionProps: { children: 'Reload' },
+          })
+        }
+      >
+        Show update toast
+      </Button>
+    )
+  },
+})
+
+/**
  * Multiple toasts stack in the viewport.
  */
 export const Stacking = meta.story({

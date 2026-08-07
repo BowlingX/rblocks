@@ -46,3 +46,7 @@ junit.xml
 packages/backend/schema.graphql
 
 .fallow/
+
+# serwist (generated service worker)
+packages/next-integration/public/sw.js
+packages/next-integration/public/sw.js.map

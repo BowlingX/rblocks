@@ -72,9 +72,9 @@ async function PublishedPageContent({
 async function resolvePublishedPage(slug: string) {
   'use cache'
   cacheTag(pageCacheTag(slug))
-  return await resolvePublishedDocument('page', (authToken) =>
+  return await resolvePublishedDocument('page', (options) =>
     fetchDocumentBySlug(slug, {
-      authToken,
+      ...options,
       fetchInit: { next: { tags: [pageCacheTag(slug)] } },
     }),
   )

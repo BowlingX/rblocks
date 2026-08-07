@@ -11,7 +11,8 @@
     "packages/docs/content/**/*.mdx",
     "packages/docs/src/components/examples/**",
     "packages/backend/vitest.global-setup.ts",
-    "packages/backend/vite-database-env.ts"
+    "packages/backend/vite-database-env.ts",
+    "packages/next-integration/src/sw.ts"
   ],
   "workspaces": {
     "packages": ["packages/*"]
@@ -44,7 +45,8 @@
     "@graphql-typed-document-node/core",
     "super-release",
     "@swc/plugin-formatjs",
-    "hono"
+    "hono",
+    "@serwist/cli"
   ],
   "health": {
     "thresholdOverrides": [

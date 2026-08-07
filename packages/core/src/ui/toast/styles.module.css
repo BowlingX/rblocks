@@ -122,8 +122,7 @@
   .content {
     box-sizing: border-box;
     display: flex;
-    align-items: flex-start;
-    gap: var(--blocks-spacing-md);
+    flex-direction: column;
     height: 100%;
     padding: var(--blocks-spacing-md);
     overflow: hidden;
@@ -136,6 +135,12 @@
     &[data-expanded] {
       opacity: 1;
     }
+  }
+
+  .body {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--blocks-spacing-md);
   }
 
   .text {
@@ -158,31 +163,13 @@
     color: var(--blocks-muted-foreground);
   }
 
+  .action {
+    align-self: flex-end;
+    margin-block-start: var(--blocks-spacing-xs);
+  }
+
   .close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--blocks-radius-sm);
-    background: transparent;
     color: var(--blocks-muted-foreground);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--blocks-foreground);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--blocks-ring);
-    }
-
-    & > svg {
-      width: 0.875rem;
-      height: 0.875rem;
-    }
   }
 }

@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { RowSelectionState } from '@tanstack/react-table'
-
 import { useQuery } from '@apollo/client/react'
 import { Upload } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
+import type { RowSelectionState } from '#ui/data-grid'
 
 import { Button } from '#ui/button'
 import { useToast } from '#ui/toast'

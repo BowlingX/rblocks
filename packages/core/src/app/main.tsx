@@ -16,6 +16,7 @@ import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth'
 import { resolveBackendUrls } from '#app/backend-urls.js'
 import { LanguageProvider, type LoadMessages } from '#app/intl'
+import { ServiceWorkerManager, type ServiceWorkerOptions } from '#app/pwa'
 import {
   type RegistryInput,
   resolveRegistryInput,
@@ -61,6 +62,11 @@ type Props = ComponentProps<typeof AuthClientProvider> & {
   customControls?: CustomControls
   /** Loads consumer message catalogs for a locale, merged into the app messages. */
   loadMessages?: LoadMessages
+  /**
+   * Registers a service worker for the editor (installable PWA). Provide the
+   * worker script URL and optionally scope; omit to disable registration.
+   */
+  serviceWorker?: ServiceWorkerOptions
 }
 
 type ShellProps = Pick<
@@ -158,6 +164,7 @@ export const Main = ({
   assetMetadataSchema,
   customControls,
   loadMessages,
+  serviceWorker,
   ...authProps
 }: Props) => {
   const backendUrls = resolveBackendUrls({
@@ -185,6 +192,9 @@ export const Main = ({
                     customControls={customControls}
                   />
                   <Toaster />
+                  {serviceWorker ? (
+                    <ServiceWorkerManager {...serviceWorker} />
+                  ) : null}
                   <ReauthDialog />
                   <SessionExpired />
                 </LanguageProvider>

@@ -119,6 +119,9 @@
   "3kbIhS": {
     "defaultMessage": "Untitled"
   },
+  "3uUZCr": {
+    "defaultMessage": "Update available"
+  },
   "3xkLyH": {
     "defaultMessage": "File size"
   },
@@ -1094,6 +1097,9 @@
   "fTHhSB": {
     "defaultMessage": "New password"
   },
+  "fdCS5/": {
+    "defaultMessage": "Reload"
+  },
   "ff2VGL": {
     "defaultMessage": "Sending…"
   },
@@ -1567,6 +1573,9 @@
   },
   "ypCHIE": {
     "defaultMessage": "A template with slug \"{slug}\" already exists at this level."
+  },
+  "ysWe/x": {
+    "defaultMessage": "A new version of the editor is ready to use."
   },
   "yuQ593": {
     "defaultMessage": "Account menu"

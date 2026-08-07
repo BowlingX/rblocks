@@ -23,14 +23,16 @@ export function Toaster(props: ComponentProps<typeof Viewport>) {
         {toasts.map((toast) => (
           <Root key={toast.id} toast={toast}>
             <Content>
-              <div className={styles['text']}>
-                <Title />
-                <Description />
-                {toast.actionProps ? <Action /> : null}
+              <div className={styles['body']}>
+                <div className={styles['text']}>
+                  <Title />
+                  <Description />
+                </div>
+                <Close aria-label={intl.formatMessage(messages.dismiss)}>
+                  <X />
+                </Close>
               </div>
-              <Close aria-label={intl.formatMessage(messages.dismiss)}>
-                <X />
-              </Close>
+              {toast.actionProps ? <Action /> : null}
             </Content>
           </Root>
         ))}

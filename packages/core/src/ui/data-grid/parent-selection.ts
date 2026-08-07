@@ -1,6 +1,6 @@
-import type { Row, RowSelectionState } from '@tanstack/react-table'
+import type { Row, RowData, RowSelectionState } from './table-features.js'
 
-export function syncParentSelection<TData>(
+export function syncParentSelection<TData extends RowData>(
   rows: Array<Row<TData>>,
   selection: RowSelectionState,
 ) {
@@ -18,6 +18,8 @@ export function syncParentSelection<TData>(
 }
 
 /** A row is shown selected when it is selected itself or all its children are. */
-export function isRowEffectivelySelected<TData>(row: Row<TData>): boolean {
+export function isRowEffectivelySelected<TData extends RowData>(
+  row: Row<TData>,
+): boolean {
   return row.getIsSelected() || row.getIsAllSubRowsSelected()
 }
