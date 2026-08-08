@@ -8,6 +8,7 @@ export {
   type BuildExtensionsOptions,
   buildExtensions,
   resolveEnabledFeatures,
+  singleBlockNodeName,
 } from './extensions.js'
 export { RemoteCaretFlags } from './remote-caret-flags.js'
 export { useTiptapExtensions } from './use-tiptap-extensions.js'

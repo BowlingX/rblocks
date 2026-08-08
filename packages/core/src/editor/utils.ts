@@ -283,10 +283,8 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
       : element.nextElementSibling
 
   while (sibling) {
-    if (
-      sibling instanceof HTMLElement &&
-      Object.hasOwn(sibling.dataset, 'nodeId')
-    ) {
+    const dataset = (sibling as { dataset?: DOMStringMap }).dataset
+    if (dataset && Object.hasOwn(dataset, 'nodeId')) {
       return sibling
     }
     sibling =

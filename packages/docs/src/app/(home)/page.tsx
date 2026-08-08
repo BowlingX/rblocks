@@ -1,16 +1,19 @@
-import Link from 'next/link'
+import type { Metadata } from 'next'
+
+import { EditorDemo } from '@/components/home/editor-demo'
+
+export const metadata: Metadata = {
+  title: 'rblocks — the block editor that builds itself',
+  description:
+    'Schema-first, real-time block editing for React. Typed components, Yjs collaboration, and agents as first-class editors — watch one build this page live.',
+  openGraph: {
+    title: 'rblocks — the block editor that builds itself',
+    description:
+      'Schema-first, real-time block editing for React. Typed components, Yjs collaboration, and agents as first-class editors.',
+    type: 'website',
+  },
+}
 
 export default function HomePage() {
-  return (
-    <div className="flex flex-col justify-center text-center flex-1">
-      <h1 className="text-2xl font-bold mb-4">Hello World</h1>
-      <p>
-        You can open{' '}
-        <Link href="/docs" className="font-medium underline">
-          /docs
-        </Link>{' '}
-        and see the documentation.
-      </p>
-    </div>
-  )
+  return <EditorDemo />
 }

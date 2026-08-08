@@ -1,8 +1,8 @@
 import type { HocuspocusProvider } from '@hocuspocus/provider'
+import type { EditingPresence } from '@rblocks/core/sync/awareness'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import type { EditingPresence } from './editing-presence.js'
 import type { OpenRoom, RoomTarget } from './open-room.js'
 import type { RoomOpener } from './pool.js'
 

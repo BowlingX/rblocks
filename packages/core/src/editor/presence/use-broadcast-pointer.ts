@@ -11,10 +11,9 @@ import { getCanvasPointTransform, getScale } from '../utils.js'
 import {
   type PointerAwarenessState,
   type PresenceAwareness,
+  POINTER_PUBLISH_INTERVAL_MS,
   publishPointer,
 } from './pointer-presence.js'
-
-const PUBLISH_INTERVAL_MS = 40
 
 const roundCoordinate = (value: number) => Math.round(value * 10) / 10
 
@@ -61,7 +60,7 @@ export function useBroadcastPointer(
         y: roundCoordinate(point.y),
         doc: docKey,
       })
-    }, PUBLISH_INTERVAL_MS)
+    }, POINTER_PUBLISH_INTERVAL_MS)
 
     const clearPointer = () => {
       throttledMove.cancel()

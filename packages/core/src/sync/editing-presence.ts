@@ -1,10 +1,10 @@
-import type { EditingTarget } from '@rblocks/core/sync/awareness'
+import type { EditingTarget } from './editing-awareness.js'
 
 import {
   EDITING_FIELD,
   EDITING_ROOT_DOC,
   normalizeEditingTargets,
-} from '@rblocks/core/sync/awareness'
+} from './editing-awareness.js'
 
 export const HOLD_MS = 1_500
 

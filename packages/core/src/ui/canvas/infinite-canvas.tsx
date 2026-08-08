@@ -110,6 +110,12 @@ interface InfiniteCanvasProps {
    */
   viewportPadding?: Insets | (() => Insets)
   center?: boolean | 'horizontal' | 'vertical' | 'both'
+  /**
+   * `'fit'` zooms and centers the initial view so the whole content fits the
+   * safe area (viewport minus `viewportPadding`), overriding `center` and
+   * `initialScale`.
+   */
+  initialView?: 'fit'
   onTransformStart?: () => void
   onTransformEnd?: () => void
   onScaleChange?: (scale: number) => void
@@ -143,6 +149,7 @@ function InfiniteCanvas({
   initialTranslateY = 0,
   viewportPadding,
   center,
+  initialView,
   onTransformEnd,
   onTransformStart,
   onScaleChange,
@@ -281,6 +288,7 @@ function InfiniteCanvas({
   const hasCenteredRef = useRef(false)
   useIsoLayoutEffect(() => {
     if (
+      initialView === 'fit' ||
       (!centerX && !centerY) ||
       hasCenteredRef.current ||
       !canvasRef.current ||
@@ -312,6 +320,7 @@ function InfiniteCanvas({
     initialScale,
     initialTranslateX,
     initialTranslateY,
+    initialView,
     setTransform,
   ])
 
@@ -500,6 +509,13 @@ function InfiniteCanvas({
     },
     [fitToElement],
   )
+
+  useIsoLayoutEffect(() => {
+    if (initialView !== 'fit' || hasCenteredRef.current) return
+    if (!canvasRef.current || !contentRef.current) return
+    hasCenteredRef.current = true
+    fitToContent({ immediate: true })
+  }, [initialView, fitToContent])
 
   const zoomIn = useCallback(() => {
     const newScale = transformStateRef.current.scale + 0.2

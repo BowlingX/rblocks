@@ -14,7 +14,7 @@ export function colorField<const T extends ColorPreset>(
     presets: readonly T[]
     presetsOnly: false
   },
-): z.ZodType<ColorLikeValue>
+): z.ZodType<ColorLikeValue, ColorLikeValue>
 export function colorField<const T extends ColorPreset>(
   options: ColorBaseOptions & {
     presets: readonly T[]
@@ -23,7 +23,7 @@ export function colorField<const T extends ColorPreset>(
 ): z.ZodEnum<{ [K in T['value']]: K }>
 export function colorField(
   options?: ColorBaseOptions,
-): z.ZodType<ColorLikeValue>
+): z.ZodType<ColorLikeValue, ColorLikeValue>
 export function colorField(
   options?: ColorBaseOptions & {
     presets?: readonly ColorPreset[]

@@ -35,6 +35,11 @@ export function useTheme() {
   return context
 }
 
+/** Like {@link useTheme}, but returns null outside a ThemeProvider. */
+export function useOptionalTheme() {
+  return useContext(ThemeContext)
+}
+
 /**
  * Hook to get the portal container for rendering Base UI portals.
  * The container has the blocks reset and tokens applied.
