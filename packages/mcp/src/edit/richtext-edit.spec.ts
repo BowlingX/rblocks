@@ -324,7 +324,80 @@ describe('prepareRichTextEdits', () => {
     expect(message).toContain('only append')
   })
 
-  it('refuses section edits on a singleBlock field', () => {
+  it('replaces the single block of a singleBlock field', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { label: paragraphs('Before') })
+    prepareAndApply(
+      doc,
+      edit(
+        id,
+        [
+          {
+            action: 'replace',
+            index: 0,
+            expect: 'Before',
+            content: paragraph('After'),
+          },
+        ],
+        'label',
+      ),
+    )
+    expect(blockTexts(doc, id, 'label')).toEqual(['After'])
+  })
+
+  it('refuses a stale expect on a singleBlock replace', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { label: paragraphs('Current') })
+    const [message] = problemsFor(
+      doc,
+      edit(
+        id,
+        [
+          {
+            action: 'replace',
+            index: 0,
+            expect: 'Outdated',
+            content: paragraph('X'),
+          },
+        ],
+        'label',
+      ),
+    )
+    expect(message).toContain('Current')
+  })
+
+  it('refuses non-replace actions on a singleBlock field', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { label: paragraphs('One') })
+    const [message] = problemsFor(
+      doc,
+      edit(id, [{ action: 'append', content: paragraph('Two') }], 'label'),
+    )
+    expect(message).toContain('append')
+    expect(message).toContain('replace')
+  })
+
+  it('refuses a singleBlock replace that leaves more than one block', () => {
+    const doc = makeDoc()
+    const id = doc.addNode('root', 'article', { label: paragraphs('One') })
+    const [message] = problemsFor(
+      doc,
+      edit(
+        id,
+        [
+          {
+            action: 'replace',
+            index: 0,
+            content: [paragraph('A'), paragraph('B')],
+          },
+        ],
+        'label',
+      ),
+    )
+    expect(message).toContain('schema')
+  })
+
+  it('guides an empty singleBlock field to set_props', () => {
     const doc = makeDoc()
     const id = doc.addNode('root', 'article', {})
     const [message] = problemsFor(

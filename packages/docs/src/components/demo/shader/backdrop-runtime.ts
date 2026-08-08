@@ -189,12 +189,9 @@ function createPainter(
   }
 }
 
-function sameOriginFrame(win: Window) {
+function sameOriginFrameElement(win: Window): Element | null {
   try {
-    return {
-      frameElement: win.frameElement,
-      parentWindow: win.parent as (Window & typeof globalThis) | null,
-    }
+    return win.frameElement
   } catch {
     return null
   }
@@ -205,12 +202,13 @@ function observeIntersection(
   signal: AbortSignal,
   setIntersecting: (value: boolean) => void,
 ) {
-  const frame = sameOriginFrame(win)
-  if (!frame?.frameElement || !frame.parentWindow) return
-  const observer = new frame.parentWindow.IntersectionObserver((entries) => {
+  const frameElement = sameOriginFrameElement(win)
+  if (!frameElement) return
+  const parent = win.parent as Window & typeof globalThis
+  const observer = new parent.IntersectionObserver((entries) => {
     setIntersecting(entries.at(-1)!.isIntersecting)
   })
-  observer.observe(frame.frameElement)
+  observer.observe(frameElement)
   signal.addEventListener('abort', () => observer.disconnect(), { once: true })
 }
 
@@ -268,10 +266,14 @@ function createPlayer(
     if (!running) painter.drawStatic()
   })
   resizeObserver.observe(canvas)
-  signal.addEventListener('abort', () => resizeObserver.disconnect(), {
-    once: true,
-  })
-  signal.addEventListener('abort', stop, { once: true })
+  signal.addEventListener(
+    'abort',
+    () => {
+      resizeObserver.disconnect()
+      stop()
+    },
+    { once: true },
+  )
 
   ownerDocument.addEventListener(
     'visibilitychange',

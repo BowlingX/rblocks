@@ -1,9 +1,9 @@
 'use client'
 
+import type { ComponentProps } from 'react'
+
 import { PageRenderer } from '#cms'
 import { EditorCanvas } from '#editor/canvas'
-
-import type { EditorProps } from './editor.js'
 
 import { CanvasContextMenu } from './canvas-context-menu.js'
 import { registerEditorApiHandle } from './canvas-controls/api-registry.js'
@@ -22,7 +22,10 @@ import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 export function EditorCanvasArea({
   viewportPadding = getChromeInsets,
   initialView,
-}: Pick<EditorProps, 'viewportPadding' | 'initialView'> = {}) {
+}: Pick<
+  ComponentProps<typeof EditorCanvas>,
+  'viewportPadding' | 'initialView'
+> = {}) {
   const navigation = useDocumentNavigation()
   if (!navigation) return null
   const { currentDoc, registry, externalDataStore } = navigation

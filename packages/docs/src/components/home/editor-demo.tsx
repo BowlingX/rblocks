@@ -8,12 +8,13 @@ import { Editor } from '@rblocks/core/editor'
 import { RoomVirtualizer } from '@rblocks/core/editor/virtual-room'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { makeYDoc } from '@rblocks/core/yjs'
+import { useTheme as useSiteTheme } from 'next-themes'
 
 import { demoParticipants, VISITOR_USER } from '../demo/participants'
 import { demoComponents, demoSchemas } from '../demo/registry'
 import { buildHomepageScenario } from '../demo/scenario'
+import { useResolvedScheme } from '../use-resolved-scheme'
 import { DemoSkeleton } from './demo-skeleton'
-import { useResolvedScheme } from './use-resolved-scheme'
 
 const STAGE_STYLE = {
   '--blocks-editor-height': '100%',
@@ -23,6 +24,7 @@ const scenario = buildHomepageScenario()
 
 export function EditorDemo() {
   const scheme = useResolvedScheme()
+  const { setTheme } = useSiteTheme()
 
   const doc = useMemo(() => {
     const document = createPageDocument({
@@ -55,7 +57,7 @@ export function EditorDemo() {
         data-blocks-topbar=""
         className="pointer-events-none fixed inset-x-0 top-0 h-14"
       />
-      <ThemeProvider theme={scheme} className="h-full">
+      <ThemeProvider theme={scheme} onThemeChange={setTheme} className="h-full">
         <LanguageProviderBase fallback={<DemoSkeleton />}>
           <RoomVirtualizer
             doc={doc}

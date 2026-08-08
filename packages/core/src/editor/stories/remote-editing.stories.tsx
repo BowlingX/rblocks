@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
@@ -58,14 +58,15 @@ function CenteredQuote({ content }: { content: ReactNode }) {
 
 const quoteRegistry = { quote: quoteSchema } satisfies SchemaRegistry
 
-const quoteComponentRegistry: ComponentRegistry<typeof quoteRegistry> = {
-  quote: { schema: quoteSchema, component: Quote },
+function quoteRegistryFor(
+  component: ComponentType<{ content: ReactNode }>,
+): ComponentRegistry<typeof quoteRegistry> {
+  return { quote: { schema: quoteSchema, component } }
 }
 
-const centeredQuoteComponentRegistry: ComponentRegistry<typeof quoteRegistry> =
-  {
-    quote: { schema: quoteSchema, component: CenteredQuote },
-  }
+const quoteComponentRegistry = quoteRegistryFor(Quote)
+
+const centeredQuoteComponentRegistry = quoteRegistryFor(CenteredQuote)
 
 const meta = preview.meta({
   title: 'Editor/Remote Editing',

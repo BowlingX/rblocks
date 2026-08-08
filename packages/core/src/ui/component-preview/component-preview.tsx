@@ -14,7 +14,12 @@ import {
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
-import { useSyncWindowHeadNodes, whenSrcdocCommitted } from '#frame'
+import {
+  applyColorScheme,
+  useSyncWindowHeadNodes,
+  whenSrcdocCommitted,
+} from '#frame'
+import { withViewTransition } from '#utils/view-transition.js'
 
 import styles from './component-preview.module.css'
 
@@ -59,7 +64,7 @@ function usePreviewMountNode(
       const lang = document.documentElement.lang
       if (lang) doc.documentElement.lang = lang
 
-      doc.documentElement.style.colorScheme = colorScheme
+      applyColorScheme(doc.documentElement, colorScheme === 'dark')
       doc.body.style.margin = '0'
 
       setMountNode(doc.body)
@@ -72,7 +77,9 @@ function usePreviewMountNode(
   useEffect(() => {
     const doc = iframeRef.current?.contentWindow?.document
     if (doc) {
-      doc.documentElement.style.colorScheme = colorScheme
+      withViewTransition(doc, () => {
+        applyColorScheme(doc.documentElement, colorScheme === 'dark')
+      })
     }
   }, [iframeRef, colorScheme])
 

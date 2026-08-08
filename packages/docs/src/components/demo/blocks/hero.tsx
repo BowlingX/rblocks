@@ -1,12 +1,11 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
-
-import { useTheme } from '@rblocks/core/ui/theme'
+import { type CSSProperties, useMemo, useState } from 'react'
 
 import type { HeroProps } from '../schemas'
 
 import { BlocksBackdrop } from '../shader/blocks-backdrop'
+import { useDocumentDarkScheme } from '../shader/use-document-dark-scheme'
 
 export function Hero({
   eyebrow,
@@ -19,19 +18,23 @@ export function Hero({
   intensity,
   backdrop,
 }: HeroProps) {
-  const { theme } = useTheme()
+  const [section, setSection] = useState<HTMLElement | null>(null)
+  const dark = useDocumentDarkScheme(section)
   const accentStyle = useMemo<CSSProperties>(
     () => ({ backgroundColor: accent }),
     [accent],
   )
   return (
-    <section className="relative isolate overflow-hidden bg-zinc-50 dark:bg-zinc-950">
+    <section
+      ref={setSection}
+      className="relative isolate overflow-hidden bg-zinc-50 dark:bg-zinc-950"
+    >
       {backdrop === 'blocks' ? (
         <BlocksBackdrop
           accent={accent}
           density={density}
           intensity={intensity}
-          dark={theme === 'dark'}
+          dark={dark}
         />
       ) : null}
       <div className="relative z-10 mx-auto flex min-h-[520px] w-full max-w-6xl flex-col justify-center gap-6 px-6 py-20 md:min-h-[600px] md:px-10">

@@ -187,10 +187,23 @@ function constraintFor(
       ? `not a richtext prop of "${type}". Richtext paths: ${known} — a \`*\` takes a concrete index.`
       : `not a richtext prop of "${type}", which declares none.`
   }
-  if (constraint.singleBlock) {
-    return `holds exactly one ${constraint.singleBlock.tag} block, so it has no sections to edit — write it whole with set_props, copying the field's \`example\` from describe_component`
-  }
   return constraint
+}
+
+/** A singleBlock field holds exactly one block, so only replacing it applies. */
+function singleBlockProblem(
+  op: EditRichTextOp,
+  constraint: RichTextConstraint,
+  blocks: unknown[],
+): string | null {
+  const singleBlock = constraint.singleBlock
+  if (!singleBlock) return null
+  if (blocks.length === 0) {
+    return `holds exactly one ${singleBlock.tag} block and is empty — fill it whole with set_props, copying the field's \`example\` from describe_component`
+  }
+  const invalid = op.edits.find((step) => step.action !== 'replace')
+  if (!invalid) return null
+  return `holds exactly one ${singleBlock.tag} block, so \`${invalid.action}\` does not apply — \`replace\` block 0, or rewrite the field whole with set_props`
 }
 
 function prepareOne(
@@ -207,6 +220,9 @@ function prepareOne(
 
   const blocks = currentBlocks(doc, op)
   if (typeof blocks === 'string') return { problems: [blocks], target: null }
+
+  const guard = singleBlockProblem(op, constraint, blocks)
+  if (guard) return { problems: [guard], target: null }
 
   const assembled = assemble(op, blocks)
   if (!assembled.target) return assembled

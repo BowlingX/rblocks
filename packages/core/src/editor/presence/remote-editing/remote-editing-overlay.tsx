@@ -85,15 +85,30 @@ export const RemoteEditingOverlay = memo(function RemoteEditingOverlay({
     if (!isCanvasTransforming) measure()
   }, [held, doc, isCanvasTransforming, measure])
 
+  const pendingMeasureRef = useRef<number | null>(null)
+  const scheduleMeasure = useCallback(() => {
+    if (pendingMeasureRef.current !== null) return
+    pendingMeasureRef.current = requestAnimationFrame(() => {
+      pendingMeasureRef.current = null
+      measure()
+    })
+  }, [measure])
+
   const hasHeld = held.length > 0
   useEffect(() => {
     if (!hasHeld) return
     const ids = [...iframes.keys()]
-    for (const id of ids) iframeLayoutObserver.subscribe(id, measure)
+    for (const id of ids) iframeLayoutObserver.subscribe(id, scheduleMeasure)
     return () => {
-      for (const id of ids) iframeLayoutObserver.unsubscribe(id, measure)
+      for (const id of ids) {
+        iframeLayoutObserver.unsubscribe(id, scheduleMeasure)
+      }
+      if (pendingMeasureRef.current !== null) {
+        cancelAnimationFrame(pendingMeasureRef.current)
+        pendingMeasureRef.current = null
+      }
     }
-  }, [hasHeld, iframes, measure])
+  }, [hasHeld, iframes, scheduleMeasure])
 
   useEffect(() => {
     if (!doc) return

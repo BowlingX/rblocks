@@ -6,7 +6,8 @@ import type { OverlayRect, RegisteredIframe } from '../../store.js'
 import type { HeldEditingTarget } from './use-held-editing-targets.js'
 
 import { calculateElementRect, toScreenRect } from '../../selection.js'
-import { getElementRect, getScale } from '../../utils.js'
+import { getElementRect, getScale, unionRects } from '../../utils.js'
+import { participantKey } from '../participants.js'
 import { fieldDomPath } from './field-dom-path.js'
 
 export interface MeasuredEditingTarget {
@@ -19,16 +20,19 @@ interface MeasuredEntry extends MeasuredEditingTarget {
   element: Element
 }
 
+function insideOwnSymbol(field: Element, nodeElement: Element) {
+  const boundary = field.closest('[data-symbol-ref]')
+  return boundary !== null && nodeElement.contains(boundary)
+}
+
 function fieldElementOf(
   nodeElement: Element,
-  domPath: string | null,
+  domPath: string | null | undefined,
 ): Element | null {
   if (!domPath) return null
   const field = nodeElement.querySelector(`[data-richtext-field="${domPath}"]`)
   if (!field) return null
-  const symbolBoundary = field.closest('[data-symbol-ref]')
-  if (symbolBoundary && nodeElement.contains(symbolBoundary)) return null
-  return field
+  return insideOwnSymbol(field, nodeElement) ? null : field
 }
 
 function fieldDomPaths(
@@ -47,16 +51,7 @@ function fieldDomPaths(
   return domPaths
 }
 
-function unionRects(a: DOMRect | null, b: DOMRect): DOMRect {
-  if (!a) return b
-  const left = Math.min(a.left, b.left)
-  const top = Math.min(a.top, b.top)
-  const right = Math.max(a.right, b.right)
-  const bottom = Math.max(a.bottom, b.bottom)
-  return new DOMRect(left, top, right - left, bottom - top)
-}
-
-function hasSize(rect: DOMRect) {
+function hasSize(rect: { width: number; height: number }) {
   return rect.width > 0 || rect.height > 0
 }
 
@@ -74,10 +69,14 @@ function textRectsOf(field: Element): DOMRect | null {
   return union
 }
 
+function isTextlessLeaf(element: Element) {
+  return element.childElementCount === 0 && !element.textContent?.trim()
+}
+
 function leafRectsOf(field: Element): DOMRect | null {
   let union: DOMRect | null = null
   for (const element of field.querySelectorAll('*')) {
-    if (element.childElementCount > 0 || element.textContent?.trim()) continue
+    if (!isTextlessLeaf(element)) continue
     const rect = getElementRect(element)
     if (hasSize(rect)) union = unionRects(union, rect)
   }
@@ -85,43 +84,42 @@ function leafRectsOf(field: Element): DOMRect | null {
 }
 
 /**
- * Returns a rect based on all the content's rects
+ * The rendered content of a richtext field, rather than its box: the editor
+ * wrapper is a full-width block, while the visible text is constrained by the
+ * block nodes inside it.
  */
 function fieldContentRect(field: Element): DOMRect | null {
   const text = textRectsOf(field)
   const leaves = leafRectsOf(field)
-  if (text && leaves) return unionRects(text, leaves)
-  return text ?? leaves
+  return leaves ? unionRects(text, leaves) : text
 }
 
 function measureTargetRect(
-  element: Element,
-  isField: boolean,
+  field: Element | null,
+  node: Element,
   iframe: HTMLIFrameElement,
   scale: number,
 ): OverlayRect {
-  if (isField) {
-    const content = fieldContentRect(element)
-    if (content) return toScreenRect(content, iframe, scale)
-  }
-  return calculateElementRect(element, iframe, scale)
+  const content = field && fieldContentRect(field)
+  if (content) return toScreenRect(content, iframe, scale)
+  return calculateElementRect(field ?? node, iframe, scale)
 }
 
-function sameParticipant(a: HeldEditingTarget, b: HeldEditingTarget) {
+function mayShadow(a: MeasuredEntry, b: MeasuredEntry) {
   return (
-    a.name === b.name &&
-    a.color === b.color &&
-    a.kind === b.kind &&
-    a.via === b.via
+    a !== b &&
+    !a.held.parallel &&
+    participantKey(a.held) === participantKey(b.held)
   )
 }
 
+function shadowedOnSameElement(a: MeasuredEntry, b: MeasuredEntry) {
+  return a.held.path === undefined && b.held.path !== undefined
+}
+
 function isShadowedBy(a: MeasuredEntry, b: MeasuredEntry) {
-  if (a === b || a.held.parallel) return false
-  if (!sameParticipant(a.held, b.held)) return false
-  if (a.element === b.element) {
-    return a.held.path === undefined && b.held.path !== undefined
-  }
+  if (!mayShadow(a, b)) return false
+  if (a.element === b.element) return shadowedOnSameElement(a, b)
   return a.element.contains(b.element)
 }
 
@@ -131,10 +129,63 @@ function isShadowedBy(a: MeasuredEntry, b: MeasuredEntry) {
  * the innermost marker per participant remains visible.
  */
 function dropNestedTargets(measured: MeasuredEntry[]): MeasuredEntry[] {
-  if (measured.length < 2) return measured
   return measured.filter(
     (entry) => !measured.some((other) => isShadowedBy(entry, other)),
   )
+}
+
+function collectNodeElements(iframeDoc: Document, selector: string) {
+  const nodeElements = new Map<string, Element>()
+  for (const element of iframeDoc.querySelectorAll<HTMLElement>(selector)) {
+    const nodeId = element.dataset['nodeId']
+    if (nodeId) nodeElements.set(nodeId, element)
+  }
+  return nodeElements
+}
+
+interface IframeMeasureContext {
+  iframe: HTMLIFrameElement
+  iframeId: string
+  scale: number
+  nodeElements: Map<string, Element>
+  domPaths: Map<string, string | null>
+}
+
+function measureHeldTarget(
+  context: IframeMeasureContext,
+  target: HeldEditingTarget,
+): MeasuredEntry | null {
+  const nodeElement = context.nodeElements.get(target.node)
+  if (!nodeElement) return null
+  const fieldElement = fieldElementOf(
+    nodeElement,
+    context.domPaths.get(target.key),
+  )
+  const rect = measureTargetRect(
+    fieldElement,
+    nodeElement,
+    context.iframe,
+    context.scale,
+  )
+  if (!hasSize(rect)) return null
+  return {
+    held: target,
+    iframeId: context.iframeId,
+    rect,
+    element: fieldElement ?? nodeElement,
+  }
+}
+
+function measureHeldTargets(
+  context: IframeMeasureContext,
+  held: HeldEditingTarget[],
+): MeasuredEntry[] {
+  const measured: MeasuredEntry[] = []
+  for (const target of held) {
+    const entry = measureHeldTarget(context, target)
+    if (entry) measured.push(entry)
+  }
+  return dropNestedTargets(measured)
 }
 
 function measureIframeTargets(
@@ -148,35 +199,24 @@ function measureIframeTargets(
   const iframeDoc = iframe.contentWindow?.document
   if (!iframeDoc) return []
 
-  const nodeElements = new Map<string, Element>()
-  for (const element of iframeDoc.querySelectorAll<HTMLElement>(selector)) {
-    const nodeId = element.dataset['nodeId']
-    if (nodeId) nodeElements.set(nodeId, element)
+  const context: IframeMeasureContext = {
+    iframe,
+    iframeId,
+    scale,
+    nodeElements: collectNodeElements(iframeDoc, selector),
+    domPaths,
   }
-
-  const measured: MeasuredEntry[] = []
-  for (const target of held) {
-    const nodeElement = nodeElements.get(target.node)
-    if (!nodeElement) continue
-    const fieldElement = fieldElementOf(
-      nodeElement,
-      domPaths.get(target.key) ?? null,
-    )
-    const element = fieldElement ?? nodeElement
-    const rect = measureTargetRect(
-      element,
-      fieldElement !== null,
-      iframe,
-      scale,
-    )
-    if (rect.width === 0 && rect.height === 0) continue
-    measured.push({ held: target, iframeId, rect, element })
-  }
-  return dropNestedTargets(measured).map(({ held: target, rect }) => ({
+  return measureHeldTargets(context, held).map(({ held: target, rect }) => ({
     held: target,
     iframeId,
     rect,
   }))
+}
+
+function heldNodeSelector(held: HeldEditingTarget[]) {
+  return [
+    ...new Set(held.map((target) => `[data-node-id="${target.node}"]`)),
+  ].join(', ')
 }
 
 export function measureEditingTargets(
@@ -188,9 +228,7 @@ export function measureEditingTargets(
   if (held.length === 0 || !transformedElementRef.current) return []
   const scale = getScale(transformedElementRef)
   const domPaths = fieldDomPaths(doc, held)
-  const selector = [
-    ...new Set(held.map((target) => `[data-node-id="${target.node}"]`)),
-  ].join(', ')
+  const selector = heldNodeSelector(held)
 
   const measured: MeasuredEditingTarget[] = []
   for (const { id, iframeRef } of iframes.values()) {

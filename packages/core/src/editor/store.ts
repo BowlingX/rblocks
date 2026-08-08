@@ -165,6 +165,36 @@ function sameHoveredNode(prev: HoveredState, next: HoveredState) {
   )
 }
 
+type SelectedState = Pick<
+  EditorState,
+  | 'selectedIframeId'
+  | 'selectedNodeId'
+  | 'selectedRect'
+  | 'selectedIsSymbol'
+  | 'selectedParentNodeId'
+  | 'selectedParentRect'
+>
+
+function toSelectedState(selected: SelectedElement | null): SelectedState {
+  return {
+    selectedIframeId: selected?.iframeId ?? null,
+    selectedNodeId: selected?.nodeId ?? null,
+    selectedRect: selected?.rect ?? null,
+    selectedIsSymbol: selected?.isSymbol ?? false,
+    selectedParentNodeId: selected?.parent?.nodeId ?? null,
+    selectedParentRect: selected?.parent?.rect ?? null,
+  }
+}
+
+function sameSelectedNode(prev: SelectedState, next: SelectedState) {
+  return (
+    prev.selectedIframeId === next.selectedIframeId &&
+    prev.selectedNodeId === next.selectedNodeId &&
+    prev.selectedIsSymbol === next.selectedIsSymbol &&
+    prev.selectedParentNodeId === next.selectedParentNodeId
+  )
+}
+
 const initialState: EditorState = {
   isCanvasTransforming: false,
   transformedElementRef: null,
@@ -222,13 +252,23 @@ export const useEditorStore = create<EditorStore>((set) => ({
     }),
 
   setSelected: (selected) =>
-    set({
-      selectedIframeId: selected?.iframeId ?? null,
-      selectedNodeId: selected?.nodeId ?? null,
-      selectedRect: selected?.rect ?? null,
-      selectedIsSymbol: selected?.isSymbol ?? false,
-      selectedParentNodeId: selected?.parent?.nodeId ?? null,
-      selectedParentRect: selected?.parent?.rect ?? null,
+    set((state) => {
+      const next = toSelectedState(selected)
+      const sameRect = rectsEqual(state.selectedRect, next.selectedRect)
+      const sameParentRect = rectsEqual(
+        state.selectedParentRect,
+        next.selectedParentRect,
+      )
+      if (sameRect && sameParentRect && sameSelectedNode(state, next)) {
+        return state
+      }
+      return {
+        ...next,
+        selectedRect: sameRect ? state.selectedRect : next.selectedRect,
+        selectedParentRect: sameParentRect
+          ? state.selectedParentRect
+          : next.selectedParentRect,
+      }
     }),
 
   selectParent: () => {

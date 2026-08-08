@@ -18,6 +18,7 @@ import type { ComponentRegistry, SchemaRegistry } from '#cms'
 
 import { Input } from '#ui/form/input'
 import { Panel } from '#ui/panel'
+import { useResolvedColorScheme } from '#ui/theme'
 import { ToggleButton } from '#ui/toggle-button'
 import { ToggleGroup } from '#ui/toggle-group'
 
@@ -82,7 +83,11 @@ export const ComponentList = memo(function ComponentList({
   const virtualizerRef = useRef<Virtualizer | null>(null)
   const [filterText, setFilterText] = useState('')
   const [viewport, setViewport] = useState<ViewportPreset>('desktop')
-  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>('light')
+  const ambientScheme = useResolvedColorScheme()
+  const [schemeOverride, setSchemeOverride] = useState<'light' | 'dark' | null>(
+    null,
+  )
+  const colorScheme = schemeOverride ?? ambientScheme
 
   const handleClear = useCallback(() => {
     setFilterText('')
@@ -95,7 +100,7 @@ export const ComponentList = memo(function ComponentList({
   }, [])
 
   const handleColorSchemeToggle = useCallback((pressed: boolean) => {
-    setColorScheme(pressed ? 'dark' : 'light')
+    setSchemeOverride(pressed ? 'dark' : 'light')
   }, [])
 
   const viewportValue = useMemo(() => [viewport], [viewport])

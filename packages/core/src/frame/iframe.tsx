@@ -3,10 +3,11 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
-import { useOptionalTheme } from '#ui/theme'
+import { useResolvedColorScheme } from '#ui/theme'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import styles from './iframe.module.css'
@@ -32,7 +33,7 @@ function inheritParentLang(target: Document) {
   if (lang) target.documentElement.lang = lang
 }
 
-function applyColorScheme(root: HTMLElement, dark: boolean) {
+export function applyColorScheme(root: HTMLElement, dark: boolean) {
   root.classList.toggle('dark', dark)
   root.classList.toggle('light', !dark)
   root.style.colorScheme = dark ? 'dark' : 'light'
@@ -44,25 +45,13 @@ function applyColorScheme(root: HTMLElement, dark: boolean) {
  * components style dark mode with plain `.dark` selectors.
  */
 function useMirrorColorScheme(mountNode: HTMLElement | null) {
-  const theme = useOptionalTheme()?.theme ?? 'system'
+  const scheme = useResolvedColorScheme()
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const root = mountNode?.ownerDocument.documentElement
     if (!root) return
-    if (theme !== 'system') {
-      applyColorScheme(root, theme === 'dark')
-      return
-    }
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    applyColorScheme(root, media.matches)
-    const controller = new AbortController()
-    media.addEventListener(
-      'change',
-      (event) => applyColorScheme(root, event.matches),
-      { signal: controller.signal },
-    )
-    return () => controller.abort()
-  }, [mountNode, theme])
+    applyColorScheme(root, scheme === 'dark')
+  }, [mountNode, scheme])
 }
 
 function useIframeMountNode(
