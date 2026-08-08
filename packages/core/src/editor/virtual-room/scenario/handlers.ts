@@ -212,4 +212,8 @@ export const HANDLERS: {
     if (!rect) return
     getActiveEditorCanvasStore()?.store.getState().scrollToRect(rect)
   },
+
+  fit() {
+    getActiveEditorCanvasStore()?.store.getState().fitToContent()
+  },
 }

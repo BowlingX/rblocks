@@ -13,7 +13,7 @@ import { rt, rtEmpty } from './richtext'
 const act = scenarioActs<typeof demoSchemas>()
 
 function* agentScript(): ScenarioScript {
-  yield act.wait(800)
+  yield act.wait(100)
   yield act.add({
     parent: 'root',
     component: 'hero',
@@ -133,6 +133,8 @@ function* agentScript(): ScenarioScript {
     text: demoCopy.cta.headline,
     cps: 26,
   })
+  yield act.wait(1_400)
+  yield act.fit()
 }
 
 function* humanScript(): ScenarioScript {

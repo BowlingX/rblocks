@@ -61,6 +61,10 @@ export interface RevealAction {
   node: NodeRef
 }
 
+export interface FitAction {
+  type: 'fit'
+}
+
 export type ScenarioAction =
   | WaitAction
   | WaitForAction
@@ -71,6 +75,7 @@ export type ScenarioAction =
   | PointerAction
   | PointerAwayAction
   | RevealAction
+  | FitAction
 
 type ComponentTypeOf<TRegistry extends SchemaRegistry> = keyof TRegistry &
   string
@@ -163,6 +168,8 @@ export function scenarioActs<TRegistry extends SchemaRegistry>() {
       type: 'reveal',
       ...input,
     }),
+
+    fit: (): ScenarioAction => ({ type: 'fit' }),
   }
 }
 
