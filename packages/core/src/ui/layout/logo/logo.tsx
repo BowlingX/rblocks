@@ -16,7 +16,7 @@ interface LogoProps {
   variant?: MarkVariant
   /** Accessible name. Omit to render the mark as decorative. */
   title?: string
-  /** Overrides the scheme's primary, e.g. `currentColor`. */
+  /** Overrides the scheme's logo mark colour, e.g. `currentColor`. */
   color?: string
   /** Additional class name */
   className?: string

@@ -1,8 +1,10 @@
 import { type ComponentProps, useId } from 'react'
 
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
-import { cva, cx, type VariantProps } from 'cva'
+import { cva, type VariantProps } from 'cva'
 import { Check, Minus } from 'lucide-react'
+
+import { controlLabel, controlLabelText } from '#ui/form/control-label.js'
 
 import styles from './styles.module.css'
 
@@ -51,7 +53,7 @@ export function Checkbox({
 
   if (label) {
     return (
-      <label className={cx(styles['wrapper'], className)}>
+      <label className={controlLabel({ class: className })}>
         <BaseCheckbox.Root
           aria-labelledby={labelId}
           className={checkbox({ size })}
@@ -60,7 +62,7 @@ export function Checkbox({
         >
           {indicator}
         </BaseCheckbox.Root>
-        <span id={labelId} className={styles['labelText']}>
+        <span id={labelId} className={controlLabelText()}>
           {label}
         </span>
       </label>
@@ -68,7 +70,7 @@ export function Checkbox({
   }
 
   return (
-    <div className={cx(styles['wrapper'], className)}>
+    <div className={controlLabel({ class: className })}>
       <BaseCheckbox.Root
         className={checkbox({ size })}
         indeterminate={indeterminate}

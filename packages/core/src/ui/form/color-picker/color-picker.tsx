@@ -16,6 +16,7 @@ import { useIntl } from 'react-intl'
 
 import { OptionItem } from '#ui/form/combobox'
 import { Input } from '#ui/form/input'
+import { popupSurface } from '#ui/form/popup-surface.js'
 import { IconButton } from '#ui/icon-button'
 import { usePortalContainer } from '#ui/theme'
 
@@ -215,7 +216,7 @@ export function ColorPicker<
             align="center"
           >
             <Combobox.Popup
-              className={styles['popup']}
+              className={popupSurface({ class: styles['popup'] })}
               aria-label={intl.formatMessage(messages.colorPicker)}
             >
               {!presetsOnly && (

@@ -4,8 +4,8 @@ import { AppIcon } from './app-icon.js'
 import { Logo } from './logo.js'
 
 /**
- * The rblocks mark. Takes the active color scheme's primary, so it re-tints
- * with the theme; override with the `color` prop.
+ * The rblocks mark. Takes `--blocks-logo-mark` — lime, cobalt or ink/paper
+ * depending on the colour scheme. Override with the `color` prop.
  */
 const meta = preview.meta({
   title: 'UI/Layout/Logo',

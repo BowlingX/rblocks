@@ -24,6 +24,11 @@
       oklch(14% 0.01 267)
     );
 
+    --blocks-logo-mark: light-dark(
+      var(--blocks-brand-cobalt-500),
+      var(--blocks-brand-cobalt-400)
+    );
+
     --blocks-secondary: light-dark(oklch(95% 0.01 267), oklch(25% 0.01 267));
     --blocks-secondary-foreground: light-dark(
       oklch(35% 0.01 267),
@@ -41,21 +46,14 @@
       oklch(16% 0.01 267),
       oklch(94% 0.005 267)
     );
-
-    --blocks-destructive: light-dark(oklch(55% 0.22 27), oklch(70% 0.2 27));
-    --blocks-destructive-foreground: light-dark(oklch(99% 0 0), oklch(14% 0 0));
+    --blocks-accent-active: color-mix(
+      in oklch,
+      var(--blocks-accent),
+      black var(--blocks-hover-mix)
+    );
 
     --blocks-border: light-dark(oklch(91% 0.01 267), oklch(29% 0.01 267));
     --blocks-input: var(--blocks-border);
     --blocks-ring: var(--blocks-primary);
-
-    --blocks-success: light-dark(oklch(50% 0.17 145), oklch(70% 0.17 145));
-    --blocks-success-foreground: light-dark(oklch(99% 0 0), oklch(14% 0 0));
-
-    --blocks-warning: light-dark(oklch(75% 0.15 85), oklch(70% 0.15 85));
-    --blocks-warning-foreground: light-dark(
-      oklch(25% 0.05 85),
-      oklch(15% 0.05 85)
-    );
   }
 }

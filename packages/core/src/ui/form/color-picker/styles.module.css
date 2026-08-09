@@ -54,11 +54,7 @@
     }
 
     &:active:not([data-disabled]):not([data-readonly]) {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-accent),
-        black var(--blocks-hover-mix)
-      );
+      background-color: var(--blocks-accent-active);
     }
 
     &[data-popup-open]:not([data-readonly]) {
@@ -114,29 +110,6 @@
     user-select: none;
   }
 
-  .popup {
-    width: 15rem;
-    min-width: 15rem;
-    max-width: 15rem;
-    border-radius: var(--blocks-radius-sm);
-    background-color: var(--blocks-popover);
-    background-clip: padding-box;
-    color: var(--blocks-popover-foreground);
-    padding: var(--blocks-spacing-md);
-    outline: 1px solid var(--blocks-border);
-    box-shadow: var(--blocks-shadow-popup);
-    transform-origin: var(--transform-origin);
-    transition:
-      transform var(--blocks-transition-fast),
-      opacity var(--blocks-transition-fast);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-  }
-
   .section {
     display: flex;
     flex-direction: column;
@@ -177,17 +150,6 @@
     outline: 1px solid var(--blocks-border);
     outline-offset: -1px;
     overflow: hidden;
-    background-image:
-      linear-gradient(45deg, var(--blocks-border) 25%, transparent 25%),
-      linear-gradient(-45deg, var(--blocks-border) 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, var(--blocks-border) 75%),
-      linear-gradient(-45deg, transparent 75%, var(--blocks-border) 75%);
-    background-size: 6px 6px;
-    background-position:
-      0 0,
-      0 3px,
-      3px -3px,
-      -3px 0;
 
     &::after {
       content: '';
@@ -209,6 +171,18 @@
 }
 
 @layer blocks.modifiers {
+  .popup {
+    width: 15rem;
+    min-width: 15rem;
+    max-width: 15rem;
+    padding: var(--blocks-spacing-md);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: scale(0.9);
+    }
+  }
+
   .clearButton {
     grid-column: 2;
     grid-row: 1;
