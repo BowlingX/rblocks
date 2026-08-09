@@ -15,7 +15,7 @@ export function assetProxyUrl(
   id: string,
   options?: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
-): string {
+) {
   const base = basePath.replace(/\/+$/u, '')
   return `${base}/${encodeURIComponent(id)}/proxy${options ? `/${options}` : ''}`
 }
@@ -24,7 +24,7 @@ export function assetProxyUrl(
  * imgproxy options for a square thumbnail (`rs:fill:<size>:<size>/f:webp`),
  * optionally scaled via `dpr` for high-density displays.
  */
-export function assetThumbOptions(size: number, dpr = 1): string {
+export function assetThumbOptions(size: number, dpr = 1) {
   const transform = imgproxyTransform()
     .resize({ type: 'fill', width: size, height: size })
     .format('webp')
@@ -35,7 +35,7 @@ export function assetThumbOptions(size: number, dpr = 1): string {
 export function assetDownloadUrl(
   id: string,
   basePath: string = DEFAULT_ASSET_PROXY_BASE,
-): string {
+) {
   return `${basePath.replace(/\/+$/u, '')}/${encodeURIComponent(id)}/download`
 }
 
@@ -48,9 +48,7 @@ export interface ImageProxyResult {
  * The responsive widths for an image config, deduped and ascending. Shared with
  * the backend delivery plan so the editor and static render agree on the set.
  */
-export function resolveDeliveryWidths(
-  image: ImageDeliveryConfig = {},
-): number[] {
+export function resolveDeliveryWidths(image: ImageDeliveryConfig = {}) {
   const requested = image.widths?.length
     ? image.widths
     : DEFAULT_IMAGE_DELIVERY_WIDTHS
@@ -61,7 +59,7 @@ export function resolveDeliveryWidths(
 // Oversized images cost rasterization work on canvas zoom/transform.
 export const EDITOR_MAX_IMAGE_WIDTH = 1024
 
-function clampWidths(widths: number[], maxWidth: number): number[] {
+function clampWidths(widths: number[], maxWidth: number) {
   const kept = widths.filter((w) => w <= maxWidth)
   if (kept.length === widths.length) return widths
   if (kept.at(-1) !== maxWidth) kept.push(maxWidth)
@@ -73,7 +71,7 @@ export function imageProxySources(
   image: ImageDeliveryConfig = {},
   basePath?: string,
   maxWidth: number = EDITOR_MAX_IMAGE_WIDTH,
-): ImageProxyResult {
+) {
   const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,

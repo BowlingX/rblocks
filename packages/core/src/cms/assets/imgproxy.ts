@@ -35,7 +35,7 @@ export type ImgproxyOptions = Map<string, string>
 function serialize(
   name: string,
   values: readonly (string | number | undefined)[],
-): string {
+) {
   return [name, ...values.map((v) => (v == null ? '' : encodeURIComponent(v)))]
     .join(':')
     .replace(/:+$/u, '')
@@ -44,29 +44,29 @@ function serialize(
 function segment(
   name: ImgproxyModifier,
   values: readonly (string | number | undefined)[],
-): string {
+) {
   return serialize(name, MODIFIERS[name].parse(values))
 }
 
-export function resize(options: ImgproxyResizeOptions): string {
+export function resize(options: ImgproxyResizeOptions) {
   return segment('rs', [options.type, options.width, options.height])
 }
 
 /** Overrides the width of an earlier resize while keeping its type and height. */
-export function width(value: number): string {
+export function width(value: number) {
   return segment('w', [value])
 }
 
-export function quality(value: number): string {
+export function quality(value: number) {
   return segment('q', [value])
 }
 
 /** `svg` is pass-through only — imgproxy cannot rasterize to SVG. */
-export function format(value: ImgproxyFormat): string {
+export function format(value: ImgproxyFormat) {
   return segment('f', [value])
 }
 
-export function dpr(value: number): string {
+export function dpr(value: number) {
   return segment('dpr', [value])
 }
 
@@ -74,44 +74,44 @@ export function dpr(value: number): string {
 export class ImgproxyTransform {
   readonly modifiers: ImgproxyOptions = new Map()
 
-  #set(name: ImgproxyModifier, value: string): this {
+  #set(name: ImgproxyModifier, value: string) {
     this.modifiers.set(name, value)
     return this
   }
 
-  resize(options: ImgproxyResizeOptions): this {
+  resize(options: ImgproxyResizeOptions) {
     return this.#set('rs', resize(options))
   }
 
-  width(value: number): this {
+  width(value: number) {
     return this.#set('w', width(value))
   }
 
-  quality(value: number): this {
+  quality(value: number) {
     return this.#set('q', quality(value))
   }
 
-  format(value: ImgproxyFormat): this {
+  format(value: ImgproxyFormat) {
     return this.#set('f', format(value))
   }
 
-  dpr(value: number): this {
+  dpr(value: number) {
     return this.#set('dpr', dpr(value))
   }
 
-  build(): string {
+  build() {
     return [...this.modifiers.values()].join('/')
   }
 }
 
-export function imgproxyTransform(): ImgproxyTransform {
+export function imgproxyTransform() {
   return new ImgproxyTransform()
 }
 
 const MAX_OPTIONS_LENGTH = 256
 
 /** Null for unknown modifiers, invalid arguments, or oversized input; segments are re-serialized canonically. */
-export function parseImgproxyOptions(raw: string): ImgproxyOptions | null {
+export function parseImgproxyOptions(raw: string) {
   if (raw.length > MAX_OPTIONS_LENGTH) return null
   const options: ImgproxyOptions = new Map()
   if (raw === '') return options

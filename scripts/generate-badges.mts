@@ -11,7 +11,6 @@ import path from 'node:path'
 
 type CoverageSummary = { total: { lines: { covered: number; total: number } } }
 type StylingHealth = { styling_health: { score: number; grade: string } }
-type PackageBadges = { workspace: string; coverage: number }
 
 const readCoverageMap = (file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(file, 'utf8'), (_key, value: unknown) =>
@@ -22,7 +21,10 @@ const root = path.join(import.meta.dirname, '..')
 const packagesDir = path.join(root, 'packages')
 const badgesDir = path.join(root, '.github', 'badges')
 
-const coverageByPackage = new Map<string, PackageBadges>()
+const coverageByPackage = new Map<
+  string,
+  { workspace: string; coverage: number }
+>()
 const merged: Record<string, unknown> = {}
 for (const pkg of readdirSync(packagesDir)) {
   const dir = path.join(packagesDir, pkg, 'coverage')
@@ -53,17 +55,24 @@ mkdirSync(mergedDir, { recursive: true })
 const mergedCoverage = path.join(mergedDir, 'coverage-final.json')
 writeFileSync(mergedCoverage, JSON.stringify(merged))
 
+const GRADE_COLORS = {
+  A: '#4c1',
+  B: '#97ca00',
+  C: '#dfb317',
+  D: '#e05d44',
+} as const
+
 const coverageColor = (value: number) => {
-  if (value >= 90) return '#4c1'
-  if (value >= 80) return '#97ca00'
-  if (value >= 60) return '#dfb317'
-  return '#e05d44'
+  if (value >= 90) return GRADE_COLORS.A
+  if (value >= 80) return GRADE_COLORS.B
+  if (value >= 60) return GRADE_COLORS.C
+  return GRADE_COLORS.D
 }
 
-const gradeColor = (grade: string): string =>
-  ({ A: '#4c1', B: '#97ca00', C: '#dfb317', D: '#e05d44' })[grade] ?? '#e05d44'
+const gradeColor = (grade: string) =>
+  GRADE_COLORS[grade as keyof typeof GRADE_COLORS] ?? GRADE_COLORS.D
 
-const fallow = (args: string[]): string =>
+const fallow = (args: string[]) =>
   execFileSync('pnpm', ['exec', 'fallow', ...args], {
     cwd: root,
     encoding: 'utf8',
@@ -74,7 +83,7 @@ const fallow = (args: string[]): string =>
 const badge = (label: string, message: string, color: string) =>
   makeBadge({ label, message, color, labelColor: '#555', style: 'flat' })
 
-const healthBadge = (scope: string[]) => {
+const healthBadge = (workspace?: string) => {
   const svg = fallow([
     'health',
     '--score',
@@ -84,7 +93,7 @@ const healthBadge = (scope: string[]) => {
     'badge',
     '--coverage',
     mergedCoverage,
-    ...scope,
+    ...(workspace ? ['-w', workspace] : []),
   ])
   if (!svg.startsWith('<svg')) {
     console.error('generate-badges: fallow did not return an SVG badge')
@@ -103,12 +112,12 @@ for (const [pkg, { workspace, coverage }] of coverageByPackage) {
   )
   writeFileSync(
     path.join(badgesDir, `health-${pkg}.svg`),
-    `${healthBadge(['-w', workspace])}\n`,
+    `${healthBadge(workspace)}\n`,
   )
   console.log(`generate-badges: ${pkg} coverage ${value}, health badge written`)
 }
 
-writeFileSync(path.join(badgesDir, 'health.svg'), `${healthBadge([])}\n`)
+writeFileSync(path.join(badgesDir, 'health.svg'), `${healthBadge()}\n`)
 console.log('generate-badges: health badge written')
 
 const { styling_health: styling }: StylingHealth = JSON.parse(

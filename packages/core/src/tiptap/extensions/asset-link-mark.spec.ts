@@ -18,7 +18,7 @@ import { buildExtensions } from './extensions.js'
 
 const UUID = 'c1b2c3d4-1234-4abc-8def-1234567890ab'
 
-const linkedDoc = (id: string): JSONContent => ({
+const linkedDoc = (id: string) => ({
   type: 'doc',
   content: [
     {

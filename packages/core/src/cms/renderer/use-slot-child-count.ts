@@ -26,7 +26,7 @@ function readStaticCount(slots: SlotsRecord, name: string) {
 export function useSlotChildCount<T extends SlotsRecord>(
   slots: T | null | undefined,
   name: keyof T & string,
-): number {
+) {
   const props = readSlotElementProps(slots?.[name])
   const slotId = typeof props?.slotId === 'string' ? props.slotId : undefined
   const doc = use(RendererContext)?.doc

@@ -6,6 +6,6 @@ const IframeIdContext = createContext<string | null>(null)
 
 export const IframeIdProvider = IframeIdContext.Provider
 
-export function useIframeId(): string | null {
+export function useIframeId() {
   return useContext(IframeIdContext)
 }

@@ -13,7 +13,7 @@ export const UNAUTHENTICATED_TOOL_MESSAGE =
 
 const FORWARDABLE_CODES = new Set<string>(Object.values(ErrorCode))
 
-function maskedBackendMessage(error: unknown): string | null {
+function maskedBackendMessage(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return null
   const known = error.errors.filter(
     (entry) => entry.code && FORWARDABLE_CODES.has(entry.code),
@@ -22,7 +22,7 @@ function maskedBackendMessage(error: unknown): string | null {
   return known.map((entry) => entry.message).join(' ')
 }
 
-export function toolFailureText(toolName: string, error: unknown): string {
+export function toolFailureText(toolName: string, error: unknown) {
   if (error instanceof ToolError) return error.message
   if (isUnauthenticatedError(error)) return UNAUTHENTICATED_TOOL_MESSAGE
   if (isForbiddenError(error)) return FORBIDDEN_MESSAGE

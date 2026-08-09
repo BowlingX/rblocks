@@ -58,7 +58,7 @@ function createHarness() {
     })
   }
 
-  const remoteState = (name: string, color: string): RemoteState => ({
+  const remoteState = (name: string, color: string) => ({
     user: { name, color },
     cursor: {
       anchor: Y.relativePositionToJSON(

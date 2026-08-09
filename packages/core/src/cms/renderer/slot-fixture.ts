@@ -8,7 +8,7 @@ export function slotFixture<K extends string>(
   name: K,
   children: readonly ReactNode[] = [],
   count: number = children.length,
-): SlotContent<K> {
+) {
   return createElement(
     'div',
     {

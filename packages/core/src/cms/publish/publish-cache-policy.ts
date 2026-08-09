@@ -11,7 +11,7 @@ const STATUS_RANK: Record<PublishStatus, number> = {
   cancelled: 3,
 }
 
-function statusRank(status: unknown): number {
+function statusRank(status: unknown) {
   return typeof status === 'string' && status in STATUS_RANK
     ? STATUS_RANK[status as PublishStatus]
     : 0

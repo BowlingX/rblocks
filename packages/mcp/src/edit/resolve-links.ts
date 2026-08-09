@@ -8,10 +8,7 @@ export interface LinkTarget {
   slugPath: string
 }
 
-async function targetFor(
-  gql: GraphQLClient,
-  rowId: string,
-): Promise<LinkTarget | null> {
+async function targetFor(gql: GraphQLClient, rowId: string) {
   const data = await gql(ResolvePageQuery, { rowId })
   const node = data.documentTrees?.nodes?.[0]
   if (!node || !('documentId' in node)) return null
@@ -20,10 +17,7 @@ async function targetFor(
 }
 
 /** Runs before the room opens, so an unreadable page is refused without touching the document. */
-export async function fetchLinkTargets(
-  gql: GraphQLClient,
-  rowIds: string[],
-): Promise<Map<string, LinkTarget>> {
+export async function fetchLinkTargets(gql: GraphQLClient, rowIds: string[]) {
   if (rowIds.length === 0) return new Map()
 
   const settled = await Promise.all(

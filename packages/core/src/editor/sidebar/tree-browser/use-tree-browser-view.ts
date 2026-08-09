@@ -37,7 +37,7 @@ function effectiveParentType<TNode extends TreeNode & { nodeType: string }>(
   dataSource: TreeDataSource<TNode> | null,
   targetNode: TNode,
   position: DropPosition,
-): string {
+) {
   if (position === 'inside') return targetNode.nodeType
   if (!targetNode.parentId) return 'root'
   return dataSource?.getNode(targetNode.parentId)?.nodeType ?? 'root'
@@ -60,12 +60,7 @@ interface UseTreeBrowserViewArgs<
  */
 export function useTreeBrowserView<
   TNode extends TreeNode & { nodeType: string },
->({
-  tree,
-  stateKey,
-  onSelect,
-  canBeChildOf,
-}: UseTreeBrowserViewArgs<TNode>): TreeBrowserView<TNode> {
+>({ tree, stateKey, onSelect, canBeChildOf }: UseTreeBrowserViewArgs<TNode>) {
   const treeRef = useRef(tree)
   useEffect(() => {
     treeRef.current = tree

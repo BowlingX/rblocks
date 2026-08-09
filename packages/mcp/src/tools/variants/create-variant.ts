@@ -61,8 +61,8 @@ const OutputSchema = z.object({
   status: z.enum(DOCUMENT_STATUSES),
 })
 
-function documentIdOf(node: unknown): string | undefined {
-  if (typeof node !== 'object' || node === null) return undefined
+function documentIdOf(node: unknown) {
+  if (typeof node !== 'object' || node === null) return
   return (node as { documentId?: string | null }).documentId ?? undefined
 }
 

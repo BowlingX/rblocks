@@ -19,7 +19,7 @@ export function classifyDrag(
   types: readonly string[],
   isInternal: boolean,
   moveType: string = DRAG_TYPE_MOVE,
-): DragSource {
+) {
   if (isInternal) return 'internal'
   if (types.includes(DRAG_TYPE_CREATE)) return 'create'
   if (types.includes(DRAG_TYPE_SYMBOL_REF)) return 'symbolCreate'
@@ -31,7 +31,7 @@ export function readMoveSourceId(
   dataTransfer: DataTransfer,
   internalDraggedId: string | null,
   moveType: string = DRAG_TYPE_MOVE,
-): string | null {
+) {
   if (internalDraggedId) return internalDraggedId
   return dataTransfer.getData(moveType) || null
 }

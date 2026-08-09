@@ -28,7 +28,7 @@ export function createYMap<T extends Record<string, unknown>>(
   ymap: Y.Map<unknown>,
   config: MaterializeContext,
   itemId?: string,
-): YMapProxy<T> {
+) {
   const cached = proxyCache.get(ymap)
   if (cached) return cached as YMapProxy<T>
 

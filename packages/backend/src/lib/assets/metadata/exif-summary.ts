@@ -8,17 +8,17 @@ export interface ExifSummary {
   capturedAt?: string
 }
 
-function asText(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined
+function asText(value: unknown) {
+  if (typeof value !== 'string') return
   const trimmed = value.trim()
   return trimmed === '' ? undefined : trimmed
 }
 
-function asNumber(value: unknown): number | undefined {
+function asNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-function formatCamera(exif: Record<string, unknown>): string | undefined {
+function formatCamera(exif: Record<string, unknown>) {
   const make = asText(exif['Make'])
   const model = asText(exif['Model'])
   if (!model) return make
@@ -28,34 +28,34 @@ function formatCamera(exif: Record<string, unknown>): string | undefined {
     : `${make} ${model}`
 }
 
-function formatAperture(value: unknown): string | undefined {
+function formatAperture(value: unknown) {
   const numeric = asNumber(value)
   if (numeric !== undefined) return `f/${numeric}`
   return asText(value)
 }
 
-function formatExposure(value: unknown): string | undefined {
+function formatExposure(value: unknown) {
   const numeric = asNumber(value)
   if (numeric !== undefined) {
-    if (numeric <= 0) return undefined
+    if (numeric <= 0) return
     return numeric < 1 ? `1/${Math.round(1 / numeric)} s` : `${numeric} s`
   }
   return asText(value)
 }
 
-function formatIso(value: unknown): string | undefined {
+function formatIso(value: unknown) {
   const numeric = asNumber(value)
   if (numeric !== undefined) return String(numeric)
   return asText(value)
 }
 
-function formatFocalLength(value: unknown): string | undefined {
+function formatFocalLength(value: unknown) {
   const numeric = asNumber(value)
   if (numeric !== undefined) return `${numeric} mm`
   return asText(value)
 }
 
-export function toExifSummary(exif: unknown): ExifSummary | null {
+export function toExifSummary(exif: unknown) {
   if (typeof exif !== 'object' || exif === null || Array.isArray(exif)) {
     return null
   }

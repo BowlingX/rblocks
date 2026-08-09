@@ -6,7 +6,7 @@ import { mcpHandler, protectedResourceHandler } from '@/lib/mcp'
 const resource = serverConfig.BLOCKS_MCP_RESOURCE
 const resourceUrl = new URL(resource)
 
-function challengeScopes(header: string | null): string[] {
+function challengeScopes(header: string | null) {
   const match = /scope="([^"]*)"/u.exec(header ?? '')
   return (match?.[1] ?? '').split(' ').filter(Boolean)
 }

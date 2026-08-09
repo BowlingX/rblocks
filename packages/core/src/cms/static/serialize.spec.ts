@@ -6,7 +6,7 @@ import type { StaticDocument, StaticNode } from './types.js'
 
 import { inlineSymbols } from './serialize.js'
 
-function ref(id: string, symbolId: string): StaticNode {
+function ref(id: string, symbolId: string) {
   return { id, type: NODE_TYPE_SYMBOL_REF, props: {}, symbolId, children: [] }
 }
 

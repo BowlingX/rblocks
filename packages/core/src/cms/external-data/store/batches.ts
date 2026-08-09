@@ -24,7 +24,7 @@ export function createBatchCollector(deps: {
   function collectBatches(
     nodeIds: Iterable<string>,
     shouldSkip: SkipPredicate,
-  ): Batches {
+  ) {
     const batches: Batches = new Map()
     for (const nodeId of nodeIds) {
       for (const {

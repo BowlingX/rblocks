@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-function hasSelectionInside(editor: HTMLElement): boolean {
+function hasSelectionInside(editor: HTMLElement) {
   const selection = editor.ownerDocument.getSelection()
   return (
     selection !== null &&
@@ -26,7 +26,7 @@ function hasSelectionInside(editor: HTMLElement): boolean {
 export async function selectEditorLine(
   canvasElement: HTMLElement,
   textPattern: RegExp,
-): Promise<HTMLElement> {
+) {
   const user = userEvent.setup()
   const canvas = within(canvasElement)
   const editor = await waitFor(() => {

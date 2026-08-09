@@ -7,14 +7,14 @@ import { registerCmsMeta } from '../registry.js'
 export function registerField<
   T extends z.ZodType,
   M extends JsonSchemaAnnotations,
->(schema: T, meta: M): T {
+>(schema: T, meta: M) {
   return registerCmsMeta(schema, meta)
 }
 
 export function withMeta<T extends z.ZodType, M extends JsonSchemaAnnotations>(
   schema: T,
   meta: M | undefined,
-): T {
+) {
   return meta ? registerField(schema, meta) : schema
 }
 

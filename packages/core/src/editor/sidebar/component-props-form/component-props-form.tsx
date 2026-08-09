@@ -30,7 +30,7 @@ import { useYjsFormBinding } from '../yjs-form-binding.js'
 export function useStoreExternalData<TRegistry extends SchemaRegistry>(
   store: ExternalDataStore<TRegistry> | undefined,
   nodeId: string | null,
-): NodeExternalData | undefined {
+) {
   const cacheRef = useRef<{
     data: NodeExternalData | undefined
     version: number
@@ -73,7 +73,7 @@ const emptyStaleFields: string[] = []
 function useStaleFields<TRegistry extends SchemaRegistry>(
   store: ExternalDataStore<TRegistry> | undefined,
   nodeId: string | null,
-): string[] {
+) {
   const subscribe = useCallback(
     (cb: () => void) => {
       if (!store || !nodeId) return () => {}

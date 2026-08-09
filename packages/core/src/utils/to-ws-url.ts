@@ -1,4 +1,4 @@
-export function toWsUrl(httpUrl: string): string {
+export function toWsUrl(httpUrl: string) {
   if (httpUrl.startsWith('https:')) return httpUrl.replace(/^https:/u, 'wss:')
   if (httpUrl.startsWith('http:')) return httpUrl.replace(/^http:/u, 'ws:')
   if (typeof window === 'undefined') return httpUrl

@@ -3,7 +3,7 @@ export interface YBranch {
   readonly _item: { readonly parentSub: string | null } | null
 }
 
-function keyOf(child: YBranch): string | null {
+function keyOf(child: YBranch) {
   const key = child._item?.parentSub
   return typeof key === 'string' ? key : null
 }
@@ -11,7 +11,7 @@ function keyOf(child: YBranch): string | null {
 function branchKeyWhere(
   isRoot: (candidate: YBranch) => boolean,
   target: YBranch,
-): string | null {
+) {
   for (let cursor: YBranch = target; cursor.parent; cursor = cursor.parent) {
     if (isRoot(cursor.parent)) return keyOf(cursor)
   }
@@ -30,19 +30,16 @@ function branchKeyWhere(
  * `[]` for every branch whose own deep observers are registered after the
  * root's. Reading it off `target`'s parent chain at listener time is stable.
  */
-export function eventBranchKey(root: YBranch, target: YBranch): string | null {
+export function eventBranchKey(root: YBranch, target: YBranch) {
   return branchKeyWhere((candidate) => candidate === root, target)
 }
 
 /** {@link eventBranchKey} for one callback shared across several observed roots. */
-export function eventBranchKeyIn(
-  roots: ReadonlySet<object>,
-  target: YBranch,
-): string | null {
+export function eventBranchKeyIn(roots: ReadonlySet<object>, target: YBranch) {
   return branchKeyWhere((candidate) => roots.has(candidate), target)
 }
 
 /** {@link eventBranchKey} restricted to targets sitting directly under `root`. */
-export function directChildKey(root: YBranch, target: YBranch): string | null {
+export function directChildKey(root: YBranch, target: YBranch) {
   return target.parent === root ? keyOf(target) : null
 }

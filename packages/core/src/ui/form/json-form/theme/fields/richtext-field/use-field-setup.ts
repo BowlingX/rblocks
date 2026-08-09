@@ -64,7 +64,7 @@ function editorConfigFor(params: {
   readonly: boolean | undefined
   labelId: string
   onUpdate: (props: { editor: unknown }) => void
-}): Parameters<typeof useEditor>[0] {
+}) {
   const { extensions, mode, formData, disabled, readonly, labelId, onUpdate } =
     params
   return {

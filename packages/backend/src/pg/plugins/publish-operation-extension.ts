@@ -15,7 +15,7 @@ interface PayloadShape {
 }
 
 function pluck<K extends keyof PayloadShape>(key: K) {
-  return (raw: unknown): PayloadShape[K] | null => {
+  return (raw: unknown) => {
     if (!raw || typeof raw !== 'object') return null
     return (raw as PayloadShape)[key] ?? null
   }

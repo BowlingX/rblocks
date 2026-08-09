@@ -7,7 +7,7 @@ export function createDragPreview(
   element: HTMLElement,
   portalContainer: HTMLElement | null,
   previewClass: string,
-): HTMLElement {
+) {
   const clone = element.cloneNode(true) as HTMLElement
 
   delete clone.dataset['selected']

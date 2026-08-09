@@ -6,14 +6,14 @@ import type { EditOp } from './ops.js'
 
 import { isRefAddress } from './refs.js'
 
-function parentNodeOf(parent: string): string | null {
+function parentNodeOf(parent: string) {
   if (parent === 'root' || isRefAddress(parent)) return null
   const [nodeId] = parent.split(':')
   return nodeId && nodeId !== 'root' ? nodeId : null
 }
 
 /** Nodes created at root, under a ref parent, or by `duplicate` have no id yet; the post-apply `extend` covers the created ones. */
-function targetOf(op: EditOp): EditingTarget | null {
+function targetOf(op: EditOp) {
   switch (op.op) {
     case 'set_props':
     case 'set_node_name':
@@ -36,7 +36,7 @@ function targetOf(op: EditOp): EditingTarget | null {
   }
 }
 
-export function editingTargetsOf(ops: EditOp[]): EditingTarget[] {
+export function editingTargetsOf(ops: EditOp[]) {
   return normalizeEditingTargets(
     ops
       .map((op) => targetOf(op))

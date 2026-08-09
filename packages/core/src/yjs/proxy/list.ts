@@ -15,7 +15,7 @@ export function isListContainer(value: unknown): value is Y.Map<unknown> {
  */
 export function buildContainer(
   entries: Array<{ key: string; value: unknown }>,
-): Y.Map<unknown> {
+) {
   const items = new Y.Map<unknown>()
   const order = new Y.Array<string>()
   for (const { key, value } of entries) items.set(key, value)
@@ -28,37 +28,34 @@ export function buildContainer(
   return container
 }
 
-export function listItems(container: Y.Map<unknown>): Y.Map<unknown> {
+export function listItems(container: Y.Map<unknown>) {
   return container.get(ITEMS_KEY) as Y.Map<unknown>
 }
 
-export function listOrder(container: Y.Map<unknown>): Y.Array<string> {
+export function listOrder(container: Y.Map<unknown>) {
   return container.get(ORDER_KEY) as Y.Array<string>
 }
 
-export function listLength(container: Y.Map<unknown>): number {
+export function listLength(container: Y.Map<unknown>) {
   return listOrder(container).length
 }
 
-export function listKeys(container: Y.Map<unknown>): readonly string[] {
+export function listKeys(container: Y.Map<unknown>) {
   return listOrder(container).toArray()
 }
 
-export function listItemAt(container: Y.Map<unknown>, index: number): unknown {
+export function listItemAt(container: Y.Map<unknown>, index: number) {
   const key = listOrder(container).get(index)
   return key === undefined ? undefined : listItems(container).get(key)
 }
 
-export function resolveListSegment(
-  container: Y.Map<unknown>,
-  segment: string,
-): unknown {
+export function resolveListSegment(container: Y.Map<unknown>, segment: string) {
   const items = listItems(container)
   if (items.has(segment)) return items.get(segment)
   const index = Number.parseInt(segment, 10)
   return Number.isNaN(index) ? undefined : listItemAt(container, index)
 }
 
-export function mintKey(): string {
+export function mintKey() {
   return crypto.randomUUID()
 }

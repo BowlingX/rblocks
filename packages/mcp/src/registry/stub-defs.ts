@@ -22,7 +22,7 @@ const DESCRIPTIONS: Record<string, string> = {
 /** Every definition whose body a caller never authors, so nothing is served twice. */
 export const STUBBABLE_SCHEMA_IDS = Object.keys(DESCRIPTIONS)
 
-export function stubSchemaDefs(schema: JsonObject, ids: string[]): JsonObject {
+export function stubSchemaDefs(schema: JsonObject, ids: string[]) {
   const defs = schema['$defs']
   if (!isJsonObject(defs)) return schema
   const stub = ids.filter((id) => id in defs)

@@ -21,9 +21,9 @@ export interface ApplyContext {
 function seedOverride(
   doc: PageDocument<SchemaRegistry>,
   op: Extract<EditOp, { op: 'add_component' }>,
-): Record<string, DefaultSlotChild[]> | undefined {
+) {
   const seed = op.seedDefaultSlots
-  if (seed === undefined || seed === true) return undefined
+  if (seed === undefined || seed === true) return
   if (seed === false) return {}
   return {
     ...doc.registry[op.type]?.defaultSlots,
@@ -35,7 +35,7 @@ function addComponent(
   doc: PageDocument<SchemaRegistry>,
   op: Extract<EditOp, { op: 'add_component' }>,
   ctx: ApplyContext,
-): string | null {
+) {
   const parent = resolveRefParent(op.parent, ctx.refs)
   if (!parent) return null
   return doc.addNode(parent, op.type, op.props ?? {}, seedOverride(doc, op))
@@ -46,7 +46,7 @@ function addSymbolRef(
   op: Extract<EditOp, { op: 'add_symbol_ref' }>,
   index: number,
   ctx: ApplyContext,
-): string | null {
+) {
   // Pre-resolved: the id is the symbol's DOCUMENT id, proven readable before the room opened.
   const documentId = ctx.symbols.get(index)
   if (!documentId) return null
@@ -70,7 +70,7 @@ export function applyOp(
   op: EditOp,
   index: number,
   ctx: ApplyContext,
-): string | null {
+) {
   switch (op.op) {
     case 'add_component': {
       return addComponent(doc, op, ctx)

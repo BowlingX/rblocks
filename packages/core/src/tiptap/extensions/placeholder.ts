@@ -25,7 +25,7 @@ function placeholderText(
   offset: number,
   node: Node,
   selection: Selection,
-): string {
+) {
   const emptyText = texts.placeholder ?? ''
   if (!editor.isFocused) {
     if (offset === 0 && editor.isEmpty) return emptyText
@@ -36,10 +36,7 @@ function placeholderText(
   return editor.isEmpty ? emptyText : ''
 }
 
-function placeholderDecorations(
-  editor: Editor,
-  texts: PlaceholderTexts,
-): DecorationSet | null {
+function placeholderDecorations(editor: Editor, texts: PlaceholderTexts) {
   const { doc, selection } = editor.state
   const decorations: Decoration[] = []
 

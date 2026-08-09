@@ -37,7 +37,7 @@ export function createSymbolFromNodeOps({
   placement,
   deleteNode,
 }: SymbolFromNodeDeps) {
-  function prepare(nodeId: string): PreparedSymbol {
+  function prepare(nodeId: string) {
     const nodeMap = values.get(nodeId)
     if (!nodeMap) throw new Error(`Node "${nodeId}" not found`)
     const type = nodeMapType(nodeMap)
@@ -66,11 +66,7 @@ export function createSymbolFromNodeOps({
     return { symbolId: symbolDoc.guid, symbolDoc }
   }
 
-  function commit(
-    nodeId: string,
-    prepared: PreparedSymbol,
-    name?: string,
-  ): string | null {
+  function commit(nodeId: string, prepared: PreparedSymbol, name?: string) {
     return ydoc.transact(() => {
       if (!values.has(nodeId)) return null
       const position = placement.captureNodePosition(nodeId)

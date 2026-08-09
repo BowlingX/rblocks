@@ -8,6 +8,6 @@ export function isUploadRow(row: AssetGridRow): row is GalleryUploadRow {
   return 'kind' in row && row.kind === 'upload'
 }
 
-export function gridRowId(row: AssetGridRow): string {
+export function gridRowId(row: AssetGridRow) {
   return isUploadRow(row) ? row.id : row.rowId
 }

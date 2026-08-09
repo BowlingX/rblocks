@@ -75,7 +75,7 @@ const OutputSchema = z.object({
 function mergeTags(
   current: readonly (string | null)[],
   input: UpdateAssetInput,
-): string[] {
+) {
   if (input.replaceTags) {
     if (input.addTags || input.removeTags) {
       throw new ToolError(
@@ -94,7 +94,7 @@ function mergeTags(
 function mergeCustomMetadata(
   current: unknown,
   patch: Record<string, unknown> | undefined,
-): Record<string, unknown> {
+) {
   const base =
     typeof current === 'object' && current !== null && !Array.isArray(current)
       ? { ...(current as Record<string, unknown>) }

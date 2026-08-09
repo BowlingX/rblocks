@@ -24,7 +24,7 @@ const commands: Record<
   },
 }
 
-function usageText(): string {
+function usageText() {
   const width = Math.max(...Object.keys(commands).map((name) => name.length))
   const lines = Object.entries(commands).map(
     ([name, { description }]) => `  ${name.padEnd(width)}  ${description}`,

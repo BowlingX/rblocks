@@ -137,7 +137,7 @@ type HoveredState = Pick<
   | 'hoveredIsSymbol'
 >
 
-function toHoveredState(hovered: HoveredElement | null): HoveredState {
+function toHoveredState(hovered: HoveredElement | null) {
   if (!hovered) {
     return {
       hoveredNodeId: null,
@@ -175,7 +175,7 @@ type SelectedState = Pick<
   | 'selectedParentRect'
 >
 
-function toSelectedState(selected: SelectedElement | null): SelectedState {
+function toSelectedState(selected: SelectedElement | null) {
   return {
     selectedIframeId: selected?.iframeId ?? null,
     selectedNodeId: selected?.nodeId ?? null,

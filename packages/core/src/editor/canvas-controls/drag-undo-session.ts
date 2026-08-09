@@ -12,9 +12,7 @@ interface ActiveSessionState {
 
 const activeSessions = new WeakMap<Y.UndoManager, ActiveSessionState>()
 
-export function beginDragUndoSession(
-  undoManager: Y.UndoManager,
-): DragUndoSession {
+export function beginDragUndoSession(undoManager: Y.UndoManager) {
   let state = activeSessions.get(undoManager)
   if (!state) {
     state = { depth: 0, originalTimeout: undoManager.captureTimeout }

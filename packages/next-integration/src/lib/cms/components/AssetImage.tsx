@@ -14,14 +14,11 @@ interface AssetImageProps {
   fill?: boolean
 }
 
-function nearestSourceUrl(
-  sources: AssetDeliverySource[],
-  width: number,
-): string | undefined {
+function nearestSourceUrl(sources: AssetDeliverySource[], width: number) {
   return (sources.find((s) => s.width >= width) ?? sources.at(-1))?.url
 }
 
-function useAssetLoader(sources: AssetDeliverySource[]): ImageLoader {
+function useAssetLoader(sources: AssetDeliverySource[]) {
   return useCallback<ImageLoader>(
     ({ src, width }) => nearestSourceUrl(sources, width) ?? src,
     [sources],

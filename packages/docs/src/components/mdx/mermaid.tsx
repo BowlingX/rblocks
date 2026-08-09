@@ -25,10 +25,7 @@ export function Mermaid({ chart }: { chart: string }) {
 
 const cache = new Map<string, Promise<unknown>>()
 
-function cachePromise<T>(
-  key: string,
-  setPromise: () => Promise<T>,
-): Promise<T> {
+function cachePromise<T>(key: string, setPromise: () => Promise<T>) {
   const cached = cache.get(key)
   if (cached) return cached as Promise<T>
 

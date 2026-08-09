@@ -11,10 +11,7 @@ export interface JsonNode {
 }
 
 /** Visits a richtext value depth-first, marks included. */
-export function walkPmJson(
-  node: JsonNode,
-  visit: (node: JsonNode) => void,
-): void {
+export function walkPmJson(node: JsonNode, visit: (node: JsonNode) => void) {
   visit(node)
   if (Array.isArray(node.content)) {
     for (const child of node.content) walkPmJson(child as JsonNode, visit)

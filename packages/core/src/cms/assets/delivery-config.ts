@@ -29,8 +29,8 @@ export const DEFAULT_IMAGE_DELIVERY_WIDTHS = [640, 1280, 1920]
 
 export function serializeImageTransform(
   transform: ImageTransformInput | undefined,
-): string | undefined {
-  if (transform == null) return undefined
+) {
+  if (transform == null) return
   return typeof transform === 'string' ? transform : transform.build()
 }
 
@@ -44,7 +44,7 @@ export type ImageDeliveryConfigInput = Omit<
 
 export function serializeImageDeliveryConfig(
   image: ImageDeliveryConfigInput | undefined,
-): ImageDeliveryConfig | undefined {
+) {
   return (
     image && { ...image, transform: serializeImageTransform(image.transform) }
   )

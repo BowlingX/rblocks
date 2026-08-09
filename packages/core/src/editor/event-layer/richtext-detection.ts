@@ -11,11 +11,7 @@ export interface RichTextAtPointResult {
   screenRect: OverlayRect
 }
 
-export function isPointInRect(
-  x: number,
-  y: number,
-  rect: OverlayRect,
-): boolean {
+export function isPointInRect(x: number, y: number, rect: OverlayRect) {
   return (
     x >= rect.left &&
     x <= rect.left + rect.width &&
@@ -24,9 +20,7 @@ export function isPointInRect(
   )
 }
 
-export function getRichTextAtPoint(
-  hit: ElementHit,
-): RichTextAtPointResult | null {
+export function getRichTextAtPoint(hit: ElementHit) {
   const { iframeId, iframeRect, iframeX, iframeY, scale, target } = hit
 
   let richTextElement = target.closest<HTMLElement>('[data-richtext-field]')

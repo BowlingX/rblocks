@@ -23,7 +23,7 @@ import { isPlainObject } from './utils.js'
  * identity, so concurrent edits elsewhere in the field survive and any bound
  * editor keeps its binding.
  */
-function tryMergeFragment(existing: Y.XmlFragment, newValue: unknown): boolean {
+function tryMergeFragment(existing: Y.XmlFragment, newValue: unknown) {
   if (isRichTextPlaceholder(newValue)) return true
   if (!isProseMirrorJson(newValue)) return false
   populateFragment(existing, newValue)
@@ -124,7 +124,7 @@ export function mergeIntoList(
   order.push(nextOrder)
 }
 
-function duplicateEntry(items: Y.Map<unknown>, sourceKey: string): string {
+function duplicateEntry(items: Y.Map<unknown>, sourceKey: string) {
   const key = mintKey()
   items.set(key, cloneYValue(items.get(sourceKey)))
   return key

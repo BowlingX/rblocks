@@ -126,7 +126,7 @@ const SETTLE_DEBOUNCE_MS = 150
 
 const CanvasContext = createContext<CanvasControls | null>(null)
 
-export const useCanvasControls = (): CanvasControls => {
+export const useCanvasControls = () => {
   const context = useContext(CanvasContext)
   if (!context) {
     throw new Error('useCanvasControls must be used within an InfiniteCanvas')

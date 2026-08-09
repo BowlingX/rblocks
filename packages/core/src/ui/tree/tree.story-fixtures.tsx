@@ -45,7 +45,7 @@ export interface FileTreeResult {
 /**
  * Create a mock document with a hierarchical file structure.
  */
-export function createFileTreeDoc(): PageDocument<StoryRegistry> {
+export function createFileTreeDoc() {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
 
@@ -78,7 +78,7 @@ export function createFileTreeDoc(): PageDocument<StoryRegistry> {
 /**
  * Create a file tree with both doc and dataSource for stories.
  */
-export function createFileTree(): FileTreeResult {
+export function createFileTree() {
   const doc = createFileTreeDoc()
   const dataSource = createPageDocumentDataSource(doc)
   return { doc, dataSource }
@@ -94,7 +94,7 @@ export interface LargeTreeResult {
 /**
  * Create a large tree for virtualization testing.
  */
-export function createLargeTreeDoc(nodeCount: number): LargeTreeResult {
+export function createLargeTreeDoc(nodeCount: number) {
   const ydoc = new Y.Doc()
   const doc = createPageDocument({ ydoc, registry: storyRegistry })
 
@@ -155,9 +155,7 @@ export function createLargeTreeDoc(nodeCount: number): LargeTreeResult {
  * Find a deeply nested node ID (first file inside components folder).
  * Returns null if not found.
  */
-export function findHiddenNodeId(
-  doc: PageDocument<StoryRegistry>,
-): string | null {
+export function findHiddenNodeId(doc: PageDocument<StoryRegistry>) {
   const srcChildren = doc.getChildren('root')
   for (const srcId of srcChildren) {
     const srcNode = doc.getNode(srcId)
@@ -178,7 +176,7 @@ export function findHiddenNodeId(
 /**
  * Get label from raw NodeData (for direct PageDocument usage).
  */
-export function getNodeLabel(node: NodeData): string {
+export function getNodeLabel(node: NodeData) {
   if (node.type === NODE_TYPE_SLOT) return ''
   const name = node.props?.['name'] as string
   if (node.type === 'file') {
@@ -191,7 +189,7 @@ export function getNodeLabel(node: NodeData): string {
 /**
  * Get label from PageDocumentTreeNode (for use with dataSource).
  */
-export function getNodeLabelFromTreeNode(node: PageDocumentTreeNode): string {
+export function getNodeLabelFromTreeNode(node: PageDocumentTreeNode) {
   return getNodeLabel(node.data)
 }
 

@@ -57,10 +57,7 @@ function parsePropertyPath(property: string | undefined) {
 
 type Defs = Record<string, RJSFSchema>
 
-function resolveRef(
-  schema: RJSFSchema | undefined,
-  defs: Defs,
-): RJSFSchema | undefined {
+function resolveRef(schema: RJSFSchema | undefined, defs: Defs) {
   if (!schema?.$ref || typeof schema.$ref !== 'string') return schema
   const key = schema.$ref.replace('#/$defs/', '')
   const target = defs[key]
@@ -72,8 +69,8 @@ function findInBranches(
   branches: RJSFSchema[] | undefined,
   segment: string,
   defs: Defs,
-): RJSFSchema | undefined {
-  if (!branches) return undefined
+) {
+  if (!branches) return
   for (const raw of branches) {
     const resolved = resolveRef(raw as RJSFSchema, defs)
     const properties = resolved?.properties as
@@ -81,15 +78,14 @@ function findInBranches(
       | undefined
     if (properties?.[segment]) return properties[segment]
   }
-  return undefined
 }
 
 function findInDependencies(
   dependencies: Record<string, RJSFSchema> | undefined,
   segment: string,
   defs: Defs,
-): RJSFSchema | undefined {
-  if (!dependencies) return undefined
+) {
+  if (!dependencies) return
   for (const dep of Object.values(dependencies)) {
     const found = findInBranches(
       dep.oneOf as RJSFSchema[] | undefined,
@@ -98,7 +94,6 @@ function findInDependencies(
     )
     if (found) return found
   }
-  return undefined
 }
 
 function pickActiveBranch(
@@ -106,7 +101,7 @@ function pickActiveBranch(
   branch: UnionBranchInfo | undefined,
   depth: number,
   defs: Defs,
-): RJSFSchema {
+) {
   if (!branch || depth !== branch.unionPath.length) return schema
   const branches = (schema.anyOf ?? schema.oneOf) as RJSFSchema[] | undefined
   return resolveRef(branches?.[branch.branchIndex], defs) ?? schema
@@ -118,9 +113,9 @@ function descendSchema(
   branch: UnionBranchInfo | undefined,
   depth: number,
   defs: Defs,
-): RJSFSchema | undefined {
+) {
   const resolved = resolveRef(schema, defs)
-  if (!resolved) return undefined
+  if (!resolved) return
 
   if (/^\d+$/u.test(segment)) {
     return resolveRef(resolved.items as RJSFSchema | undefined, defs)
@@ -195,7 +190,7 @@ export function buildBreadcrumbs(
   labels: BreadcrumbLabels,
   branch?: UnionBranchInfo,
   maxSegments = 4,
-): Breadcrumb[] {
+) {
   const segments = parsePropertyPath(property)
   if (segments.length === 0) return [{ key: 'root', label: labels.root }]
 

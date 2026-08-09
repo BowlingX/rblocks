@@ -7,7 +7,7 @@ export function resolveAssetDropParent(
   event: TreeDropEvent,
   dataSource: TreeDataSource,
   galleryRootId: string,
-): string | null {
+) {
   const parentId =
     event.position === 'inside'
       ? event.targetId
@@ -19,7 +19,7 @@ function effectiveParentType<TNode extends TreeNode & { nodeType: string }>(
   dataSource: TreeDataSource<TNode>,
   target: TNode,
   position: DropPosition,
-): string {
+) {
   if (position === 'inside') return target.nodeType
   if (!target.parentId) return 'root'
   return dataSource.getNode(target.parentId)?.nodeType ?? 'root'
@@ -30,7 +30,7 @@ export function galleryCanDrop<TNode extends TreeNode & { nodeType: string }>(
   position: DropPosition,
   draggedId: string | null,
   dataSource: TreeDataSource<TNode>,
-): boolean {
+) {
   if (draggedId === null) {
     return (
       position === 'inside' &&

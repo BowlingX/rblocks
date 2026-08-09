@@ -28,7 +28,7 @@ function insideOwnSymbol(field: Element, nodeElement: Element) {
 function fieldElementOf(
   nodeElement: Element,
   domPath: string | null | undefined,
-): Element | null {
+) {
   if (!domPath) return null
   const field = nodeElement.querySelector(`[data-richtext-field="${domPath}"]`)
   if (!field) return null
@@ -38,7 +38,7 @@ function fieldElementOf(
 function fieldDomPaths(
   doc: PageDocument<SchemaRegistry> | null,
   held: HeldEditingTarget[],
-): Map<string, string | null> {
+) {
   const domPaths = new Map<string, string | null>()
   for (const target of held) {
     domPaths.set(
@@ -55,7 +55,7 @@ function hasSize(rect: { width: number; height: number }) {
   return rect.width > 0 || rect.height > 0
 }
 
-function textRectsOf(field: Element): DOMRect | null {
+function textRectsOf(field: Element) {
   const doc = field.ownerDocument
   const walker = doc.createTreeWalker(field, NodeFilter.SHOW_TEXT)
   const range = doc.createRange()
@@ -73,7 +73,7 @@ function isTextlessLeaf(element: Element) {
   return element.childElementCount === 0 && !element.textContent?.trim()
 }
 
-function leafRectsOf(field: Element): DOMRect | null {
+function leafRectsOf(field: Element) {
   let union: DOMRect | null = null
   for (const element of field.querySelectorAll('*')) {
     if (!isTextlessLeaf(element)) continue
@@ -88,7 +88,7 @@ function leafRectsOf(field: Element): DOMRect | null {
  * wrapper is a full-width block, while the visible text is constrained by the
  * block nodes inside it.
  */
-function fieldContentRect(field: Element): DOMRect | null {
+function fieldContentRect(field: Element) {
   const text = textRectsOf(field)
   const leaves = leafRectsOf(field)
   return leaves ? unionRects(text, leaves) : text
@@ -99,7 +99,7 @@ function measureTargetRect(
   node: Element,
   iframe: HTMLIFrameElement,
   scale: number,
-): OverlayRect {
+) {
   const content = field && fieldContentRect(field)
   if (content) return toScreenRect(content, iframe, scale)
   return calculateElementRect(field ?? node, iframe, scale)
@@ -128,7 +128,7 @@ function isShadowedBy(a: MeasuredEntry, b: MeasuredEntry) {
  * node marker under its own field marker, a parent under a child — so only
  * the innermost marker per participant remains visible.
  */
-function dropNestedTargets(measured: MeasuredEntry[]): MeasuredEntry[] {
+function dropNestedTargets(measured: MeasuredEntry[]) {
   return measured.filter(
     (entry) => !measured.some((other) => isShadowedBy(entry, other)),
   )
@@ -154,7 +154,7 @@ interface IframeMeasureContext {
 function measureHeldTarget(
   context: IframeMeasureContext,
   target: HeldEditingTarget,
-): MeasuredEntry | null {
+) {
   const nodeElement = context.nodeElements.get(target.node)
   if (!nodeElement) return null
   const fieldElement = fieldElementOf(
@@ -179,7 +179,7 @@ function measureHeldTarget(
 function measureHeldTargets(
   context: IframeMeasureContext,
   held: HeldEditingTarget[],
-): MeasuredEntry[] {
+) {
   const measured: MeasuredEntry[] = []
   for (const target of held) {
     const entry = measureHeldTarget(context, target)
@@ -195,7 +195,7 @@ function measureIframeTargets(
   held: HeldEditingTarget[],
   domPaths: Map<string, string | null>,
   selector: string,
-): MeasuredEditingTarget[] {
+) {
   const iframeDoc = iframe.contentWindow?.document
   if (!iframeDoc) return []
 
@@ -224,7 +224,7 @@ export function measureEditingTargets(
   iframes: Map<string, RegisteredIframe>,
   doc: PageDocument<SchemaRegistry> | null,
   held: HeldEditingTarget[],
-): MeasuredEditingTarget[] {
+) {
   if (held.length === 0 || !transformedElementRef.current) return []
   const scale = getScale(transformedElementRef)
   const domPaths = fieldDomPaths(doc, held)

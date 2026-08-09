@@ -36,13 +36,7 @@ export function ListToggleGroup({
   const intl = useIntl()
   const state = useEditorState({
     editor,
-    selector: ({
-      editor: ed,
-    }): {
-      value: readonly ListValue[]
-      canBullet: boolean
-      canOrdered: boolean
-    } => {
+    selector: ({ editor: ed }) => {
       const live = liveEditor(ed)
       if (!live) return { value: [], canBullet: false, canOrdered: false }
       // Disabled features unregister their command — guard by rendered items

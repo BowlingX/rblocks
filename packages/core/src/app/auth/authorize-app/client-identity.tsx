@@ -21,7 +21,7 @@ interface ClientIdentityProps {
 function formatRedirectNote(
   intl: IntlShape,
   redirect: RedirectTarget | null | undefined,
-): string | null {
+) {
   if (!redirect) return null
   return redirect.loopback
     ? intl.formatMessage(messages.loopbackRedirect)

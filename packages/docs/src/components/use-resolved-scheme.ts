@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 
 import { useTheme } from 'next-themes'
 
-export type ResolvedScheme = 'light' | 'dark' | 'system'
+type ResolvedScheme = 'light' | 'dark' | 'system'
 
-export function useResolvedScheme(): ResolvedScheme {
+export function useResolvedScheme() {
   const { resolvedTheme } = useTheme()
   const [scheme, setScheme] = useState<ResolvedScheme>('system')
   useEffect(() => {

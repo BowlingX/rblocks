@@ -57,7 +57,7 @@ function isRoleName(value: string): value is RoleName {
   return value in roles
 }
 
-export function resolveRole(role?: string): RoleName {
+export function resolveRole(role?: string) {
   const value = role ?? DEFAULT_ROLE
   if (!isRoleName(value)) {
     throw new UsageError(`Invalid role "${value}". Valid roles: ${ROLE_NAMES}`)
@@ -65,11 +65,11 @@ export function resolveRole(role?: string): RoleName {
   return value
 }
 
-function localPart(email: string): string {
+function localPart(email: string) {
   return email.split('@')[0] || email
 }
 
-export function requiredIdentity(flags: CreateUserFlags): UserIdentity {
+export function requiredIdentity(flags: CreateUserFlags) {
   const { email } = flags
   const missing: string[] = []
   if (!email) missing.push('--email')
@@ -86,7 +86,7 @@ export function requiredIdentity(flags: CreateUserFlags): UserIdentity {
   throw missingFlagsError(missing)
 }
 
-async function promptIdentity(flags: CreateUserFlags): Promise<UserIdentity> {
+async function promptIdentity(flags: CreateUserFlags) {
   const email = flags.email ?? (await promptText('Email'))
   if (!email) throw new UsageError('Email must not be empty')
   const role = resolveRole(
@@ -98,10 +98,7 @@ async function promptIdentity(flags: CreateUserFlags): Promise<UserIdentity> {
   return { email, role, name }
 }
 
-async function resolvePassword(
-  flags: CreateUserFlags,
-  interactive: boolean,
-): Promise<string> {
+async function resolvePassword(flags: CreateUserFlags, interactive: boolean) {
   const password = flags.passwordStdin
     ? readStdin()
     : (flags.password ??
@@ -114,7 +111,7 @@ function printResult(
   result: CreateUserResult,
   identity: UserIdentity,
   existsOk: boolean,
-): void {
+) {
   if (result.created) {
     console.log(
       `Created user ${identity.email} (${result.userId}) with role ${identity.role}`,
@@ -129,7 +126,7 @@ function printResult(
   )
 }
 
-export async function run(argv: string[]): Promise<void> {
+export async function run(argv: string[]) {
   const { values } = parseCliArgs({
     args: argv,
     options: {

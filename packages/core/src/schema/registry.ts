@@ -11,7 +11,7 @@ export const cms = z.registry<CMSFieldMeta>()
 export function registerCmsMeta<T extends z.ZodType, M extends BaseFieldMeta>(
   schema: T,
   meta: M,
-): T {
+) {
   const { label, description, ...registryMeta } = meta
   ;(schema as z.ZodType).register(cms, registryMeta as CMSFieldMeta)
 

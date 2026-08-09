@@ -12,7 +12,7 @@ export interface FilterMatches {
 function collectAllNodeIds<TNode extends TreeNode>(
   dataSource: TreeDataSource<TNode>,
   rootId: string,
-): string[] {
+) {
   const result: string[] = []
 
   function traverse(nodeId: string) {
@@ -38,7 +38,7 @@ export function computeFilterMatches<TNode extends TreeNode>(
   rootId: string,
   normalizedFilter: string,
   getNodeLabel: (nodeId: string) => string,
-): FilterMatches {
+) {
   const matchingNodes = new Set<string>()
   const nodesWithMatchingDescendants = new Set<string>()
   const filterExpandedIds = new Set<string>()
@@ -62,7 +62,7 @@ export function computeFilterMatches<TNode extends TreeNode>(
 export function isNodeVisibleUnderFilter(
   nodeId: string,
   matches: FilterMatches,
-): boolean {
+) {
   return (
     matches.matchingNodes.has(nodeId) ||
     matches.nodesWithMatchingDescendants.has(nodeId)

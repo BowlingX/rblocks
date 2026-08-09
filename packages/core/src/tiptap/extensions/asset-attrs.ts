@@ -8,11 +8,11 @@ export interface AssetNodeAttrs {
   thumbhash: string | null
 }
 
-export function toKind(value: unknown): AssetKind {
+export function toKind(value: unknown) {
   return value === 'image' || value === 'video' ? value : 'other'
 }
 
-export function toDimension(value: unknown): number | null {
+export function toDimension(value: unknown) {
   const parsed = typeof value === 'string' ? Number(value) : value
   return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : null
 }

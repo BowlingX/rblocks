@@ -55,7 +55,7 @@ async function pollUntil<T>(
   context: ActionContext,
   timeoutMs: number | null,
   read: () => T | null,
-): Promise<T | null> {
+) {
   const deadline = deadlineOf(timeoutMs)
   for (;;) {
     const value = read()
@@ -85,7 +85,7 @@ function resolveNodePoint(context: ActionContext, ref: string) {
   return pollUntil(context, NODE_WAIT_MS, () => contentPointForNode(nodeId))
 }
 
-function nodeTarget(nodeId: string): EditingTarget[] {
+function nodeTarget(nodeId: string) {
   return [{ node: nodeId }]
 }
 
@@ -94,7 +94,7 @@ async function editHeldNode(
   node: string,
   targetsOf: (nodeId: string) => EditingTarget[],
   edit: (nodeId: string) => Promise<void> | void,
-): Promise<void> {
+) {
   const nodeId = context.refs.resolve(node)
   if (!nodeId || !context.participant.doc.getNode(nodeId)) return
   const hold = context.participant.presence.hold(targetsOf(nodeId))

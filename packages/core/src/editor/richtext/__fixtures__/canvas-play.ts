@@ -1,8 +1,6 @@
 import { waitFor } from 'storybook/test'
 
-export function waitForCanvasIframe(
-  canvasElement: HTMLElement,
-): Promise<HTMLIFrameElement> {
+export function waitForCanvasIframe(canvasElement: HTMLElement) {
   return waitFor(
     () => {
       const el = canvasElement.querySelector<HTMLIFrameElement>('iframe')
@@ -79,7 +77,7 @@ export async function startInlineEditing(
   canvasElement: HTMLElement,
   iframeEl: HTMLIFrameElement,
   fieldPath: string,
-): Promise<HTMLElement> {
+) {
   const iframeDoc = iframeEl.contentDocument!
   const fieldEditor = await waitFor(
     () => {

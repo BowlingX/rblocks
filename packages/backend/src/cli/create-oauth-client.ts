@@ -27,7 +27,7 @@ Status messages go to stderr; only the secret (or JSON) is written to stdout:
 Requires the full backend environment (database configuration).
 `
 
-export function resolveScopes(raw?: string): string[] {
+export function resolveScopes(raw?: string) {
   const scopes =
     raw === undefined
       ? OAUTH_SCOPES
@@ -47,7 +47,7 @@ function printClient(
   result: CreateOAuthClientResult,
   scopes: string[],
   json: boolean,
-): void {
+) {
   process.stderr.write(
     `Created OAuth client ${result.clientId} with scopes ${scopes.join(', ')}\n`,
   )
@@ -61,7 +61,7 @@ function printClient(
   process.stdout.write(`${result.clientSecret}\n`)
 }
 
-export async function run(argv: string[]): Promise<void> {
+export async function run(argv: string[]) {
   const { values } = parseCliArgs({
     args: argv,
     options: {

@@ -20,7 +20,7 @@ const CSS_VAR_RE = /^var\(/u
 
 const DEFAULT_HSB = parseColor('hsb(0, 100%, 100%)')
 
-function tryParseColor(value: string): Color | null {
+function tryParseColor(value: string) {
   if (!value || CSS_VAR_RE.test(value)) return null
   try {
     return parseColor(value === 'transparent' ? TRANSPARENT_HEX : value)
@@ -37,13 +37,13 @@ function colorToString(color: Color, format: Format) {
   return color.toString(hasAlpha ? 'hsla' : 'hsl')
 }
 
-function normalizeToRgb(value: string): string {
+function normalizeToRgb(value: string) {
   const parsed = parse(value)
   if (!parsed) return value
   return formatRgb(parsed)
 }
 
-function resolveCssVariable(el: HTMLElement, value: string): string | null {
+function resolveCssVariable(el: HTMLElement, value: string) {
   const prev = el.style.color
   el.style.color = value
   const computed = getComputedStyle(el).color

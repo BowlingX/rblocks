@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto'
 
 import { config } from '../../config.js'
 
-export function isImgproxyConfigured(): boolean {
+export function isImgproxyConfigured() {
   return Boolean(
     config.IMGPROXY_URL &&
     config.IMGPROXY_KEY &&
@@ -15,7 +15,7 @@ export function isImgproxyConfigured(): boolean {
 export function buildImgproxyUrl(
   storageKey: string,
   options: ImgproxyOptions = new Map(),
-): string {
+) {
   const segments = [...options.values()]
   if (!options.has('f')) segments.push(format('webp'))
   const source = Buffer.from(`s3://${config.S3_BUCKET}/${storageKey}`).toString(

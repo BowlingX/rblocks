@@ -7,11 +7,11 @@ export interface RefAddress {
 }
 
 /** Generated node ids are `node-<uuid>`, so a leading `@` cannot collide with one. */
-export function isRefAddress(value: string): boolean {
+export function isRefAddress(value: string) {
   return value.startsWith(PREFIX)
 }
 
-export function parseRefAddress(value: string): RefAddress | null {
+export function parseRefAddress(value: string) {
   if (!isRefAddress(value)) return null
   const colon = value.indexOf(':')
   if (colon === -1) return { ref: value.slice(1), slot: null }

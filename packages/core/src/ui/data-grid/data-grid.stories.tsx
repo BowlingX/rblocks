@@ -19,7 +19,7 @@ interface DemoRow {
 
 const ROLES = ['Admin', 'Editor', 'Viewer']
 
-function makeRows(count: number, offset = 0): Array<DemoRow> {
+function makeRows(count: number, offset = 0) {
   return Array.from({ length: count }, (_, index) => {
     const n = offset + index
     return {
@@ -66,7 +66,7 @@ interface TokenRow {
 
 const LONG_TOKEN = 'vQkjBC0KMVogw1NzCpEu6yT3rLxWqAdF9hPmZ'
 
-function makeTokenRows(count: number): Array<TokenRow> {
+function makeTokenRows(count: number) {
   return Array.from({ length: count }, (_, index) => ({
     id: `token-${index}`,
     token: `${LONG_TOKEN}${index}`,

@@ -43,10 +43,7 @@ const registry = {
   },
 } as unknown as SchemaRegistry
 
-function descriptor(
-  type: string,
-  extra: Partial<ComponentDescriptor> = {},
-): ComponentDescriptor {
+function descriptor(type: string, extra: Partial<ComponentDescriptor> = {}) {
   return {
     type,
     propsSchema: {},

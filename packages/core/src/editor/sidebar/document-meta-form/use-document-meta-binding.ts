@@ -50,16 +50,13 @@ const EMPTY_BINDING: DocumentMetaBinding = {
 function lookupSchema(
   rootDoc: PageDocument<SchemaRegistry> | null,
   registry: DocumentTypeRegistry | undefined,
-): DocumentSchema | null {
+) {
   const docType = rootDoc?.getDocType()
   if (!docType) return null
   return registry?.[docType] ?? null
 }
 
-function extractMetaFields(rootDoc: PageDocument<SchemaRegistry>): {
-  proxy: YMapProxy<Record<string, unknown>> | null
-  json: Record<string, unknown>
-} {
+function extractMetaFields(rootDoc: PageDocument<SchemaRegistry>) {
   if (!rootDoc.getMetaFields()) return { proxy: null, json: {} }
   const proxy = rootDoc.getMetaFieldsProxy()
   return { proxy, json: getFormSnapshot(proxy) ?? {} }
@@ -68,7 +65,7 @@ function extractMetaFields(rootDoc: PageDocument<SchemaRegistry>): {
 function resolveBinding(
   rootDoc: PageDocument<SchemaRegistry> | null,
   documentTypeRegistry: DocumentTypeRegistry | undefined,
-): DocumentMetaBinding {
+) {
   if (!rootDoc) return EMPTY_BINDING
   const schema = lookupSchema(rootDoc, documentTypeRegistry)
   if (!schema) return EMPTY_BINDING
@@ -94,7 +91,7 @@ function resolveBinding(
 export function useDocumentMetaBinding(
   rootDoc: PageDocument<SchemaRegistry> | null,
   documentTypeRegistry: DocumentTypeRegistry | undefined,
-): DocumentMetaBinding {
+) {
   const metaMap = useMemo(() => rootDoc?.getMeta() ?? null, [rootDoc])
   const version = useYMapVersion(metaMap)
 

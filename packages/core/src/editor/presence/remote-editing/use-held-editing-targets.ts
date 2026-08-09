@@ -25,7 +25,7 @@ interface HeldEntry {
 export function useHeldEditingTargets(
   targets: RemoteEditingTarget[],
   docKey: string,
-): HeldEditingTarget[] {
+) {
   const [held, setHeld] = useState<HeldEditingTarget[]>([])
   const entriesRef = useRef(new Map<string, HeldEntry>())
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)

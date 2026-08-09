@@ -6,7 +6,7 @@ type MaybeErrorResult = { error?: unknown } | undefined | null
 
 export async function withFreshSession<T extends MaybeErrorResult>(
   action: () => Promise<T>,
-): Promise<T> {
+) {
   const result = await action()
   // better-auth types its fetch errors without `code`, but the server always sends one
   const code = (result?.error as { code?: string } | undefined)?.code

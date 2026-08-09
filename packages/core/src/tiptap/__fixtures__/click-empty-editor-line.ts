@@ -6,9 +6,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
  * TipTap renders a trailing `<br>` inside empty paragraphs, so lines are
  * matched on `textContent`, not `:empty`. Returns the contenteditable.
  */
-export async function clickEmptyEditorLine(
-  canvasElement: HTMLElement,
-): Promise<HTMLElement> {
+export async function clickEmptyEditorLine(canvasElement: HTMLElement) {
   const user = userEvent.setup()
   const editor = await waitFor(() => {
     const el = canvasElement.querySelector<HTMLElement>(

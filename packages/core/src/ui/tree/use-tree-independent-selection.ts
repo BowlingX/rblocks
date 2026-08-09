@@ -32,7 +32,7 @@ export interface TreeIndependentSelection {
  */
 export function useTreeIndependentSelection(
   options: UseTreeIndependentSelectionOptions = {},
-): TreeIndependentSelection {
+) {
   const { value, defaultValue, onValueChange } = options
   const isControlled = value !== undefined
 
@@ -53,8 +53,7 @@ export function useTreeIndependentSelection(
   )
 
   const getState = useCallback(
-    (nodeId: string): CheckState =>
-      selectedSet.has(nodeId) ? 'checked' : 'unchecked',
+    (nodeId: string) => (selectedSet.has(nodeId) ? 'checked' : 'unchecked'),
     [selectedSet],
   )
 

@@ -40,7 +40,7 @@ const subscribe =
     const pgSubscriber = context().get('pgSubscriber')
     const $topic = lambda(
       context().get('pgSettings'),
-      (settings: AppPgSettings | null): string => {
+      (settings: AppPgSettings | null) => {
         assertPermission(settings, permission)
         return topic
       },
@@ -58,7 +58,7 @@ function subscribeForArg<TArgs extends Record<string, string>>(
     const $arg = fieldArgs.getRaw(argName)
     const $topic = lambda(
       { settings: context().get('pgSettings'), value: $arg },
-      ({ settings, value }): string => {
+      ({ settings, value }) => {
         assertPermission(settings, permission)
         return template.replace('$1', value)
       },

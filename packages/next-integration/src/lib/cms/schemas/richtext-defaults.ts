@@ -38,6 +38,6 @@ export function bulletList(...items: string[]) {
   }
 }
 
-export function blocks(...docs: ProseMirrorNode[]): ProseMirrorNode {
+export function blocks(...docs: ProseMirrorNode[]) {
   return { type: 'doc', content: docs.flatMap((doc) => doc.content ?? []) }
 }

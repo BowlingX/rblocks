@@ -29,10 +29,7 @@ export function applyBaseMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
   }
 }
 
-export function applyControlMeta(
-  meta: CMSFieldMeta,
-  uiSchema: UiSchema,
-): boolean {
+export function applyControlMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
   const metaWithControl = meta as CMSFieldMetaWithControl
   if (!metaWithControl.control) return false
 
@@ -46,10 +43,7 @@ export function applyControlMeta(
   return true
 }
 
-export function applyWidgetMeta(
-  meta: CMSFieldMeta,
-  uiSchema: UiSchema,
-): WidgetDisposition {
+export function applyWidgetMeta(meta: CMSFieldMeta, uiSchema: UiSchema) {
   if (!('widget' in meta)) return 'continue'
 
   switch (meta.widget) {

@@ -55,7 +55,7 @@ function SegmentIndicator({
   const [isInitialRender, setIsInitialRender] = useState(true)
   const indicatorRef = useRef<HTMLDivElement>(null)
 
-  const calculatePosition = useCallback((): IndicatorPosition | null => {
+  const calculatePosition = useCallback(() => {
     const container = containerRef.current
     if (!container) return null
 

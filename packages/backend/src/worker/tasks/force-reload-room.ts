@@ -11,10 +11,7 @@ import { hocuspocus } from '#hocuspocus/instance.js'
 
 type Helpers = Parameters<Task<'forceReloadRoom'>>[1]
 
-async function findDeletedSymbolIds(
-  helpers: Helpers,
-  symbolIds: string[],
-): Promise<string[]> {
+async function findDeletedSymbolIds(helpers: Helpers, symbolIds: string[]) {
   if (symbolIds.length === 0) return []
   const { rows } = await helpers.query<{ id: string }>(
     `select id from app_public.document

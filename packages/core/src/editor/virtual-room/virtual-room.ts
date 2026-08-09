@@ -40,7 +40,7 @@ export interface VirtualRoom extends ScenarioRuntime {
   stop: () => void
 }
 
-export function createVirtualRoom(config: VirtualRoomConfig): VirtualRoom {
+export function createVirtualRoom(config: VirtualRoomConfig) {
   const awareness = createVirtualAwareness(config.doc.ydoc.clientID)
   const participants = new Map<string, VirtualParticipant>()
   for (const participant of config.participants) {

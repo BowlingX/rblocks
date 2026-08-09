@@ -16,11 +16,9 @@
     "fix-root": "oxfmt scripts && oxlint --fix scripts",
     "badges": "node scripts/generate-badges.mts"
   },
-  "dependencies": {
-    "badge-maker": "^6.0.0"
-  },
   "devDependencies": {
     "@types/node": "^25.6.0",
+    "badge-maker": "^6.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "fallow": "^3.14.0",

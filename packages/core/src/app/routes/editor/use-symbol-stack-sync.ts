@@ -14,7 +14,7 @@ import { type WorkspaceKind, workspaceBasePath } from './use-workspace-kind.js'
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 
-function parseSymbolStack(splat: string | undefined): string[] {
+function parseSymbolStack(splat: string | undefined) {
   if (!splat) return []
   return splat
     .split('/')

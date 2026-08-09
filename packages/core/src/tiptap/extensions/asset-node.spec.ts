@@ -18,12 +18,12 @@ import { buildExtensions } from './extensions.js'
 
 const UUID = 'a1b2c3d4-1234-4abc-8def-1234567890ab'
 
-const assetJson = (id: string): JSONContent => ({
+const assetJson = (id: string) => ({
   type: ASSET_NODE_NAME,
   attrs: { id, kind: 'image', width: 800, height: 500, thumbhash: 'h' },
 })
 
-const doc = (...content: JSONContent[]): JSONContent => ({
+const doc = (...content: JSONContent[]) => ({
   type: 'doc',
   content,
 })

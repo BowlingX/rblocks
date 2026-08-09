@@ -21,14 +21,14 @@ const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
  * absent level is fine (schema defaults it to 1); an explicit `null` is not —
  * it survives as a level-less heading.
  */
-function headingProblem(attrs: Record<string, unknown>): string | null {
+function headingProblem(attrs: Record<string, unknown>) {
   const level = attrs['level']
   if (level === undefined) return null
   if (ALLOWED_HEADING_LEVELS.has(Number(level))) return null
   return `heading level ${String(level)} is out of range; use ${HEADING_LEVELS.join(', ')}`
 }
 
-function alignProblem(attrs: Record<string, unknown>): string | null {
+function alignProblem(attrs: Record<string, unknown>) {
   const align = attrs['textAlign']
   if (typeof align !== 'string' || ALIGNMENTS.has(align)) return null
   return `unknown text alignment "${align}"`
@@ -44,7 +44,7 @@ const ATTRIBUTE_CHECKS: Record<
     'plain `image` nodes bypass the asset library; insert an `asset` node referencing a library asset instead',
 }
 
-function attributeProblems(json: JsonNode): string[] {
+function attributeProblems(json: JsonNode) {
   const problems: string[] = []
   walkPmJson(json, (node) => {
     const check = ATTRIBUTE_CHECKS[String(node.type)]
@@ -61,7 +61,7 @@ const schemaByConstraint = new WeakMap<RichTextSchemaConstraint, Schema>()
  * expression. Cached by constraint (a process-lifetime singleton), so a patch
  * writing twenty array items reuses one schema.
  */
-function fieldPmSchema(constraint: RichTextSchemaConstraint): Schema {
+function fieldPmSchema(constraint: RichTextSchemaConstraint) {
   const cached = schemaByConstraint.get(constraint)
   if (cached) return cached
   const schema = buildFieldPmSchema({
@@ -75,7 +75,7 @@ function fieldPmSchema(constraint: RichTextSchemaConstraint): Schema {
 function structuralProblem(
   json: JsonNode,
   constraint: RichTextSchemaConstraint,
-): string | null {
+) {
   try {
     PmNode.fromJSON(fieldPmSchema(constraint), json as never).check()
     return null
@@ -94,7 +94,7 @@ function structuralProblem(
 export function richTextProblems(
   value: unknown,
   constraint: RichTextSchemaConstraint,
-): string[] {
+) {
   if (typeof value !== 'object' || value === null) {
     return ['richtext expects a ProseMirror JSON document']
   }

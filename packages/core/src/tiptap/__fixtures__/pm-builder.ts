@@ -1,15 +1,15 @@
 import type { ProseMirrorJSON } from '#schema'
 
 export const pm = {
-  doc: (...content: ProseMirrorJSON[]): ProseMirrorJSON => ({
+  doc: (...content: ProseMirrorJSON[]) => ({
     type: 'doc',
     content,
   }),
-  p: (text: string): ProseMirrorJSON => ({
+  p: (text: string) => ({
     type: 'paragraph',
     content: text ? [{ type: 'text', text }] : [],
   }),
-  h: (level: number, text: string): ProseMirrorJSON => ({
+  h: (level: number, text: string) => ({
     type: 'heading',
     attrs: { level },
     content: [{ type: 'text', text }],

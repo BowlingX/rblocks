@@ -18,7 +18,7 @@ import {
 
 const schema = getSchema(buildExtensions())
 
-const codeBlock = (text: string): ProseMirrorJSON => ({
+const codeBlock = (text: string) => ({
   type: 'codeBlock',
   content: [{ type: 'text', text }],
 })

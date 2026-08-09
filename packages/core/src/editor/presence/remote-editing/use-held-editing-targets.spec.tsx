@@ -9,10 +9,7 @@ import {
   useHeldEditingTargets,
 } from './use-held-editing-targets.js'
 
-function target(
-  node: string,
-  overrides: Partial<RemoteEditingTarget> = {},
-): RemoteEditingTarget {
+function target(node: string, overrides: Partial<RemoteEditingTarget> = {}) {
   return {
     name: 'Agent',
     color: '#123456',

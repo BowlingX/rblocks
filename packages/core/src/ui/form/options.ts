@@ -30,7 +30,7 @@ export function isOptionGroup<Value, Label>(
 
 export function flattenOptions<Value, Label>(
   options: readonly Options<Value, Label>[],
-): Option<Value, Label>[] {
+) {
   const result: Option<Value, Label>[] = []
   for (const option of options) {
     if (isOptionGroup(option)) {
@@ -45,14 +45,14 @@ export function flattenOptions<Value, Label>(
 export function findOptionByValue<Value, Label>(
   value: Value,
   options: readonly Options<Value, Label>[],
-): Option<Value, Label> | undefined {
+) {
   return flattenOptions(options).find((option) => option.value === value)
 }
 
 export function findOptionsByValues<Value, Label>(
   values: readonly Value[],
   options: readonly Options<Value, Label>[],
-): Option<Value, Label>[] {
+) {
   const flat = flattenOptions(options)
   return values
     .map((value) => flat.find((option) => option.value === value))

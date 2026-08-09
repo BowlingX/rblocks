@@ -68,7 +68,7 @@ function isPointerForDoc(
 export function computeRemotePointers(
   awareness: PresenceAwareness,
   docKey: string,
-): RemotePointer[] {
+) {
   const pointers: RemotePointer[] = []
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue

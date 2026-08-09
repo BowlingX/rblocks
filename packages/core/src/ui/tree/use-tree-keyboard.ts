@@ -176,7 +176,7 @@ export function useTreeKeyboard(options: UseTreeKeyboardOptions) {
   )
 
   const findFirstMatchingNode = useCallback(
-    (query: string): number => {
+    (query: string) => {
       const normalizedQuery = query.toLowerCase()
       const currentIndex = focusedId ? getNodeIndex(focusedId) : -1
 

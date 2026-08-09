@@ -20,7 +20,7 @@ import {
 
 setupProxyTests()
 
-function itemFragment(value: unknown): Y.XmlFragment {
+function itemFragment(value: unknown) {
   if (!isRichText(value)) throw new Error('value is not RichText')
   return value.fragment
 }

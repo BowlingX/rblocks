@@ -22,7 +22,7 @@ type Item = { quote: RichText | Record<string, unknown> }
 
 function renderedPaths(proxy: unknown, cache = createStructuredCache()) {
   ensureRootObserved(getYTarget(proxy)!)
-  const renderer = (value: unknown, fieldPath: string): unknown =>
+  const renderer = (value: unknown, fieldPath: string) =>
     isRichText(value)
       ? { __path: fieldPath, __text: (value as RichText).toString() }
       : undefined

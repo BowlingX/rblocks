@@ -43,7 +43,7 @@ export function collectStaticExternalData<TRegistry extends SchemaRegistry>(
   document: StaticDocument,
   registry: ComponentRegistry<TRegistry>,
   resolve: ResolveAction,
-): StaticExternalData {
+) {
   const cachedResolve = createCachedResolve(resolve)
   const tracked: Promise<ResolveFailure | null>[] = []
 

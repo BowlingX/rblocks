@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
-import { linkHref } from '@rblocks/core/fields'
 import Link from 'next/link'
+
+import { linkHref } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 

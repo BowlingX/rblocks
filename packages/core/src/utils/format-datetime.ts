@@ -9,7 +9,7 @@ const DATE_INPUT_FORMAT = 'yyyy-MM-dd'
  * is unambiguous about timezone (always local) — unlike `new Date(str)`,
  * which has varied across runtimes.
  */
-export function parseDateTimeLocal(raw: string): Date | null {
+export function parseDateTimeLocal(raw: string) {
   if (!raw) return null
   const d = parse(raw, DATETIME_LOCAL_FORMAT, new Date())
   return Number.isNaN(d.getTime()) ? null : d
@@ -19,33 +19,31 @@ export function parseDateTimeLocal(raw: string): Date | null {
  * Format an ISO 8601 UTC string (as returned by GraphQL `Datetime` scalar)
  * for display in the user's browser timezone + locale.
  */
-export function formatScheduledAt(iso: string | null | undefined): string {
+export function formatScheduledAt(iso: string | null | undefined) {
   if (!iso) return ''
   return format(parseISO(iso), 'PPpp')
 }
 
-function safeParseISO(iso: string | null | undefined): Date | null {
+function safeParseISO(iso: string | null | undefined) {
   if (!iso) return null
   const d = parseISO(iso)
   return Number.isNaN(d.getTime()) ? null : d
 }
 
 /** ISO 8601 → `<input type="datetime-local">` value (local time). */
-export function isoToDateTimeLocalInput(
-  iso: string | null | undefined,
-): string {
+export function isoToDateTimeLocalInput(iso: string | null | undefined) {
   const d = safeParseISO(iso)
   return d ? format(d, DATETIME_LOCAL_FORMAT) : ''
 }
 
 /** ISO 8601 → `<input type="date">` value. */
-export function isoToDateInput(iso: string | null | undefined): string {
+export function isoToDateInput(iso: string | null | undefined) {
   const d = safeParseISO(iso)
   return d ? format(d, DATE_INPUT_FORMAT) : ''
 }
 
 /** `<input type="datetime-local">` value → ISO 8601 UTC (or null when blank). */
-export function dateTimeLocalInputToIso(raw: string): string | null {
+export function dateTimeLocalInputToIso(raw: string) {
   const d = parseDateTimeLocal(raw)
   return d ? d.toISOString() : null
 }

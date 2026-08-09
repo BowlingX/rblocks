@@ -9,10 +9,7 @@ export interface UserIdentity {
 }
 
 // Null when the user no longer exists or is banned.
-export async function currentUserIdentity(
-  pool: Pool,
-  userId: string,
-): Promise<UserIdentity | null> {
+export async function currentUserIdentity(pool: Pool, userId: string) {
   const { rows } = await pool.query<{
     role: string | null
     email: string | null
@@ -33,10 +30,7 @@ export async function currentUserIdentity(
   }
 }
 
-export async function currentUserRole(
-  pool: Pool,
-  userId: string,
-): Promise<RoleName | null> {
+export async function currentUserRole(pool: Pool, userId: string) {
   const identity = await currentUserIdentity(pool, userId)
   return identity?.role ?? null
 }

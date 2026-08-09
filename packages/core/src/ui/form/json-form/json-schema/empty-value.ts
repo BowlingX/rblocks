@@ -7,10 +7,10 @@ export type EmptyValue =
   | { type: 'undefined' }
   | { type: 'value'; value: unknown }
 
-export function getEmptyValue(schema: z.ZodType): EmptyValue | false {
+export function getEmptyValue(schema: z.ZodType) {
   let isNullable = false
   let isOptional = false
-  let defaultValue: unknown = undefined
+  let defaultValue
   let hasDefault = false
 
   walkZodWrappers(schema, (current) => {

@@ -14,9 +14,7 @@ export interface ConvertedSchema {
   validator: ValidatorType
 }
 
-export function componentSchemaToFormSchemaProps(
-  schema: ComponentSchemaInput,
-): ConvertedSchema {
+export function componentSchemaToFormSchemaProps(schema: ComponentSchemaInput) {
   return createFormSchemaProps(schema.props)
 }
 

@@ -1,11 +1,8 @@
-export function pathKey(path: string[]): string {
+export function pathKey(path: string[]) {
   return path.join('.')
 }
 
-export function matchesWildcardPath(
-  concrete: string[],
-  wildcard: string[],
-): boolean {
+export function matchesWildcardPath(concrete: string[], wildcard: string[]) {
   if (concrete.length !== wildcard.length) return false
   for (let i = 0; i < wildcard.length; i++) {
     if (wildcard[i] !== '*' && wildcard[i] !== concrete[i]) return false
@@ -16,7 +13,7 @@ export function matchesWildcardPath(
 export function expandWildcardPaths(
   obj: Record<string, unknown>,
   path: string[],
-): string[][] {
+) {
   if (!path.includes('*')) return [path]
 
   const results: string[][] = []

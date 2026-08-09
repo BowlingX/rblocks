@@ -9,7 +9,7 @@ export function populatePropsFromSchema(
   intentionalProps: Record<string, unknown>,
   parsedProps: Record<string, unknown>,
   shape: Record<string, z.ZodType>,
-): void {
+) {
   const processedKeys = new Set<string>()
   const ctx: ConversionContext = { pendingFragments: [] }
 

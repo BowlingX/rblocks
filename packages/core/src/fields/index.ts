@@ -49,6 +49,6 @@ export {
   LINK_LIST_CONTROL_NAME,
   LINK_REFERENCE_SCHEMA_ID,
 } from './link/control-names.js'
-export { isLinkValue, linkHref, linkMarker } from './link/helpers.js'
+export { isLinkValue, linkMarker } from './link/helpers.js'
 export { link, type LinkFieldOptions } from './link/link.js'
 export type { LinkFieldValue } from './link/types.js'

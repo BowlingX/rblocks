@@ -65,9 +65,7 @@ export const TextAlignToggleGroup = memo(function TextAlignToggleGroup({
 
   const state = useEditorState({
     editor,
-    selector: ({
-      editor: ed,
-    }): { value: readonly AlignValue[]; canAlign: boolean } => {
+    selector: ({ editor: ed }) => {
       const live = liveEditor(ed)
       if (!live)
         return { value: allowed.has('left') ? ['left'] : [], canAlign: false }

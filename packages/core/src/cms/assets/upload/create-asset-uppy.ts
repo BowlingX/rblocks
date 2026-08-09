@@ -54,7 +54,7 @@ export interface CreateAssetUppyOptions {
 
 const SLUG_RETRY_LIMIT = 3
 
-function splitExtension(slug: string): [string, string] {
+function splitExtension(slug: string) {
   const dot = slug.lastIndexOf('.')
   if (dot <= 0) return [slug, '']
   return [slug.slice(0, dot), slug.slice(dot)]
@@ -75,7 +75,7 @@ function uploadInputFor(
   slug: string,
   orderIndex: string,
   parentId: string | null,
-): AssetUploadInput {
+) {
   const name = file.name ?? slug
   return {
     parentId,
@@ -88,10 +88,7 @@ function uploadInputFor(
   }
 }
 
-function maxBytesForMimeFrom(
-  config: AssetUploadConfigValue,
-  mime: string,
-): number | null {
+function maxBytesForMimeFrom(config: AssetUploadConfigValue, mime: string) {
   if (mime === 'image/svg+xml') return Number(config.maxBytesSvg)
   const category = assetCategoryForMime(mime)
   if (category === 'image') return Number(config.maxBytesImage)
@@ -107,12 +104,12 @@ export function createAssetUppy({
   autoProceed = true,
   getParentId,
   getSeedOrderIndex,
-}: CreateAssetUppyOptions): AssetUppy {
+}: CreateAssetUppyOptions) {
   const usedSlugs = new Set<string>()
   const handledAssetIds = new Set<string>()
   let lastOrderIndex: string | null = null
 
-  function nextSlug(fileName: string, fileId: string): string {
+  function nextSlug(fileName: string, fileId: string) {
     const base = slugify(fileName) || fileId.slice(-8)
     const [stem, extension] = splitExtension(base)
     let candidate = base
@@ -125,7 +122,7 @@ export function createAssetUppy({
     return candidate
   }
 
-  function nextOrderIndex(): string {
+  function nextOrderIndex() {
     const seed = getSeedOrderIndex?.() ?? null
     const after =
       seed !== null && (lastOrderIndex === null || seed > lastOrderIndex)
@@ -135,7 +132,7 @@ export function createAssetUppy({
     return lastOrderIndex
   }
 
-  function randomSlug(fileName: string): string {
+  function randomSlug(fileName: string) {
     const [stem, extension] = splitExtension(slugify(fileName) || 'file')
     return `${stem}-${Math.random().toString(36).slice(2, 8)}${extension}`
   }
@@ -143,7 +140,7 @@ export function createAssetUppy({
   async function createAsset<TResult>(
     file: AssetUppyFile,
     mutate: (input: AssetUploadInput) => Promise<TResult>,
-  ): Promise<TResult> {
+  ) {
     const fileName = file.name ?? 'file'
     const orderIndex = nextOrderIndex()
     const parentId = getParentId?.() ?? null

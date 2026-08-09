@@ -16,7 +16,7 @@ const EMPTY_PARAGRAPH_DOC: ProseMirrorJSON = {
 
 const DEFAULT_CPS = 30
 
-function lastBlockElement(fragment: Y.XmlFragment): Y.XmlElement | null {
+function lastBlockElement(fragment: Y.XmlFragment) {
   for (let index = fragment.length - 1; index >= 0; index--) {
     const child = fragment.get(index)
     if (child instanceof Y.XmlElement) return child
@@ -24,7 +24,7 @@ function lastBlockElement(fragment: Y.XmlFragment): Y.XmlElement | null {
   return null
 }
 
-function lastText(element: Y.XmlElement): Y.XmlText | null {
+function lastText(element: Y.XmlElement) {
   for (let index = element.length - 1; index >= 0; index--) {
     const child = element.get(index)
     if (child instanceof Y.XmlText) return child
@@ -37,7 +37,7 @@ function seedBlock(
   nodeId: string,
   path: string,
   seed: ProseMirrorJSON | undefined,
-): Y.XmlElement {
+) {
   const first = seed?.content?.[0]
   if (first) {
     const element = new Y.XmlElement(first.type)
@@ -56,7 +56,7 @@ export function ensureTypingTarget(
   nodeId: string,
   path: string,
   seed?: ProseMirrorJSON,
-): Y.XmlText | null {
+) {
   if (!doc.getNode(nodeId)) return null
   let fragment = doc.getRichTextFragment(nodeId, path)
   if (!fragment) {
@@ -100,7 +100,7 @@ export async function typeIntoField(
   },
   nodeId: string,
   action: TypeAction,
-): Promise<void> {
+) {
   const { doc, signal, reducedMotion } = context
   const characters = [...action.text]
   if (characters.length === 0) return

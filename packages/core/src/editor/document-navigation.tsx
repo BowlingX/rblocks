@@ -59,7 +59,7 @@ export interface DocumentNavigationProps {
 function resolveStack(
   rootDoc: PageDocument<SchemaRegistry>,
   symbolIds: string[],
-): DocumentStackEntry[] {
+) {
   const entries: DocumentStackEntry[] = [{ doc: rootDoc }]
   for (const symbolId of symbolIds) {
     const symbolPageDoc = rootDoc.findSymbolPageDoc(symbolId)
@@ -149,7 +149,7 @@ export function DocumentNavigation({
   )
 
   const value = useMemo(
-    (): DocumentNavigationContextValue => ({
+    () => ({
       stack,
       currentDoc,
       loadingSymbol,

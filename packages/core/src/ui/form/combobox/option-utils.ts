@@ -9,9 +9,7 @@ export interface BaseUIGroup<V> {
  * Convert grouped/flat options into base-ui Combobox group shape, coalescing
  * consecutive ungrouped options under an empty-label group.
  */
-export function toBaseUIGroups<V>(
-  options: readonly Options<V, string>[],
-): BaseUIGroup<V>[] {
+export function toBaseUIGroups<V>(options: readonly Options<V, string>[]) {
   const result: BaseUIGroup<V>[] = []
   for (const opt of options) {
     if (isOptionGroup(opt)) {
@@ -28,10 +26,7 @@ export function toBaseUIGroups<V>(
   return result
 }
 
-export function valuesToItems<V>(
-  values: V[],
-  flatItems: Option<V, string>[],
-): Option<V, string>[] {
+export function valuesToItems<V>(values: V[], flatItems: Option<V, string>[]) {
   return values
     .map((v) => flatItems.find((item) => item.value === v))
     .filter((item): item is Option<V, string> => item != null)
@@ -44,7 +39,7 @@ export function valuesToItems<V>(
 export function mergeComboboxOptions<V>(
   searchResults: readonly Options<V, string>[],
   resolved: readonly Option<V, string>[],
-): readonly Options<V, string>[] {
+) {
   if (resolved.length === 0) return searchResults
   if (searchResults.length === 0) return resolved
 

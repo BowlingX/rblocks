@@ -52,7 +52,7 @@ export function transformJsonSchema(
 function getRefTarget(
   node: RJSFSchema,
   defs: Record<string, RJSFSchema> | undefined,
-): RJSFSchema {
+) {
   if (!node.$ref || !defs) return node
   const refKey = node.$ref.replace('#/$defs/', '')
   return defs[refKey] ?? node

@@ -28,10 +28,7 @@ interface RenderItem extends BreadcrumbItem {
 
 const ELLIPSIS_KEY = '__ellipsis__'
 
-function collapseWithEllipsis(
-  items: BreadcrumbItem[],
-  maxItems: number,
-): RenderItem[] {
+function collapseWithEllipsis(items: BreadcrumbItem[], maxItems: number) {
   if (items.length <= maxItems || maxItems < 3) return items
   const tailCount = maxItems - 2
   return [

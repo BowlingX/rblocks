@@ -35,7 +35,7 @@ interface ContextMenuTarget {
   lastPointerPosition: PointerPosition
 }
 
-function readMenuTarget(): ContextMenuTarget | null {
+function readMenuTarget() {
   const state = useEditorStore.getState()
   const { transformedElementRef } = state
   const lastPointerPosition = getLastPointerPosition()

@@ -10,19 +10,11 @@ import {
 /** Op index → the symbol's document id, which is what a reference stores. */
 export type SymbolResolutions = Map<number, string>
 
-export interface SymbolResolveResult {
-  resolutions: SymbolResolutions
-  problems: OpProblem[]
-}
-
-function problem(index: number, message: string): OpProblem {
+function problem(index: number, message: string) {
   return { index, op: 'add_symbol_ref', message }
 }
 
-async function documentIdFor(
-  gql: GraphQLClient,
-  rowId: string,
-): Promise<string | null> {
+async function documentIdFor(gql: GraphQLClient, rowId: string) {
   const data = await gql(SymbolDocumentQuery, { rowId })
   const node = data.symbolTrees?.nodes?.[0]
   if (!node || !('documentId' in node)) return null
@@ -39,11 +31,7 @@ async function documentIdFor(
  * keyed by the symbol's document id, under this user's own role. Resolving
  * the tree row only proves the tree row exists.
  */
-async function resolveOne(
-  gql: GraphQLClient,
-  index: number,
-  rowId: string,
-): Promise<{ documentId?: string; problem?: OpProblem }> {
+async function resolveOne(gql: GraphQLClient, index: number, rowId: string) {
   const documentId = await documentIdFor(gql, rowId)
   if (!documentId) {
     return {
@@ -69,10 +57,7 @@ async function resolveOne(
  * Runs before the room opens, so a reference to a symbol that cannot be read is
  * refused without touching the document.
  */
-export async function resolveSymbolRefs(
-  gql: GraphQLClient,
-  ops: EditOp[],
-): Promise<SymbolResolveResult> {
+export async function resolveSymbolRefs(gql: GraphQLClient, ops: EditOp[]) {
   const resolutions: SymbolResolutions = new Map()
   const problems: OpProblem[] = []
 

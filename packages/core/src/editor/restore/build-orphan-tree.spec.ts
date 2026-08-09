@@ -4,7 +4,7 @@ import type { OrphanedDocumentRow } from '#cms/restore'
 
 import { buildOrphanTree } from './build-orphan-tree.js'
 
-function row(nodeId: string, parentNodeId: string | null): OrphanedDocumentRow {
+function row(nodeId: string, parentNodeId: string | null) {
   return { nodeId, parentNodeId, lastKnownName: nodeId } as OrphanedDocumentRow
 }
 

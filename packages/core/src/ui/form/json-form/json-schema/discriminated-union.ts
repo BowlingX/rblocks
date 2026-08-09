@@ -16,13 +16,13 @@ type FieldWithValues = z.ZodType & {
 export function discriminatorField(
   option: z.ZodObject<z.ZodRawShape>,
   discriminatorKey: string,
-): FieldWithValues | undefined {
+) {
   return (option.shape as Record<string, FieldWithValues>)[discriminatorKey]
 }
 
 export function discriminatorValue(
   option: z.ZodObject<z.ZodRawShape>,
   discriminatorKey: string,
-): unknown {
+) {
   return discriminatorField(option, discriminatorKey)?._zod?.def?.values?.[0]
 }

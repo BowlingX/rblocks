@@ -34,7 +34,7 @@ const renderConfigCache = new Map<string, RenderConfig>()
 export function getRenderConfig(
   nodeClasses?: RichTextNodeClasses | null,
   singleBlock?: SingleBlockConfig | null,
-): RenderConfig {
+) {
   const key = JSON.stringify([nodeClasses ?? null, singleBlock ?? null])
 
   let config = renderConfigCache.get(key)

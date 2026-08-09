@@ -21,9 +21,7 @@ export function editingTargetKey(target: EditingTarget) {
 }
 
 /** Whole-node claims subsume field claims; publisher and reader both apply this, the reader defensively. */
-export function normalizeEditingTargets(
-  targets: EditingTarget[],
-): EditingTarget[] {
+export function normalizeEditingTargets(targets: EditingTarget[]) {
   const wholeNodes = new Set<string>()
   for (const target of targets) {
     if (target.path === undefined) wholeNodes.add(target.node)

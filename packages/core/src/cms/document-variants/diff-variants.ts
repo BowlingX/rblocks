@@ -48,7 +48,7 @@ export interface PendingChanges {
 function assignOrderKeys(
   formItems: VariantFormItem[],
   originalById: Map<string, DocumentVariantData>,
-): string[] {
+) {
   const existingKeys: (string | null)[] = formItems.map((item) =>
     item.rowId ? (originalById.get(item.rowId)?.orderIndex ?? null) : null,
   )
@@ -96,7 +96,7 @@ function isUnchanged(
   existing: DocumentVariantData,
   item: VariantFormItem,
   orderIndex: string,
-): boolean {
+) {
   const a = pickComparable(item)
   const b = pickComparable(existing)
   return (
@@ -108,7 +108,7 @@ function toUpdate(
   existing: DocumentVariantData,
   item: VariantFormItem,
   orderIndex: string,
-): VariantUpdate {
+) {
   return {
     rowId: existing.rowId,
     displayName: item.displayName,
@@ -120,7 +120,7 @@ function toUpdate(
   }
 }
 
-function toCreate(item: VariantFormItem, orderIndex: string): VariantCreate {
+function toCreate(item: VariantFormItem, orderIndex: string) {
   return {
     variantId: item.rowId ?? null,
     displayName: item.displayName,
@@ -135,7 +135,7 @@ function appendChange(
   item: VariantFormItem,
   orderIndex: string,
   originalById: Map<string, DocumentVariantData>,
-): string | null {
+) {
   const existingId = item.rowId
   const existing = existingId ? originalById.get(existingId) : undefined
   if (!existing) {
@@ -151,7 +151,7 @@ function appendChange(
 export function diffVariants(
   original: DocumentVariantData[],
   formItems: VariantFormItem[],
-): PendingChanges {
+) {
   const result: PendingChanges = { toUpdate: [], toCreate: [], toDelete: [] }
   const originalById = new Map(original.map((v) => [v.rowId, v]))
   const seenIds = new Set<string>()

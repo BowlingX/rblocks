@@ -20,12 +20,12 @@ export interface ResolvedAsset {
   thumbhash: string | null
 }
 
-function isAssetBearing(node: JsonNode): boolean {
+function isAssetBearing(node: JsonNode) {
   return node.type === ASSET_NODE_NAME || node.type === ASSET_LINK_MARK_NAME
 }
 
 /** Every asset id embedded in a richtext value, node or mark. */
-export function embeddedAssetIds(value: unknown): string[] {
+export function embeddedAssetIds(value: unknown) {
   if (typeof value !== 'object' || value === null) return []
   const ids = new Set<string>()
   walkPmJson(value as JsonNode, (node) => {
@@ -36,10 +36,7 @@ export function embeddedAssetIds(value: unknown): string[] {
   return [...ids]
 }
 
-export async function fetchAssets(
-  gql: GraphQLClient,
-  ids: string[],
-): Promise<Map<string, ResolvedAsset>> {
+export async function fetchAssets(gql: GraphQLClient, ids: string[]) {
   if (ids.length === 0) return new Map()
   const data = await gql(AssetPreviewsQuery, { ids })
   const byId = new Map<string, ResolvedAsset>()
@@ -57,10 +54,7 @@ export async function fetchAssets(
   return byId
 }
 
-function acceptsKind(
-  constraint: RichTextSchemaConstraint,
-  kind: string,
-): boolean {
+function acceptsKind(constraint: RichTextSchemaConstraint, kind: string) {
   const accepted = constraint.assetKinds
   if (!accepted || accepted === 'any') return true
   return accepted.includes(kind)
@@ -70,7 +64,7 @@ function applyAssetResolution(
   node: JsonNode,
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
-): string | null {
+) {
   const attrs = node.attrs
   const id = attrs?.['id']
   if (!attrs || typeof id !== 'string' || !id) {
@@ -105,7 +99,7 @@ export function applyAssetResolutions(
   value: unknown,
   constraint: RichTextSchemaConstraint,
   assets: Map<string, ResolvedAsset>,
-): string[] {
+) {
   if (typeof value !== 'object' || value === null) return []
   const problems: string[] = []
 

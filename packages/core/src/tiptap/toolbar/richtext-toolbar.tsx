@@ -110,14 +110,14 @@ function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {
 function needsImplicitSeparator(
   prev: ResolvedEntry | undefined,
   entry: ResolvedEntry,
-): boolean {
+) {
   if (prev === undefined || prev === 'separator' || entry === 'separator') {
     return false
   }
   return Array.isArray(prev) || Array.isArray(entry)
 }
 
-function groupKey(items: ResolvedGroup): string {
+function groupKey(items: ResolvedGroup) {
   return `group-${items.join('-')}`
 }
 
@@ -125,7 +125,7 @@ function renderEntry(
   entry: ResolvedEntry,
   ctx: RenderContext,
   separatorKey: string,
-): ReactNode {
+) {
   if (entry === 'separator') {
     return <Toolbar.Separator key={separatorKey} />
   }
@@ -136,10 +136,7 @@ function renderEntry(
   return <Fragment key={atom}>{ATOM_RENDERERS[atom](ctx)}</Fragment>
 }
 
-function renderEntries(
-  entries: readonly ResolvedEntry[],
-  ctx: RenderContext,
-): ReactNode[] {
+function renderEntries(entries: readonly ResolvedEntry[], ctx: RenderContext) {
   const out: ReactNode[] = []
   let prev: ResolvedEntry | undefined
   let sepCount = 0

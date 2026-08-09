@@ -1,17 +1,17 @@
 import type { FetchedDocument, FetchedDocumentVariant } from './fetch.js'
 
 /** Per-slug cache tag — invalidated when content for that slug republishes or a live variant settings change affects its document. */
-export function pageCacheTag(slug: string): string {
+export function pageCacheTag(slug: string) {
   return `page:${normaliseSlug(slug)}`
 }
 
 /** Per-symbol cache tag — pages embedding the symbol tag themselves so a symbol republish invalidates every consumer. */
-export function symbolCacheTag(symbolId: string): string {
+export function symbolCacheTag(symbolId: string) {
   return `symbol:${symbolId}`
 }
 
 /** Per-variant cache tag — invalidated on publish apply and on live settings events (start_at/end_at/display_name/order_index/delete) via the documentVariantChanged subscription. */
-export function variantCacheTag(variantId: string): string {
+export function variantCacheTag(variantId: string) {
   return `variant:${variantId}`
 }
 
@@ -27,7 +27,7 @@ export function fetchedDocumentCacheTags(
     'variant' | 'inlinedSymbolIds' | 'breadcrumbSlugs'
   >,
   kind: 'page' | 'symbol',
-): string[] {
+) {
   const tags = [
     variantCacheTag(fetched.variant.rowId),
     ...fetched.inlinedSymbolIds.map(symbolCacheTag),
@@ -45,7 +45,7 @@ export function fetchedDocumentCacheTags(
 export function secondsUntilNextWindowFlip(
   variant: Pick<FetchedDocumentVariant, 'startAt' | 'endAt'>,
   at: Date,
-): number | null {
+) {
   const now = at.getTime()
   const candidates: number[] = []
   if (variant.startAt) {
@@ -60,6 +60,6 @@ export function secondsUntilNextWindowFlip(
   return Math.max(1, Math.ceil((Math.min(...candidates) - now) / 1000))
 }
 
-function normaliseSlug(slug: string): string {
+function normaliseSlug(slug: string) {
   return slug.replace(/^\/+/u, '').replace(/\/+$/u, '') || '/'
 }

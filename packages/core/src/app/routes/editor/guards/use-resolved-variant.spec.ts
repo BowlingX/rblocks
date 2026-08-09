@@ -7,7 +7,7 @@ import { resolveVariantId } from './use-resolved-variant.js'
 type VariantSeed = Partial<DocumentVariantData> &
   Pick<DocumentVariantData, 'rowId' | 'orderIndex'>
 
-function makeVariant(seed: VariantSeed): DocumentVariantData {
+function makeVariant(seed: VariantSeed) {
   return {
     __typename: 'DocumentVariant',
     documentId: '00000000-0000-0000-0000-00000000aaaa',

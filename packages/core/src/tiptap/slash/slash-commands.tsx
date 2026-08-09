@@ -31,7 +31,7 @@ const VIDEO_ICON = <Film />
 export function buildSlashCommands(
   assets: RichTextAssetsMeta | null | undefined,
   intl: IntlShape,
-): SlashCommand[] {
+) {
   const accepted = resolveBlockAssetAccept(assets)
   const commands: SlashCommand[] = []
   if (accepted.includes('image')) {
@@ -60,7 +60,7 @@ export function buildSlashCommands(
 export function hasSlashCommands({
   singleBlock,
   assets,
-}: SlashAvailabilityConfig): boolean {
+}: SlashAvailabilityConfig) {
   return !singleBlock && hasBlockAssetKinds(assets)
 }
 
@@ -69,10 +69,7 @@ interface FilterableCommand {
   keywords: readonly string[]
 }
 
-function rankCommand(
-  command: FilterableCommand,
-  needle: string,
-): number | null {
+function rankCommand(command: FilterableCommand, needle: string) {
   const label = command.label.toLocaleLowerCase()
   if (label.startsWith(needle)) return 0
   if (label.includes(needle)) return 1
@@ -82,7 +79,7 @@ function rankCommand(
 export function filterSlashCommands<T extends FilterableCommand>(
   commands: readonly T[],
   query: string,
-): T[] {
+) {
   if (!query) return [...commands]
   const needle = query.toLocaleLowerCase()
   return commands

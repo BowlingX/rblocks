@@ -29,7 +29,8 @@ type LinkValueSchema = typeof linkValueSchema
 /**
  * A document reference picked from the document tree. Stores
  * `{ $link: true, id, slugPath }` (or an array of those with `multiple`);
- * `slugPath` is a snapshot from selection time — build URLs via `linkHref`.
+ * `slugPath` is a snapshot from selection time that the application maps to a
+ * URL — routing conventions live in the integration layer, not in the field.
  */
 export function link(
   options?: LinkFieldOptions & { multiple?: false },

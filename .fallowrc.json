@@ -46,7 +46,8 @@
     "super-release",
     "@swc/plugin-formatjs",
     "hono",
-    "@serwist/cli"
+    "@serwist/cli",
+    "badge-maker"
   ],
   "health": {
     "thresholdOverrides": [

@@ -18,10 +18,7 @@ const MAX_AVATARS = 3
 
 const AGENT_BADGE = <Bot aria-hidden="true" />
 
-function participantLabel(
-  participant: RemoteParticipant,
-  intl: IntlShape,
-): string {
+function participantLabel(participant: RemoteParticipant, intl: IntlShape) {
   if (participant.kind !== 'agent') return participant.name
   if (!participant.via) {
     return intl.formatMessage(messages.agentUnnamed, {

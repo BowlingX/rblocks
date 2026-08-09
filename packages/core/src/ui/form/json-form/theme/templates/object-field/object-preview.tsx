@@ -31,7 +31,7 @@ type ObjectPreviewProps<
   preview?: string | ((data: unknown) => string)
 }
 
-export function stringifyPreview(data: unknown): string {
+export function stringifyPreview(data: unknown) {
   if (!data || typeof data !== 'object') {
     return ''
   }

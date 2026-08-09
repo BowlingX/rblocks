@@ -172,21 +172,19 @@ export type EditOp = z.infer<typeof EditOp>
 export type RichTextEditStep = z.infer<typeof RichTextEdit>
 
 /** The props an op writes, whether supplied at creation or patched later — they reach the same fields. */
-export function propBagOf(op: EditOp): Record<string, unknown> | null {
+export function propBagOf(op: EditOp) {
   if (op.op === 'add_component') return op.props ?? null
   if (op.op === 'set_props') return op.patch
   return null
 }
 
-export function editContentBlocks(
-  edit: RichTextEditStep,
-): Record<string, unknown>[] {
+export function editContentBlocks(edit: RichTextEditStep) {
   if (edit.content === undefined) return []
   return Array.isArray(edit.content) ? edit.content : [edit.content]
 }
 
 /** The blocks an edit_richtext op inserts — what embedded-asset resolution must cover. */
-export function richTextEditContents(op: EditOp): unknown[] {
+export function richTextEditContents(op: EditOp) {
   if (op.op !== 'edit_richtext') return []
   return op.edits.flatMap(editContentBlocks)
 }

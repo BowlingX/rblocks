@@ -14,9 +14,7 @@ export interface RemoteParticipant {
 
 export const NO_PARTICIPANTS: RemoteParticipant[] = []
 
-export function readAgentFields(
-  user: AwarenessUser,
-): Pick<RemoteParticipant, 'kind' | 'via'> {
+export function readAgentFields(user: AwarenessUser) {
   if (user.kind !== 'agent') return {}
   const via = typeof user.via === 'string' ? user.via.trim() : ''
   return {
@@ -27,13 +25,11 @@ export function readAgentFields(
 
 export function participantKey(
   user: Pick<AwarenessUser, 'name' | 'color' | 'kind' | 'via'>,
-): string {
+) {
   return [user.name, user.color, user.kind, user.via].join('\u0000')
 }
 
-export function computeRemoteParticipants(
-  awareness: PresenceAwareness,
-): RemoteParticipant[] {
+export function computeRemoteParticipants(awareness: PresenceAwareness) {
   const byIdentity = new Map<string, RemoteParticipant>()
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue

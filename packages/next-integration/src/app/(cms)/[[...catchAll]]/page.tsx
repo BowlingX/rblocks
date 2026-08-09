@@ -12,6 +12,7 @@ import { notFound } from 'next/navigation'
 
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { resolve } from '@/lib/cms/resolve'
+import { slugPathFromSegments } from '@/lib/cms/routing'
 
 import { reportDegraded } from './degraded-policy'
 import { StaticDocumentBody } from './document-body'
@@ -47,7 +48,7 @@ export async function generateMetadata({
   params,
 }: PageProps<'/[[...catchAll]]'>): Promise<Metadata> {
   const t = await params
-  const slug = `/${(t.catchAll ?? []).join('/')}`
+  const slug = slugPathFromSegments(t.catchAll)
   return resolvePageMetadata(slug)
 }
 
@@ -58,7 +59,7 @@ async function PublishedPageContent({
 }) {
   'use cache'
   const t = await params
-  const slug = `/${(t.catchAll ?? []).join('/')}`
+  const slug = slugPathFromSegments(t.catchAll)
   const resolved = await resolvePublishedPage(slug)
   if (resolved.kind === 'notfound') notFound()
   return (

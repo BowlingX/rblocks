@@ -154,7 +154,7 @@ export function findKnownPgError(
   sqlstate: string | undefined | null,
   constraint?: string | undefined | null,
   message?: string | undefined | null,
-): PgErrorMapping | null {
+) {
   if (!sqlstate) return null
   for (const entry of KNOWN_PG_ERRORS) {
     if (entry.sqlstate !== sqlstate) continue
@@ -171,7 +171,7 @@ export type AuthzErrorKind = 'unauthenticated' | 'forbidden'
 export function classifyAuthzPgError(
   sqlstate: string | undefined | null,
   message?: string | undefined | null,
-): AuthzErrorKind | null {
+) {
   if (!sqlstate) return null
   if (sqlstate === '28000') return 'unauthenticated'
   if (sqlstate === '42501') {
@@ -183,7 +183,7 @@ export function classifyAuthzPgError(
 }
 
 /** Reads the typed error code from a masked GraphQL error, if present. */
-export function getErrorCode(error: GraphQLFormattedError): ErrorCode | null {
+export function getErrorCode(error: GraphQLFormattedError) {
   const code = error.extensions?.['code']
   if (typeof code !== 'string') return null
   return ERROR_CODE_VALUES.has(code) ? (code as ErrorCode) : null

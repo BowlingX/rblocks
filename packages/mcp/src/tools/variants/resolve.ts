@@ -27,7 +27,7 @@ export function isWindowOrdered(
 
 export function scheduleWindowRule<
   Schema extends z.ZodType<{ startAt?: string | null; endAt?: string | null }>,
->(schema: Schema): Schema {
+>(schema: Schema) {
   return schema.refine((v) => isWindowOrdered(v.startAt, v.endAt), {
     message: WINDOW_NEVER_SERVES,
   })
@@ -55,7 +55,7 @@ interface WithVariants {
 }
 
 /** Ordered as `baseline_variant_id` picks, so row 0 is the baseline. */
-export function variantsOf(node: unknown): VariantSummary[] {
+export function variantsOf(node: unknown) {
   if (typeof node !== 'object' || node === null) return []
   const nodes = (node as WithVariants).document?.documentVariants?.nodes ?? []
   return nodes.flatMap((row, index) =>
@@ -82,7 +82,7 @@ export function selectVariant(
   variants: readonly VariantSummary[],
   requested: string | undefined,
   defaultVariantId: string,
-): string {
+) {
   if (!requested) return defaultVariantId
   if (variants.some((variant) => variant.variantId === requested)) {
     return requested

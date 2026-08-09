@@ -36,9 +36,7 @@ const BY_CONTROL: Record<
  * Every asset and link field a component declares, recognised by the control
  * the project bound to it rather than by a value carrying a marker key.
  */
-export function collectReferenceFields(
-  schema: z.ZodType,
-): ReferenceFieldConstraint[] {
+export function collectReferenceFields(schema: z.ZodType) {
   return collectFieldPaths(schema, (visit) => {
     const meta = getFieldMeta(visit.schema) as
       | CMSFieldMetaWithControl

@@ -12,10 +12,3 @@ export function linkMarker(
 ): LinkFieldValue {
   return { $link: true, id: documentId, slugPath }
 }
-
-export function linkHref(
-  value: LinkFieldValue | null | undefined,
-): string | null {
-  if (!value) return null
-  return `/${value.slugPath}`
-}

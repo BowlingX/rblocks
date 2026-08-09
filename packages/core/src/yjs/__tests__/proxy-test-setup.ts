@@ -42,12 +42,12 @@ export function paragraphs(...texts: string[]) {
   return { type: 'doc', content: texts.map((text) => paragraph(text)) }
 }
 
-export function fragmentOf(value: unknown): Y.XmlFragment {
+export function fragmentOf(value: unknown) {
   if (!isRichText(value)) throw new Error('expected RichText')
   return value.fragment
 }
 
-export function createArrayProxy<T>(initialValues: T[] = []): YArrayProxy<T> {
+export function createArrayProxy<T>(initialValues: T[] = []) {
   const ymap = doc.getMap('wrapper')
   const proxy = createYMapProxy<{ arr: YArrayProxy<T> }>(ymap, config)
   proxy.arr = initialValues as YArrayProxy<T>
@@ -58,7 +58,7 @@ export function populateFragment(fragment: Y.XmlFragment, text: string) {
   prosemirrorJSONToYXmlFragment(pmSchema, pmDoc(text), fragment)
 }
 
-export function fragmentText(fragment: Y.XmlFragment): string {
+export function fragmentText(fragment: Y.XmlFragment) {
   return yXmlFragmentToProseMirrorRootNode(fragment, pmSchema).textContent
 }
 
@@ -109,7 +109,7 @@ export interface NamedItem {
   content: RichText
 }
 
-export function itemContentFragment(item: unknown): Y.XmlFragment {
+export function itemContentFragment(item: unknown) {
   const content = (item as { content: unknown }).content
   if (!isRichText(content)) throw new Error('content is not RichText')
   return content.fragment

@@ -93,7 +93,7 @@ const componentRegistry: ComponentRegistry<typeof testRegistry> = {
   container: { schema: containerSchema, component: ContainerComponent },
 }
 
-function createResolveAction(spy?: ReturnType<typeof vi.fn>): ResolveAction {
+function createResolveAction(spy?: ReturnType<typeof vi.fn>) {
   const action: ResolveAction = async (requests) =>
     Promise.all(
       requests.map(async ({ resolver: name, inputs }) => {

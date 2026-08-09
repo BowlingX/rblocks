@@ -46,7 +46,7 @@ function action(
   label: string,
   icon: ReactNode | undefined,
   run: () => void = () => {},
-): NodeOverlayAction {
+) {
   return { id, label, icon, disabled: false, run }
 }
 

@@ -78,9 +78,7 @@ type ShellProps = Pick<
   | 'customControls'
 > & { assetProxyBasePath: string }
 
-function deriveSchemaRegistry(
-  componentRegistry: ComponentRegistry,
-): SchemaRegistry {
+function deriveSchemaRegistry(componentRegistry: ComponentRegistry) {
   const out: SchemaRegistry = {}
   for (const [key, entry] of Object.entries(componentRegistry)) {
     out[key] = entry.schema

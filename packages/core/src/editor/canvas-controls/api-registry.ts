@@ -20,7 +20,7 @@ export function registerEditorApiHandle(
   }
 }
 
-export function getEditorApiFanout(nodeId: string): EditorApiMethods {
+export function getEditorApiFanout(nodeId: string) {
   return new Proxy({} as EditorApiMethods, {
     get(_target, method) {
       if (typeof method !== 'string') return
