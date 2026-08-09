@@ -16,10 +16,7 @@ export interface CollabAuthDeps {
   pool: Pool
 }
 
-async function contextFromSession(
-  headers: Headers,
-  deps: CollabAuthDeps,
-): Promise<CollabContext | null> {
+async function contextFromSession(headers: Headers, deps: CollabAuthDeps) {
   const session = await deps.auth.api.getSession({ headers })
   if (!session) return null
   return {
@@ -43,7 +40,7 @@ async function contextFromSession(
 export async function resolveCollabContext(
   headers: Headers,
   deps: CollabAuthDeps,
-): Promise<CollabContext | null> {
+) {
   const claims = await verifiedBearerClaims(headers, deps.auth)
   // Machine tokens have no user behind them; GraphQL admits them under
   // MACHINE_PERMISSIONS, but no one consented to them editing content in a room.
@@ -58,6 +55,6 @@ export async function resolveCollabContext(
   return context
 }
 
-export function collabReadOnly(context: CollabContext): boolean {
+export function collabReadOnly(context: CollabContext) {
   return !context.permissions.includes('content_write')
 }

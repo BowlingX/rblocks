@@ -28,7 +28,7 @@ export interface CollabActor {
   clientId?: string | null
 }
 
-export function collabContextFromActor(actor: CollabActor): CollabContext {
+export function collabContextFromActor(actor: CollabActor) {
   return {
     userId: actor.id,
     email: actor.email ?? '',

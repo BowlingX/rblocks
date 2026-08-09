@@ -17,7 +17,7 @@ export function resolveBackendUrls({
   baseURL,
   assetProxyBasePath,
   graphqlUrl,
-}: BackendUrlInput): BackendUrls {
+}: BackendUrlInput) {
   const origin = (baseURL ? URL.parse(baseURL) : null)?.origin ?? null
   return {
     assetProxyBase:

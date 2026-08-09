@@ -9,9 +9,7 @@ import { createYMap } from './ymap-proxy.js'
 
 const richtextCache = new WeakMap<Y.XmlFragment, RichText>()
 
-export function buildMaterializeContext(
-  config: ProxyConfig,
-): MaterializeContext {
+export function buildMaterializeContext(config: ProxyConfig) {
   const ctx: MaterializeContext = {
     ...config,
     materialize: (value, itemId) => {

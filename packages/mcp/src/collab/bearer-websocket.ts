@@ -6,10 +6,7 @@ import { WebSocket as NodeWebSocket } from 'ws'
  * endpoint reads the bearer from the upgrade request rather than Hocuspocus's
  * own post-upgrade token channel — the pre-upgrade gate needs to see it too.
  */
-export function bearerWebSocket(
-  Base: typeof NodeWebSocket,
-  token: string,
-): typeof NodeWebSocket {
+export function bearerWebSocket(Base: typeof NodeWebSocket, token: string) {
   const BaseCtor = Base as unknown as new (...args: unknown[]) => object
   return class BearerWebSocket extends BaseCtor {
     constructor(url: string, protocols?: string | string[]) {

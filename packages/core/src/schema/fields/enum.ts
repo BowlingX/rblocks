@@ -14,7 +14,7 @@ export function enumField(
   options: EnumBaseOptions & {
     options: readonly (string | EnumOption)[]
   },
-): z.ZodType {
+) {
   // FIXME: Review this again
   const { options: rawOptions, ...rest } = options
   const entries = rawOptions.map((o) =>

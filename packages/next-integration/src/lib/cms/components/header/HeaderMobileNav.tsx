@@ -3,9 +3,10 @@
 import { type ReactNode, useCallback, useState } from 'react'
 
 import { Collapsible } from '@base-ui/react/collapsible'
-import { linkHref } from '@rblocks/core/fields'
 import { cx } from 'cva'
 import Link from 'next/link'
+
+import { linkHref } from '@/lib/cms/routing'
 
 import type { HeaderProps } from '../../schemas/header.schema'
 

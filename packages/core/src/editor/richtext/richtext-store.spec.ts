@@ -5,9 +5,7 @@ import {
   useRichTextEditingStore,
 } from './richtext-store.js'
 
-function makeHover(
-  overrides: Partial<RichTextHoverState> = {},
-): RichTextHoverState {
+function makeHover(overrides: Partial<RichTextHoverState> = {}) {
   return {
     iframeId: 'iframe-1',
     nodeId: 'node-1',

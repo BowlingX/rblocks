@@ -6,7 +6,7 @@ import { createCustomField } from '#schema'
 import type { BuiltinControls } from '../controls/index.js'
 import type { LinkFieldValue } from './types.js'
 
-import { isLinkValue, linkHref } from './helpers.js'
+import { isLinkValue } from './helpers.js'
 import { link } from './link.js'
 
 const customField = createCustomField<BuiltinControls>()
@@ -104,15 +104,5 @@ describe('isLinkValue', () => {
     )
     expect(isLinkValue({ $link: true })).toBe(false)
     expect(isLinkValue('products/widgets')).toBe(false)
-  })
-})
-
-describe('linkHref', () => {
-  it('builds a root-relative href from the slug path', () => {
-    expect(linkHref(widgets)).toBe('/products/widgets')
-  })
-
-  it('returns null for empty values', () => {
-    expect(linkHref(null)).toBeNull()
   })
 })

@@ -23,7 +23,7 @@ export type SlashKeyHandler = (
 const SLASH_QUERY_PATTERN = /(?:^|\s)(\/(\S*))$/u
 const LEAF_TEXT = '￼'
 
-export function findSlashRange(state: EditorState): SlashRange | null {
+export function findSlashRange(state: EditorState) {
   const { empty, $from } = state.selection
   if (!empty) return null
   const parent = $from.parent
@@ -43,9 +43,7 @@ export function findSlashRange(state: EditorState): SlashRange | null {
   }
 }
 
-export function isSlashActive(
-  state: SlashTriggerState | null | undefined,
-): boolean {
+export function isSlashActive(state: SlashTriggerState | null | undefined) {
   return !!state?.range && state.dismissedFrom === null
 }
 
@@ -53,7 +51,7 @@ export function isSlashActive(
 // (readDOMChange) as plain `Event`s — those must never drive menu
 // navigation. Detected via a missing KeyboardEvent API because
 // `instanceof` fails across the canvas iframe realm.
-function isRealKeyboardEvent(event: KeyboardEvent): boolean {
+function isRealKeyboardEvent(event: KeyboardEvent) {
   return typeof event.getModifierState === 'function'
 }
 
@@ -93,7 +91,7 @@ export interface SlashTrigger {
 export function createSlashTrigger({
   menuKey,
   getHandler,
-}: CreateSlashTriggerOptions): SlashTrigger {
+}: CreateSlashTriggerOptions) {
   const key = new PluginKey<SlashTriggerState>(`slash-trigger-${menuKey}`)
   const plugin = new Plugin<SlashTriggerState>({
     key,

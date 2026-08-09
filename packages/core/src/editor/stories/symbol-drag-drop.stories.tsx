@@ -64,7 +64,7 @@ function SymbolSourceTree({
   )
 
   const getNodeDragData = useCallback(
-    (node: StaticDataSourceNode): Record<string, string> => ({
+    (node: StaticDataSourceNode) => ({
       [DRAG_TYPE_SYMBOL_REF]: node.data['documentId'] as string,
     }),
     [],

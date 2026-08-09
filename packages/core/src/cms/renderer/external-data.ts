@@ -32,7 +32,7 @@ function previewSlot(
   field: ExternalFieldDescriptor,
   preview: ExternalPreview,
   rawValue: unknown,
-): Slot {
+) {
   const input = toPlainInput(rawValue)
   let data: unknown
   try {
@@ -47,20 +47,17 @@ function previewSlot(
 function entryMatches(
   entry: ExternalFieldEntry | undefined,
   rawValue: unknown,
-): boolean {
+) {
   return !!entry && entry.inputKey === inputCacheKey(toPlainInput(rawValue))
 }
 
 const wrapCache = new WeakMap<object, CachedWrap>()
 const slotCache = new WeakMap<ExternalFieldEntry, Slot>()
 
-function buildSlot(
-  existing: unknown,
-  entry: ExternalFieldEntry | undefined,
-): Slot | undefined {
+function buildSlot(existing: unknown, entry: ExternalFieldEntry | undefined) {
   // A cleared/absent value has no slot even if a resolved entry lingers in the
   // store (e.g. a nullable asset field cleared back to null).
-  if (existing == null) return undefined
+  if (existing == null) return
   if (!entry) {
     return {
       input: existing,
@@ -93,7 +90,7 @@ function buildSlot(
 function entriesStillMatch(
   used: EntryRecord,
   externalData: NodeExternalData | undefined,
-): boolean {
+) {
   if (used.size === 0) return true
   for (const [key, recorded] of used) {
     if (externalData?.[key] !== recorded) return false
@@ -101,14 +98,10 @@ function entriesStillMatch(
   return true
 }
 
-function findMatchingField(
-  fields: ExternalFieldDescriptor[],
-  path: string[],
-): ExternalFieldDescriptor | undefined {
+function findMatchingField(fields: ExternalFieldDescriptor[], path: string[]) {
   for (const field of fields) {
     if (matchesWildcardPath(path, field.path)) return field
   }
-  return undefined
 }
 
 function wrapMatchedField(
@@ -116,7 +109,7 @@ function wrapMatchedField(
   field: ExternalFieldDescriptor,
   entry: ExternalFieldEntry | undefined,
   ctx: WrapCtx,
-): unknown {
+) {
   const preview = ctx.previews?.[field.resolver]
   if (preview && rawValue != null && !entryMatches(entry, rawValue)) {
     return previewSlot(field, preview, rawValue)
@@ -129,7 +122,7 @@ function wrapField(
   path: string[],
   ctx: WrapCtx,
   parentEntries: EntryRecord,
-): unknown {
+) {
   const field = findMatchingField(ctx.fields, path)
   if (field) {
     const key = pathKey(path)
@@ -149,7 +142,7 @@ function wrapChildren(
   path: string[],
   ctx: WrapCtx,
   myEntries: EntryRecord,
-): unknown {
+) {
   const isArr = Array.isArray(rawValue)
   const source = rawValue as Record<string, unknown>
   const keys = isArr
@@ -174,7 +167,7 @@ function wrapContainer(
   path: string[],
   ctx: WrapCtx,
   parentEntries: EntryRecord,
-): unknown {
+) {
   const cached = wrapCache.get(rawValue)
   if (cached && entriesStillMatch(cached.entriesUsed, ctx.externalData)) {
     for (const [k, v] of cached.entriesUsed) parentEntries.set(k, v)
@@ -193,7 +186,7 @@ export function mergeExternalData(
   externalData?: NodeExternalData,
   externalFields?: ExternalFieldDescriptor[],
   previews?: Record<string, ExternalPreview>,
-): Record<string, unknown> {
+) {
   if (!externalFields?.length) return props
   const ctx: WrapCtx = { fields: externalFields, externalData, previews }
   const root: EntryRecord = new Map()

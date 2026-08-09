@@ -23,7 +23,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
   }: UseNodeResolversOptions<TNode>,
 ) {
   const getNodeLabelById = useCallback(
-    (nodeId: string): string => {
+    (nodeId: string) => {
       const node = dataSource.getNode(nodeId)
       return node ? getNodeLabel(node) : nodeId
     },
@@ -32,7 +32,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
 
   const getNodeIconById = useMemo(() => {
     if (!getNodeIcon) return
-    return (nodeId: string): ReactNode => {
+    return (nodeId: string) => {
       const node = dataSource.getNode(nodeId)
       return node ? getNodeIcon(node) : null
     }
@@ -41,7 +41,7 @@ export function useNodeResolvers<TNode extends TreeNode>(
   const canRenameById = useMemo(() => {
     if (!onRename) return
     if (!canRename) return () => true
-    return (nodeId: string): boolean => {
+    return (nodeId: string) => {
       const node = dataSource.getNode(nodeId)
       return node ? canRename(node) : false
     }

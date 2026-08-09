@@ -14,7 +14,7 @@ import { expandWildcardPaths, pathKey } from '../wildcard-paths.js'
 export function isDescriptorInScope(
   props: Record<string, unknown>,
   descriptor: Pick<ExternalFieldDescriptor, 'path' | 'scope'>,
-): boolean {
+) {
   if (!descriptor.scope) return true
   if ('discriminatorPath' in descriptor.scope) {
     return (
@@ -40,7 +40,7 @@ export interface ScopedFieldPath {
 export function* scopedFieldPaths(
   props: Record<string, unknown>,
   descriptors: ExternalFieldDescriptor[],
-): Generator<ScopedFieldPath> {
+) {
   for (const descriptor of descriptors) {
     if (!isDescriptorInScope(props, descriptor)) continue
     for (const path of expandWildcardPaths(props, descriptor.path)) {
@@ -49,9 +49,7 @@ export function* scopedFieldPaths(
   }
 }
 
-export function externalFieldsOf(
-  schema: ComponentSchemaInput,
-): ExternalFieldDescriptor[] {
+export function externalFieldsOf(schema: ComponentSchemaInput) {
   const schemaWithExternal = schema as ComponentSchemaInput & {
     externalFields?: ExternalFieldDescriptor[]
   }
@@ -62,7 +60,7 @@ export function getInputAtPath(
   props: Record<string, unknown>,
   path: string[],
   inputSchema: z.ZodType,
-): unknown {
+) {
   const current = get(props, path)
   if (current == null) return null
   const unwrapped = unwrapZodSchema(inputSchema)

@@ -191,12 +191,7 @@ async function writePublishAudit(client: PoolClient, publishId: string) {
   )
 }
 
-async function fetchAfterSnapshots(
-  client: PoolClient,
-  variantIds: string[],
-): Promise<
-  Map<string, { documentId: string; content: unknown; metadata: unknown }>
-> {
+async function fetchAfterSnapshots(client: PoolClient, variantIds: string[]) {
   if (variantIds.length === 0) return new Map()
   const { rows } = await client.query<{
     id: string
@@ -260,7 +255,7 @@ function buildContentDiffs(
     string,
     { documentId: string; content: unknown; metadata: unknown }
   >,
-): ContentDiff[] {
+) {
   return ops
     .filter(
       (o) =>
@@ -281,7 +276,7 @@ function buildContentDiffs(
     })
 }
 
-function uniqueAffectedDocs(ops: AppliedOp[], diffs: ContentDiff[]): string[] {
+function uniqueAffectedDocs(ops: AppliedOp[], diffs: ContentDiff[]) {
   const set = new Set<string>(diffs.map((d) => d.documentId))
   for (const op of ops) {
     if (

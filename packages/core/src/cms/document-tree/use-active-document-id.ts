@@ -10,7 +10,7 @@ import { WorkspaceBreadcrumbDocumentFragment } from './operations.js'
  * Returns null while the page tree row hasn't been fetched (e.g. during route
  * transitions) or when no `/documents/:documentTreeId/*` route is matched.
  */
-export function useActiveDocumentId(): string | null {
+export function useActiveDocumentId() {
   const match = useMatch('/documents/:documentTreeId/*')
   const documentTreeId = match?.params['documentTreeId'] ?? null
   const fragment = useFragment({

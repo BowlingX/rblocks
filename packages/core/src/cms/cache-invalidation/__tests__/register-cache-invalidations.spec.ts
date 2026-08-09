@@ -17,7 +17,7 @@ const SLUG = 'products/about'
 const VARIANT = '00000000-0000-7000-8000-00000000aaaa'
 const SYMBOL = '00000000-0000-7000-8000-0000000000bb'
 
-function ctx(overrides: Partial<HandleContext>): HandleContext {
+function ctx(overrides: Partial<HandleContext>) {
   return {
     graphqlUrl: 'http://x/api/graphql',
     tokenClient: { getAccessToken: vi.fn(async () => 'token') },

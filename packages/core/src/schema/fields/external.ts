@@ -11,7 +11,7 @@ type ExternalFieldOptions = Omit<ExternalFieldMeta, 'widget' | 'resolver'>
 export function externalField<TInput extends z.ZodType, TData>(
   input: ResolverInput<TInput, TData>,
   meta?: ExternalFieldOptions,
-): TInput & ZodExternalField<TData> {
+) {
   const schema = z.lazy(() => input.inputSchema) as unknown as TInput
   ;(schema as z.ZodType).register(cms, {
     ...meta,

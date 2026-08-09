@@ -41,7 +41,7 @@ async function resolveMetaExternalFields(
   externalFields: ExternalFieldDescriptor[],
   resolve: ResolveAction,
   onFailures: ((failures: MetaResolveFailure[]) => void) | undefined,
-): Promise<Record<string, unknown>> {
+) {
   const authored = externalFields.filter(
     (descriptor) =>
       descriptor.path.includes('*') || get(stored, descriptor.path) != null,
@@ -64,7 +64,7 @@ async function resolveMetaExternalFields(
 function collectFailures(
   requests: ExternalFieldRequest[],
   resolved: Record<string, unknown>,
-): MetaResolveFailure[] {
+) {
   return requests.flatMap(({ descriptor, path, fieldPath }) => {
     const entry = get(resolved, path) as ExternalField | undefined
     if (entry?.status !== 'error') return []
@@ -81,15 +81,13 @@ function collectFailures(
 export function createDocumentMetaResolver<
   TRegistry extends DocumentTypeRegistry,
 >({ registry, resolve, onFailures }: DocumentMetaResolverConfig<TRegistry>) {
-  return async (
-    raw: unknown,
-  ): Promise<ResolvedDocumentMeta<TRegistry> | undefined> => {
-    if (!raw || typeof raw !== 'object') return undefined
+  return async (raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return
     const { type, fields } = raw as { type?: unknown; fields?: unknown }
-    if (typeof type !== 'string') return undefined
+    if (typeof type !== 'string') return
 
     const docType = (registry as DocumentTypeRegistry)[type]
-    if (!docType) return undefined
+    if (!docType) return
 
     const stored: Record<string, unknown> = {
       ...docType.defaultMeta?.(),

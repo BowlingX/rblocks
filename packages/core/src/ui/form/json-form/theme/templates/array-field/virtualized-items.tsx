@@ -25,7 +25,7 @@ const ITEM_HEIGHT = 44
 const UNION_ITEM_HEIGHT = 96
 const OVERSCAN = 2
 
-function findScrollParent(node: HTMLElement): HTMLElement {
+function findScrollParent(node: HTMLElement) {
   let current: HTMLElement | null = node.parentElement
   while (current) {
     const { overflowY } = getComputedStyle(current)
@@ -108,7 +108,7 @@ function computeRenderedSlots({
   itemIds,
   itemCount,
   estimateSize,
-}: ComputeRenderedSlotsArgs): Map<number, number> {
+}: ComputeRenderedSlotsArgs) {
   const result = new Map<number, number>()
   if (!hasScrollElement) {
     pinActiveItem(result, activeId, itemIds, estimateSize)

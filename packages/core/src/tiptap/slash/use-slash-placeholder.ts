@@ -8,9 +8,7 @@ import {
   hasSlashCommands,
 } from './slash-commands.js'
 
-export function useSlashPlaceholder(
-  config: SlashAvailabilityConfig,
-): string | null {
+export function useSlashPlaceholder(config: SlashAvailabilityConfig) {
   const intl = useIntl()
   return hasSlashCommands(config)
     ? intl.formatMessage(messages.placeholder)

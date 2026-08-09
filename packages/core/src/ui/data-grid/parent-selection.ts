@@ -20,6 +20,6 @@ export function syncParentSelection<TData extends RowData>(
 /** A row is shown selected when it is selected itself or all its children are. */
 export function isRowEffectivelySelected<TData extends RowData>(
   row: Row<TData>,
-): boolean {
+) {
   return row.getIsSelected() || row.getIsAllSubRowsSelected()
 }

@@ -13,7 +13,7 @@ export function registerWorkerAddJob(addJob: AddJobFunction | undefined) {
   runnerAddJob = addJob
 }
 
-export async function getWorkerAddJob(): Promise<AddJobFunction> {
+export async function getWorkerAddJob() {
   if (runnerAddJob) return runnerAddJob
   utilsPromise ??= makeWorkerUtils({
     connectionString: config.OWNER_DATABASE_URL,

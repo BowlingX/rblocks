@@ -13,7 +13,7 @@ import { authMessageFor } from './auth-error-messages.js'
 export function useAuthErrorMessage() {
   const intl = useIntl()
   return useCallback(
-    (error: AuthActionError, fallback?: MessageDescriptor): string => {
+    (error: AuthActionError, fallback?: MessageDescriptor) => {
       const descriptor = authMessageFor(error.code)
       if (descriptor) return intl.formatMessage(descriptor)
       if (error.message) return error.message

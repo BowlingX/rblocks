@@ -21,7 +21,7 @@ export interface AuthorizeRequest {
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-function parseRedirectTarget(params: URLSearchParams): RedirectTarget | null {
+function parseRedirectTarget(params: URLSearchParams) {
   const raw = params.get('redirect_uri')
   if (!raw) return null
   try {
@@ -33,12 +33,12 @@ function parseRedirectTarget(params: URLSearchParams): RedirectTarget | null {
 }
 
 /** Whether a real query string carries the OAuth provider's signed authorization request. */
-export function isAuthorizeRedirect(search: string): boolean {
+export function isAuthorizeRedirect(search: string) {
   const params = new URLSearchParams(search)
   return params.has(OAUTH_SIGNATURE_PARAM) && params.has(OAUTH_CLIENT_ID_PARAM)
 }
 
-export function parseAuthorizeRequest(search: string): AuthorizeRequest | null {
+export function parseAuthorizeRequest(search: string) {
   if (!isAuthorizeRedirect(search)) return null
   const params = new URLSearchParams(search)
   const clientId = params.get(OAUTH_CLIENT_ID_PARAM)
@@ -51,7 +51,7 @@ export function parseAuthorizeRequest(search: string): AuthorizeRequest | null {
   }
 }
 
-export function readAuthorizeRequest(): AuthorizeRequest | null {
+export function readAuthorizeRequest() {
   if (typeof window === 'undefined') return null
   return parseAuthorizeRequest(window.location.search)
 }

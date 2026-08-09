@@ -6,10 +6,7 @@ import { useAuthClient } from '#app/auth/client.jsx'
 
 import type { AuthorizeAppClient } from './authorize-app-screen.js'
 
-export function useClientMetadata(
-  clientId: string,
-  enabled: boolean,
-): AuthorizeAppClient | null {
+export function useClientMetadata(clientId: string, enabled: boolean) {
   const authClient = useAuthClient()
   const [client, setClient] = useState<AuthorizeAppClient | null>(null)
 

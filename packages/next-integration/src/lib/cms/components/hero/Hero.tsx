@@ -1,5 +1,8 @@
-import { type LinkFieldValue, linkHref } from '@rblocks/core/fields'
+import type { LinkFieldValue } from '@rblocks/core/fields'
+
 import { cx } from 'cva'
+
+import { linkHref } from '@/lib/cms/routing'
 
 import type { HeroProps } from '../../schemas/hero.schema'
 

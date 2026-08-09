@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from 'react'
  * observed from the `dark` class on its root element. Works inside any
  * iframe without depending on a theme context.
  */
-export function useDocumentDarkScheme(element: HTMLElement | null): boolean {
+export function useDocumentDarkScheme(element: HTMLElement | null) {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!element) return () => {}

@@ -5,7 +5,7 @@ export interface RichtextMenuKeys {
   slash: string
 }
 
-export function richtextMenuKeys(scope: string): RichtextMenuKeys {
+export function richtextMenuKeys(scope: string) {
   return {
     bubble: `richtext-bubble-${scope}`,
     slash: `richtext-slash-${scope}`,

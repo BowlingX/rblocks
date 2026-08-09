@@ -22,7 +22,7 @@ function rectChanged(
   nextY: number,
   nextW: number,
   nextH: number,
-): boolean {
+) {
   return (
     prevPos?.x !== nextX ||
     prevPos?.y !== nextY ||

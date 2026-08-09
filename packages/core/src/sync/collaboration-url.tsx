@@ -18,7 +18,7 @@ export function CollaborationUrlProvider({
   )
 }
 
-export function useCollaborationUrl(): string {
+export function useCollaborationUrl() {
   const url = use(CollaborationUrlContext)
   if (!url) {
     throw new Error('useCollaborationUrl requires a CollaborationUrlProvider')

@@ -1,4 +1,12 @@
 {
+  "analysis_identity": {
+    "mode": "syntactic",
+    "semantic_schema_version": 1,
+    "capabilities": [],
+    "project_config_hash": "",
+    "backend_family": "",
+    "completeness": "complete"
+  },
   "unused_files": [
     "dev-import-loader.mjs",
     "packages/backend/nft-prune.ts",
@@ -6,7 +14,7 @@
     "packages/next-integration/src/app/(cms)/[[...catchAll]]/page.module.css"
   ],
   "unused_exports": [
-    "packages/docs/src/app/llms.mdx/docs/[[...slug]]/route.ts:generateStaticParams",
+    "packages/docs/src/app/llms.mdx/[[...slug]]/route.ts:generateStaticParams",
     "packages/docs/src/app/og/docs/[...slug]/route.tsx:generateStaticParams"
   ],
   "unused_types": [],

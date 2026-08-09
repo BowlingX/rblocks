@@ -55,7 +55,7 @@ const OutputSchema = VariantSummarySchema.omit({ isBaseline: true })
 function mergedBound(
   submitted: string | null | undefined,
   current: string | null | undefined,
-): string | null {
+) {
   if (submitted === null) return null
   return submitted ?? current ?? null
 }

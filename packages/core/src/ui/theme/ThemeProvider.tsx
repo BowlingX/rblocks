@@ -67,7 +67,7 @@ function subscribeToSchemeChange(onChange: () => void) {
  * The theme with `system` resolved against the user agent's color-scheme
  * preference. Works without a ThemeProvider, where it follows the user agent.
  */
-export function useResolvedColorScheme(): 'light' | 'dark' {
+export function useResolvedColorScheme() {
   const theme = useOptionalTheme()?.theme ?? 'system'
   return useSyncExternalStore(
     subscribeToSchemeChange,

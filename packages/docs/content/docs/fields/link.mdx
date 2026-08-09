@@ -50,12 +50,18 @@ If a linked document is later deleted, the value is kept and shown as
 
 ## Rendering
 
-Components receive the stored value directly. Use `linkHref` to build a
-root-relative URL (`null` when nothing is selected):
+Components receive the stored value directly. Turning `slugPath` into a URL is
+the application's job — the field stays out of routing, because URL conventions
+belong to whatever serves the pages. Keep that mapping in one helper:
 
 ```tsx
-import { type LinkFieldValue, linkHref } from '@rblocks/core/fields'
+import type { LinkFieldValue } from '@rblocks/core/fields'
 import type { PropsOf } from '@rblocks/core/schema'
+
+function linkHref(value: LinkFieldValue | null | undefined) {
+  if (!value) return null
+  return `/${value.slugPath}`
+}
 
 const NO_PAGES: LinkFieldValue[] = []
 
@@ -76,6 +82,12 @@ export function Cta({
   )
 }
 ```
+
+<Callout>
+  The Next.js integration ships this helper in `src/lib/cms/routing.ts`, where
+  it also applies the homepage convention: a root-level page with the slug
+  `index` is served at `/`, so a link to it renders as `/` rather than `/index`.
+</Callout>
 
 `isLinkValue(value)` is available as a type guard when walking arbitrary
 content JSON for link values, and `LinkFieldValue` is the exported value type.

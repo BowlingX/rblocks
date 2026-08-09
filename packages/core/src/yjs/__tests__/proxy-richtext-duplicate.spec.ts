@@ -11,7 +11,7 @@ import {
 
 setupProxyTests()
 
-function nameOf(item: unknown): string {
+function nameOf(item: unknown) {
   return (item as { name: string }).name
 }
 

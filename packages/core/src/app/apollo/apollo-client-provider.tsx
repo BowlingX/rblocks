@@ -44,7 +44,7 @@ function mergeNodesConnection(
   existing: NodesConnection | undefined,
   incoming: NodesConnection,
   { args }: { args: Record<string, unknown> | null },
-): NodesConnection {
+) {
   if (!existing || !args?.['after']) return incoming
   return {
     ...incoming,

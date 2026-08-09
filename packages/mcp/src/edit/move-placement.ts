@@ -11,7 +11,7 @@ function landingProblem(
   op: MoveOp,
   nodeType: string,
   parentId: string,
-): string | null {
+) {
   if (
     op.node === parentId ||
     doc.tree.getAllDescendants(op.node).includes(parentId)
@@ -33,7 +33,7 @@ export function movePlacementProblem(
   registry: SchemaRegistry,
   op: MoveOp,
   nodeType: string,
-): string | null {
+) {
   if (op.position !== 'inside') {
     const parentId = doc.tree.getNodeParentFromKey(op.target)
     if (!parentId) {

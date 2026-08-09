@@ -30,7 +30,7 @@ export interface ReferenceScan {
 function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
-): ReferenceInsideWrite[] {
+) {
   const written = path.split('.')
   return constraints.flatMap((constraint) => {
     const declared = constraint.path.split('.')
@@ -50,7 +50,7 @@ export function scanReferences(
   path: string,
   value: unknown,
   replace: (next: unknown) => void,
-): ReferenceScan {
+) {
   const constraints = descriptor?.references ?? []
 
   const targets = fieldTargets(constraints, path, value).flatMap((target) => {

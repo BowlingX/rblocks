@@ -37,7 +37,7 @@ export interface EditorCanvasStoreBundle {
   canvasRef: RefObject<InfiniteCanvasRef | null>
 }
 
-export function createEditorCanvasStore(): EditorCanvasStoreBundle {
+export function createEditorCanvasStore() {
   const canvasRef: RefObject<InfiniteCanvasRef | null> = { current: null }
 
   const store = createStore<EditorCanvasStore>((set) => ({

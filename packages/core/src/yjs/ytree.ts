@@ -75,7 +75,7 @@ export class Ytree<T = unknown> {
     })
   }
 
-  #addToChildrenIndex(parentKey: string, childKey: string): void {
+  #addToChildrenIndex(parentKey: string, childKey: string) {
     let children = this.#childrenIndex.get(parentKey)
     if (!children) {
       children = new Set()
@@ -84,7 +84,7 @@ export class Ytree<T = unknown> {
     children.add(childKey)
   }
 
-  #removeFromChildrenIndex(parentKey: string, childKey: string): void {
+  #removeFromChildrenIndex(parentKey: string, childKey: string) {
     const children = this.#childrenIndex.get(parentKey)
     if (children) {
       children.delete(childKey)
@@ -94,9 +94,7 @@ export class Ytree<T = unknown> {
     }
   }
 
-  #processStructureEvents(
-    events: Y.YEvent<Y.Map<Y.Map<string>>>[],
-  ): Set<string> {
+  #processStructureEvents(events: Y.YEvent<Y.Map<Y.Map<string>>>[]) {
     const affectedParents = new Set<string>()
 
     for (const event of events) {
@@ -174,7 +172,7 @@ export class Ytree<T = unknown> {
   // Richtext fragment edits render via editor bindings and must not notify
   // node subscribers; events on the fragment itself still do (the
   // empty-field placeholder swap depends on that).
-  #isInsideRichTextFragment(target: Y.AbstractType<unknown>): boolean {
+  #isInsideRichTextFragment(target: Y.AbstractType<unknown>) {
     let cursor = target.parent
     while (cursor !== null && cursor !== this.#values) {
       if (cursor instanceof Y.XmlFragment) return true
@@ -183,7 +181,7 @@ export class Ytree<T = unknown> {
     return false
   }
 
-  #extractChangedNodeIds(events: Y.YEvent<Y.Map<T | null>>[]): Set<string> {
+  #extractChangedNodeIds(events: Y.YEvent<Y.Map<T | null>>[]) {
     const changedNodeIds = new Set<string>()
 
     for (const event of events) {
@@ -204,23 +202,23 @@ export class Ytree<T = unknown> {
     return changedNodeIds
   }
 
-  get structureMap(): Y.Map<Y.Map<string>> {
+  get structureMap() {
     return this.#structure
   }
 
-  get valuesMap(): Y.Map<T | null> {
+  get valuesMap() {
     return this.#values
   }
 
-  generateNodeKey(): string {
+  generateNodeKey() {
     return `node-${crypto.randomUUID()}`
   }
 
-  getNodeValueFromKey(key: string): T | null {
+  getNodeValueFromKey(key: string) {
     return this.#values.get(key) ?? null
   }
 
-  getNodeChildrenFromKey(key: string): string[] {
+  getNodeChildrenFromKey(key: string) {
     const cached = this.#sortedChildrenCache.get(key)
     if (cached !== undefined) {
       return cached
@@ -253,13 +251,13 @@ export class Ytree<T = unknown> {
     return sorted
   }
 
-  getNodeParentFromKey(key: string): string | null {
+  getNodeParentFromKey(key: string) {
     const nodeMap = this.#structure.get(key)
     const parentKey = nodeMap?.get('parentKey')
     return parentKey && parentKey !== '' ? parentKey : null
   }
 
-  getAllDescendants(key: string, result: string[] = []): string[] {
+  getAllDescendants(key: string, result: string[] = []) {
     const children = this.getNodeChildrenFromKey(key)
     for (const childKey of children) {
       result.push(childKey)
@@ -268,21 +266,21 @@ export class Ytree<T = unknown> {
     return result
   }
 
-  sortChildrenByOrder(childKeys: string[], parentKey: string): string[] {
+  sortChildrenByOrder(childKeys: string[], parentKey: string) {
     const orderedChildren = this.getNodeChildrenFromKey(parentKey)
     const childSet = new Set(childKeys)
     return orderedChildren.filter((key) => childSet.has(key))
   }
 
-  hasNode(key: string): boolean {
+  hasNode(key: string) {
     return this.#structure.has(key)
   }
 
-  getRootId(): string {
+  getRootId() {
     return this.#rootId
   }
 
-  createNode(parentKey: string, nodeKey: string, value: T | null): void {
+  createNode(parentKey: string, nodeKey: string, value: T | null) {
     if (this.#structure.has(nodeKey)) {
       throw new Error(`Node ${nodeKey} already exists`)
     }
@@ -319,14 +317,14 @@ export class Ytree<T = unknown> {
     this.#values.set(nodeKey, value)
   }
 
-  updateNodeValue(key: string, value: T | null): void {
+  updateNodeValue(key: string, value: T | null) {
     if (!this.#structure.has(key)) {
       throw new Error(`Node ${key} does not exist`)
     }
     this.#values.set(key, value)
   }
 
-  deleteNode(key: string): void {
+  deleteNode(key: string) {
     if (key === this.#rootId) {
       throw new Error('Cannot delete root node')
     }
@@ -344,7 +342,7 @@ export class Ytree<T = unknown> {
     }
   }
 
-  deleteNodeAndDescendants(key: string): void {
+  deleteNodeAndDescendants(key: string) {
     if (key === this.#rootId) {
       throw new Error('Cannot delete root node')
     }
@@ -386,7 +384,7 @@ export class Ytree<T = unknown> {
     this.#values.delete(key)
   }
 
-  moveChildToParent(childKey: string, newParentKey: string): void {
+  moveChildToParent(childKey: string, newParentKey: string) {
     if (childKey === this.#rootId) {
       throw new Error('Cannot move root node')
     }
@@ -418,7 +416,7 @@ export class Ytree<T = unknown> {
     childYMap.set('parentKey', newParentKey)
   }
 
-  #moveToBoundary(key: string, edge: 'start' | 'end'): void {
+  #moveToBoundary(key: string, edge: 'start' | 'end') {
     const nodeMap = this.#structure.get(key)
     if (!nodeMap) return
 
@@ -453,15 +451,15 @@ export class Ytree<T = unknown> {
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
-  setNodeOrderToStart(key: string): void {
+  setNodeOrderToStart(key: string) {
     this.#moveToBoundary(key, 'start')
   }
 
-  setNodeOrderToEnd(key: string): void {
+  setNodeOrderToEnd(key: string) {
     this.#moveToBoundary(key, 'end')
   }
 
-  #moveAdjacent(key: string, pivotKey: string, side: 'after' | 'before'): void {
+  #moveAdjacent(key: string, pivotKey: string, side: 'after' | 'before') {
     const nodeMap = this.#structure.get(key)
     const pivotMap = this.#structure.get(pivotKey)
     if (!nodeMap || !pivotMap) return
@@ -504,16 +502,16 @@ export class Ytree<T = unknown> {
     nodeMap.set('orderIndex', newOrderIndex)
   }
 
-  setNodeAfter(key: string, afterKey: string): void {
+  setNodeAfter(key: string, afterKey: string) {
     this.#moveAdjacent(key, afterKey, 'after')
   }
 
-  setNodeBefore(key: string, beforeKey: string): void {
+  setNodeBefore(key: string, beforeKey: string) {
     this.#moveAdjacent(key, beforeKey, 'before')
   }
 
   /** Subscribe to changes in a specific parent's children list */
-  observeChildren(parentKey: string, callback: TreeObserver): void {
+  observeChildren(parentKey: string, callback: TreeObserver) {
     let observers = this.#childrenObservers.get(parentKey)
     if (!observers) {
       observers = new Set()
@@ -523,7 +521,7 @@ export class Ytree<T = unknown> {
   }
 
   /** Unsubscribe from changes in a specific parent's children list */
-  unobserveChildren(parentKey: string, callback: TreeObserver): void {
+  unobserveChildren(parentKey: string, callback: TreeObserver) {
     const observers = this.#childrenObservers.get(parentKey)
     if (observers) {
       observers.delete(callback)
@@ -533,7 +531,7 @@ export class Ytree<T = unknown> {
     }
   }
 
-  #notifyChildrenObservers(parentKey: string): void {
+  #notifyChildrenObservers(parentKey: string) {
     const observers = this.#childrenObservers.get(parentKey)
     if (observers) {
       for (const observer of observers) {
@@ -542,22 +540,22 @@ export class Ytree<T = unknown> {
     }
   }
 
-  observe(callback: TreeObserver): void {
+  observe(callback: TreeObserver) {
     this.#structureObservers.add(callback)
   }
 
-  unobserve(callback: TreeObserver): void {
+  unobserve(callback: TreeObserver) {
     this.#structureObservers.delete(callback)
   }
 
-  #notifyStructureObservers(): void {
+  #notifyStructureObservers() {
     for (const observer of this.#structureObservers) {
       observer()
     }
   }
 
   /** Subscribe to changes for a specific node's value */
-  observeNode(nodeKey: string, callback: TreeObserver): void {
+  observeNode(nodeKey: string, callback: TreeObserver) {
     let observers = this.#nodeObservers.get(nodeKey)
     if (!observers) {
       observers = new Set()
@@ -567,7 +565,7 @@ export class Ytree<T = unknown> {
   }
 
   /** Unsubscribe from changes for a specific node's value */
-  unobserveNode(nodeKey: string, callback: TreeObserver): void {
+  unobserveNode(nodeKey: string, callback: TreeObserver) {
     const observers = this.#nodeObservers.get(nodeKey)
     if (observers) {
       observers.delete(callback)
@@ -577,7 +575,7 @@ export class Ytree<T = unknown> {
     }
   }
 
-  #notifyNodeObservers(nodeKey: string): void {
+  #notifyNodeObservers(nodeKey: string) {
     const observers = this.#nodeObservers.get(nodeKey)
     if (observers) {
       for (const observer of observers) {

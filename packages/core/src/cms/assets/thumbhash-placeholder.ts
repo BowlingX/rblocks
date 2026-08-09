@@ -19,7 +19,7 @@ function averagePixel(
   y0: number,
   x1: number,
   y1: number,
-): [number, number, number, number] {
+) {
   let r = 0
   let g = 0
   let b = 0
@@ -43,7 +43,7 @@ function averagePixel(
   ]
 }
 
-function downscale(source: RgbaImage): RgbaImage {
+function downscale(source: RgbaImage) {
   const scale = MAX_EDGE / Math.max(source.w, source.h)
   if (scale >= 1) return source
 
@@ -64,8 +64,8 @@ function downscale(source: RgbaImage): RgbaImage {
   return { w, h, rgba }
 }
 
-export function thumbhashToDataUrl(hash?: string | null): string | undefined {
-  if (!hash) return undefined
+export function thumbhashToDataUrl(hash?: string | null) {
+  if (!hash) return
   if (cache.has(hash)) return cache.get(hash)
   let dataUrl: string | undefined
   try {

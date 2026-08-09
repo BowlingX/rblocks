@@ -27,10 +27,10 @@ export function buildIframeVirtualElement({
   editor,
   iframeEl,
   getScale,
-}: IframeProjectionParams): VirtualElement | null {
+}: IframeProjectionParams) {
   if (!editor || editor.isDestroyed || !iframeEl) return null
 
-  const getRect = (): DOMRect => {
+  const getRect = () => {
     const view = editor.view
     const { from, to } = editor.state.selection
     const start = view.coordsAtPos(from)

@@ -65,7 +65,7 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
 })
 
-function readErrorBreadcrumbs(ownerDoc: Document): string[] {
+function readErrorBreadcrumbs(ownerDoc: Document) {
   const popup = ownerDoc.body.querySelector('[role="dialog"]')
   if (!popup) throw new Error('errors popover not open')
   return Array.from(
@@ -73,7 +73,7 @@ function readErrorBreadcrumbs(ownerDoc: Document): string[] {
   ).map((el) => el.textContent ?? '')
 }
 
-function readItemPreviews(ownerDoc: Document): string[] {
+function readItemPreviews(ownerDoc: Document) {
   return Array.from(
     ownerDoc.body.querySelectorAll<HTMLInputElement>(
       'input[readonly][type="button"]',

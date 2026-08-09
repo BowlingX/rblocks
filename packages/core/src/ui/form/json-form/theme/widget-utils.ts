@@ -2,11 +2,10 @@ import type { EnumOptionsType, RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
 
 import type { EmptyValue } from '#ui/form/json-form/json-schema'
 
-export function resolveEmptyValue(value: EmptyValue | undefined): unknown {
-  if (!value) return undefined
+export function resolveEmptyValue(value: EmptyValue | undefined) {
+  if (!value) return
   if (value.type === 'null') return null
   if (value.type === 'value') return value.value
-  return undefined
 }
 
 export function buildEnumItems<S extends StrictRJSFSchema = RJSFSchema>(

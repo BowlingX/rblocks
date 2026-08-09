@@ -95,13 +95,10 @@ export interface ExternalFieldDescriptor {
   select?: ExternalFieldSelect
 }
 
-export function collectExternalFields(
-  schema: z.ZodType,
-  path: string[] = [],
-): ExternalFieldDescriptor[] {
+export function collectExternalFields(schema: z.ZodType, path: string[] = []) {
   return collectFieldPaths(
     schema,
-    (visit): ExternalFieldDescriptor | null => {
+    (visit) => {
       const meta = getFieldMeta(visit.schema)
       if (meta?.widget !== 'external') return null
       const externalMeta = meta as ExternalFieldMeta

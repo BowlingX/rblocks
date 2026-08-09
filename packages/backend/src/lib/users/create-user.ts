@@ -28,7 +28,7 @@ export interface CreateUserResult {
 export async function createVerifiedUser(
   auth: AppAuth,
   input: CreateUserInput,
-): Promise<CreateUserResult> {
+) {
   const ctx = await auth.$context
   const existing = await ctx.internalAdapter.findUserByEmail(input.email)
   if (existing) {

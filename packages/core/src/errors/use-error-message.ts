@@ -10,7 +10,7 @@ import { extractErrorCode } from './extract-error-code.js'
 export function useErrorMessage() {
   const intl = useIntl()
   return useCallback(
-    (error: unknown): string => {
+    (error: unknown) => {
       const code = extractErrorCode(error)
       if (code) return intl.formatMessage(errorMessages[code])
       if (error instanceof Error && error.message) return error.message

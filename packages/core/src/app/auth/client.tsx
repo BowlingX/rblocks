@@ -43,9 +43,7 @@ type AppAuthClient = ReturnType<
   }>
 >
 
-const createAppAuthClient = (
-  authClientOptions: AuthClientOptions = {},
-): AppAuthClient =>
+const createAppAuthClient = (authClientOptions: AuthClientOptions = {}) =>
   createAuthClient({
     sessionOptions: {
       refetchOnWindowFocus: true,

@@ -26,7 +26,7 @@ const REASON_MESSAGES: Record<AssetErrorReason, MessageDescriptor> = {
 export function deriveUploadStatus(
   file: AssetUppyFile,
   processing?: AssetProcessingEntry,
-): UploadFileStatus {
+) {
   if (file.error || processing?.state === 'failed') return 'failed'
   if (processing?.state === 'ready') {
     return processing.classificationStatus === 'pending' ? 'analyzing' : 'ready'
@@ -40,7 +40,7 @@ export function deriveUploadError(
   intl: IntlShape,
   file: AssetUppyFile,
   processing?: AssetProcessingEntry,
-): string | undefined {
+) {
   const serverCode = file.meta.serverErrorCode
   if (serverCode && serverCode in errorMessages) {
     return intl.formatMessage(
@@ -57,7 +57,7 @@ export function deriveUploadError(
 
 export function isRetryableProcessingFailure(
   processing?: AssetProcessingEntry,
-): boolean {
+) {
   return (
     processing?.state === 'failed' &&
     processing.errorReason === 'processing_error'
@@ -67,7 +67,7 @@ export function isRetryableProcessingFailure(
 export function canRetryUpload(
   file: AssetUppyFile,
   processing?: AssetProcessingEntry,
-): boolean {
+) {
   if (processing?.state !== 'failed') return true
   return isRetryableProcessingFailure(processing) && file.meta.assetId != null
 }
@@ -81,7 +81,7 @@ export function uploadRetryAction(
   file: AssetUppyFile,
   processing: AssetProcessingEntry | undefined,
   actions: UploadRetryActions,
-): void {
+) {
   const assetId = file.meta.assetId
   if (processing?.state === 'failed' && assetId) {
     actions.retryProcessing(assetId)

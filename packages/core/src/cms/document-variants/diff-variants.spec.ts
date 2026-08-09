@@ -9,7 +9,7 @@ import { diffVariants } from './diff-variants.js'
 type VariantSeed = Partial<DocumentVariantData> &
   Pick<DocumentVariantData, 'rowId' | 'displayName' | 'orderIndex'>
 
-function makeVariant(seed: VariantSeed): DocumentVariantData {
+function makeVariant(seed: VariantSeed) {
   return {
     __typename: 'DocumentVariant',
     documentId: '00000000-0000-0000-0000-00000000aaaa',
@@ -20,7 +20,7 @@ function makeVariant(seed: VariantSeed): DocumentVariantData {
   } as DocumentVariantData
 }
 
-function asFormItem(v: DocumentVariantData): VariantFormItem {
+function asFormItem(v: DocumentVariantData) {
   return {
     rowId: v.rowId,
     displayName: v.displayName,
@@ -32,7 +32,7 @@ function asFormItem(v: DocumentVariantData): VariantFormItem {
 function pickLowestKey(
   original: DocumentVariantData[],
   updates: { rowId: string; orderIndex?: string | null }[],
-): string {
+) {
   const post = original.map((v) => {
     const u = updates.find((x) => x.rowId === v.rowId)
     return { rowId: v.rowId, orderIndex: u?.orderIndex ?? v.orderIndex }

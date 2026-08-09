@@ -64,7 +64,7 @@ declare global {
 }
 
 const memoOnceCache = new WeakMap<() => unknown, unknown>()
-function useMemoOnce<T>(factory: () => T): T {
+function useMemoOnce<T>(factory: () => T) {
   if (!memoOnceCache.has(factory)) {
     memoOnceCache.set(factory, factory())
   }
@@ -104,12 +104,12 @@ const meta = preview.meta({
 })
 const TOOLBAR_SELECTOR = '[role="toolbar"][aria-label="Text formatting"]'
 
-function getToolbarMenuEl(): HTMLElement | null {
+function getToolbarMenuEl() {
   const toolbar = document.body.querySelector<HTMLElement>(TOOLBAR_SELECTOR)
   return toolbar?.parentElement ?? null
 }
 
-function isToolbarVisible(): boolean {
+function isToolbarVisible() {
   const el = getToolbarMenuEl()
   if (!el) return false
   return window.getComputedStyle(el).visibility !== 'hidden'

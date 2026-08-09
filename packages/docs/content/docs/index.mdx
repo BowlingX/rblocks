@@ -5,9 +5,9 @@ description: A schema-first collaborative content Canvas for the AI area
 
 import { Callout } from 'fumadocs-ui/components/callout'
 
-# 𝕣blocks
+# rblocks
 
-𝕣blocks (aka **reactive**-blocks) is a schema-first React CMS framework that turns [Zod](https://zod.dev/) schemas into a fully functional,
+rblocks (aka **reactive**-blocks) is a schema-first React CMS framework that turns [Zod](https://zod.dev/) schemas into a fully functional,
 real-time collaborative document editor. Define your content model once — types, validation, editor UI are all derived automatically.
 
 ## The Problem
@@ -19,7 +19,7 @@ maintenance burden that grows with every new component.
 
 ## The Approach
 
-𝕣blocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
+rblocks inverts this. You write a single Zod schema per component, and everything else is derived from it:
 
 ```ts twoslash title="hero.schema.ts"
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
@@ -104,7 +104,7 @@ See [External Data](/external-data) for the full resolver guide.
 
 ## Real-Time Collaboration
 
-𝕣blocks uses [Yjs](https://yjs.dev) as its CRDT storage layer.
+rblocks uses [Yjs](https://yjs.dev) as its CRDT storage layer.
 
 A proxy layer converts between `Yjs` types and plain JavaScript objects, so your React components receive _normal_ props
 while the underlying data stays synchronized across clients.

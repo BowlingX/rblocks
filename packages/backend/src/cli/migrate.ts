@@ -15,7 +15,7 @@ Required environment variables:
   DB_ROLE_CLIENT_PASSWORD
 `
 
-function requiredEnv(name: string): string {
+function requiredEnv(name: string) {
   const value = process.env[name]
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`)
@@ -23,7 +23,7 @@ function requiredEnv(name: string): string {
   return value
 }
 
-export async function run(): Promise<void> {
+export async function run() {
   await current({
     connectionString: requiredEnv('OWNER_DATABASE_URL'),
     placeholders: {

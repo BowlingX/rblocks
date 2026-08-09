@@ -13,15 +13,11 @@ export interface OpProblem {
   message: string
 }
 
-function isSlotId(id: string): boolean {
+function isSlotId(id: string) {
   return id.includes(':')
 }
 
-function checkPlacement(
-  parent: string,
-  index: number,
-  op: string,
-): OpProblem[] {
+function checkPlacement(parent: string, index: number, op: string) {
   if (parent === ROOT || isSlotId(parent) || isRefAddress(parent)) return []
   return [
     {
@@ -37,7 +33,7 @@ function checkSeededSlots(
   op: Extract<EditOp, { op: 'add_component' }>,
   index: number,
   descriptor: ComponentDescriptor,
-): OpProblem[] {
+) {
   if (!Array.isArray(op.seedDefaultSlots)) return []
   const declared = descriptor.slots.map((slot) => slot.name)
   return op.seedDefaultSlots
@@ -56,7 +52,7 @@ function checkAdd(
   op: Extract<EditOp, { op: 'add_component' }>,
   index: number,
   components: ComponentDescriptor[],
-): OpProblem[] {
+) {
   const problems = checkPlacement(op.parent, index, op.op)
   const descriptor = components.find((component) => component.type === op.type)
   if (!descriptor) {
@@ -75,12 +71,7 @@ function checkAdd(
  * component with nowhere to put children, and every renderer drops whatever
  * hangs below a slot parented to something that never declared it.
  */
-function checkNotSlot(
-  nodeId: string,
-  index: number,
-  op: string,
-  verb: string,
-): OpProblem[] {
+function checkNotSlot(nodeId: string, index: number, op: string, verb: string) {
   if (!isSlotId(nodeId)) return []
   return [
     {
@@ -91,10 +82,7 @@ function checkNotSlot(
   ]
 }
 
-function checkMove(
-  op: Extract<EditOp, { op: 'move' }>,
-  index: number,
-): OpProblem[] {
+function checkMove(op: Extract<EditOp, { op: 'move' }>, index: number) {
   // `canDropType` answers `true` for before/after against a slot id — it
   // resolves the parent to the slot's owner, laundering allowedTypes. This is
   // the only gate for that case.
@@ -116,7 +104,7 @@ function checkMove(
 function checkDelete(
   op: Extract<EditOp, { op: 'delete' | 'duplicate' }>,
   index: number,
-): OpProblem[] {
+) {
   const verb = op.op === 'delete' ? 'deleted' : 'duplicated'
   if (op.node !== ROOT) return checkNotSlot(op.node, index, op.op, verb)
   // deleteNode empties `values` before the tree layer throws, and Y.transact
@@ -130,7 +118,7 @@ function checkDelete(
   ]
 }
 
-function editAddressProblem(edit: RichTextEditStep): string | null {
+function editAddressProblem(edit: RichTextEditStep) {
   if (edit.action !== 'append') {
     return edit.index === undefined
       ? `${edit.action} needs \`index\` — the 0-based top-level block position from get_document`
@@ -145,7 +133,7 @@ function editAddressProblem(edit: RichTextEditStep): string | null {
   return null
 }
 
-function editContentProblem(edit: RichTextEditStep): string | null {
+function editContentProblem(edit: RichTextEditStep) {
   if (edit.action === 'delete') {
     return edit.content === undefined
       ? null
@@ -166,14 +154,14 @@ function editContentProblem(edit: RichTextEditStep): string | null {
   return null
 }
 
-function editShapeProblem(edit: RichTextEditStep): string | null {
+function editShapeProblem(edit: RichTextEditStep) {
   return editAddressProblem(edit) ?? editContentProblem(edit)
 }
 
 function checkEditRichText(
   op: Extract<EditOp, { op: 'edit_richtext' }>,
   index: number,
-): OpProblem[] {
+) {
   const problems: OpProblem[] = []
   const occupied = new Map<number, string>()
 
@@ -205,7 +193,7 @@ function checkEditRichText(
   return problems
 }
 
-function overlapsField(patchPath: string, fieldPath: string): boolean {
+function overlapsField(patchPath: string, fieldPath: string) {
   return (
     patchPath === fieldPath ||
     patchPath.startsWith(`${fieldPath}.`) ||
@@ -218,7 +206,7 @@ function overlapsField(patchPath: string, fieldPath: string): boolean {
  * so another write to the same field in the same batch would clobber them (or
  * be clobbered) wholesale — refused rather than ordered.
  */
-function crossFieldProblems(ops: EditOp[]): OpProblem[] {
+function crossFieldProblems(ops: EditOp[]) {
   const problems: OpProblem[] = []
   const patches = ops.flatMap((op, index) =>
     op.op === 'set_props'
@@ -261,7 +249,7 @@ function crossFieldProblems(ops: EditOp[]): OpProblem[] {
 export function staticOpProblems(
   ops: EditOp[],
   components: ComponentDescriptor[],
-): OpProblem[] {
+) {
   const perOp = ops.flatMap((op, index) => {
     switch (op.op) {
       case 'add_component':

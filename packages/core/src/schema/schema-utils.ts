@@ -7,7 +7,7 @@ import { cms } from './registry.js'
 export function walkZodWrappers<T>(
   schema: z.ZodType,
   visitor: (current: z.ZodType) => T | undefined,
-): { result: T | undefined; innermost: z.ZodType } {
+) {
   let current: z.ZodType = schema
   const visited = new Set<z.ZodType>()
 
@@ -47,7 +47,7 @@ export function walkZodWrappers<T>(
 const fieldMetaCache = new WeakMap<z.ZodType, CMSFieldMeta | undefined>()
 const unwrapCache = new WeakMap<z.ZodType, z.ZodType>()
 
-export function unwrapZodSchema(schema: z.ZodType): z.ZodType {
+export function unwrapZodSchema(schema: z.ZodType) {
   if (unwrapCache.has(schema)) {
     return unwrapCache.get(schema)!
   }
@@ -57,7 +57,7 @@ export function unwrapZodSchema(schema: z.ZodType): z.ZodType {
   return innermost
 }
 
-export function getFieldMeta(schema: z.ZodType): CMSFieldMeta | undefined {
+export function getFieldMeta(schema: z.ZodType) {
   if (fieldMetaCache.has(schema)) {
     return fieldMetaCache.get(schema)
   }
@@ -122,9 +122,7 @@ export function isOptionalOrNullable(schema: z.ZodType) {
   return schema.safeParse(undefined).success || schema.safeParse(null).success
 }
 
-export function resolveStructuralDefault(
-  fieldSchema: z.ZodType,
-): unknown | undefined {
+export function resolveStructuralDefault(fieldSchema: z.ZodType) {
   const unwrapped = unwrapZodSchema(fieldSchema)
 
   if (unwrapped instanceof z.ZodArray) {
@@ -160,8 +158,6 @@ export function resolveStructuralDefault(
   if (unwrapped instanceof z.ZodLiteral) {
     return unwrapped.value
   }
-
-  return undefined
 }
 
 export function resolveStructuralDefaults(
@@ -180,18 +176,12 @@ export function resolveStructuralDefaults(
   }
 }
 
-export function getFieldMetaAtPath(
-  schema: z.ZodType,
-  path: string | string[],
-): CMSFieldMeta | undefined {
+export function getFieldMetaAtPath(schema: z.ZodType, path: string | string[]) {
   const fieldSchema = getSchemaAtPath(schema, path)
   return fieldSchema ? getFieldMeta(fieldSchema) : undefined
 }
 
-export function getFieldSchemaAtPath(
-  schema: z.ZodType,
-  path: string[],
-): z.ZodType | undefined {
+export function getFieldSchemaAtPath(schema: z.ZodType, path: string[]) {
   return getSchemaAtPath(schema, path) ?? undefined
 }
 
@@ -206,9 +196,7 @@ export interface NumericConstraints {
  * (`.min()`/`.max()`/`.multipleOf()`) — the same constraints the form widgets
  * enforce through the generated JSON Schema.
  */
-export function getNumericConstraints(
-  schema: z.ZodType | null | undefined,
-): NumericConstraints {
+export function getNumericConstraints(schema: z.ZodType | null | undefined) {
   if (!schema) return {}
   const unwrapped = unwrapZodSchema(schema)
   if (!(unwrapped instanceof z.ZodNumber)) return {}
@@ -220,13 +208,10 @@ export function getNumericConstraints(
   return { min: json.minimum, max: json.maximum, step: json.multipleOf }
 }
 
-export function getArrayElementSchema(
-  schema: z.ZodType | undefined,
-): z.ZodType | undefined {
-  if (!schema) return undefined
+export function getArrayElementSchema(schema: z.ZodType | undefined) {
+  if (!schema) return
   const unwrapped = unwrapZodSchema(schema)
   if ('element' in unwrapped && unwrapped.element) {
     return unwrapped.element as z.ZodType
   }
-  return undefined
 }

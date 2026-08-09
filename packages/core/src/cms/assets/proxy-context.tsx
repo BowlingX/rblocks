@@ -20,6 +20,6 @@ export function AssetProxyBaseProvider({
   )
 }
 
-export function useAssetProxyBase(): string {
+export function useAssetProxyBase() {
   return use(AssetProxyBaseContext)
 }

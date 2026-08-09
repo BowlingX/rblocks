@@ -1,10 +1,10 @@
-# 𝕣blocks
+# rblocks
 
 ![Health](.github/badges/health.svg) ![Styling](.github/badges/styling.svg)
 
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
-**𝕣blocks** (reactive-blocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
+**rblocks** (reactive-blocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
 
 - **Schema-first** — one `defineComponent` schema per component drives prop types (`PropsOf`), runtime validation, and the generated editing UI.
 - **Real-time collaborative** — multiplayer editing built on Yjs and Hocuspocus: presence, variants, symbols, and a publish workflow.
@@ -13,14 +13,14 @@
 
 ## Repository layout
 
-| Package                                                  | Description                                                                | Coverage                                                     |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit | ![Coverage](.github/badges/coverage-core.svg)                |
-| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        | ![Coverage](.github/badges/coverage-backend.svg)             |
-| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Coverage](.github/badges/coverage-mcp.svg)                 |
-| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Coverage](.github/badges/coverage-next-integration.svg)    |
-| [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                            |
-| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           | —                                                            |
+| Package                                                  | Description                                                                | Health                                                  | Coverage                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| [`packages/core`](packages/core)                         | The framework: schema system, visual editor, collaboration runtime, UI kit | ![Health](.github/badges/health-core.svg)               | ![Coverage](.github/badges/coverage-core.svg)             |
+| [`packages/backend`](packages/backend)                   | GraphQL API, collaboration server, asset pipeline, workers, ops CLI        | ![Health](.github/badges/health-backend.svg)            | ![Coverage](.github/badges/coverage-backend.svg)          |
+| [`packages/mcp`](packages/mcp)                           | MCP server exposing documents, assets, and schemas to AI agents            | ![Health](.github/badges/health-mcp.svg)                | ![Coverage](.github/badges/coverage-mcp.svg)              |
+| [`packages/next-integration`](packages/next-integration) | Reference DEMO Next.js host app (editor + public rendering)                | ![Health](.github/badges/health-next-integration.svg)   | ![Coverage](.github/badges/coverage-next-integration.svg) |
+| [`packages/docs`](packages/docs)                         | Documentation site                                                         | —                                                       | —                                                         |
+| [`packages/example`](packages/example)                   | Minimal `@rblocks/core` consumer                                           | —                                                       | —                                                         |
 
 ## Development
 
@@ -50,4 +50,4 @@ Early stage, pre-release: APIs, schemas, and the database layout may still chang
 
 ## License
 
-𝕣blocks is [Fair Source](https://fair.io/), licensed under the [Functional Source License, Version 1.1, Apache 2.0 Future License](LICENSE.md) (`FSL-1.1-ALv2`). In short: you may read, run, self-host, modify, and redistribute it for any purpose except offering a competing product or service — and each release automatically becomes Apache 2.0 two years after publication.
+rblocks is [Fair Source](https://fair.io/), licensed under the [Functional Source License, Version 1.1, Apache 2.0 Future License](LICENSE.md) (`FSL-1.1-ALv2`). In short: you may read, run, self-host, modify, and redistribute it for any purpose except offering a competing product or service — and each release automatically becomes Apache 2.0 two years after publication.

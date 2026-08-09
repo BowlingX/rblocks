@@ -5,7 +5,7 @@ export type ChromeInsets = Required<Insets>
 const GAP = 16
 const ZERO: ChromeInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
-export function getChromeInsets(): ChromeInsets {
+export function getChromeInsets() {
   if (typeof document === 'undefined') return ZERO
 
   const topbar = document.querySelector('[data-blocks-topbar]')
@@ -32,7 +32,7 @@ const INSETS_TTL_MS = 100
 
 let cache = { at: -Infinity, insets: ZERO }
 
-export function getCachedChromeInsets(): ChromeInsets {
+export function getCachedChromeInsets() {
   const now = performance.now()
   if (now - cache.at > INSETS_TTL_MS) {
     cache = { at: now, insets: getChromeInsets() }

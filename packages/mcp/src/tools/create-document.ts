@@ -57,7 +57,7 @@ export type CreateDocumentInput = z.infer<typeof InputSchema>
 function validateType(
   input: CreateDocumentInput,
   documentTypes: DocumentTypeDescriptor[],
-): string | null {
+) {
   if (input.fromTemplate && input.kind !== 'page') {
     return `Only a page can be created from a template; \`kind\` was "${input.kind}".`
   }
@@ -88,7 +88,7 @@ async function seedContent(
   gql: GraphQLClient,
   input: CreateDocumentInput,
   documentId: string,
-): Promise<string | null> {
+) {
   if (!input.fromTemplate) {
     await gql(CreateDocumentMutation, {
       rowId: documentId,

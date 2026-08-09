@@ -38,7 +38,7 @@ beforeEach(() => {
 
 function rootProxy<T extends Record<string, unknown>>(
   build: (props: Y.Map<unknown>) => void,
-): T {
+) {
   const propsMap = doc.getMap<unknown>('props')
   build(propsMap)
   const proxy = createYMapProxy<T>(propsMap, { doc })
@@ -53,7 +53,7 @@ function structuredOf(proxy: object) {
   >
 }
 
-function itemsProxy(count: number): { items: { label: string }[] } {
+function itemsProxy(count: number) {
   const propsMap = doc.getMap<unknown>('props')
   const proxy = createYMapProxy<{ items: { label: string }[] }>(propsMap, {
     doc,
@@ -79,7 +79,7 @@ function setRootKey(key: string, value: unknown) {
   })
 }
 
-function getRootFragment(key: string): Y.XmlFragment {
+function getRootFragment(key: string) {
   return doc.getMap<unknown>('props').get(key) as Y.XmlFragment
 }
 

@@ -183,7 +183,7 @@ const FOLDER_TYPENAMES = new Set([
   'AssetFolder',
 ])
 
-export function projectRows(nodes: readonly (RawRow | null)[]): TreeRow[] {
+export function projectRows(nodes: readonly (RawRow | null)[]) {
   return nodes.flatMap((node) =>
     node
       ? [

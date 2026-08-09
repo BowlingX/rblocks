@@ -28,7 +28,7 @@ export type BasePgSettings = AppPgSettings | null | undefined
 
 type AuthApi = (typeof auth)['api']
 
-function extractBearerToken(headers: Headers): string | null {
+function extractBearerToken(headers: Headers) {
   const value = headers.get('authorization')
   if (!value) return null
   const match = /^Bearer\s+(.+)$/iu.exec(value)
@@ -65,7 +65,7 @@ export async function sessionPgSettings(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getSession'> },
   base?: BasePgSettings,
-): Promise<AppPgSettings | null> {
+) {
   const session = await authInstance.api.getSession({ headers })
   if (!session) return null
   return {
@@ -79,7 +79,7 @@ export async function sessionPgSettings(
   }
 }
 
-export function readClaim(claims: JWTPayload, name: string): string | null {
+export function readClaim(claims: JWTPayload, name: string) {
   const value = claims[name]
   return typeof value === 'string' && value ? value : null
 }
@@ -91,7 +91,7 @@ export function readClaim(claims: JWTPayload, name: string): string | null {
 export async function verifiedBearerClaims(
   headers: Headers,
   authInstance: { api: Pick<AuthApi, 'getJwks'> },
-): Promise<JWTPayload | null> {
+) {
   const bearer = extractBearerToken(headers)
   if (!bearer) return null
   const claims = await tryVerifyServiceToken(bearer, authInstance)
@@ -114,10 +114,7 @@ export interface BearerIdentity {
  * `sub`) or a since-removed/banned user. Permissions are re-derived from the
  * live role, not copied from the token, so a demotion takes effect immediately.
  */
-export async function resolveBearerIdentity(
-  claims: JWTPayload,
-  pool: Pool,
-): Promise<BearerIdentity | null> {
+export async function resolveBearerIdentity(claims: JWTPayload, pool: Pool) {
   // Only authorization_code tokens carry `sub`; machine clients have `azp` alone.
   const subject = readClaim(claims, 'sub')
   if (!subject) return null
@@ -138,10 +135,7 @@ export async function resolveBearerIdentity(
   }
 }
 
-function machineBearerSettings(
-  claims: JWTPayload,
-  base: BasePgSettings,
-): AppPgSettings {
+function machineBearerSettings(claims: JWTPayload, base: BasePgSettings) {
   const clientId = readClaim(claims, 'azp')
   if (!clientId) throw new UnauthenticatedError(INVALID_BEARER_MESSAGE)
   return {
@@ -162,7 +156,7 @@ export async function bearerPgSettings(
   authInstance: { api: Pick<AuthApi, 'getJwks'> },
   base?: BasePgSettings,
   pool?: Pool,
-): Promise<AppPgSettings | null> {
+) {
   const claims = await verifiedBearerClaims(headers, authInstance)
   if (!claims) return null
   if (!readClaim(claims, 'sub')) return machineBearerSettings(claims, base)
@@ -183,12 +177,12 @@ export async function bearerPgSettings(
   }
 }
 
-export function anonPgSettings(base?: BasePgSettings): AppPgSettings {
+export function anonPgSettings(base?: BasePgSettings) {
   return { ...base, role: config.DB_ROLE_ANON }
 }
 
 // The app role without user claims — anon lacks `app_private` schema usage.
-export function servicePgSettings(base?: BasePgSettings): AppPgSettings {
+export function servicePgSettings(base?: BasePgSettings) {
   return { ...base, role: config.DB_ROLE_USER }
 }
 
@@ -197,7 +191,7 @@ const SESSION_COOKIE_RE = new RegExp(
   'u',
 )
 
-export function hasSessionCookie(headers: Headers): boolean {
+export function hasSessionCookie(headers: Headers) {
   const cookie = headers.get('cookie')
   return cookie !== null && SESSION_COOKIE_RE.test(cookie)
 }

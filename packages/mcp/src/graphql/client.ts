@@ -17,11 +17,11 @@ export function createGraphQLClient(options: {
   endpoint: string
   token: string
   fetchFn?: typeof fetch
-}): GraphQLClient {
+}) {
   return async function execute<TData, TVars>(
     document: TypedDocumentNode<TData, TVars>,
     variables: TVars,
-  ): Promise<TData> {
+  ) {
     return await executeGraphQL(document, variables, {
       endpoint: options.endpoint,
       authToken: options.token,

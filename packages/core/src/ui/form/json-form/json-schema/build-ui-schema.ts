@@ -93,7 +93,7 @@ function applyFieldMeta(
   zodField: z.ZodType,
   jsonSchema: RJSFSchema | undefined,
   uiSchema: UiSchema,
-): boolean {
+) {
   applyBaseMeta(meta, uiSchema)
 
   if (applyControlMeta(meta, uiSchema)) return true

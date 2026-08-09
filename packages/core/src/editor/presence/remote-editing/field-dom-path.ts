@@ -9,7 +9,7 @@ export function fieldDomPath(
   doc: PageDocument<SchemaRegistry>,
   nodeId: string,
   path: string,
-): string | null {
+) {
   const segments = path.split('.')
   if (!segments.some((segment) => INDEX_SEGMENT.test(segment))) return path
 

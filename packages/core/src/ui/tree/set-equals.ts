@@ -1,4 +1,4 @@
-export function setsEqual<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
+export function setsEqual<T>(a: ReadonlySet<T>, b: ReadonlySet<T>) {
   if (a === b) return true
   if (a.size !== b.size) return false
   for (const value of a) {

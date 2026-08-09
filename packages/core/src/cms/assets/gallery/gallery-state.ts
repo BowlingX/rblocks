@@ -49,14 +49,11 @@ const SORT_FIELD_TO_ENUM: Record<AssetGallerySortField, AssetGallerySort> = {
   createdAt: 'created_at',
 }
 
-export function isSearchActive(state: AssetGalleryViewState): boolean {
+export function isSearchActive(state: AssetGalleryViewState) {
   return state.search.trim().length > 0
 }
 
-function sharedVariables(
-  state: AssetGalleryViewState,
-  pageSize: number,
-): Omit<AssetFolderNodesQueryVariables, 'folderId'> {
+function sharedVariables(state: AssetGalleryViewState, pageSize: number) {
   return {
     sort: SORT_FIELD_TO_ENUM[state.sort.field],
     desc: state.sort.direction === 'desc',
@@ -68,7 +65,7 @@ function sharedVariables(
 export function buildFolderVariables(
   state: AssetGalleryViewState,
   pageSize: number = ASSET_GALLERY_PAGE_SIZE,
-): AssetFolderNodesQueryVariables {
+) {
   return { ...sharedVariables(state, pageSize), folderId: state.folderId }
 }
 
@@ -76,7 +73,7 @@ export function buildFolderVariables(
 export function buildSearchVariables(
   state: AssetGalleryViewState,
   pageSize: number = ASSET_GALLERY_PAGE_SIZE,
-): AssetSearchNodesQueryVariables {
+) {
   return { ...sharedVariables(state, pageSize), search: state.search.trim() }
 }
 

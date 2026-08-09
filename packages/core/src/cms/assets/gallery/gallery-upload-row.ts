@@ -19,7 +19,7 @@ export interface GalleryUploadRow {
   assetId: string | undefined
 }
 
-export function hasActiveUploads(rows: readonly GalleryUploadRow[]): boolean {
+export function hasActiveUploads(rows: readonly GalleryUploadRow[]) {
   return rows.some(
     (row) => row.status === 'queued' || row.status === 'uploading',
   )

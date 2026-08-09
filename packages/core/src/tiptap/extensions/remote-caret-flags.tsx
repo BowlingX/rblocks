@@ -44,7 +44,7 @@ function sameFlags(a: CaretFlag[], b: CaretFlag[]) {
 function computeFlags(
   editor: Editor,
   awareness: AwarenessStatesSource | null | undefined,
-): CaretFlag[] {
+) {
   if (editor.isDestroyed) return NO_FLAGS
   const decorations = yCursorPluginKey.getState(editor.state) as
     | DecorationSet

@@ -9,7 +9,7 @@ import type { CollabContext } from './context.js'
 import { collabReadOnly } from './authenticate.js'
 import { databaseExtension } from './persistence.js'
 
-function buildExtensions(): Extension[] {
+function buildExtensions() {
   const extensions: Extension[] = [databaseExtension]
   if (config.REDIS_URL) {
     extensions.push(

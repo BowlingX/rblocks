@@ -15,7 +15,7 @@ export type DocumentTreeRowRef = FragmentType<typeof DocumentTreeRowFragment>
 
 export function unmaskRows(
   refs: ReadonlyArray<DocumentTreeRowRef | null | undefined>,
-): TreeNodes {
+) {
   return refs.filter((r): r is DocumentTreeRowRef => r != null) as TreeNodes
 }
 

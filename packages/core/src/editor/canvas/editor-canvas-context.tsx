@@ -31,7 +31,7 @@ export function useEditorCanvasContext() {
 
 export function useEditorCanvasStore<T>(
   selector: (state: EditorCanvasStore) => T,
-): T {
+) {
   const { store } = useEditorCanvasContext()
   return useStore(store, selector)
 }

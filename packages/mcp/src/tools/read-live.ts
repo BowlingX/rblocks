@@ -27,7 +27,7 @@ function collectNames(
   doc: PageDocument<SchemaRegistry>,
   nodes: readonly StaticNode[],
   into: Record<string, string> = {},
-): Record<string, string> {
+) {
   for (const node of nodes) {
     const name = doc.getNodeName(node.id)
     if (name) into[node.id] = name
@@ -36,9 +36,7 @@ function collectNames(
   return into
 }
 
-export function readMetadata(
-  doc: PageDocument<SchemaRegistry>,
-): Record<string, unknown> | null {
+export function readMetadata(doc: PageDocument<SchemaRegistry>) {
   if (!doc.getMetaFields()) return null
   return serializeWithFragments(doc.getMetaFieldsProxy()) as Record<
     string,
@@ -46,9 +44,7 @@ export function readMetadata(
   >
 }
 
-export async function readLiveDocument(
-  options: LiveReadOptions,
-): Promise<LiveReadResult> {
+export async function readLiveDocument(options: LiveReadOptions) {
   return await withDocumentRoom(options, (ydoc) => {
     const doc = createPageDocument({
       ydoc,

@@ -64,7 +64,7 @@ interface DerivedCache {
 export function useTreeCheckSelection(
   dataSource: TreeDataSource,
   options: UseTreeCheckSelectionOptions = {},
-): TreeCheckSelection {
+) {
   const { rootId = 'root', value, defaultValue, onValueChange } = options
   const isControlled = value !== undefined
 
@@ -138,7 +138,7 @@ export function useTreeCheckSelection(
   )
 
   const getState = useCallback(
-    (nodeId: string): CheckState => stateMap.get(nodeId) ?? 'unchecked',
+    (nodeId: string) => stateMap.get(nodeId) ?? 'unchecked',
     [stateMap],
   )
 

@@ -63,7 +63,7 @@ const RESOLVERS: Resolver[] = [
   ({ sync }) => (sync === 'syncing' ? SAVING : undefined),
 ]
 
-function indicatorFor(inputs: SyncStatusIndicatorProps): IndicatorDescriptor {
+function indicatorFor(inputs: SyncStatusIndicatorProps) {
   for (const resolver of RESOLVERS) {
     const result = resolver(inputs)
     if (result) return result

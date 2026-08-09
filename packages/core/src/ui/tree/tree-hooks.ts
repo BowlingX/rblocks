@@ -10,7 +10,7 @@ import type { TreeStore } from './tree-store.js'
 
 import { useTreeContext } from './tree-context.js'
 
-export function useTreeStore<T>(selector: (state: TreeStore) => T): T {
+export function useTreeStore<T>(selector: (state: TreeStore) => T) {
   const { store } = useTreeContext()
   return useStore(store, selector)
 }
@@ -94,7 +94,7 @@ export function useTreeNavigation() {
  */
 export function useTreeNodeData<TNode extends TreeNode = TreeNode>(
   nodeId: string,
-): TNode | null {
+) {
   const { dataSource } = useTreeContext<TNode>()
   const cacheRef = useRef<{
     node: TNode | null

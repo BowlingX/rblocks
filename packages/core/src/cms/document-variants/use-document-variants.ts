@@ -27,7 +27,7 @@ type VariantRef = FragmentType<typeof DocumentVariantFragment>
 export function useDocumentVariants(
   documentId: string | null,
   activeVariantId: string | null,
-): VariantsState {
+) {
   const { data, loading, error } = useQuery(FetchDocumentVariantsQuery, {
     variables: { documentId: documentId ?? '' },
     skip: !documentId,

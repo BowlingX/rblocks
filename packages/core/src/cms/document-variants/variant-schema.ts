@@ -36,7 +36,7 @@ interface ScheduleWindowValues {
 /** Rejects windows where `endAt` is not after `startAt`, shared across every variant form. */
 export function withScheduleWindowRule<
   Schema extends z.ZodType<ScheduleWindowValues>,
->(schema: Schema, intl: IntlShape): Schema {
+>(schema: Schema, intl: IntlShape) {
   return schema.refine(
     (v) =>
       !v.startAt ||

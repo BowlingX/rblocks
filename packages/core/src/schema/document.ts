@@ -44,7 +44,7 @@ export type DocumentTypeRegistry<
 export function defineDocument<
   TType extends string,
   TMeta extends z.ZodObject<z.ZodRawShape>,
->(input: DocumentSchemaInput<TType, TMeta>): DocumentSchema<TType, TMeta> {
+>(input: DocumentSchemaInput<TType, TMeta>) {
   const externalFields = collectExternalFields(input.meta)
   return { ...input, externalFields }
 }

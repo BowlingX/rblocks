@@ -7,7 +7,7 @@ import { getInputAtPath } from '../scope.js'
 function fieldIsStale(
   nodeData: NodeExternalData | undefined,
   scoped: ScopedFieldPath,
-): boolean {
+) {
   if (scoped.descriptor.refetch === 'always') return false
   const entry = nodeData?.[scoped.fieldPath]
   if (entry?.status === 'loading') return false
@@ -25,7 +25,7 @@ function fieldIsStale(
 function staleEntryFor(
   entry: NodeExternalData[string] | undefined,
   liveInput: unknown,
-): boolean {
+) {
   if (!entry) return true
   return (
     entry.status === 'resolved' && inputCacheKey(liveInput) !== entry.inputKey
@@ -40,7 +40,7 @@ export function createStaleTracker(deps: {
   const staleFieldsCache = new Map<string, string[]>()
   const emptyStaleFields: string[] = []
 
-  function computeStaleFields(nodeId: string): string[] {
+  function computeStaleFields(nodeId: string) {
     const ext = index.getNodeExternalFields(nodeId)
     if (!ext) return emptyStaleFields
 
@@ -55,7 +55,7 @@ export function createStaleTracker(deps: {
     return stale.length > 0 ? stale : emptyStaleFields
   }
 
-  function update(nodeId: string): boolean {
+  function update(nodeId: string) {
     const newStale = computeStaleFields(nodeId)
     const cached = staleFieldsCache.get(nodeId) ?? emptyStaleFields
 
@@ -74,11 +74,11 @@ export function createStaleTracker(deps: {
     return true
   }
 
-  function get(nodeId: string): string[] {
+  function get(nodeId: string) {
     return staleFieldsCache.get(nodeId) ?? emptyStaleFields
   }
 
-  function isFieldStale(nodeId: string, fieldPath: string): boolean {
+  function isFieldStale(nodeId: string, fieldPath: string) {
     const entry = data.get(nodeId)?.[fieldPath]
     if (!entry || entry.status !== 'resolved') return false
 
@@ -92,7 +92,7 @@ export function createStaleTracker(deps: {
       : inputCacheKey(liveInput) !== entry.inputKey
   }
 
-  function dropOutOfScopeEntries(nodeId: string): boolean {
+  function dropOutOfScopeEntries(nodeId: string) {
     const nodeData = data.get(nodeId)
     if (!nodeData) return false
 

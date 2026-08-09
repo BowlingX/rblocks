@@ -10,7 +10,7 @@ function readStoredLocale() {
   }
 }
 
-export function resolveInitialLocale(): AppLocale {
+export function resolveInitialLocale() {
   if (typeof window === 'undefined') return DEFAULT_LOCALE
   const stored = readStoredLocale()
   if (stored && isAppLocale(stored)) return stored

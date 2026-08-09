@@ -40,7 +40,7 @@ export interface HydratePublishOptions {
 export async function hydratePublish(
   publishId: PublishId,
   options: HydratePublishOptions,
-): Promise<HydratedPublish | null> {
+) {
   const fetchFn = options.fetchFn ?? fetch
   const response = await fetchFn(options.endpoint, {
     method: 'POST',

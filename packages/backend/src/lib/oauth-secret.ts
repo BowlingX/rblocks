@@ -1,7 +1,7 @@
 import { base64Url } from '@better-auth/utils/base64'
 import { createHash } from '@better-auth/utils/hash'
 
-export async function hashClientSecret(secret: string): Promise<string> {
+export async function hashClientSecret(secret: string) {
   const digest = await createHash('SHA-256').digest(
     new TextEncoder().encode(secret),
   )

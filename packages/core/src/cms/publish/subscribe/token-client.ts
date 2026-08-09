@@ -37,16 +37,14 @@ interface TokenResponse {
 /** Refresh `EXPIRY_SKEW_MS` before the JWT's `exp` to absorb clock skew. */
 const EXPIRY_SKEW_MS = 60_000
 
-export function createOAuthTokenClient(
-  options: OAuthTokenClientOptions,
-): OAuthTokenClient {
+export function createOAuthTokenClient(options: OAuthTokenClientOptions) {
   const fetchFn = options.fetchFn ?? fetch
   const now = options.now ?? Date.now
 
   let cached: { token: string; expiresAt: number } | null = null
   let inFlight: Promise<string> | null = null
 
-  async function fetchNewToken(): Promise<string> {
+  async function fetchNewToken() {
     const body = new URLSearchParams({
       grant_type: 'client_credentials',
       client_id: options.clientId,
@@ -95,7 +93,7 @@ export function createOAuthTokenClient(
   }
 }
 
-export function deriveTokenEndpoint(authUrl: string): string {
+export function deriveTokenEndpoint(authUrl: string) {
   return `${authUrl.replace(/\/+$/u, '')}/oauth2/token`
 }
 
@@ -111,9 +109,7 @@ export interface ServiceTokenClientOptions {
   now?: () => number
 }
 
-export function createServiceTokenClient(
-  options: ServiceTokenClientOptions,
-): OAuthTokenClient {
+export function createServiceTokenClient(options: ServiceTokenClientOptions) {
   return createOAuthTokenClient({
     endpoint: deriveTokenEndpoint(options.authUrl),
     clientId: options.clientId,

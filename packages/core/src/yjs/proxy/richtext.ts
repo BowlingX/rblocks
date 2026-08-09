@@ -43,7 +43,7 @@ export class RichText {
     this.#renderer = renderer ?? null
   }
 
-  get fragment(): Y.XmlFragment {
+  get fragment() {
     return this.#fragment
   }
 

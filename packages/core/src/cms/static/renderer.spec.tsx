@@ -300,7 +300,7 @@ const testComponentRegistry: ComponentRegistry<typeof testSchemaRegistry> = {
   mixed: { schema: mixedSchema, component: MixedComponent },
 }
 
-function doc(root: StaticDocument['root']): StaticDocument {
+function doc(root: StaticDocument['root']) {
   return { root }
 }
 

@@ -113,7 +113,7 @@ describe('computeRemotePointers', () => {
 })
 
 describe('sameRemotePointers', () => {
-  const pointer = (overrides: Partial<RemotePointer> = {}): RemotePointer => ({
+  const pointer = (overrides: Partial<RemotePointer> = {}) => ({
     clientId: 2,
     name: 'Ada',
     color: '#111111',

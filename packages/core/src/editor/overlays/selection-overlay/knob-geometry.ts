@@ -72,7 +72,7 @@ export function knobValueFromPointer(args: {
   min?: number
   max?: number
   step?: number
-}): number {
+}) {
   const axisDelta = isVerticalSide(args.side)
     ? args.client.y - args.startClient.y
     : args.client.x - args.startClient.x
@@ -89,7 +89,7 @@ export function stepKnobValue(
   value: number,
   direction: 1 | -1,
   args: { min?: number; max?: number; step?: number; multiplier?: number },
-): number {
+) {
   const next = value + direction * (args.step ?? 1) * (args.multiplier ?? 1)
   return clamp(next, args.min ?? 0, args.max ?? Infinity)
 }
@@ -99,7 +99,7 @@ export function getSpacingRegionRect(
   placement: KnobPlacement,
   sizePx: number,
   rect: OverlayRect,
-): OverlayRect {
+) {
   switch (side) {
     case 'top':
       return {

@@ -8,7 +8,7 @@ export { isPermanentClassificationError } from './anthropic.js'
 
 let classifier: AssetClassifier | undefined
 
-export function getClassifier(): AssetClassifier | null {
+export function getClassifier() {
   if (!config.ANTHROPIC_API_KEY) return null
   classifier ??= new AnthropicClassifier(
     config.ANTHROPIC_API_KEY,

@@ -18,11 +18,11 @@ export interface CreateOAuthClientResult {
   created: boolean
 }
 
-export function generateClientId(): string {
+export function generateClientId() {
   return randomBytes(16).toString('base64url')
 }
 
-export function assertValidScopes(scopes: string[]): void {
+export function assertValidScopes(scopes: string[]) {
   if (scopes.length === 0) {
     throw new Error(
       `At least one scope is required. Allowed scopes: ${OAUTH_SCOPES.join(', ')}`,
@@ -40,7 +40,7 @@ export function assertValidScopes(scopes: string[]): void {
 export async function createClientCredentialsClient(
   pool: Pool,
   input: CreateOAuthClientInput = {},
-): Promise<CreateOAuthClientResult> {
+) {
   const scopes = input.scopes ?? OAUTH_SCOPES
   assertValidScopes(scopes)
   const clientId = input.clientId ?? generateClientId()

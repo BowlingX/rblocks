@@ -66,7 +66,7 @@ function buildResult(
   variantRef: VariantRef,
   inlinedSymbolIds: readonly string[] | null | undefined,
   breadcrumbSlugs: readonly string[] = [],
-): FetchedDocument | null {
+) {
   if (!resolvedDocument || typeof resolvedDocument !== 'object') return null
   if (!variantRef) return null
   // oxlint-disable-next-line react-hooks/rules-of-hooks
@@ -84,7 +84,7 @@ function buildResult(
 export async function fetchDocumentBySlug(
   slugPath: string,
   options?: FetchOptions,
-): Promise<FetchedDocument | null> {
+) {
   if (options?.variantId) {
     const data = await executeGraphQL<
       FetchDraftPageBySlugQuery,
@@ -122,7 +122,7 @@ export async function fetchDocumentBySlug(
 export async function fetchSymbolBySlug(
   slugPath: string,
   options?: FetchOptions,
-): Promise<FetchedDocument | null> {
+) {
   if (options?.variantId) {
     const data = await executeGraphQL<
       FetchDraftSymbolBySlugQuery,

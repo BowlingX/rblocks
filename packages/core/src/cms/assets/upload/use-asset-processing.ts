@@ -28,7 +28,7 @@ const CLASSIFICATION_RANK: Record<AssetClassificationStatus, number> = {
   skipped: 1,
 }
 
-function classificationRank(status: AssetClassificationStatus | null): number {
+function classificationRank(status: AssetClassificationStatus | null) {
   return status === null ? 0 : CLASSIFICATION_RANK[status]
 }
 
@@ -44,7 +44,7 @@ export function applyAssetState(
   state: AssetState,
   errorReason: AssetErrorReason | null = null,
   classificationStatus: AssetClassificationStatus | null = null,
-): ReadonlyMap<string, AssetProcessingEntry> {
+) {
   const current = previous.get(assetId)
   if (current != null) {
     const currentRank = STATE_RANK[current.state]
@@ -72,9 +72,7 @@ export interface AssetProcessingResult {
 
 // Monotonic on purpose: an event for an earlier lifecycle stage never
 // regresses a later one, so out-of-order subscription delivery is safe.
-export function useAssetProcessing({
-  skip = false,
-}: { skip?: boolean } = {}): AssetProcessingResult {
+export function useAssetProcessing({ skip = false }: { skip?: boolean } = {}) {
   const [states, setStates] = useState<
     ReadonlyMap<string, AssetProcessingEntry>
   >(() => new Map())

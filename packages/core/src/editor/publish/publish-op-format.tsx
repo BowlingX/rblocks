@@ -17,23 +17,23 @@ const OPERATION_MESSAGES = {
   (typeof messages)[keyof typeof messages]
 >
 
-export function opLabel(op: PublishOp, intl: IntlShape): string {
+export function opLabel(op: PublishOp, intl: IntlShape) {
   return intl.formatMessage(OPERATION_MESSAGES[op.operation])
 }
 
-function formatDate(s: string | null | undefined): string {
+function formatDate(s: string | null | undefined) {
   return s ? new Date(s).toLocaleDateString() : '…'
 }
 
 function formatScheduleHint(
   startAt: string | null | undefined,
   endAt: string | null | undefined,
-): string | null {
+) {
   if (!startAt && !endAt) return null
   return `${formatDate(startAt)} – ${formatDate(endAt)}`
 }
 
-export function sourceLabel(op: PublishOp, intl: IntlShape): string {
+export function sourceLabel(op: PublishOp, intl: IntlShape) {
   if (op.__typename === 'PublishOperationDelete' && op.deletedNode) {
     const node = op.deletedNode
     return node.name || node.slug || intl.formatMessage(messages.untitled)
@@ -49,7 +49,7 @@ export function sourceLabel(op: PublishOp, intl: IntlShape): string {
   return `${op.tree}: ${op.targetId.slice(0, 8)}…`
 }
 
-export function variantSuffix(op: PublishOp): string | null {
+export function variantSuffix(op: PublishOp) {
   if (
     op.__typename !== 'PublishOperationPublishContent' &&
     op.__typename !== 'PublishOperationUnpublish'
@@ -67,7 +67,7 @@ export function variantSuffix(op: PublishOp): string | null {
     : `· ${variant.displayName}`
 }
 
-export function detailLabel(op: PublishOp, intl: IntlShape): string | null {
+export function detailLabel(op: PublishOp, intl: IntlShape) {
   switch (op.__typename) {
     case 'PublishOperationRenameSlug':
       return op.newSlug ? `→ ${op.newSlug}` : null

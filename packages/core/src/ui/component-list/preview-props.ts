@@ -39,7 +39,7 @@ function buildSlotChildren<TRegistry extends SchemaRegistry>(
     defaultSlots?: unknown
   }[],
   registry: ComponentRegistry<TRegistry>,
-): ReactNode {
+) {
   if (defaultChildren.length === 0) return null
 
   const children = defaultChildren
@@ -67,7 +67,7 @@ function buildSlotChildren<TRegistry extends SchemaRegistry>(
 function resolveDefaults(
   entry: ComponentRegistryEntry,
   propsOverride?: Record<string, unknown>,
-): Record<string, unknown> {
+) {
   const { schema } = entry
   const shape = schema.props.shape as Record<string, z.ZodType>
 
@@ -118,7 +118,7 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
   entry: ComponentRegistryEntry,
   registry: ComponentRegistry<TRegistry>,
   propsOverride?: Record<string, unknown>,
-): Record<string, unknown> | null {
+) {
   const { schema } = entry
 
   const defaults = resolveDefaults(entry, propsOverride)
@@ -158,7 +158,7 @@ function buildEntryPreviewProps<TRegistry extends SchemaRegistry>(
 
 export function buildComponentListEntries<TRegistry extends SchemaRegistry>(
   registry: ComponentRegistry<TRegistry>,
-): ComponentListEntry[] {
+) {
   const entries: ComponentListEntry[] = []
 
   for (const [type, entry] of Object.entries(registry)) {

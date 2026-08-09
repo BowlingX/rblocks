@@ -28,12 +28,12 @@ export class GraphQLRequestError extends Error {
   }
 }
 
-export function isUnauthenticatedError(error: unknown): boolean {
+export function isUnauthenticatedError(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 401 || error.codes.includes(UNAUTHENTICATED_CODE)
 }
 
-export function isForbiddenError(error: unknown): boolean {
+export function isForbiddenError(error: unknown) {
   if (!(error instanceof GraphQLRequestError)) return false
   return error.status === 403 || error.codes.includes(FORBIDDEN_CODE)
 }
@@ -43,7 +43,7 @@ export function isForbiddenError(error: unknown): boolean {
  * rejects with a `TypeError`) or a 5xx answer. Anything else — a 4xx, a
  * response carrying errors, a malformed body — is a definitive answer.
  */
-export function isTransientRequestError(error: unknown): boolean {
+export function isTransientRequestError(error: unknown) {
   if (error instanceof GraphQLRequestError) return error.status >= 500
   return error instanceof TypeError
 }
@@ -57,7 +57,7 @@ export interface ExecuteGraphQLOptions {
   fetchFn?: typeof fetch
 }
 
-function endpointOf(options?: ExecuteGraphQLOptions): string {
+function endpointOf(options?: ExecuteGraphQLOptions) {
   if (options?.endpoint) return options.endpoint
   const fromEnv =
     typeof process === 'undefined'
@@ -68,7 +68,7 @@ function endpointOf(options?: ExecuteGraphQLOptions): string {
 
 const printedDocuments = new WeakMap<DocumentNode, string>()
 
-function printDocument(document: DocumentNode): string {
+function printDocument(document: DocumentNode) {
   let query = printedDocuments.get(document)
   if (query === undefined) {
     query = print(document)
@@ -81,7 +81,7 @@ export async function executeGraphQL<TData, TVars>(
   document: TypedDocumentNode<TData, TVars>,
   variables: TVars,
   options?: ExecuteGraphQLOptions,
-): Promise<TData> {
+) {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',

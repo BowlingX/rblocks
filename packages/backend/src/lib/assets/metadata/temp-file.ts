@@ -14,7 +14,7 @@ export interface TempFile extends AsyncDisposable {
 async function withTempDir(
   extension: string,
   write: (path: string) => Promise<void>,
-): Promise<TempFile> {
+) {
   const dir = await mkdtemp(join(tmpdir(), 'rblocks-asset-'))
   const path = join(dir, `file.${extension}`)
   try {
@@ -31,17 +31,14 @@ async function withTempDir(
   }
 }
 
-export function createTempFile(
-  bytes: Uint8Array,
-  extension: string,
-): Promise<TempFile> {
+export function createTempFile(bytes: Uint8Array, extension: string) {
   return withTempDir(extension, (path) => writeFile(path, bytes))
 }
 
 export function createTempFileFromStream(
   body: ReadableStream<Uint8Array>,
   extension: string,
-): Promise<TempFile> {
+) {
   return withTempDir(extension, (path) =>
     pipeline(
       Readable.fromWeb(body as NodeReadableStream<Uint8Array>),

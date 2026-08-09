@@ -9,9 +9,7 @@ import {
   isSearchActive,
 } from './gallery-state.js'
 
-function state(
-  overrides: Partial<AssetGalleryViewState> = {},
-): AssetGalleryViewState {
+function state(overrides: Partial<AssetGalleryViewState> = {}) {
   return {
     folderId: null,
     search: '',

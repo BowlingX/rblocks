@@ -23,13 +23,13 @@ export interface GalleryDropzoneResult {
   browseButtonProps: { type: 'button'; onClick: () => void }
 }
 
-function isFileDrag(event: Event): boolean {
+function isFileDrag(event: Event) {
   return Boolean((event as DragEvent).dataTransfer?.types.includes('Files'))
 }
 
 export function useGalleryDropzone({
   disabled = false,
-}: UseGalleryDropzoneOptions = {}): GalleryDropzoneResult {
+}: UseGalleryDropzoneOptions = {}) {
   const [dragDepth, setDragDepth] = useState(0)
 
   const dropzoneOptions = useMemo(

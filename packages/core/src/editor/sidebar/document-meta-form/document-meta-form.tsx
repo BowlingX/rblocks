@@ -49,10 +49,7 @@ const LOADING_LIFECYCLES: ReadonlySet<DocumentLifecycle> = new Set([
   'switching',
 ])
 
-function isDocumentLoading(
-  rootDoc: unknown,
-  lifecycle: DocumentLifecycle,
-): boolean {
+function isDocumentLoading(rootDoc: unknown, lifecycle: DocumentLifecycle) {
   return !rootDoc || LOADING_LIFECYCLES.has(lifecycle)
 }
 

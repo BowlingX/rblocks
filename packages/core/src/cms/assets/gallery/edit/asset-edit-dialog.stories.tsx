@@ -178,7 +178,7 @@ const meta = preview.meta({
 
 type Body = ReturnType<typeof within>
 
-async function awaitDialog(canvasElement: HTMLElement): Promise<Body> {
+async function awaitDialog(canvasElement: HTMLElement) {
   const body = within(canvasElement.ownerDocument.body)
   await waitFor(
     () =>
@@ -192,7 +192,7 @@ async function openTab(body: Body, name: string) {
   await userEvent.click(body.getByRole('tab', { name }))
 }
 
-async function awaitForm(canvasElement: HTMLElement): Promise<Body> {
+async function awaitForm(canvasElement: HTMLElement) {
   const body = await awaitDialog(canvasElement)
   await openTab(body, 'Settings')
   await waitFor(

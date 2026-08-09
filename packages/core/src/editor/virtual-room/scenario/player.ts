@@ -3,10 +3,7 @@ import type { ActionContext, ScenarioRuntime } from './handlers.js'
 
 import { HANDLERS } from './handlers.js'
 
-async function runTrack(
-  runtime: ScenarioRuntime,
-  track: ScenarioTrack,
-): Promise<void> {
+async function runTrack(runtime: ScenarioRuntime, track: ScenarioTrack) {
   const participant = runtime.participants.get(track.participant)
   if (!participant) return
   const context: ActionContext = { ...runtime, participant }
@@ -36,6 +33,6 @@ async function runTrack(
 export async function runScenario(
   runtime: ScenarioRuntime,
   scenario: ScenarioDefinition,
-): Promise<void> {
+) {
   await Promise.all(scenario.tracks.map((track) => runTrack(runtime, track)))
 }

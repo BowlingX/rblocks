@@ -15,15 +15,15 @@ export class LRUMap<K, V> {
     return this.map.has(key)
   }
 
-  get(key: K): V | undefined {
+  get(key: K) {
     const value = this.map.get(key)
-    if (value === undefined && !this.map.has(key)) return undefined
+    if (value === undefined && !this.map.has(key)) return
     this.map.delete(key)
     this.map.set(key, value as V)
     return value
   }
 
-  set(key: K, value: V): this {
+  set(key: K, value: V) {
     if (this.map.has(key)) {
       this.map.delete(key)
     } else if (this.map.size >= this.capacity) {

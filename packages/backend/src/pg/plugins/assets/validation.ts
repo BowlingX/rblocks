@@ -26,7 +26,7 @@ export interface ValidatedUploadInput {
   orderIndex: string
 }
 
-export function assertStorageConfigured(): void {
+export function assertStorageConfigured() {
   if (!isStorageConfigured()) {
     throw new SafeError('Object storage is not configured on this server.', {
       code: ErrorCode.StorageNotConfigured,
@@ -34,9 +34,7 @@ export function assertStorageConfigured(): void {
   }
 }
 
-export function validateUploadInput(
-  input: CreateAssetUploadInput,
-): ValidatedUploadInput {
+export function validateUploadInput(input: CreateAssetUploadInput) {
   const contentType = input.contentType.toLowerCase()
   if (!isAllowedAssetMime(contentType)) {
     throw new SafeError(`File type ${input.contentType} is not accepted.`, {
@@ -70,14 +68,14 @@ export function validateUploadInput(
   }
 }
 
-export function uploadStateError(): SafeError {
+export function uploadStateError() {
   return new SafeError(
     'This upload is not in a state that allows this operation.',
     { code: ErrorCode.AssetUploadState },
   )
 }
 
-export function tooLargeError(maxBytes: number): SafeError {
+export function tooLargeError(maxBytes: number) {
   return new SafeError(
     `The uploaded file exceeds the maximum size of ${maxBytes} bytes for this type.`,
     { code: ErrorCode.AssetTooLarge },
@@ -97,7 +95,7 @@ export function assertPendingMultipart(
   }
 }
 
-export function assertPartNumber(partNumber: number): void {
+export function assertPartNumber(partNumber: number) {
   if (
     !Number.isSafeInteger(partNumber) ||
     partNumber < 1 ||
@@ -110,7 +108,7 @@ export function assertPartNumber(partNumber: number): void {
   }
 }
 
-export function assertParts(parts: readonly AssetUploadPartInput[]): void {
+export function assertParts(parts: readonly AssetUploadPartInput[]) {
   if (parts.length === 0 || parts.length > MAX_MULTIPART_PARTS) {
     throw new SafeError(
       `Between 1 and ${MAX_MULTIPART_PARTS} parts are required.`,

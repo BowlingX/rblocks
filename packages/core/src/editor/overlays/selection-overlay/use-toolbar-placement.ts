@@ -23,7 +23,7 @@ export function useToolbarPlacement(
   rect: OverlayRect,
   actions: NodeOverlayAction[],
   hasParentButton: boolean,
-): ToolbarPlacement {
+) {
   const insets = getCachedChromeInsets()
   const anchorLeft = shouldAnchorToolbarLeft(
     rect,

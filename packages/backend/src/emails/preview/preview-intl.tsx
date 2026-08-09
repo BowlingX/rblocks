@@ -14,7 +14,7 @@ const idByDefaultMessage = new Map<string, string>(
   ]),
 )
 
-function resolveDescriptor(descriptor: MessageDescriptor): MessageDescriptor {
+function resolveDescriptor(descriptor: MessageDescriptor) {
   if (descriptor.id) return descriptor
   const defaultMessage =
     typeof descriptor.defaultMessage === 'string'
@@ -26,7 +26,7 @@ function resolveDescriptor(descriptor: MessageDescriptor): MessageDescriptor {
   }
 }
 
-function toPreviewIntl(intl: IntlShape): IntlShape {
+function toPreviewIntl(intl: IntlShape) {
   const base = intl.formatMessage as (
     descriptor: MessageDescriptor,
     values?: Record<string, unknown>,

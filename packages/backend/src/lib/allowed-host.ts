@@ -27,15 +27,15 @@ function isValidHost(host: string | null | undefined): host is string {
   )
 }
 
-function normalizeHost(value: string): string {
+function normalizeHost(value: string) {
   return (value.replace(/^https?:\/\//u, '').split('/')[0] ?? '').toLowerCase()
 }
 
-function escapeRegExpChar(char: string): string {
+function escapeRegExpChar(char: string) {
   return /[.^$+(){}|[\]\\]/u.test(char) ? `\\${char}` : char
 }
 
-function wildcardToRegExp(pattern: string): RegExp {
+function wildcardToRegExp(pattern: string) {
   let source = ''
   for (const char of pattern) {
     if (char === '?') source += '[^/\\\\]'
@@ -45,7 +45,7 @@ function wildcardToRegExp(pattern: string): RegExp {
   return new RegExp(`^${source}$`, 'u')
 }
 
-export function matchesHostPattern(host: string, pattern: string): boolean {
+export function matchesHostPattern(host: string, pattern: string) {
   if (!host || !pattern) return false
   const normalizedHost = normalizeHost(host)
   const normalizedPattern = normalizeHost(pattern)
@@ -55,7 +55,7 @@ export function matchesHostPattern(host: string, pattern: string): boolean {
   return normalizedHost === normalizedPattern
 }
 
-function hostFromUrl(requestUrl: string | undefined): string | null {
+function hostFromUrl(requestUrl: string | undefined) {
   if (!requestUrl) return null
   try {
     return new URL(requestUrl).host || null
@@ -64,10 +64,7 @@ function hostFromUrl(requestUrl: string | undefined): string | null {
   }
 }
 
-function getHost(
-  headers: Headers,
-  requestUrl: string | undefined,
-): string | null {
+function getHost(headers: Headers, requestUrl: string | undefined) {
   const forwardedHost = headers.get('x-forwarded-host')
   if (isValidHost(forwardedHost)) return forwardedHost
   const host = headers.get('host')
@@ -75,12 +72,12 @@ function getHost(
   return hostFromUrl(requestUrl)
 }
 
-function isLoopbackHost(host: string): boolean {
+function isLoopbackHost(host: string) {
   const name = (host.split(':')[0] ?? '').toLowerCase()
   return name === 'localhost' || name === '127.0.0.1' || name === '::1'
 }
 
-function schemeFromUrl(requestUrl: string): string | null {
+function schemeFromUrl(requestUrl: string) {
   try {
     const protocol = new URL(requestUrl).protocol
     return protocol === 'http:' || protocol === 'https:'
@@ -95,7 +92,7 @@ function getProtocol(
   headers: Headers,
   requestUrl: string | undefined,
   host: string,
-): string {
+) {
   const forwardedProto = headers.get('x-forwarded-proto')
   if (forwardedProto === 'http' || forwardedProto === 'https') {
     return forwardedProto
@@ -109,7 +106,7 @@ export function resolveAllowedOrigin(
   headers: Headers,
   requestUrl?: string,
   allowedHosts: readonly string[] = config.ALLOWED_HOSTS,
-): string | null {
+) {
   const host = getHost(headers, requestUrl)
   if (!host) return null
   if (!allowedHosts.some((pattern) => matchesHostPattern(host, pattern))) {

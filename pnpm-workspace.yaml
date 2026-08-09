@@ -25,3 +25,8 @@ ignoredBuiltDependencies:
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - sharp
+
+minimumReleaseAgeExclude:
+  - '@fumadocs/base-ui@16.14.3'
+  - fumadocs-core@16.14.3
+  - fumadocs-mdx@15.2.3

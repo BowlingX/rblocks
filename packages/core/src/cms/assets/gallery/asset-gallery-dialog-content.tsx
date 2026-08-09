@@ -39,9 +39,7 @@ export interface AssetGalleryDialogContentProps {
   picker?: AssetGalleryPickerConfig & { onCancel: () => void }
 }
 
-function maxOrderIndex(
-  items: readonly AssetGalleryItemFragment[],
-): string | null {
+function maxOrderIndex(items: readonly AssetGalleryItemFragment[]) {
   let max: string | null = null
   for (const item of items) {
     if (max === null || item.orderIndex > max) max = item.orderIndex

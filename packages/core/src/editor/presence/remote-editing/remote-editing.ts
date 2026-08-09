@@ -31,7 +31,7 @@ function targetOf(
   user: AwarenessUser,
   target: EditingTarget,
   parallel: boolean,
-): RemoteEditingTarget {
+) {
   return {
     name: user.name,
     color: user.color,
@@ -64,7 +64,7 @@ function mergeClientTarget(
 export function computeRemoteEditingTargets(
   awareness: PresenceAwareness,
   docKey: string,
-): RemoteEditingTarget[] {
+) {
   const grouped = new Map<string, GroupedTarget>()
   for (const [clientId, state] of awareness.getStates()) {
     if (clientId === awareness.clientID) continue

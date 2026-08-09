@@ -4,11 +4,11 @@ export const PROG = process.env['RBLOCKS_CLI_NAME'] ?? 'cli'
 
 export class UsageError extends Error {}
 
-export function messageOf(error: unknown): string {
+export function messageOf(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function usageError(error: unknown): UsageError {
+export function usageError(error: unknown) {
   return new UsageError(messageOf(error))
 }
 
@@ -20,7 +20,7 @@ export function parseCliArgs<T extends ParseArgsConfig>(config: T) {
   }
 }
 
-export function missingFlagsError(missing: string[]): UsageError {
+export function missingFlagsError(missing: string[]) {
   return new UsageError(
     `Missing required input(s): ${missing.join(', ')} (stdin is not a TTY, cannot prompt)`,
   )

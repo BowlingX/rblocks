@@ -21,7 +21,7 @@ function createMockEvent(
   } as unknown as React.KeyboardEvent
 }
 
-function createFlatNodes(): FlatTreeNode[] {
+function createFlatNodes() {
   return [
     {
       id: 'node-1',

@@ -9,7 +9,7 @@ export function useAwarenessSnapshot<T>(
   empty: T,
   compute: (awareness: PresenceAwareness) => T,
   same: (a: T, b: T) => boolean,
-): T {
+) {
   const snapshotRef = useRef<T>(empty)
 
   const subscribe = useCallback(

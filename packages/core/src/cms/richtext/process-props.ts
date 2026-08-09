@@ -17,7 +17,7 @@ export function processPropsForRender(
   propsSchema: z.ZodType | undefined,
   parentPath: string,
   renderRichText: RichTextRenderFn,
-): Record<string, unknown> {
+) {
   const processed: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(props)) {

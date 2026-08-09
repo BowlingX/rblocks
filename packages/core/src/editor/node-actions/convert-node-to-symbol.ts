@@ -15,7 +15,7 @@ export async function convertNodeToSymbol(
   doc: PageDocument<SchemaRegistry>,
   createSymbol: CreateSymbolMutationFn,
   input: { nodeId: string; name: string },
-): Promise<string | null> {
+) {
   const prepared = doc.prepareSymbolFromNode(input.nodeId)
   await createSymbol({
     symbolId: prepared.symbolId,

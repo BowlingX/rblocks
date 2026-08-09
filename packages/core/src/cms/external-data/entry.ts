@@ -2,20 +2,20 @@ import type { ExternalFieldDescriptor } from '#schema'
 
 import type { Batches, ExternalFieldEntry, FetchItem } from './types.js'
 
-export function inputCacheKey(input: unknown): string {
+export function inputCacheKey(input: unknown) {
   return JSON.stringify(input)
 }
 
 // Yjs proxies must not cross a resolver boundary (server actions reject
 // non-plain objects); their deep `toJSON()` plainifies them, already-plain
 // inputs have none and pass through.
-export function toPlainInput(input: unknown): unknown {
+export function toPlainInput(input: unknown) {
   if (input == null || typeof input !== 'object') return input
   const maybe = input as { toJSON?: () => unknown }
   return typeof maybe.toJSON === 'function' ? maybe.toJSON() : input
 }
 
-export function makeFieldKey(nodeId: string, fieldPath: string): string {
+export function makeFieldKey(nodeId: string, fieldPath: string) {
   return `${nodeId}:${fieldPath}`
 }
 
@@ -23,7 +23,7 @@ export function makeFieldKey(nodeId: string, fieldPath: string): string {
 export function wrapResolverInput(
   descriptor: Pick<ExternalFieldDescriptor, 'resolverConfig'>,
   input: unknown,
-): unknown {
+) {
   const value = toPlainInput(input)
   return descriptor.resolverConfig == null
     ? value
@@ -35,7 +35,7 @@ export function makeEntry(
   data: unknown,
   error: unknown,
   input: unknown,
-): ExternalFieldEntry {
+) {
   return { status, data, error, input, inputKey: inputCacheKey(input) }
 }
 

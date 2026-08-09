@@ -24,7 +24,7 @@ export function toScreenRect(
   rect: DOMRect,
   iframe: HTMLIFrameElement,
   scale: number,
-): OverlayRect {
+) {
   const iframeRect = iframe.getBoundingClientRect()
   return {
     top: iframeRect.top + rect.top * scale,
@@ -41,7 +41,7 @@ export function calculateElementRect(
   element: Element,
   iframe: HTMLIFrameElement,
   scale: number,
-): OverlayRect {
+) {
   return toScreenRect(getElementRect(element), iframe, scale)
 }
 
@@ -53,7 +53,7 @@ export function getSelectionInfo(
   iframes: Map<string, RegisteredIframe>,
   iframeId: string,
   nodeId: string,
-): SelectionInfo | null {
+) {
   const iframe = iframes.get(iframeId)
   if (
     !iframe?.iframeRef.current?.contentWindow ||

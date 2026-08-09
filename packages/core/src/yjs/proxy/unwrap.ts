@@ -6,7 +6,7 @@ export function registerProxyTarget(proxy: object, target: Y.Map<unknown>) {
   proxyToTarget.set(proxy, target)
 }
 
-export function getYTarget(value: unknown): Y.Map<unknown> | undefined {
-  if (value === null || typeof value !== 'object') return undefined
+export function getYTarget(value: unknown) {
+  if (value === null || typeof value !== 'object') return
   return proxyToTarget.get(value)
 }

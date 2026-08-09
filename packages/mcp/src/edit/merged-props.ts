@@ -3,13 +3,6 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { serializeWithFragments } from '@rblocks/core/yjs'
 import { set } from 'es-toolkit/compat'
 
-export interface MergedProp {
-  path: string
-  value: unknown
-  /** Containers the patch addressed, relative to the prop. An issue on another branch predates this write. */
-  touched: string[][]
-}
-
 /**
  * The props a dot-path patch would produce. Uses the same `set` as
  * `setNodeField`, so what is checked is what would be stored — down to which
@@ -19,7 +12,7 @@ export function mergedProps(
   doc: PageDocument<SchemaRegistry>,
   nodeId: string,
   patch: Record<string, unknown>,
-): MergedProp[] {
+) {
   const heads = new Set(
     Object.keys(patch)
       .filter((path) => path.includes('.'))
@@ -53,7 +46,7 @@ export function mergedProps(
 export function isTouchedIssue(
   touched: string[][],
   issuePath: readonly PropertyKey[],
-): boolean {
+) {
   const segments = issuePath.map(String)
   return touched.some((prefix) =>
     prefix.every(

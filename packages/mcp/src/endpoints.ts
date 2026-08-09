@@ -41,7 +41,7 @@ export interface McpEndpoints {
 }
 
 /** Builds both surfaces from one config so their advertised scopes cannot drift. */
-export function createMcpEndpoints(options: McpEndpointsOptions): McpEndpoints {
+export function createMcpEndpoints(options: McpEndpointsOptions) {
   return {
     mcp: createMcpRouteHandler({
       schemaRegistry: options.schemaRegistry,

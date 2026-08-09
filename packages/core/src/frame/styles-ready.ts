@@ -1,7 +1,4 @@
-export function whenStylesReady(
-  doc: Document,
-  signal: AbortSignal,
-): Promise<unknown> {
+export function whenStylesReady(doc: Document, signal: AbortSignal) {
   const links = Array.from(
     doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
   ).filter((link) => !link.disabled)

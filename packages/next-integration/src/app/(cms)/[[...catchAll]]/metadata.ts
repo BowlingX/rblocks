@@ -10,7 +10,7 @@ export type FieldsOf<TType extends DocumentMeta['type']> = Extract<
   { type: TType }
 >['fields']
 
-function pageMetadata(fields: FieldsOf<'page'>): Metadata {
+function pageMetadata(fields: FieldsOf<'page'>) {
   const { description, ogImageUrl, noIndex } = fields
   const metadata: Metadata = {}
   if (description) metadata.description = description
@@ -29,7 +29,7 @@ function pageMetadata(fields: FieldsOf<'page'>): Metadata {
 export function documentMetaToMetadata(
   meta: DocumentMeta | undefined,
   fallbackTitle?: string,
-): Metadata {
+) {
   if (!meta) return {}
 
   const metadata = pageMetadata(meta.fields)

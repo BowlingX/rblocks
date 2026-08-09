@@ -64,7 +64,7 @@ let responses: QueuedAnswer[] = []
 let nextErrors: { message: string; extensions?: { code: string } }[] | null =
   null
 
-function stubFetch(): typeof fetch {
+function stubFetch() {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body)) as {
       query: string

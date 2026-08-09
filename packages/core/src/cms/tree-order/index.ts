@@ -9,15 +9,12 @@ import { generateKeyBetween } from 'fractional-indexing'
  */
 
 /** Appends after the highest existing sibling key. */
-export function nextOrderIndex(siblingKeys: readonly string[]): string {
+export function nextOrderIndex(siblingKeys: readonly string[]) {
   return generateKeyBetween(siblingKeys.toSorted().at(-1) ?? null, null)
 }
 
 /** Appends when the bounds are equal or inverted, which duplicates produce. */
-export function orderIndexBetween(
-  before: string | null,
-  after: string | null,
-): string {
+export function orderIndexBetween(before: string | null, after: string | null) {
   if (before !== null && after !== null && before >= after) {
     return generateKeyBetween(before, null)
   }

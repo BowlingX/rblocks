@@ -25,7 +25,7 @@ interface ChildFieldProps {
   uiSchema?: { 'ui:field'?: string }
 }
 
-function getChildProps(children: unknown): ChildFieldProps | null {
+function getChildProps(children: unknown) {
   if (!isValidElement(children)) return null
   return (children as ReactElement<ChildFieldProps>).props
 }
@@ -78,7 +78,7 @@ function ArrayFieldItemTemplateImpl<
   )
 }
 
-function getChildFormData(children: unknown): unknown {
+function getChildFormData(children: unknown) {
   return getChildProps(children)?.formData
 }
 

@@ -12,10 +12,7 @@ interface RefDef {
   descriptor: ComponentDescriptor | undefined
 }
 
-function definitions(
-  ops: EditOp[],
-  components: ComponentDescriptor[],
-): Map<string, RefDef> {
+function definitions(ops: EditOp[], components: ComponentDescriptor[]) {
   const defs = new Map<string, RefDef>()
 
   ops.forEach((op, index) => {
@@ -30,11 +27,7 @@ function definitions(
   return defs
 }
 
-function slotProblem(
-  def: RefDef,
-  slot: string,
-  childType: string,
-): string | null {
+function slotProblem(def: RefDef, slot: string, childType: string) {
   // checkAdd reports the unknown type; a second message here would double up.
   const descriptor = def.descriptor
   if (!descriptor) return null
@@ -60,7 +53,7 @@ function parentProblem(
   index: number,
   childType: string,
   defs: ReadonlyMap<string, RefDef>,
-): string | null {
+) {
   const parsed = parseRefParent(parent)
   if (!parsed) return null
 
@@ -92,14 +85,14 @@ function duplicateProblem(
   op: EditOp,
   index: number,
   defs: ReadonlyMap<string, RefDef>,
-): string | null {
+) {
   if (op.op !== 'add_component' || !op.ref) return null
   const def = defs.get(op.ref)
   if (!def || def.index === index) return null
   return `ops[${def.index}] already defines ref "${op.ref}". Each ref names exactly one node — pick another alias.`
 }
 
-function nodeFields(op: EditOp): { field: string; value: string }[] {
+function nodeFields(op: EditOp) {
   switch (op.op) {
     case 'set_props':
     case 'set_node_name':
@@ -121,10 +114,7 @@ function nodeFields(op: EditOp): { field: string; value: string }[] {
  * Refs resolve to ids only inside the transaction, so everything about them is
  * decided here — from the ops and the registry alone, before any room opens.
  */
-export function refProblems(
-  ops: EditOp[],
-  components: ComponentDescriptor[],
-): OpProblem[] {
+export function refProblems(ops: EditOp[], components: ComponentDescriptor[]) {
   const defs = definitions(ops, components)
   const problems: OpProblem[] = []
 

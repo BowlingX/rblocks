@@ -28,7 +28,7 @@ interface AuthRedirect {
   oauth: boolean
 }
 
-function readAuthRedirect(): AuthRedirect | null {
+function readAuthRedirect() {
   if (typeof window === 'undefined') return null
   const search = window.location.search
   const params = new URLSearchParams(search)
