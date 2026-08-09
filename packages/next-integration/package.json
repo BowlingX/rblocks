@@ -14,7 +14,7 @@
     "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage"
   },
   "dependencies": {
-    "@base-ui/react": "^1.6.0",
+    "@base-ui/react": "^1.7.0",
     "@henriquecarv/znv": "^0.6.4",
     "@rblocks/core": "workspace:*",
     "@rblocks/mcp": "workspace:*",

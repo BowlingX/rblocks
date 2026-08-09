@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-𝕣blocks is pre-release software. Only the latest state of the `main` branch is supported with security fixes.
+rblocks is pre-release software. Only the latest state of the `main` branch is supported with security fixes.
 
 ## Reporting a vulnerability
 

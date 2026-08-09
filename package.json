@@ -1,5 +1,6 @@
 {
   "name": "@rblocks/root",
+  "private": true,
   "license": "FSL-1.1-ALv2",
   "scripts": {
     "qa": "turbo run qa qa-root",
@@ -14,6 +15,9 @@
     "fix": "turbo run fix fix-root",
     "fix-root": "oxfmt scripts && oxlint --fix scripts",
     "badges": "node scripts/generate-badges.mts"
+  },
+  "dependencies": {
+    "badge-maker": "^6.0.0"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
