@@ -8,6 +8,6 @@ rblocks is pre-release software. Only the latest state of the `develop` branch i
 
 Please do **not** report security issues through public GitHub issues.
 
-Report vulnerabilities privately by email to <me+blocks-security@bowlingx.com>.
+Report vulnerabilities privately by email to <me+rblocks-security@bowlingx.com>.
 
 Please include steps to reproduce and the affected component (backend, editor, MCP server, host app). You will normally receive a response within a week. There is currently no bug bounty program, but reporters are credited in the fix unless they prefer otherwise.
