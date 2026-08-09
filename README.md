@@ -1,6 +1,6 @@
 # 𝕣blocks
 
-![Health](.github/badges/health.svg)
+![Health](.github/badges/health.svg) ![Styling](.github/badges/styling.svg)
 
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 

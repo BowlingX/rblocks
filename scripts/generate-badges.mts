@@ -9,6 +9,7 @@ import {
 import path from 'node:path'
 
 type CoverageSummary = { total: { lines: { covered: number; total: number } } }
+type StylingHealth = { styling_health: { score: number; grade: string } }
 
 const readCoverageMap = (file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(file, 'utf8'), (_key, value: unknown) =>
@@ -51,6 +52,17 @@ const coverageColor = (value: number): string => {
   return '#e05d44'
 }
 
+const gradeColor = (grade: string): string =>
+  ({ A: '#4c1', B: '#97ca00', C: '#dfb317', D: '#e05d44' })[grade] ?? '#e05d44'
+
+const fallow = (args: string[]): string =>
+  execFileSync('pnpm', ['exec', 'fallow', ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 600_000,
+    maxBuffer: 32 * 1024 * 1024,
+  }).trim()
+
 const text = (content: string, x: number, w: number): string =>
   `<text x="${x}" y="15" fill="#010101" fill-opacity=".3" textLength="${w}">${content}</text>` +
   `<text x="${x}" y="14" textLength="${w}">${content}</text>`
@@ -87,27 +99,16 @@ for (const [pkg, pct] of coverageByPackage) {
   console.log(`generate-badges: ${pkg} coverage ${value}`)
 }
 
-const health = execFileSync(
-  'pnpm',
-  [
-    'exec',
-    'fallow',
-    'health',
-    '--score',
-    '--report-only',
-    '-q',
-    '--format',
-    'badge',
-    '--coverage',
-    mergedCoverage,
-  ],
-  {
-    cwd: root,
-    encoding: 'utf8',
-    timeout: 600_000,
-    maxBuffer: 32 * 1024 * 1024,
-  },
-).trim()
+const health = fallow([
+  'health',
+  '--score',
+  '--report-only',
+  '-q',
+  '--format',
+  'badge',
+  '--coverage',
+  mergedCoverage,
+])
 
 if (!health.startsWith('<svg')) {
   console.error('generate-badges: fallow did not return an SVG badge')
@@ -116,3 +117,14 @@ if (!health.startsWith('<svg')) {
 
 writeFileSync(path.join(badgesDir, 'health.svg'), `${health}\n`)
 console.log('generate-badges: health badge written')
+
+const { styling_health: styling }: StylingHealth = JSON.parse(
+  fallow(['health', '--css', '--report-only', '-q', '--format', 'json']),
+)
+
+const stylingValue = `${styling.grade} (${Math.round(styling.score)})`
+writeFileSync(
+  path.join(badgesDir, 'styling.svg'),
+  `${badge('fallow css', stylingValue, gradeColor(styling.grade))}\n`,
+)
+console.log(`generate-badges: styling badge ${stylingValue}`)

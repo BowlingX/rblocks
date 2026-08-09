@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <style>
+    .mark { fill: #758F00 }
+    @media (prefers-color-scheme: dark) { .mark { fill: #C6F600 } }
+  </style>
+  <g transform="translate(5.2 3.5) scale(0.3095)">
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"></rect>
+      <path d="M-3.7 80.3 L80.3 -3.7" stroke="#000" stroke-width="15.2" stroke-linecap="round"></path>
+    </mask>
+    <g mask="url(#cut)" transform="translate(-15 -8)">
+      <rect class="mark" x="15" y="8" width="32.7" height="84" rx="11.7"></rect>
+      <rect class="mark" x="15" y="8" width="70" height="32.7" rx="11.7"></rect>
+    </g>
+  </g>
+</svg>

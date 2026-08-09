@@ -15,6 +15,10 @@ export function createDragPreview(
   delete clone.dataset['dragging']
   delete clone.dataset['dropTarget']
 
+  clone.setAttribute('aria-hidden', 'true')
+  clone.removeAttribute('id')
+  clone.removeAttribute('role')
+
   clone.classList.add(previewClass)
   clone.style.width = `${element.offsetWidth}px`
 

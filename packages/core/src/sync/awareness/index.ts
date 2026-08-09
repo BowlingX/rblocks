@@ -11,3 +11,5 @@ export {
   EDITING_ROOT_DOC,
   normalizeEditingTargets,
 } from '../editing-awareness.js'
+export type { EditingHold, EditingPresence } from '../editing-presence.js'
+export { createEditingPresence, HOLD_MS } from '../editing-presence.js'

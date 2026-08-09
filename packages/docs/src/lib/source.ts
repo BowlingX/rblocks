@@ -4,10 +4,14 @@ import { docs } from 'fumadocs-mdx:collections/server'
 
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
-  baseUrl: '/docs',
+  baseUrl: '/',
   source: docs.toFumadocsSource(),
   plugins: [lucideIconsPlugin()],
 })
+
+export function getMarkdownUrl(page: InferPageType<typeof source>) {
+  return page.url === '/' ? '/index.mdx' : `${page.url}.mdx`
+}
 
 export function getPageImage(page: InferPageType<typeof source>) {
   const segments = [...page.slugs, 'image.webp']

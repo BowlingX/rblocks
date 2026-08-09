@@ -4,7 +4,9 @@ import { type PropsWithChildren, type ReactNode, memo } from 'react'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
+import { popupSurface } from '#ui/form/popup-surface.js'
 import { ArrowSvg } from '#ui/shared/icons'
+import { popupArrow } from '#ui/shared/popup-arrow.js'
 import { usePortalContainer } from '#ui/theme'
 
 import styles from './styles.module.css'
@@ -45,9 +47,11 @@ const Tooltip = memo(function InnerTooltip({
         >
           <BaseTooltip.Popup
             {...popupProps}
-            className={cx(styles['popup'], popupProps?.className)}
+            className={popupSurface({
+              class: cx(styles['popup'], popupProps?.className),
+            })}
           >
-            <BaseTooltip.Arrow className={styles['arrow']}>
+            <BaseTooltip.Arrow className={popupArrow()}>
               <ArrowSvg />
             </BaseTooltip.Arrow>
             {children}

@@ -1,0 +1,59 @@
+@layer blocks.tokens {
+  [data-color-scheme='cobalt'] {
+    --blocks-background: light-dark(oklch(99% 0.005 267), oklch(14% 0.008 267));
+    --blocks-foreground: light-dark(oklch(16% 0.01 267), oklch(94% 0.005 267));
+
+    --blocks-card: light-dark(oklch(99% 0.005 267), oklch(19% 0.008 267));
+    --blocks-card-foreground: light-dark(
+      oklch(16% 0.01 267),
+      oklch(94% 0.005 267)
+    );
+
+    --blocks-popover: light-dark(oklch(99% 0.005 267), oklch(19% 0.008 267));
+    --blocks-popover-foreground: light-dark(
+      oklch(16% 0.01 267),
+      oklch(94% 0.005 267)
+    );
+
+    --blocks-primary: light-dark(
+      var(--blocks-brand-cobalt-500),
+      var(--blocks-brand-cobalt-300)
+    );
+    --blocks-primary-foreground: light-dark(
+      oklch(99% 0 0),
+      oklch(14% 0.01 267)
+    );
+
+    --blocks-logo-mark: light-dark(
+      var(--blocks-brand-cobalt-500),
+      var(--blocks-brand-cobalt-400)
+    );
+
+    --blocks-secondary: light-dark(oklch(95% 0.01 267), oklch(25% 0.01 267));
+    --blocks-secondary-foreground: light-dark(
+      oklch(35% 0.01 267),
+      oklch(85% 0.01 267)
+    );
+
+    --blocks-muted: light-dark(oklch(97% 0.008 267), oklch(21% 0.006 267));
+    --blocks-muted-foreground: light-dark(
+      oklch(50% 0.015 267),
+      oklch(64% 0.01 267)
+    );
+
+    --blocks-accent: light-dark(oklch(95% 0.01 267), oklch(25% 0.01 267));
+    --blocks-accent-foreground: light-dark(
+      oklch(16% 0.01 267),
+      oklch(94% 0.005 267)
+    );
+    --blocks-accent-active: color-mix(
+      in oklch,
+      var(--blocks-accent),
+      black var(--blocks-hover-mix)
+    );
+
+    --blocks-border: light-dark(oklch(91% 0.01 267), oklch(29% 0.01 267));
+    --blocks-input: var(--blocks-border);
+    --blocks-ring: var(--blocks-primary);
+  }
+}

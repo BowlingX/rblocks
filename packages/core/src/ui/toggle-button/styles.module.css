@@ -53,11 +53,7 @@
     }
 
     &:active:not([data-disabled]) {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-accent),
-        black var(--blocks-hover-mix)
-      );
+      background-color: var(--blocks-accent-active);
       color: var(--blocks-foreground);
     }
 

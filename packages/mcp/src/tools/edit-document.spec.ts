@@ -1,9 +1,10 @@
+import type { EditingPresence } from '@rblocks/core/sync/awareness'
+
 import { type SchemaRegistry, createPageDocument } from '@rblocks/core/cms'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { z } from 'zod'
 
-import type { EditingPresence } from '../collab/editing-presence.js'
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { McpDocumentTypeRegistry } from '../registry/types.js'
 import type { EditDocumentDeps } from './edit-document.js'

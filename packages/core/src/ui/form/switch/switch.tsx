@@ -1,7 +1,8 @@
 import { type ComponentProps, useId } from 'react'
 
 import { Switch as BaseSwitch } from '@base-ui/react/switch'
-import { cx } from 'cva'
+
+import { controlLabel, controlLabelText } from '#ui/form/control-label.js'
 
 import styles from './styles.module.css'
 
@@ -19,7 +20,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
 
   if (label) {
     return (
-      <label className={cx(styles['wrapper'], className)}>
+      <label className={controlLabel({ class: className })}>
         <BaseSwitch.Root
           aria-labelledby={labelId}
           className={styles['root']}
@@ -27,7 +28,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
         >
           <BaseSwitch.Thumb className={styles['thumb']} />
         </BaseSwitch.Root>
-        <span id={labelId} className={styles['labelText']}>
+        <span id={labelId} className={controlLabelText()}>
           {label}
         </span>
       </label>
@@ -35,7 +36,7 @@ export function Switch({ label, className, ...rest }: SwitchProps) {
   }
 
   return (
-    <div className={cx(styles['wrapper'], className)}>
+    <div className={controlLabel({ class: className })}>
       <BaseSwitch.Root className={styles['root']} {...rest}>
         <BaseSwitch.Thumb className={styles['thumb']} />
       </BaseSwitch.Root>

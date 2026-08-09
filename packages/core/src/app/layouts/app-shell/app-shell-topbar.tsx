@@ -9,6 +9,7 @@ import { WorkspaceBreadcrumb } from '#app/breadcrumb'
 import { AssetGalleryDialog } from '#cms/assets/gallery'
 import { PresenceAvatars } from '#editor/presence/presence-avatars.jsx'
 import { PublishButton } from '#editor/publish'
+import { Logo } from '#ui/layout/logo'
 import { Menubar, type MenubarMenu } from '#ui/layout/menubar'
 import { Topbar } from '#ui/layout/topbar'
 
@@ -27,7 +28,8 @@ export const AppShellTopbar = () => {
   const logoMenus = useMemo<MenubarMenu[]>(
     () => [
       {
-        label: 'Blocks',
+        label: 'rblocks',
+        trigger: <Logo size={20} />,
         items: [
           {
             label: intl.formatMessage(messages.assets),

@@ -3,9 +3,11 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 import { createPortal } from 'react-dom'
 
+import { useResolvedColorScheme } from '#ui/theme'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import styles from './iframe.module.css'
@@ -29,6 +31,27 @@ interface IFrameProps extends React.PropsWithChildren<
 function inheritParentLang(target: Document) {
   const lang = document.documentElement.lang
   if (lang) target.documentElement.lang = lang
+}
+
+export function applyColorScheme(root: HTMLElement, dark: boolean) {
+  root.classList.toggle('dark', dark)
+  root.classList.toggle('light', !dark)
+  root.style.colorScheme = dark ? 'dark' : 'light'
+}
+
+/**
+ * Mirrors the ThemeProvider's resolved color scheme onto the iframe's root
+ * element as a `dark`/`light` class plus `color-scheme`, so canvas-rendered
+ * components style dark mode with plain `.dark` selectors.
+ */
+function useMirrorColorScheme(mountNode: HTMLElement | null) {
+  const scheme = useResolvedColorScheme()
+
+  useIsoLayoutEffect(() => {
+    const root = mountNode?.ownerDocument.documentElement
+    if (!root) return
+    applyColorScheme(root, scheme === 'dark')
+  }, [mountNode, scheme])
 }
 
 function useIframeMountNode(
@@ -91,6 +114,7 @@ export function IFrame({
     'style, link[rel="stylesheet"]',
   )
   const mountNode = useIframeMountNode(frameRef, onLoad)
+  useMirrorColorScheme(mountNode)
   const contentWindow = frameRef.current?.contentWindow
 
   return (

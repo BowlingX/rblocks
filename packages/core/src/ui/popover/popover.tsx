@@ -4,6 +4,7 @@ import { type PropsWithChildren, type ReactNode, memo, useState } from 'react'
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import { cx } from 'cva'
 
+import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 
 import { PopupElementProvider } from './form-popover.js'
@@ -84,7 +85,9 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           <BasePopover.Popup
             ref={setPopupElement}
             {...popupProps}
-            className={cx(styles['popup'], popupProps?.className)}
+            className={popupSurface({
+              class: cx(styles['popup'], popupProps?.className),
+            })}
           >
             <PopoverArrow />
             <PopoverTitle>{title}</PopoverTitle>

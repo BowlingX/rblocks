@@ -2,11 +2,13 @@
 
 import { memo } from 'react'
 
+import { cx } from 'cva'
 import { ColorArea, type Color } from 'react-aria-components/ColorArea'
 import { ColorSlider } from 'react-aria-components/ColorSlider'
 import { ColorThumb } from 'react-aria-components/ColorThumb'
 import { SliderTrack } from 'react-aria-components/Slider'
 
+import { checkerboard } from './checkerboard.js'
 import styles from './color-picker-editor.module.css'
 
 interface ColorPickerEditorProps {
@@ -45,7 +47,7 @@ export const ColorPickerEditor = memo(function ColorPickerEditor({
       </ColorSlider>
       <ColorSlider
         isDisabled={disabled}
-        className={styles['alphaSlider']}
+        className={cx(styles['alphaSlider'], checkerboard())}
         channel="alpha"
         value={color}
         onChange={onChange}

@@ -2,6 +2,8 @@ import type { AwarenessUser } from '#sync/awareness-user.js'
 
 const POINTER_FIELD = 'pointer'
 
+export const POINTER_PUBLISH_INTERVAL_MS = 40
+
 const COORDINATE_LIMIT = 1_000_000
 
 export interface PointerAwarenessState {
@@ -100,8 +102,13 @@ export function sameRemotePointers(a: RemotePointer[], b: RemotePointer[]) {
   })
 }
 
+export type PointerAwarenessWriter = Pick<
+  PresenceAwareness,
+  'getLocalState' | 'setLocalState' | 'setLocalStateField'
+>
+
 export function publishPointer(
-  awareness: PresenceAwareness,
+  awareness: PointerAwarenessWriter,
   pointer: PointerAwarenessState | null,
 ) {
   if (awareness.getLocalState() === null) {

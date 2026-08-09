@@ -15,6 +15,7 @@ export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'
 export {
   type ComponentNodeData,
+  type InputPropsForType,
   type InternalNodeType,
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,

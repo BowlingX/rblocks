@@ -1,5 +1,4 @@
 @import '#preamble.css';
-@import '#ui/theme/color-schemes/shadcn.css';
 
 .sb-show-main {
   color-scheme: light dark;

@@ -18,6 +18,23 @@ export interface SelectionInfo {
 }
 
 /**
+ * Convert an iframe-local rect to a screen rect, accounting for canvas scale
+ */
+export function toScreenRect(
+  rect: DOMRect,
+  iframe: HTMLIFrameElement,
+  scale: number,
+): OverlayRect {
+  const iframeRect = iframe.getBoundingClientRect()
+  return {
+    top: iframeRect.top + rect.top * scale,
+    left: iframeRect.left + rect.left * scale,
+    width: rect.width * scale,
+    height: rect.height * scale,
+  }
+}
+
+/**
  * Calculate screen rect for an element in an iframe
  */
 export function calculateElementRect(
@@ -25,15 +42,7 @@ export function calculateElementRect(
   iframe: HTMLIFrameElement,
   scale: number,
 ): OverlayRect {
-  const iframeRect = iframe.getBoundingClientRect()
-  const elementRect = getElementRect(element)
-
-  return {
-    top: iframeRect.top + elementRect.top * scale,
-    left: iframeRect.left + elementRect.left * scale,
-    width: elementRect.width * scale,
-    height: elementRect.height * scale,
-  }
+  return toScreenRect(getElementRect(element), iframe, scale)
 }
 
 /**

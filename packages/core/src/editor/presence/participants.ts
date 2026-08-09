@@ -25,6 +25,12 @@ export function readAgentFields(
   }
 }
 
+export function participantKey(
+  user: Pick<AwarenessUser, 'name' | 'color' | 'kind' | 'via'>,
+): string {
+  return [user.name, user.color, user.kind, user.via].join('\u0000')
+}
+
 export function computeRemoteParticipants(
   awareness: PresenceAwareness,
 ): RemoteParticipant[] {
@@ -34,9 +40,11 @@ export function computeRemoteParticipants(
     const { user } = state
     if (!isAwarenessUser(user)) continue
     const agent = readAgentFields(user)
-    const identity = [user.name, user.color, agent.kind, agent.via].join(
-      '\u0000',
-    )
+    const identity = participantKey({
+      name: user.name,
+      color: user.color,
+      ...agent,
+    })
     const existing = byIdentity.get(identity)
     if (!existing || clientId < existing.clientId) {
       byIdentity.set(identity, {

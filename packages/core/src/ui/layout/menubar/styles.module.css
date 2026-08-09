@@ -39,11 +39,7 @@
     }
 
     &:active:not([data-disabled]) {
-      background-color: color-mix(
-        in oklch,
-        var(--blocks-accent),
-        black var(--blocks-hover-mix)
-      );
+      background-color: var(--blocks-accent-active);
     }
 
     &[data-disabled] {
@@ -74,5 +70,15 @@
     font-size: var(--blocks-font-size-md);
     opacity: 0.5;
     margin-inline-start: auto;
+  }
+}
+
+/* Modifier layer so the slot padding wins over .trigger regardless of order. */
+@layer blocks.modifiers {
+  .slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--blocks-spacing-sm);
   }
 }

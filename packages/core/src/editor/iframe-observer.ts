@@ -4,6 +4,7 @@ type LayoutChangeCallback = () => void
 
 interface IframeObserverEntry {
   resizeObserver: ResizeObserver
+  mutationObserver: MutationObserver
   subscribers: Set<LayoutChangeCallback>
   rafId: number | null
 }
@@ -31,6 +32,7 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
 
   const entry: IframeObserverEntry = {
     resizeObserver: null as unknown as ResizeObserver,
+    mutationObserver: null as unknown as MutationObserver,
     subscribers: existingSubscribers ?? new Set(),
     rafId: null,
   }
@@ -41,6 +43,19 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   resizeObserver.observe(iframeDoc.body)
   entry.resizeObserver = resizeObserver
 
+  // Content edits can reflow the document without resizing the body (e.g.
+  // text wrapping inside a fixed-height section), so overlays also need to
+  // re-measure on DOM mutations.
+  const mutationObserver = new MutationObserver(() => {
+    notify(entry)
+  })
+  mutationObserver.observe(iframeDoc.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  })
+  entry.mutationObserver = mutationObserver
+
   observers.set(iframeId, entry)
 }
 
@@ -49,6 +64,7 @@ function stopObservingInternal(iframeId: string) {
   if (!entry) return
 
   entry.resizeObserver.disconnect()
+  entry.mutationObserver.disconnect()
   if (entry.rafId !== null) {
     cancelAnimationFrame(entry.rafId)
   }

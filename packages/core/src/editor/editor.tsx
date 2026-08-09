@@ -10,7 +10,8 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { EditorCanvasProvider } from '#editor/canvas'
+import { CanvasFloatingBar, EditorCanvasProvider } from '#editor/canvas'
+import { type Insets } from '#ui/canvas'
 import { EditorLayout } from '#ui/layout/editor-layout'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 
@@ -30,6 +31,13 @@ export interface EditorProps {
   doc: PageDocument<SchemaRegistry>
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   layerActions?: ReactNode
+  /**
+   * Chrome floating over the canvas that centering, fit and reveal should
+   * avoid. Defaults to measuring `[data-blocks-topbar]` and the sidebars.
+   */
+  viewportPadding?: Insets | (() => Insets)
+  /** `'fit'` zooms the initial view so all canvas pages are visible. */
+  initialView?: 'fit'
 }
 
 export function Editor({
@@ -37,6 +45,8 @@ export function Editor({
   doc,
   externalDataStore,
   layerActions,
+  viewportPadding,
+  initialView,
 }: EditorProps) {
   return (
     <DocumentNavigation
@@ -44,12 +54,20 @@ export function Editor({
       registry={registry}
       externalDataStore={externalDataStore}
     >
-      <EditorInner layerActions={layerActions} />
+      <EditorInner
+        layerActions={layerActions}
+        viewportPadding={viewportPadding}
+        initialView={initialView}
+      />
     </DocumentNavigation>
   )
 }
 
-function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
+function EditorInner({
+  layerActions,
+  viewportPadding,
+  initialView,
+}: Pick<EditorProps, 'layerActions' | 'viewportPadding' | 'initialView'>) {
   const intl = useIntl()
   const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
 
@@ -67,7 +85,11 @@ function EditorInner({ layerActions }: Pick<EditorProps, 'layerActions'>) {
         </ResizableSidebar>
         <EditorLayout.Main>
           <DocumentBreadcrumb />
-          <EditorCanvasArea />
+          <EditorCanvasArea
+            viewportPadding={viewportPadding}
+            initialView={initialView}
+          />
+          <CanvasFloatingBar />
         </EditorLayout.Main>
         <ResizableSidebar
           title={intl.formatMessage(messages.inspector)}

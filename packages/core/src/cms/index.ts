@@ -2,6 +2,7 @@ export {
   createPageDocument,
   replacePageDocContent,
   restorePageContent,
+  type InputPropsForType,
   type InternalNodeType,
   type NodeData,
   NODE_TYPE_SLOT,
@@ -17,6 +18,7 @@ export {
   validateNodeProps,
 } from './document.js'
 export { encodeBlankDocBase64, encodeUpdateBase64 } from './encode-doc.js'
+export { isRefAddress, parseRefAddress, type RefAddress } from './node-ref.js'
 export {
   executeGraphQL,
   GraphQLRequestError,

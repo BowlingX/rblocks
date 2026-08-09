@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 import { expect, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
@@ -40,15 +40,33 @@ const quoteStyle = {
   border: '1px solid #d1d5db',
 } as const
 
+const centeredQuoteStyle = {
+  ...quoteStyle,
+  height: 400,
+  display: 'flex',
+  flexDirection: 'column',
+  justifyContent: 'center',
+} as const
+
 function Quote({ content }: { content: ReactNode }) {
   return <blockquote style={quoteStyle}>{content}</blockquote>
 }
 
+function CenteredQuote({ content }: { content: ReactNode }) {
+  return <blockquote style={centeredQuoteStyle}>{content}</blockquote>
+}
+
 const quoteRegistry = { quote: quoteSchema } satisfies SchemaRegistry
 
-const quoteComponentRegistry: ComponentRegistry<typeof quoteRegistry> = {
-  quote: { schema: quoteSchema, component: Quote },
+function quoteRegistryFor(
+  component: ComponentType<{ content: ReactNode }>,
+): ComponentRegistry<typeof quoteRegistry> {
+  return { quote: { schema: quoteSchema, component } }
 }
+
+const quoteComponentRegistry = quoteRegistryFor(Quote)
+
+const centeredQuoteComponentRegistry = quoteRegistryFor(CenteredQuote)
 
 const meta = preview.meta({
   title: 'Editor/Remote Editing',
@@ -182,5 +200,119 @@ export const FieldMarkerOutlinesRichtextField = meta.story({
     expect(indicator.getBoundingClientRect().height).toBeLessThan(
       nodeElement.getBoundingClientRect().height * scale,
     )
+  },
+})
+
+function createCenteredDoc() {
+  const ydoc = new Y.Doc()
+  const doc = createPageDocument({ ydoc, registry: quoteRegistry })
+  doc.addNode('root', 'quote', { content: pm.doc(pm.p('Short.')) })
+  return doc
+}
+
+const reflowDoc = createCenteredDoc()
+
+/**
+ * A field marker follows content that reflows without resizing the iframe
+ * body — here a fixed-height, vertically centered container, where growing
+ * text shifts everything but the body height stays constant.
+ */
+export const MarkerTracksContentReflow = meta.story({
+  args: { doc: reflowDoc, registry: centeredQuoteComponentRegistry },
+  play: async ({ canvasElement }) => {
+    const [quoteId] = reflowDoc.getChildren('root')
+    await awaitCanvasReady(canvasElement, quoteId!)
+    const canvas = within(canvasElement)
+
+    getActiveAwareness().setRemoteState(99, {
+      user: AGENT_USER,
+      editing: {
+        doc: 'root',
+        targets: [{ node: quoteId, path: 'content' }],
+      },
+    })
+
+    const indicator = await waitFor(() => {
+      const found = canvas.getAllByTestId('remote-editing-indicator')[0]
+      expect(found).toBeTruthy()
+      return found!
+    })
+    const before = indicator.getBoundingClientRect()
+
+    const fragment = reflowDoc.getRichTextFragment(quoteId!, 'content')!
+    const paragraph = fragment.get(0) as Y.XmlElement
+    const text = paragraph.get(0) as Y.XmlText
+    reflowDoc.ydoc.transact(() => {
+      text.insert(
+        text.length,
+        ' Now the quote grows into several wrapped lines of copy so the vertically centered content shifts upward while the body height stays exactly the same as before.',
+      )
+    })
+
+    await waitFor(() => {
+      const after = indicator.getBoundingClientRect()
+      expect(after.height).toBeGreaterThan(before.height)
+      expect(after.top).toBeLessThan(before.top)
+    })
+  },
+})
+
+const nestedDoc = createFieldDoc()
+
+/**
+ * When a participant narrows a whole-node claim (e.g. from adding the node)
+ * to a field claim (typing into it), the node marker would linger over the
+ * field marker for its minimum display time. The nested marker is suppressed
+ * while the same participant's inner marker is visible — but another
+ * participant's claim on the same node still shows.
+ */
+export const NestedTargetsCollapseForSameUser = meta.story({
+  args: { doc: nestedDoc, registry: quoteComponentRegistry },
+  play: async ({ canvasElement }) => {
+    const [quoteId] = nestedDoc.getChildren('root')
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      quoteId!,
+    )
+    const canvas = within(canvasElement)
+    const nodeElement = iframe.contentDocument!.querySelector(
+      `[data-node-id="${quoteId}"]`,
+    )!
+
+    getActiveAwareness().setRemoteState(99, {
+      user: AGENT_USER,
+      editing: { doc: 'root', targets: [{ node: quoteId }] },
+    })
+    await waitFor(() => {
+      expect(canvas.getAllByTestId('remote-editing-indicator')).toHaveLength(2)
+    })
+
+    getActiveAwareness().setRemoteState(99, {
+      user: AGENT_USER,
+      editing: {
+        doc: 'root',
+        targets: [{ node: quoteId, path: 'content' }],
+      },
+    })
+
+    await waitFor(() => {
+      const indicators = canvas.getAllByTestId('remote-editing-indicator')
+      expect(indicators).toHaveLength(2)
+      const scale = getRenderedScale(canvasContent)
+      for (const marker of indicators) {
+        expect(marker.getBoundingClientRect().width).toBeLessThan(
+          nodeElement.getBoundingClientRect().width * scale,
+        )
+      }
+    })
+
+    getActiveAwareness().setRemoteState(98, {
+      user: { name: 'Mara', color: '#0369a1' },
+      editing: { doc: 'root', targets: [{ node: quoteId }] },
+    })
+
+    await waitFor(() => {
+      expect(canvas.getAllByTestId('remote-editing-indicator')).toHaveLength(4)
+    })
   },
 })

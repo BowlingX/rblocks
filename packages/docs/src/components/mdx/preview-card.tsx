@@ -9,10 +9,9 @@ import type { IChangeEvent } from '@rjsf/core'
 import { localeLoaders } from '@rblocks/core/app/intl/locales'
 import { JsonForm } from '@rblocks/core/ui/form/json-form'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
-import { useTheme } from 'next-themes'
 import { IntlProvider } from 'react-intl'
 
-type BlocksTheme = 'light' | 'dark' | 'system'
+import { useResolvedScheme } from '../use-resolved-scheme'
 
 const formContext = { popoverPosition: 'bottom' } as const
 
@@ -24,12 +23,7 @@ export function PreviewCard({
   Partial<Pick<ConvertedSchema, 'validator'>>) {
   const [formData, setFormData] = useState<Record<string, unknown>>({})
   const [messages, setMessages] = useState<LocaleModule['messages']>()
-  const { resolvedTheme } = useTheme()
-  const [theme, setTheme] = useState<BlocksTheme>('system')
-
-  useEffect(() => {
-    setTheme(resolvedTheme === 'dark' ? 'dark' : 'light')
-  }, [resolvedTheme])
+  const theme = useResolvedScheme()
 
   useEffect(() => {
     let active = true

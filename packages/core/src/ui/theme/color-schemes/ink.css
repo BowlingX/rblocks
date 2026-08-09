@@ -1,0 +1,80 @@
+/* Ink — the brand's warm-shifted neutrals. */
+
+@layer blocks.tokens {
+  [data-color-scheme='ink'] {
+    --blocks-background: light-dark(
+      oklch(100% 0 0),
+      var(--blocks-brand-ink-900)
+    );
+    --blocks-foreground: light-dark(
+      var(--blocks-brand-ink-900),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-card: light-dark(oklch(100% 0 0), var(--blocks-brand-ink-800));
+    --blocks-card-foreground: light-dark(
+      var(--blocks-brand-ink-900),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-popover: light-dark(oklch(100% 0 0), var(--blocks-brand-ink-800));
+    --blocks-popover-foreground: light-dark(
+      var(--blocks-brand-ink-900),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-primary: light-dark(
+      var(--blocks-brand-ink-800),
+      var(--blocks-brand-ink-200)
+    );
+    --blocks-primary-foreground: light-dark(
+      var(--blocks-brand-ink-paper),
+      var(--blocks-brand-ink-800)
+    );
+
+    --blocks-logo-mark: light-dark(
+      var(--blocks-brand-ink-900),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-secondary: light-dark(
+      var(--blocks-brand-ink-paper),
+      oklch(26% 0.0068 285.9)
+    );
+    --blocks-secondary-foreground: light-dark(
+      var(--blocks-brand-ink-800),
+      var(--blocks-brand-ink-paper)
+    );
+
+    --blocks-muted: light-dark(
+      var(--blocks-brand-ink-paper),
+      oklch(22.5% 0.0062 285.9)
+    );
+    --blocks-muted-foreground: light-dark(
+      var(--blocks-brand-ink-500),
+      var(--blocks-brand-ink-400)
+    );
+
+    --blocks-accent: light-dark(
+      var(--blocks-brand-ink-paper),
+      oklch(26% 0.0068 285.9)
+    );
+    --blocks-accent-foreground: light-dark(
+      var(--blocks-brand-ink-800),
+      var(--blocks-brand-ink-paper)
+    );
+    --blocks-accent-active: color-mix(
+      in oklch,
+      var(--blocks-accent),
+      black var(--blocks-hover-mix)
+    );
+
+    /* Interpolated: the ramp jumps 700 → 500, skipping the dark border range. */
+    --blocks-border: light-dark(
+      var(--blocks-brand-ink-200),
+      oklch(33% 0.0085 285.9)
+    );
+    --blocks-input: var(--blocks-border);
+    --blocks-ring: var(--blocks-primary);
+  }
+}

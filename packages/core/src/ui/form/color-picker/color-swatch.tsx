@@ -4,6 +4,7 @@ import { type CSSProperties, useMemo } from 'react'
 
 import { cx } from 'cva'
 
+import { checkerboard } from './checkerboard.js'
 import styles from './styles.module.css'
 
 interface ColorSwatchProps {
@@ -16,5 +17,10 @@ export function ColorSwatch({ color, className }: ColorSwatchProps) {
     () => (color ? ({ '--swatch-color': color } as CSSProperties) : undefined),
     [color],
   )
-  return <span className={cx(styles['swatch'], className)} style={style} />
+  return (
+    <span
+      className={cx(styles['swatch'], checkerboard(), className)}
+      style={style}
+    />
+  )
 }

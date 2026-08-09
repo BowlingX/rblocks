@@ -1,7 +1,7 @@
 import type { HocuspocusProvider } from '@hocuspocus/provider'
+import type { EditingPresence } from '@rblocks/core/sync/awareness'
 import type * as Y from 'yjs'
 
-import type { EditingPresence } from './editing-presence.js'
 import type { OpenRoom, RoomTarget } from './open-room.js'
 
 import { CollabSessionError, openRoom } from './open-room.js'

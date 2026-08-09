@@ -146,9 +146,10 @@ jobs:
 
   smell:
     permissions:
-      actions: write
       contents: read
+      id-token: write
       pull-requests: write
+      checks: write
     name: Code smell detection
     runs-on: ubuntu-latest
     steps:

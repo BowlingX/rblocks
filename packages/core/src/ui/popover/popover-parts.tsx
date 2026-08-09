@@ -3,12 +3,13 @@ import type { ReactNode } from 'react'
 import { Popover as BasePopover } from '@base-ui/react/popover'
 
 import { ArrowSvg } from '#ui/shared/icons'
+import { popupArrow } from '#ui/shared/popup-arrow.js'
 
 import styles from './styles.module.css'
 
 export function PopoverArrow() {
   return (
-    <BasePopover.Arrow className={styles['arrow']}>
+    <BasePopover.Arrow className={popupArrow()}>
       <ArrowSvg />
     </BasePopover.Arrow>
   )

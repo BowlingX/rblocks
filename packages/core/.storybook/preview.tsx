@@ -17,6 +17,8 @@ import { enLocaleModule } from '#app/intl/locales/en.js'
 import { ThemeProvider } from '#ui/theme'
 import '#ui/theme/color-schemes/olive.css'
 import '#ui/theme/color-schemes/mauve.css'
+import '#ui/theme/color-schemes/cobalt.css'
+import '#ui/theme/color-schemes/ink.css'
 
 function assetPlaceholderSvg(id: string) {
   let hue = 0
@@ -125,8 +127,9 @@ export default definePreview({
         title: 'Colors (default)',
         icon: 'category',
         items: [
-          { value: 'default', title: 'Default' },
-          { value: 'shadcn', title: 'shadcn' },
+          { value: 'default', title: 'Default (lime)' },
+          { value: 'cobalt', title: 'Cobalt' },
+          { value: 'ink', title: 'Ink' },
           { value: 'olive', title: 'Olive' },
           { value: 'mauve', title: 'Mauve' },
         ],

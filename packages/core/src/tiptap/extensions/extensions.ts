@@ -39,9 +39,14 @@ function createInlineSpanNode(className?: string) {
   })
 }
 
+/** ProseMirror node name backing a `singleBlock` tag. */
+export function singleBlockNodeName(tag: SingleBlockConfig['tag']) {
+  return tag === 'inline' ? 'inlineSpan' : tag
+}
+
 /** Restricts editor content to a single block type, e.g. a "title" field limited to one heading. */
 function createSingleBlockDocument(config: SingleBlockConfig) {
-  const content = config.tag === 'inline' ? 'inlineSpan' : config.tag
+  const content = singleBlockNodeName(config.tag)
   return TiptapNode.create({
     name: 'doc',
     topNode: true,

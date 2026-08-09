@@ -1,0 +1,5 @@
+export type { VirtualAwareness } from './virtual-awareness.js'
+export { createVirtualAwareness } from './virtual-awareness.js'
+export { RoomVirtualizer } from './room-virtualizer.js'
+export { scenarioActs } from './scenario/actions.js'
+export type { ScenarioDefinition, ScenarioScript } from './scenario/actions.js'

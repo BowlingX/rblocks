@@ -6,6 +6,15 @@ import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
 import { EMPTY_ROOT_DROP_SELECTOR } from './empty-canvas-placeholder.constants.js'
 
+export function unionRects(a: DOMRect | null, b: DOMRect): DOMRect {
+  if (!a) return b
+  const left = Math.min(a.left, b.left)
+  const top = Math.min(a.top, b.top)
+  const right = Math.max(a.right, b.right)
+  const bottom = Math.max(a.bottom, b.bottom)
+  return new DOMRect(left, top, right - left, bottom - top)
+}
+
 /**
  * Gets the bounding rect of an element, handling `display: contents` elements
  * by calculating the combined rect of all children.
@@ -17,31 +26,14 @@ export function getElementRect(element: Element) {
     return rect
   }
 
-  const children = element.children
-  if (children.length === 0) {
-    return rect
-  }
-
-  let top = Number.POSITIVE_INFINITY
-  let left = Number.POSITIVE_INFINITY
-  let bottom = Number.NEGATIVE_INFINITY
-  let right = Number.NEGATIVE_INFINITY
-
-  for (const child of children) {
+  let union: DOMRect | null = null
+  for (const child of element.children) {
     const childRect = getElementRect(child)
     if (childRect.width === 0 && childRect.height === 0) continue
-
-    top = Math.min(top, childRect.top)
-    left = Math.min(left, childRect.left)
-    bottom = Math.max(bottom, childRect.bottom)
-    right = Math.max(right, childRect.right)
+    union = unionRects(union, childRect)
   }
 
-  if (!Number.isFinite(top)) {
-    return rect
-  }
-
-  return new DOMRect(left, top, right - left, bottom - top)
+  return union ?? rect
 }
 
 export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
@@ -283,10 +275,8 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
       : element.nextElementSibling
 
   while (sibling) {
-    if (
-      sibling instanceof HTMLElement &&
-      Object.hasOwn(sibling.dataset, 'nodeId')
-    ) {
+    const dataset = (sibling as { dataset?: DOMStringMap }).dataset
+    if (dataset && Object.hasOwn(dataset, 'nodeId')) {
       return sibling
     }
     sibling =

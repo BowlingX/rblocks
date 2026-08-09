@@ -1,13 +1,13 @@
 {
   "id": "/editor",
-  "name": "Blocks Editor",
+  "name": "rblocks Editor",
   "short_name": "Editor",
-  "description": "Content editor for the Blocks CMS",
+  "description": "Content editor for the rblocks CMS",
   "start_url": "/editor",
   "scope": "/editor",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#0B0B0D",
+  "theme_color": "#0B0B0D",
   "icons": [
     {
       "src": "/editor/icon-192.png",

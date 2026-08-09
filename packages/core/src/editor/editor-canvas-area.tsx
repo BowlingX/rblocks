@@ -1,5 +1,7 @@
 'use client'
 
+import type { ComponentProps } from 'react'
+
 import { PageRenderer } from '#cms'
 import { EditorCanvas } from '#editor/canvas'
 
@@ -17,7 +19,13 @@ import { RemoteCursorLayer } from './presence/remote-cursor-layer.js'
 import { RemoteEditingOverlay } from './presence/remote-editing/index.js'
 import { RichTextEditorOverlay } from './richtext/richtext-overlay.js'
 
-export function EditorCanvasArea() {
+export function EditorCanvasArea({
+  viewportPadding = getChromeInsets,
+  initialView,
+}: Pick<
+  ComponentProps<typeof EditorCanvas>,
+  'viewportPadding' | 'initialView'
+> = {}) {
   const navigation = useDocumentNavigation()
   if (!navigation) return null
   const { currentDoc, registry, externalDataStore } = navigation
@@ -27,7 +35,11 @@ export function EditorCanvasArea() {
       <EditorDragWrapper doc={currentDoc}>
         <EditorVisualOverlay doc={currentDoc} />
         <RemoteEditingOverlay doc={currentDoc} />
-        <EditorCanvas center="horizontal" viewportPadding={getChromeInsets}>
+        <EditorCanvas
+          center="horizontal"
+          viewportPadding={viewportPadding}
+          initialView={initialView}
+        >
           <RichTextEditorOverlay />
           <EditorEventLayer doc={currentDoc} />
           <div className={styles['canvasContent']}>
