@@ -263,6 +263,27 @@
     color-scheme: light dark;
   }
 
+  /* Derived tokens belong here, not on :root — var() resolves at the
+     declaring element, and this is the one a color scheme lands on. */
+  .root {
+    --blocks-input-bg: color-mix(
+      in srgb,
+      var(--blocks-input) var(--blocks-input-mix),
+      transparent
+    );
+
+    /* Canvas selection accents. Relative color keeps primary's hue; mixing
+       toward the background would drag it, as achromatic colors carry hue 0. */
+    --blocks-selection: var(--blocks-primary);
+    --blocks-selection-hover: oklch(
+      from var(--blocks-primary) l calc(c * 0.5) h / 65%
+    );
+    --blocks-selection-symbol: oklch(
+      from var(--blocks-primary) calc(l * 0.78) c calc(h + 180)
+    );
+    --blocks-selection-inactive: var(--blocks-muted-foreground);
+  }
+
   /* Theme overrides - standalone classes for CSS Modules export */
   .dark {
     color-scheme: dark;

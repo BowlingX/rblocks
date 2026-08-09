@@ -4,12 +4,12 @@ import { SESSION_COLOR } from '@rblocks/core/sync/awareness'
 
 const AGENT_USER: AwarenessUser = {
   name: 'Ada',
-  color: '#7c3aed',
+  color: '#2B4BFF',
   kind: 'agent',
   via: 'rblocks',
 }
 
-const HUMAN_USER: AwarenessUser = { name: 'Mara', color: '#0369a1' }
+const HUMAN_USER: AwarenessUser = { name: 'Mara', color: '#566800' }
 
 export const VISITOR_USER: AwarenessUser = { name: 'You', color: SESSION_COLOR }
 

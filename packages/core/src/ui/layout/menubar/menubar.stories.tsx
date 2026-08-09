@@ -4,6 +4,7 @@
 import { fn } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { Logo } from '#ui/layout/logo'
 
 import { Menubar } from './menubar.js'
 
@@ -43,6 +44,23 @@ export const Default = meta.story({
           { label: 'Cut', separator: true, onClick: handleClick },
           { label: 'Copy', onClick: handleClick },
           { label: 'Paste', onClick: handleClick },
+        ],
+      },
+    ],
+  },
+})
+
+/** A menu can render content in place of its label; `label` stays its accessible name. */
+export const WithTriggerSlot = meta.story({
+  args: {
+    menus: [
+      {
+        label: 'rblocks',
+        trigger: <Logo size={20} />,
+        items: [
+          { label: 'Assets', onClick: handleClick },
+          { label: 'Settings', onClick: handleClick },
+          { label: 'About', separator: true, onClick: handleClick },
         ],
       },
     ],

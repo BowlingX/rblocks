@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
@@ -27,8 +27,10 @@ interface MenubarMenuItem {
 }
 
 interface MenubarMenu {
-  /** Label for the top-level menu trigger */
+  /** Label for the trigger, and its accessible name when `trigger` is set */
   label: string
+  /** Renders in place of the label, e.g. a logo */
+  trigger?: ReactNode
   /** Items in this menu */
   items: MenubarMenuItem[]
 }
@@ -82,8 +84,11 @@ function Menubar({ menus, className }: MenubarProps) {
     <BaseMenubar className={cx(styles['root'], className)}>
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
-          <Menu.Trigger className={styles['trigger']}>
-            {menu.label}
+          <Menu.Trigger
+            className={cx(styles['trigger'], menu.trigger && styles['slot'])}
+            aria-label={menu.trigger ? menu.label : undefined}
+          >
+            {menu.trigger ?? menu.label}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner sideOffset={4}>

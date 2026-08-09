@@ -14,11 +14,30 @@ const config = withBlocksCore({
   experimental: {
     useTypeScriptCli: false,
   },
-  rewrites() {
+  redirects() {
     return [
       {
-        source: '/docs/:path*.mdx',
-        destination: '/llms.mdx/docs/:path*',
+        source: '/docs',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/docs/:path+',
+        destination: '/:path+',
+        permanent: true,
+      },
+    ]
+  },
+  rewrites() {
+    return [
+      // Must precede the catch-all, which would match this too.
+      {
+        source: '/index.mdx',
+        destination: '/llms.mdx',
+      },
+      {
+        source: '/:path*.mdx',
+        destination: '/llms.mdx/:path*',
       },
     ]
   },

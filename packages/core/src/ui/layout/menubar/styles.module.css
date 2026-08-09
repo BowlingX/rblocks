@@ -76,3 +76,13 @@
     margin-inline-start: auto;
   }
 }
+
+/* Modifier layer so the slot padding wins over .trigger regardless of order. */
+@layer blocks.modifiers {
+  .slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--blocks-spacing-sm);
+  }
+}

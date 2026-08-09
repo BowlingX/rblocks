@@ -12,17 +12,18 @@ import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
 import { gitConfig } from '@/lib/layout.shared'
-import { getPageImage, source } from '@/lib/source'
+import { getMarkdownUrl, getPageImage, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
 
 const tocStyle: Partial<DocsPageProps['tableOfContent']> = { style: 'clerk' }
 
-export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+export default async function Page(props: PageProps<'/[[...slug]]'>) {
   const params = await props.params
   const page = source.getPage(params.slug)
   if (!page) notFound()
 
   const MDX = page.data.body
+  const markdownUrl = getMarkdownUrl(page)
 
   return (
     <DocsPage
@@ -35,9 +36,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         {page.data.description}
       </DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
-        <LLMCopyButton markdownUrl={`${page.url}.mdx`} />
+        <LLMCopyButton markdownUrl={markdownUrl} />
         <ViewOptions
-          markdownUrl={`${page.url}.mdx`}
+          markdownUrl={markdownUrl}
           githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${page.path}`}
         />
       </div>
@@ -58,7 +59,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata(
-  props: PageProps<'/docs/[[...slug]]'>,
+  props: PageProps<'/[[...slug]]'>,
 ): Promise<Metadata> {
   const params = await props.params
   const page = source.getPage(params.slug)

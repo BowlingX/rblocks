@@ -104,8 +104,8 @@ export function usePortalContainer() {
  * - Portal container for Base UI components
  *
  * Color schemes are opt-in. Import the corresponding CSS file
- * (e.g. `@rblocks/core/theme/color-schemes/shadcn.css`) and pass
- * `colorScheme="shadcn"` to activate it.
+ * (e.g. `@rblocks/core/ui/theme/color-schemes/cobalt.css`) and pass
+ * `colorScheme="cobalt"` to activate it.
  */
 export function ThemeProvider({
   children,

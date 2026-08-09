@@ -1,0 +1,10 @@
+@layer blocks.components {
+  .root {
+    display: block;
+    flex: none;
+  }
+
+  .mark {
+    color: var(--blocks-primary);
+  }
+}

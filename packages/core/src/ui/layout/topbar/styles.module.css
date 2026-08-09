@@ -13,7 +13,8 @@
     align-items: center;
     justify-content: space-between;
     height: 3rem;
-    padding-inline: var(--blocks-spacing-sm);
+    /* Matches the sidebars' inline inset. */
+    padding-inline: var(--blocks-spacing-md);
     background-color: var(--blocks-background);
     border-bottom: 1px solid var(--blocks-border);
   }

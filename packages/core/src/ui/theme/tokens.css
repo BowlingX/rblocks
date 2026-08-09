@@ -60,11 +60,6 @@
 
     /* Form input background */
     --blocks-input-mix: 30%;
-    --blocks-input-bg: color-mix(
-      in srgb,
-      var(--blocks-input) var(--blocks-input-mix),
-      transparent
-    );
 
     /* Interactive state modifiers */
     --blocks-hover-mix: 10%;
@@ -82,6 +77,30 @@
     --blocks-z-chrome: 300;
     --blocks-z-popup: 400;
 
+    /* Brand ramps — raw palette. Prefer the semantic tokens below. Lime's base
+       is 400, cobalt's is 500; higher number, darker step. */
+    --blocks-brand-lime-50: oklch(98.36% 0.0538 116.37);
+    --blocks-brand-lime-100: oklch(96.86% 0.1053 117.94);
+    --blocks-brand-lime-200: oklch(95.14% 0.1706 119.36);
+    --blocks-brand-lime-300: oklch(92.76% 0.208 120.09);
+    --blocks-brand-lime-400: oklch(90.66% 0.2219 122.79);
+    --blocks-brand-lime-500: oklch(82.91% 0.2041 123.3);
+    --blocks-brand-lime-600: oklch(72.81% 0.1791 123.23);
+    --blocks-brand-lime-700: oklch(60.78% 0.1468 121.61);
+    --blocks-brand-lime-800: oklch(48.49% 0.1161 120.77);
+    --blocks-brand-lime-900: oklch(36.29% 0.0865 120.37);
+
+    --blocks-brand-cobalt-50: oklch(96% 0.019 276.35);
+    --blocks-brand-cobalt-100: oklch(91.72% 0.04 276.32);
+    --blocks-brand-cobalt-200: oklch(83.17% 0.084 275.5);
+    --blocks-brand-cobalt-300: oklch(73.08% 0.1394 273.89);
+    --blocks-brand-cobalt-400: oklch(61.91% 0.205 270.58);
+    --blocks-brand-cobalt-500: oklch(52.51% 0.2642 267.09);
+    --blocks-brand-cobalt-600: oklch(45.2% 0.2368 266.71);
+    --blocks-brand-cobalt-700: oklch(40.82% 0.2085 267.05);
+    --blocks-brand-cobalt-800: oklch(33.7% 0.1645 267.94);
+    --blocks-brand-cobalt-900: oklch(26.41% 0.116 269);
+
     /* Semantic color tokens (shadcn-compatible) */
     --blocks-background: light-dark(oklch(100% 0 0), oklch(15% 0.005 264));
     --blocks-foreground: light-dark(oklch(15% 0.002 264), oklch(95% 0.004 264));
@@ -98,7 +117,10 @@
       oklch(95% 0.004 264)
     );
 
-    --blocks-primary: light-dark(oklch(50% 0.25 300), oklch(70% 0.2 300));
+    --blocks-primary: light-dark(
+      var(--blocks-brand-lime-800),
+      var(--blocks-brand-lime-400)
+    );
     --blocks-primary-foreground: light-dark(oklch(100% 0 0), oklch(15% 0 0));
 
     --blocks-secondary: light-dark(oklch(96% 0.002 264), oklch(26% 0.005 264));
@@ -141,15 +163,6 @@
     --blocks-shadow-popup:
       0 4px 6px -2px light-dark(rgb(0 0 0 / 0.08), transparent),
       0 2px 4px -2px light-dark(rgb(0 0 0 / 0.05), transparent);
-
-    /* Canvas selection accents */
-    --blocks-selection: var(--blocks-success);
-    --blocks-selection-symbol: var(--blocks-primary);
-    --blocks-selection-hover: light-dark(
-      oklch(55% 0.17 255),
-      oklch(70% 0.15 255)
-    );
-    --blocks-selection-inactive: var(--blocks-muted-foreground);
 
     /* Use variable font when supported */
     @supports (font-variation-settings: normal) {

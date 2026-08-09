@@ -158,7 +158,7 @@ function* humanScript(): ScenarioScript {
   yield act.pointerAway()
 }
 
-export function buildHomepageScenario(): ScenarioDefinition {
+export function buildExampleScenario(): ScenarioDefinition {
   return {
     tracks: [
       { participant: AGENT_ID, script: agentScript },

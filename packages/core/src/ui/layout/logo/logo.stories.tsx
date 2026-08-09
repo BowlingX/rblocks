@@ -1,0 +1,57 @@
+import preview from '#.storybook/preview'
+
+import { AppIcon } from './app-icon.js'
+import { Logo } from './logo.js'
+
+/**
+ * The rblocks mark. Takes the active color scheme's primary, so it re-tints
+ * with the theme; override with the `color` prop.
+ */
+const meta = preview.meta({
+  title: 'UI/Layout/Logo',
+  component: Logo,
+})
+
+export const Default = meta.story({
+  args: { size: 96 },
+})
+
+/** The uncut alternate, for sizes below 16px. */
+export const Solid = meta.story({
+  args: { size: 96, variant: 'solid' },
+})
+
+/** Approved colourways. */
+export const Colourways = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <Logo size={64} />
+      <Logo size={64} color="#2B4BFF" />
+      <Logo size={64} color="#111111" />
+      <Logo size={64} color="currentColor" />
+    </div>
+  ),
+})
+
+/** The mark holds down to 16px; below that the uncut alternate takes over. */
+export const Sizes = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1.5rem' }}>
+      <Logo size={38} />
+      <Logo size={24} />
+      <Logo size={16} />
+      <Logo size={12} variant="solid" />
+    </div>
+  ),
+})
+
+/** The installable app icon. */
+export const AppIcons = meta.story({
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <AppIcon size={96} />
+      <AppIcon size={96} background="#C6F600" color="#111111" />
+      <AppIcon size={96} background="#2B4BFF" color="#FFFFFF" />
+    </div>
+  ),
+})
