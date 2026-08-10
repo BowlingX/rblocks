@@ -49,7 +49,15 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .cursor {
-      transition: transform 110ms linear;
+      transition:
+        transform 110ms linear,
+        opacity var(--blocks-exit-duration, 300ms) ease-in;
     }
+  }
+}
+
+@layer blocks.modifiers {
+  .cursorExiting {
+    opacity: 0;
   }
 }

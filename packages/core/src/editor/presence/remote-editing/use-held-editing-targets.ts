@@ -2,34 +2,28 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { isEqual } from 'es-toolkit'
+
 import { editingTargetKey } from '#sync/editing-awareness.js'
 
 import type { RemoteEditingTarget } from './remote-editing.js'
-
-import { EXIT_MS } from './remote-editing-indicator.js'
 
 export const MIN_VISIBLE_MS = 3000
 
 export interface HeldEditingTarget extends RemoteEditingTarget {
   key: string
-  phase: 'active' | 'exiting'
 }
 
 interface HeldEntry {
   target: RemoteEditingTarget
   appearedAt: number
-  phase: 'active' | 'exiting'
   deadline: number | null
 }
 
-export function useHeldEditingTargets(
-  targets: RemoteEditingTarget[],
-  docKey: string,
-) {
+export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
   const [held, setHeld] = useState<HeldEditingTarget[]>([])
   const entriesRef = useRef(new Map<string, HeldEntry>())
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const docKeyRef = useRef(docKey)
 
   useEffect(() => {
     const entries = entriesRef.current
@@ -37,9 +31,9 @@ export function useHeldEditingTargets(
     const emit = () => {
       const next: HeldEditingTarget[] = []
       for (const [key, entry] of entries) {
-        next.push({ ...entry.target, key, phase: entry.phase })
+        next.push({ ...entry.target, key })
       }
-      setHeld(next)
+      setHeld((prev) => (isEqual(prev, next) ? prev : next))
     }
 
     const clearTimer = () => {
@@ -65,21 +59,11 @@ export function useHeldEditingTargets(
       let changed = false
       for (const [key, entry] of entries) {
         if (entry.deadline === null || entry.deadline > now) continue
-        if (entry.phase === 'active') {
-          entry.phase = 'exiting'
-          entry.deadline = now + EXIT_MS
-        } else {
-          entries.delete(key)
-        }
+        entries.delete(key)
         changed = true
       }
       if (changed) emit()
       scheduleSweep()
-    }
-
-    if (docKeyRef.current !== docKey) {
-      docKeyRef.current = docKey
-      entries.clear()
     }
 
     const incoming = new Map(
@@ -88,14 +72,12 @@ export function useHeldEditingTargets(
     for (const [key, target] of incoming) {
       const entry = entries.get(key)
       if (entry) {
-        entry.phase = 'active'
         entry.deadline = null
         entry.target = target
       } else {
         entries.set(key, {
           target,
           appearedAt: Date.now(),
-          phase: 'active',
           deadline: null,
         })
       }
@@ -111,7 +93,7 @@ export function useHeldEditingTargets(
 
     scheduleSweep()
     emit()
-  }, [targets, docKey])
+  }, [targets])
 
   useEffect(() => {
     const entries = entriesRef.current

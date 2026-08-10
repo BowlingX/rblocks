@@ -7,7 +7,7 @@ import {
   type PresenceAwarenessState,
   publishPointer,
   type RemotePointer,
-  sameRemotePointers,
+  reuseRemotePointers,
 } from './pointer-presence.js'
 
 const user = (name = 'Remote User', color = '#123456') => ({ name, color })
@@ -112,7 +112,7 @@ describe('computeRemotePointers', () => {
   })
 })
 
-describe('sameRemotePointers', () => {
+describe('reuseRemotePointers', () => {
   const pointer = (overrides: Partial<RemotePointer> = {}) => ({
     clientId: 2,
     name: 'Ada',
@@ -122,19 +122,29 @@ describe('sameRemotePointers', () => {
     ...overrides,
   })
 
-  it('treats identical content as equal', () => {
-    expect(sameRemotePointers([pointer()], [pointer()])).toBe(true)
+  it('returns the previous array for identical content', () => {
+    const prev = [pointer()]
+    expect(reuseRemotePointers(prev, [pointer()])).toBe(prev)
   })
 
-  it('detects coordinate-only changes', () => {
-    expect(sameRemotePointers([pointer()], [pointer({ x: 1.1 })])).toBe(false)
-    expect(sameRemotePointers([pointer()], [pointer({ y: 3 })])).toBe(false)
+  it('keeps the identity of an unmoved pointer when another moves', () => {
+    const prev = [pointer(), pointer({ clientId: 3, name: 'Grace' })]
+    const next = [pointer(), pointer({ clientId: 3, name: 'Grace', x: 9 })]
+
+    const result = reuseRemotePointers(prev, next)
+    expect(result).not.toBe(prev)
+    expect(result[0]).toBe(prev[0])
+    expect(result[1]).toBe(next[1])
   })
 
-  it('detects length and identity differences', () => {
-    expect(sameRemotePointers([pointer()], [])).toBe(false)
-    const same = [pointer()]
-    expect(sameRemotePointers(same, same)).toBe(true)
+  it('keeps surviving identities when a pointer clears', () => {
+    const prev = [pointer(), pointer({ clientId: 3, name: 'Grace' })]
+
+    const result = reuseRemotePointers(prev, [
+      pointer({ clientId: 3, name: 'Grace' }),
+    ])
+    expect(result).toHaveLength(1)
+    expect(result[0]).toBe(prev[1])
   })
 })
 

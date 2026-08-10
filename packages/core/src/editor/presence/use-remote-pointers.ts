@@ -7,7 +7,7 @@ import {
   NO_POINTERS,
   type PresenceAwareness,
   type RemotePointer,
-  sameRemotePointers,
+  reuseRemotePointers,
 } from './pointer-presence.js'
 import { useAwarenessSnapshot } from './use-awareness-snapshot.js'
 
@@ -23,6 +23,6 @@ export function useRemotePointers(
     awareness,
     NO_POINTERS,
     compute,
-    sameRemotePointers,
+    reuseRemotePointers,
   )
 }

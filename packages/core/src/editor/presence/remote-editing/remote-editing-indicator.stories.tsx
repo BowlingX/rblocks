@@ -6,6 +6,8 @@ import preview from '#.storybook/preview'
 
 import { RemoteEditingIndicator } from './remote-editing-indicator.js'
 
+const noop = () => {}
+
 const meta = preview.meta({
   title: 'Editor/Remote Editing Indicator',
   component: RemoteEditingIndicator,
@@ -21,18 +23,24 @@ export const Markers = meta.story({
   render: () => (
     <div aria-hidden="true">
       <RemoteEditingIndicator
+        transitionKey="marker"
+        onExited={noop}
         rect={{ top: 96, left: 120, width: 420, height: 240 }}
         color="#7c3aed"
         phase="active"
         label="Ada via Agent"
       />
       <RemoteEditingIndicator
+        transitionKey="marker"
+        onExited={noop}
         rect={{ top: 148, left: 152, width: 320, height: 44 }}
         color="#0e7490"
         phase="active"
         label="Grace"
       />
       <RemoteEditingIndicator
+        transitionKey="marker"
+        onExited={noop}
         rect={{ top: 400, left: 200, width: 280, height: 120 }}
         color="#0e7490"
         phase="active"
@@ -60,12 +68,16 @@ export const Phases = meta.story({
   render: () => (
     <div aria-hidden="true">
       <RemoteEditingIndicator
+        transitionKey="marker"
+        onExited={noop}
         rect={{ top: 96, left: 120, width: 320, height: 160 }}
         color="#7c3aed"
         phase="active"
         label="Active"
       />
       <RemoteEditingIndicator
+        transitionKey="marker"
+        onExited={noop}
         rect={{ top: 300, left: 120, width: 320, height: 160 }}
         color="#7c3aed"
         phase="exiting"

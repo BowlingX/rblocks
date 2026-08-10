@@ -1,5 +1,7 @@
 import type { RefObject } from 'react'
 
+import { isEqual } from 'es-toolkit'
+
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import type { OverlayRect, RegisteredIframe } from '../../store.js'
@@ -14,6 +16,24 @@ export interface MeasuredEditingTarget {
   held: HeldEditingTarget
   iframeId: string
   rect: OverlayRect
+}
+
+export const measuredKey = (target: MeasuredEditingTarget) =>
+  `${target.held.key}#${target.iframeId}`
+
+export function reuseMeasuredTargets(
+  prev: MeasuredEditingTarget[],
+  next: MeasuredEditingTarget[],
+) {
+  const prevByKey = new Map(prev.map((target) => [measuredKey(target), target]))
+  const merged = next.map((target) => {
+    const previous = prevByKey.get(measuredKey(target))
+    return previous && isEqual(previous, target) ? previous : target
+  })
+  const unchanged =
+    merged.length === prev.length &&
+    merged.every((target, index) => target === prev[index])
+  return unchanged ? prev : merged
 }
 
 interface MeasuredEntry extends MeasuredEditingTarget {
