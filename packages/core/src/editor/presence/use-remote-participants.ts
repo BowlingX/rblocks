@@ -8,7 +8,14 @@ import {
   type RemoteParticipant,
   sameRemoteParticipants,
 } from './participants.js'
-import { useAwarenessSnapshot } from './use-awareness-snapshot.js'
+import {
+  reconcileWith,
+  useAwarenessSnapshot,
+} from './use-awareness-snapshot.js'
+
+const reconcileParticipants = reconcileWith<RemoteParticipant[]>(
+  sameRemoteParticipants,
+)
 
 export function useRemoteParticipants(
   awareness: PresenceAwareness | null,
@@ -17,6 +24,6 @@ export function useRemoteParticipants(
     awareness,
     NO_PARTICIPANTS,
     computeRemoteParticipants,
-    sameRemoteParticipants,
+    reconcileParticipants,
   )
 }

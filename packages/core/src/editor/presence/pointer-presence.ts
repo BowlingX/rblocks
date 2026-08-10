@@ -87,19 +87,29 @@ export function computeRemotePointers(
   return pointers.toSorted((a, b) => a.clientId - b.clientId)
 }
 
-export function sameRemotePointers(a: RemotePointer[], b: RemotePointer[]) {
-  if (a === b) return true
-  if (a.length !== b.length) return false
-  return a.every((pointer, i) => {
-    const other = b[i]!
-    return (
-      pointer.clientId === other.clientId &&
-      pointer.name === other.name &&
-      pointer.color === other.color &&
-      pointer.x === other.x &&
-      pointer.y === other.y
-    )
+function samePointer(a: RemotePointer, b: RemotePointer) {
+  return (
+    a.clientId === b.clientId &&
+    a.name === b.name &&
+    a.color === b.color &&
+    a.x === b.x &&
+    a.y === b.y
+  )
+}
+
+export function reuseRemotePointers(
+  prev: RemotePointer[],
+  next: RemotePointer[],
+) {
+  const prevById = new Map(prev.map((pointer) => [pointer.clientId, pointer]))
+  const merged = next.map((pointer) => {
+    const previous = prevById.get(pointer.clientId)
+    return previous && samePointer(previous, pointer) ? previous : pointer
   })
+  const unchanged =
+    merged.length === prev.length &&
+    merged.every((pointer, index) => pointer === prev[index])
+  return unchanged ? prev : merged
 }
 
 export type PointerAwarenessWriter = Pick<

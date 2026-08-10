@@ -263,8 +263,8 @@ const nestedDoc = createFieldDoc()
  * When a participant narrows a whole-node claim (e.g. from adding the node)
  * to a field claim (typing into it), the node marker would linger over the
  * field marker for its minimum display time. The nested marker is suppressed
- * while the same participant's inner marker is visible — but another
- * participant's claim on the same node still shows.
+ * while the same participant's inner marker is visible, fading out instead of
+ * popping — but another participant's claim on the same node still shows.
  */
 export const NestedTargetsCollapseForSameUser = meta.story({
   args: { doc: nestedDoc, registry: quoteComponentRegistry },
@@ -293,6 +293,10 @@ export const NestedTargetsCollapseForSameUser = meta.story({
         doc: 'root',
         targets: [{ node: quoteId, path: 'content' }],
       },
+    })
+
+    await waitFor(() => {
+      expect(canvas.getAllByTestId('remote-editing-indicator')).toHaveLength(4)
     })
 
     await waitFor(() => {

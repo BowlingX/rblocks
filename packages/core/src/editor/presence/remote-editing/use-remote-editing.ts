@@ -6,12 +6,17 @@ import { isEqual } from 'es-toolkit'
 
 import type { PresenceAwareness } from '../pointer-presence.js'
 
-import { useAwarenessSnapshot } from '../use-awareness-snapshot.js'
+import {
+  reconcileWith,
+  useAwarenessSnapshot,
+} from '../use-awareness-snapshot.js'
 import {
   computeRemoteEditingTargets,
   NO_EDITING_TARGETS,
   type RemoteEditingTarget,
 } from './remote-editing.js'
+
+const reconcileTargets = reconcileWith<RemoteEditingTarget[]>(isEqual)
 
 export function useRemoteEditing(
   awareness: PresenceAwareness | null,
@@ -21,5 +26,10 @@ export function useRemoteEditing(
     (source: PresenceAwareness) => computeRemoteEditingTargets(source, docKey),
     [docKey],
   )
-  return useAwarenessSnapshot(awareness, NO_EDITING_TARGETS, compute, isEqual)
+  return useAwarenessSnapshot(
+    awareness,
+    NO_EDITING_TARGETS,
+    compute,
+    reconcileTargets,
+  )
 }

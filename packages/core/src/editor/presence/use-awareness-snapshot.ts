@@ -4,11 +4,15 @@ import { useCallback, useRef, useSyncExternalStore } from 'react'
 
 import type { PresenceAwareness } from './pointer-presence.js'
 
+export function reconcileWith<T>(same: (a: T, b: T) => boolean) {
+  return (prev: T, next: T) => (same(prev, next) ? prev : next)
+}
+
 export function useAwarenessSnapshot<T>(
   awareness: PresenceAwareness | null,
   empty: T,
   compute: (awareness: PresenceAwareness) => T,
-  same: (a: T, b: T) => boolean,
+  reconcile: (prev: T, next: T) => T,
 ) {
   const snapshotRef = useRef<T>(empty)
 
@@ -19,8 +23,8 @@ export function useAwarenessSnapshot<T>(
         return () => {}
       }
       const update = () => {
-        const next = compute(awareness)
-        if (same(snapshotRef.current, next)) return
+        const next = reconcile(snapshotRef.current, compute(awareness))
+        if (next === snapshotRef.current) return
         snapshotRef.current = next
         onStoreChange()
       }
@@ -30,7 +34,7 @@ export function useAwarenessSnapshot<T>(
         awareness.off('change', update)
       }
     },
-    [awareness, empty, compute, same],
+    [awareness, empty, compute, reconcile],
   )
 
   const getSnapshot = useCallback(() => snapshotRef.current, [])

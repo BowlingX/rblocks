@@ -4,12 +4,14 @@ import { type CSSProperties, memo, useMemo } from 'react'
 
 import { cva } from 'cva'
 
+import { EXIT_FADE_MS, useSettleOnTransitionEnd } from '#ui/transition'
+
 import type { OverlayRect } from '../../store.js'
 
 import { rectToStyle } from '../../overlays/rect-style.js'
 import styles from './remote-editing-indicator.module.css'
 
-export const EXIT_MS = 300
+const EXIT_DURATION = `${EXIT_FADE_MS}ms`
 
 const indicator = cva({
   base: styles['root'],
@@ -23,6 +25,8 @@ export interface RemoteEditingIndicatorProps {
   color: string
   phase: 'active' | 'exiting'
   label?: string
+  transitionKey: string
+  onExited: (key: string) => void
 }
 
 export const RemoteEditingIndicator = memo(function RemoteEditingIndicator({
@@ -30,19 +34,24 @@ export const RemoteEditingIndicator = memo(function RemoteEditingIndicator({
   color,
   phase,
   label,
+  transitionKey,
+  onExited,
 }: RemoteEditingIndicatorProps) {
   const style = useMemo(
     () =>
       ({
         ...rectToStyle(rect),
         '--blocks-collab-color': color,
+        '--blocks-exit-duration': EXIT_DURATION,
       }) as CSSProperties,
     [rect, color],
   )
+  const handleTransitionEnd = useSettleOnTransitionEnd(transitionKey, onExited)
   return (
     <div
       className={indicator({ phase })}
       style={style}
+      onTransitionEnd={handleTransitionEnd}
       data-testid="remote-editing-indicator"
     >
       {label ? <span className={styles['chip']}>{label}</span> : null}

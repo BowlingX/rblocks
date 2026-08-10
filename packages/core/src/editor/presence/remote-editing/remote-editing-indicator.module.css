@@ -43,7 +43,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .root {
       animation: blocks-remote-editing-enter 150ms ease-out;
-      transition: opacity 300ms ease-in;
+      transition: opacity var(--blocks-exit-duration, 300ms) ease-in;
 
       &::before {
         animation: blocks-remote-editing-pulse 1.6s ease-in-out infinite;

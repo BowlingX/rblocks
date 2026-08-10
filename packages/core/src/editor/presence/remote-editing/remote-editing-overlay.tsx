@@ -2,13 +2,13 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
-import { isEqual } from 'es-toolkit'
 import { type IntlShape, useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useOptionalHocuspocusProvider } from '#sync'
+import { useExitTransition } from '#ui/transition'
 
 import type { PresenceAwareness } from '../pointer-presence.js'
 import type { MeasuredEditingTarget } from './measure-editing-targets.js'
@@ -18,7 +18,11 @@ import { useEditorStore } from '../../store.js'
 import { scheduleAfterDomUpdate } from '../../utils.js'
 import { messages as avatarMessages } from '../presence-avatars.lang.js'
 import { usePresenceDocKey } from '../use-presence-doc-key.js'
-import { measureEditingTargets } from './measure-editing-targets.js'
+import {
+  measuredKey,
+  measureEditingTargets,
+  reuseMeasuredTargets,
+} from './measure-editing-targets.js'
 import { RemoteEditingIndicator } from './remote-editing-indicator.js'
 import { messages } from './remote-editing.lang.js'
 import {
@@ -46,13 +50,21 @@ export interface RemoteEditingOverlayProps {
 export const RemoteEditingOverlay = memo(function RemoteEditingOverlay({
   doc,
 }: RemoteEditingOverlayProps) {
+  const docKey = usePresenceDocKey()
+  return <DocScopedOverlay key={docKey} doc={doc} docKey={docKey} />
+})
+
+interface DocScopedOverlayProps extends RemoteEditingOverlayProps {
+  docKey: string
+}
+
+function DocScopedOverlay({ doc, docKey }: DocScopedOverlayProps) {
   const intl = useIntl()
   const provider = useOptionalHocuspocusProvider()
   const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
-  const docKey = usePresenceDocKey()
 
   const targets = useRemoteEditing(awareness, docKey)
-  const held = useHeldEditingTargets(targets, docKey)
+  const held = useHeldEditingTargets(targets)
 
   const { transformedElementRef, iframes, isCanvasTransforming } =
     useEditorStore(
@@ -76,13 +88,17 @@ export const RemoteEditingOverlay = memo(function RemoteEditingOverlay({
           heldRef.current,
         )
       : []
-    setMeasured((prev) => (isEqual(prev, next) ? prev : next))
+    setMeasured((prev) => reuseMeasuredTargets(prev, next))
   }, [transformedElementRef, iframes])
 
   useEffect(() => {
     heldRef.current = held
     docRef.current = doc ?? null
-    if (!isCanvasTransforming) measure()
+    if (isCanvasTransforming) {
+      setMeasured((prev) => (prev.length === 0 ? prev : []))
+    } else {
+      measure()
+    }
   }, [held, doc, isCanvasTransforming, measure])
 
   const pendingMeasureRef = useRef<number | null>(null)
@@ -124,19 +140,26 @@ export const RemoteEditingOverlay = memo(function RemoteEditingOverlay({
     }
   }, [doc, measure])
 
-  if (isCanvasTransforming || measured.length === 0) return null
+  const { entries, settleExit } = useExitTransition(measured, {
+    keyOf: measuredKey,
+    enabled: !isCanvasTransforming,
+  })
+
+  if (isCanvasTransforming || entries.length === 0) return null
 
   return (
     <div aria-hidden="true" data-canvas-overlay="true">
-      {measured.map((target) => (
+      {entries.map(({ key, item, phase }) => (
         <RemoteEditingIndicator
-          key={`${target.held.key}#${target.iframeId}`}
-          rect={target.rect}
-          color={target.held.color}
-          phase={target.held.phase}
-          label={labelFor(target.held, intl)}
+          key={key}
+          transitionKey={key}
+          rect={item.rect}
+          color={item.held.color}
+          phase={phase}
+          label={labelFor(item.held, intl)}
+          onExited={settleExit}
         />
       ))}
     </div>
   )
-})
+}

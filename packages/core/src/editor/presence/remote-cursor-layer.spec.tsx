@@ -4,7 +4,9 @@ import type { HocuspocusProvider } from '@hocuspocus/provider'
 
 import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 import { act, render, renderHook, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { EXIT_FADE_MS, EXIT_GRACE_MS } from '#ui/transition'
 
 import type { PresenceAwareness } from './pointer-presence.js'
 
@@ -78,18 +80,26 @@ describe('RemoteCursorLayer', () => {
     )
   })
 
-  it('removes the cursor when the remote pointer clears', () => {
-    const { wrapper, setRemoteState } = createHarness()
-    render(<RemoteCursorLayer />, { wrapper })
+  it('fades the cursor out when the remote pointer clears', () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper, setRemoteState } = createHarness()
+      render(<RemoteCursorLayer />, { wrapper })
 
-    setRemoteState(2, remoteState(100, 50))
-    expect(screen.queryByText('Remote User')).not.toBeNull()
+      setRemoteState(2, remoteState(100, 50))
+      expect(screen.queryByText('Remote User')).not.toBeNull()
 
-    setRemoteState(2, {
-      user: { name: 'Remote User', color: '#123456' },
-      pointer: null,
-    })
-    expect(screen.queryByText('Remote User')).toBeNull()
+      setRemoteState(2, {
+        user: { name: 'Remote User', color: '#123456' },
+        pointer: null,
+      })
+      expect(screen.queryByText('Remote User')).not.toBeNull()
+
+      act(() => vi.advanceTimersByTime(EXIT_FADE_MS + EXIT_GRACE_MS))
+      expect(screen.queryByText('Remote User')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ignores pointers from a different document', () => {
@@ -168,6 +178,30 @@ describe('useRemotePointers', () => {
 
     expect(result.current).not.toBe(first)
     expect(result.current[0]).toMatchObject({ x: 3, y: 4 })
+  })
+
+  it('keeps the identity of an unmoved pointer when another moves', () => {
+    const { awareness, setRemoteState } = createHarness()
+    const { result } = renderHook(() => useRemotePointers(awareness, 'root'))
+
+    setRemoteState(2, {
+      user: { name: 'Ada', color: '#111111' },
+      pointer: { x: 1, y: 2, doc: 'root' },
+    })
+    setRemoteState(3, {
+      user: { name: 'Grace', color: '#222222' },
+      pointer: { x: 3, y: 4, doc: 'root' },
+    })
+    const first = result.current
+
+    setRemoteState(3, {
+      user: { name: 'Grace', color: '#222222' },
+      pointer: { x: 5, y: 6, doc: 'root' },
+    })
+
+    expect(result.current[0]).toBe(first[0])
+    expect(result.current[1]).not.toBe(first[1])
+    expect(result.current[1]).toMatchObject({ x: 5, y: 6 })
   })
 
   it('returns the empty snapshot without awareness', () => {
