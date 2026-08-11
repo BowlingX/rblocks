@@ -8,7 +8,7 @@ import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
-import { useEditorStore } from '../store.js'
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
@@ -78,19 +78,19 @@ async function expectHorizontalIndicatorOnActiveSlide(
   const dt = new DataTransfer()
   dt.setData(DRAG_TYPE_CREATE, 'slide')
 
-  useEditorStore.getState().setDraggedComponentType('slide')
+  getActiveEditorStore().getState().setDraggedComponentType('slide')
   try {
     await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
 
     await waitFor(() => {
-      expect(useEditorStore.getState().dropTarget).toMatchObject({
+      expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
         nodeId: activeSlideId,
         direction: 'horizontal',
       })
     })
   } finally {
-    useEditorStore.getState().setDraggedComponentType(null)
+    getActiveEditorStore().getState().setDraggedComponentType(null)
   }
 }
 
@@ -407,7 +407,7 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
       'inside',
     )!
 
-    useEditorStore.getState().setDraggedComponentType('section')
+    getActiveEditorStore().getState().setDraggedComponentType('section')
     try {
       await simulateDrag({
         dropTarget: iframe,
@@ -415,7 +415,7 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
         data: { [DRAG_TYPE_CREATE]: 'section' },
       })
     } finally {
-      useEditorStore.getState().setDraggedComponentType(null)
+      getActiveEditorStore().getState().setDraggedComponentType(null)
     }
 
     expect(doc.getChildren(slotId)).toEqual([])
@@ -477,11 +477,11 @@ export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
     await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
 
-    const firstTarget = useEditorStore.getState().dropTarget
+    const firstTarget = getActiveEditorStore().getState().dropTarget
     await expect(firstTarget).toBeTruthy()
 
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
-    await expect(useEditorStore.getState().dropTarget).toBe(firstTarget)
+    await expect(getActiveEditorStore().getState().dropTarget).toBe(firstTarget)
 
     await dispatchDragEvent(iframe, 'dragEnd', dt, dropPoint)
   },
@@ -554,7 +554,7 @@ async function expectDescendantDropSuppressed(
     (err) => typeof err === 'string' && err.includes('invariant'),
   )
   await expect(hasInvariantError).toBe(false)
-  await expect(useEditorStore.getState().draggedElement).toBe(null)
+  await expect(getActiveEditorStore().getState().draggedElement).toBe(null)
 }
 
 /**

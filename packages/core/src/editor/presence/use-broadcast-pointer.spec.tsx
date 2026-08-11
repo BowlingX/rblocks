@@ -4,9 +4,8 @@ import * as Y from 'yjs'
 
 import type { PresenceAwareness } from './pointer-presence.js'
 
-import { setLastPointerPosition } from '../pointer-position.js'
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { useEditorStore } from '../store.js'
 import { useBroadcastPointer } from './use-broadcast-pointer.js'
 
 function makeAwareness() {
@@ -43,14 +42,16 @@ describe('useBroadcastPointer', () => {
     canvas.append(canvasChild)
     content = document.createElement('div')
     document.body.append(canvas, content)
-    useEditorStore.getState().setCanvasElement(canvas)
-    useEditorStore.getState().setTransformedElementRef({ current: content })
+    getActiveEditorStore().getState().setCanvasElement(canvas)
+    getActiveEditorStore()
+      .getState()
+      .setTransformedElementRef({ current: content })
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    useEditorStore.getState().iframes.clear()
-    useEditorStore.getState().reset()
+    getActiveEditorStore().getState().iframes.clear()
+    getActiveEditorStore().getState().reset()
     useRichTextEditingStore.getState().stopEditing()
     Reflect.deleteProperty(document, 'elementFromPoint')
     document.body.innerHTML = ''
@@ -142,14 +143,14 @@ describe('useBroadcastPointer', () => {
     act(() => {
       movePointer(canvasChild, 10, 20)
     })
-    setLastPointerPosition({ x: 60, y: 70 })
+    getActiveEditorStore().getState().setLastPointerPosition({ x: 60, y: 70 })
     Object.assign(document, {
       elementFromPoint: vi.fn().mockReturnValue(canvasChild),
     })
 
     act(() => {
-      useEditorStore.getState().setIsCanvasTransforming(true)
-      useEditorStore.getState().setIsCanvasTransforming(false)
+      getActiveEditorStore().getState().setIsCanvasTransforming(true)
+      getActiveEditorStore().getState().setIsCanvasTransforming(false)
       vi.advanceTimersByTime(50)
     })
 
@@ -160,7 +161,7 @@ describe('useBroadcastPointer', () => {
     const { awareness, calls } = makeAwareness()
     renderHook(() => useBroadcastPointer(awareness, 'root'))
 
-    setLastPointerPosition({ x: 100, y: 50 })
+    getActiveEditorStore().getState().setLastPointerPosition({ x: 100, y: 50 })
     Object.assign(document, {
       elementFromPoint: vi.fn().mockReturnValue(canvasChild),
     })
@@ -171,8 +172,8 @@ describe('useBroadcastPointer', () => {
     })
 
     act(() => {
-      useEditorStore.getState().setIsCanvasTransforming(true)
-      useEditorStore.getState().setIsCanvasTransforming(false)
+      getActiveEditorStore().getState().setIsCanvasTransforming(true)
+      getActiveEditorStore().getState().setIsCanvasTransforming(false)
       vi.advanceTimersByTime(100)
     })
 
@@ -182,7 +183,7 @@ describe('useBroadcastPointer', () => {
   it('publishes translated coordinates from an interactive iframe', () => {
     const iframe = document.createElement('iframe')
     canvas.append(iframe)
-    useEditorStore
+    getActiveEditorStore()
       .getState()
       .registerIframe({ id: 'page-1', iframeRef: { current: iframe } })
 

@@ -6,7 +6,7 @@ import type {
 } from '../virtual-participant.js'
 
 import { POINTER_PUBLISH_INTERVAL_MS } from '../../presence/pointer-presence.js'
-import { useEditorStore } from '../../store.js'
+import { type EditorStoreApi } from '../../store.js'
 import { getCanvasPointTransform, getNodeScreenPosition } from '../../utils.js'
 import { nextFrame } from './timing.js'
 
@@ -36,8 +36,11 @@ export function tweenDurationMs(from: VirtualPoint, to: VirtualPoint): number {
   return clamp(distance / TWEEN_SPEED_PX_PER_MS, MIN_TWEEN_MS, MAX_TWEEN_MS)
 }
 
-export function contentPointForNode(nodeId: string): VirtualPoint | null {
-  const { transformedElementRef, iframes } = useEditorStore.getState()
+export function contentPointForNode(
+  store: EditorStoreApi,
+  nodeId: string,
+): VirtualPoint | null {
+  const { transformedElementRef, iframes } = store.getState()
   const content = transformedElementRef?.current
   if (!content) return null
   for (const { iframeRef } of iframes.values()) {

@@ -12,7 +12,7 @@ import {
   PageRenderer,
   createPageDocument,
 } from '#cms'
-import { useEditorStore, useRichTextEditingStore } from '#editor'
+import { useRichTextEditingStore } from '#editor'
 import { defineComponent, field, type PropsOf } from '#schema'
 import {
   galleryStoryHandlers,
@@ -20,6 +20,7 @@ import {
 } from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
+import { getActiveEditorStore } from '../editor-store-context.js'
 import {
   dispatchPointerMoveAt,
   screenCenter,
@@ -237,7 +238,9 @@ export const HoverDetectsRichTextField = meta.story({
           canvasElement.ownerDocument.elementFromPoint(x, y) ?? window
         dispatchPointerMoveAt(target, x, y)
 
-        expect(useEditorStore.getState().hoveredNodeId).toBe(hoverSetup.nodeId)
+        expect(getActiveEditorStore().getState().hoveredNodeId).toBe(
+          hoverSetup.nodeId,
+        )
         const hovered = useRichTextEditingStore.getState().hoveredRichText
         expect(hovered.nodeId).toBe(hoverSetup.nodeId)
         expect(hovered.fieldPath).toBe('content')
@@ -246,7 +249,7 @@ export const HoverDetectsRichTextField = meta.story({
       { timeout: 8000, interval: 250 },
     )
 
-    useEditorStore.getState().setHovered(null)
+    getActiveEditorStore().getState().setHovered(null)
     useRichTextEditingStore.getState().setRichTextHovered(null)
   },
 })

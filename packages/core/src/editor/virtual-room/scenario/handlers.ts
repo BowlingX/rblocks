@@ -10,8 +10,8 @@ import type {
 import type { RefRegistry } from './refs.js'
 
 import { getActiveEditorCanvasStore } from '../../canvas/editor-canvas-context.js'
+import { getActiveEditorStore } from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
-import { useEditorStore } from '../../store.js'
 import { contentPointForNode, movePointer } from './pointer.js'
 import { delay } from './timing.js'
 import { typeIntoField } from './typing.js'
@@ -82,7 +82,9 @@ function motionContext(context: ActionContext) {
 function resolveNodePoint(context: ActionContext, ref: string) {
   const nodeId = context.refs.resolve(ref)
   if (!nodeId) return null
-  return pollUntil(context, NODE_WAIT_MS, () => contentPointForNode(nodeId))
+  return pollUntil(context, NODE_WAIT_MS, () =>
+    contentPointForNode(getActiveEditorStore(), nodeId),
+  )
 }
 
 function nodeTarget(nodeId: string) {
@@ -106,7 +108,7 @@ async function editHeldNode(
 }
 
 function selectionRectForNode(nodeId: string) {
-  const { transformedElementRef, iframes } = useEditorStore.getState()
+  const { transformedElementRef, iframes } = getActiveEditorStore().getState()
   if (!transformedElementRef) return null
   for (const iframeId of iframes.keys()) {
     const info = getSelectionInfo(

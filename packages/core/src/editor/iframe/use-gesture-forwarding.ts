@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from 'react'
 
 import { useCanvasControls } from '#ui/canvas'
 
-import { useEditorStore } from '../store.js'
+import { useEditorStoreApi } from '../editor-store-context.js'
 import { getScale } from '../utils.js'
 
 export function useGestureForwarding(
@@ -12,6 +12,7 @@ export function useGestureForwarding(
   interactive: boolean,
 ) {
   const { attachGestureListeners } = useCanvasControls()
+  const store = useEditorStoreApi()
   useEffect(() => {
     if (!interactive) return
     const iframe = iframeRef.current
@@ -20,8 +21,7 @@ export function useGestureForwarding(
 
     const translateClient = (clientX: number, clientY: number) => {
       const iframeRect = iframe.getBoundingClientRect()
-      const transformedElementRef =
-        useEditorStore.getState().transformedElementRef
+      const transformedElementRef = store.getState().transformedElementRef
       const scale = transformedElementRef ? getScale(transformedElementRef) : 1
       return {
         x: iframeRect.left + clientX * scale,
@@ -29,5 +29,5 @@ export function useGestureForwarding(
       }
     }
     return attachGestureListeners(iframeDoc, translateClient)
-  }, [iframeRef, interactive, attachGestureListeners])
+  }, [iframeRef, interactive, attachGestureListeners, store])
 }

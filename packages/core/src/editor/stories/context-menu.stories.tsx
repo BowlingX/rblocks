@@ -9,9 +9,10 @@ import {
   type SchemaRegistry,
   type ComponentRegistry,
 } from '#cms'
-import { Editor, useEditorStore } from '#editor'
+import { Editor } from '#editor'
 import { defineComponent, field } from '#schema'
 
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { getNodeScreenPosition } from '../utils.js'
 
 const textSchema = defineComponent({
@@ -81,7 +82,7 @@ export const ContextMenuSelectsNode = meta.story({
     await userEvent.pointer({ target: trigger, keys: '[MouseRight>]' })
 
     await waitFor(() => {
-      const state = useEditorStore.getState()
+      const state = getActiveEditorStore().getState()
       expect(state.selectedNodeId).toBeNull()
     })
 
@@ -102,7 +103,7 @@ export const ContextMenuSelectsNode = meta.story({
     ])
 
     await waitFor(() => {
-      expect(useEditorStore.getState().selectedNodeId).toBe(nodeIds[0])
+      expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeIds[0])
     })
 
     await userEvent.keyboard('{Escape}')
@@ -115,7 +116,7 @@ export const ContextMenuSelectsNode = meta.story({
     ])
 
     await waitFor(() => {
-      expect(useEditorStore.getState().selectedNodeId).toBe(nodeIds[1])
+      expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeIds[1])
     })
   },
 })

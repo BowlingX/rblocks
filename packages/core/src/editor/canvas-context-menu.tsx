@@ -11,17 +11,17 @@ import { useEditorCanvasStore } from '#editor/canvas'
 import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
 
-import {
-  type PointerPosition,
-  getLastPointerPosition,
-} from './pointer-position.js'
+import { useEditorStoreApi } from './editor-store-context.js'
 import { useRichTextEditingStore } from './richtext/richtext-store.js'
 import { getSelectionInfo } from './selection.js'
-import { useEditorStore } from './store.js'
+import {
+  type EditorStore,
+  type EditorStoreApi,
+  type PointerPosition,
+} from './store.js'
 import { useUndoManager } from './undo-context.js'
 import { getElementAtPoint } from './utils.js'
 
-type EditorStoreState = ReturnType<typeof useEditorStore.getState>
 type PointResult = ReturnType<typeof getElementAtPoint>
 
 interface CanvasContextMenuProps {
@@ -30,15 +30,15 @@ interface CanvasContextMenuProps {
 }
 
 interface ContextMenuTarget {
-  state: EditorStoreState
-  transformedElementRef: NonNullable<EditorStoreState['transformedElementRef']>
+  state: EditorStore
+  transformedElementRef: NonNullable<EditorStore['transformedElementRef']>
   lastPointerPosition: PointerPosition
 }
 
-function readMenuTarget() {
-  const state = useEditorStore.getState()
+function readMenuTarget(store: EditorStoreApi) {
+  const state = store.getState()
   const { transformedElementRef } = state
-  const lastPointerPosition = getLastPointerPosition()
+  const lastPointerPosition = state.getLastPointerPosition()
   if (!transformedElementRef || !lastPointerPosition) return null
   return { state, transformedElementRef, lastPointerPosition }
 }
@@ -58,6 +58,7 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
   doc,
   children,
 }: CanvasContextMenuProps) {
+  const store = useEditorStoreApi()
   const [contextNodeId, setContextNodeId] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const isRichtextEditing = useRichTextEditingStore((s) => s.isEditing)
@@ -79,7 +80,7 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open) return
-      const target = readMenuTarget()
+      const target = readMenuTarget(store)
       if (!target) return reset()
       const result = getElementAtPoint(
         target.transformedElementRef,
@@ -90,7 +91,7 @@ export const CanvasContextMenu = memo(function CanvasContextMenu({
       )
       applyResult(target, result)
     },
-    [doc, reset, applyResult],
+    [doc, store, reset, applyResult],
   )
 
   return (

@@ -23,8 +23,11 @@ import {
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
+import {
+  useEditorStore,
+  useEditorStoreApi,
+} from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
-import { useEditorStore } from '../../store.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import { messages } from './structure-tree.lang.js'
 
@@ -122,6 +125,7 @@ export const StructureTree = memo(function StructureTree({
         iframes: s.iframes,
       })),
     )
+  const store = useEditorStoreApi()
   const setSelected = useEditorStore((s) => s.setSelected)
   const setHovered = useEditorStore((s) => s.setHovered)
   const setDragState = useEditorStore((s) => s.setDragState)
@@ -225,7 +229,7 @@ export const StructureTree = memo(function StructureTree({
 
       const draggedType = draggedId
         ? doc.getNodeType(draggedId)
-        : useEditorStore.getState().draggedComponentType
+        : store.getState().draggedComponentType
       if (
         draggedType &&
         !doc.canDropType(draggedType, targetNode.id, position)
@@ -235,7 +239,7 @@ export const StructureTree = memo(function StructureTree({
 
       return true
     },
-    [doc],
+    [doc, store],
   )
 
   const resolveInsideTarget = useCallback(

@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
-import { ComponentPropsForm, useEditorStore } from '#editor'
+import { ComponentPropsForm } from '#editor'
 import { createCustomField, defineComponent, field } from '#schema'
 import {
   type CustomControlProps,
@@ -12,6 +12,7 @@ import {
 } from '#ui/form/json-form/json-form.jsx'
 
 import { openItemPopoverAndFocusDescription } from '../../__fixtures__/popover-test-helpers.js'
+import { getActiveEditorStore } from '../../editor-store-context.js'
 
 const renderCounts = new Map<string, number>()
 
@@ -82,7 +83,7 @@ function createTestState(itemCount: number) {
   const doc = createPageDocument({ ydoc, registry: rerenderRegistry })
   const items = Array.from({ length: itemCount }, (_, i) => `item-${i}`)
   const nodeId = doc.addNode('root', 'rerenderTest', { items })
-  useEditorStore.setState({ selectedNodeId: nodeId })
+  getActiveEditorStore().setState({ selectedNodeId: nodeId })
   return { doc, nodeId }
 }
 
@@ -209,7 +210,7 @@ export const ArrayInputKeepsFocus = meta.story({
         },
       ],
     })
-    useEditorStore.setState({ selectedNodeId: nodeId })
+    getActiveEditorStore().setState({ selectedNodeId: nodeId })
     return (
       <ComponentPropsForm doc={doc} registry={objectArrayComponentRegistry} />
     )

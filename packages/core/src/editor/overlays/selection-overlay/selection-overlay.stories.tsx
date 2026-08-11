@@ -25,8 +25,8 @@ import type {
 } from '../../canvas-controls/types.js'
 import type { OverlayRect } from '../../store.js'
 
+import { getActiveEditorStore } from '../../editor-store-context.js'
 import { createPointerEvent } from '../../richtext/__fixtures__/canvas-play.js'
-import { useEditorStore } from '../../store.js'
 import { awaitCanvasReady } from '../../stories/dnd-test-utils.js'
 import { getNodeScreenPosition } from '../../utils.js'
 import { OverlayStoryShell } from '../__fixtures__/overlay-story-shell.js'
@@ -317,7 +317,7 @@ async function selectNode(
     const target =
       canvasElement.ownerDocument.elementFromPoint(pos!.x, pos!.y) ?? window
     fireEvent.click(target, { clientX: pos!.x, clientY: pos!.y })
-    expect(useEditorStore.getState().selectedNodeId).toBe(nodeId)
+    expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeId)
   })
 }
 
@@ -350,7 +350,7 @@ export const CanvasKnobDrag = meta.story({
 
     const canvas = within(canvasElement)
     const knob = await waitFor(() => canvas.getByRole('slider'))
-    const initialHeight = useEditorStore.getState().selectedRect!.height
+    const initialHeight = getActiveEditorStore().getState().selectedRect!.height
 
     const knobRect = knob.getBoundingClientRect()
     const startX = knobRect.left + knobRect.width / 2
@@ -362,7 +362,7 @@ export const CanvasKnobDrag = meta.story({
       expect(doc.getNodeProps(nodeId)?.padding).toBe(64)
     })
     await waitFor(() => {
-      const rect = useEditorStore.getState().selectedRect!
+      const rect = getActiveEditorStore().getState().selectedRect!
       expect(rect.height).toBeGreaterThan(initialHeight)
     })
     await dispatchPointer(knob, 'pointerup', startX, startY - 40)
@@ -405,7 +405,7 @@ export const ToolbarDragHandle = meta.story({
     await fireEvent(handle, event)
 
     await waitFor(() => {
-      expect(useEditorStore.getState().isDragging).toBe(true)
+      expect(getActiveEditorStore().getState().isDragging).toBe(true)
       expect(dataTransfer.getData('text/plain')).toBe(nodeId)
     })
     await fireEvent(
@@ -413,7 +413,7 @@ export const ToolbarDragHandle = meta.story({
       new DragEvent('dragend', { bubbles: true, cancelable: true }),
     )
     await waitFor(() =>
-      expect(useEditorStore.getState().isDragging).toBe(false),
+      expect(getActiveEditorStore().getState().isDragging).toBe(false),
     )
   },
 })

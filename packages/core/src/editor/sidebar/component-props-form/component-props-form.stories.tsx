@@ -5,13 +5,15 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
-import { ComponentPropsForm, useEditorStore } from '#editor'
+import { ComponentPropsForm } from '#editor'
 import {
   componentSchemaToFormSchemaProps,
   defineComponent,
   field,
 } from '#schema'
 import { JsonForm, YjsFormProvider } from '#ui/form/json-form'
+
+import { getActiveEditorStore } from '../../editor-store-context.js'
 
 /**
  * Complex test schema with:
@@ -514,7 +516,7 @@ export const UnionSwitch = meta.story({
     unionState = createUnionDocument()
     const { doc, nodeId, proxy } = unionState
 
-    useEditorStore.setState({ selectedNodeId: nodeId })
+    getActiveEditorStore().setState({ selectedNodeId: nodeId })
 
     if (!proxy) return <div>No proxy</div>
 

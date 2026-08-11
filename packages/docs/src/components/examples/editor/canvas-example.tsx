@@ -30,8 +30,7 @@ import {
   EditorIframe,
   EditorVisualOverlay,
   UndoManagerProvider,
-  useEditorCanvasContext,
-  useEditorStore,
+  useEditorStoreApi,
 } from '@rblocks/core/editor'
 import { registerEditorApiHandle } from '@rblocks/core/editor/canvas-controls'
 import { useCanvasControls } from '@rblocks/core/ui/canvas'
@@ -63,16 +62,7 @@ function FittedIframe({
   return <EditorIframe {...props} onRevealed={handleRevealed} />
 }
 
-interface ExampleOverlayProps {
-  doc: PageDocument<SchemaRegistry>
-  iframeId: string
-}
-
-function ExampleOverlay({ doc, iframeId }: ExampleOverlayProps) {
-  const owns = useEditorStore(
-    (s) => (s.selectedIframeId ?? s.hoveredIframeId) === iframeId,
-  )
-  if (!owns) return null
+function ExampleOverlay({ doc }: { doc: PageDocument<SchemaRegistry> }) {
   return createPortal(
     <PreviewTheme>
       <EditorVisualOverlay doc={doc} />
@@ -100,35 +90,21 @@ function CanvasStage({
   maxZoom,
   children,
 }: CanvasStageProps) {
-  const { canvasRef } = useEditorCanvasContext()
-
-  const activate = useCallback(() => {
-    const canvas = canvasRef.current
-    const state = useEditorStore.getState()
-    if (
-      !canvas?.canvasElement ||
-      state.canvasElement === canvas.canvasElement
-    ) {
-      return
-    }
-    state.setCanvasElement(canvas.canvasElement)
-    state.setTransformedElementRef({
-      get current() {
-        return canvasRef.current?.contentElement ?? null
-      },
-    })
-  }, [canvasRef])
+  const store = useEditorStoreApi()
 
   useEffect(() => {
-    const release = () => {
-      const state = useEditorStore.getState()
-      if (state.selectedIframeId === iframeId) state.setSelected(null)
-      if (state.hoveredIframeId === iframeId) state.setHovered(null)
-    }
-    window.addEventListener('scroll', release, { capture: true, passive: true })
-    return () =>
-      window.removeEventListener('scroll', release, { capture: true })
-  }, [iframeId])
+    const controller = new AbortController()
+    window.addEventListener(
+      'scroll',
+      () => {
+        const state = store.getState()
+        state.setSelected(null)
+        state.setHovered(null)
+      },
+      { capture: true, passive: true, signal: controller.signal },
+    )
+    return () => controller.abort()
+  }, [store])
 
   const iframeStyle = useMemo(
     () => ({ width: contentWidth, minHeight: 0 }),
@@ -139,8 +115,6 @@ function CanvasStage({
 
   return (
     <div
-      onPointerEnter={activate}
-      onFocus={activate}
       className="not-prose relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800"
       style={rootStyle}
     >
@@ -204,7 +178,7 @@ export function CanvasExample<T extends SchemaRegistry>({
       <UndoManagerProvider undoManager={doc.undoManager}>
         <EditorCanvasProvider>
           <EditorDragWrapper doc={doc}>
-            <ExampleOverlay doc={doc} iframeId={iframeId} />
+            <ExampleOverlay doc={doc} />
             <CanvasStage
               doc={doc}
               iframeId={iframeId}

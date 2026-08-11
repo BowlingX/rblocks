@@ -13,7 +13,8 @@ import {
   type FetchSubtreeQuery,
   mockFetchSubtreeQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
-import { ComponentPropsForm, useEditorStore } from '#editor'
+import { ComponentPropsForm } from '#editor'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { link } from '#fields'
 import { defineComponent, field } from '#schema'
 
@@ -301,7 +302,7 @@ export const PropsFormEndToEnd = meta.story({
     const nodeId = doc.addNode('root', 'linkComponent', {})
     propsFormState = { doc, nodeId }
 
-    useEditorStore.setState({ selectedNodeId: nodeId })
+    getActiveEditorStore().setState({ selectedNodeId: nodeId })
 
     return (
       <StoryApolloProvider>

@@ -19,7 +19,11 @@ import {
   type StaticDataSourceNode,
 } from '#ui/tree/adapters'
 
-import { useEditorStore } from '../store.js'
+import {
+  EditorStoreProvider,
+  getActiveEditorStore,
+  useEditorStore,
+} from '../editor-store-context.js'
 import {
   awaitCanvasReady,
   getCanvasDropPoint,
@@ -111,12 +115,14 @@ function SymbolDndHarness({
 }) {
   const symbolId = doc.getSymbolIds()[0]!
   return (
-    <div style={{ display: 'flex', height: '100vh' }}>
-      <SymbolSourceTree symbolId={symbolId} name={SYMBOL_NAME} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <Editor registry={storyComponentRegistry} doc={doc} />
+    <EditorStoreProvider>
+      <div style={{ display: 'flex', height: '100vh' }}>
+        <SymbolSourceTree symbolId={symbolId} name={SYMBOL_NAME} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Editor registry={storyComponentRegistry} doc={doc} />
+        </div>
       </div>
-    </div>
+    </EditorStoreProvider>
   )
 }
 
@@ -173,7 +179,7 @@ export const SymbolDragSetsCopyTransfer = meta.story({
       SOURCE_SYMBOL_ID,
     )
 
-    useEditorStore.getState().setDraggedSymbol(null)
+    getActiveEditorStore().getState().setDraggedSymbol(null)
   },
 })
 
@@ -206,7 +212,7 @@ export const DropSymbolOntoCanvas = meta.story({
     try {
       await simulateDrag({ source: row, dropTarget: iframe, dropPoint })
     } finally {
-      useEditorStore.getState().setDraggedSymbol(null)
+      getActiveEditorStore().getState().setDraggedSymbol(null)
     }
 
     await waitFor(() => {
@@ -248,7 +254,7 @@ export const DropPreventedIntoDisallowedSlot = meta.story({
     try {
       await simulateDrag({ source: row, dropTarget: iframe, dropPoint })
     } finally {
-      useEditorStore.getState().setDraggedSymbol(null)
+      getActiveEditorStore().getState().setDraggedSymbol(null)
     }
 
     await expect(doc.getChildren(slotId)).toEqual([])

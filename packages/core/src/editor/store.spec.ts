@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  createEditorStore,
   type DropTarget,
+  type EditorStoreApi,
   type HoveredElement,
   type OverlayRect,
-  useEditorStore,
 } from './store.js'
 
 function makeRect(overrides: Partial<OverlayRect> = {}): OverlayRect {
@@ -35,72 +36,67 @@ function makeDropTarget(overrides: Partial<DropTarget> = {}): DropTarget {
 
 const sharedElement = document.createElement('div')
 
-let unsubscribe: (() => void) | null = null
+let store: EditorStoreApi
 
 function subscribeListener() {
   const listener = vi.fn()
-  unsubscribe = useEditorStore.subscribe(listener)
+  store.subscribe(listener)
   return listener
 }
 
 beforeEach(() => {
-  useEditorStore.getState().reset()
-})
-
-afterEach(() => {
-  unsubscribe?.()
-  unsubscribe = null
+  store = createEditorStore()
 })
 
 describe('setHovered', () => {
   it('notifies once for equal-valued writes and keeps the rect identity', () => {
     const listener = subscribeListener()
     const first = makeHovered()
-    useEditorStore.getState().setHovered(first)
+    store.getState().setHovered(first)
     expect(listener).toHaveBeenCalledTimes(1)
-    useEditorStore.getState().setHovered(makeHovered())
+    store.getState().setHovered(makeHovered())
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(useEditorStore.getState().hoveredRect).toBe(first.rect)
+    expect(store.getState().hoveredRect).toBe(first.rect)
   })
 
   it('notifies with the new rect when the rect value changes', () => {
     const listener = subscribeListener()
-    useEditorStore.getState().setHovered(makeHovered())
+    store.getState().setHovered(makeHovered())
     const changed = makeHovered({ rect: makeRect({ top: 99 }) })
-    useEditorStore.getState().setHovered(changed)
+    store.getState().setHovered(changed)
     expect(listener).toHaveBeenCalledTimes(2)
-    expect(useEditorStore.getState().hoveredRect).toBe(changed.rect)
+    expect(store.getState().hoveredRect).toBe(changed.rect)
   })
 
   it('reuses the previous rect object when only the nodeId changes', () => {
     const listener = subscribeListener()
     const first = makeHovered()
-    useEditorStore.getState().setHovered(first)
-    useEditorStore.getState().setHovered(makeHovered({ nodeId: 'node-2' }))
+    store.getState().setHovered(first)
+    store.getState().setHovered(makeHovered({ nodeId: 'node-2' }))
     expect(listener).toHaveBeenCalledTimes(2)
-    expect(useEditorStore.getState().hoveredNodeId).toBe('node-2')
-    expect(useEditorStore.getState().hoveredRect).toBe(first.rect)
+    expect(store.getState().hoveredNodeId).toBe('node-2')
+    expect(store.getState().hoveredRect).toBe(first.rect)
   })
 
   it('notifies once for repeated null writes', () => {
-    useEditorStore.getState().setHovered(makeHovered())
+    store.getState().setHovered(makeHovered())
     const listener = subscribeListener()
-    useEditorStore.getState().setHovered(null)
+    store.getState().setHovered(null)
     expect(listener).toHaveBeenCalledTimes(1)
-    useEditorStore.getState().setHovered(null)
+    store.getState().setHovered(null)
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(useEditorStore.getState().hoveredRect).toBe(null)
+    expect(store.getState().hoveredRect).toBe(null)
   })
 
   it('notifies when only the element reference changes', () => {
     const listener = subscribeListener()
     const first = makeHovered()
-    useEditorStore.getState().setHovered(first)
+    store.getState().setHovered(first)
     const otherElement = document.createElement('div')
-    useEditorStore.getState().setHovered(makeHovered({ element: otherElement }))
+    store.getState().setHovered(makeHovered({ element: otherElement }))
     expect(listener).toHaveBeenCalledTimes(2)
-    expect(useEditorStore.getState().hoveredElement).toBe(otherElement)
-    expect(useEditorStore.getState().hoveredRect).toBe(first.rect)
+    expect(store.getState().hoveredElement).toBe(otherElement)
+    expect(store.getState().hoveredRect).toBe(first.rect)
   })
 })
 
@@ -108,70 +104,66 @@ describe('setDropTarget', () => {
   it('notifies once for equal-valued targets and keeps the target identity', () => {
     const listener = subscribeListener()
     const first = makeDropTarget()
-    useEditorStore.getState().setDropTarget(first)
+    store.getState().setDropTarget(first)
     expect(listener).toHaveBeenCalledTimes(1)
-    useEditorStore.getState().setDropTarget(makeDropTarget())
+    store.getState().setDropTarget(makeDropTarget())
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(useEditorStore.getState().dropTarget).toBe(first)
+    expect(store.getState().dropTarget).toBe(first)
   })
 
   it('treats undefined and null slotName as equal', () => {
     const listener = subscribeListener()
-    useEditorStore.getState().setDropTarget(makeDropTarget({ slotName: null }))
+    store.getState().setDropTarget(makeDropTarget({ slotName: null }))
     expect(listener).toHaveBeenCalledTimes(1)
-    useEditorStore
-      .getState()
-      .setDropTarget(makeDropTarget({ slotName: undefined }))
+    store.getState().setDropTarget(makeDropTarget({ slotName: undefined }))
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('notifies on a position change but reuses the equal-valued rect', () => {
     const listener = subscribeListener()
     const first = makeDropTarget()
-    useEditorStore.getState().setDropTarget(first)
-    useEditorStore
-      .getState()
-      .setDropTarget(makeDropTarget({ position: 'after' }))
+    store.getState().setDropTarget(first)
+    store.getState().setDropTarget(makeDropTarget({ position: 'after' }))
     expect(listener).toHaveBeenCalledTimes(2)
-    const next = useEditorStore.getState().dropTarget!
+    const next = store.getState().dropTarget!
     expect(next.position).toBe('after')
     expect(next.rect).toBe(first.rect)
   })
 
   it('skips null writes when the target is already null', () => {
     const listener = subscribeListener()
-    useEditorStore.getState().setDropTarget(null)
+    store.getState().setDropTarget(null)
     expect(listener).toHaveBeenCalledTimes(0)
-    useEditorStore.getState().setDropTarget(makeDropTarget())
-    useEditorStore.getState().setDropTarget(null)
+    store.getState().setDropTarget(makeDropTarget())
+    store.getState().setDropTarget(null)
     expect(listener).toHaveBeenCalledTimes(2)
-    useEditorStore.getState().setDropTarget(null)
+    store.getState().setDropTarget(null)
     expect(listener).toHaveBeenCalledTimes(2)
   })
 
   it('replaces the target when the rect value changes', () => {
     const listener = subscribeListener()
-    useEditorStore.getState().setDropTarget(makeDropTarget())
+    store.getState().setDropTarget(makeDropTarget())
     const changed = makeDropTarget({ rect: makeRect({ top: 999 }) })
-    useEditorStore.getState().setDropTarget(changed)
+    store.getState().setDropTarget(changed)
     expect(listener).toHaveBeenCalledTimes(2)
-    expect(useEditorStore.getState().dropTarget).toBe(changed)
+    expect(store.getState().dropTarget).toBe(changed)
   })
 })
 
 describe('setDragState', () => {
   it('stores the dragged element and clears it on drag end and resets', () => {
-    const state = useEditorStore.getState()
+    const state = store.getState()
     state.setDragState(true, 'iframe-1', 'node-1', sharedElement)
-    expect(useEditorStore.getState().draggedElement).toBe(sharedElement)
+    expect(store.getState().draggedElement).toBe(sharedElement)
     state.setDragState(false, null, null)
-    expect(useEditorStore.getState().draggedElement).toBe(null)
+    expect(store.getState().draggedElement).toBe(null)
     state.setDraggedElement(sharedElement)
-    expect(useEditorStore.getState().draggedElement).toBe(sharedElement)
+    expect(store.getState().draggedElement).toBe(sharedElement)
     state.clearInteraction()
-    expect(useEditorStore.getState().draggedElement).toBe(null)
+    expect(store.getState().draggedElement).toBe(null)
     state.setDraggedElement(sharedElement)
     state.reset()
-    expect(useEditorStore.getState().draggedElement).toBe(null)
+    expect(store.getState().draggedElement).toBe(null)
   })
 })

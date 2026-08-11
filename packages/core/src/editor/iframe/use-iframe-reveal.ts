@@ -5,6 +5,11 @@ import { type RefObject, useEffect, useRef, useState } from 'react'
 const LAYOUT_SETTLE_FRAMES = 2
 const LAYOUT_SETTLE_MAX_FRAMES = 60
 
+function readContentHeight(iframe: HTMLIFrameElement | null) {
+  const body = iframe?.contentDocument?.body
+  return body?.childElementCount ? body.scrollHeight : null
+}
+
 export function useIframeReveal(
   iframeRef: RefObject<HTMLIFrameElement | null>,
   docKey: string | null,
@@ -27,8 +32,7 @@ export function useIframeReveal(
       let waited = 0
 
       const check = () => {
-        const body = iframeRef.current?.contentDocument?.body
-        const height = body?.childElementCount ? body.scrollHeight : null
+        const height = readContentHeight(iframeRef.current)
         if (height != null && height === lastHeight) {
           stableFrames += 1
         } else {

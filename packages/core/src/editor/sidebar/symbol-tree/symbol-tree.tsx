@@ -16,7 +16,7 @@ import {
   DRAG_TYPE_SYMBOL_REF,
 } from '#ui/dnd-constants'
 
-import { useEditorStore } from '../../store.js'
+import { useEditorStore } from '../../editor-store-context.js'
 
 const getNodeIcon = (node: SymbolTreeNode) =>
   node.nodeType === 'folder' ? <Folder /> : <Component />

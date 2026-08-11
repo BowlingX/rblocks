@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useEditorStore } from '#editor/store.js'
+import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
 import { scheduleAfterDomUpdate } from '#editor/utils.js'
 import { type RichtextMenuKeys, dispatchMenuMeta } from '#tiptap/bubble-menu'
 
@@ -21,6 +21,7 @@ export function useMenuPositionSync({
   isCanvasTransforming,
   keys,
 }: UseMenuPositionSyncParams) {
+  const store = useEditorStoreApi()
   const wasTransformingRef = useRef(false)
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function useMenuPositionSync({
 
   useEffect(() => {
     if (!isActive || !editor || isCanvasTransforming) return
-    const canvasEl = useEditorStore.getState().transformedElementRef?.current
+    const canvasEl = store.getState().transformedElementRef?.current
     if (!canvasEl) return
     let cancelScheduled: (() => void) | null = null
     // Instant transforms (menu zoom, reset view) never toggle
@@ -55,5 +56,5 @@ export function useMenuPositionSync({
       observer.disconnect()
       cancelScheduled?.()
     }
-  }, [isActive, editor, isCanvasTransforming, keys])
+  }, [isActive, editor, isCanvasTransforming, keys, store])
 }

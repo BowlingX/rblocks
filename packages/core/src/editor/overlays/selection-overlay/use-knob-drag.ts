@@ -12,7 +12,8 @@ import {
 import type { DragUndoSession } from '../../canvas-controls/drag-undo-session.js'
 import type { SpacingKnobBinding } from '../../canvas-controls/types.js'
 
-import { useEditorStore } from '../../store.js'
+import { useEditorStoreApi } from '../../editor-store-context.js'
+import { type EditorStoreApi } from '../../store.js'
 import { getScale } from '../../utils.js'
 import {
   knobValueFromPointer,
@@ -28,8 +29,8 @@ interface KnobDragState {
   session: DragUndoSession
 }
 
-function readCanvasScale() {
-  const ref = useEditorStore.getState().transformedElementRef
+function readCanvasScale(store: EditorStoreApi) {
+  const ref = store.getState().transformedElementRef
   return ref?.current ? getScale(ref) : 1
 }
 
@@ -40,6 +41,7 @@ export function useKnobDrag(args: {
   onNudge: () => void
 }) {
   const { knob, liveValue, onActiveChange, onNudge } = args
+  const store = useEditorStoreApi()
   const [drag, setDrag] = useState<KnobDragState | null>(null)
   const [pendingValue, setPendingValue] = useState<number | null>(null)
   const knobRef = useRef(knob)
@@ -126,13 +128,13 @@ export function useKnobDrag(args: {
         pointerId: event.pointerId,
         startClient: { x: event.clientX, y: event.clientY },
         startValue,
-        scale: readCanvasScale(),
+        scale: readCanvasScale(store),
         session: knobRef.current.beginDragSession(),
       })
       setPendingValue(startValue)
       onActiveChange(knobRef.current.key)
     },
-    [drag, onActiveChange],
+    [drag, onActiveChange, store],
   )
 
   const onPointerMove = useCallback(

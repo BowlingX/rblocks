@@ -20,8 +20,9 @@ import {
   openItemPopover,
   openItemPopoverAndFocusDescription,
 } from '../__fixtures__/popover-test-helpers.js'
+import { EditorStoreProvider } from '../editor-store-context.js'
 import { Editor } from '../editor.js'
-import { useEditorStore } from '../store.js'
+import { SelectNodeOnMount } from './editor-store.story-fixtures.js'
 
 const itemsSchema = defineComponent({
   type: 'items',
@@ -100,8 +101,12 @@ const meta = preview.meta({
 
 function renderEditorStory() {
   const { doc, nodeId } = createDocument()
-  useEditorStore.setState({ selectedNodeId: nodeId })
-  return <Editor registry={componentRegistry} doc={doc} />
+  return (
+    <EditorStoreProvider>
+      <SelectNodeOnMount nodeId={nodeId} />
+      <Editor registry={componentRegistry} doc={doc} />
+    </EditorStoreProvider>
+  )
 }
 
 /**
@@ -227,8 +232,12 @@ function renderEmptyRichTextStory() {
   const doc = createPageDocument({ ydoc, registry: emptyRichTextRegistry })
   const nodeId = doc.addNode('root', 'emptyRichText', {})
   doc.setName('Page')
-  useEditorStore.setState({ selectedNodeId: nodeId })
-  return <Editor registry={emptyRichTextComponentRegistry} doc={doc} />
+  return (
+    <EditorStoreProvider>
+      <SelectNodeOnMount nodeId={nodeId} />
+      <Editor registry={emptyRichTextComponentRegistry} doc={doc} />
+    </EditorStoreProvider>
+  )
 }
 
 /**
@@ -321,8 +330,12 @@ function renderValidityGatedStory() {
     items: [],
   })
   doc.setName('Page')
-  useEditorStore.setState({ selectedNodeId: nodeId })
-  return <Editor registry={validityGatedComponentRegistry} doc={doc} />
+  return (
+    <EditorStoreProvider>
+      <SelectNodeOnMount nodeId={nodeId} />
+      <Editor registry={validityGatedComponentRegistry} doc={doc} />
+    </EditorStoreProvider>
+  )
 }
 
 /**

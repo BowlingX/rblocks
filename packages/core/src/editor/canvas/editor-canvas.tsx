@@ -14,7 +14,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasKeyBindings } from '#ui/canvas/hooks'
 
-import { useEditorStore } from '../store.js'
+import { useEditorStore } from '../editor-store-context.js'
 import { useUndoManager } from '../undo-context.js'
 import { useEditorCanvasContext } from './editor-canvas-context.js'
 

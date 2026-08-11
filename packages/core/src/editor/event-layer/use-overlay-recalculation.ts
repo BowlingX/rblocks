@@ -4,11 +4,10 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
-import { getLastPointerPosition } from '../pointer-position.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store.js'
 import { getSelectionInfo } from '../selection.js'
-import { useEditorStore } from '../store.js'
 import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
 
@@ -20,6 +19,7 @@ import { getRichTextAtPoint } from './richtext-detection.js'
 export function useOverlayRecalculation(
   doc: PageDocument<SchemaRegistry> | null | undefined,
 ) {
+  const store = useEditorStoreApi()
   const {
     transformedElementRef,
     iframes,
@@ -90,7 +90,7 @@ export function useOverlayRecalculation(
       if (!transformedElementRef) return
 
       const { selectedNodeId: nodeId, selectedIframeId: iframeId } =
-        useEditorStore.getState()
+        store.getState()
 
       if (!nodeId || !iframeId) return
       const selectionInfo = getSelectionInfo(
@@ -102,7 +102,7 @@ export function useOverlayRecalculation(
       if (selectionInfo) setSelected(selectionInfo)
       else if (clearOnMiss) setSelected(null)
     },
-    [transformedElementRef, iframes, setSelected],
+    [transformedElementRef, iframes, store, setSelected],
   )
 
   /**
@@ -114,9 +114,9 @@ export function useOverlayRecalculation(
     ({ clearOnMiss }: { clearOnMiss?: boolean } = {}) => {
       recalculateSelection({ clearOnMiss })
 
-      const { hoveredNodeId } = useEditorStore.getState()
-      const lastPointerPosition = getLastPointerPosition()
-      if (lastPointerPosition && hoveredNodeId) {
+      const state = store.getState()
+      const lastPointerPosition = state.getLastPointerPosition()
+      if (lastPointerPosition && state.hoveredNodeId) {
         recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
       }
 
@@ -125,7 +125,7 @@ export function useOverlayRecalculation(
         iframeLayoutObserver.notifySubscribers(richtextIframeId)
       }
     },
-    [recalculateSelection, recalculateHoverAtPoint],
+    [store, recalculateSelection, recalculateHoverAtPoint],
   )
 
   useEffect(() => {

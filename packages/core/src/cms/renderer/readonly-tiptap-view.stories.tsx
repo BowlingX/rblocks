@@ -7,7 +7,8 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
-import { useEditorStore, useRichTextEditingStore } from '#editor'
+import { useRichTextEditingStore } from '#editor'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { CanvasRichtextStoryShell } from '#editor/richtext/__fixtures__/canvas-story-shell.jsx'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
@@ -211,7 +212,7 @@ export const ReappearsAfterCanvasWheelZoom = meta.story({
 
     await waitFor(
       () => {
-        if (!useEditorStore.getState().isCanvasTransforming) {
+        if (!getActiveEditorStore().getState().isCanvasTransforming) {
           throw new Error('canvas should be transforming after wheel zoom')
         }
       },
@@ -223,7 +224,7 @@ export const ReappearsAfterCanvasWheelZoom = meta.story({
     // Wait for the canvas's debounced transform-end (~150ms) to fire.
     await waitFor(
       () => {
-        if (useEditorStore.getState().isCanvasTransforming) {
+        if (getActiveEditorStore().getState().isCanvasTransforming) {
           throw new Error('still transforming')
         }
       },

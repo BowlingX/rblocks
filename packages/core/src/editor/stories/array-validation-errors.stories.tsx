@@ -11,8 +11,9 @@ import {
 } from '#cms'
 import { defineComponent, field, type PropsOf } from '#schema'
 
+import { EditorStoreProvider } from '../editor-store-context.js'
 import { Editor } from '../editor.js'
-import { useEditorStore } from '../store.js'
+import { SelectNodeOnMount } from './editor-store.story-fixtures.js'
 
 // Schema for the reorder-validation story: an array of objects whose only
 // field is required, so an empty entry is invalid until its name is filled.
@@ -56,8 +57,12 @@ function renderStory() {
     items: [{ name: 'First' }, { name: 'Second' }],
   })
   doc.setName('Page')
-  useEditorStore.setState({ selectedNodeId: nodeId })
-  return <Editor registry={componentRegistry} doc={doc} />
+  return (
+    <EditorStoreProvider>
+      <SelectNodeOnMount nodeId={nodeId} />
+      <Editor registry={componentRegistry} doc={doc} />
+    </EditorStoreProvider>
+  )
 }
 
 const meta = preview.meta({
