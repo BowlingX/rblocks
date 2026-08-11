@@ -19,7 +19,7 @@ import {
   type SortingState,
   createDataGridColumns,
 } from '#ui/data-grid'
-import { DRAG_TYPE_ASSET_MOVE, createDragPreview } from '#ui/dnd-constants'
+import { DRAG_TYPE_ASSET_MOVE, useLabelDragImage } from '#ui/dnd-constants'
 
 import type { AssetGridSelection } from '../gallery-selection.js'
 import type { AssetGallerySortState } from '../gallery-state.js'
@@ -231,16 +231,16 @@ export function AssetGrid({
     [onSortChange],
   )
 
+  const setLabelDragImage = useLabelDragImage()
+
   const handleDragStart = useCallback(
     (item: AssetGalleryItemData, event: DragEvent<HTMLTableRowElement>) => {
       event.dataTransfer.setData(DRAG_TYPE_ASSET_MOVE, item.rowId)
       event.dataTransfer.setData('text/plain', item.rowId)
       event.dataTransfer.effectAllowed = 'move'
-      const preview = createDragPreview(itemLabel(item))
-      event.dataTransfer.setDragImage(preview, 0, 0)
-      requestAnimationFrame(() => preview.remove())
+      setLabelDragImage(event.dataTransfer, itemLabel(item))
     },
-    [],
+    [setLabelDragImage],
   )
 
   const getRowProps = useCallback(

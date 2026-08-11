@@ -13,7 +13,7 @@ import {
 import { Autocomplete } from '@base-ui/react/autocomplete'
 
 import { ComponentPreview } from '#ui/component-preview'
-import { DRAG_TYPE_CREATE, createDragPreview } from '#ui/dnd-constants'
+import { DRAG_TYPE_CREATE, useLabelDragImage } from '#ui/dnd-constants'
 
 import type { ComponentListEntry } from './preview-props.js'
 
@@ -53,19 +53,17 @@ export const ComponentListItem = memo(function ComponentListItem({
     e.preventBaseUIHandler?.()
   }, [])
 
+  const setLabelDragImage = useLabelDragImage()
+
   const handleDragStart = useCallback(
     (e: DragEvent) => {
       e.dataTransfer.setData(DRAG_TYPE_CREATE, entry.type)
       e.dataTransfer.setData('text/plain', entry.type)
       e.dataTransfer.effectAllowed = 'copyMove'
-
-      const preview = createDragPreview(label)
-      e.dataTransfer.setDragImage(preview, 0, 0)
-      requestAnimationFrame(() => preview.remove())
-
+      setLabelDragImage(e.dataTransfer, label)
       onDragStart?.(entry.type)
     },
-    [entry.type, label, onDragStart],
+    [entry.type, label, onDragStart, setLabelDragImage],
   )
 
   const itemStyle = useMemo(

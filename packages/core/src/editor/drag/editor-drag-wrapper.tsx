@@ -9,11 +9,11 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import {
   classifyDrag,
-  createDragPreview,
   DRAG_TYPE_CREATE,
   DRAG_TYPE_MOVE,
   DRAG_TYPE_SYMBOL_REF,
   readMoveSourceId,
+  useLabelDragImage,
 } from '#ui/dnd-constants'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
@@ -102,6 +102,7 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
   const store = useEditorStoreApi()
   const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
+  const setLabelDragImage = useLabelDragImage()
 
   return useCallback(
     (e: React.DragEvent) => {
@@ -115,18 +116,15 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
         return
       }
 
-      const preview = createDragPreview(
+      setLabelDragImage(
+        e.dataTransfer,
         resolveDragLabel(doc, source, intl.formatMessage(messages.symbol)),
       )
-
-      e.dataTransfer.setDragImage(preview, 0, 0)
       e.dataTransfer.effectAllowed = 'move'
       e.dataTransfer.setData('text/plain', source.nodeId)
       e.dataTransfer.setData(DRAG_TYPE_MOVE, source.nodeId)
 
-      const { setDragState, setDragPreviewElement, setSelected, setHovered } =
-        store.getState()
-      setDragPreviewElement(preview)
+      const { setDragState, setSelected, setHovered } = store.getState()
       setDragState(true, source.iframeId, source.nodeId, source.element)
       setHovered(null)
 
@@ -139,7 +137,14 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
         })
       }
     },
-    [transformedElementRef, doc, store, isEditingRichText, intl],
+    [
+      transformedElementRef,
+      doc,
+      store,
+      isEditingRichText,
+      intl,
+      setLabelDragImage,
+    ],
   )
 }
 
@@ -222,12 +227,6 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
 
   const endDrag = useCallback(() => {
     const state = store.getState()
-    const dragPreview = state.dragPreviewElement
-    if (dragPreview) {
-      dragPreview.remove()
-      state.setDragPreviewElement(null)
-    }
-
     state.setDragState(false, null, null)
     state.setDropTarget(null)
     state.setSelected(null)

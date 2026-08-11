@@ -102,7 +102,6 @@ interface EditorState {
   draggedElement: Element | null
   draggedComponentType: string | null
   draggedSymbol: { symbolId: string; name: string } | null
-  dragPreviewElement: HTMLElement | null
 
   dropTarget: DropTarget | null
 }
@@ -128,7 +127,6 @@ interface EditorActions {
   ) => void
   setDraggedComponentType: (type: string | null) => void
   setDraggedSymbol: (symbol: { symbolId: string; name: string } | null) => void
-  setDragPreviewElement: (element: HTMLElement | null) => void
   setDraggedElement: (element: Element | null) => void
 
   setDropTarget: (target: DropTarget | null) => void
@@ -240,7 +238,6 @@ export function createEditorStore() {
     draggedElement: null,
     draggedComponentType: null,
     draggedSymbol: null,
-    dragPreviewElement: null,
     dropTarget: null,
   }
 
@@ -333,8 +330,6 @@ export function createEditorStore() {
     setDraggedComponentType: (type) => set({ draggedComponentType: type }),
 
     setDraggedSymbol: (symbol) => set({ draggedSymbol: symbol }),
-
-    setDragPreviewElement: (element) => set({ dragPreviewElement: element }),
 
     setDraggedElement: (element) => set({ draggedElement: element }),
 

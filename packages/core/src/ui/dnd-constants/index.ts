@@ -1,5 +1,3 @@
-import styles from './styles.module.css'
-
 export const DRAG_TYPE_MOVE = 'application/x-blocks-move'
 export const DRAG_TYPE_CREATE = 'application/x-blocks-create'
 export const DRAG_TYPE_DOC_MOVE = 'application/x-blocks-doc-move'
@@ -47,16 +45,5 @@ export const acceptSymbolMoveDrag = acceptsDragTypes(DRAG_TYPE_SYMBOL_MOVE)
 export const acceptTemplateMoveDrag = acceptsDragTypes(DRAG_TYPE_TEMPLATE_MOVE)
 export const acceptAssetMoveDrag = acceptsDragTypes(DRAG_TYPE_ASSET_MOVE)
 
-export function createDragPreview(label: string) {
-  const container = document.createElement('div')
-  container.className = styles['dragPreviewContainer']!
-
-  const preview = document.createElement('div')
-  preview.className = styles['dragPreview']!
-  preview.textContent = label
-
-  container.append(preview)
-  document.body.append(container)
-
-  return container
-}
+export { createDragPreview } from './create-drag-preview.js'
+export { useLabelDragImage } from './use-label-drag-image.js'
