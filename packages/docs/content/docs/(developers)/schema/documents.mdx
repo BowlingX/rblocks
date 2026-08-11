@@ -1,13 +1,14 @@
 ---
 title: Documents
-description: Define document types with defineDocument — meta fields shown in the document settings.
+description: 'Define document types with defineDocument: meta fields shown in the document settings.'
 ---
 
 While a [component schema](/schema/components) describes a block _on_ a page, a document schema
-describes the page itself. `defineDocument` declares a document _type_ — `page`, `blog-post` — with
-document-level meta fields such as SEO title, description, or an Open Graph image. The editor shows
-them in the document settings, and your app reads them when rendering, for example to build a
-Next.js `generateMetadata` result.
+describes the page itself. `defineDocument` declares a document _type_ (`page`, `blog-post`) with
+document-level meta fields such as SEO title, description, or an Open Graph image.
+
+The editor shows these fields in the document settings, and your app reads them when rendering,
+for example to build a Next.js `generateMetadata` result.
 
 ```ts twoslash title="page.document.ts"
 import { defineDocument, field } from '@rblocks/core/schema'
@@ -26,9 +27,11 @@ export const pageDocumentType = defineDocument({
 
 <AutoTypeTable path="./src/types/schema.ts" name="DocumentSchemaInput" />
 
-`meta` accepts the same [field builders](/schema) as component props — including
+`meta` accepts the same [field builders](/schema) as component props, including
 [asset fields](/fields/asset) for something like an Open Graph image, and
-[external fields](/fields/external). Pages and templates pick their type when they are created;
+[external fields](/fields/external).
+
+Pages and templates pick their type when they are created;
 [symbols](/concepts#documents-pages-symbols-and-templates) carry no document type.
 
 ## Registering document types

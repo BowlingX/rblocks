@@ -52,22 +52,22 @@ export type HeroProps = PropsOf<typeof heroSchema>
 
 From this definition rblocks derives:
 
-- **TypeScript types** — `PropsOf<typeof heroSchema>` is the exact prop type of your React
+- **TypeScript types**: `PropsOf<typeof heroSchema>` is the exact prop type of your React
   component, with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
-- **Editor UI** — the `label`, `widget`, and constraint metadata drive the generated inspector form.
-- **Validation** — the same schema validates content at runtime, at every boundary.
+- **Editor UI**: the `label`, `widget`, and constraint metadata drive the generated inspector form.
+- **Validation**: the same schema validates content at runtime, at every boundary.
 
 Components nest through typed slots, where each slot declares which child types it accepts.
 The [schema reference](/schema) covers the full definition API.
 
 ## Editing and publishing
 
-The editor is multiplayer: documents are backed by [Yjs](https://yjs.dev), so several people —
-and [AI agents](/agents) connected through MCP — can edit the same document at once. Yjs is only
+The editor is multiplayer: documents are backed by [Yjs](https://yjs.dev), so several people
+(and [AI agents](/agents) connected through MCP) can edit the same document at once. Yjs is only
 involved while editing; publishing writes a plain JSON snapshot that your app renders without any
 CRDT machinery.
 
-You can try the editor in the [demo](/demo) — no setup required.
+You can try the editor in the [demo](/demo), no setup required.
 
 ## Learn more
 

@@ -1,29 +1,29 @@
 ---
 title: Trees
-description: The four editor trees — document, symbol, template, asset — and the shared node model behind them.
+description: The four editor trees (document, symbol, template, asset) and the shared node model behind them.
 ---
 
 The editor organizes everything into four self-referencing tables: `document_tree` (site structure), `symbol_tree` (reusable symbols), `template_tree` (page templates), and `asset_tree` (media). All four share one node shape and are exposed to GraphQL as polymorphic interfaces (`@interface mode:single type:node_type`), so each surfaces as a folder type plus a leaf type.
 
 ## Shared node shape
 
-| Column                     | Meaning                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `id`                       | uuidv7 primary key                                                                |
-| `parent_id`                | Self-reference, `on delete cascade` — deleting a folder removes its whole subtree |
-| `path`                     | `ltree`, GiST-indexed; drives subtree traversal                                   |
-| `slug`, `slug_path`        | URL-form `text`; `slug_path` is `/`-separated and unique per tree                 |
-| `order_index`, `sort_path` | Fractional sort keys, `text collate "C"`                                          |
-| `name`                     | Display name; empty string when unset, the UI falls back to the slug              |
-| `node_type`                | Per-tree enum discriminator: `folder` or the leaf kind                            |
-| `created_by`, `updated_by` | → `app_auth."user"`, `on delete set null`                                         |
+| Column                     | Meaning                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `id`                       | uuidv7 primary key                                                               |
+| `parent_id`                | Self-reference, `on delete cascade`; deleting a folder removes its whole subtree |
+| `path`                     | `ltree`, GiST-indexed; drives subtree traversal                                  |
+| `slug`, `slug_path`        | URL-form `text`; `slug_path` is `/`-separated and unique per tree                |
+| `order_index`, `sort_path` | Fractional sort keys, `text collate "C"`                                         |
+| `name`                     | Display name; empty string when unset, the UI falls back to the slug             |
+| `node_type`                | Per-tree enum discriminator: `folder` or the leaf kind                           |
+| `created_by`, `updated_by` | → `app_auth."user"`, `on delete set null`                                        |
 
 Slugs share one format everywhere: chars `[a-z0-9._~-]`, starting and ending alphanumeric (`^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$`). Per parent, slugs are unique (`nulls not distinct`, so two root nodes cannot share a slug); `document_tree` additionally keeps folder names unique per parent (case-insensitive).
 
 <Callout>
   `path` and `slug_path` are different columns. `path` is `ltree` and exists for
-  traversal; `slug_path` is plain text and exists for URL/slug resolution — it
-  is never `ltree`. Both are server-computed (`@behavior -insert -update`),
+  traversal; `slug_path` is plain text and exists for URL/slug resolution (it is
+  never `ltree`). Both are server-computed (`@behavior -insert -update`),
   maintained by the tree functions below.
 </Callout>
 
@@ -34,23 +34,23 @@ Slugs share one format everywhere: chars `[a-z0-9._~-]`, starting and ending alp
 | `node_type`           | `folder` \| `document`                               | `folder` \| `symbol`                   | `folder` \| `template`           | `folder` \| `asset`          |
 | GraphQL types         | `DocumentFolder` / `PageNode`                        | `SymbolFolder` / `Symbol`              | `TemplateFolder` / `Template`    | `AssetFolder` / `AssetNode`  |
 | Leaf reference        | `document_id` (set null)                             | `document_id` (set null)               | `document_id` (set null)         | `asset_id` (cascade)         |
-| Folder slug/slug_path | Null — folders are URL-transparent                   | Required                               | Required                         | Required                     |
+| Folder slug/slug_path | Null: folders are URL-transparent                    | Required                               | Required                         | Required                     |
 | Leaf extras           | `type` (document-type registry id)                   | —                                      | —                                | —                            |
-| `search_text` column  | Yes                                                  | Yes                                    | Yes                              | No — lives on `asset`        |
+| `search_text` column  | Yes                                                  | Yes                                    | Yes                              | No: lives on `asset`         |
 | Read / write          | See below / `content_write`                          | `can_read_content()` / `content_write` | `content_read` / `content_write` | `asset_read` / `asset_write` |
-| Publish flow          | Edits queue publish ops; mirrors to `published_tree` | Edits queue publish ops; no URL mirror | None — direct edits, audited     | None                         |
+| Publish flow          | Edits queue publish ops; mirrors to `published_tree` | Edits queue publish ops; no URL mirror | None: direct edits, audited      | None                         |
 
-`document_tree` folders carry no slug at all — a folder never contributes a URL segment. In the other three trees folders are addressable: `slug` and `slug_path` are `not null` for every node.
+`document_tree` folders carry no slug at all: a folder never contributes a URL segment. In the other three trees folders are addressable: `slug` and `slug_path` are `not null` for every node.
 
 The `document_tree` SELECT policy is special: `content_read` sees everything, while `content_read_published` (the renderer and cache-invalidation service) sees a draft node only if a `published_tree` mirror row with the same id exists. See [Publishing](/architecture/database/publishing) for the mirror.
 
 ## Parent shape and orphan triggers
 
-Before-triggers enforce that a node's parent is a folder — with one deliberate exception: in `document_tree` only _folders_ are restricted to folder parents, so pages may nest under pages (that is how URL paths like `products/about-us` compose). In the symbol, template, and asset trees every node must live inside a folder or at the root.
+Before-triggers enforce that a node's parent is a folder, with one deliberate exception: in `document_tree` only _folders_ are restricted to folder parents, so pages may nest under pages (that is how URL paths like `products/about-us` compose). In the symbol, template, and asset trees every node must live inside a folder or at the root.
 
 After-triggers manage soft deletion of the referenced content:
 
-- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable — see [Content](/architecture/database/content).
+- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable; see [Content](/architecture/database/content).
 - **`symbol_tree`** adds `_520_enqueue_symbol_ref_cleanup`: deleting a symbol node that orphans its document enqueues a worker job to strip the symbol's references out of every embedding draft.
 - **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/architecture/database/assets).
 
@@ -58,11 +58,13 @@ Every insert/update/delete also publishes a GraphQL subscription event on `<tabl
 
 ## Ordering
 
-`order_index` is a client-computed fractional index that orders siblings. `sort_path` materializes the full position — the parent's `sort_path` plus `/` plus the node's own `order_index` — and is rewritten for the whole subtree on move and reorder, so ordering an entire tree is a single sort on one indexed column. Both collate `"C"`: clients compare bytes, and libc collations would disagree.
+`order_index` is a client-computed fractional index that orders siblings. `sort_path` materializes the full position (the parent's `sort_path` plus `/` plus the node's own `order_index`) and is rewritten for the whole subtree on move and reorder, so ordering an entire tree is a single sort on one indexed column. Both collate `"C"`: clients compare bytes, and libc collations would disagree.
 
 ## Search
 
-The three content trees have a generated `search_text` tsvector over the node name (weight A) and the slug path with `/` replaced by spaces (weight B), GIN-indexed. `find_documents` unions this with `document_variant.search_text`, so a page also matches on metadata and draft content across every variant; `find_symbols` and `find_templates` work the same way. `asset_tree` has no search column — asset search runs over the trigger-maintained `asset.search_text` via the gallery functions.
+The three content trees have a generated `search_text` tsvector over the node name (weight A) and the slug path with `/` replaced by spaces (weight B), GIN-indexed. `find_documents` unions this with `document_variant.search_text`, so a page also matches on metadata and draft content across every variant; `find_symbols` and `find_templates` work the same way.
+
+`asset_tree` has no search column; asset search runs over the trigger-maintained `asset.search_text` via the gallery functions.
 
 ## Functions
 
@@ -78,8 +80,10 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
 | Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |
 
-The document-bearing trees also expose variant accessors on their nodes (`document_tree_default_variant` / `document_tree_active_variant`, the symbol equivalents, and `template_tree_default_variant` — templates have no active-variant accessor) — see [Variants](/architecture/variants) for resolution semantics.
+The document-bearing trees also expose variant accessors on their nodes: `document_tree_default_variant` / `document_tree_active_variant`, the symbol equivalents, and `template_tree_default_variant` (templates have no active-variant accessor). See [Variants](/architecture/variants) for resolution semantics.
 
 ## Downstream effects
 
-Edits to `document_tree` and `symbol_tree` do not go live directly: AFTER-triggers translate them into operations on the global draft publish, and the live structure (`published_tree`) is only written by the apply pipeline — see [Publish flow](/architecture/publish-flow). Template edits skip publishing entirely and are audited on each direct edit (`TEMPLATE_CREATED/UPDATED/MOVED/DELETED`); asset tree edits take effect immediately.
+Edits to `document_tree` and `symbol_tree` do not go live directly: AFTER-triggers translate them into operations on the global draft publish, and the live structure (`published_tree`) is only written by the apply pipeline; see [Publish flow](/architecture/publish-flow).
+
+Template edits skip publishing entirely and are audited on each direct edit (`TEMPLATE_CREATED/UPDATED/MOVED/DELETED`); asset tree edits take effect immediately.

@@ -4,12 +4,12 @@ description: The three schema kinds and the field builders they share.
 ---
 
 Schemas describe your content model in code. They are [Zod](https://zod.dev) object schemas whose
-fields are built with `field.*()` helpers — each helper is a regular Zod type carrying extra
+fields are built with `field.*()` helpers. Each helper is a regular Zod type carrying extra
 metadata (label, widget, constraints) that rblocks uses to generate the matching editor control and
 to validate content.
 
 Because fields are ordinary Zod types, Zod itself keeps working: chain `.optional()`, `.default()`,
-or `.refine()` as usual — see [Default Values](/default-values) and [Validation](/validation).
+or `.refine()` as usual. See [Default Values](/default-values) and [Validation](/validation).
 
 ## Three kinds of schemas
 

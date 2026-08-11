@@ -1,9 +1,9 @@
 ---
 title: Content
-description: The content tables — document identity, variants, and publish history snapshots.
+description: The content tables for document identity, variants, and publish history snapshots.
 ---
 
-Content splits across three tables: `document` is a bare identity row, `document_variant` holds all content (draft and published), and `document_publish_history` snapshots every publish. Tree nodes reference the identity row — never a variant.
+Content splits across three tables: `document` is a bare identity row, `document_variant` holds all content (draft and published), and `document_publish_history` snapshots every publish. Tree nodes reference the identity row, never a variant.
 
 ```mermaid
 erDiagram
@@ -12,22 +12,26 @@ erDiagram
   document_variant |o--o{ document_publish_history : "set null"
 ```
 
-## `document` — identity
+## `document`: identity
 
-Four columns: `id` (uuidv7), `deleted_at`, `created_at`, `updated_at`. Everything else — content, name, type, slug — lives on variants or tree nodes.
+Four columns: `id` (uuidv7), `deleted_at`, `created_at`, `updated_at`. Everything else (content, name, type, slug) lives on variants or tree nodes.
 
-`deleted_at` is the soft-delete marker. Orphan triggers on all three document-bearing trees maintain it: after a node delete, if no row in `document_tree`, `symbol_tree`, or `template_tree` references the document, `deleted_at` is set; inserting a referencing node clears it again. Content is retained and restorable — `orphaned_documents()` lists soft-deleted documents with their last-known identity, and [history &amp; restore](/architecture/history-restore) covers the restore flows. A partial index covers `where deleted_at is not null`.
+`deleted_at` is the soft-delete marker. Orphan triggers on all three document-bearing trees maintain it: after a node delete, if no row in `document_tree`, `symbol_tree`, or `template_tree` references the document, `deleted_at` is set; inserting a referencing node clears it again. A partial index covers `where deleted_at is not null`.
 
-Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`) — real mutations go through functions such as `create_document_with_content`.
+Content is retained and restorable. `orphaned_documents()` lists soft-deleted documents with their last-known identity, and [history &amp; restore](/architecture/history-restore) covers the restore flows.
 
-## `document_variant` — content
+Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`); real mutations go through functions such as `create_document_with_content`.
 
-Every document has at least one variant. The **baseline** is the row with the lowest `order_index`; there is no `variant_key` column. `create_document_with_content` creates the document and its baseline (`display_name = 'Default'`, `order_index = 'a0'`) in one call, and the baseline deliberately shares the document's id so a collaboration room keyed by that id resolves to it. The [variants](/architecture/variants) page covers creation, scheduling, and resolution; the columns worth knowing:
+## `document_variant`: content
+
+Every document has at least one variant. The **baseline** is the row with the lowest `order_index`; there is no `variant_key` column.
+
+`create_document_with_content` creates the document and its baseline (`display_name = 'Default'`, `order_index = 'a0'`) in one call, and the baseline deliberately shares the document's id so a collaboration room keyed by that id resolves to it. The [variants](/architecture/variants) page covers creation, scheduling, and resolution; the columns worth knowing:
 
 | Column                                                         | Notes                                                                                                                                                       |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document_id`                                                  | FK → `document`, cascade delete.                                                                                                                            |
-| `start_at` / `end_at`                                          | Optional schedule window; `end_at` is exclusive and a check enforces `start_at < end_at`. Resolution is render-time — no worker promotion.                  |
+| `start_at` / `end_at`                                          | Optional schedule window; `end_at` is exclusive and a check enforces `start_at < end_at`. Resolution is render-time: no worker promotion.                   |
 | `order_index`                                                  | `text collate "C"` fractional index, default `'a0'`. Lowest key = baseline; higher key = higher priority at resolution time.                                |
 | `data`                                                         | GC-compacted Yjs binary of the live editing state. Hidden from GraphQL; Hocuspocus reads it via direct SQL.                                                 |
 | `current_content` / `current_metadata` / `current_symbol_refs` | Draft projections (`@behavior -attribute:select`); content and metadata are served only through the gated `resolvedDocument` resolver, never as raw fields. |
@@ -40,8 +44,8 @@ Every document has at least one variant. The **baseline** is the row with the lo
 
 Triggers on the table:
 
-- A `before update` trigger flips `status` from `published` to `changed` whenever `content_hash` changes — the editor's "unpublished changes" signal.
-- GraphQL subscription triggers publish to `document_variant:all` and `document_variant:doc:<id>`, but the update triggers fire only on the settings columns (`start_at`, `end_at`, `display_name`, `order_index`, `status`) — Hocuspocus writes `data`/`content_hash` on every keystroke.
+- A `before update` trigger flips `status` from `published` to `changed` whenever `content_hash` changes: the editor's "unpublished changes" signal.
+- GraphQL subscription triggers publish to `document_variant:all` and `document_variant:doc:<id>`, but the update triggers fire only on the settings columns (`start_at`, `end_at`, `display_name`, `order_index`, `status`); Hocuspocus writes `data`/`content_hash` on every keystroke.
 
 Two indexes matter: a partial resolver index on `(document_id, order_index desc, start_at desc, id) where status in ('published', 'changed')`, and `document_variant_baseline_idx (document_id, order_index, id)` for baseline lookup on draft-only documents.
 
@@ -52,32 +56,32 @@ Two indexes matter: a partial resolver index on `(document_id, order_index desc,
   rolled-back test transactions.
 </Callout>
 
-## `document_publish_history` — snapshots
+## `document_publish_history`: snapshots
 
-One row per applied publish or unpublish, written by the apply pipeline (see [publish flow](/architecture/publish-flow)): `apply_publish_content` writes `publish` rows carrying the published content, metadata, and binary snapshot; `apply_unpublish` and the symbol-tree delete path write `unpublish` rows with null payloads.
+One row per applied publish or unpublish, written by the apply pipeline (see [publish flow](/architecture/publish-flow)). `apply_publish_content` writes `publish` rows carrying the published content, metadata, and binary snapshot; `apply_unpublish` and the symbol-tree delete path write `unpublish` rows with null payloads.
 
-| Column                 | Notes                                                                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document_id`          | FK → `document`, cascade, not null.                                                                                                                 |
-| `variant_id`           | FK → `document_variant`, nullable, set null — history outlives deleted variants; also null for unpublish rows that don't target a specific variant. |
-| `publish_id`           | The publish that produced the row, if any. No FK.                                                                                                   |
-| `content` / `metadata` | The published static content and metadata snapshot (jsonb).                                                                                         |
-| `data`                 | Binary snapshot at publish time, used to restore the variant to this state. Null for unpublish entries.                                             |
-| `action`               | `publish \| unpublish` (enum `publish_history_action`).                                                                                             |
-| `published_by`         | FK → `app_auth."user"`, not null.                                                                                                                   |
+| Column                 | Notes                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`          | FK → `document`, cascade, not null.                                                                                                                |
+| `variant_id`           | FK → `document_variant`, nullable, set null: history outlives deleted variants. Also null for unpublish rows that don't target a specific variant. |
+| `publish_id`           | The publish that produced the row, if any. No FK.                                                                                                  |
+| `content` / `metadata` | The published static content and metadata snapshot (jsonb).                                                                                        |
+| `data`                 | Binary snapshot at publish time, used to restore the variant to this state. Null for unpublish entries.                                            |
+| `action`               | `publish \| unpublish` (enum `publish_history_action`).                                                                                            |
+| `published_by`         | FK → `app_auth."user"`, not null.                                                                                                                  |
 
-The table is select-only — no insert/update/delete grants exist.
+The table is select-only: no insert/update/delete grants exist.
 
-Retention is handled by the `pruneDocumentPublishHistory` worker — recent rows are always kept, older ones thinned to one per month; see [history &amp; restore](/architecture/history-restore) for the tiers and settings.
+Retention is handled by the `pruneDocumentPublishHistory` worker: recent rows are always kept, older ones thinned to one per month. See [history &amp; restore](/architecture/history-restore) for the tiers and settings.
 
-`restore_document_content(history_id, variant_id)` copies a history entry's data, content, and metadata back into a variant's draft, nulls its `content_hash`, and queues a `publish_content` op — the full flow is on [history &amp; restore](/architecture/history-restore).
+`restore_document_content(history_id, variant_id)` copies a history entry's data, content, and metadata back into a variant's draft, nulls its `content_hash`, and queues a `publish_content` op. The full flow is on [history &amp; restore](/architecture/history-restore).
 
 ## Access control
 
-| Table                      | Select                                                                              | Writes          |
-| -------------------------- | ----------------------------------------------------------------------------------- | --------------- |
-| `document`                 | `content_read` or `content_read_published`                                          | `content_write` |
-| `document_variant`         | `content_read`; `published`/`changed` rows also visible to `content_read_published` | `content_write` |
-| `document_publish_history` | `content_read`                                                                      | — (select-only) |
+| Table                      | Select                                                                              | Writes             |
+| -------------------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| `document`                 | `content_read` or `content_read_published`                                          | `content_write`    |
+| `document_variant`         | `content_read`; `published`/`changed` rows also visible to `content_read_published` | `content_write`    |
+| `document_publish_history` | `content_read`                                                                      | None (select-only) |
 
 GraphQL CRUD on `document_variant` is disabled (`@behavior -insert -update -delete`); all mutations go through the variant functions described on [variants](/architecture/variants).

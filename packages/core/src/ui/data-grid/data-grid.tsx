@@ -24,7 +24,6 @@ import { DataGridHeader } from './data-grid-header.js'
 import { DataGridRow } from './data-grid-row.js'
 import { DataGridSkeleton } from './data-grid-skeleton.js'
 import { messages } from './data-grid.lang.js'
-import { SelectCell, SelectHeader } from './select-column.js'
 import styles from './styles.module.css'
 import { useDataGrid } from './use-data-grid.js'
 
@@ -229,10 +228,4 @@ function DataGridImpl<TData extends RowData>(props: DataGridProps<TData>) {
   )
 }
 
-export const DataGrid = Object.assign(
-  memo(DataGridImpl) as typeof DataGridImpl,
-  {
-    SelectCell,
-    SelectHeader,
-  },
-)
+export const DataGrid = memo(DataGridImpl) as typeof DataGridImpl

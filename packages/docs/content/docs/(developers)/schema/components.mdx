@@ -1,6 +1,6 @@
 ---
 title: Components
-description: Define blocks with defineComponent — typed props, slots, and derived prop types.
+description: 'Define blocks with defineComponent: typed props, slots, and derived prop types.'
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout'
@@ -143,8 +143,8 @@ export const layoutSchema = defineComponent({
 #### Slot child count
 
 A component can read how many child nodes a slot holds by passing its `slots`
-prop and a slot name to `useSlotChildCount` — useful for sliders, tab groups,
-or any component whose UI depends on the number of children:
+prop and a slot name to `useSlotChildCount`. This is useful for sliders, tab
+groups, or any component whose UI depends on the number of children:
 
 ```tsx
 'use client'
@@ -165,10 +165,10 @@ export function Slider({ slots }: SliderProps) {
 
 Slot values are typed as `SlotContent`, so the slot name is checked against the
 received `slots` record and unknown names fail to compile. Slot names starting
-with `$` are reserved. The renderer fills the slots — a component never
+with `$` are reserved. The renderer fills the slots; a component never
 constructs slot content itself.
 
-The count is the number of **direct child nodes** of the slot — a placed symbol
+The count is the number of **direct child nodes** of the slot: a placed symbol
 counts as one child even when it renders multiple elements. In the editor the
 count updates live on add and remove; on published pages it is a constant. The
 hook is client-only, so components calling it must be marked `'use client'`.

@@ -288,7 +288,7 @@ export function AssetGrid({
 
   return (
     <AssetGridActionsContext.Provider value={actions}>
-      <DataGrid<AssetGridRow>
+      <DataGrid.Root<AssetGridRow>
         aria-label={ariaLabel}
         columns={columns}
         data={data}

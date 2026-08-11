@@ -3,7 +3,7 @@ title: Database
 description: Schemas, roles, cross-cutting conventions, and how the five table groups relate.
 ---
 
-The backend is PostgreSQL exposed through PostGraphile. Migrations live in `packages/backend/migrations/` — `current/` holds the numbered migration files, `fixtures/functions/` the `--!include`d function files. SQL `comment on` statements are the authoritative per-object documentation; PostGraphile surfaces them as GraphQL descriptions.
+The backend is PostgreSQL exposed through PostGraphile. Migrations live in `packages/backend/migrations/`: `current/` holds the numbered migration files, and `fixtures/functions/` holds the `--!include`d function files. SQL `comment on` statements are the authoritative per-object documentation; PostGraphile surfaces them as GraphQL descriptions.
 
 ## Schemas and roles
 
@@ -17,10 +17,10 @@ Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [/self-
 
 ## Conventions
 
-- **uuidv7 primary keys** (`default uuidv7()`) on every table that mints its own ids (mirror/detail rows like `published_tree` and the `audit_*_detail` tables copy an existing id; `app_auth` keeps better-auth's text ids), so id order approximates insertion order — the publish pipeline relies on this to apply operations in queue order.
+- **uuidv7 primary keys** (`default uuidv7()`) on every table that mints its own ids (mirror/detail rows like `published_tree` and the `audit_*_detail` tables copy an existing id; `app_auth` keeps better-auth's text ids), so id order approximates insertion order. The publish pipeline relies on this to apply operations in queue order.
 - **Fractional-index keys** (`order_index`, `sort_path`) are `text collate "C"`, default `'a0'`: clients compare them by byte, and a libc collation would disagree.
 - **`path` vs `slug_path`**: tree traversal uses an ltree `path` column (GiST-indexed); URL resolution uses a separate plain-text `slug_path` (`/`-separated). `slug_path` is never ltree.
-- **Slug format** (all trees): `^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$` — allowed chars `[a-z0-9._~-]`, must start and end alphanumeric.
+- **Slug format** (all trees): `^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$` (allowed chars `[a-z0-9._~-]`; must start and end alphanumeric).
 
 ## Permissions and RLS
 
@@ -40,9 +40,9 @@ Policies check the 8-value `app_public.permission` enum, parsed from the space-s
 `app_private.can_read_content()` (true for `content_read` or `content_read_published`) is the shared select predicate for tables both the editor and the public renderer read.
 
 <Callout>
-  RLS policies must call `has_permission(...)` wrapped in a scalar subquery —
-  `using ((select app_public.has_permission('x')))` — so the planner evaluates
-  it once as an InitPlan instead of per row.
+  RLS policies must call `has_permission(...)` wrapped in a scalar subquery:
+  `using ((select app_public.has_permission('x')))`. This way the planner
+  evaluates it once as an InitPlan instead of per row.
 </Callout>
 
 ## GraphQL naming
@@ -93,12 +93,12 @@ erDiagram
 
 Reading notes:
 
-- Every document keeps at least one variant; the row with the lowest `order_index` is the baseline — the variant created with the document shares its id, but a later re-baseline (gated on `document_publish`) can hand baseline status to a variant that does not. The at-least-one rule is enforced by `delete_document_variant`, not a constraint.
-- A document referenced by no row in any of `document_tree` / `symbol_tree` / `template_tree` gets `deleted_at` set — a restorable soft delete (see [/architecture/history-restore](/architecture/history-restore)).
+- Every document keeps at least one variant; the row with the lowest `order_index` is the baseline. The variant created with the document shares its id, but a later re-baseline (gated on `document_publish`) can hand baseline status to a variant that does not. The at-least-one rule is enforced by `delete_document_variant`, not a constraint.
+- A document referenced by no row in any of `document_tree` / `symbol_tree` / `template_tree` gets `deleted_at` set, a restorable soft delete (see [/architecture/history-restore](/architecture/history-restore)).
 - `symbol_tree`, `template_tree`, and `asset_tree` self-reference via `parent_id` exactly like `document_tree`.
 - `document_tree` ↔ `published_tree` is 0..1 on both sides: only published nodes have a mirror row, and a mirror row can outlive its draft node between a delete and the applied publish.
 - `publish_operation.target_id` points at a `document_tree` or `symbol_tree` row for tree ops, and at a `document_variant` for `publish_content` / `unpublish`; the target may no longer exist.
-- `user` is `app_auth."user"`; `created_by` / `updated_by` / `published_by` / `user_id` columns across `app_public` reference it with `on delete set null` — except `document_publish_history.published_by`, which is `not null` and blocks deleting a user who has publish history (see [Content](/architecture/database/content)). `asset_upload` lives in `app_private`.
+- `user` is `app_auth."user"`; `created_by` / `updated_by` / `published_by` / `user_id` columns across `app_public` reference it with `on delete set null`. The exception is `document_publish_history.published_by`, which is `not null` and blocks deleting a user who has publish history (see [Content](/architecture/database/content)). `asset_upload` lives in `app_private`.
 
 ## Concern groups
 

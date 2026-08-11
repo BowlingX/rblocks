@@ -3,7 +3,9 @@ title: Variants
 description: Per-document, time-windowed variants and how one is resolved at render time.
 ---
 
-Every document has at least one `document_variant`. The **baseline** is whichever row sorts lowest by `order_index` (`app_private.baseline_variant_id`, tie-break `id` ascending) — there is no `variant_key` column. Each variant carries its own Yjs binary, draft projections, published snapshot, and an optional `start_at` / `end_at` serving window. Which variant a URL serves is decided per request; there is no scheduled job that promotes variants when a window opens or closes.
+Every document has at least one `document_variant`. The **baseline** is whichever row sorts lowest by `order_index` (`app_private.baseline_variant_id`, tie-break `id` ascending); there is no `variant_key` column.
+
+Each variant carries its own Yjs binary, draft projections, published snapshot, and an optional `start_at` / `end_at` serving window. Which variant a URL serves is decided per request; there is no scheduled job that promotes variants when a window opens or closes.
 
 ## Data model
 
@@ -16,13 +18,13 @@ Every document has at least one `document_variant`. The **baseline** is whicheve
 | `start_at`, `end_at`                                                                            | Optional serving window; null means unbounded on that side                                                                         |
 | `order_index`                                                                                   | Fractional-indexing key (C collation); higher key = higher priority at resolution time; lowest = baseline                          |
 | `status`                                                                                        | `draft` → `published` → `changed`                                                                                                  |
-| `search_text`                                                                                   | Generated tsvector over draft metadata and content — search can match any variant of a document                                    |
+| `search_text`                                                                                   | Generated tsvector over draft metadata and content; search can match any variant of a document                                     |
 
-Window semantics: a CHECK enforces `start_at < end_at` when both are set, and **`end_at` is exclusive** — a variant serves while `start_at <= at < end_at`.
+Window semantics: a CHECK enforces `start_at < end_at` when both are set, and **`end_at` is exclusive**: a variant serves while `start_at <= at < end_at`.
 
 `order_index` must be a key `fractional-indexing`'s `generateKeyBetween` can extend; callers compute it from the document's existing variants (the Add-variant form and MCP `create_variant` both append via `nextOrderIndex` from `@rblocks/core/cms/tree-order`) rather than relying on the SQL default `'a0'`.
 
-The status lifecycle is automatic in one direction: a BEFORE-UPDATE trigger (`document_variant_status_auto_update`) flips `published` → `changed` whenever `content_hash` changes on a published row. `changed` means "published, but the draft has diverged" — the frozen `published_data` snapshot **keeps serving** while edits accumulate.
+The status lifecycle is automatic in one direction: a BEFORE-UPDATE trigger (`document_variant_status_auto_update`) flips `published` → `changed` whenever `content_hash` changes on a published row. `changed` means "published, but the draft has diverged". The frozen `published_data` snapshot **keeps serving** while edits accumulate.
 
 ## Collaboration: one room per variant
 
@@ -42,7 +44,7 @@ Each variant is its own Hocuspocus room, named by `document_variant.id`, so keys
 <Callout>
   `create_document_with_content` creates the baseline variant with the **same id
   as the document**, so a collaboration room keyed by a fresh document's id
-  resolves to its baseline. Later variants get their own UUIDs — MCP's edit path
+  resolves to its baseline. Later variants get their own UUIDs. MCP's edit path
   notes its room id equals the document id only while the document has one
   variant.
 </Callout>
@@ -51,7 +53,7 @@ New variants are **seeded from the baseline's Yjs binary** (`create_document_var
 
 ## Resolution at render time
 
-The public entry points are `resolvePublishedPage(slugPath, at)` and `resolvePublishedSymbol(slugPath, at)`; their `resolvedDocument` field runs `app_public.resolve_active_variant(document_id, at)` and reads the winner's `published_data`. The resolver is **one query over all of the document's variants — baseline included**; there is no default/non-default split:
+The public entry points are `resolvePublishedPage(slugPath, at)` and `resolvePublishedSymbol(slugPath, at)`; their `resolvedDocument` field runs `app_public.resolve_active_variant(document_id, at)` and reads the winner's `published_data`. The resolver is **one query over all of the document's variants, baseline included**; there is no default/non-default split:
 
 ```mermaid
 flowchart TB
@@ -63,15 +65,25 @@ flowchart TB
   hit -- no --> none[null — nothing serves]
 ```
 
-The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks `order_index` ties, then `id`. A null `at` means `now()` (GraphQL clients pass `at: null` explicitly). On this path there is **no fallback**: when no variant matches, `resolvedDocument` is null and nothing serves. The baseline participates like any other variant — publish it with a future `start_at` and the page serves nothing until then; a published variant with a higher `order_index` beats it whenever both windows match.
+The highest `order_index` among matching variants wins; `start_at DESC NULLS LAST` only breaks `order_index` ties, then `id`. A null `at` means `now()` (GraphQL clients pass `at: null` explicitly). On this path there is **no fallback**: when no variant matches, `resolvedDocument` is null and nothing serves.
 
-Two related resolvers are editor-facing, not part of public rendering: `resolve_default_variant` (active variant, else the baseline regardless of publish state) backs the `defaultVariant` computed fields, and `resolve_active_or_draft_variant` backs `activeVariant(at, variantId)`. Draft preview goes through `resolvePage(slugPath, variantId)` / `resolveSymbol(slugPath, variantId)`, which resolve the requested variant (a foreign id falls back to the baseline) and read `current_content` (falling back to serializing the Yjs binary, then `published_data`, for variants that have never synced); symbol children inlined during preview resolve to **their own baseline** even when the page is previewed with a non-baseline variant.
+The baseline participates like any other variant. Publish it with a future `start_at` and the page serves nothing until then; a published variant with a higher `order_index` beats it whenever both windows match.
+
+### Editor-facing resolvers and draft preview
+
+Two related resolvers are editor-facing, not part of public rendering: `resolve_default_variant` (active variant, else the baseline regardless of publish state) backs the `defaultVariant` computed fields, and `resolve_active_or_draft_variant` backs `activeVariant(at, variantId)`.
+
+Draft preview goes through `resolvePage(slugPath, variantId)` / `resolveSymbol(slugPath, variantId)`, which resolve the requested variant (a foreign id falls back to the baseline) and read `current_content` (falling back to serializing the Yjs binary, then `published_data`, for variants that have never synced). Symbol children inlined during preview resolve to **their own baseline** even when the page is previewed with a non-baseline variant.
 
 ## Editing variants
 
-The right-rail **Settings** tab hosts the variants UI for pages and symbols — templates carry no variants. The active variant is selected via the URL search param `v`, validated against the fetched list with fallback to the server's `defaultVariant`, then to the highest `order_index`; the switcher hides entirely while a document has fewer than two variants.
+The right-rail **Settings** tab hosts the variants UI for pages and symbols (templates carry no variants). The active variant is selected via the URL search param `v`, validated against the fetched list with fallback to the server's `defaultVariant`, then to the highest `order_index`; the switcher hides entirely while a document has fewer than two variants.
 
-What the tab renders depends on permission. Publishers get a reorderable list form (`displayName`, `startAt`, `endAt` per row); explicit Save diffs form state via `diffVariants` — existing fractional keys are kept when they still fit between neighbours and new `generateKeyBetween` keys are minted otherwise, so a no-op save emits zero mutations and a single move emits one. Removed rows become deletes; new rows become creates whose id the server allocates (`create_document_variant` defaults a null `pVariantId` to `uuidv7()`) — only the Add-variant form and MCP `create_variant` pre-allocate the UUID client-side. Writers instead get an **Edit variant** form (drafts only) and a collapsed **Add variant** form that always appends after the highest key, so writers can never re-key a sibling.
+What the tab renders depends on permission. Publishers get a reorderable list form (`displayName`, `startAt`, `endAt` per row). Explicit Save diffs form state via `diffVariants`: existing fractional keys are kept when they still fit between neighbours, and new `generateKeyBetween` keys are minted otherwise, so a no-op save emits zero mutations and a single move emits one.
+
+Removed rows become deletes. New rows become creates whose id the server allocates (`create_document_variant` defaults a null `pVariantId` to `uuidv7()`); only the Add-variant form and MCP `create_variant` pre-allocate the UUID client-side.
+
+Writers instead get an **Edit variant** form (drafts only) and a collapsed **Add variant** form that always appends after the highest key, so writers can never re-key a sibling.
 
 | Operation                                           | Requires           |
 | --------------------------------------------------- | ------------------ |
@@ -89,7 +101,9 @@ MCP mirrors the writer side: `create_variant` appends with `nextOrderIndex` and 
 
 ## Publishing and unpublishing a variant
 
-Variant publishing rides the normal [publish flow](/architecture/publish-flow); the op's `target_id` is the `document_variant.id`. An AFTER-UPDATE trigger on `content_hash` auto-queues a `publish_content` op into the current draft publish whenever the hash actually changed and the document is in a tree; the editor's publish and unpublish buttons call `queue_variant_publish_content` and `queue_variant_unpublish` (both `content_write`) explicitly. Unpublish is mutually exclusive with `publish_content` on the same variant, and the publish popover's ops grid labels each variant op with its display name and window.
+Variant publishing rides the normal [publish flow](/architecture/publish-flow); the op's `target_id` is the `document_variant.id`. An AFTER-UPDATE trigger on `content_hash` auto-queues a `publish_content` op into the current draft publish whenever the hash actually changed and the document is in a tree. The editor's publish and unpublish buttons call `queue_variant_publish_content` and `queue_variant_unpublish` (both `content_write`) explicitly.
+
+Unpublish is mutually exclusive with `publish_content` on the same variant, and the publish popover's ops grid labels each variant op with its display name and window.
 
 ```mermaid
 flowchart LR
@@ -101,33 +115,35 @@ flowchart LR
   W --> V["published_* frozen<br/>status = published<br/>document_publish_history row"]
 ```
 
-The queue is **one global draft publish** shared across users and documents. On apply, `apply_publish_content` copies `current_*` → `published_*`, sets `published_at`/`published_by` and `status = 'published'`, and writes a per-variant `document_publish_history` row; it raises if the variant has never synced (`current_content` is null). `apply_unpublish` nulls all `published_*` columns, resets `status` to `draft`, and writes an `unpublish` history row. Deleting a variant skips its pending ops.
+The queue is **one global draft publish** shared across users and documents.
+
+On apply, `apply_publish_content` copies `current_*` → `published_*`, sets `published_at`/`published_by` and `status = 'published'`, and writes a per-variant `document_publish_history` row; it raises if the variant has never synced (`current_content` is null). `apply_unpublish` nulls all `published_*` columns, resets `status` to `draft`, and writes an `unpublish` history row. Deleting a variant skips its pending ops.
 
 ## Cache invalidation
 
-Variant subscriptions fire only on settings-column updates (see [content tables](/architecture/database/content) for the trigger detail). The `DocumentVariantChanged` consumer reads two computed fields — `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`) — and turns them into page and symbol cache-tag revalidations.
+Variant subscriptions fire only on settings-column updates (see [content tables](/architecture/database/content) for the trigger detail). The `DocumentVariantChanged` consumer turns two computed fields into page and symbol cache-tag revalidations: `affectedSlugPaths` (backed by `document_variant_affected_slug_paths`; the live published slug paths of the variant's document, null for non-page documents) and `affectedSymbolId` (backed by `document_variant_affected_symbol_id`).
 
 ## Variants and slugs
 
-Slugs live on tree rows, never on variants, and `published_tree` is unique on `document_id` — one live URL per document regardless of variant count. Variants change **what** a URL serves, never **which** URLs exist. See [tree tables](/architecture/database/trees) for slugs and [publishing tables](/architecture/database/publishing) for the mirror's uniqueness.
+Slugs live on tree rows, never on variants, and `published_tree` is unique on `document_id`: one live URL per document regardless of variant count. Variants change **what** a URL serves, never **which** URLs exist. See [tree tables](/architecture/database/trees) for slugs and [publishing tables](/architecture/database/publishing) for the mirror's uniqueness.
 
 ## Trade-offs
 
 <Callout type="warn">
   Overlapping windows are legal and resolved **silently**: `order_index DESC`,
   then `start_at DESC NULLS LAST`, then `id`. Nothing warns at write time or in
-  the UI — a variant reordered above another takes over every moment their
+  the UI. A variant reordered above another takes over every moment their
   windows share.
 </Callout>
 
-- **One global publish queue.** Ops from many documents and users accumulate into a single draft publish. A multi-document release can still go out together — submit the whole draft, or pick just the ops that belong to it — but there is no way to name and stage a group of related changes as its own object: the grouping exists only at submit time, when you choose which ops to include.
+- **One global publish queue.** Ops from many documents and users accumulate into a single draft publish. A multi-document release can still go out together (submit the whole draft, or pick just the ops that belong to it), but there is no way to name and stage a group of related changes as its own object: the grouping exists only at submit time, when you choose which ops to include.
 
 ## Planned features
 
 Time is currently the only match axis. Further dimensions are planned as
-additional axes on the same per-request resolution model — extending
+additional axes on the same per-request resolution model, extending
 `resolve_active_variant` rather than replacing it:
 
-- **A/B testing** — serving variants by traffic split.
-- **Locales** — serving variants by requested language.
-- **Audience targeting** — serving variants by visitor segment.
+- **A/B testing**: serving variants by traffic split.
+- **Locales**: serving variants by requested language.
+- **Audience targeting**: serving variants by visitor segment.

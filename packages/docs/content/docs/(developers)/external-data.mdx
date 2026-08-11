@@ -3,13 +3,16 @@ title: External Data
 description: Fetch data from external sources with type-safe resolvers that integrate into the schema-first model.
 ---
 
-Components often need data from elsewhere — a product catalog, a weather API, a
+Components often need data from elsewhere: a product catalog, a weather API, a
 headless CMS. The resolver system keeps this declarative and typed, with three
-parts: a **resolver input** (the shared contract: input shape and return type),
-a **resolver** (the fetch implementation), and an **external field** (a
-component's declared dependency). At runtime the framework collects the
-external fields, batches requests per resolver, caches results by input, and
-tracks loading and stale state.
+parts:
+
+- A **resolver input**: the shared contract (input shape and return type).
+- A **resolver**: the fetch implementation.
+- An **external field**: a component's declared dependency.
+
+At runtime the framework collects the external fields, batches requests per
+resolver, caches results by input, and tracks loading and stale state.
 
 ## The contract: defineResolverInput
 
@@ -26,9 +29,11 @@ export const productsInput = defineResolverInput<ProductData>()({
 })
 ```
 
-The input is standalone — it has no implementation. Schemas use it to declare a
+The input is standalone: it has no implementation. Schemas use it to declare a
 dependency, a resolver implements it, and both sides can live in different
-modules. The curried call (`defineResolverInput<ProductData>()({ … })`) exists
+modules.
+
+The curried call (`defineResolverInput<ProductData>()({ … })`) exists
 because TypeScript cannot partially infer generics: the first call fixes the
 return type, the second infers the input schema.
 
@@ -88,7 +93,7 @@ export const productsResolver = defineResolver(productsInput, {
 })
 ```
 
-With `load`, return results in input order — the result at index `n` answers
+With `load`, return results in input order: the result at index `n` answers
 the input at index `n`.
 
 ## The dependency: field.external
@@ -123,10 +128,10 @@ text field) and fetches through the resolver once they are filled. Labels and
 placeholders belong to the input schema; `field.external` itself takes a single
 option, `refetch`:
 
-- **`'initial'`** (default) — fetch when the field first appears; later input
+- **`'initial'`** (default): fetch when the field first appears; later input
   edits mark the field **stale** in the editor, and the user refetches
   explicitly. Right when fetches are slow or editors should stay in control.
-- **`'always'`** — refetch automatically on every input change. Right for fast
+- **`'always'`**: refetch automatically on every input change. Right for fast
   fetches and data that must stay in sync, like live previews.
 
 The [`external` field reference](/fields/external) shows the editor widget with
@@ -135,13 +140,13 @@ an interactive preview, including the stale indicator.
 External fields nest anywhere: inside arrays every item gets its own resolver
 call with its own inputs, and inside a
 [discriminated union](/fields/discriminated-union) only the active variant's
-fields are fetched — switching variants fetches just the newly active ones.
+fields are fetched. Switching variants fetches just the newly active ones.
 
 ## Registering resolvers
 
 Collect resolvers by name and pass them to `createResolveAction`. In Next.js,
 make this a server action so fetch logic, API keys, and tokens stay out of the
-client bundle. Keep `createBuiltinResolvers` in the map — it provides the
+client bundle. Keep `createBuiltinResolvers` in the map; it provides the
 resolvers built-in fields (like [`asset`](/fields/asset)) depend on:
 
 ```ts
@@ -158,7 +163,7 @@ export const resolve = createResolveAction({
 })
 ```
 
-Each resolver exposes an `adapter` — a normalized interface the runtime calls
+Each resolver exposes an `adapter`, a normalized interface the runtime calls
 regardless of whether the resolver uses `resolve` or `load`.
 
 ## In the component
@@ -206,11 +211,13 @@ export function ProductCard({ product }: ProductCardProps) {
 ```
 
 When a schema has external fields, `PropsOf` also adds a typed `refetch`
-method: every external field path is a valid first argument (including array
+method. Every external field path is a valid first argument (including array
 paths like `` `products.${index}.product` ``), with that field's input type
-enforced as the second. It calls the resolver immediately with the given input
-— bypassing stale detection and without changing the stored input values —
-updates the field state, and returns the fetched data:
+enforced as the second.
+
+`refetch` calls the resolver immediately with the given input, bypassing stale
+detection and without changing the stored input values. It updates the field
+state and returns the fetched data:
 
 ```tsx twoslash
 // @filename: product-card.schema.ts

@@ -8,9 +8,10 @@ import { PopoverAutocompleteExample } from '@/components/examples/custom-fields/
 
 When the built-in widgets don't cover what you need, define a custom control
 and bind it to a field. The form system still handles labels, descriptions,
-validation, and navigation — your component only renders the input. Base field
-options apply as usual; wide controls can stack the label above the input with
-`labelPosition: 'top'`.
+validation, and navigation; your component only renders the input.
+
+Base field options apply as usual; wide controls can stack the label above the
+input with `labelPosition: 'top'`.
 
 ## Defining a control
 
@@ -32,7 +33,7 @@ value type matches:
 
 ## Providing controls to the form
 
-Pass the controls to `Main` — component and document-metadata schemas resolve
+Pass the controls to `Main`. Component and document-metadata schemas resolve
 them in the inspector. Built-in `blocks:*` controls (like the
 [`link`](./link) field's tree picker) are always available and win on name
 collision.
@@ -55,11 +56,12 @@ A standalone `JsonForm` resolves controls from an enclosing
 ## Reusing built-in widgets
 
 A custom control is just a React component, so it can compose any UI from this
-library — for example `AsyncCombobox` from `@rblocks/core/ui/form/combobox`
+library, for example `AsyncCombobox` from `@rblocks/core/ui/form/combobox`
 for searchable pickers backed by your own data. Forward `id`, `onFocus`, and
-`onBlur` so navigation and label-association keep working. And before reaching
-for a custom control, check [`field.external`](./external) — it already covers
-the fetch-on-input case at the schema level.
+`onBlur` so navigation and label-association keep working.
+
+Before reaching for a custom control, check [`field.external`](./external); it
+already covers the fetch-on-input case at the schema level.
 
 ## Complex UI in a popover
 
@@ -67,7 +69,7 @@ When the control needs more space than an inline input (multi-step pickers,
 calendars, previews), keep the trigger inline and render the heavy UI in a
 [`Popover`](https://base-ui.com/react/components/popover). Pass the result of
 `useFormAnchorPositioner(triggerRef)` as `positionerProps` so the popup anchors
-against the form's bounds — flying out the side of a narrow editor column —
+against the form's bounds (flying out the side of a narrow editor column)
 and falls back to default trigger anchoring where that doesn't apply.
 
 <Tabs items={['Preview', 'Typescript']}>

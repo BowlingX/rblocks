@@ -1,6 +1,6 @@
 ---
 title: Auth
-description: The app_auth schema — better-auth tables, OAuth provider storage, and how sessions become Postgres permissions.
+description: 'The app_auth schema: better-auth tables, OAuth provider storage, and how sessions become Postgres permissions.'
 ---
 
 `app_auth` holds the tables better-auth generates and manages (`migrations/current/03-auth.sql`, `04-auth-oauth.sql`). Tables use text primary keys and quoted camelCase columns, as produced by `@better-auth/cli` (`pnpm auth:generate-schema`). Only the client database role has grants here; `app_public` queries never read the schema directly.
@@ -35,7 +35,10 @@ better-auth's `jwt()` and `@better-auth/oauth-provider` plugins add:
 | `oauthRefreshToken` / `oauthAccessToken` | Issued tokens with scopes and expiry, optionally linked to the originating `session`; an access token references its refresh token.      |
 | `oauthConsent`                           | Scopes a user has granted to a client.                                                                                                   |
 
-Two quirks: array-valued fields (`scopes`, `redirectUris`, …) are `jsonb` because better-auth's kysely adapter maps `string[]` to jsonb on Postgres, and the token/consent tables reference the `clientId` **value** (unique), not the `oauthClient` row id.
+Two quirks:
+
+- Array-valued fields (`scopes`, `redirectUris`, …) are `jsonb`, because better-auth's kysely adapter maps `string[]` to jsonb on Postgres.
+- The token/consent tables reference the `clientId` **value** (unique), not the `oauthClient` row id.
 
 ## Database roles
 
@@ -61,22 +64,28 @@ Enum `app_public.permission` (`fixtures/functions/authentication.sql`) names eac
 | `document_publish`           | Submitting publishes; variant reorder and delete    |  —   |     ✓     |   ✓   |
 | `audit_read`                 | Select on `audit_log` and its detail tables         |  —   |     —     |   ✓   |
 
-Application roles (`user`, `publisher`, `admin`) are defined on better-auth's access-control plugin in `src/lib/permissions.ts`; the role name lives on `app_auth."user".role`. Machine (client-credential) tokens carry no user: they run with `jwt.claims.role = 'service'` and a fixed ceiling of `content_read_published` + `publish_read`. Delegated bearer tokens get the token's scopes intersected with the user's live role ceiling, re-derived per request so a demotion takes effect before the token expires.
+### Roles and token ceilings
+
+Application roles (`user`, `publisher`, `admin`) are defined on better-auth's access-control plugin in `src/lib/permissions.ts`; the role name lives on `app_auth."user".role`.
+
+Machine (client-credential) tokens carry no user: they run with `jwt.claims.role = 'service'` and a fixed ceiling of `content_read_published` + `publish_read`. Delegated bearer tokens get the token's scopes intersected with the user's live role ceiling, re-derived per request so a demotion takes effect before the token expires.
+
+### RLS helpers
 
 RLS consumes the claims through a few helpers:
 
-- `app_public.has_permission(p)` — the standard policy predicate. Policies wrap it as `(select has_permission('…'))` so the planner evaluates it once per query as an InitPlan instead of per row.
-- `app_private.can_read_content()` — true for `content_read` or `content_read_published`; the select predicate on tables both the editor and the public renderer read (see [Content](/architecture/database/content)).
-- `app_private.assert_permission` / `assert_content_write` — raising guards used inside mutation functions such as the publish pipeline ([Publishing](/architecture/database/publishing)).
-- `app_private.require_permission` — the boolean form of `assert_permission`, for gating a view or query predicate (it raises instead of filtering to empty).
+- `app_public.has_permission(p)`: the standard policy predicate. Policies wrap it as `(select has_permission('…'))` so the planner evaluates it once per query as an InitPlan instead of per row.
+- `app_private.can_read_content()`: true for `content_read` or `content_read_published`; the select predicate on tables both the editor and the public renderer read (see [Content](/architecture/database/content)).
+- `app_private.assert_permission` / `assert_content_write`: raising guards used inside mutation functions such as the publish pipeline ([Publishing](/architecture/database/publishing)).
+- `app_private.require_permission`: the boolean form of `assert_permission`, for gating a view or query predicate (it raises instead of filtering to empty).
 
 Session introspection functions, also executable as anon: `is_authenticated()`, `current_user_id()` / `_email()` / `_name()` / `_role()`, `current_user_permissions()`, `current_client_id()`.
 
 ## Crossing the schema boundary
 
-`app_public` references users only as `text` foreign keys to `app_auth."user"(id)` — `created_by`, `updated_by`, `submitted_by`, `published_by`, `user_id` — `on delete set null` everywhere except `document_publish_history.published_by`, which is `not null` with no on-delete action. Two views expose safe subsets:
+`app_public` references users only as `text` foreign keys to `app_auth."user"(id)` (`created_by`, `updated_by`, `submitted_by`, `published_by`, `user_id`). They are `on delete set null` everywhere except `document_publish_history.published_by`, which is `not null` with no on-delete action. Two views expose safe subsets:
 
 | View                   | Columns               | Notes                                                                                                                                                                                                  |
 | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `user_profile`         | `id`, `name`, `image` | Served through computed relation fields (`createdByUser`, `contributorProfiles`, …) rather than list queries.                                                                                          |
-| `oauth_client_profile` | `clientId`, `name`    | Deliberately excludes client-supplied `icon`/`uri`/`tos`/`policy` — unreviewed registration content. `current_client()` returns the client acting for the current user, null for first-party sessions. |
+| `oauth_client_profile` | `clientId`, `name`    | Deliberately excludes client-supplied `icon`/`uri`/`tos`/`policy` (unreviewed registration content). `current_client()` returns the client acting for the current user, null for first-party sessions. |

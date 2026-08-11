@@ -95,7 +95,7 @@ export function ScopeGrid({ grants }: ScopeGridProps) {
   )
 
   return (
-    <DataGrid<ScopeGrant>
+    <DataGrid.Root<ScopeGrant>
       className={styles['scopeGrid']}
       aria-label={intl.formatMessage(messages.scopeColumn)}
       columns={columns}

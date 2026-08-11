@@ -14,7 +14,7 @@ Applying a publish overwrites the published mirror, but nothing is lost silently
 | `deleted_subtree_snapshot` (published subtree incl. baseline published data; feeds the `deletedNode` field) | `publish_operation`                  | When a `delete` op applies                                       |
 | Audit record with op counts, tree-change buckets, and before/after content diffs                            | `audit_log` + `audit_publish_detail` | Once per finished publish (`PUBLISH_APPLIED` / `PUBLISH_FAILED`) |
 
-And the roads back — all `security definer` functions requiring `content_write`, except `orphaned_documents()` which needs only `content_read`:
+The roads back are all `security definer` functions requiring `content_write`, except `orphaned_documents()`, which needs only `content_read`:
 
 | You need                                       | Function                                                       | Source of truth                                            |
 | ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -26,7 +26,7 @@ And the roads back — all `security definer` functions requiring `content_write
 
 ## Publish history rows
 
-`document_publish_history` gets one row per applied content op. `'publish'` rows carry the published `content` and `metadata` jsonb plus the Yjs binary `data` — the only place the binary is persisted at publish time (no `published_*` column holds it). `'unpublish'` rows have all-null content and mark the moment a variant went dark. Rows are readable with `content_read`.
+`document_publish_history` gets one row per applied content op. `'publish'` rows carry the published `content` and `metadata` jsonb plus the Yjs binary `data`, the only place the binary is persisted at publish time (no `published_*` column holds it). `'unpublish'` rows have all-null content and mark the moment a variant went dark. Rows are readable with `content_read`.
 
 Right after the op loop, the worker compacts each history row's Yjs binary (`compactYjsBinary`) in the same transaction that finishes the publish and writes the audit, so stored snapshots stay small.
 
@@ -48,35 +48,49 @@ Everything else is deleted.
 
 ## Restoring a published version
 
-`restore_document_content(historyId, variantId default null)` restores a variant from a `'publish'` history row (it rejects `'unpublish'` rows — there is nothing to restore). It copies the row's `data`, `content`, and `metadata` back onto the variant, clears `content_hash`, queues a `publish_content` op into the draft, and enqueues a `forceReloadRoom` job so any open editor sessions reload the restored state. `variantId` selects which variant to restore into when the history row's original variant was deleted, and must belong to the same document.
+`restore_document_content(historyId, variantId default null)` restores a variant from a `'publish'` history row (it rejects `'unpublish'` rows: there is nothing to restore). It copies the row's `data`, `content`, and `metadata` back onto the variant, clears `content_hash`, queues a `publish_content` op into the draft, and enqueues a `forceReloadRoom` job so any open editor sessions reload the restored state.
+
+`variantId` selects which variant to restore into when the history row's original variant was deleted, and must belong to the same document.
 
 Restoring is itself an edit: the published mirror does not change until the queued `publish_content` op is submitted and applied.
 
 ## Reverting applied tree ops
 
-`revert_publish_operation(opId)` (document tree) and `revert_symbol_publish_operation(opId)` (symbol tree) revert an applied `move`, `rename_slug`, or `update_metadata` op. They read the op's `before_tree_state` — the pre-apply published state captured by `start_applying_publish` — and replay the inverse through the ordinary editor mutations (`move_tree_node`, `rename_tree_node_slug`, …). The inverse therefore lands as a normal new op in the draft publish; nothing touches the published mirror directly. Ops whose `before_tree_state` was never captured, and other op kinds, raise an error.
+`revert_publish_operation(opId)` (document tree) and `revert_symbol_publish_operation(opId)` (symbol tree) revert an applied `move`, `rename_slug`, or `update_metadata` op. They read the op's `before_tree_state` (the pre-apply published state captured by `start_applying_publish`) and replay the inverse through the ordinary editor mutations (`move_tree_node`, `rename_tree_node_slug`, …). The inverse therefore lands as a normal new op in the draft publish; nothing touches the published mirror directly.
+
+Ops whose `before_tree_state` was never captured, and other op kinds, raise an error.
 
 ## Restoring deleted nodes
 
-`restore_deleted_tree_node(nodeId, targetParentId?, newSlug?, restoreToRoot?)` and its symbol counterpart rebuild a deleted node and its subtree from recorded publish ops. The restore manifest is assembled parents-first: per node, the most recent `delete` op's `expected_prior_state`, else the (skipped) `add` op's payload — the add+delete cancel path folds intervening edits onto that payload, so both carry the node's final shape. Rows are re-created with their **original ids** and surviving soft-deleted documents are un-deleted.
+`restore_deleted_tree_node(nodeId, targetParentId?, newSlug?, restoreToRoot?)` and its symbol counterpart rebuild a deleted node and its subtree from recorded publish ops.
+
+The restore manifest is assembled parents-first: per node, the most recent `delete` op's `expected_prior_state`, else the (skipped) `add` op's payload. Both carry the node's final shape, because the add+delete cancel path folds intervening edits onto that payload. Rows are re-created with their **original ids** and surviving soft-deleted documents are un-deleted.
 
 - `targetParentId` re-homes the root when its original parent no longer exists, `newSlug` resolves slug collisions, `restoreToRoot` re-homes at the top level.
 - Symbol restores explicitly re-queue `publish_content` for the baseline variant: publishing the deletion cleared the symbol's published data, and symbol inserts do not auto-queue content (see [Publish flow](/architecture/publish-flow)).
 - Any still-pending `delete` op for a restored node is marked `skipped` (`superseded by restore`) so the draft cannot re-delete it.
 - Fallback for document pages with no recorded op: the surviving `published_tree` mirror row.
 
-The publish queue UI exposes this per `delete` op — a pending deletion can be restored directly from the ops grid before it is ever submitted.
+The publish queue UI exposes this per `delete` op: a pending deletion can be restored directly from the ops grid before it is ever submitted.
 
 `restore_deleted_template_node(nodeId, targetParentId?, newSlug?)` works differently: templates never publish, so it rebuilds the node from the most recent `TEMPLATE_DELETED` audit entry instead.
 
 ## Orphaned documents
 
-`orphaned_documents()` lists soft-deleted documents together with their last-known identity (name, slug path, tree, deleting user, original parent) for the restore UI. Document and symbol orphans are reconstructed from publish operations; template orphans come from the deletion audit log. The returned `nodeId` is the original tree-node id — exactly the handle the `restore_deleted_*_node` functions take.
+`orphaned_documents()` lists soft-deleted documents together with their last-known identity (name, slug path, tree, deleting user, original parent) for the restore UI. Document and symbol orphans are reconstructed from publish operations; template orphans come from the deletion audit log. The returned `nodeId` is the original tree-node id: exactly the handle the `restore_deleted_*_node` functions take.
 
-Soft deletion itself removes no history rows — only a hard delete cascades them away (`on delete cascade`); soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document.
+Soft deletion itself removes no history rows; only a hard delete cascades them away (`on delete cascade`). Soft-deleted orphans keep their publish history, subject to the same [retention pruning](#retention) as every document.
 
 ## The audit record
 
-Every finished publish writes one `audit_log` row (`PUBLISH_APPLIED` or `PUBLISH_FAILED`) with an `audit_publish_detail` row: comment, contributors, op counts (applied / failed / skipped), affected document ids, per-op tree-change buckets, and before/after content diffs built from the pre-apply snapshots plus the live post-apply state. A unique index on `publish_id` guarantees exactly one detail row per publish, making the write idempotent under worker retries.
+Every finished publish writes one `audit_log` row (`PUBLISH_APPLIED` or `PUBLISH_FAILED`) with an `audit_publish_detail` row carrying:
+
+- comment and contributors
+- op counts (applied / failed / skipped)
+- affected document ids
+- per-op tree-change buckets
+- before/after content diffs, built from the pre-apply snapshots plus the live post-apply state
+
+A unique index on `publish_id` guarantees exactly one detail row per publish, making the write idempotent under worker retries.
 
 The detail table deliberately has **no foreign key** on `publish_id`: audit records outlive deleted publish rows. Reading the audit tables requires `audit_read` (held by the `admin` role); `publish_read` is not enough.

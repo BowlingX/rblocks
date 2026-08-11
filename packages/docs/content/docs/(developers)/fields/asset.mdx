@@ -7,8 +7,8 @@ import { AssetExample } from '@/components/examples/fields/asset-examples'
 
 The `asset` field references entries from the shared asset library. It ships
 from `@rblocks/core/fields`, separate from `@rblocks/core/schema`. Editors pick
-from the gallery — with folders, search, and upload — and the component
-receives resolved delivery data.
+from the gallery (with folders, search, and upload) and the component receives
+resolved delivery data.
 
 <Tabs items={['Preview', 'Typescript']}>
     <Tab value="Typescript">
@@ -20,7 +20,7 @@ receives resolved delivery data.
 
 </Tabs>
 
-The preview above runs against a small in-browser mock of the asset library —
+The preview above runs against a small in-browser mock of the asset library:
 browsing, search, and picking work; uploads are disabled.
 
 `accept` restricts which asset kinds (`image`, `video`, `other`) can be picked,
@@ -43,7 +43,7 @@ Each selected asset is stored as a marker object:
 ```
 
 `width`, `height`, and `thumbhash` are snapshots from selection time, so the
-value can render layout-stable — with a blurry placeholder — before any request
+value can render layout-stable, with a blurry placeholder, before any request
 resolves.
 
 ## Resolved value
@@ -51,14 +51,16 @@ resolves.
 At render time the marker resolves to an `AssetDelivery` object: `src` plus
 `sources` (srcset entries for the configured widths), `alt`, `downloadUrl`, and
 a typed `meta` slot. In the editor these are auth-gated proxy URLs; static
-rendering produces signed imgproxy URLs. `alt` and `meta` are derived by the
-field's `map` function from the asset record, including any custom metadata
-your project defines — see [asset schemas](/schema/assets).
+rendering produces signed imgproxy URLs.
+
+`alt` and `meta` are derived by the field's `map` function from the asset
+record, including any custom metadata your project defines; see
+[asset schemas](/schema/assets).
 
 ## Image delivery
 
-The `image` option controls what the imgproxy pipeline produces — responsive
-widths plus raw transform options, composable with `imgproxyTransform()`:
+The `image` option controls what the imgproxy pipeline produces: responsive
+widths plus raw transform options, composable with `imgproxyTransform()`.
 
 ```ts twoslash
 import { asset, imgproxyTransform } from '@rblocks/core/fields'

@@ -6,8 +6,9 @@ import preview from '#.storybook/preview'
 
 import type { RowSelectionState, SortingState } from './index.js'
 
-import { DataGrid, createDataGridColumns } from './data-grid.js'
+import { createDataGridColumns } from './data-grid.js'
 import { ExpandToggle } from './expand-toggle.js'
+import * as DataGrid from './namespace.js'
 
 interface DemoRow {
   id: string
@@ -175,7 +176,7 @@ function GridFrame({ children }: { children: ReactNode }) {
  */
 const meta = preview.meta({
   title: 'UI/DataGrid',
-  component: DataGrid,
+  component: DataGrid.Root,
   parameters: {
     layout: 'centered',
   },
@@ -187,7 +188,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   render: () => (
     <GridFrame>
-      <DataGrid<DemoRow>
+      <DataGrid.Root<DemoRow>
         aria-label="People"
         columns={columns}
         data={makeRows(200)}
@@ -211,7 +212,7 @@ export const RowSelection = meta.story({
           Selected: {count}
         </span>
         <GridFrame>
-          <DataGrid<DemoRow>
+          <DataGrid.Root<DemoRow>
             aria-label="People"
             columns={columns}
             data={makeRows(50)}
@@ -259,7 +260,7 @@ export const Sorting = meta.story({
     const [sorting, setSorting] = useState<SortingState>([])
     return (
       <GridFrame>
-        <DataGrid<DemoRow>
+        <DataGrid.Root<DemoRow>
           aria-label="People"
           columns={columns}
           data={makeRows(50)}
@@ -295,7 +296,7 @@ export const Hierarchical = meta.story({
     const [selection, setSelection] = useState<RowSelectionState>({})
     return (
       <GridFrame>
-        <DataGrid<OrgRow>
+        <DataGrid.Root<OrgRow>
           aria-label="Org"
           columns={orgColumns}
           data={orgData}
@@ -407,7 +408,7 @@ export const InfiniteScroll = meta.story({
           {loading ? ' · fetching…' : ''}
         </span>
         <GridFrame>
-          <DataGrid<DemoRow>
+          <DataGrid.Root<DemoRow>
             aria-label="People"
             columns={columns}
             data={rows}
@@ -445,7 +446,7 @@ export const InfiniteScroll = meta.story({
 export const Resizing = meta.story({
   render: () => (
     <GridFrame>
-      <DataGrid<DemoRow>
+      <DataGrid.Root<DemoRow>
         aria-label="People"
         columns={columns}
         data={makeRows(50)}
@@ -484,7 +485,7 @@ export const Resizing = meta.story({
 export const Truncation = meta.story({
   render: () => (
     <GridFrame>
-      <DataGrid<TokenRow>
+      <DataGrid.Root<TokenRow>
         aria-label="Publish history"
         columns={tokenColumns}
         data={makeTokenRows(20)}
@@ -513,7 +514,7 @@ export const Truncation = meta.story({
 export const Empty = meta.story({
   render: () => (
     <GridFrame>
-      <DataGrid<DemoRow>
+      <DataGrid.Root<DemoRow>
         aria-label="People"
         columns={columns}
         data={[]}
@@ -531,7 +532,7 @@ export const Empty = meta.story({
 export const Loading = meta.story({
   render: () => (
     <GridFrame>
-      <DataGrid<DemoRow>
+      <DataGrid.Root<DemoRow>
         aria-label="People"
         columns={columns}
         data={[]}
