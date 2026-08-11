@@ -1,4 +1,15 @@
 @layer blocks.components {
+  /* Node wrappers are canvas-only bookkeeping — the static renderer emits
+     components directly into the flow, so wrappers must not add layout. */
+  .node {
+    display: contents;
+
+    &:empty {
+      display: block;
+      min-height: 5rem;
+    }
+  }
+
   .slot {
     display: contents;
 

@@ -185,7 +185,7 @@ export const NodeRenderer = memo(function NodeRenderer({
     <div
       data-accepts-children={slots ? 'true' : 'false'}
       data-type={node.type}
-      className="node"
+      className={`node ${styles['node']}`}
       data-node-id={nodeId}
     >
       <Component {...(props as PropsOf<typeof schema>)} />

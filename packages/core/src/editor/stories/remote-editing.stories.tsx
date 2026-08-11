@@ -198,7 +198,7 @@ export const FieldMarkerOutlinesRichtextField = meta.story({
 
     const scale = getRenderedScale(canvasContent)
     expect(indicator.getBoundingClientRect().height).toBeLessThan(
-      nodeElement.getBoundingClientRect().height * scale,
+      getElementRect(nodeElement).height * scale,
     )
   },
 })
@@ -305,7 +305,7 @@ export const NestedTargetsCollapseForSameUser = meta.story({
       const scale = getRenderedScale(canvasContent)
       for (const marker of indicators) {
         expect(marker.getBoundingClientRect().width).toBeLessThan(
-          nodeElement.getBoundingClientRect().width * scale,
+          getElementRect(nodeElement).width * scale,
         )
       }
     })

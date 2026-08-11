@@ -5,6 +5,7 @@ description: Canvas actions and spacing knobs, declared per component with edito
 
 import { Callout } from 'fumadocs-ui/components/callout'
 import {
+  MarginKnobsExample,
   PanelActionsExample,
   SlideshowApiExample,
   SpacingKnobsExample,
@@ -83,6 +84,25 @@ badge shows the field's label with a `px` suffix, or custom text via `label`, `u
   <Tab value="Typescript">
     <include lang="tsx" cwd meta="twoslash">
       src/components/examples/editor/spacing.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+### Margins
+
+`placement: 'outside'` puts the handle beyond the module's edge and highlights the space next to
+it, which reads as margin. The quote card below binds `marginLeft` and `marginRight` to knobs on
+its vertical edges — drag away from the card to grow the gap. Put the margins on the component's
+root element: the canvas measures the component itself, so the knobs and the highlighted region
+track the real margin box.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <MarginKnobsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/margin.schema.tsx
     </include>
   </Tab>
 </Tabs>
