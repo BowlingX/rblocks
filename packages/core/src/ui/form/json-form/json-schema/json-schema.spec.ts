@@ -351,6 +351,30 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('respects orderable:false on ArrayFieldMeta', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          fixed: field.array(field.string({ label: 'Item' }), {
+            label: 'Fixed',
+            orderable: false,
+          }),
+          defaulted: field.array(field.string({ label: 'Item' }), {
+            label: 'Defaulted',
+          }),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['fixed']?.['ui:options']).toEqual(
+        expect.objectContaining({ orderable: false }),
+      )
+      expect(uiSchema['defaulted']?.['ui:options']).toEqual(
+        expect.objectContaining({ orderable: true }),
+      )
+    })
+
     it('sets copyable on arrays even when wrapped with default()', () => {
       const schema = defineComponent({
         type: 'test',

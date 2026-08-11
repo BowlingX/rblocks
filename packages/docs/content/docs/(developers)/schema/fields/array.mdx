@@ -3,7 +3,10 @@ title: array
 description: A repeatable list of items.
 ---
 
-import { LinksArrayExample } from '@/components/examples/fields/array-examples'
+import {
+  FixedOrderArrayExample,
+  LinksArrayExample,
+} from '@/components/examples/fields/array-examples'
 
 You can use the `array` field to create a repeatable list of items.
 Array fields are sortable by default.
@@ -22,6 +25,21 @@ Array fields are sortable by default.
     </Tab>
     <Tab value="Preview">
         <LinksArrayExample />
+    </Tab>
+
+</Tabs>
+
+## Fixed order
+
+Set `orderable: false` to lock the item order: the drag handles disappear and
+items can only be added or removed.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-orderable-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <FixedOrderArrayExample />
     </Tab>
 
 </Tabs>

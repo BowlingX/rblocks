@@ -306,6 +306,7 @@ exports[`componentSchemaToFormSchemaProps > discriminated unions > converts a th
     },
     "ui:options": {
       "copyable": true,
+      "orderable": true,
     },
   },
 }

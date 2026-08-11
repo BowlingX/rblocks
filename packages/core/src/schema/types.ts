@@ -261,6 +261,8 @@ export interface ArrayFieldMeta extends BaseFieldMeta {
   uniqueItems?: boolean
   /** Whether the array shows a per-item copy button. Defaults to `true`. */
   copyable?: boolean
+  /** Whether items can be reordered by dragging. Defaults to `true`. */
+  orderable?: boolean
 }
 
 export interface DiscriminatedUnionFieldMeta<
