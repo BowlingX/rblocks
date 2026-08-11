@@ -75,45 +75,50 @@ function resolveSlotOwner(result: ElementHit, position: DropPosition) {
   }
 }
 
-function resolveRootFallback(
-  ctx: DropResolutionContext,
+type NearestIframe = NonNullable<ReturnType<typeof getNearestIframeEntry>>
+
+function canDropAtRoot(ctx: DropResolutionContext, lastChildId?: string) {
+  const draggedType = resolveDraggedType(ctx)
+  if (!draggedType) return true
+  return ctx.doc.canDropType(
+    draggedType,
+    lastChildId ?? 'root',
+    lastChildId ? 'after' : 'inside',
+  )
+}
+
+function resolveEmptyRootTarget(
+  nearest: NearestIframe,
   transformedElementRef: RefObject<HTMLElement | null>,
 ): DropTarget | null {
-  if (!isCreateSource(ctx.source)) return null
-
-  const lastChildId = ctx.doc.getChildren('root').at(-1)
-  const draggedType = resolveDraggedType(ctx)
-  if (
-    draggedType &&
-    !ctx.doc.canDropType(
-      draggedType,
-      lastChildId ?? 'root',
-      lastChildId ? 'after' : 'inside',
-    )
-  ) {
-    return null
-  }
-
-  const nearest = getNearestIframeEntry(ctx.iframes, ctx.clientX, ctx.clientY)
-  if (!nearest) return null
-
   const hit = getIframeElementScreenRect(
     transformedElementRef,
     nearest.iframe,
-    lastChildId ? `[data-node-id="${lastChildId}"]` : EMPTY_ROOT_DROP_SELECTOR,
+    EMPTY_ROOT_DROP_SELECTOR,
   )
   if (!hit) return null
 
-  if (!lastChildId) {
-    return {
-      iframeId: nearest.iframeId,
-      nodeId: 'root',
-      position: 'inside',
-      direction: 'vertical',
-      rect: hit.rect,
-      slotName: null,
-    }
+  return {
+    iframeId: nearest.iframeId,
+    nodeId: 'root',
+    position: 'inside',
+    direction: 'vertical',
+    rect: hit.rect,
+    slotName: null,
   }
+}
+
+function resolveAppendTarget(
+  nearest: NearestIframe,
+  lastChildId: string,
+  transformedElementRef: RefObject<HTMLElement | null>,
+): DropTarget | null {
+  const hit = getIframeElementScreenRect(
+    transformedElementRef,
+    nearest.iframe,
+    `[data-node-id="${lastChildId}"]`,
+  )
+  if (!hit) return null
 
   return {
     iframeId: nearest.iframeId,
@@ -122,6 +127,23 @@ function resolveRootFallback(
     direction: getSiblingDirection(hit.element),
     rect: hit.rect,
   }
+}
+
+function resolveRootFallback(
+  ctx: DropResolutionContext,
+  transformedElementRef: RefObject<HTMLElement | null>,
+): DropTarget | null {
+  if (!isCreateSource(ctx.source)) return null
+
+  const lastChildId = ctx.doc.getChildren('root').at(-1)
+  if (!canDropAtRoot(ctx, lastChildId)) return null
+
+  const nearest = getNearestIframeEntry(ctx.iframes, ctx.clientX, ctx.clientY)
+  if (!nearest) return null
+
+  return lastChildId
+    ? resolveAppendTarget(nearest, lastChildId, transformedElementRef)
+    : resolveEmptyRootTarget(nearest, transformedElementRef)
 }
 
 export function resolveDropTarget(

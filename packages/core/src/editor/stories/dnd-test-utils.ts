@@ -118,7 +118,7 @@ function makeDataTransfer(data: Record<string, string> = {}) {
  * skip dragstart/dragend (for drags whose source is outside the system
  * under test, e.g. a palette element).
  */
-export async function simulateDrag(args: {
+interface SimulateDragArgs {
   source?: Element
   dropTarget: Element
   dropPoint: Point
@@ -127,27 +127,40 @@ export async function simulateDrag(args: {
   data?: Record<string, string>
   draggedComponentType?: string
   afterDragOver?: () => Promise<void> | void
-}) {
-  const dt = makeDataTransfer(args.data)
-  const start = args.startPoint ?? args.dropPoint
+}
 
-  if (args.draggedComponentType) {
-    getActiveEditorStore()
-      .getState()
-      .setDraggedComponentType(args.draggedComponentType)
+async function dispatchDragOver(args: SimulateDragArgs, dt: DataTransfer) {
+  if (args.source) {
+    const start = args.startPoint ?? args.dropPoint
+    await dispatchDragEvent(args.source, 'dragStart', dt, start)
   }
+  await dispatchDragEvent(args.dropTarget, 'dragEnter', dt, args.dropPoint)
+  await dispatchDragEvent(args.dropTarget, 'dragOver', dt, args.dropPoint)
+}
+
+async function dispatchDrop(args: SimulateDragArgs, dt: DataTransfer) {
+  await dispatchDragEvent(args.dropTarget, 'drop', dt, args.dropPoint)
+  if (args.source)
+    await dispatchDragEvent(args.source, 'dragEnd', dt, args.dropPoint)
+}
+
+async function dispatchDragSequence(args: SimulateDragArgs, dt: DataTransfer) {
+  await dispatchDragOver(args, dt)
+  await args.afterDragOver?.()
+  await dispatchDrop(args, dt)
+}
+
+export async function simulateDrag(args: SimulateDragArgs) {
+  const dt = makeDataTransfer(args.data)
+  if (!args.draggedComponentType) {
+    return dispatchDragSequence(args, dt)
+  }
+
+  const { setDraggedComponentType } = getActiveEditorStore().getState()
+  setDraggedComponentType(args.draggedComponentType)
   try {
-    if (args.source)
-      await dispatchDragEvent(args.source, 'dragStart', dt, start)
-    await dispatchDragEvent(args.dropTarget, 'dragEnter', dt, args.dropPoint)
-    await dispatchDragEvent(args.dropTarget, 'dragOver', dt, args.dropPoint)
-    await args.afterDragOver?.()
-    await dispatchDragEvent(args.dropTarget, 'drop', dt, args.dropPoint)
-    if (args.source)
-      await dispatchDragEvent(args.source, 'dragEnd', dt, args.dropPoint)
+    await dispatchDragSequence(args, dt)
   } finally {
-    if (args.draggedComponentType) {
-      getActiveEditorStore().getState().setDraggedComponentType(null)
-    }
+    setDraggedComponentType(null)
   }
 }

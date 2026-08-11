@@ -118,30 +118,41 @@ const meta = preview.meta({
   render: ({ doc }) => <Editor registry={storyComponentRegistry} doc={doc} />,
 })
 
+async function setupFlatScene(context: {
+  canvasElement: HTMLElement
+  args: { doc?: ReturnType<typeof createFlatDoc> }
+}) {
+  const doc = context.args.doc!
+  const childrenBefore = doc.getChildren('root')
+  const [bannerId] = childrenBefore
+
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    context.canvasElement,
+    bannerId!,
+  )
+
+  return { doc, childrenBefore, bannerId: bannerId!, iframe, canvasContent }
+}
+
 /**
  * Regression: dragging a node from the structure tree onto itself in the
  * canvas (drop position "before") must be a no-op.
  */
 export const TreeToCanvasSelfDropIsNoop = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const childrenBefore = doc.getChildren('root')
-    const [bannerId] = childrenBefore
+  play: async (context) => {
+    const { doc, childrenBefore, bannerId, iframe, canvasContent } =
+      await setupFlatScene(context)
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      bannerId!,
+    const treeItem = await within(context.canvasElement).findByRole(
+      'treeitem',
+      { name: /^Banner/u },
     )
-
-    const treeItem = await within(canvasElement).findByRole('treeitem', {
-      name: /^Banner/u,
-    })
 
     const dropPoint = getCanvasDropPoint(
       canvasContent,
       iframe,
-      bannerId!,
+      bannerId,
       'before',
     )!
 
@@ -562,20 +573,14 @@ export const CreateOnEmptyCanvasBackgroundAddsToRoot = meta.story({
  */
 export const MoveDragOnBackgroundStaysInert = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const childrenBefore = doc.getChildren('root')
-    const [bannerId] = childrenBefore
-
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      bannerId!,
-    )
+  play: async (context) => {
+    const { doc, childrenBefore, bannerId, iframe, canvasContent } =
+      await setupFlatScene(context)
 
     await simulateDrag({
       source: iframe,
-      dropTarget: within(canvasElement).getByRole('application'),
-      startPoint: getNodeScreenPosition(canvasContent, iframe, bannerId!)!,
+      dropTarget: within(context.canvasElement).getByRole('application'),
+      startPoint: getNodeScreenPosition(canvasContent, iframe, bannerId)!,
       dropPoint: getCanvasBackgroundPoint(iframe),
       afterDragOver: () => {
         expect(getActiveEditorStore().getState().dropTarget).toBeNull()
