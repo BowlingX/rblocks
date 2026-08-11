@@ -45,13 +45,19 @@ function PreviewIntl({ children }: { children: ReactNode }) {
   )
 }
 
-export function PreviewFrame({ children }: { children: ReactNode }) {
+export function PreviewTheme({ children }: { children: ReactNode }) {
   const theme = useResolvedScheme()
   return (
+    <ThemeProvider theme={theme} className="blocks-docs-portal not-prose">
+      {children}
+    </ThemeProvider>
+  )
+}
+
+export function PreviewFrame({ children }: { children: ReactNode }) {
+  return (
     <PreviewIntl>
-      <ThemeProvider theme={theme} className="blocks-docs-portal not-prose">
-        {children}
-      </ThemeProvider>
+      <PreviewTheme>{children}</PreviewTheme>
     </PreviewIntl>
   )
 }

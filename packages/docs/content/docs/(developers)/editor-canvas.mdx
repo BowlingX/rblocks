@@ -3,4 +3,104 @@ title: Editor Canvas
 description: Canvas actions and spacing knobs, declared per component with editorApi.
 ---
 
-_This page is not written yet._
+import { Callout } from 'fumadocs-ui/components/callout'
+import {
+  PanelActionsExample,
+  SlideshowApiExample,
+  SpacingKnobsExample,
+} from '@/components/examples/editor/editor-examples'
+
+The optional `editor` key on [`defineComponent`](/schema/components) configures how a component
+behaves inside the editor canvas: toolbar actions, an imperative editor API, canvas-only prop
+overrides, and draggable spacing knobs. All of it is editor-only — the static render of a published
+page is never affected.
+
+The previews on this page are the real editor canvas. Click a module to select it, then use its
+toolbar; scroll to zoom and drag the empty canvas to pan.
+
+<AutoTypeTable path="./src/types/schema.ts" name="ComponentEditorConfig" />
+
+## Actions
+
+Actions render as buttons in the toolbar above a selected module. Each action's `run` receives
+`{ props, api }`: `props` is a live writable draft of the node's stored values — assignments
+persist, sync to collaborators, and are grouped into a single undo step per click. The first two
+actions render inline; any further actions collapse into an overflow menu. An action without an
+`icon` renders its label as a text button, and `disabled` is re-evaluated against the current prop
+values whenever they change.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <PanelActionsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/panel.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorAction" />
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorActionContext" />
+
+## Editor API
+
+Some actions need to talk to the running component instance rather than its stored props — think
+"next slide" on a carousel. Declare that contract with `editorApi<T>()`. The declaration is purely
+type-level: declare the methods inline or via a type alias (not an interface), and return `void`
+from every method.
+
+With an `api` declared, the component receives an `editorApiRef` prop and implements the contract
+with `useImperativeHandle`. Action calls fan out to every mounted canvas instance of the node and
+are never persisted.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SlideshowApiExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/slideshow-snippet.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+## Canvas-only prop overrides
+
+`overrideProps` overrides stored prop values while a component renders inside the editor canvas.
+The published page is unaffected — typical uses are pausing autoplay or disabling animations so a
+module holds still while it is edited.
+
+The slideshow above stores `autoplay: true`, but its schema declares
+`overrideProps: { autoplay: false }`: the canvas badge reads "Autoplay paused" even though the
+stored value — and the published page — keep autoplaying. Overrides merge shallowly: naming a key
+replaces its whole value, so pass nested objects complete.
+
+## Spacing knobs
+
+Spacing knobs are draggable value handles on a selected module's box edges, each bound to a numeric
+prop. The drag range and step derive from the field's own `.min()`, `.max()` and `.multipleOf()`
+checks, so a knob can never produce a value the field rejects. `placement: 'inside'` (the default)
+reads as padding, `'outside'` as margin. While dragging, a badge shows the field's label and a `px`
+suffix — set `label`, `unit`, or `format` for custom text. Press <kbd>Escape</kbd> during a drag to
+cancel it; each completed drag is one undo step.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SpacingKnobsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/spacing.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="SpacingKnob" />
+
+<Callout type="warn">
+  A knob's field must not also appear in `overrideProps` — the override would
+  shadow the dragged value, so the drag would write values the canvas never
+  shows.
+</Callout>

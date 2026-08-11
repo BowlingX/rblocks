@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useIframeReveal } from '../use-iframe-reveal.js'
 
 function createFakeIframe(scrollHeight: number) {
-  const body = { scrollHeight }
+  const body = { scrollHeight, childElementCount: 1 }
   const loadListeners = new Set<() => void>()
   const iframe = {
     contentDocument: { body },
@@ -25,6 +25,9 @@ function createFakeIframe(scrollHeight: number) {
     },
     setHeight: (height: number) => {
       body.scrollHeight = height
+    },
+    setChildElementCount: (count: number) => {
+      body.childElementCount = count
     },
   }
 }
@@ -86,6 +89,19 @@ describe('useIframeReveal', () => {
     expect(result.current).toBe(false)
 
     flushFrames(1)
+    expect(result.current).toBe(true)
+  })
+
+  it('waits for body content before settling', () => {
+    const { iframe, result } = renderReveal()
+    iframe.setChildElementCount(0)
+
+    act(() => iframe.dispatchLoad())
+    flushFrames(5)
+    expect(result.current).toBe(false)
+
+    iframe.setChildElementCount(1)
+    flushFrames(3)
     expect(result.current).toBe(true)
   })
 

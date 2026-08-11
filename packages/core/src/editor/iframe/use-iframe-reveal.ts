@@ -10,7 +10,7 @@ export function useIframeReveal(
   docKey: string | null,
   loading: boolean,
 ) {
-  const [readyKey, setReadyKey] = useState<string | null>(null)
+  const [readyKey, setReadyKey] = useState<string | null>()
   const loadedRef = useRef(false)
   const revealed = !loading && readyKey === docKey
 
@@ -27,7 +27,8 @@ export function useIframeReveal(
       let waited = 0
 
       const check = () => {
-        const height = iframeRef.current?.contentDocument?.body?.scrollHeight
+        const body = iframeRef.current?.contentDocument?.body
+        const height = body?.childElementCount ? body.scrollHeight : null
         if (height != null && height === lastHeight) {
           stableFrames += 1
         } else {

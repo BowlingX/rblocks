@@ -1,6 +1,7 @@
 export {
   EditorCanvas,
   EditorCanvasProvider,
+  useEditorCanvasContext,
   useEditorCanvasStore,
 } from '#editor/canvas'
 export { DocumentBreadcrumb } from './document-breadcrumb.js'

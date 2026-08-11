@@ -22,6 +22,17 @@ export type {
 } from '@rblocks/core/schema'
 
 export type {
+  ComponentEditorConfig,
+  EditorAction,
+  EditorActionContext,
+  EditorApiDecl,
+  EditorWritableProps,
+  KnobPlacement,
+  KnobSide,
+  SpacingKnob,
+} from '@rblocks/core/schema'
+
+export type {
   AssetFieldOptions,
   AssetListFieldOptions,
   LinkFieldOptions,

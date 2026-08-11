@@ -238,7 +238,10 @@ export const useEditorStore = create<EditorStore>((set) => ({
   },
 
   unregisterIframe: (id) => {
-    useEditorStore.getState().iframes.delete(id)
+    const state = useEditorStore.getState()
+    state.iframes.delete(id)
+    if (state.selectedIframeId === id) state.setSelected(null)
+    if (state.hoveredIframeId === id) state.setHovered(null)
   },
 
   setHovered: (hovered) =>

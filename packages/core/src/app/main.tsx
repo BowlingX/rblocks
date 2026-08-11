@@ -5,7 +5,7 @@ import { ComponentProps, lazy, useMemo } from 'react'
 import { useApolloClient } from '@apollo/client/react'
 import { useIntl } from 'react-intl'
 
-import type { ComponentRegistry, ResolveAction, SchemaRegistry } from '#cms'
+import type { ComponentRegistry, ResolveAction } from '#cms'
 import type { DocumentTypeRegistry } from '#schema'
 
 import '#style.css'
@@ -28,7 +28,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
-import { composeResolveAction } from '#cms'
+import { composeResolveAction, deriveSchemaRegistry } from '#cms'
 import { AssetProxyBaseProvider } from '#cms/assets/proxy-context.jsx'
 import {
   ASSET_RESOLVER_NAME,
@@ -77,14 +77,6 @@ type ShellProps = Pick<
   | 'assetMetadataSchema'
   | 'customControls'
 > & { assetProxyBasePath: string }
-
-function deriveSchemaRegistry(componentRegistry: ComponentRegistry) {
-  const out: SchemaRegistry = {}
-  for (const [key, entry] of Object.entries(componentRegistry)) {
-    out[key] = entry.schema
-  }
-  return out
-}
 
 const Shell = ({
   componentRegistry,
