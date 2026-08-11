@@ -5,13 +5,26 @@ export const spacedTextSchema = defineComponent({
   displayLabel: 'Text section',
   defaultValues: () => ({
     title: 'Everything in one place',
-    text: 'Drag the handles on the top and bottom edges to adjust the padding.',
+    text: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'Drag the handles on the top and bottom edges to adjust the padding.',
+            },
+          ],
+        },
+      ],
+    },
     paddingTop: 48,
     paddingBottom: 48,
   }),
   props: field.object({
     title: field.string({ label: 'Title' }),
-    text: field.string({ label: 'Text' }),
+    text: field.richtext({ label: 'Text' }),
     paddingTop: field
       .number({ label: 'Padding top' })
       .min(0)

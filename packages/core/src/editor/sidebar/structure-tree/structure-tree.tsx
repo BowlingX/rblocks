@@ -23,6 +23,7 @@ import {
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
+import { useEditorFrames } from '../../editor-frames-context.js'
 import {
   useEditorStore,
   useEditorStoreApi,
@@ -39,8 +40,6 @@ const defaultIcon = <Component />
 
 interface StructureTreeProps {
   doc: PageDocument<SchemaRegistry>
-  /** The iframe ID this tree is associated with */
-  iframeId: string
 }
 
 function slotLabel(node: NodeData, intl: IntlShape) {
@@ -113,9 +112,9 @@ function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
 
 export const StructureTree = memo(function StructureTree({
   doc,
-  iframeId,
 }: StructureTreeProps) {
   const intl = useIntl()
+  const iframeId = useEditorFrames().primary
   const { selectedNodeId, hoveredNodeId, transformedElementRef, iframes } =
     useEditorStore(
       useShallow((s) => ({

@@ -25,9 +25,9 @@ export function Panel({ title, body, open, highlighted }: PanelProps) {
           />
         </div>
         {open && (
-          <p className="border-t border-zinc-200 px-5 py-4 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+          <div className="border-t border-zinc-200 px-5 py-4 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
             {body}
-          </p>
+          </div>
         )}
       </div>
     </section>

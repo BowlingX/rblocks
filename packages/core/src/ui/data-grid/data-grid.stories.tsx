@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
@@ -380,6 +380,45 @@ export const Hierarchical = meta.story({
       expect(checkboxes()[5]).not.toBeChecked()
       expect(checkboxes()[5]).not.toBePartiallyChecked()
     })
+  },
+})
+
+/**
+ * `defaultExpanded` with data that arrives after mount (e.g. a query
+ * resolving inside a dialog). The expansion state survives data changes:
+ * the table's auto-reset (which would collapse everything back to the
+ * initial state) is disabled.
+ */
+export const AsyncDefaultExpanded = meta.story({
+  render: function Render() {
+    const [data, setData] = useState<Array<OrgRow>>([])
+    useEffect(() => {
+      const timer = setTimeout(() => setData(orgData), 50)
+      return () => clearTimeout(timer)
+    }, [])
+    return (
+      <GridFrame>
+        <DataGrid.Root<OrgRow>
+          aria-label="Org"
+          columns={orgColumns}
+          data={data}
+          getRowId={getOrgRowId}
+          getSubRows={getOrgSubRows}
+          defaultExpanded={true}
+          isLoading={data.length === 0}
+        />
+      </GridFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = canvas.getByRole('table')
+    await waitFor(() =>
+      expect(Number(table.getAttribute('aria-rowcount'))).toBe(8),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(Number(table.getAttribute('aria-rowcount'))).toBe(8)
+    expect(canvas.getByText('Web')).toBeInTheDocument()
   },
 })
 

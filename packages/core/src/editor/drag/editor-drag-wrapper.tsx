@@ -17,7 +17,7 @@ import {
 } from '#ui/dnd-constants'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { type EditorStoreApi } from '../store.js'
 import { applyDrop } from './apply-drop.js'
 import { messages } from './editor-drag-wrapper.lang.js'
@@ -97,23 +97,10 @@ function applyDropFromEvent(
   }
 }
 
-function useDragStateSetters() {
-  return useEditorStore(
-    useShallow((s) => ({
-      setDragState: s.setDragState,
-      setDragPreviewElement: s.setDragPreviewElement,
-      setSelected: s.setSelected,
-    })),
-  )
-}
-
 function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
   const intl = useIntl()
   const store = useEditorStoreApi()
   const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
-  const { setDragState, setDragPreviewElement, setSelected } =
-    useDragStateSetters()
-  const setHovered = useEditorStore((s) => s.setHovered)
   const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
 
   return useCallback(
@@ -137,6 +124,8 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
       e.dataTransfer.setData('text/plain', source.nodeId)
       e.dataTransfer.setData(DRAG_TYPE_MOVE, source.nodeId)
 
+      const { setDragState, setDragPreviewElement, setSelected, setHovered } =
+        store.getState()
       setDragPreviewElement(preview)
       setDragState(true, source.iframeId, source.nodeId, source.element)
       setHovered(null)
@@ -150,17 +139,7 @@ function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
         })
       }
     },
-    [
-      transformedElementRef,
-      doc,
-      store,
-      setDragPreviewElement,
-      setDragState,
-      setSelected,
-      setHovered,
-      isEditingRichText,
-      intl,
-    ],
+    [transformedElementRef, doc, store, isEditingRichText, intl],
   )
 }
 
@@ -187,8 +166,6 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
   )
 
   const setDropTarget = useEditorStore((s) => s.setDropTarget)
-  const { setDragState, setDragPreviewElement, setSelected } =
-    useDragStateSetters()
 
   const handleDragStart = useDragStartHandler(doc)
 
@@ -244,16 +221,17 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
   )
 
   const endDrag = useCallback(() => {
-    const dragPreview = store.getState().dragPreviewElement
+    const state = store.getState()
+    const dragPreview = state.dragPreviewElement
     if (dragPreview) {
       dragPreview.remove()
-      setDragPreviewElement(null)
+      state.setDragPreviewElement(null)
     }
 
-    setDragState(false, null, null)
-    setDropTarget(null)
-    setSelected(null)
-  }, [store, setDragPreviewElement, setDragState, setDropTarget, setSelected])
+    state.setDragState(false, null, null)
+    state.setDropTarget(null)
+    state.setSelected(null)
+  }, [store])
 
   const handleDragEnd = useCallback(
     (e: React.DragEvent) => {

@@ -4,7 +4,7 @@ import { memo } from 'react'
 
 import { usePortalContainer } from '#ui/theme'
 
-import { useRichTextEditingStore } from '../richtext-store.js'
+import { useRichTextEditingStore } from '../richtext-store-context.js'
 import { Mask } from './mask.js'
 import {
   useDismissListeners,

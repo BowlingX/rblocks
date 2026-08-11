@@ -7,9 +7,9 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { PageRenderer, createPageDocument } from '#cms'
-import { useRichTextEditingStore } from '#editor'
 import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { CanvasRichtextStoryShell } from '#editor/richtext/__fixtures__/canvas-story-shell.jsx'
+import { getActiveRichTextEditingStore } from '#editor/richtext/richtext-store-context.jsx'
 import { defineComponent, field } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -142,7 +142,7 @@ async function setupActiveBubbleMenu(canvasElement: HTMLElement) {
   const fragment = harness.doc.getRichTextFragment(harness.nodeId, 'content')
   if (!fragment) throw new Error('fragment missing')
 
-  useRichTextEditingStore.getState().startEditing({
+  getActiveRichTextEditingStore().getState().startEditing({
     iframeId: harness.iframeId,
     nodeId: harness.nodeId,
     fieldPath: 'content',

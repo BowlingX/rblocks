@@ -6,7 +6,7 @@ import { getRenderedScale, type InfiniteCanvasRef } from '#ui/canvas'
 
 import type { OverlayRect } from '../store.js'
 
-import { getChromeInsets } from './chrome-insets.js'
+import { getChromeInsetsFor } from './chrome-insets.js'
 
 type Tool = 'select' | 'hand'
 
@@ -86,7 +86,9 @@ export function createEditorCanvasStore() {
       const contentW = canvas.contentElement.offsetWidth
       const currentScale = getRenderedScale(canvas.contentElement, contentRect)
 
-      const { top, right, bottom, left } = getChromeInsets()
+      const { top, right, bottom, left } = getChromeInsetsFor(
+        canvas.canvasElement,
+      )
       const safeWidth = canvasRect.width - left - right
       const safeHeight = canvasRect.height - top - bottom
 

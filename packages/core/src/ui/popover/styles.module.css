@@ -46,9 +46,7 @@
       overflow: clip;
     }
   }
-}
 
-@layer blocks.modifiers {
   .popup {
     display: flex;
     flex-direction: column;
@@ -56,6 +54,13 @@
     min-width: 16rem;
     max-width: min(calc(100vw - 2rem), 24rem);
     padding: var(--blocks-spacing-md);
+  }
+}
+
+@layer blocks.modifiers {
+  /* Must beat the popup-surface chrome (blocks.components); in the same
+     layer the winner would depend on stylesheet order. */
+  .popup {
     border-radius: var(--blocks-radius-md);
   }
 }

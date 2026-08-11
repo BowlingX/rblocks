@@ -1,0 +1,93 @@
+---
+title: Canvas Actions
+description: Canvas actions and spacing knobs, declared per component with editorApi.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import {
+  PanelActionsExample,
+  SlideshowApiExample,
+  SpacingKnobsExample,
+} from '@/components/examples/editor/editor-examples'
+
+The optional `editor` key on [`defineComponent`](/schema/components) configures how a component
+behaves inside the editor canvas: toolbar actions, an imperative editor API, canvas-only prop
+overrides, and draggable spacing knobs. None of it affects the static render of a published page.
+
+The previews on this page are the real editor canvas. Click a module to select it.
+
+<AutoTypeTable path="./src/types/schema.ts" name="ComponentEditorConfig" />
+
+## Actions
+
+Actions render as buttons in the toolbar above a selected module. `run` receives `{ props, api }`,
+where `props` is a live writable draft of the node's stored values: assignments persist and sync
+to collaborators. The first two actions render inline, further actions collapse into an overflow
+menu, and `disabled` is re-evaluated whenever prop values change.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <PanelActionsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/panel.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorAction" />
+
+<AutoTypeTable path="./src/types/schema.ts" name="EditorActionContext" />
+
+## Editor API
+
+Actions that drive the running component instance instead of its stored props declare a contract
+with `editorApi<T>()`. The declaration is type-level only: use a type alias (not an interface) and
+return `void` from every method. The component receives an `editorApiRef` prop and implements the
+contract with `useImperativeHandle`. Calls fan out to every mounted canvas instance and are never
+persisted.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SlideshowApiExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/slideshow-snippet.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+## Canvas-only prop overrides
+
+`overrideProps` replaces stored prop values while a component renders inside the editor canvas;
+the published page is unaffected. Typical uses are pausing autoplay or disabling animations. The
+slideshow above stores `autoplay: true` but declares `overrideProps: { autoplay: false }`, which
+is why its canvas badge reads "Autoplay paused". Overrides merge shallowly: naming a key replaces
+its whole value.
+
+## Spacing knobs
+
+Spacing knobs are draggable value handles on a selected module's box edges, each bound to a
+numeric prop. Range and step derive from the field's own `.min()`, `.max()` and `.multipleOf()`
+checks. `placement: 'inside'` (the default) reads as padding, `'outside'` as margin. The drag
+badge shows the field's label with a `px` suffix, or custom text via `label`, `unit`, or `format`.
+
+<Tabs items={['Preview', 'Typescript']}>
+  <Tab value="Preview">
+    <SpacingKnobsExample />
+  </Tab>
+  <Tab value="Typescript">
+    <include lang="tsx" cwd meta="twoslash">
+      src/components/examples/editor/spacing.schema.tsx
+    </include>
+  </Tab>
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="SpacingKnob" />
+
+<Callout type="warn">
+  A knob's field must not also appear in `overrideProps`, since the override
+  would hide the dragged value in the canvas.
+</Callout>

@@ -14,7 +14,7 @@ import { cx } from 'cva'
 import { IFrame } from '#frame'
 
 import { useEditorStore } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { useActiveDocument } from '../use-active-document.js'
 import cssStyles from './editor-iframe.module.css'
 import { IframeIdProvider } from './iframe-id-context.js'

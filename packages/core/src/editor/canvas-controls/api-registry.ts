@@ -1,8 +1,9 @@
 import type { EditorApiMethods } from '#schema'
 
-const handles = new Map<string, Set<EditorApiMethods>>()
+export type EditorApiHandles = Map<string, Set<EditorApiMethods>>
 
-export function registerEditorApiHandle(
+export function registerApiHandle(
+  handles: EditorApiHandles,
   nodeId: string,
   handle: EditorApiMethods,
 ) {
@@ -13,6 +14,7 @@ export function registerEditorApiHandle(
   }
   entry.add(handle)
   return () => {
+    if (handles.get(nodeId) !== entry) return
     entry.delete(handle)
     if (entry.size === 0) {
       handles.delete(nodeId)
@@ -20,7 +22,7 @@ export function registerEditorApiHandle(
   }
 }
 
-export function getEditorApiFanout(nodeId: string) {
+export function createApiFanout(handles: EditorApiHandles, nodeId: string) {
   return new Proxy({} as EditorApiMethods, {
     get(_target, method) {
       if (typeof method !== 'string') return

@@ -6,7 +6,7 @@ import type { Editor } from '@tiptap/react'
 
 import { useEditorStoreApi } from '#editor/editor-store-context.jsx'
 import * as iframeLayoutObserver from '#editor/iframe-observer.js'
-import { useRichTextEditingStore } from '#editor/richtext/richtext-store.js'
+import { useRichTextEditingStoreApi } from '#editor/richtext/richtext-store-context.jsx'
 import {
   getElementRect,
   getScale,
@@ -47,6 +47,7 @@ export function useRichTextOverlayPosition({
   nodeId,
 }: UseRichTextOverlayPositionParams) {
   const store = useEditorStoreApi()
+  const richTextStore = useRichTextEditingStoreApi()
   useEffect(() => {
     if (!isActive || !editor || editor.isDestroyed) return
 
@@ -67,7 +68,7 @@ export function useRichTextOverlayPosition({
         (iframeRect.left - canvasRect.left) / scale + localRect.left
       const canvasY = (iframeRect.top - canvasRect.top) / scale + localRect.top
       const { canvasPosition, dimensions, updatePosition } =
-        useRichTextEditingStore.getState()
+        richTextStore.getState()
       if (
         rectChanged(
           canvasPosition,
@@ -109,5 +110,5 @@ export function useRichTextOverlayPosition({
       doc.tree.unobserveNode(nodeId, handleNodeChange)
       cancelScheduled?.()
     }
-  }, [isActive, editor, iframeId, doc, nodeId, store])
+  }, [isActive, editor, iframeId, doc, nodeId, store, richTextStore])
 }

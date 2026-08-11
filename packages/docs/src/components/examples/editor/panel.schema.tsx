@@ -8,13 +8,26 @@ export const panelSchema = defineComponent({
   displayLabel: 'Panel',
   defaultValues: () => ({
     title: DEFAULT_TITLE,
-    body: 'Orders ship within two business days. Express delivery arrives the next morning.',
+    body: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'Orders ship within two business days. Express delivery arrives the next morning.',
+            },
+          ],
+        },
+      ],
+    },
     open: true,
     highlighted: false,
   }),
   props: field.object({
     title: field.string({ label: 'Title' }),
-    body: field.string({ label: 'Body' }),
+    body: field.richtext({ label: 'Body' }),
     open: field.boolean({ label: 'Open' }),
     highlighted: field.boolean({ label: 'Highlighted' }),
   }),
@@ -43,14 +56,6 @@ export const panelSchema = defineComponent({
           props.title = DEFAULT_TITLE
         },
         disabled: (props) => props.title === DEFAULT_TITLE,
-      },
-      {
-        id: 'clear-body',
-        label: 'Clear body',
-        run: ({ props }) => {
-          props.body = ''
-        },
-        disabled: (props) => props.body === '',
       },
     ],
   },

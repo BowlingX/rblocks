@@ -5,7 +5,8 @@ import type { CSSProperties } from 'react'
 import type { NodeOverlayAction } from '../../canvas-controls/types.js'
 import type { OverlayRect } from '../../store.js'
 
-import { getCachedChromeInsets } from '../../canvas/chrome-insets.js'
+import { getCachedChromeInsetsFor } from '../../canvas/chrome-insets.js'
+import { useEditorStoreApi } from '../../editor-store-context.js'
 import {
   countToolbarItems,
   getToolbarRightShift,
@@ -24,7 +25,8 @@ export function useToolbarPlacement(
   actions: NodeOverlayAction[],
   hasParentButton: boolean,
 ) {
-  const insets = getCachedChromeInsets()
+  const store = useEditorStoreApi()
+  const insets = getCachedChromeInsetsFor(store.getState().canvasElement)
   const anchorLeft = shouldAnchorToolbarLeft(
     rect,
     countToolbarItems(actions, hasParentButton),

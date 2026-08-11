@@ -24,7 +24,7 @@ validation.
   Open Graph image. The editor shows them in the document settings, outside any component.
 - **Asset metadata schema**: one per project. It adds custom fields (for example a copyright
   notice) that every asset in the library carries. [`createAssetField`](/schema/assets) binds it
-  into a typed [`asset()`](/fields/asset) field builder, so components that select assets see the
+  into a typed [`asset()`](/schema/fields/asset) field builder, so components that select assets see the
   extra metadata with full types.
 
 ```mermaid
@@ -77,7 +77,7 @@ A document is a tree of component nodes. There are three kinds, each living in i
 
 ## Trees
 
-Four trees organize everything: pages, symbols, templates, and [assets](/fields/asset). They share
+Four trees organize everything: pages, symbols, templates, and [assets](/schema/fields/asset). They share
 the same mechanics:
 
 - Nestable folders.

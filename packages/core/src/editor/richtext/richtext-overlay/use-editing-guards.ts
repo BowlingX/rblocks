@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useDocumentNavigation } from '../../document-navigation.js'
-import { useRichTextEditingStore } from '../richtext-store.js'
+import { useRichTextEditingStore } from '../richtext-store-context.js'
 
 function insidePortal(e: Event, portalContainer: HTMLElement | null) {
   // composedPath() keeps the dispatch-time ancestors even when the

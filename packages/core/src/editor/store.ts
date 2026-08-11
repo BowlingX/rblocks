@@ -2,6 +2,13 @@ import type { RefObject } from 'react'
 
 import { createStore, type StoreApi } from 'zustand'
 
+import type { EditorApiMethods } from '#schema'
+
+import {
+  createApiFanout,
+  type EditorApiHandles,
+  registerApiHandle,
+} from './canvas-controls/api-registry.js'
 import { getSelectionInfo, type SelectionInfo } from './selection.js'
 
 export interface OverlayRect {
@@ -129,6 +136,12 @@ interface EditorActions {
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
 
+  registerEditorApiHandle: (
+    nodeId: string,
+    handle: EditorApiMethods,
+  ) => () => void
+  getEditorApiFanout: (nodeId: string) => EditorApiMethods
+
   clearInteraction: () => void
   reset: () => void
 }
@@ -204,7 +217,7 @@ function sameSelectedNode(prev: SelectedState, next: SelectedState) {
   )
 }
 
-export function createEditorStore(): EditorStoreApi {
+export function createEditorStore() {
   const initialState: EditorState = {
     isCanvasTransforming: false,
     transformedElementRef: null,
@@ -232,6 +245,7 @@ export function createEditorStore(): EditorStoreApi {
   }
 
   let lastPointerPosition: PointerPosition | null = null
+  const editorApiHandles: EditorApiHandles = new Map()
 
   return createStore<EditorStore>((set, get) => ({
     ...initialState,
@@ -351,6 +365,11 @@ export function createEditorStore(): EditorStoreApi {
     },
 
     getLastPointerPosition: () => lastPointerPosition,
+
+    registerEditorApiHandle: (nodeId, handle) =>
+      registerApiHandle(editorApiHandles, nodeId, handle),
+
+    getEditorApiFanout: (nodeId) => createApiFanout(editorApiHandles, nodeId),
 
     clearInteraction: () =>
       set((state) => {

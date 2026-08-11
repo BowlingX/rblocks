@@ -9,7 +9,7 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import type { OverlayRect } from '../store.js'
 
 import { useEditorStore } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { DropIndicator } from './drop-indicator.js'
 import { rectToStyle } from './rect-style.js'
 import { NodeOutline, SelectedNodeOverlay } from './selection-overlay/index.js'

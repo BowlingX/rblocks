@@ -29,10 +29,12 @@ import {
   EditorEventLayer,
   EditorIframe,
   EditorVisualOverlay,
+  RichTextEditorOverlay,
   UndoManagerProvider,
+  useEditorInstanceId,
   useEditorStoreApi,
 } from '@rblocks/core/editor'
-import { registerEditorApiHandle } from '@rblocks/core/editor/canvas-controls'
+import { useRegisterEditorApi } from '@rblocks/core/editor/canvas-controls'
 import { useCanvasControls } from '@rblocks/core/ui/canvas'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { createPortal } from 'react-dom'
@@ -60,6 +62,26 @@ function FittedIframe({
   )
 
   return <EditorIframe {...props} onRevealed={handleRevealed} />
+}
+
+interface ExampleRendererProps<T extends SchemaRegistry> {
+  doc: PageDocument<T>
+  registry: ComponentRegistry<T>
+}
+
+function ExampleRenderer<T extends SchemaRegistry>({
+  doc,
+  registry,
+}: ExampleRendererProps<T>) {
+  const registerEditorApi = useRegisterEditorApi()
+  return (
+    <PageRenderer
+      doc={doc}
+      registry={registry}
+      editorMode
+      registerEditorApi={registerEditorApi}
+    />
+  )
 }
 
 function ExampleOverlay({ doc }: { doc: PageDocument<SchemaRegistry> }) {
@@ -91,6 +113,7 @@ function CanvasStage({
   children,
 }: CanvasStageProps) {
   const store = useEditorStoreApi()
+  const instanceId = useEditorInstanceId()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -115,10 +138,12 @@ function CanvasStage({
 
   return (
     <div
+      data-editor-instance={instanceId ?? undefined}
       className="not-prose relative overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800"
       style={rootStyle}
     >
       <EditorCanvas maxZoom={maxZoom} style={canvasStyle}>
+        <RichTextEditorOverlay />
         <EditorEventLayer doc={doc} />
         <div style={contentPaddingStyle}>
           <FittedIframe
@@ -136,10 +161,7 @@ function CanvasStage({
 
 interface CanvasExampleProps<T extends SchemaRegistry> {
   registry: ComponentRegistry<T>
-  /**
-   * Seeds the fresh document. Defaults to adding the registry's first
-   * component type with its default values.
-   */
+  /** Seeds the fresh document; defaults to one node of the registry's first type. */
   seed?: (doc: PageDocument<T>) => void
   height?: number
   contentWidth?: number
@@ -147,10 +169,6 @@ interface CanvasExampleProps<T extends SchemaRegistry> {
   maxZoom?: number
 }
 
-/**
- * Chrome-free editor canvas for MDX examples: one document, one iframe,
- * fitted to the wrapper once the iframe reveals.
- */
 export function CanvasExample<T extends SchemaRegistry>({
   registry,
   seed,
@@ -187,12 +205,7 @@ export function CanvasExample<T extends SchemaRegistry>({
               fitPadding={fitPadding}
               maxZoom={maxZoom}
             >
-              <PageRenderer
-                doc={doc}
-                registry={registry}
-                editorMode
-                registerEditorApi={registerEditorApiHandle}
-              />
+              <ExampleRenderer doc={doc} registry={registry} />
             </CanvasStage>
           </EditorDragWrapper>
         </EditorCanvasProvider>

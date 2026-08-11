@@ -134,12 +134,12 @@ option, `refetch`:
 - **`'always'`**: refetch automatically on every input change. Right for fast
   fetches and data that must stay in sync, like live previews.
 
-The [`external` field reference](/fields/external) shows the editor widget with
+The [`external` field reference](/schema/fields/external) shows the editor widget with
 an interactive preview, including the stale indicator.
 
 External fields nest anywhere: inside arrays every item gets its own resolver
 call with its own inputs, and inside a
-[discriminated union](/fields/discriminated-union) only the active variant's
+[discriminated union](/schema/fields/discriminated-union) only the active variant's
 fields are fetched. Switching variants fetches just the newly active ones.
 
 ## Registering resolvers
@@ -147,7 +147,7 @@ fields are fetched. Switching variants fetches just the newly active ones.
 Collect resolvers by name and pass them to `createResolveAction`. In Next.js,
 make this a server action so fetch logic, API keys, and tokens stay out of the
 client bundle. Keep `createBuiltinResolvers` in the map; it provides the
-resolvers built-in fields (like [`asset`](/fields/asset)) depend on:
+resolvers built-in fields (like [`asset`](/schema/fields/asset)) depend on:
 
 ```ts
 'use server'

@@ -4,12 +4,13 @@ import { useEffect } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { useRichTextEditingStore } from '#editor/richtext/richtext-store.js'
+import { useRichTextEditingStoreApi } from '#editor/richtext/richtext-store-context.jsx'
 
 export function useActiveEditBlockers(
   editor: Editor | null,
   isActive: boolean,
 ) {
+  const richTextStore = useRichTextEditingStoreApi()
   useEffect(() => {
     if (!isActive || !editor || editor.isDestroyed) return
     const ownerDoc = editor.view.dom.ownerDocument
@@ -34,11 +35,11 @@ export function useActiveEditBlockers(
         }
         if (e.key === 'Escape') {
           e.preventDefault()
-          useRichTextEditingStore.getState().stopEditing()
+          richTextStore.getState().stopEditing()
         }
       },
       { signal: controller.signal },
     )
     return () => controller.abort()
-  }, [isActive, editor])
+  }, [isActive, editor, richTextStore])
 }

@@ -30,7 +30,7 @@ export type {
   RichTextEditingState,
   RichTextHoverState,
 } from './richtext/richtext-store.js'
-export { useRichTextEditingStore } from './richtext/richtext-store.js'
+export { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 export {
   ComponentPropsForm,
   useStoreExternalData,
@@ -45,6 +45,7 @@ export type {
   OverlayRect,
   RegisteredIframe,
 } from './store.js'
+export { useEditorInstanceId } from './editor-instance-context.js'
 export {
   EditorStoreProvider,
   useEditorStore,

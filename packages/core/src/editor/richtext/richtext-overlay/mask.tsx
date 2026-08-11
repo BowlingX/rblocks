@@ -4,7 +4,7 @@ import { memo, useMemo } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 
-import { useRichTextEditingStore } from '../richtext-store.js'
+import { useRichTextEditingStore } from '../richtext-store-context.js'
 import styles from './richtext-overlay.module.css'
 
 export const Mask = memo(function Mask() {

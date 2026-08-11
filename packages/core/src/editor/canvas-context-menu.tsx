@@ -12,7 +12,7 @@ import { NodeActionsMenuItems } from '#editor/node-actions'
 import { ContextMenu } from '#ui/menu'
 
 import { useEditorStoreApi } from './editor-store-context.js'
-import { useRichTextEditingStore } from './richtext/richtext-store.js'
+import { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 import { getSelectionInfo } from './selection.js'
 import {
   type EditorStore,

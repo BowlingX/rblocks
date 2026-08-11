@@ -12,7 +12,6 @@ import {
   PageRenderer,
   createPageDocument,
 } from '#cms'
-import { useRichTextEditingStore } from '#editor'
 import { defineComponent, field, type PropsOf } from '#schema'
 import {
   galleryStoryHandlers,
@@ -28,6 +27,7 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const slashSchema = defineComponent({
   type: 'slashRichTextBlock',
@@ -99,6 +99,29 @@ const findListbox = () =>
 const queryListbox = () =>
   inParent().queryByRole('listbox', { name: /insert block/iu })
 
+async function openSlashMenu(
+  canvasElement: HTMLElement,
+  iframeEl: HTMLIFrameElement,
+) {
+  const editable = await startInlineEditing(canvasElement, iframeEl, 'content')
+  const innerUser = userEvent.setup({ document: iframeEl.contentDocument! })
+  await innerUser.keyboard('/')
+  await findListbox()
+  return { editable, innerUser }
+}
+
+async function expectSessionRestored(
+  iframeEl: HTMLIFrameElement,
+  editable: Element,
+) {
+  expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
+  await waitFor(() => {
+    expect(iframeEl.contentDocument?.activeElement).toBe(editable)
+  })
+  getActiveRichTextEditingStore().getState().stopEditing()
+  iframeEl.blur()
+}
+
 /**
  * Selecting a slash command with the mouse must keep the inline editing
  * session alive, insert the picked asset into the live fragment and restore
@@ -113,36 +136,22 @@ export const ClickInsertKeepsEditingSession = meta.story({
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
     const iframeEl = await waitForCanvasIframe(canvasElement)
-    const editable = await startInlineEditing(
-      canvasElement,
-      iframeEl,
-      'content',
-    )
-    const innerUser = userEvent.setup({ document: iframeEl.contentDocument! })
-
-    await innerUser.keyboard('/')
-    await findListbox()
+    const { editable } = await openSlashMenu(canvasElement, iframeEl)
 
     await user.click(await inParent().findByRole('option', { name: 'Image' }))
-    expect(useRichTextEditingStore.getState().isEditing).toBe(true)
+    expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
 
     await user.click(
       await inParent().findByText('Sunset', undefined, { timeout: 10_000 }),
     )
 
-    const fragment = useRichTextEditingStore.getState().fragment
+    const fragment = getActiveRichTextEditingStore().getState().fragment
     await waitFor(() => {
       if (!fragment?.toString().includes('asset-sunset')) {
         throw new Error('asset not inserted into the live fragment')
       }
     })
-    expect(useRichTextEditingStore.getState().isEditing).toBe(true)
-
-    await waitFor(() => {
-      expect(iframeEl.contentDocument?.activeElement).toBe(editable)
-    })
-    useRichTextEditingStore.getState().stopEditing()
-    iframeEl.blur()
+    await expectSessionRestored(iframeEl, editable)
   },
 })
 
@@ -154,19 +163,15 @@ export const EscapeClosesMenuThenSession = meta.story({
   render: () => <StoryWrapper setup={escapeSetup} iframeId="slash-canvas-b" />,
   play: async ({ canvasElement }) => {
     const iframeEl = await waitForCanvasIframe(canvasElement)
-    await startInlineEditing(canvasElement, iframeEl, 'content')
-    const innerUser = userEvent.setup({ document: iframeEl.contentDocument! })
-
-    await innerUser.keyboard('/')
-    await findListbox()
+    const { innerUser } = await openSlashMenu(canvasElement, iframeEl)
 
     await innerUser.keyboard('{Escape}')
     await waitFor(() => expect(queryListbox()).toBeNull())
-    expect(useRichTextEditingStore.getState().isEditing).toBe(true)
+    expect(getActiveRichTextEditingStore().getState().isEditing).toBe(true)
 
     await innerUser.keyboard('{Escape}')
     await waitFor(() => {
-      expect(useRichTextEditingStore.getState().isEditing).toBe(false)
+      expect(getActiveRichTextEditingStore().getState().isEditing).toBe(false)
     })
     iframeEl.blur()
   },
@@ -185,15 +190,7 @@ export const DialogCloseRestoresFocus = meta.story({
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
     const iframeEl = await waitForCanvasIframe(canvasElement)
-    const editable = await startInlineEditing(
-      canvasElement,
-      iframeEl,
-      'content',
-    )
-    const innerUser = userEvent.setup({ document: iframeEl.contentDocument! })
-
-    await innerUser.keyboard('/')
-    await findListbox()
+    const { editable, innerUser } = await openSlashMenu(canvasElement, iframeEl)
     await innerUser.keyboard('{Enter}')
 
     const dialog = await inParent().findByRole('dialog', undefined, {
@@ -204,12 +201,7 @@ export const DialogCloseRestoresFocus = meta.story({
     await waitFor(() => {
       expect(inParent().queryByRole('dialog')).toBeNull()
     })
-    expect(useRichTextEditingStore.getState().isEditing).toBe(true)
-    await waitFor(() => {
-      expect(iframeEl.contentDocument?.activeElement).toBe(editable)
-    })
-    useRichTextEditingStore.getState().stopEditing()
-    iframeEl.blur()
+    await expectSessionRestored(iframeEl, editable)
   },
 })
 
@@ -241,7 +233,8 @@ export const HoverDetectsRichTextField = meta.story({
         expect(getActiveEditorStore().getState().hoveredNodeId).toBe(
           hoverSetup.nodeId,
         )
-        const hovered = useRichTextEditingStore.getState().hoveredRichText
+        const hovered =
+          getActiveRichTextEditingStore().getState().hoveredRichText
         expect(hovered.nodeId).toBe(hoverSetup.nodeId)
         expect(hovered.fieldPath).toBe('content')
         expect(hovered.rect).not.toBeNull()
@@ -250,6 +243,6 @@ export const HoverDetectsRichTextField = meta.story({
     )
 
     getActiveEditorStore().getState().setHovered(null)
-    useRichTextEditingStore.getState().setRichTextHovered(null)
+    getActiveRichTextEditingStore().getState().setRichTextHovered(null)
   },
 })

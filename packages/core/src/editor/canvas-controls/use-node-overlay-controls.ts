@@ -23,8 +23,8 @@ import type {
   SpacingKnobBinding,
 } from './types.js'
 
+import { useEditorStoreApi } from '../editor-store-context.js'
 import { nudgeLayout } from '../iframe-observer.js'
-import { getEditorApiFanout } from './api-registry.js'
 import { createKnobBinding } from './knob-binding.js'
 
 type ErasedAction = EditorAction<Record<string, unknown>, EditorApiMethods>
@@ -86,6 +86,7 @@ export function useNodeOverlayControls(
   nodeId: string | null,
   iframeId: string | null,
 ): NodeOverlayControls {
+  const store = useEditorStoreApi()
   const node = useNode(doc, nodeId)
   const schema = resolveSchema(doc, node)
   const editor = schema?.editor
@@ -98,11 +99,14 @@ export function useNodeOverlayControls(
       if (!writable) return
       doc.undoManager.stopCapturing()
       doc.ydoc.transact(() => {
-        action.run({ props: writable, api: getEditorApiFanout(nodeId) })
+        action.run({
+          props: writable,
+          api: store.getState().getEditorApiFanout(nodeId),
+        })
       })
       if (iframeId) nudgeLayout(iframeId)
     },
-    [doc, nodeId, iframeId],
+    [doc, nodeId, iframeId, store],
   )
 
   const disabledSignature = disabledSignatureFor(editorActions, node?.props)

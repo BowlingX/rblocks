@@ -1,4 +1,4 @@
-export { registerEditorApiHandle } from './api-registry.js'
+export { useRegisterEditorApi } from './use-register-editor-api.js'
 export type {
   NodeOverlayAction,
   NodeOverlayControls,

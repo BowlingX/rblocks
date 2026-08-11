@@ -21,6 +21,7 @@ import {
   useDocumentNavigation,
 } from './document-navigation.js'
 import { EditorCanvasArea } from './editor-canvas-area.js'
+import { useEditorInstanceId } from './editor-instance-context.js'
 import { messages } from './editor.lang.js'
 import { AddComponentPopover } from './sidebar/add-component-popover/index.js'
 import { ComponentPropsForm } from './sidebar/component-props-form/index.js'
@@ -54,11 +55,13 @@ export function Editor({
       registry={registry}
       externalDataStore={externalDataStore}
     >
-      <EditorInner
-        layerActions={layerActions}
-        viewportPadding={viewportPadding}
-        initialView={initialView}
-      />
+      <EditorCanvasProvider>
+        <EditorInner
+          layerActions={layerActions}
+          viewportPadding={viewportPadding}
+          initialView={initialView}
+        />
+      </EditorCanvasProvider>
     </DocumentNavigation>
   )
 }
@@ -70,39 +73,38 @@ function EditorInner({
 }: Pick<EditorProps, 'layerActions' | 'viewportPadding' | 'initialView'>) {
   const intl = useIntl()
   const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
+  const instanceId = useEditorInstanceId()
 
   return (
-    <EditorCanvasProvider>
-      <EditorLayout.Root>
-        <ResizableSidebar
-          title={intl.formatMessage(messages.layers)}
-          position="left"
-          header={intl.formatMessage(messages.layers)}
-          headerSuffix={<AddComponentPopover registry={registry} />}
-        >
-          {layerActions}
-          <StructureTree doc={currentDoc} iframeId="page-1" />
-        </ResizableSidebar>
-        <EditorLayout.Main>
-          <DocumentBreadcrumb />
-          <EditorCanvasArea
-            viewportPadding={viewportPadding}
-            initialView={initialView}
-          />
-          <CanvasFloatingBar />
-        </EditorLayout.Main>
-        <ResizableSidebar
-          title={intl.formatMessage(messages.inspector)}
-          position="right"
-          header={intl.formatMessage(messages.inspector)}
-        >
-          <ComponentPropsForm
-            doc={currentDoc}
-            registry={registry}
-            externalDataStore={externalDataStore}
-          />
-        </ResizableSidebar>
-      </EditorLayout.Root>
-    </EditorCanvasProvider>
+    <EditorLayout.Root instanceId={instanceId ?? undefined}>
+      <ResizableSidebar
+        title={intl.formatMessage(messages.layers)}
+        position="left"
+        header={intl.formatMessage(messages.layers)}
+        headerSuffix={<AddComponentPopover registry={registry} />}
+      >
+        {layerActions}
+        <StructureTree doc={currentDoc} />
+      </ResizableSidebar>
+      <EditorLayout.Main>
+        <DocumentBreadcrumb />
+        <EditorCanvasArea
+          viewportPadding={viewportPadding}
+          initialView={initialView}
+        />
+        <CanvasFloatingBar />
+      </EditorLayout.Main>
+      <ResizableSidebar
+        title={intl.formatMessage(messages.inspector)}
+        position="right"
+        header={intl.formatMessage(messages.inspector)}
+      >
+        <ComponentPropsForm
+          doc={currentDoc}
+          registry={registry}
+          externalDataStore={externalDataStore}
+        />
+      </ResizableSidebar>
+    </EditorLayout.Root>
   )
 }

@@ -6,7 +6,10 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import * as iframeLayoutObserver from '../iframe-observer.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import {
+  useRichTextEditingStore,
+  useRichTextEditingStoreApi,
+} from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
 import { getElementAtPoint, scheduleAfterDomUpdate } from '../utils.js'
 import { getRichTextAtPoint } from './richtext-detection.js'
@@ -20,6 +23,7 @@ export function useOverlayRecalculation(
   doc: PageDocument<SchemaRegistry> | null | undefined,
 ) {
   const store = useEditorStoreApi()
+  const richTextStore = useRichTextEditingStoreApi()
   const {
     transformedElementRef,
     iframes,
@@ -120,12 +124,12 @@ export function useOverlayRecalculation(
         recalculateHoverAtPoint(lastPointerPosition.x, lastPointerPosition.y)
       }
 
-      const richtextIframeId = useRichTextEditingStore.getState().iframeId
+      const richtextIframeId = richTextStore.getState().iframeId
       if (richtextIframeId) {
         iframeLayoutObserver.notifySubscribers(richtextIframeId)
       }
     },
-    [store, recalculateSelection, recalculateHoverAtPoint],
+    [store, richTextStore, recalculateSelection, recalculateHoverAtPoint],
   )
 
   useEffect(() => {

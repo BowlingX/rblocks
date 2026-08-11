@@ -9,7 +9,7 @@ import type {
   EditorCanvasStoreBundle,
 } from './editor-canvas-store.js'
 
-import { EditorStoreProvider } from '../editor-store-context.js'
+import { EditorInstanceProvider } from '../editor-instance-context.js'
 import { createEditorCanvasStore } from './editor-canvas-store.js'
 
 const EditorCanvasContext = createContext<EditorCanvasStoreBundle | null>(null)
@@ -49,7 +49,7 @@ export function EditorCanvasProvider({ children }: { children: ReactNode }) {
 
   return (
     <EditorCanvasContext.Provider value={bundle}>
-      <EditorStoreProvider>{children}</EditorStoreProvider>
+      <EditorInstanceProvider>{children}</EditorInstanceProvider>
     </EditorCanvasContext.Provider>
   )
 }

@@ -5,12 +5,28 @@ export type ChromeInsets = Required<Insets>
 const GAP = 16
 const ZERO: ChromeInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
-export function getChromeInsets() {
-  if (typeof document === 'undefined') return ZERO
+const rootCache = new WeakMap<HTMLElement, ParentNode>()
 
-  const topbar = document.querySelector('[data-blocks-topbar]')
-  const leftSidebar = document.querySelector('[data-position="left"]')
-  const rightSidebar = document.querySelector('[data-position="right"]')
+export function chromeRootOf(canvasElement: HTMLElement | null | undefined) {
+  if (!canvasElement) return document
+  let root = rootCache.get(canvasElement)
+  if (!root) {
+    root = canvasElement.closest('[data-editor-root]') ?? document
+    rootCache.set(canvasElement, root)
+  }
+  return root
+}
+
+function queryChrome(root: ParentNode, selector: string) {
+  const scoped = root.querySelector(selector)
+  if (scoped || root === document) return scoped
+  return document.querySelector(selector)
+}
+
+export function getChromeInsets(root: ParentNode = document) {
+  const topbar = queryChrome(root, '[data-blocks-topbar]')
+  const leftSidebar = queryChrome(root, '[data-position="left"]')
+  const rightSidebar = queryChrome(root, '[data-position="right"]')
   if (!topbar && !leftSidebar && !rightSidebar) return ZERO
 
   const viewportWidth = window.innerWidth
@@ -28,18 +44,33 @@ export function getChromeInsets() {
   return { top, right, bottom: GAP, left }
 }
 
+export function getChromeInsetsFor(
+  canvasElement: HTMLElement | null | undefined,
+) {
+  return getChromeInsets(chromeRootOf(canvasElement))
+}
+
 const INSETS_TTL_MS = 100
 
-let cache = { at: -Infinity, insets: ZERO }
+let cache = new WeakMap<ParentNode, { at: number; insets: ChromeInsets }>()
 
-export function getCachedChromeInsets() {
+export function getCachedChromeInsets(root: ParentNode = document) {
   const now = performance.now()
-  if (now - cache.at > INSETS_TTL_MS) {
-    cache = { at: now, insets: getChromeInsets() }
+  const entry = cache.get(root)
+  if (entry && now - entry.at <= INSETS_TTL_MS) {
+    return entry.insets
   }
-  return cache.insets
+  const insets = getChromeInsets(root)
+  cache.set(root, { at: now, insets })
+  return insets
+}
+
+export function getCachedChromeInsetsFor(
+  canvasElement: HTMLElement | null | undefined,
+) {
+  return getCachedChromeInsets(chromeRootOf(canvasElement))
 }
 
 export function resetChromeInsetsCache() {
-  cache = { at: -Infinity, insets: ZERO }
+  cache = new WeakMap()
 }

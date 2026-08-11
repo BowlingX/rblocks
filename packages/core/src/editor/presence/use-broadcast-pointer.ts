@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { throttle } from 'es-toolkit'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { getCanvasPointTransform, getScale } from '../utils.js'
 import {
   type PointerAwarenessState,

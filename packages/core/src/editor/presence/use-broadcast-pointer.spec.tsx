@@ -5,7 +5,7 @@ import * as Y from 'yjs'
 import type { PresenceAwareness } from './pointer-presence.js'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { getActiveRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { useBroadcastPointer } from './use-broadcast-pointer.js'
 
 function makeAwareness() {
@@ -52,7 +52,7 @@ describe('useBroadcastPointer', () => {
     vi.useRealTimers()
     getActiveEditorStore().getState().iframes.clear()
     getActiveEditorStore().getState().reset()
-    useRichTextEditingStore.getState().stopEditing()
+    getActiveRichTextEditingStore().getState().stopEditing()
     Reflect.deleteProperty(document, 'elementFromPoint')
     document.body.innerHTML = ''
   })
@@ -193,12 +193,14 @@ describe('useBroadcastPointer', () => {
     )
 
     act(() => {
-      useRichTextEditingStore.getState().startEditing({
-        iframeId: 'page-1',
-        nodeId: 'node-1',
-        fieldPath: 'field',
-        fragment: new Y.Doc().getXmlFragment('field'),
-      })
+      getActiveRichTextEditingStore()
+        .getState()
+        .startEditing({
+          iframeId: 'page-1',
+          nodeId: 'node-1',
+          fieldPath: 'field',
+          fragment: new Y.Doc().getXmlFragment('field'),
+        })
     })
     rerender()
 
