@@ -52,6 +52,10 @@
       transition:
         transform 110ms linear,
         opacity var(--blocks-exit-duration, 300ms) ease-in;
+
+      @starting-style {
+        opacity: 0;
+      }
     }
   }
 }
