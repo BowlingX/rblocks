@@ -1,5 +1,5 @@
 import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
-import { ChevronsUpDown, Star } from 'lucide-react'
+import { ChevronsDownUp, ChevronsUpDown, Star } from 'lucide-react'
 
 const DEFAULT_TITLE = 'Shipping details'
 
@@ -36,7 +36,7 @@ export const panelSchema = defineComponent({
       {
         id: 'toggle-open',
         label: 'Toggle panel',
-        icon: <ChevronsUpDown />,
+        icon: ({ open }) => (open ? <ChevronsDownUp /> : <ChevronsUpDown />),
         run: ({ props }) => {
           props.open = !props.open
         },

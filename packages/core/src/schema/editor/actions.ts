@@ -18,6 +18,10 @@ export interface EditorActionContext<
   api: TApi
 }
 
+type EditorActionIcon<P> = {
+  resolve(props: Readonly<P>): ReactNode
+}['resolve']
+
 export interface EditorAction<
   P,
   TApi extends EditorApiMethods = EditorApiMethods,
@@ -26,8 +30,12 @@ export interface EditorAction<
   id: string
   /** Button label and tooltip; plain string like `displayLabel`. */
   label: string
-  /** Icon rendered in the overlay toolbar, e.g. a lucide element. */
-  icon?: ReactNode
+  /**
+   * Icon rendered in the overlay toolbar. Pass a function to derive the icon
+   * from current prop values; it re-runs on every prop change, so keep it
+   * cheap and pure.
+   */
+  icon?: ReactNode | EditorActionIcon<P>
   /** Runs on click inside a single Yjs transaction (one undo step). */
   run(context: EditorActionContext<P, TApi>): void
   /** Re-evaluated against current prop values whenever they change. */

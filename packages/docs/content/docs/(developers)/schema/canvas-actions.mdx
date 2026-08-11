@@ -23,7 +23,9 @@ The previews on this page are the real editor canvas. Click a module to select i
 Actions render as buttons in the toolbar above a selected module. `run` receives `{ props, api }`,
 where `props` is a live writable draft of the node's stored values: assignments persist and sync
 to collaborators. The first two actions render inline, further actions collapse into an overflow
-menu, and `disabled` is re-evaluated whenever prop values change.
+menu, and `disabled` is re-evaluated whenever prop values change. An `icon` is either a static
+element or a function of the current props: the panel below swaps its chevron as it opens and
+closes.
 
 <Tabs items={['Preview', 'Typescript']}>
   <Tab value="Preview">

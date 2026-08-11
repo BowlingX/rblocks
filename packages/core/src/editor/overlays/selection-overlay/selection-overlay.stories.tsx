@@ -2,14 +2,23 @@
 
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { ChevronLeft, ChevronRight, Copy, Play, Trash2 } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Play,
+  Star,
+  Trash2,
+} from 'lucide-react'
 import { expect, fireEvent, fn, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import {
   createPageDocument,
+  deriveSchemaRegistry,
   type ComponentRegistry,
+  type PageDocument,
   type SchemaRegistry,
 } from '#cms'
 import {
@@ -298,19 +307,41 @@ const knobComponentRegistry: ComponentRegistry<typeof knobRegistry> = {
   paddedBox: { schema: paddedBoxSchema, component: PaddedBox },
 }
 
-function createKnobStory() {
-  const ydoc = new Y.Doc()
-  const doc = createPageDocument({ ydoc, registry: knobRegistry })
-  const nodeId = doc.addNode('root', 'paddedBox', {})
-  return { doc, nodeId }
+function overlayStoryRender(
+  registry: ComponentRegistry<SchemaRegistry>,
+  type: string,
+) {
+  return (
+    _args: unknown,
+    { parameters }: { parameters: Record<string, unknown> },
+  ) => {
+    const doc = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: deriveSchemaRegistry(registry),
+    })
+    parameters['doc'] = doc
+    parameters['nodeId'] = doc.addNode('root', type, {})
+    return (
+      <OverlayStoryShell
+        doc={doc}
+        undoManager={doc.undoManager}
+        iframeId="page-1"
+        registry={registry}
+      />
+    )
+  }
 }
 
-async function selectNode(
+async function setupSelectedNode(
   canvasElement: HTMLElement,
-  canvasContent: HTMLElement,
-  iframe: HTMLIFrameElement,
-  nodeId: string,
+  parameters: Record<string, unknown>,
 ) {
+  const doc = parameters['doc'] as PageDocument<SchemaRegistry>
+  const nodeId = parameters['nodeId'] as string
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    canvasElement,
+    nodeId,
+  )
   await waitFor(() => {
     const pos = getNodeScreenPosition(canvasContent, iframe, nodeId)
     expect(pos).toBeTruthy()
@@ -319,6 +350,7 @@ async function selectNode(
     fireEvent.click(target, { clientX: pos!.x, clientY: pos!.y })
     expect(getActiveEditorStore().getState().selectedNodeId).toBe(nodeId)
   })
+  return { doc, nodeId }
 }
 
 /**
@@ -326,27 +358,9 @@ async function selectNode(
  * grows with the element in the same interaction.
  */
 export const CanvasKnobDrag = meta.story({
-  render: (_args, { parameters }) => {
-    const { doc, nodeId } = createKnobStory()
-    parameters['doc'] = doc
-    parameters['nodeId'] = nodeId
-    return (
-      <OverlayStoryShell
-        doc={doc}
-        undoManager={doc.undoManager}
-        iframeId="page-1"
-        registry={knobComponentRegistry}
-      />
-    )
-  },
+  render: overlayStoryRender(knobComponentRegistry, 'paddedBox'),
   play: async ({ canvasElement, parameters }) => {
-    const doc = parameters['doc'] as ReturnType<typeof createKnobStory>['doc']
-    const nodeId = parameters['nodeId'] as string
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      nodeId,
-    )
-    await selectNode(canvasElement, canvasContent, iframe, nodeId)
+    const { doc, nodeId } = await setupSelectedNode(canvasElement, parameters)
 
     const canvas = within(canvasElement)
     const knob = await waitFor(() => canvas.getByRole('slider'))
@@ -359,7 +373,7 @@ export const CanvasKnobDrag = meta.story({
     await dispatchPointer(knob, 'pointermove', startX, startY - 40)
 
     await waitFor(() => {
-      expect(doc.getNodeProps(nodeId)?.padding).toBe(64)
+      expect(doc.getNodeProps(nodeId)?.['padding']).toBe(64)
     })
     await waitFor(() => {
       const rect = getActiveEditorStore().getState().selectedRect!
@@ -372,25 +386,9 @@ export const CanvasKnobDrag = meta.story({
 
 /** Native drag from the restyled handle still starts a node move. */
 export const ToolbarDragHandle = meta.story({
-  render: (_args, { parameters }) => {
-    const { doc, nodeId } = createKnobStory()
-    parameters['nodeId'] = nodeId
-    return (
-      <OverlayStoryShell
-        doc={doc}
-        undoManager={doc.undoManager}
-        iframeId="page-1"
-        registry={knobComponentRegistry}
-      />
-    )
-  },
+  render: overlayStoryRender(knobComponentRegistry, 'paddedBox'),
   play: async ({ canvasElement, parameters }) => {
-    const nodeId = parameters['nodeId'] as string
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      nodeId,
-    )
-    await selectNode(canvasElement, canvasContent, iframe, nodeId)
+    const { nodeId } = await setupSelectedNode(canvasElement, parameters)
 
     const handle = canvasElement.querySelector('[data-toolbar-drag-handle]')!
     expect(handle).toBeTruthy()
@@ -414,6 +412,63 @@ export const ToolbarDragHandle = meta.story({
     )
     await waitFor(() =>
       expect(getActiveEditorStore().getState().isDragging).toBe(false),
+    )
+  },
+})
+
+const toggleBoxSchema = defineComponent({
+  type: 'toggleBox',
+  displayLabel: 'Toggle Box',
+  props: field.object({
+    open: field.boolean({ label: 'Open' }),
+  }),
+  defaultValues: () => ({ open: false }),
+  editor: {
+    actions: [
+      {
+        id: 'toggle-open',
+        label: 'Toggle panel',
+        icon: ({ open }) => (
+          <span data-testid={open ? 'icon-open' : 'icon-closed'} />
+        ),
+        run: ({ props }) => {
+          props.open = !props.open
+        },
+      },
+      { id: 'static', label: 'Static action', icon: <Star />, run: () => {} },
+    ],
+  },
+})
+
+function ToggleBox({ open }: { open: boolean }) {
+  return (
+    <div style={{ height: 120, background: open ? '#86efac' : '#fca5a5' }} />
+  )
+}
+
+const toggleRegistry = { toggleBox: toggleBoxSchema } satisfies SchemaRegistry
+const toggleComponentRegistry: ComponentRegistry<typeof toggleRegistry> = {
+  toggleBox: { schema: toggleBoxSchema, component: ToggleBox },
+}
+
+/** A function icon re-resolves against current prop values when an action runs. */
+export const DynamicActionIcon = meta.story({
+  render: overlayStoryRender(toggleComponentRegistry, 'toggleBox'),
+  play: async ({ canvasElement, parameters, userEvent }) => {
+    const { doc, nodeId } = await setupSelectedNode(canvasElement, parameters)
+
+    const canvas = within(canvasElement)
+    const toggle = await waitFor(() =>
+      canvas.getByRole('button', { name: 'Toggle panel' }),
+    )
+    expect(within(toggle).getByTestId('icon-closed')).toBeInTheDocument()
+    const staticButton = canvas.getByRole('button', { name: 'Static action' })
+    expect(staticButton.querySelector('svg')).toBeTruthy()
+
+    await userEvent.click(toggle)
+    expect(doc.getNodeProps(nodeId)?.['open']).toBe(true)
+    await waitFor(() =>
+      expect(within(toggle).getByTestId('icon-open')).toBeInTheDocument(),
     )
   },
 })

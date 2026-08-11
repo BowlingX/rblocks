@@ -52,6 +52,10 @@ function disabledSignatureFor(
     .join('')
 }
 
+function hasDynamicIcons(actions: readonly ErasedAction[]) {
+  return actions.some((action) => typeof action.icon === 'function')
+}
+
 function buildActions(
   actions: readonly ErasedAction[],
   signature: string,
@@ -60,10 +64,25 @@ function buildActions(
   return actions.map((action, index) => ({
     id: action.id,
     label: action.label,
-    icon: action.icon,
+    icon: typeof action.icon === 'function' ? undefined : action.icon,
     disabled: signature[index] === '1',
     run: () => runAction(action),
   }))
+}
+
+function withDynamicIcons(
+  base: NodeOverlayAction[],
+  sources: readonly ErasedAction[],
+  node: NodeData,
+): NodeOverlayAction[] {
+  const props = node.props
+  if (!props) return base
+  return base.map((action, index) => {
+    const icon = sources[index]?.icon
+    return typeof icon === 'function'
+      ? { ...action, icon: icon(props) }
+      : action
+  })
 }
 
 function buildKnobBindings(
@@ -81,18 +100,16 @@ function buildKnobBindings(
   )
 }
 
-export function useNodeOverlayControls(
+const NO_ACTIONS: readonly ErasedAction[] = []
+
+function useRunAction(
   doc: PageDocument<SchemaRegistry> | null | undefined,
   nodeId: string | null,
   iframeId: string | null,
-): NodeOverlayControls {
+) {
   const store = useEditorStoreApi()
-  const node = useNode(doc, nodeId)
-  const schema = resolveSchema(doc, node)
-  const editor = schema?.editor
-  const editorActions = editor?.actions ?? []
 
-  const runAction = useCallback(
+  return useCallback(
     (action: ErasedAction) => {
       if (!doc || !nodeId) return
       const writable = doc.getNodeProps(nodeId)
@@ -108,12 +125,30 @@ export function useNodeOverlayControls(
     },
     [doc, nodeId, iframeId, store],
   )
+}
 
+export function useNodeOverlayControls(
+  doc: PageDocument<SchemaRegistry> | null | undefined,
+  nodeId: string | null,
+  iframeId: string | null,
+): NodeOverlayControls {
+  const node = useNode(doc, nodeId)
+  const schema = resolveSchema(doc, node)
+  const editorActions = schema?.editor?.actions ?? NO_ACTIONS
+  const runAction = useRunAction(doc, nodeId, iframeId)
   const disabledSignature = disabledSignatureFor(editorActions, node?.props)
 
+  const staticActions = useMemo<NodeOverlayAction[]>(
+    () => buildActions(editorActions, disabledSignature, runAction),
+    [editorActions, disabledSignature, runAction],
+  )
+
   const actions = useMemo<NodeOverlayAction[]>(
-    () => buildActions(editor?.actions ?? [], disabledSignature, runAction),
-    [editor, disabledSignature, runAction],
+    () =>
+      node && hasDynamicIcons(editorActions)
+        ? withDynamicIcons(staticActions, editorActions, node)
+        : staticActions,
+    [node, editorActions, staticActions],
   )
 
   const knobs = useMemo<SpacingKnobBinding[]>(
