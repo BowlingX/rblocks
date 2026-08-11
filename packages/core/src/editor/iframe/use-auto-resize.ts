@@ -15,18 +15,26 @@ export function useAutoResize(
     const iframe = iframeRef.current
     if (!iframe) return
 
-    const syncHeight = () => {
+    let lastHeight: string | null = null
+
+    const readContentHeight = () => {
       const body = iframe.contentDocument?.body
+      return body ? `${body.scrollHeight}px` : null
+    }
+
+    const syncHeight = () => {
+      const height = readContentHeight()
       const container = containerRef.current
-      if (!body || !container) return
-      const height = `${body.scrollHeight}px`
+      if (!height || !container || height === lastHeight) return
+      lastHeight = height
       iframe.style.height = height
       container.style.height = height
     }
 
     const setup = () => {
+      lastHeight = null
       iframeLayoutObserver.startObserving(id, iframe)
-      iframeLayoutObserver.subscribe(id, syncHeight)
+      iframeLayoutObserver.subscribe(id, syncHeight, 'size')
       syncHeight()
     }
 

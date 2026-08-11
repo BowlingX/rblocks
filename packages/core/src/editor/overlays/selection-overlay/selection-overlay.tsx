@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useState } from 'react'
+import { memo, useState } from 'react'
 
 import { cva, cx } from 'cva'
 
@@ -10,7 +10,6 @@ import type {
 } from '../../canvas-controls/types.js'
 import type { OverlayRect } from '../../store.js'
 
-import { nudgeLayout } from '../../iframe-observer.js'
 import { rectToStyle } from '../rect-style.js'
 import { shouldShowKnobs } from './knob-geometry.js'
 import styles from './selection-overlay.module.css'
@@ -48,7 +47,6 @@ export const SelectionOverlay = memo(function SelectionOverlay({
   nodeLabel,
 }: SelectionOverlayProps) {
   const [activeKnob, setActiveKnob] = useState<string | null>(null)
-  const onNudge = useCallback(() => nudgeLayout(iframeId), [iframeId])
   const placement = useToolbarPlacement(rect, actions, Boolean(onSelectParent))
   const showKnobs =
     (shouldShowKnobs(rect) || activeKnob !== null) && !isDragging
@@ -79,9 +77,8 @@ export const SelectionOverlay = memo(function SelectionOverlay({
           <SpacingKnob
             key={knob.key}
             knob={knob}
-            rect={rect}
+            iframeId={iframeId}
             onActiveChange={setActiveKnob}
-            onNudge={onNudge}
           />
         ))}
     </div>

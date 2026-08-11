@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  memo,
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { memo, useCallback, useState, useSyncExternalStore } from 'react'
 
 import { cx } from 'cva'
 
@@ -15,9 +9,8 @@ import type { KnobPlacement, KnobSide } from '#schema'
 import { Badge } from '#ui/badge'
 
 import type { SpacingKnobBinding } from '../../canvas-controls/types.js'
-import type { OverlayRect } from '../../store.js'
 
-import { getSpacingRegionRect, isVerticalSide } from './knob-geometry.js'
+import { getSpacingRegionStyle, isVerticalSide } from './knob-geometry.js'
 import styles from './selection-overlay.module.css'
 import { useKnobDrag } from './use-knob-drag.js'
 
@@ -49,43 +42,29 @@ const BADGE_CLASSES: Record<KnobSide, string> = {
 
 export interface SpacingKnobProps {
   knob: SpacingKnobBinding
-  rect: OverlayRect
+  iframeId: string
   onActiveChange: (key: string | null) => void
-  onNudge: () => void
 }
 
 export const SpacingKnob = memo(function SpacingKnob({
   knob,
-  rect,
+  iframeId,
   onActiveChange,
-  onNudge,
 }: SpacingKnobProps) {
   const liveValue = useSyncExternalStore(knob.subscribe, knob.read, knob.read)
   const { value, isDragging, dragScale, handlers } = useKnobDrag({
     knob,
     liveValue,
+    iframeId,
     onActiveChange,
-    onNudge,
   })
   const [focused, setFocused] = useState(false)
   const onFocus = useCallback(() => setFocused(true), [])
   const onBlur = useCallback(() => setFocused(false), [])
   const vertical = isVerticalSide(knob.side)
-  const regionStyle = useMemo(() => {
-    if (!isDragging) return null
-    const region = getSpacingRegionRect(
-      knob.side,
-      knob.placement,
-      value * dragScale,
-      rect,
-    )
-    return {
-      top: region.top,
-      left: region.left,
-      width: region.width,
-      height: region.height,
-    }
-  }, [isDragging, knob.side, knob.placement, value, dragScale, rect])
+  const regionStyle = isDragging
+    ? getSpacingRegionStyle(knob.side, knob.placement, value * dragScale)
+    : null
 
   return (
     <>
