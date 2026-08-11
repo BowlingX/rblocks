@@ -9,6 +9,7 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import {
   classifyDrag,
+  isCreateSource,
   DRAG_TYPE_CREATE,
   DRAG_TYPE_MOVE,
   DRAG_TYPE_SYMBOL_REF,
@@ -180,25 +181,23 @@ function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
       if (source === 'none') return
 
       e.preventDefault()
-      const isCreate = source === 'create' || source === 'symbolCreate'
-      e.dataTransfer.dropEffect = isCreate ? 'copy' : 'move'
-
-      setDropTarget(
-        resolveDropTarget({
-          source,
-          transformedElementRef,
-          iframes,
-          clientX: e.clientX,
-          clientY: e.clientY,
-          doc,
-          draggedNodeId,
-          draggedIframeId,
-          draggedComponentType,
-          draggedSymbol,
-          getDraggedElement: (iframeId, nodeId) =>
-            resolveDraggedElement(store, iframeId, nodeId),
-        }),
-      )
+      const target = resolveDropTarget({
+        source,
+        transformedElementRef,
+        iframes,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        doc,
+        draggedNodeId,
+        draggedIframeId,
+        draggedComponentType,
+        draggedSymbol,
+        getDraggedElement: (iframeId, nodeId) =>
+          resolveDraggedElement(store, iframeId, nodeId),
+      })
+      const isCreate = isCreateSource(source)
+      e.dataTransfer.dropEffect = isCreate ? (target ? 'copy' : 'none') : 'move'
+      setDropTarget(target)
     },
     [
       isDragging,

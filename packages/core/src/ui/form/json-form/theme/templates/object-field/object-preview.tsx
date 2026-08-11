@@ -8,6 +8,7 @@ import { fieldLabel } from '#ui/form/field-label.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 import { ConditionalFormPopover } from '#ui/popover'
 import { truncate } from '#ui/shared/truncate.js'
+import { ITEM_ID_KEY } from '#yjs'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
@@ -36,17 +37,23 @@ export function stringifyPreview(data: unknown) {
     return ''
   }
 
-  const values = Object.values(data)
+  const values = Object.entries(data)
+    .filter(([key]) => key !== ITEM_ID_KEY)
+    .map(([, value]) => value)
   if (values.length === 0) {
     return ''
+  }
+
+  const firstString = values.find(
+    (value) => typeof value === 'string' && value !== '',
+  )
+  if (typeof firstString === 'string') {
+    return firstString
   }
 
   const first = values[0]
   if (first === null || first === undefined || first === '') {
     return ''
-  }
-  if (typeof first === 'string') {
-    return first
   }
   return '{…}'
 }

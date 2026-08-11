@@ -9,12 +9,15 @@ import { Editor } from '#editor'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
+import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
   dispatchDragEvent,
+  getCanvasBackgroundPoint,
   getCanvasDropPoint,
   simulateDrag,
+  waitForAppendedChild,
 } from './dnd-test-utils.js'
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
@@ -484,6 +487,102 @@ export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
     await expect(getActiveEditorStore().getState().dropTarget).toBe(firstTarget)
 
     await dispatchDragEvent(iframe, 'dragEnd', dt, dropPoint)
+  },
+})
+
+/**
+ * A create drag over the canvas background appends after the last root child.
+ */
+export const CreateOnCanvasBackgroundAppendsAfterLastRoot = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const childrenBefore = doc.getChildren('root')
+    const lastId = childrenBefore.at(-1)!
+
+    const { iframe } = await awaitCanvasReady(canvasElement, lastId)
+
+    await simulateDrag({
+      dropTarget: within(canvasElement).getByRole('application'),
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      data: { [DRAG_TYPE_CREATE]: 'banner' },
+      draggedComponentType: 'banner',
+      afterDragOver: () =>
+        waitFor(() => {
+          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
+            nodeId: lastId,
+            position: 'after',
+          })
+        }),
+    })
+
+    const appendedId = await waitForAppendedChild(doc, childrenBefore)
+    expect(doc.getNodeType(appendedId)).toBe('banner')
+  },
+})
+
+/**
+ * On an empty document a background drag highlights the placeholder and the
+ * drop adds the component to root.
+ */
+export const CreateOnEmptyCanvasBackgroundAddsToRoot = meta.story({
+  args: {
+    doc: createPageDocument({ ydoc: new Y.Doc(), registry: storyRegistry }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const { iframe } = await awaitCanvasReady(canvasElement)
+    await waitFor(() => {
+      expect(
+        iframe.contentDocument?.querySelector(EMPTY_ROOT_DROP_SELECTOR),
+      ).toBeTruthy()
+    })
+
+    await simulateDrag({
+      dropTarget: within(canvasElement).getByRole('application'),
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      data: { [DRAG_TYPE_CREATE]: 'banner' },
+      draggedComponentType: 'banner',
+      afterDragOver: () =>
+        waitFor(() => {
+          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
+            nodeId: 'root',
+            position: 'inside',
+          })
+        }),
+    })
+
+    const appendedId = await waitForAppendedChild(doc, [])
+    expect(doc.getNodeType(appendedId)).toBe('banner')
+  },
+})
+
+/**
+ * The background fallback is create-only: a move drag stays a no-op.
+ */
+export const MoveDragOnBackgroundStaysInert = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const childrenBefore = doc.getChildren('root')
+    const [bannerId] = childrenBefore
+
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      bannerId!,
+    )
+
+    await simulateDrag({
+      source: iframe,
+      dropTarget: within(canvasElement).getByRole('application'),
+      startPoint: getNodeScreenPosition(canvasContent, iframe, bannerId!)!,
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      afterDragOver: () => {
+        expect(getActiveEditorStore().getState().dropTarget).toBeNull()
+      },
+    })
+
+    expect(doc.getChildren('root')).toEqual(childrenBefore)
   },
 })
 

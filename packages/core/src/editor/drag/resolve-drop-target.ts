@@ -1,19 +1,21 @@
 import type { RefObject } from 'react'
 
-import type { DragSource } from '#ui/dnd-constants'
-
 import {
   NODE_TYPE_SYMBOL_REF,
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { type DragSource, isCreateSource } from '#ui/dnd-constants'
 
 import type { DropPosition, DropTarget, RegisteredIframe } from '../store.js'
 
+import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import {
   getDropInfo,
   getElementAtPoint,
-  getEmptyRootDropAtPoint,
+  getIframeElementScreenRect,
+  getNearestIframeEntry,
+  getSiblingDirection,
 } from '../utils.js'
 
 type ElementHit = NonNullable<ReturnType<typeof getElementAtPoint>>
@@ -73,27 +75,52 @@ function resolveSlotOwner(result: ElementHit, position: DropPosition) {
   }
 }
 
-function resolveEmptyRootDrop(
+function resolveRootFallback(
   ctx: DropResolutionContext,
   transformedElementRef: RefObject<HTMLElement | null>,
 ): DropTarget | null {
-  if (ctx.source !== 'create' && ctx.source !== 'symbolCreate') return null
+  if (!isCreateSource(ctx.source)) return null
 
-  const emptyRoot = getEmptyRootDropAtPoint(
+  const lastChildId = ctx.doc.getChildren('root').at(-1)
+  const draggedType = resolveDraggedType(ctx)
+  if (
+    draggedType &&
+    !ctx.doc.canDropType(
+      draggedType,
+      lastChildId ?? 'root',
+      lastChildId ? 'after' : 'inside',
+    )
+  ) {
+    return null
+  }
+
+  const nearest = getNearestIframeEntry(ctx.iframes, ctx.clientX, ctx.clientY)
+  if (!nearest) return null
+
+  const hit = getIframeElementScreenRect(
     transformedElementRef,
-    ctx.iframes,
-    ctx.clientX,
-    ctx.clientY,
+    nearest.iframe,
+    lastChildId ? `[data-node-id="${lastChildId}"]` : EMPTY_ROOT_DROP_SELECTOR,
   )
-  if (!emptyRoot) return null
+  if (!hit) return null
+
+  if (!lastChildId) {
+    return {
+      iframeId: nearest.iframeId,
+      nodeId: 'root',
+      position: 'inside',
+      direction: 'vertical',
+      rect: hit.rect,
+      slotName: null,
+    }
+  }
 
   return {
-    iframeId: emptyRoot.iframeId,
-    nodeId: 'root',
-    position: 'inside',
-    direction: 'vertical',
-    rect: emptyRoot.rect,
-    slotName: null,
+    iframeId: nearest.iframeId,
+    nodeId: lastChildId,
+    position: 'after',
+    direction: getSiblingDirection(hit.element),
+    rect: hit.rect,
   }
 }
 
@@ -103,9 +130,16 @@ export function resolveDropTarget(
   const { transformedElementRef } = ctx
   if (!transformedElementRef || isBlockedSource(ctx)) return null
 
-  const emptyRootDrop = resolveEmptyRootDrop(ctx, transformedElementRef)
-  if (emptyRootDrop) return emptyRootDrop
+  return (
+    resolveNodeDrop(ctx, transformedElementRef) ??
+    resolveRootFallback(ctx, transformedElementRef)
+  )
+}
 
+function resolveNodeDrop(
+  ctx: DropResolutionContext,
+  transformedElementRef: RefObject<HTMLElement | null>,
+): DropTarget | null {
   const result = getElementAtPoint(
     transformedElementRef,
     ctx.iframes,

@@ -25,6 +25,10 @@ export function classifyDrag(
   return 'none'
 }
 
+export function isCreateSource(source: DragSource) {
+  return source === 'create' || source === 'symbolCreate'
+}
+
 export function readMoveSourceId(
   dataTransfer: DataTransfer,
   internalDraggedId: string | null,

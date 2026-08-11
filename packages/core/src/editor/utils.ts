@@ -4,8 +4,6 @@ import { getRenderedScale } from '#ui/canvas'
 
 import type { DropPosition, LayoutDirection, OverlayRect } from './store.js'
 
-import { EMPTY_ROOT_DROP_SELECTOR } from './empty-canvas-placeholder.constants.js'
-
 export function unionRects(a: DOMRect | null, b: DOMRect): DOMRect {
   if (!a) return b
   const left = Math.min(a.left, b.left)
@@ -38,6 +36,23 @@ export function getElementRect(element: Element) {
 
 export function getScale(transformedElementRef: RefObject<HTMLElement | null>) {
   return getRenderedScale(transformedElementRef.current)
+}
+
+/**
+ * Convert an iframe-local rect to a screen rect, accounting for canvas scale
+ */
+export function toScreenRect(
+  rect: DOMRect,
+  iframe: HTMLIFrameElement,
+  scale: number,
+) {
+  const iframeRect = iframe.getBoundingClientRect()
+  return {
+    top: iframeRect.top + rect.top * scale,
+    left: iframeRect.left + rect.left * scale,
+    width: rect.width * scale,
+    height: rect.height * scale,
+  }
 }
 
 type IframeMap = Map<
@@ -140,43 +155,54 @@ function* iterateIframeHitsAtPoint(
   }
 }
 
-/**
- * Detects the canvas's empty-root drop placeholder (rendered by
- * `<EmptyCanvasPlaceholder/>` for a document with no root children) under the
- * cursor. Identified via `data-empty-root-drop`, distinct from real CMS nodes.
- */
-export function getEmptyRootDropAtPoint(
-  transformedElementRef: RefObject<HTMLElement | null>,
+function distanceToRect(rect: DOMRect, x: number, y: number) {
+  const dx = Math.max(rect.left - x, x - rect.right, 0)
+  const dy = Math.max(rect.top - y, y - rect.bottom, 0)
+  return dx * dx + dy * dy
+}
+
+export function getNearestIframeEntry(
   iframes: IframeMap,
   clientX: number,
   clientY: number,
 ) {
-  for (const hit of iterateIframeHitsAtPoint(
-    transformedElementRef,
-    iframes,
-    clientX,
-    clientY,
-  )) {
-    const element = hit.iframe.contentWindow!.document.elementFromPoint(
-      hit.iframeX,
-      hit.iframeY,
+  let nearest: { iframeId: string; iframe: HTMLIFrameElement } | null = null
+  let nearestDistance = Infinity
+
+  for (const { id, iframeRef } of iframes.values()) {
+    const iframe = iframeRef.current
+    if (!iframe?.contentWindow) continue
+
+    const distance = distanceToRect(
+      iframe.getBoundingClientRect(),
+      clientX,
+      clientY,
     )
-    if (!element) continue
-
-    const placeholder = element.closest<HTMLElement>(EMPTY_ROOT_DROP_SELECTOR)
-    if (!placeholder) continue
-
-    const rectInIframe = getElementRect(placeholder)
-    const screenRect: OverlayRect = {
-      top: hit.iframeRect.top + rectInIframe.top * hit.scale,
-      left: hit.iframeRect.left + rectInIframe.left * hit.scale,
-      width: rectInIframe.width * hit.scale,
-      height: rectInIframe.height * hit.scale,
+    if (distance < nearestDistance) {
+      nearestDistance = distance
+      nearest = { iframeId: id, iframe }
     }
-    return { iframeId: hit.iframeId, element: placeholder, rect: screenRect }
   }
 
-  return null
+  return nearest
+}
+
+export function getIframeElementScreenRect(
+  transformedElementRef: RefObject<HTMLElement | null>,
+  iframe: HTMLIFrameElement,
+  selector: string,
+) {
+  const element = iframe.contentDocument?.querySelector<HTMLElement>(selector)
+  if (!element) return null
+
+  return {
+    element,
+    rect: toScreenRect(
+      getElementRect(element),
+      iframe,
+      getScale(transformedElementRef),
+    ),
+  }
 }
 
 export function getElementAtPoint(
