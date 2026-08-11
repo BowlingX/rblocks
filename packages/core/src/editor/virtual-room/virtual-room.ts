@@ -9,7 +9,7 @@ import type {
   ScenarioActionEvent,
   ScenarioDefinition,
 } from './scenario/actions.js'
-import type { ScenarioOptions, ScenarioRuntime } from './scenario/handlers.js'
+import type { ScenarioRuntime } from './scenario/handlers.js'
 import type { VirtualAwareness } from './virtual-awareness.js'
 import type {
   VirtualParticipant,
@@ -17,7 +17,6 @@ import type {
 } from './virtual-participant.js'
 
 import { createDocHub, VirtualOrigin } from './doc-hub.js'
-import { DEFAULT_SCENARIO_OPTIONS } from './scenario/handlers.js'
 import { runScenario } from './scenario/player.js'
 import { createRefRegistry } from './scenario/refs.js'
 import { createVirtualAwareness } from './virtual-awareness.js'
@@ -27,7 +26,6 @@ export interface VirtualRoomConfig {
   doc: PageDocument<SchemaRegistry>
   participants: VirtualParticipantConfig[]
   visitor?: AwarenessUser
-  options?: Partial<ScenarioOptions>
   onAction?: (event: ScenarioActionEvent) => void
   onActionError?: (event: ScenarioActionErrorEvent) => void
 }
@@ -79,7 +77,6 @@ export function createVirtualRoom(config: VirtualRoomConfig) {
     awareness,
     participants,
     refs: createRefRegistry(),
-    options: { ...DEFAULT_SCENARIO_OPTIONS, ...config.options },
     signal: controller.signal,
     onAction: config.onAction,
     onActionError: config.onActionError,

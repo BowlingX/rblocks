@@ -48,17 +48,6 @@ export function EditorDemo() {
     return document
   }, [])
 
-  const roomOptions = useMemo(
-    () =>
-      typeof window === 'undefined'
-        ? undefined
-        : {
-            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)')
-              .matches,
-          },
-    [],
-  )
-
   return (
     <ThemeProvider
       theme={scheme}
@@ -70,7 +59,6 @@ export function EditorDemo() {
           doc={doc}
           participants={demoParticipants}
           visitor={VISITOR_USER}
-          options={roomOptions}
           scenario={scenario}
         >
           <Topbar

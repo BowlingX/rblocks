@@ -3,6 +3,8 @@
 import type React from 'react'
 import { useCallback, useRef } from 'react'
 
+import { prefersReducedMotion } from '#utils/reduced-motion.js'
+
 import type { Transform } from './useCanvasGestures.js'
 
 function lerp(start: number, end: number, t: number) {
@@ -18,11 +20,13 @@ interface UseCanvasAnimationOptions {
   setTransform: (
     transform: Transform | ((prev: Transform) => Transform),
   ) => void
+  reducedMotion?: boolean
 }
 
 export function useCanvasAnimation({
   transformRef,
   setTransform,
+  reducedMotion,
 }: UseCanvasAnimationOptions) {
   const animationRef = useRef<number | null>(null)
 
@@ -32,7 +36,7 @@ export function useCanvasAnimation({
         cancelAnimationFrame(animationRef.current)
       }
 
-      if (immediate) {
+      if (immediate || (reducedMotion ?? prefersReducedMotion())) {
         setTransform((prev) => ({ ...prev, ...target }))
         return
       }
@@ -69,7 +73,7 @@ export function useCanvasAnimation({
 
       animationRef.current = requestAnimationFrame(animate)
     },
-    [setTransform, transformRef],
+    [setTransform, transformRef, reducedMotion],
   )
 
   const cancelAnimation = useCallback(() => {

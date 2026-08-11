@@ -60,17 +60,11 @@ export async function movePointer(
   context: {
     participant: VirtualParticipant
     signal: AbortSignal
-    reducedMotion: boolean
   },
   target: VirtualPoint,
   durationMs?: number,
 ): Promise<void> {
-  const { participant, signal, reducedMotion } = context
-  if (reducedMotion) {
-    participant.pointer.publish(target)
-    return
-  }
-
+  const { participant, signal } = context
   const from = participant.pointer.last() ?? {
     x: target.x + ENTRY_OFFSET.x,
     y: target.y + ENTRY_OFFSET.y,
