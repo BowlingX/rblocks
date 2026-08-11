@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 
-import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, ApolloLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { MockLink, MockSubscriptionLink } from '@apollo/client/testing'
 import { getMainDefinition } from '@apollo/client/utilities'
 import { act } from '@testing-library/react'
 
 import type { SymbolTreeRowFragment } from '#gql/graphql.js'
+
+import { createCmsCache } from '#cms/apollo'
 
 import { FetchSymbolSubtreeQuery } from '../operations.js'
 
@@ -107,13 +109,7 @@ export function createHarness(mocks: MockLink.MockedResponse[] = []) {
   ])
   const client = new ApolloClient({
     link,
-    cache: new InMemoryCache({
-      possibleTypes: { SymbolTree: ['SymbolFolder', 'Symbol'] },
-      typePolicies: {
-        SymbolFolder: { keyFields: ['rowId'] },
-        Symbol: { keyFields: ['rowId'] },
-      },
-    }),
+    cache: createCmsCache(),
   })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ApolloProvider client={client}>{children}</ApolloProvider>

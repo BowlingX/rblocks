@@ -1,0 +1,110 @@
+---
+title: Publish flow
+description: How draft edits accumulate into a publish queue and how the worker applies them to the published mirror.
+---
+
+Edits never publish directly. Writes to the draft tables (`document_tree`, `symbol_tree`, `document_variant`) fire triggers that append **operations** to a single global draft `publish` row — a partial unique index enforces at most one draft globally. Submitting flips the draft (or a selected subset of its ops) to `pending`, and a graphile-worker task (`applyPublish`) applies each op in its own statement — per-op atomic, per-publish not — against the published mirror: `published_tree` plus the variants' `published_*` columns. Permissions split three ways: `publish_read` (every authenticated role, plus machine clients with the `publish:read` scope) sees the queue, `content_write` contributes ops, `document_publish` submits. Table shapes are documented in [Publishing tables](/architecture/database/publishing).
+
+## Lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : first edit
+  draft --> pending : submit_publish
+  pending --> applying : worker starts
+  applying --> applied : no op failed
+  applying --> failed : one+ op failed
+  failed --> draft : retryable ops copied into a fresh draft (publish stays failed)
+```
+
+`publish_status` is `draft | pending | applying | applied | failed`. Ops have their own `publish_op_status`: `pending | applied | failed | skipped`, where `skipped` is terminal.
+
+## How ops are queued
+
+All appends go through `append_to_current_publish`, which finds-or-creates the one global draft (`get_or_create_current_publish`, serialized with `FOR UPDATE`). Triggers no-op when `current_user_id()` is null, so worker sessions never queue ops. Three trigger sources:
+
+- **`document_tree` rows** — insert queues `add` (plus, for document leaves, an auto-queued `publish_content` on the baseline variant); parent/order change queues `move`; slug change queues `rename_slug`; name/type change queues `update_metadata`; delete queues `delete`.
+- **`symbol_tree` rows** — same mapping, except insert deliberately does **not** auto-queue `publish_content`: a fresh symbol's content arrives via its collaboration-room sync, and that sync queues the op.
+- **`document_variant.content_hash` update** — queues `publish_content` targeting the **variant id**. `content_hash` changes only on semantic content change; Yjs `data` churn is ignored.
+
+Explicit mutations (all require `content_write`) cover what triggers can't: `queue_variant_publish_content(variantId)`, `queue_publish_content(documentId)` (baseline-variant convenience), and `queue_variant_unpublish(variantId)`. The read surface is `draft_publish()` (current draft or null), `current_draft_publish()` (get-or-create), and `latest_submitted_publish()`.
+
+Ops are dedup-keyed by a unique `(publish_id, tree, target_id, operation)`: repeated edits upsert the newest payload onto the same row, while `expected_prior_state` keeps the **first** captured value and the publish's `contributors` array accumulates every editor who touched any of its ops (the op row itself keeps only the last `created_by`).
+
+## Op kinds
+
+Seven kinds. `published_tree` is page-only, so all tree ops are no-ops for symbol-tree targets — a symbol goes live purely via `publish_content` on its variants.
+
+| Op                | Document tree                                                                                                                                                                                                                                                             | Symbol tree                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`             | Re-reads the **live** `document_tree` row (payload ignored), creates missing folder ancestors (`ensure_published_folder_ancestors`), upserts into `published_tree`                                                                                                        | no-op                                                                                                                                                                                       |
+| `move`            | Updates `parent_id`/`order_index`, recomputes the subtree's paths and slug paths                                                                                                                                                                                          | no-op                                                                                                                                                                                       |
+| `rename_slug`     | Updates `slug`, recomputes the subtree's slug paths                                                                                                                                                                                                                       | no-op                                                                                                                                                                                       |
+| `update_metadata` | Updates `name` and `type`                                                                                                                                                                                                                                                 | no-op                                                                                                                                                                                       |
+| `delete`          | Captures `deleted_subtree_snapshot`, deletes the row (children cascade), then `cascade_published_delete`                                                                                                                                                                  | Clears `published_data`/`published_metadata`/`published_symbol_refs` on all the symbol's variants, resets them to `draft`, writes `unpublish` history rows, then `cascade_published_delete` |
+| `publish_content` | (target = variant id) Copies `current_content → published_data`, `current_metadata → published_metadata`, `current_symbol_refs → published_symbol_refs`, sets `status = 'published'`; writes a `publish` history row. Fails if `current_content` is null ("never synced") | same                                                                                                                                                                                        |
+| `unpublish`       | (target = variant id) Nulls the published columns, resets `status` to `draft`; writes an `unpublish` history row                                                                                                                                                          | same                                                                                                                                                                                        |
+
+The Yjs binary `data` is never copied into a `published_*` column — it is written only into the `document_publish_history` row (and compacted after apply).
+
+## Supersession
+
+Contradictory ops on the same target are collapsed at trigger time in `append_to_current_publish`; `cleanup_publish_ops` re-sweeps A, B, and C (not D) at submit:
+
+| Rule | When                                                                    | Result                                                                                                                                                                                 |
+| ---- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A    | `delete` queued on a target with prior pending ops                      | Prior non-delete ops on the same `(tree, target)` are `skipped`. A pending `add` cancels the delete entirely, with the final pre-delete state folded onto the skipped add for restore. |
+| B    | `move`/`rename_slug`/`update_metadata` on a target with a pending `add` | Recorded but immediately `skipped` — `apply_op_add` re-reads the live row, so the final shape is already covered.                                                                      |
+| C    | `delete` of a leaf node (tree row with a `document_id`)                 | The pending `publish_content` op on **every variant** of the wrapped document is also skipped (Rule A misses them — different `target_id`).                                            |
+| D    | `publish_content` vs `unpublish` on the same variant                    | Mutually exclusive: appending one skips the pending other, so intent can be toggled within the draft.                                                                                  |
+
+At apply time supersession crosses publish boundaries:
+
+- `cascade_published_delete` marks pending non-delete ops on a just-deleted target — and the wrapped document's `publish_content` ops — `skipped` in any **other** pending/applying publish.
+- `apply_publish_content`/`apply_unpublish` skip (not fail) when the target variant no longer exists.
+- A trigger on `document_variant` delete proactively skips that variant's pending content ops in draft/pending/applying publishes — there is no foreign key to do it.
+
+Since `skipped` is terminal and carry-on-failure only picks up `failed` ops, skipping is what stops retry loops dead.
+
+## Submit and partial publish
+
+`submit_publish(p_publish_id, p_comment, p_op_ids)` requires `document_publish`. It locks the draft, runs `cleanup_publish_ops`, and errors on zero pending or zero selected ops. With `p_op_ids` null or covering every pending op, the draft transitions to `pending` in place. With a strict subset, a **new** publish row is inserted directly as `pending`, the selected ops are re-parented onto it, and the unselected ops stay in the draft, which `get_or_create_current_publish` keeps serving. Either way submit enqueues a graphile-worker job (`job_key 'apply-publish:<id>'`, replace mode, `max_attempts 3`, queue `publish`).
+
+Subset selection is safe because supersession has already collapsed per-target contradictions, missing folder ancestors are created at apply time, and residual ordering hazards — say an `add` at a slug still occupied because its `delete` was left behind — fail the op via the unique `slug_path` constraint raising in the apply exception handler (not the optimistic check) and reschedule through carry-on-failure rather than corrupting state.
+
+For one document there is a synchronous bypass: `publish_document(documentId, variantId)` (also `document_publish`) inserts a publish directly in `applying`, applies a single `publish_content` op inline, and upserts the document's `published_tree` rows in the same transaction. There is no synchronous unpublish — unpublishing is always a queued `unpublish` op.
+
+## Apply
+
+The worker runs `start_applying_publish`, which flips `pending → applying` (it also accepts already-`applying` for crash retries) and idempotently captures per-op pre-apply snapshots: `before_published_content`/`before_published_metadata` for content ops, `before_tree_state` for `move`/`rename_slug`/`update_metadata`. `list_pending_publish_ops` fixes the order — `add` → `move`/`rename_slug`/`update_metadata` → `publish_content`/`unpublish` → `delete`, tie-broken by uuidv7 id (stable insertion order) — and each op dispatches to `apply_publish_content`, `apply_unpublish`, or `apply_tree_op`.
+
+The optimistic prior-state check (`check_op_prior_state`) covers only `rename_slug` (live published slug must equal `expected_prior_state.slug`) and `move` (live parent must match); everything else fails through apply-time exceptions, caught per op so the loop continues. Tree ops on targets missing from `published_tree` are no-ops, and every apply function checks `status = 'pending'` first, so a resumed worker never re-applies.
+
+After the loop, one transaction runs `finish_publish` (`failed` if any op failed, else `applied`), then compacts the Yjs binaries of this publish's history rows, then writes the audit — `PUBLISH_APPLIED` or `PUBLISH_FAILED`, with op counts, tree-change summaries, and before/after content diffs built from the captured snapshots. The audit write is idempotent per publish.
+
+## Failure and retries
+
+One failed op does not stop the loop — `finish_publish` marks the whole publish `failed` if any op failed. On the transition into `failed`, `publish_carry_on_failure_trigger` copies each failed op with `attempt_count < 3` back into the get-or-create draft as `pending` with `attempt_count + 1`. Ops at the cap are poison pills: left on the failed publish, never re-carried.
+
+Below that sit worker-level retries: the graphile job makes up to 3 attempts, and since `start_applying_publish` accepts `applying` and every apply is idempotent, a crashed worker simply resumes. A `reapStuckPublishes` cron (every 5 minutes) re-enqueues any publish stuck in `applying` for over 15 minutes with no live job.
+
+<Callout type="warn">
+  `failed` is terminal — there is no cancel. Ops apply non-atomically and
+  idempotently, so there is no safe mid-flight abort, and recovery is automatic
+  via carry-on-failure. The editor shows in-flight publishes as a disabled
+  loading button and failures as a banner — never a cancel affordance.
+</Callout>
+
+## Editor surface
+
+The editor's `PublishFlow` provider keeps the draft and the latest submitted publish live via the `publishChanged`/`publishOperationChanged` subscriptions. `PublishButton` shows a pending-op count badge and opens an ops grid where all pending ops start selected and can be deselected — that selection becomes the `p_op_ids` of a partial publish. Users holding `publish_read` but not `document_publish` see the same grid read-only. A cache type policy ranks statuses (`draft < pending < applying < applied/failed`) so out-of-order subscription events never regress a publish's displayed status.
+
+## Cache invalidation
+
+Publish status changes fire the `publishChanged` GraphQL subscription (topic `publish:all`, gated on `publish_read`). Host apps consume it through `@rblocks/core`: a machine OAuth client (client-credentials, `publish:read` + `content:read_published` scopes) opens a graphql-ws subscription, and `applied` events are hydrated into affected sets using computed columns on `publish_operation` — `affectedSlugPaths`, `affectedSymbolId`, `previousSlugPath`, and `deletedNode`. `registerCacheInvalidations` maps those sets to cache tags (`page:<slug>`, `variant:<id>`, `symbol:<documentId>`) and POSTs them to the host's revalidate route; the Next.js integration wires this in `instrumentation.ts` and resolves tags via `revalidateTag`.
+
+## Related
+
+- There is **no scheduling on the publish queue** — jobs run immediately. Time-windowed go-live is a variant concern: see [Variants](/architecture/variants).
+- Reverting applied ops, restoring deleted subtrees, and history retention: see [History and restore](/architecture/history-restore).
+- Column-level shapes of `publish`, `publish_operation`, `published_tree`, and `document_publish_history`: see [Publishing tables](/architecture/database/publishing).

@@ -21,3 +21,5 @@ export {
   type UploadFileStatus,
   type UploadRetryActions,
 } from './upload-status.js'
+export { AssetUploadConfigQuery } from './operations.js'
+export { assetUploadConfigFixture } from './upload-config-fixture.js'

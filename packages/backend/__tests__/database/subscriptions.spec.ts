@@ -178,7 +178,7 @@ describe('pg_notify subscription triggers', () => {
         )
         // status flip — must fire
         await client.query(
-          `update app_public.publish set status = 'cancelled' where id = $1`,
+          `update app_public.publish set status = 'applied' where id = $1`,
           [publishId],
         )
       },

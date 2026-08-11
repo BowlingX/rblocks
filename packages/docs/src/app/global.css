@@ -2,3 +2,7 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 @import 'fumadocs-twoslash/twoslash.css';
+
+body > .blocks-docs-portal {
+  z-index: 20;
+}

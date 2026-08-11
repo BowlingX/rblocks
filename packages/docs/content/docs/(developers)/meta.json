@@ -1,0 +1,33 @@
+{
+  "title": "Developers",
+  "description": "Build with rblocks",
+  "icon": "Blocks",
+  "root": true,
+  "pages": [
+    "---Getting Started---",
+    "index",
+    "quick-start",
+    "concepts",
+    "---Schema---",
+    "...schema",
+    "default-values",
+    "validation",
+    "---Fields---",
+    "...fields",
+    "---Rendering---",
+    "rendering",
+    "static-rendering",
+    "---Editor---",
+    "editor-setup",
+    "editor-canvas",
+    "---Data---",
+    "external-data",
+    "---AI---",
+    "agents",
+    "mcp-connectors",
+    "---Self-Hosting---",
+    "...self-hosting",
+    "---Architecture---",
+    "...architecture"
+  ]
+}

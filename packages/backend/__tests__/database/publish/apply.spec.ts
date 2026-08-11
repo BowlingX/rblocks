@@ -544,27 +544,21 @@ describe('apply_tree_op', () => {
         expect(pendingForNode).toHaveLength(0)
       }))
 
-    test('cancel of a failed publish prevents carry on subsequent draft creation', () =>
+    test('a fresh draft after the carried draft is deleted does not re-carry from the failed publish', () =>
       withPublisher(async (client) => {
-        const node = await addTreeNode(client, null, 'cancelled-fail')
+        const node = await addTreeNode(client, null, 'discarded-fail')
         const failedPublishId = await currentDraftId(client)
         await simulateFailedPublish(client, failedPublishId)
 
-        // The carry trigger created a new draft. Cancel the failed publish AND
-        // delete the carried draft so we can confirm that future draft
-        // creation (via another edit) doesn't re-carry from the cancelled
-        // publish.
+        // The carry trigger created a new draft. Delete it — carry happens
+        // once, on failure, so future draft creation must start empty.
         await client.query(
           `delete from app_public.publish where status = 'draft'`,
-        )
-        await client.query(
-          `update app_public.publish set status = 'cancelled' where id = $1`,
-          [failedPublishId],
         )
 
         // Now make a new edit (back as the publisher). This creates a fresh
         // draft via get_or_create_current_publish → ops should ONLY be the
-        // new edit, NOT the cancelled publish's ops.
+        // new edit, NOT the failed publish's ops.
         await client.query('reset role')
         await becomeUser(
           client,

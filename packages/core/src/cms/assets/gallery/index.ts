@@ -16,3 +16,4 @@ export type {
   AssetGallerySortState,
   AssetGalleryViewState,
 } from './gallery-state.js'
+export { AssetFolderNodesQuery, AssetSearchNodesQuery } from './operations.js'

@@ -1,0 +1,89 @@
+---
+title: Assets
+description: The asset upload state machine, the asset tree, soft delete with retention purge, and the search, gallery and delivery surface.
+---
+
+Three tables (migrations `current/17`–`20`): `app_public.asset` — one row per stored file, `app_public.asset_tree` — the fourth editor tree, and `app_private.asset_upload` — in-flight upload bookkeeping. The [asset field](/fields/asset) references assets from documents; the [asset metadata schema](/schema/assets) describes their API shape.
+
+## Upload state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending: begin_asset_upload
+  pending --> uploaded: mark_asset_uploaded
+  pending --> expired: reaper past expires_at
+  pending --> failed: too_large at finalize
+  uploaded --> processing: start_asset_processing
+  processing --> ready: finish_asset_processing
+  processing --> failed
+  failed --> uploaded: retry_asset_processing
+```
+
+`state` is `asset_state`: `pending → uploaded → processing → ready | failed`; `expired` marks reaped stale uploads. Only `ready` assets have verified bytes and complete metadata. Transitions run through `app_private` functions — `state` is not writable through GraphQL:
+
+| Function                                             | Effect                                                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `begin_asset_upload`                                 | Registers a `pending` asset with a server-minted `storage_key`, its `asset_upload` bookkeeping row and its tree node, before presigning |
+| `set_asset_multipart_id`                             | One-shot record of the storage multipart upload id                                                                                      |
+| `mark_asset_uploaded`                                | `pending → uploaded` after size/etag verification; enqueues the `processAsset` job; idempotent on retry                                 |
+| `start_asset_processing` / `finish_asset_processing` | Worker-only claim and completion; the server-detected content type replaces the declared one                                            |
+| `fail_asset_upload` / `expire_asset_upload`          | Failure with a machine-readable reason / cancel of a `pending` upload                                                                   |
+| `retry_asset_processing`                             | `failed → uploaded` re-enqueue, only for `processing_error` with bytes still in storage                                                 |
+
+`error_reason` (`asset_error_reason`) explains a `failed` state: `too_large`, `mime_mismatch`, or `processing_error` — only the last is retryable; the first two delete the rejected bytes.
+
+`app_private.asset_upload` holds the declared size and content type, the multipart upload id and `expires_at`, keyed by `asset_id` (cascade). It is deleted at finalize; the `reapAssetUploads` worker aborts and expires stale `pending` uploads past `expires_at` and re-enqueues `processAsset` for `uploaded`/`processing` assets stuck without a live job.
+
+## Verification and processing metadata
+
+| Columns                                                      | Filled                                    | Notes                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------- |
+| `size_bytes`, `etag`                                         | At finalize                               | Check constraint: `uploaded`/`processing`/`ready` require `size_bytes` |
+| `width`, `height`, `duration_seconds`, `thumbhash`, `sha256` | During processing                         | Null before; distributed across the GraphQL types below                |
+| `exif`                                                       | During processing                         | GPS-redacted; hidden from GraphQL                                      |
+| `content_type`                                               | Declared at start, replaced at processing | Format-checked (`type/subtype`)                                        |
+| `custom_metadata`                                            | User-written                              | Verbatim jsonb, max 64 KiB                                             |
+
+## Classification
+
+`finish_asset_processing` either enqueues the classification job atomically with the `ready` transition or marks it `skipped`. `classification_status` (`asset_classification_status`) is `pending | completed | failed | skipped`; `classification_provider`, `classification_model` and `classified_at` record the result. `set_asset_classification` seeds `alt_text` and `tags` only when they are empty — user edits are never overwritten. `update_asset_metadata` is the user-facing write for alt text, tags and custom metadata; the table grant allows updating only those columns (plus `updated_at`).
+
+## GraphQL shape
+
+`asset` is polymorphic on `category` (`asset_category`, fixed at upload start): `image` → `ImageAsset` (width, height, thumbhash, sha256), `video` → `VideoAsset` (width, height, duration_seconds), `other` → `FileAsset` (sha256). `storage_key`, `exif` and `search_text` are server-side only. Subscriptions fire on `asset:all`, `asset:id:<id>` and `asset_tree:all`.
+
+## Asset tree
+
+`asset_tree` shares the [common editor-tree shape](/architecture/database/trees) (ltree `path`, `slug`/`slug_path`, `collate "C"` fractional `order_index`/`sort_path`, parent-must-be-a-folder trigger, `node_type` = `folder | asset` → `AssetFolder`/`AssetNode`). Differences from the document trees:
+
+- `asset_id` is `on delete cascade` (not set-null): deleting an asset row removes its nodes. Asset nodes require it, folders forbid it.
+- `slug` and `slug_path` are `not null` even for folders; `slug` is unique per parent and `slug_path` globally.
+- No `search_text` column — asset search lives on `asset.search_text` (below).
+- Linking is guarded by `assert_asset_linkable`: only `ready` assets can be attached as nodes.
+
+Mutations mirror the other trees: `add_asset_node` (asset nodes are normally created by the upload mutations), `move_asset_node`, `reorder_asset_node`, `rename_asset_node_slug`, `rename_asset_node_name`, `delete_asset_node`, plus the readers `asset_children`, `fetch_asset_subtree` and `resolve_asset_path`.
+
+## Soft delete and retention purge
+
+Tree triggers drive the asset's `deleted_at`: removing the last node referencing an asset sets it; linking the asset back clears it. The `purgeDeletedAssets` worker hard-deletes rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` and enqueues `deleteAssetObjects` for their storage keys in the same statement, so a re-link racing the purge keeps its asset and a crash cannot separate row removal from object cleanup.
+
+## Search and gallery
+
+`asset.search_text` is trigger-maintained over referencing tree node names and slugs (weight A), tags (B), original filename (C) and alt text (D), language-neutral and split on separators so `hero-4-elounda-crete.jpg` matches any part. Asset-column and tree-node changes both resync it.
+
+The gallery API sorts by `asset_gallery_sort` (`natural | name | size | content_type | created_at`; natural follows the tree order) and filters by category and exact content type: `asset_folder_nodes` (one folder level), `asset_search_nodes` (prefix match, all terms required), `asset_subtree_nodes` (nested, depth-first; category filter only, fixed order), `asset_folder_subtree` (folders only, no filters).
+
+## Delivery
+
+Delivery lookups live in `app_private` — the storage key never leaves the server:
+
+| Function                  | Backs                                                              | Access                                                   |
+| ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| `asset_delivery`          | Signed static-render batch query (imgproxy URLs built server-side) | No permission check; gated on ready images by the caller |
+| `asset_previews`          | Asset picker and editor enrichment                                 | Authenticated sessions                                   |
+| `get_asset_render_info`   | Image proxy endpoint                                               | Requires `asset_read`                                    |
+| `get_asset_download_info` | Public download endpoint                                           | Intentionally public                                     |
+
+## Permissions
+
+Selecting assets and tree nodes needs `asset_read`; updating assets and mutating the tree needs `asset_write` (see [auth](/architecture/database/auth)). Direct inserts and deletes on `asset` are disabled — the lifecycle functions own them.

@@ -1,0 +1,94 @@
+---
+title: link
+description: Reference other documents via a tree picker.
+---
+
+import { LinkExample } from '@/components/examples/fields/link-examples'
+
+The `link` field lets editors pick one or many documents from the document
+tree. It ships from `@rblocks/core/fields`, separate from
+`@rblocks/core/schema`.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/link-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <LinkExample />
+    </Tab>
+
+</Tabs>
+
+In the editor the field renders as a tree select over the document tree. `multiple` values are also supported.
+
+## Stored value
+
+Each selected document is stored as a marker object:
+
+```json
+{ "$link": true, "id": "<document id>", "slugPath": "products/widgets" }
+```
+
+- `id` is the stable document id — it survives moves, renames, and restores.
+- `slugPath` is a snapshot from selection time, used to build the URL.
+- Single fields hold one value or `null`; `multiple` fields hold an array.
+
+If a linked document is later deleted, the value is kept and shown as
+`"{slugPath} (missing)"` in the editor, where it can be removed explicitly.
+
+<Callout type="warn">
+  `slugPath` is not rewritten when the linked document is moved or renamed — the
+  stored path goes stale until the referencing page is republished. Read-time
+  re-resolution via the stable `id` is planned as a follow-up.
+</Callout>
+
+## Rendering
+
+Components receive the stored value directly. Turning `slugPath` into a URL is
+the application's job — the field stays out of routing, because URL conventions
+(like which page serves as the homepage) belong to whatever serves the pages.
+Keep that mapping in one helper:
+
+```tsx twoslash title="cta.tsx"
+// @filename: cta.schema.ts
+import { link } from '@rblocks/core/fields'
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
+
+export const ctaSchema = defineComponent({
+  type: 'cta',
+  props: field.object({
+    buttonLink: link({ label: 'Button link' }),
+    relatedPages: link({ multiple: true, label: 'Related pages' }),
+  }),
+})
+
+export type CtaProps = PropsOf<typeof ctaSchema>
+
+// @filename: cta.tsx
+// ---cut---
+import type { LinkFieldValue } from '@rblocks/core/fields'
+import type { CtaProps } from './cta.schema'
+
+function linkHref(value: LinkFieldValue | null | undefined) {
+  if (!value) return null
+  return `/${value.slugPath}`
+}
+
+const NO_PAGES: CtaProps['relatedPages'] = []
+
+export function Cta({ buttonLink, relatedPages = NO_PAGES }: CtaProps) {
+  const href = linkHref(buttonLink)
+  return (
+    <nav>
+      {href && <a href={href}>Read more</a>}
+      {relatedPages.map((page) => (
+        <a key={page.__id} href={linkHref(page) ?? '#'}>
+          {page.slugPath}
+        </a>
+      ))}
+    </nav>
+  )
+}
+```
+
+<AutoTypeTable path="./src/types/schema.ts" name="LinkFieldOptions" />

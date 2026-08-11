@@ -1,0 +1,9 @@
+{
+  "pages": [
+    "database",
+    "publish-flow",
+    "history-restore",
+    "variants",
+    "styling"
+  ]
+}

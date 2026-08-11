@@ -21,6 +21,7 @@
     "postinstall": "fumadocs-mdx || true"
   },
   "dependencies": {
+    "@apollo/client": "^4.2.8",
     "@rblocks/core": "workspace:*",
     "@shikijs/core": "^4.4.2",
     "@shikijs/engine-javascript": "^4.4.2",

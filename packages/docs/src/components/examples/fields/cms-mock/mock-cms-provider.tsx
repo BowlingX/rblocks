@@ -1,0 +1,282 @@
+'use client'
+
+import { type ReactNode, useState } from 'react'
+
+import type { TypedDocumentNode } from '@apollo/client'
+import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
+import type { MockLink } from '@apollo/client/testing'
+import type { ResultOf, VariablesOf } from '@rblocks/core/cms/tree-core'
+
+import { MockedProvider } from '@apollo/client/testing/react'
+import { createCmsCache } from '@rblocks/core/cms/apollo'
+import {
+  AssetTreeChangedSubscription,
+  FetchAssetFolderSubtreeQuery,
+} from '@rblocks/core/cms/asset-tree'
+import { assetProxyUrl } from '@rblocks/core/cms/assets'
+import {
+  AssetFolderNodesQuery,
+  AssetSearchNodesQuery,
+} from '@rblocks/core/cms/assets/gallery'
+import {
+  AssetUploadConfigQuery,
+  assetUploadConfigFixture,
+} from '@rblocks/core/cms/assets/upload'
+import { FetchSubtreeQuery } from '@rblocks/core/cms/document-tree'
+
+import {
+  DEMO_IMAGES,
+  DEMO_THUMBHASH,
+  DEMO_VIDEO,
+  type DemoImage,
+  MARKETING_FOLDER_ID,
+  demoImageDataUrl,
+} from './demo-assets'
+
+type DataOf<T> = GraphQLCodegenDataMasking.Unmasked<ResultOf<T>>
+
+type DocumentTreeRows = NonNullable<
+  DataOf<typeof FetchSubtreeQuery>['fetchSubtree']
+>['nodes']
+type DocumentTreeRow = DocumentTreeRows[number]
+
+let documentIdCounter = 0
+
+function pageRow(
+  slugPath: string,
+  name: string,
+  orderIndex: string,
+  parentId: string | null = null,
+): DocumentTreeRow {
+  const slug = slugPath.split('/').at(-1) ?? slugPath
+  documentIdCounter += 1
+  return {
+    __typename: 'PageNode',
+    rowId: `row-${slug}`,
+    parentId,
+    slug,
+    orderIndex,
+    sortPath: parentId ? `a1.${orderIndex}` : orderIndex,
+    name,
+    nodeType: 'document',
+    slugPath,
+    type: null,
+    documentId: `20000000-0000-4000-8000-00000000000${documentIdCounter}`,
+  }
+}
+
+const documentTreeRows: DocumentTreeRows = [
+  pageRow('home', 'Home', 'a0'),
+  {
+    __typename: 'DocumentFolder',
+    rowId: 'row-products',
+    parentId: null,
+    slug: null,
+    orderIndex: 'a1',
+    sortPath: 'a1',
+    name: 'Products',
+    nodeType: 'folder',
+  },
+  pageRow('products/widgets', 'Widgets', 'a0', 'row-products'),
+  pageRow('products/gadgets', 'Gadgets', 'a1', 'row-products'),
+  pageRow('about', 'About', 'a2'),
+]
+
+type AssetFolderRows = NonNullable<
+  DataOf<typeof FetchAssetFolderSubtreeQuery>['assetFolderSubtree']
+>['nodes']
+
+const assetFolderRows: AssetFolderRows = [
+  {
+    __typename: 'AssetFolder',
+    rowId: MARKETING_FOLDER_ID,
+    parentId: null,
+    slug: 'marketing',
+    slugPath: 'marketing',
+    orderIndex: 'a0',
+    sortPath: 'a0',
+    name: 'Marketing',
+    nodeType: 'folder',
+  },
+]
+
+type GalleryConnection = NonNullable<
+  DataOf<typeof AssetFolderNodesQuery>['assetFolderNodes']
+>
+type GalleryNode = Extract<
+  NonNullable<GalleryConnection['nodes'][number]>,
+  { __typename?: 'AssetNode' }
+>
+
+interface DemoMedia {
+  id: string
+  name: string
+  filename: string
+}
+
+function nodeShell(
+  media: DemoMedia,
+  parentId: string | null,
+): Omit<GalleryNode, 'asset'> {
+  return {
+    __typename: 'AssetNode',
+    rowId: `node-${media.id}`,
+    parentId,
+    slug: media.filename,
+    name: media.name,
+    orderIndex: 'a0',
+  }
+}
+
+const baseAsset = {
+  state: 'ready',
+  classificationStatus: 'completed',
+  altText: null,
+  tags: [] as string[],
+  customMetadata: {},
+  exif: null,
+  createdAt: '2026-06-01T10:00:00Z',
+  updatedAt: '2026-06-01T10:00:00Z',
+} as const
+
+function imageAssetNode(
+  image: DemoImage,
+  parentId: string | null = null,
+): GalleryNode {
+  const url = demoImageDataUrl(image)
+  return {
+    ...nodeShell(image, parentId),
+    asset: {
+      ...baseAsset,
+      __typename: 'ImageAsset',
+      rowId: image.id,
+      category: 'image',
+      contentType: 'image/jpeg',
+      originalFilename: image.filename,
+      sizeBytes: '1048576',
+      downloadUrl: assetProxyUrl(image.id),
+      thumbnailUrl: url,
+      previewUrl: url,
+      width: image.width,
+      height: image.height,
+      thumbhash: DEMO_THUMBHASH,
+    },
+  }
+}
+
+const videoAssetNode: GalleryNode = {
+  ...nodeShell(DEMO_VIDEO, null),
+  orderIndex: 'a9',
+  asset: {
+    ...baseAsset,
+    __typename: 'VideoAsset',
+    rowId: DEMO_VIDEO.id,
+    category: 'video',
+    contentType: 'video/mp4',
+    originalFilename: DEMO_VIDEO.filename,
+    sizeBytes: '10485760',
+    downloadUrl: assetProxyUrl(DEMO_VIDEO.id),
+    thumbnailUrl: null,
+    previewUrl: null,
+    width: DEMO_VIDEO.width,
+    height: DEMO_VIDEO.height,
+    durationSeconds: 42,
+  },
+}
+
+const rootNodes: GalleryNode[] = [
+  ...DEMO_IMAGES.slice(0, 3).map((image) => imageAssetNode(image)),
+  videoAssetNode,
+]
+
+const marketingNodes: GalleryNode[] = DEMO_IMAGES.slice(3).map((image) =>
+  imageAssetNode(image, MARKETING_FOLDER_ID),
+)
+
+const allNodes: GalleryNode[] = [...rootNodes, ...marketingNodes]
+
+function byCategory(nodes: GalleryNode[], category: unknown) {
+  if (!Array.isArray(category) || category.length === 0) return nodes
+  return nodes.filter((node) => category.includes(node.asset?.category))
+}
+
+function bySearch(nodes: GalleryNode[], search: unknown) {
+  if (typeof search !== 'string' || search.trim() === '') return nodes
+  const term = search.trim().toLowerCase()
+  return nodes.filter(
+    (node) =>
+      node.name.toLowerCase().includes(term) ||
+      node.slug?.toLowerCase().includes(term),
+  )
+}
+
+function connection(nodes: GalleryNode[]): GalleryConnection {
+  return {
+    __typename: 'AssetTreeConnection',
+    nodes,
+    pageInfo: {
+      __typename: 'PageInfo',
+      hasNextPage: false,
+      endCursor: null,
+    },
+    totalCount: nodes.length,
+  }
+}
+
+function mockOperation<
+  // oxlint-disable-next-line no-explicit-any
+  TQuery extends TypedDocumentNode<any, any>,
+>(
+  query: TQuery,
+  data: (variables: VariablesOf<TQuery>) => DataOf<TQuery>,
+): MockLink.MockedResponse<ResultOf<TQuery>, VariablesOf<TQuery>> {
+  return {
+    request: { query, variables: () => true },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+    delay: 120,
+    result: (variables) => ({ data: data(variables) }),
+  }
+}
+
+const mocks = [
+  mockOperation(FetchSubtreeQuery, () => ({
+    fetchSubtree: {
+      __typename: 'DocumentTreeConnection' as const,
+      nodes: documentTreeRows,
+    },
+  })),
+  mockOperation(FetchAssetFolderSubtreeQuery, () => ({
+    assetFolderSubtree: {
+      __typename: 'AssetTreeConnection' as const,
+      nodes: assetFolderRows,
+    },
+  })),
+  mockOperation(AssetFolderNodesQuery, (variables) => ({
+    assetFolderNodes: connection(
+      byCategory(
+        variables.folderId === MARKETING_FOLDER_ID ? marketingNodes : rootNodes,
+        variables.category,
+      ),
+    ),
+  })),
+  mockOperation(AssetSearchNodesQuery, (variables) => ({
+    assetSearchNodes: connection(
+      byCategory(bySearch(allNodes, variables.search), variables.category),
+    ),
+  })),
+  mockOperation(AssetUploadConfigQuery, () => ({
+    assetUploadConfig: assetUploadConfigFixture,
+  })),
+  mockOperation(AssetTreeChangedSubscription, () => ({
+    assetTreeChanged: null,
+  })),
+]
+
+export function MockCmsProvider({ children }: { children: ReactNode }) {
+  const [cache] = useState(createCmsCache)
+  return (
+    <MockedProvider mocks={mocks} cache={cache}>
+      {children}
+    </MockedProvider>
+  )
+}

@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 
 import { field } from '@rblocks/core/schema'
 
-import { WeatherExample } from '@/components/examples/external/external-field-example'
+import { NoopExternalDataProvider } from '@/components/examples/external/external-field-example'
 import {
   weather,
   weatherInput,
@@ -17,9 +17,9 @@ const STALE_WEATHER_TWO = ['weatherTwo']
 export function WeatherSimpleExample() {
   const form = useMemo(() => buildPreviewProps(field.object({ weather })), [])
   return (
-    <WeatherExample>
+    <NoopExternalDataProvider>
       <PreviewCard {...form} />
-    </WeatherExample>
+    </NoopExternalDataProvider>
   )
 }
 
@@ -34,8 +34,8 @@ export function WeatherStaleExample() {
     [],
   )
   return (
-    <WeatherExample staleFields={STALE_WEATHER_TWO}>
+    <NoopExternalDataProvider staleFields={STALE_WEATHER_TWO}>
       <PreviewCard {...form} />
-    </WeatherExample>
+    </NoopExternalDataProvider>
   )
 }

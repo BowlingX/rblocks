@@ -8,6 +8,7 @@ export type {
   ColorFieldMeta,
   ComponentSchemaInput,
   DateFieldMeta,
+  DocumentSchemaInput,
   DiscriminatedUnionFieldMeta,
   ExternalFieldMeta,
   ImageFieldMeta,
@@ -19,6 +20,12 @@ export type {
   TextFieldMeta,
   UnionFieldMeta,
 } from '@rblocks/core/schema'
+
+export type {
+  AssetFieldOptions,
+  AssetListFieldOptions,
+  LinkFieldOptions,
+} from '@rblocks/core/fields'
 
 export type EnumFieldOptions<T extends string> = EnumBaseOptions & {
   options: readonly (string | EnumOption<T>)[]

@@ -3,10 +3,9 @@
 --     applied publish, with diff summary), not on draft edits.
 --   * Templates are audited on direct edits since they don't have a publish
 --     flow.
---   * Cancelled publishes get their own audit rows.
 
 create type app_public.audit_action as enum (
-  'PUBLISH_APPLIED', 'PUBLISH_FAILED', 'PUBLISH_CANCELLED',
+  'PUBLISH_APPLIED', 'PUBLISH_FAILED',
   'TEMPLATE_CREATED', 'TEMPLATE_UPDATED', 'TEMPLATE_MOVED', 'TEMPLATE_DELETED'
 );
 

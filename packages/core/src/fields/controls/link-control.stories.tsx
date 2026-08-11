@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { HttpResponse } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -8,6 +8,7 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
+import { createCmsCache } from '#cms/apollo'
 import {
   type FetchSubtreeQuery,
   mockFetchSubtreeQueryBlocks,
@@ -79,13 +80,7 @@ function StoryApolloProvider({ children }: { children: ReactNode }) {
     () =>
       new ApolloClient({
         link: new HttpLink({ uri: '/api/graphql' }),
-        cache: new InMemoryCache({
-          possibleTypes: { DocumentTree: ['DocumentFolder', 'PageNode'] },
-          typePolicies: {
-            DocumentFolder: { keyFields: ['rowId'] },
-            PageNode: { keyFields: ['rowId'] },
-          },
-        }),
+        cache: createCmsCache(),
       }),
     [],
   )

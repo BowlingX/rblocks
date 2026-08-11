@@ -1,0 +1,103 @@
+---
+title: Introduction
+description: A schema-first, real-time collaborative CMS framework for React.
+icon: BookOpen
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import {
+  Blocks,
+  Bot,
+  Boxes,
+  MonitorPlay,
+  Rocket,
+  Server,
+  SquareDashedMousePointer,
+  TextCursorInput,
+} from 'lucide-react'
+
+rblocks (**reactive**-blocks) is a self-hosted CMS framework for React. You describe your
+content model as [Zod](https://zod.dev/) schemas, and rblocks derives the TypeScript types,
+runtime validation, and the visual editor UI from that single definition. Documents are edited
+collaboratively in real time and published as plain JSON snapshots that your app renders.
+
+<Callout type="warn">
+  rblocks is pre-release software. APIs, schemas, and the database layout may
+  still change.
+</Callout>
+
+## One schema per component
+
+```ts twoslash title="hero.schema.ts"
+import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
+
+export const heroSchema = defineComponent({
+  type: 'hero',
+
+  props: field.object({
+    headline: field.richtext({
+      label: 'Headline',
+      singleBlock: { tag: 'heading' },
+    }),
+    subtitle: field.string({ label: 'Subtitle' }),
+    background: field.enum({
+      label: 'Background',
+      options: ['light', 'dark', 'gradient'],
+    }),
+  }),
+})
+
+export type HeroProps = PropsOf<typeof heroSchema>
+```
+
+From this definition rblocks derives:
+
+- **TypeScript types** — `PropsOf<typeof heroSchema>` is the exact prop type of your React
+  component, with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
+- **Editor UI** — the `label`, `widget`, and constraint metadata drive the generated inspector form.
+- **Validation** — the same schema validates content at runtime, at every boundary.
+
+Components nest through typed slots, where each slot declares which child types it accepts.
+The [schema reference](/schema) covers the full definition API.
+
+## Editing and publishing
+
+The editor is multiplayer: documents are backed by [Yjs](https://yjs.dev), so several people —
+and [AI agents](/agents) connected through MCP — can edit the same document at once. Yjs is only
+involved while editing; publishing writes a plain JSON snapshot that your app renders without any
+CRDT machinery.
+
+You can try the editor in the [demo](/demo) — no setup required.
+
+## Learn more
+
+<Cards>
+  <Card icon={<Rocket />} title="Quick Start" href="/quick-start">
+    Run rblocks locally and build your first block.
+  </Card>
+  <Card icon={<Boxes />} title="Core Concepts" href="/concepts">
+    Documents, slots, symbols, templates, variants, and publishing.
+  </Card>
+  <Card icon={<Blocks />} title="Schemas" href="/schema">
+    Define components, document types, and asset metadata.
+  </Card>
+  <Card
+    icon={<TextCursorInput />}
+    title="Field Reference"
+    href="/fields/string"
+  >
+    Every field type with a live, interactive example.
+  </Card>
+  <Card icon={<SquareDashedMousePointer />} title="Rendering" href="/rendering">
+    Render draft and published content in your app.
+  </Card>
+  <Card icon={<Server />} title="Self-Hosting" href="/self-hosting/deployment">
+    Deploy the backend with the official Docker images.
+  </Card>
+  <Card icon={<Bot />} title="AI Agents" href="/agents">
+    Let agents edit content through MCP, live alongside humans.
+  </Card>
+  <Card icon={<MonitorPlay />} title="Demo" href="/demo">
+    Watch rblocks build a page in your browser.
+  </Card>
+</Cards>

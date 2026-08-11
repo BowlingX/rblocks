@@ -8,6 +8,7 @@ export {
   DocumentTreeChangedSubscription,
   DocumentTreeRowFragment,
   FetchDocumentTreeNodeQuery,
+  FetchSubtreeQuery,
   WorkspaceBreadcrumbDocumentFragment,
 } from './operations.js'
 export { useCreateFolder } from './use-create-folder.js'

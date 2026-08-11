@@ -1,0 +1,4 @@
+{
+  "title": "Database",
+  "pages": ["index", "content", "trees", "publishing", "assets", "auth"]
+}

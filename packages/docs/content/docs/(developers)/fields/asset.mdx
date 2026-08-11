@@ -1,0 +1,82 @@
+---
+title: asset
+description: Select images, videos, and files from the asset library.
+---
+
+import { AssetExample } from '@/components/examples/fields/asset-examples'
+
+The `asset` field references entries from the shared asset library. It ships
+from `@rblocks/core/fields`, separate from `@rblocks/core/schema`. Editors pick
+from the gallery — with folders, search, and upload — and the component
+receives resolved delivery data.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/asset-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <AssetExample />
+    </Tab>
+
+</Tabs>
+
+The preview above runs against a small in-browser mock of the asset library —
+browsing, search, and picking work; uploads are disabled.
+
+`accept` restricts which asset kinds (`image`, `video`, `other`) can be picked,
+enforced both in the gallery and by validation. With `multiple`, the field
+holds an ordered list capped by `maxItems`.
+
+## Stored value
+
+Each selected asset is stored as a marker object:
+
+```json
+{
+  "$asset": true,
+  "id": "<asset id>",
+  "kind": "image",
+  "width": 1600,
+  "height": 1200,
+  "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI"
+}
+```
+
+`width`, `height`, and `thumbhash` are snapshots from selection time, so the
+value can render layout-stable — with a blurry placeholder — before any request
+resolves.
+
+## Resolved value
+
+At render time the marker resolves to an `AssetDelivery` object: `src` plus
+`sources` (srcset entries for the configured widths), `alt`, `downloadUrl`, and
+a typed `meta` slot. In the editor these are auth-gated proxy URLs; static
+rendering produces signed imgproxy URLs. `alt` and `meta` are derived by the
+field's `map` function from the asset record, including any custom metadata
+your project defines — see [asset schemas](/schema/assets).
+
+## Image delivery
+
+The `image` option controls what the imgproxy pipeline produces — responsive
+widths plus raw transform options, composable with `imgproxyTransform()`:
+
+```ts twoslash
+import { asset, imgproxyTransform } from '@rblocks/core/fields'
+
+export const banner = asset({
+  label: 'Banner',
+  accept: ['image'],
+  image: {
+    widths: [640, 1280, 1920],
+    transform: imgproxyTransform().format('webp').quality(80),
+  },
+})
+```
+
+## Options
+
+<AutoTypeTable path="./src/types/schema.ts" name="AssetFieldOptions" />
+
+With `multiple: true`:
+
+<AutoTypeTable path="./src/types/schema.ts" name="AssetListFieldOptions" />

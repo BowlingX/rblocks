@@ -4,7 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 
 import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { builtinControls } from '#fields/controls'
-import { assetControls } from '#fields/controls/asset-controls.js'
+import { assetControls } from '#fields/controls/asset-controls'
 import {
   CustomControlProvider,
   useCustomControlContext,

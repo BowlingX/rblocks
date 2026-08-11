@@ -1,0 +1,35 @@
+---
+title: Schemas
+description: The three schema kinds and the field builders they share.
+---
+
+Schemas describe your content model in code. They are [Zod](https://zod.dev) object schemas whose
+fields are built with `field.*()` helpers — each helper is a regular Zod type carrying extra
+metadata (label, widget, constraints) that rblocks uses to generate the matching editor control and
+to validate content.
+
+Because fields are ordinary Zod types, Zod itself keeps working: chain `.optional()`, `.default()`,
+or `.refine()` as usual — see [Default Values](/default-values) and [Validation](/validation).
+
+## Three kinds of schemas
+
+<Cards>
+  <Card title="Components" href="/schema/components">
+    _defineComponent_, blocks with typed props and slots.
+  </Card>
+  <Card title="Documents" href="/schema/documents">
+    _defineDocument_, document types with meta fields like SEO title.
+  </Card>
+  <Card title="Assets" href="/schema/assets">
+    _createAssetField_, custom metadata for every asset in the library.
+  </Card>
+</Cards>
+
+## Common field options
+
+Every `field.*()` helper accepts these options:
+
+<AutoTypeTable path="./src/types/schema.ts" name="BaseFieldMeta" />
+
+Each field type is documented in the [field reference](/fields/string) with its specific options
+and an interactive preview.
