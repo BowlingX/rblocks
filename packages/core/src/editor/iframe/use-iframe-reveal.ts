@@ -1,6 +1,8 @@
 'use client'
 
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
+
+import { whenSrcdocCommitted } from '#frame'
 
 const LAYOUT_SETTLE_FRAMES = 2
 const LAYOUT_SETTLE_MAX_FRAMES = 60
@@ -16,7 +18,6 @@ export function useIframeReveal(
   loading: boolean,
 ) {
   const [readyKey, setReadyKey] = useState<string | null>()
-  const loadedRef = useRef(false)
   const revealed = !loading && readyKey === docKey
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export function useIframeReveal(
 
     const revealWhenSettled = () => {
       if (loading) return
+      cancelAnimationFrame(frame)
 
       let lastHeight = -1
       let stableFrames = 0
@@ -56,17 +58,9 @@ export function useIframeReveal(
     }
 
     const controller = new AbortController()
-    if (loadedRef.current) {
-      revealWhenSettled()
-    } else {
-      iframeRef.current?.addEventListener(
-        'load',
-        () => {
-          loadedRef.current = true
-          revealWhenSettled()
-        },
-        { signal: controller.signal },
-      )
+    const iframe = iframeRef.current
+    if (iframe) {
+      whenSrcdocCommitted(iframe, revealWhenSettled, controller.signal)
     }
 
     return () => {

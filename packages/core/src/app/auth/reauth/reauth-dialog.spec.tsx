@@ -1,15 +1,12 @@
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The dialog lazy-loads this form, and its module graph is expensive to
+// transform. Importing it for side effects pays that during collection, which
+// is untimed, rather than inside a hook that has to guess a timeout.
+// oxlint-disable-next-line import/no-unassigned-import
+import '#app/auth/password-confirm-form.jsx'
 import { renderWithTheme } from '#ui/__tests__/render-with-theme.jsx'
 
 import { ReauthDialog } from './reauth-dialog.js'
@@ -32,11 +29,6 @@ async function submitPassword(password: string) {
 }
 
 describe('ReauthDialog', () => {
-  // Transforming the lazy form chunk is slow under a loaded suite; pay it once here
-  beforeAll(async () => {
-    await import('#app/auth/password-confirm-form.jsx')
-  }, 60_000)
-
   beforeEach(() => {
     reauthenticate.mockReset()
   })
