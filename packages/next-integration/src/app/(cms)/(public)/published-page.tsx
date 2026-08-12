@@ -1,5 +1,3 @@
-import { Suspense } from 'react'
-
 import type { Metadata } from 'next'
 
 import {
@@ -12,22 +10,25 @@ import { notFound } from 'next/navigation'
 
 import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { resolve } from '@/lib/cms/resolve'
-import { slugPathFromSegments } from '@/lib/cms/routing'
 
 import { reportDegraded } from './degraded-policy'
 import { StaticDocumentBody } from './document-body'
 import { resolvePublishedDocument } from './document-cache'
 import { documentMetaToMetadata } from './metadata'
 
-export default function PublicPage({ params }: PageProps<'/[[...catchAll]]'>) {
+export async function PublishedPageBody({ slug }: { slug: string }) {
+  'use cache'
+  const resolved = await resolvePublishedPage(slug)
+  if (resolved.kind === 'notfound') notFound()
   return (
-    <Suspense fallback={null}>
-      <PublishedPageContent params={params} />
-    </Suspense>
+    <StaticDocumentBody
+      staticDoc={resolved.data.staticDoc}
+      scope={`page "${slug}"`}
+    />
   )
 }
 
-async function resolvePageMetadata(slug: string): Promise<Metadata> {
+export async function publishedPageMetadata(slug: string): Promise<Metadata> {
   'use cache'
   cacheTag(pageCacheTag(slug))
   const resolved = await resolvePublishedPage(slug)
@@ -41,32 +42,6 @@ async function resolvePageMetadata(slug: string): Promise<Metadata> {
   return documentMetaToMetadata(
     await resolveDocumentMeta(resolved.data.metadata),
     resolved.data.variant.displayName,
-  )
-}
-
-export async function generateMetadata({
-  params,
-}: PageProps<'/[[...catchAll]]'>): Promise<Metadata> {
-  const t = await params
-  const slug = slugPathFromSegments(t.catchAll)
-  return resolvePageMetadata(slug)
-}
-
-async function PublishedPageContent({
-  params,
-}: {
-  params: PageProps<'/[[...catchAll]]'>['params']
-}) {
-  'use cache'
-  const t = await params
-  const slug = slugPathFromSegments(t.catchAll)
-  const resolved = await resolvePublishedPage(slug)
-  if (resolved.kind === 'notfound') notFound()
-  return (
-    <StaticDocumentBody
-      staticDoc={resolved.data.staticDoc}
-      scope={`page "${slug}"`}
-    />
   )
 }
 
