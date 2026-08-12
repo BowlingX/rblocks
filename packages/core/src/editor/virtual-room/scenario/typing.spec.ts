@@ -45,11 +45,13 @@ describe('typeIntoField', () => {
     const { doc, nodeId } = createQuoteDoc()
     const controller = new AbortController()
 
-    const run = typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: false },
-      nodeId,
-      { type: 'type', node: nodeId, path: 'content', text: 'Hi!', cps: 10 },
-    )
+    const run = typeIntoField({ doc, signal: controller.signal }, nodeId, {
+      type: 'type',
+      node: nodeId,
+      path: 'content',
+      text: 'Hi!',
+      cps: 10,
+    })
 
     await vi.advanceTimersByTimeAsync(100)
     expect(fragmentText(doc, nodeId)).toBe('<paragraph>Hi</paragraph>')
@@ -63,18 +65,14 @@ describe('typeIntoField', () => {
     const { doc, nodeId } = createQuoteDoc()
     const controller = new AbortController()
 
-    const run = typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: false },
-      nodeId,
-      {
-        type: 'type',
-        node: nodeId,
-        path: 'content',
-        text: 'Title',
-        cps: 1000,
-        seed: pm.doc(pm.h(1, '')),
-      },
-    )
+    const run = typeIntoField({ doc, signal: controller.signal }, nodeId, {
+      type: 'type',
+      node: nodeId,
+      path: 'content',
+      text: 'Title',
+      cps: 1000,
+      seed: pm.doc(pm.h(1, '')),
+    })
 
     await vi.advanceTimersByTimeAsync(50)
     await run
@@ -85,11 +83,13 @@ describe('typeIntoField', () => {
     const { doc, nodeId } = createQuoteDoc(pm.doc(pm.p('Hello')))
     const controller = new AbortController()
 
-    const run = typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: false },
-      nodeId,
-      { type: 'type', node: nodeId, path: 'content', text: '!', cps: 1000 },
-    )
+    const run = typeIntoField({ doc, signal: controller.signal }, nodeId, {
+      type: 'type',
+      node: nodeId,
+      path: 'content',
+      text: '!',
+      cps: 1000,
+    })
 
     await vi.advanceTimersByTimeAsync(10)
     await run
@@ -100,11 +100,13 @@ describe('typeIntoField', () => {
     const { doc, nodeId } = createQuoteDoc()
     const controller = new AbortController()
 
-    const run = typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: false },
-      nodeId,
-      { type: 'type', node: nodeId, path: 'content', text: 'Hello', cps: 10 },
-    )
+    const run = typeIntoField({ doc, signal: controller.signal }, nodeId, {
+      type: 'type',
+      node: nodeId,
+      path: 'content',
+      text: 'Hello',
+      cps: 10,
+    })
 
     await vi.advanceTimersByTimeAsync(200)
     doc.deleteNode(nodeId)
@@ -118,29 +120,18 @@ describe('typeIntoField', () => {
     const { doc, nodeId } = createQuoteDoc()
     const controller = new AbortController()
 
-    const run = typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: false },
-      nodeId,
-      { type: 'type', node: nodeId, path: 'content', text: 'Hello', cps: 10 },
-    )
+    const run = typeIntoField({ doc, signal: controller.signal }, nodeId, {
+      type: 'type',
+      node: nodeId,
+      path: 'content',
+      text: 'Hello',
+      cps: 10,
+    })
 
     await vi.advanceTimersByTimeAsync(100)
     controller.abort()
 
     await expect(run).rejects.toThrow(/abort/iu)
     expect(fragmentText(doc, nodeId)).toBe('<paragraph>He</paragraph>')
-  })
-
-  it('inserts the whole text at once with reduced motion', async () => {
-    const { doc, nodeId } = createQuoteDoc()
-    const controller = new AbortController()
-
-    await typeIntoField(
-      { doc, signal: controller.signal, reducedMotion: true },
-      nodeId,
-      { type: 'type', node: nodeId, path: 'content', text: 'All at once' },
-    )
-
-    expect(fragmentText(doc, nodeId)).toBe('<paragraph>All at once</paragraph>')
   })
 })

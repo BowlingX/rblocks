@@ -1,4 +1,4 @@
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink } from '@apollo/client'
 import { HttpResponse, graphql } from 'msw'
 
 import type {
@@ -6,6 +6,7 @@ import type {
   FetchAssetFolderSubtreeQuery,
 } from '#cms/static/__mocks__/msw.js'
 
+import { createCmsCache } from '#cms/apollo'
 import {
   mockAssetFolderNodesQueryBlocks,
   mockAssetSearchNodesQueryBlocks,
@@ -23,19 +24,7 @@ type GalleryNodes = NonNullable<
 export function createGalleryStoryClient() {
   return new ApolloClient({
     link: new HttpLink({ uri: '/api/graphql' }),
-    cache: new InMemoryCache({
-      possibleTypes: {
-        Asset: ['ImageAsset', 'VideoAsset', 'FileAsset'],
-        AssetTree: ['AssetFolder', 'AssetNode'],
-      },
-      typePolicies: {
-        ImageAsset: { keyFields: ['rowId'] },
-        VideoAsset: { keyFields: ['rowId'] },
-        FileAsset: { keyFields: ['rowId'] },
-        AssetFolder: { keyFields: ['rowId'] },
-        AssetNode: { keyFields: ['rowId'] },
-      },
-    }),
+    cache: createCmsCache(),
   })
 }
 

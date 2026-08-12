@@ -9,6 +9,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { assetUploadConfigFixture } from '#cms/assets/upload'
 import { Button } from '#ui/button'
 import { Toast, Toaster } from '#ui/toast'
 
@@ -176,16 +177,7 @@ const handlers = [
   ),
   mockAssetUploadConfigQueryBlocks(() =>
     HttpResponse.json({
-      data: {
-        assetUploadConfig: {
-          __typename: 'AssetUploadConfig' as const,
-          acceptedMimeTypes: ['image/jpeg', 'image/png'],
-          maxBytesImage: String(50 * 1024 * 1024),
-          maxBytesVideo: String(2 * 1024 * 1024 * 1024),
-          maxBytesOther: String(100 * 1024 * 1024),
-          maxBytesSvg: String(2 * 1024 * 1024),
-        },
-      },
+      data: { assetUploadConfig: assetUploadConfigFixture },
     }),
   ),
   mockCreateAssetUploadMutationBlocks(({ variables }) =>

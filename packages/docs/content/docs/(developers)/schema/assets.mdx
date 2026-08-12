@@ -1,0 +1,69 @@
+---
+title: Assets
+description: Extend the asset library with a project-wide metadata schema.
+---
+
+Assets (images, videos, files) live in a shared library. Besides built-in fields like alt text,
+a project can attach its own metadata to every asset: a copyright notice, a license, a photographer
+credit. This is the **asset metadata schema**: one Zod object per project.
+
+`createAssetField` binds that schema into a typed `asset()` field builder for your components and
+documents:
+
+```ts twoslash title="asset-metadata.ts"
+import { createAssetField } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
+import { z } from 'zod'
+
+export const assetMetadataSchema = z.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+})
+
+export const asset = createAssetField(assetMetadataSchema)
+```
+
+Pass the same schema to the admin app (`<Main assetMetadataSchema={assetMetadataSchema} />`) so the
+asset edit form shows your fields, and use the bound `asset()` builder wherever components or
+documents select assets.
+
+## Typed metadata in components
+
+Fields created with the bound builder can `map` the asset record (including your custom metadata,
+fully typed) into the resolved value the component receives:
+
+```ts twoslash title="figure.schema.ts"
+// @filename: asset-metadata.ts
+import { createAssetField } from '@rblocks/core/fields'
+import { field } from '@rblocks/core/schema'
+import { z } from 'zod'
+
+export const assetMetadataSchema = z.object({
+  copyright: field.string({ label: 'Copyright' }).optional(),
+})
+
+export const asset = createAssetField(assetMetadataSchema)
+
+// @filename: figure.schema.ts
+// ---cut---
+import { defineComponent, field } from '@rblocks/core/schema'
+import { asset } from './asset-metadata'
+
+export const figureSchema = defineComponent({
+  type: 'figure',
+  props: field.object({
+    image: asset({
+      label: 'Image',
+      accept: ['image'],
+      map: ({ altText, customMetadata }) => ({
+        alt: altText,
+        meta: { credit: customMetadata?.copyright ?? null },
+      }),
+    }),
+  }),
+})
+```
+
+Metadata fields arrive as optional at read time, since stored metadata may predate the schema.
+
+Selecting assets in components (accepted kinds, image delivery and responsive widths, multiple
+selection) is covered by the [asset field](/schema/fields/asset).

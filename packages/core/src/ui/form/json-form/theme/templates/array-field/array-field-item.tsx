@@ -12,6 +12,7 @@ import { isEqual } from 'es-toolkit/compat'
 
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
 
+import { stringifyPreview } from '../object-field/object-preview.js'
 import { LazyArrayItem } from './lazy-array-item.js'
 import { useLazyArrayItem } from './lazy-item-context.js'
 import { useArrayOrderable } from './orderable-context.js'
@@ -42,8 +43,16 @@ function ArrayFieldItemTemplateImpl<
   S extends StrictRJSFSchema = RJSFSchema,
   F extends FormContextType = FormContextType,
 >(props: ArrayFieldItemTemplateProps<T, S, F>) {
-  const { children, buttonsProps, itemKey, uiSchema, registry } = props
+  const {
+    children,
+    buttonsProps,
+    itemKey,
+    uiSchema,
+    parentUiSchema,
+    registry,
+  } = props
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
+  const { previewField } = getUiOptions<T, S, F>(parentUiSchema)
   const ArrayFieldItemButtonsTemplate = getTemplate<
     'ArrayFieldItemButtonsTemplate',
     T,
@@ -67,7 +76,10 @@ function ArrayFieldItemTemplateImpl<
           fieldId={childProps?.fieldPathId?.$id ?? itemKey}
           title={childProps?.title}
           description={childProps?.schema?.description}
-          formData={childProps?.formData}
+          preview={stringifyPreview(childProps?.formData, {
+            schema: childProps?.schema,
+            previewField,
+          })}
         >
           {children}
         </LazyArrayItem>
@@ -89,6 +101,7 @@ const TOP_LEVEL_KEYS = [
   'disabled',
   'readonly',
   'hasToolbar',
+  'parentUiSchema',
 ] as const satisfies readonly (keyof ArrayFieldItemTemplateProps)[]
 
 const BUTTON_KEYS = [

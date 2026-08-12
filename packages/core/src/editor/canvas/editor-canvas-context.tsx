@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, createContext, use, useEffect, useRef } from 'react'
+import { type ReactNode, createContext, use, useEffect, useState } from 'react'
 
 import { useStore } from 'zustand'
 
@@ -9,6 +9,7 @@ import type {
   EditorCanvasStoreBundle,
 } from './editor-canvas-store.js'
 
+import { EditorInstanceProvider } from '../editor-instance-context.js'
 import { createEditorCanvasStore } from './editor-canvas-store.js'
 
 const EditorCanvasContext = createContext<EditorCanvasStoreBundle | null>(null)
@@ -37,22 +38,18 @@ export function useEditorCanvasStore<T>(
 }
 
 export function EditorCanvasProvider({ children }: { children: ReactNode }) {
-  const bundleRef = useRef<EditorCanvasStoreBundle | null>(
-    createEditorCanvasStore(),
-  )
+  const [bundle] = useState(createEditorCanvasStore)
 
   useEffect(() => {
-    const bundle = bundleRef.current
-    if (!bundle) return
     activeBundle = bundle
     return () => {
       if (activeBundle === bundle) activeBundle = null
     }
-  }, [])
+  }, [bundle])
 
   return (
-    <EditorCanvasContext.Provider value={bundleRef.current}>
-      {children}
+    <EditorCanvasContext.Provider value={bundle}>
+      <EditorInstanceProvider>{children}</EditorInstanceProvider>
     </EditorCanvasContext.Provider>
   )
 }

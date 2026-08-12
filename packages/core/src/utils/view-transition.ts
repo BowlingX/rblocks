@@ -1,8 +1,10 @@
+import { prefersReducedMotion } from './reduced-motion.js'
+
 export function withViewTransition(doc: Document, mutate: () => void) {
-  const reducedMotion = doc.defaultView?.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches
-  if (typeof doc.startViewTransition !== 'function' || reducedMotion) {
+  if (
+    typeof doc.startViewTransition !== 'function' ||
+    prefersReducedMotion(doc.defaultView)
+  ) {
     mutate()
     return
   }

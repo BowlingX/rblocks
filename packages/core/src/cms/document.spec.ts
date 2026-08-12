@@ -562,6 +562,13 @@ describe('PageDocument', () => {
       expect(doc.canDropType('twoColumns', textId, 'after')).toBe(false)
     })
 
+    it('allows any type inside the root container', () => {
+      const doc = createPageDocument({ ydoc, registry: testRegistry })
+
+      expect(doc.canDropType('text', 'root', 'inside')).toBe(true)
+      expect(doc.canDropType('twoColumns', 'root', 'inside')).toBe(true)
+    })
+
     it('returns false (no throw) for unknown targets or invalid slots', () => {
       const doc = createPageDocument({ ydoc, registry: testRegistry })
       const containerId = doc.addNode('root', 'container', { padding: 0 })

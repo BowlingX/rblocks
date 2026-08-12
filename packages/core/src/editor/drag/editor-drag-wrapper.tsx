@@ -9,15 +9,17 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import {
   classifyDrag,
-  createDragPreview,
+  isCreateSource,
   DRAG_TYPE_CREATE,
   DRAG_TYPE_MOVE,
   DRAG_TYPE_SYMBOL_REF,
   readMoveSourceId,
+  useLabelDragImage,
 } from '#ui/dnd-constants'
 
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { type RegisteredIframe, useEditorStore } from '../store.js'
+import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
+import { type EditorStoreApi } from '../store.js'
 import { applyDrop } from './apply-drop.js'
 import { messages } from './editor-drag-wrapper.lang.js'
 import cssStyles from './editor-drag-wrapper.module.css'
@@ -34,29 +36,121 @@ interface EditorDragWrapperProps {
 }
 
 function resolveDraggedElement(
-  iframes: Map<string, RegisteredIframe>,
+  store: EditorStoreApi,
   draggedIframeId: string,
   draggedNodeId: string,
 ) {
-  const state = useEditorStore.getState()
+  const state = store.getState()
   const cached = state.draggedElement
   if (cached?.isConnected) return cached
-  const win = iframes.get(draggedIframeId)?.iframeRef.current?.contentWindow
+  const win =
+    state.iframes.get(draggedIframeId)?.iframeRef.current?.contentWindow
   const el =
     win?.document.querySelector(`[data-node-id="${draggedNodeId}"]`) ?? null
   state.setDraggedElement(el)
   return el
 }
 
-/**
- * Wrapper that provides a stable draggable container for the entire editor.
- * Handles drag operations from both the canvas and toolbar buttons.
- */
-export const EditorDragWrapper = memo(function EditorDragWrapper({
-  children,
-  doc,
-}: EditorDragWrapperProps) {
+function resolveDragStartSource(
+  store: EditorStoreApi,
+  doc: PageDocument<SchemaRegistry>,
+  e: React.DragEvent,
+) {
+  const state = store.getState()
+  const { transformedElementRef, iframes } = state
+  if (!transformedElementRef) return null
+  const isToolbarDrag = (e.target as HTMLElement).closest(
+    '[data-toolbar-drag-handle]',
+  )
+  // rect stays undefined for toolbar drags, which keeps the current selection
+  if (isToolbarDrag) {
+    return resolveToolbarDragSource(iframes, {
+      nodeId: state.selectedNodeId,
+      iframeId: state.selectedIframeId,
+    })
+  }
+  return resolvePointDragSource(
+    transformedElementRef,
+    iframes,
+    e.clientX,
+    e.clientY,
+    doc.ydoc.guid,
+  )
+}
+
+function applyDropFromEvent(
+  store: EditorStoreApi,
+  doc: PageDocument<SchemaRegistry>,
+  e: React.DragEvent,
+) {
+  const state = store.getState()
+  const { dropTarget: target } = state
+  if (!target) return
+  try {
+    applyDrop(doc, target, {
+      componentType: e.dataTransfer.getData(DRAG_TYPE_CREATE),
+      symbolRefId: e.dataTransfer.getData(DRAG_TYPE_SYMBOL_REF),
+      symbolName: state.draggedSymbol?.name,
+      draggedNodeId: readMoveSourceId(e.dataTransfer, state.draggedNodeId),
+    })
+  } catch (error) {
+    console.error('invariant: drop passed validation but mutation threw', error)
+  }
+}
+
+function useDragStartHandler(doc: PageDocument<SchemaRegistry>) {
   const intl = useIntl()
+  const store = useEditorStoreApi()
+  const transformedElementRef = useEditorStore((s) => s.transformedElementRef)
+  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
+  const setLabelDragImage = useLabelDragImage()
+
+  return useCallback(
+    (e: React.DragEvent) => {
+      if (!transformedElementRef || isEditingRichText) {
+        return
+      }
+
+      const source = resolveDragStartSource(store, doc, e)
+      if (!source) {
+        e.preventDefault()
+        return
+      }
+
+      setLabelDragImage(
+        e.dataTransfer,
+        resolveDragLabel(doc, source, intl.formatMessage(messages.symbol)),
+      )
+      e.dataTransfer.effectAllowed = 'move'
+      e.dataTransfer.setData('text/plain', source.nodeId)
+      e.dataTransfer.setData(DRAG_TYPE_MOVE, source.nodeId)
+
+      const { setDragState, setSelected, setHovered } = store.getState()
+      setDragState(true, source.iframeId, source.nodeId, source.element)
+      setHovered(null)
+
+      if (source.rect) {
+        setSelected({
+          iframeId: source.iframeId,
+          nodeId: source.nodeId,
+          rect: source.rect,
+          isSymbol: false,
+        })
+      }
+    },
+    [
+      transformedElementRef,
+      doc,
+      store,
+      isEditingRichText,
+      intl,
+      setLabelDragImage,
+    ],
+  )
+}
+
+function useDragHandlers(doc: PageDocument<SchemaRegistry>) {
+  const store = useEditorStoreApi()
   const {
     transformedElementRef,
     iframes,
@@ -78,76 +172,8 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   )
 
   const setDropTarget = useEditorStore((s) => s.setDropTarget)
-  const setDragState = useEditorStore((s) => s.setDragState)
-  const setDragPreviewElement = useEditorStore((s) => s.setDragPreviewElement)
-  const setSelected = useEditorStore((s) => s.setSelected)
-  const setHovered = useEditorStore((s) => s.setHovered)
-  const isEditingRichText = useRichTextEditingStore((s) => s.isEditing)
 
-  const handleDragStart = useCallback(
-    (e: React.DragEvent) => {
-      if (!transformedElementRef || isEditingRichText) {
-        return
-      }
-
-      const isToolbarDrag = (e.target as HTMLElement).closest(
-        '[data-toolbar-drag-handle]',
-      )
-      const { selectedNodeId, selectedIframeId } = useEditorStore.getState()
-
-      // rect stays undefined for toolbar drags, which keeps the current selection
-      const source = isToolbarDrag
-        ? resolveToolbarDragSource(iframes, {
-            nodeId: selectedNodeId,
-            iframeId: selectedIframeId,
-          })
-        : resolvePointDragSource(
-            transformedElementRef,
-            iframes,
-            e.clientX,
-            e.clientY,
-            doc.ydoc.guid,
-          )
-
-      if (!source) {
-        e.preventDefault()
-        return
-      }
-
-      const preview = createDragPreview(
-        resolveDragLabel(doc, source, intl.formatMessage(messages.symbol)),
-      )
-
-      e.dataTransfer.setDragImage(preview, 0, 0)
-      e.dataTransfer.effectAllowed = 'move'
-      e.dataTransfer.setData('text/plain', source.nodeId)
-      e.dataTransfer.setData(DRAG_TYPE_MOVE, source.nodeId)
-
-      setDragPreviewElement(preview)
-      setDragState(true, source.iframeId, source.nodeId, source.element)
-      setHovered(null)
-
-      if (source.rect) {
-        setSelected({
-          iframeId: source.iframeId,
-          nodeId: source.nodeId,
-          rect: source.rect,
-          isSymbol: false,
-        })
-      }
-    },
-    [
-      transformedElementRef,
-      iframes,
-      doc,
-      setDragPreviewElement,
-      setDragState,
-      setSelected,
-      setHovered,
-      isEditingRichText,
-      intl,
-    ],
-  )
+  const handleDragStart = useDragStartHandler(doc)
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
@@ -155,25 +181,23 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       if (source === 'none') return
 
       e.preventDefault()
-      const isCreate = source === 'create' || source === 'symbolCreate'
-      e.dataTransfer.dropEffect = isCreate ? 'copy' : 'move'
-
-      setDropTarget(
-        resolveDropTarget({
-          source,
-          transformedElementRef,
-          iframes,
-          clientX: e.clientX,
-          clientY: e.clientY,
-          doc,
-          draggedNodeId,
-          draggedIframeId,
-          draggedComponentType,
-          draggedSymbol,
-          getDraggedElement: (iframeId, nodeId) =>
-            resolveDraggedElement(iframes, iframeId, nodeId),
-        }),
-      )
+      const target = resolveDropTarget({
+        source,
+        transformedElementRef,
+        iframes,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        doc,
+        draggedNodeId,
+        draggedIframeId,
+        draggedComponentType,
+        draggedSymbol,
+        getDraggedElement: (iframeId, nodeId) =>
+          resolveDraggedElement(store, iframeId, nodeId),
+      })
+      const isCreate = isCreateSource(source)
+      e.dataTransfer.dropEffect = isCreate ? (target ? 'copy' : 'none') : 'move'
+      setDropTarget(target)
     },
     [
       isDragging,
@@ -185,6 +209,7 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
       draggedSymbol,
       setDropTarget,
       doc,
+      store,
     ],
   )
 
@@ -200,16 +225,11 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   )
 
   const endDrag = useCallback(() => {
-    const dragPreview = useEditorStore.getState().dragPreviewElement
-    if (dragPreview) {
-      dragPreview.remove()
-      setDragPreviewElement(null)
-    }
-
-    setDragState(false, null, null)
-    setDropTarget(null)
-    setSelected(null)
-  }, [setDragPreviewElement, setDragState, setDropTarget, setSelected])
+    const state = store.getState()
+    state.setDragState(false, null, null)
+    state.setDropTarget(null)
+    state.setSelected(null)
+  }, [store])
 
   const handleDragEnd = useCallback(
     (e: React.DragEvent) => {
@@ -223,33 +243,36 @@ export const EditorDragWrapper = memo(function EditorDragWrapper({
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault()
-
-      const state = useEditorStore.getState()
-      const { dropTarget: target } = state
-
-      if (target) {
-        try {
-          applyDrop(doc, target, {
-            componentType: e.dataTransfer.getData(DRAG_TYPE_CREATE),
-            symbolRefId: e.dataTransfer.getData(DRAG_TYPE_SYMBOL_REF),
-            symbolName: state.draggedSymbol?.name,
-            draggedNodeId: readMoveSourceId(
-              e.dataTransfer,
-              state.draggedNodeId,
-            ),
-          })
-        } catch (error) {
-          console.error(
-            'invariant: drop passed validation but mutation threw',
-            error,
-          )
-        }
-      }
-
+      applyDropFromEvent(store, doc, e)
       endDrag()
     },
-    [doc, endDrag],
+    [doc, store, endDrag],
   )
+
+  return {
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDragEnd,
+    handleDrop,
+  }
+}
+
+/**
+ * Wrapper that provides a stable draggable container for the entire editor.
+ * Handles drag operations from both the canvas and toolbar buttons.
+ */
+export const EditorDragWrapper = memo(function EditorDragWrapper({
+  children,
+  doc,
+}: EditorDragWrapperProps) {
+  const {
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDragEnd,
+    handleDrop,
+  } = useDragHandlers(doc)
 
   return (
     <div

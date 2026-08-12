@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { cx } from 'cva'
 import { flushSync } from 'react-dom'
@@ -100,7 +101,7 @@ export function usePortalContainer() {
  * - Scoped CSS reset (only affects children)
  * - Design tokens via CSS custom properties
  * - Theme context for light/dark mode
- * - Direction
+ * - Direction, including Base UI's direction context for RTL behavior
  * - Portal container for Base UI components
  *
  * Color schemes are opt-in. Import the corresponding CSS file
@@ -170,6 +171,17 @@ export function ThemeProvider({
     }
   }, [rootClassName, dataColorScheme])
 
+  const content = (
+    <div
+      dir={direction}
+      className={rootClassName}
+      data-theme={theme}
+      data-color-scheme={dataColorScheme}
+    >
+      {children}
+    </div>
+  )
+
   return (
     <ThemeContext.Provider
       value={useMemo(
@@ -177,14 +189,11 @@ export function ThemeProvider({
         [theme, colorScheme, portalContainer, setTheme],
       )}
     >
-      <div
-        dir={direction}
-        className={rootClassName}
-        data-theme={theme}
-        data-color-scheme={dataColorScheme}
-      >
-        {children}
-      </div>
+      {direction === 'ltr' || direction === 'rtl' ? (
+        <DirectionProvider direction={direction}>{content}</DirectionProvider>
+      ) : (
+        content
+      )}
     </ThemeContext.Provider>
   )
 }

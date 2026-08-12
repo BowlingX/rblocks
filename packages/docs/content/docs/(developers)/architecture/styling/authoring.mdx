@@ -1,0 +1,143 @@
+---
+title: Component authoring
+description: Folder layout, layer discipline, and cva conventions for components inside @rblocks/core.
+---
+
+This page is the internal contract for components inside `@rblocks/core`. Read it when working on core itself, or when building UI that must match core's conventions closely. For the token system, cascade layers, and theming model, see [Styling architecture](/architecture/styling).
+
+## Folder layout
+
+Components live under `packages/core/src/ui/`, primitives first:
+
+| Location     | Contents                                                                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui/` (root) | Primitives: button, icon-button, spinner, text, tooltip, popover, menu, panel, toolbar, tree, accordion, avatar, avatar-stack, badge, dialog, toast, …      |
+| `ui/form/`   | Form controls: checkbox, chip, color-picker, combobox, field, input, json-form, number-field, otp-field, radio-segment-buttons, select, switch, tree-select |
+| `ui/layout/` | Editor chrome: editor-layout, floating-bottom-bar, logo, menubar, resizable-sidebar, tabs, topbar                                                           |
+| `ui/theme/`  | ThemeProvider, design tokens, color schemes                                                                                                                 |
+| `ui/shared/` | Cross-component helpers: collapsible-base, truncate, inline-row, popup-arrow, menu-item-highlight, icons                                                    |
+
+Example for a single-component folder:
+
+```
+src/ui/button/
+  button.tsx           component + cva recipe
+  button.stories.tsx   Storybook stories
+  styles.module.css    @layer blocks.components { … }
+  index.ts             public exports
+```
+
+Multi-part components keep one file per part with a single shared stylesheet:
+
+```
+src/ui/panel/
+  panel-root.tsx  panel-header.tsx  panel-body.tsx  panel-footer.tsx
+  namespace.ts         re-exports the parts
+  styles.module.css    one module for all parts
+  index.ts             export * as Panel from './namespace.js'
+```
+
+<Callout type="warn">
+  The package's `./*` export map resolves through `index.ts`. A folder without
+  one (Accordion, today) is unreachable for consumers no matter what it exports
+  internally.
+</Callout>
+
+## Layer discipline
+
+The cascade order is declared in `src/preamble.css` (and repeated in `ui/theme/blocks.module.css`):
+
+```css
+@layer blocks;
+@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
+```
+
+This preamble is exactly what ships as `@rblocks/core/style.css`: the `development` export condition resolves it to `src/preamble.css`, and the production build emits `dist/style.css` containing only the preamble plus a license banner.
+
+Component CSS is never concatenated into it. The build code-splits it per chunk (`cssCodeSplit: true`) into `dist/assets/<name>-<hash>.css` and injects `import './….css'` statements into each JS chunk, so importing a component loads its own stylesheet (`sideEffects: ["**/*.css"]` keeps those imports alive). Consumers import `style.css` once, before any component, to lock the layer order by first sighting.
+
+That build shape is why `blocks.modifiers` exists. Within one layer, equal-specificity conflicts resolve by stylesheet source order, and source order differs between dev (per-module style injection) and production (per-chunk stylesheets loaded in module-graph order). The rules:
+
+- Every CSS module declares its layer. A component's own elements are styled in `@layer blocks.components`; variant overrides live in the same file, same layer.
+- Any class that lands on an element already carrying another in-repo component's class goes in `@layer blocks.modifiers`, even if it only adds properties the target doesn't set today. This covers every channel: `className` pass-through props, the `class:` argument of shared cva helpers (`popupSurface({ class: styles['popup'] })`), and base-over-base composition.
+
+Real examples:
+
+- IconButton's square-sizing overrides on top of Button (the whole module sits in `blocks.modifiers`).
+- Tooltip and Popover, whose modules split into a `blocks.components` section for own elements and a `blocks.modifiers` section for classes merged into `popupSurface`.
+- Panel's overrides of the shared collapsible-base classes.
+- `framelessPanels` (`ui/panel/frameless.ts`), a container class that strips borders of nested Panels.
+
+## Variants and class merging
+
+Variants use `cva` in object form with CSS-module classes, and variant props are typed with `VariantProps` intersected into the underlying props. See the Button for example:
+
+```tsx
+const button = cva({
+  base: styles['root'],
+  variants: {
+    variant: {
+      primary: styles['primary'],
+      secondary: styles['secondary'],
+      ghost: styles['ghost'],
+      muted: styles['muted'],
+      danger: styles['danger'],
+    },
+    size: { sm: styles['sm'], md: styles['md'] },
+  },
+  defaultVariants: { variant: 'secondary', size: 'md' },
+})
+
+interface ButtonProps
+  extends ComponentProps<typeof BaseButton>, VariantProps<typeof button> {
+  startIcon?: ReactNode
+}
+```
+
+Class merging uses `cx` from `cva`: `className={cx(button({ variant, size }), className)}`. `clsx` is not a dependency. One deliberate exception: Menu parts replace rather than merge (`className ?? defaultClass` in `menu-parts.tsx`), which also lets Base UI's `(state) => string` callback form of `className` flow through unchanged.
+
+Shared styling is done with single-purpose cva helpers composed via the `class`/`className` argument; cva `compose` is used nowhere. The inventory:
+
+- `popupSurface` (`ui/form/popup-surface.ts`): chrome for floating popups (border, elevation, enter/exit animation)
+- `surfaceBody`/`surfaceHeader`/`surfaceFooter`/`surfaceTitle` (`ui/surface/surface.ts`): body has gap variants `sm`/`md`/`lg`
+- the `field*` helpers (`ui/form/field-trigger.ts`): shared by Combobox, TreeSelect, and Select
+- `menuItemSurface` (`ui/menu/item-surface.ts`): composes `menuItemHighlight` from `ui/shared/`
+- `fieldLabel` (`ui/form/field-label.ts`)
+- `listboxItem`/`listboxGroupLabel` (`ui/form/listbox-item.ts`): shared by Combobox and Select
+- `controlLabel`/`controlLabelText` (`ui/form/control-label`)
+- `truncate`, `inlineRow`, `popupArrow`, `menuItemHighlight` from `ui/shared/`
+
+Public custom properties are `--blocks-`-prefixed kebab-case tokens; component-internal ones stay unprefixed and module-local (`--progress-size`, `--toast-height`, `--collapsible-panel-height`).
+
+## Multi-part surfaces
+
+Three public API shapes coexist; which one a component ships is the author's call:
+
+| Shape                  | Components                                  | Contract                                                                                             |
+| ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Namespaced parts       | Panel, Menu, ContextMenu, Tabs, ToggleGroup | `export * as X from './namespace.js'`, never `Object.assign`; parts share one `styles.module.css`    |
+| Data-driven shells     | Accordion, Breadcrumb                       | Single component rendering a uniform list from an `items` array                                      |
+| Fixed-layout prop bags | Tooltip, Popover                            | One component renders the whole Base UI tree; a typed `ComponentProps<typeof BasePart>` bag per part |
+
+Prop bags are added only when a real consumer needs one. Tooltip ships `triggerProps`/`portalProps`/`popupProps` but deliberately no `positionerProps` (its Positioner hardcodes `sideOffset={10}`). Adding a bag later is non-breaking; start lean.
+
+Polymorphism is Base UI's `render` prop (element form and `(props, state) =>` function form); there is no `as=` and no `asChild`. Components wrapping a Base UI primitive inherit `render` for free through `ComponentProps<typeof BasePart>`. Custom plumbing uses `useRender` + `mergeProps` from `@base-ui/react/use-render` and `@base-ui/react/merge-props` (reference implementations: `ui/text/text.tsx`, `ui/panel/panel-root.tsx`).
+
+`render` support is a convention where it comes free or a consumer needs it, not a universal guarantee:
+
+- Panel.Header/Body/Footer take plain div props.
+- Tabs.Item is config-only and renders null.
+- Accordion items are data objects.
+
+## Authoring checklist
+
+- Lives in `ui/<name>/` or one of the existing groups (`ui/form/`, `ui/layout/`), with an `index.ts` so the export map reaches it.
+- Every CSS module declares its `@layer`; own elements in `blocks.components`, anything landing on another component's element in `blocks.modifiers`.
+- References semantic `--blocks-*` tokens; no resets or global tokens in component modules.
+- Variants via `cva({ base, variants, defaultVariants })`; variant props typed with `VariantProps`.
+- Class merging via `cx` from `cva`; no `clsx`.
+- Colors via `light-dark()` tokens; no per-theme branches in component CSS.
+- Logical properties for inline spacing (`padding-inline`, `margin-inline-start`).
+- RTL and LTR are considered and tested in Storybook: layout, alignment, and keyboard navigation hold in both directions (wrap the story in `ThemeProvider direction="rtl"`).
+- Stories cover each variant axis at least once.
+- Multi-part surfaces export parts with `export * as` from a `namespace.ts`; no `Object.assign` namespaces.

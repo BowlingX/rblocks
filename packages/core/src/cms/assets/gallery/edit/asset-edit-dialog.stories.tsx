@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { graphql, HttpResponse } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -13,6 +13,7 @@ import {
   WorkspaceConfigProvider,
   type WorkspaceConfigValue,
 } from '#app/workspace-config.jsx'
+import { createCmsCache } from '#cms/apollo'
 import { makeFragmentData } from '#gql'
 import { createCustomField, field } from '#schema'
 import { Button } from '#ui/button'
@@ -125,7 +126,7 @@ const handlers = [
 
 const storyClient = new ApolloClient({
   link: new HttpLink({ uri: '/api/graphql' }),
-  cache: new InMemoryCache(),
+  cache: createCmsCache(),
 })
 
 const workspaceConfig: WorkspaceConfigValue = {

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs'
 
-import { create } from 'zustand'
+import { createStore, type StoreApi } from 'zustand'
 
 import type { RichTextNodeClasses, SingleBlockConfig } from '#schema'
 
@@ -46,7 +46,9 @@ interface RichTextEditingActions {
   ) => void
 }
 
-type RichTextEditingStore = RichTextEditingState & RichTextEditingActions
+export type RichTextEditingStore = RichTextEditingState & RichTextEditingActions
+
+export type RichTextEditingStoreApi = StoreApi<RichTextEditingStore>
 
 const initialHoverState: RichTextHoverState = {
   iframeId: null,
@@ -68,42 +70,46 @@ const initialState: RichTextEditingState = {
   singleBlock: null,
 }
 
-export const useRichTextEditingStore = create<RichTextEditingStore>((set) => ({
-  ...initialState,
+export function createRichTextEditingStore() {
+  return createStore<RichTextEditingStore>((set) => ({
+    ...initialState,
 
-  setRichTextHovered: (hover) =>
-    set((state) => {
-      const next = hover ?? initialHoverState
-      const prev = state.hoveredRichText
-      const sameRect = rectsEqual(prev.rect, next.rect)
-      if (
-        sameRect &&
-        prev.iframeId === next.iframeId &&
-        prev.nodeId === next.nodeId &&
-        prev.fieldPath === next.fieldPath
-      ) {
-        return state
-      }
-      return { hoveredRichText: sameRect ? { ...next, rect: prev.rect } : next }
-    }),
+    setRichTextHovered: (hover) =>
+      set((state) => {
+        const next = hover ?? initialHoverState
+        const prev = state.hoveredRichText
+        const sameRect = rectsEqual(prev.rect, next.rect)
+        if (
+          sameRect &&
+          prev.iframeId === next.iframeId &&
+          prev.nodeId === next.nodeId &&
+          prev.fieldPath === next.fieldPath
+        ) {
+          return state
+        }
+        return {
+          hoveredRichText: sameRect ? { ...next, rect: prev.rect } : next,
+        }
+      }),
 
-  startEditing: (params) =>
-    set({
-      isEditing: true,
-      iframeId: params.iframeId,
-      nodeId: params.nodeId,
-      fieldPath: params.fieldPath,
-      fragment: params.fragment,
-      nodeClasses: params.nodeClasses ?? null,
-      singleBlock: params.singleBlock ?? null,
-      hoveredRichText: initialHoverState,
-    }),
+    startEditing: (params) =>
+      set({
+        isEditing: true,
+        iframeId: params.iframeId,
+        nodeId: params.nodeId,
+        fieldPath: params.fieldPath,
+        fragment: params.fragment,
+        nodeClasses: params.nodeClasses ?? null,
+        singleBlock: params.singleBlock ?? null,
+        hoveredRichText: initialHoverState,
+      }),
 
-  stopEditing: () => set(initialState),
+    stopEditing: () => set(initialState),
 
-  updatePosition: (pos, dims) =>
-    set({
-      canvasPosition: pos,
-      dimensions: dims,
-    }),
-}))
+    updatePosition: (pos, dims) =>
+      set({
+        canvasPosition: pos,
+        dimensions: dims,
+      }),
+  }))
+}

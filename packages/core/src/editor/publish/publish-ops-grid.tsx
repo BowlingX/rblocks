@@ -160,7 +160,7 @@ export function PublishOpsGrid({
   )
 
   const grid = (
-    <DataGrid<PublishOp>
+    <DataGrid.Root<PublishOp>
       aria-label={intl.formatMessage(messages.gridLabel)}
       className={styles['grid']}
       columns={columns}

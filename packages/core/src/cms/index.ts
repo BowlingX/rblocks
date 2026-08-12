@@ -48,6 +48,7 @@ export {
 export {
   type ComponentRegistry,
   type ComponentRegistryEntry,
+  deriveSchemaRegistry,
   getFormSnapshot,
   PageRenderer,
   type PageRendererProps,

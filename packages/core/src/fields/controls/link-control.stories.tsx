@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react'
 
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { HttpResponse } from 'msw'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -8,11 +8,13 @@ import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
 import { createPageDocument, type ComponentRegistry } from '#cms'
+import { createCmsCache } from '#cms/apollo'
 import {
   type FetchSubtreeQuery,
   mockFetchSubtreeQueryBlocks,
 } from '#cms/static/__mocks__/msw.js'
-import { ComponentPropsForm, useEditorStore } from '#editor'
+import { ComponentPropsForm } from '#editor'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { link } from '#fields'
 import { defineComponent, field } from '#schema'
 
@@ -79,13 +81,7 @@ function StoryApolloProvider({ children }: { children: ReactNode }) {
     () =>
       new ApolloClient({
         link: new HttpLink({ uri: '/api/graphql' }),
-        cache: new InMemoryCache({
-          possibleTypes: { DocumentTree: ['DocumentFolder', 'PageNode'] },
-          typePolicies: {
-            DocumentFolder: { keyFields: ['rowId'] },
-            PageNode: { keyFields: ['rowId'] },
-          },
-        }),
+        cache: createCmsCache(),
       }),
     [],
   )
@@ -306,7 +302,7 @@ export const PropsFormEndToEnd = meta.story({
     const nodeId = doc.addNode('root', 'linkComponent', {})
     propsFormState = { doc, nodeId }
 
-    useEditorStore.setState({ selectedNodeId: nodeId })
+    getActiveEditorStore().setState({ selectedNodeId: nodeId })
 
     return (
       <StoryApolloProvider>

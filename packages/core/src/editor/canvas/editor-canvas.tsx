@@ -14,7 +14,11 @@ import { useShallow } from 'zustand/react/shallow'
 import { InfiniteCanvas } from '#ui/canvas'
 import { useCanvasKeyBindings } from '#ui/canvas/hooks'
 
-import { useEditorStore } from '../store.js'
+import {
+  isEditorInstanceActive,
+  useEditorInstanceId,
+} from '../editor-instance-context.js'
+import { useEditorStore } from '../editor-store-context.js'
 import { useUndoManager } from '../undo-context.js'
 import { useEditorCanvasContext } from './editor-canvas-context.js'
 
@@ -34,6 +38,7 @@ export const EditorCanvas = memo(function EditorCanvas({
   ...canvasProps
 }: EditorCanvasProps) {
   const { store, canvasRef } = useEditorCanvasContext()
+  const instanceId = useEditorInstanceId()
 
   const {
     setIsCanvasTransforming,
@@ -59,6 +64,11 @@ export const EditorCanvas = memo(function EditorCanvas({
       setCanvasElement(null)
     }
   }, [setTransformedElementRef, setCanvasElement, canvasRef])
+
+  const isKeyBindingTarget = useCallback(
+    () => isEditorInstanceActive(instanceId),
+    [instanceId],
+  )
 
   const handleScaleChange = useCallback(
     (scale: number) => {
@@ -115,6 +125,7 @@ export const EditorCanvas = memo(function EditorCanvas({
     controlsRef,
     tool,
     canvasRef: canvasElementRef,
+    isActive: isKeyBindingTarget,
     onSpaceHoldChange: setSpaceDragActive,
     onToolChange: setTool,
     onUndo: undo,

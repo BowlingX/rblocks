@@ -12,7 +12,6 @@ import {
   PageRenderer,
   createPageDocument,
 } from '#cms'
-import { useRichTextEditingStore } from '#editor'
 import { defineComponent, field, type PropsOf } from '#schema'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -21,6 +20,7 @@ import {
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
 import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+import { getActiveRichTextEditingStore } from './richtext-store-context.js'
 
 const arraySchema = defineComponent({
   type: 'richTextList',
@@ -167,7 +167,9 @@ export const EditsMovedArrayItem = meta.story({
       movedFieldPath,
     )
 
-    expect(useRichTextEditingStore.getState().fieldPath).toBe(movedFieldPath)
+    expect(getActiveRichTextEditingStore().getState().fieldPath).toBe(
+      movedFieldPath,
+    )
     expect(
       editable.closest<HTMLElement>('[data-richtext-field]')?.dataset[
         'richtextField'
@@ -179,7 +181,7 @@ export const EditsMovedArrayItem = meta.story({
     )
     expect(otherEditable.length).toBe(0)
 
-    const boundFragment = useRichTextEditingStore.getState().fragment
+    const boundFragment = getActiveRichTextEditingStore().getState().fragment
     if (!boundFragment) throw new Error('editor not bound to a fragment')
     expect(boundFragment.toString()).toContain('Charlie')
     expect(boundFragment.toString()).not.toContain('Alpha')

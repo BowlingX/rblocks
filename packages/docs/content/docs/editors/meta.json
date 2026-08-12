@@ -1,0 +1,14 @@
+{
+  "title": "Editors",
+  "description": "For content editors",
+  "icon": "PenLine",
+  "root": true,
+  "pages": [
+    "index",
+    "interface",
+    "documents",
+    "assets",
+    "publishing",
+    "variants"
+  ]
+}

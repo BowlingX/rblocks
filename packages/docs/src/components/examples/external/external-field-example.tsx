@@ -4,7 +4,7 @@ import { ReactNode } from 'react'
 
 import { ExternalDataProvider } from '@rblocks/core/ui/form/json-form'
 
-interface WeatherExampleProps {
+interface NoopExternalDataProviderProps {
   staleFields?: string[]
   children: ReactNode
 }
@@ -13,10 +13,10 @@ const EMPTY_STALE_FIELDS: string[] = []
 const EMPTY_EXTERNAL_DATA = {}
 const noop = () => {}
 
-export const WeatherExample = ({
+export const NoopExternalDataProvider = ({
   staleFields = EMPTY_STALE_FIELDS,
   children,
-}: WeatherExampleProps) => (
+}: NoopExternalDataProviderProps) => (
   <ExternalDataProvider
     externalData={EMPTY_EXTERNAL_DATA}
     onRefreshField={noop}

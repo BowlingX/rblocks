@@ -116,6 +116,11 @@ interface InfiniteCanvasProps {
    * `initialScale`.
    */
   initialView?: 'fit'
+  /**
+   * Skip camera animations and jump straight to the target. Defaults to the
+   * user's `prefers-reduced-motion` setting; pass `false` to always animate.
+   */
+  reducedMotion?: boolean
   onTransformStart?: () => void
   onTransformEnd?: () => void
   onScaleChange?: (scale: number) => void
@@ -150,6 +155,7 @@ function InfiniteCanvas({
   viewportPadding,
   center,
   initialView,
+  reducedMotion,
   onTransformEnd,
   onTransformStart,
   onScaleChange,
@@ -327,6 +333,7 @@ function InfiniteCanvas({
   const { animateTransform, cancelAnimation } = useCanvasAnimation({
     transformRef: transformStateRef,
     setTransform,
+    reducedMotion,
   })
 
   useIsoLayoutEffect(() => {

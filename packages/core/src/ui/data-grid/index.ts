@@ -1,15 +1,10 @@
+export * as DataGrid from './namespace.js'
 export {
-  DataGrid,
   createDataGridColumns,
   type DataGridColumn,
   type DataGridProps,
 } from './data-grid.js'
-export {
-  SELECT_COLUMN_ID,
-  SelectCell,
-  SelectHeader,
-  createSelectColumn,
-} from './select-column.js'
+export { SELECT_COLUMN_ID, createSelectColumn } from './select-column.js'
 export { ExpandToggle } from './expand-toggle.js'
 export { createUserColumn } from './user-column.js'
 export type {

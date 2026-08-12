@@ -8,7 +8,6 @@ const STATUS_RANK: Record<PublishStatus, number> = {
   applying: 2,
   applied: 3,
   failed: 3,
-  cancelled: 3,
 }
 
 function statusRank(status: unknown) {

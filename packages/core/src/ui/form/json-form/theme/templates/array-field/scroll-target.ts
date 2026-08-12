@@ -1,0 +1,89 @@
+'use client'
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+
+import {
+  observeWindowOffset,
+  observeWindowRect,
+  type VirtualizerOptions,
+  windowScroll,
+} from '@tanstack/react-virtual'
+
+export type ScrollTarget = HTMLElement | Window
+
+export function isWindowTarget(target: ScrollTarget): target is Window {
+  return target === (target as Window).window
+}
+
+function findScrollParent(node: HTMLElement): ScrollTarget {
+  let current: HTMLElement | null = node.parentElement
+  while (current) {
+    const { overflowY } = getComputedStyle(current)
+    if (overflowY === 'auto' || overflowY === 'scroll') return current
+    current = current.parentElement
+  }
+  return node.ownerDocument.defaultView ?? window
+}
+
+// Page scrolls fire on window, not the scrollingElement, so windows use the
+// window observers; useFlushSync would commit synchronously mid-scroll.
+export const WINDOW_TARGET_OPTIONS = {
+  observeElementOffset: observeWindowOffset,
+  observeElementRect: observeWindowRect,
+  scrollToFn: windowScroll,
+  useFlushSync: false,
+} as unknown as Partial<VirtualizerOptions<HTMLElement, Element>>
+
+function scrollMarginFor(container: HTMLElement, target: ScrollTarget) {
+  const cr = container.getBoundingClientRect()
+  if (isWindowTarget(target)) return cr.top + target.scrollY
+  const sr = target.getBoundingClientRect()
+  return cr.top - sr.top + target.scrollTop
+}
+
+export function useScrollTargetMargin(itemCount: number) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [scrollTarget, setScrollTarget] = useState<ScrollTarget | null>(null)
+  const [scrollMargin, setScrollMargin] = useState(0)
+
+  const handleContainerRef = useCallback((node: HTMLDivElement | null) => {
+    containerRef.current = node
+    if (!node) {
+      setScrollTarget(null)
+      return
+    }
+    const sp = findScrollParent(node)
+    setScrollMargin(scrollMarginFor(node, sp))
+    setScrollTarget(sp)
+  }, [])
+
+  const recomputeScrollMargin = useCallback(() => {
+    const container = containerRef.current
+    if (!container || !scrollTarget) return
+    const next = scrollMarginFor(container, scrollTarget)
+    setScrollMargin((prev) => (prev === next ? prev : next))
+  }, [scrollTarget])
+
+  useLayoutEffect(recomputeScrollMargin, [recomputeScrollMargin, itemCount])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !scrollTarget) return
+    const ro = new ResizeObserver(recomputeScrollMargin)
+    ro.observe(container)
+    ro.observe(
+      isWindowTarget(scrollTarget)
+        ? scrollTarget.document.documentElement
+        : scrollTarget,
+    )
+    return () => ro.disconnect()
+  }, [scrollTarget, recomputeScrollMargin])
+
+  return { scrollTarget, scrollMargin, handleContainerRef }
+}

@@ -135,7 +135,7 @@
 
     /* Only lime and cobalt are approved mark colourways; other hues use ink. */
     --blocks-logo-mark: light-dark(
-      var(--blocks-brand-lime-800),
+      var(--blocks-brand-lime-700),
       var(--blocks-brand-lime-400)
     );
 

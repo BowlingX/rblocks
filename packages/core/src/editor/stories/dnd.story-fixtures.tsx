@@ -151,13 +151,9 @@ const sliderStyle: CSSProperties = {
 
 const sliderTrackStyle: CSSProperties = { display: 'flex', height: '100%' }
 
-const sliderContentsCss =
-  '[data-slider-track] [data-slot] > * { display: contents }'
-
 function Slider({ slots }: { title: string; slots: { slides: ReactNode } }) {
   return (
     <section style={sliderStyle}>
-      <style>{sliderContentsCss}</style>
       <div data-slider-track="" style={sliderTrackStyle}>
         {slots.slides}
       </div>

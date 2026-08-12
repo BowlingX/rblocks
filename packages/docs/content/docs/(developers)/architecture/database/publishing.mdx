@@ -1,0 +1,105 @@
+---
+title: Publishing
+description: The tables that record publish intent, apply it, and audit the result.
+---
+
+Four table groups make up the publish lifecycle: `publish` (the unit of intent), `publish_operation` (its ops), `published_tree` (the live mirror that URL resolution reads), and the audit tables. This page covers table shapes and guarantees. The process narrative lives at [Publish flow](/architecture/publish-flow), revert and restore at [History & restore](/architecture/history-restore).
+
+```mermaid
+erDiagram
+  publish ||--o{ publish_operation : "ops (cascade)"
+  publish |o..o| audit_publish_detail : "publish_id — no FK"
+  audit_log ||--o| audit_publish_detail : "detail (PK = FK)"
+  audit_log ||--o| audit_template_detail : "detail (PK = FK)"
+  document_tree |o..o| published_tree : "same id — no FK"
+```
+
+## `publish`
+
+"The unit of editor intent that groups operations to apply atomically, like a git commit." No direct writes: every mutation goes through functions.
+
+| Column                        | Notes                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `status`                      | `publish_status`: `draft → pending → applying`, then `applied` or `failed`. |
+| `comment`                     | Optional human description ("Q3 release", "Fix typo on /about").            |
+| `submitted_at` / `applied_at` | Stamped on submit and on finish.                                            |
+| `error_reason`                | Set by `finish_publish` on failure, e.g. `2 op(s) failed`.                  |
+| `created_by`                  | Informational only: the first author who touched the draft.                 |
+| `submitted_by`                | Who called `submit_publish`.                                                |
+| `contributors`                | `text[]`: every editor who queued an op, including ops later deduped away.  |
+
+<Callout type="warn">
+  `failed` is terminal. Recovery runs through the carry-on-failure trigger
+  described in [Publish flow](/architecture/publish-flow).
+</Callout>
+
+A partial unique index (`publish_only_one_draft on ((true)) where status = 'draft'`) enforces **one global draft at a time**.
+
+Anyone with `content_write` contributes ops to it; submitting requires `document_publish`. Reads are gated on `publish_read`, held by every authenticated app role plus OAuth bearer clients with the `publish:read` scope (cache-invalidation hydration).
+
+## `publish_operation`
+
+One operation within a publish. `operation` is `publish_op_kind` with **seven** values: `add`, `move`, `rename_slug`, `update_metadata`, `delete`, `publish_content`, `unpublish`. GraphQL exposes each row polymorphically as `PublishOperationAdd` … `PublishOperationUnpublish` (single-table interface on `operation`).
+
+| Column                 | Notes                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tree`                 | `publish_tree_kind`: `document`, `symbol`, `template`. `template` is never queued as an op (templates have no publish flow); it exists as the tree tag for template orphans in `orphaned_documents()`.                                                                                                                                                                                 |
+| `target_id`            | No FK. Tree ops: the `DocumentTree` or `SymbolTree` row id. `publish_content` / `unpublish`: the `DocumentVariant` row id. The target may no longer exist at apply time; apply functions skip instead of failing (`publish_content` / `unpublish` are marked skipped; `move` / `rename_slug` / `update_metadata` no-op). The exception is `add`, which fails if the draft row is gone. |
+| `payload`              | Op-specific input. Hidden from GraphQL; consumers use the typed per-variant fields (e.g. `PublishOperationRenameSlug.newSlug`).                                                                                                                                                                                                                                                        |
+| `expected_prior_state` | Queue-time optimistic-concurrency snapshot, hidden.                                                                                                                                                                                                                                                                                                                                    |
+| `status`               | `publish_op_status`: `pending`, `applied`, `failed`, `skipped`.                                                                                                                                                                                                                                                                                                                        |
+| `attempt_count`        | How many submit cycles the op has failed across; carry-on-failure refuses to re-carry past 3.                                                                                                                                                                                                                                                                                          |
+
+Ops are dedup-keyed by a unique index on `(publish_id, tree, target_id, operation)`; see [Publish flow](/architecture/publish-flow) for the upsert semantics on repeated edits.
+
+### Snapshot columns
+
+Three pre-apply snapshots with two different capture points:
+
+| Column                                                   | Captured by                                                                                                                             | Contents and consumers                                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before_published_content` / `before_published_metadata` | `start_applying_publish`, for `publish_content` / `unpublish` ops                                                                       | The variant's live `published_*` payloads. Fills nulls only, so a worker retry never overwrites the original capture. Feeds the audit content diff.                                                                                                           |
+| `before_tree_state`                                      | `start_applying_publish`, for `move` / `rename_slug` / `update_metadata` ops                                                            | Prior `parent_id`, `order_index`, `slug`, `name`, `type`, `node_type`, `document_id` from the `published_tree` row. Consumed by `revert_publish_operation` / `revert_symbol_publish_operation` and the `previousSlugPath` computed field.                     |
+| `deleted_subtree_snapshot`                               | **`apply_op_delete`**, immediately before the `published_tree` row is deleted (null-guarded so a retry never overwrites a good capture) | jsonb array of every subtree row plus each wrapped document's baseline `published_data` / `published_metadata` / base64-encoded `data`. Feeds the `deletedNode` and `previousSlugPath` computed fields and the `wasPublished` flag of `orphaned_documents()`. |
+
+## `published_tree`
+
+The live tree structure: URL resolution (`resolve_published_path`) reads from here, never from `document_tree`.
+
+Columns mirror [`document_tree`](/architecture/database/trees) (same slug-format and folder/document shape checks; no `created_by` / `updated_by` / `search_text`) plus `published_at` (when the node was last applied to the mirror) and `published_by`.
+
+- `id` has **no default**: it matches the `document_tree` row id. Same id, **no FK**: the relationship is 0..1 ↔ 0..1. Only published nodes have a mirror row, and between a draft delete and its applied publish a mirror row exists with no draft counterpart.
+- `document_id` → `document` on delete cascade, unique where not null.
+- Folder rows have null `slug` / `slug_path` / `type`; folders are URL-transparent.
+- Folder edits queue tree ops like any other node (`add`, `move`, `update_metadata`, `delete`; never `rename_slug`, since folders have no slug). Independently of ops, `ensure_published_folder_ancestors` materializes missing folder ancestors lazily when a descendant document is applied (`on conflict (id) do nothing`).
+- **Select-only** (gated on `can_read_content()`); written exclusively by the apply pipeline: `apply_op_*`, `ensure_published_folder_ancestors`, `recompute_published_subtree`, `upsert_published_tree_for_document`.
+- Symbol-tree ops never touch this table: symbols have no URL, and their live shape is the variant's `published_data`.
+
+`document_tree`'s SELECT policy also leans on this table: `content_read_published` (renderer and cache-invalidation services) can read a draft node only once a mirror row exists here, so unpublished drafts stay hidden from published-only readers.
+
+## Audit tables
+
+Documents and symbols are audited at **publish-apply** time: one row per applied or failed publish with a diff summary, never on draft edits. Templates have no publish flow and are audited on **direct edits**. All three tables are read-only, gated on `audit_read`.
+
+### `audit_log`
+
+| Column        | Notes                                                                                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`      | `PUBLISH_APPLIED`, `PUBLISH_FAILED`, `TEMPLATE_CREATED`, `TEMPLATE_UPDATED`, `TEMPLATE_MOVED`, `TEMPLATE_DELETED`. The publish actions are written by the apply worker (and the synchronous `publish_document` path). |
+| `entity_type` | `publish` or `template`: a relational-mode interface that routes to the detail tables.                                                                                                                                |
+| `entity_id`   | The `Publish` row id for publish rows, the `TemplateTree` row id for template rows.                                                                                                                                   |
+| `user_id`     | → user, on delete set null. Null for system actions.                                                                                                                                                                  |
+
+### `audit_publish_detail`
+
+One row per applied publish: `comment`, `contributors`, `op_count` / `applied_count` / `failed_count` / `skipped_count`, `affected_docs`, and raw `tree_changes` / `content_diffs` jsonb (hidden; read via the typed `treeChangesDetail` / `contentDiffsList` fields).
+
+Durability guarantees:
+
+- `publish_id` has deliberately **no FK**: audit rows outlive deleted publishes.
+- A partial unique index on `publish_id` guards against double writes on worker retry, and `write_publish_audit` is itself idempotent: if a row already exists for the publish, it is reused, not duplicated.
+- The PK `audit_id` cascades from `audit_log`, so a detail row never outlives its log row.
+
+### `audit_template_detail`
+
+New and old `slug` / `slug_path` / `parent_id`, plus `node_type`, `document_id`, and `name`. Written by the `audit_template_tree` trigger on every `template_tree` insert, update, and delete. It is the data source for `restore_deleted_template_node` ([History & restore](/architecture/history-restore)).

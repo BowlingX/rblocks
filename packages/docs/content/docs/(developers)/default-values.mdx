@@ -1,0 +1,59 @@
+---
+title: Default Values
+description: Set initial and reset values for component fields.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+There are two ways to provide default values for component props:
+
+## Field-level defaults with `.default()`
+
+Chain `.default()` on any field to set its initial value. When a user clears the field in the editor,
+it resets to this default rather than becoming `undefined`.
+
+```ts twoslash
+import { defineComponent, field } from '@rblocks/core/schema'
+
+const bannerSchema = defineComponent({
+  type: 'banner',
+  props: field.object({
+    title: field.string({ label: 'Title' }).default('Untitled'),
+    visible: field.boolean({ label: 'Visible' }).default(true),
+    columns: field.number({ label: 'Columns' }).default(3),
+  }),
+})
+```
+
+This is useful when a field should always have a value and it should auto-reset when you clear it.
+You can also use it e.g. for `string` fields to allow empty string values instead of
+`undefined` using `field.default('')`.
+
+## Component-level defaults with `defaultValues`
+
+Use the `defaultValues` option on `defineComponent` to set initial values when a new component instance is created.
+Unlike `.default()`, these values are only applied once at creation time; they don't affect what happens when
+a user clears a field.
+
+Values defined here are also used to generate generic previews for the component.
+
+```ts twoslash
+import { defineComponent, field } from '@rblocks/core/schema'
+
+const cardSchema = defineComponent({
+  type: 'card',
+  props: field.object({
+    title: field.string({ label: 'Title' }),
+    body: field.richtext({ label: 'Body' }),
+  }),
+  defaultValues: () => ({
+    title: 'Untitled',
+  }),
+})
+```
+
+<Callout>
+  Use `.default()` on the field when the value should always reset to a known
+  state on clear. Use `defaultValues` on `defineComponent` when you only need to
+  pre-fill the field at creation time.
+</Callout>

@@ -9,10 +9,10 @@ import { useShallow } from 'zustand/react/shallow'
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useDocumentNavigation } from '../document-navigation.js'
-import { setLastPointerPosition } from '../pointer-position.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
+import { useEditorStoreApi } from '../editor-store-context.js'
+import { useEditorStore } from '../editor-store-context.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
-import { useEditorStore } from '../store.js'
 import { getElementAtPoint } from '../utils.js'
 import cssStyles from './editor-event-layer.module.css'
 import { getRichTextAtPoint } from './richtext-detection.js'
@@ -48,6 +48,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
   )
 
   // Actions are stable, so we can select them separately
+  const store = useEditorStoreApi()
   const setHovered = useEditorStore((s) => s.setHovered)
   const setSelected = useEditorStore((s) => s.setSelected)
 
@@ -190,6 +191,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
 
   useEffect(() => {
     const controller = new AbortController()
+    const { setLastPointerPosition } = store.getState()
     window.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
@@ -213,7 +215,7 @@ export const EditorEventLayer = memo(function EditorEventLayer({
     return () => {
       controller.abort()
     }
-  }, [handleClick, handleDoubleClick])
+  }, [handleClick, handleDoubleClick, store])
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {

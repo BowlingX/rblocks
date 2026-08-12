@@ -1,4 +1,7 @@
-import type { McpServerFactory } from '@modelcontextprotocol/server'
+import type {
+  Implementation,
+  McpServerFactory,
+} from '@modelcontextprotocol/server'
 import type { SchemaRegistry } from '@rblocks/core/cms'
 
 import { McpServer } from '@modelcontextprotocol/server'
@@ -9,6 +12,7 @@ import type { ComponentDescriptor } from './registry/project-schema.js'
 import type { McpDocumentTypeRegistry } from './registry/types.js'
 
 import packageJson from '../package.json' with { type: 'json' }
+import { BLOCKS_MCP_ICONS } from './brand.js'
 import { agentIdentity } from './collab/identity.js'
 import { createGraphQLClient } from './graphql/client.js'
 import { ASSET_WRITE_SCOPE, CONTENT_WRITE_SCOPE } from './scopes.js'
@@ -28,14 +32,10 @@ import { registerManageTreeTool } from './tools/trees/manage-tree.js'
 import { registerCreateVariantTool } from './tools/variants/create-variant.js'
 import { registerUpdateVariantTool } from './tools/variants/update-variant.js'
 
-export interface ServerInfo {
-  name: string
-  version: string
-}
-
-export const DEFAULT_SERVER_INFO: ServerInfo = {
+export const DEFAULT_SERVER_INFO: Implementation = {
   name: packageJson.name,
   version: packageJson.version,
+  icons: [...BLOCKS_MCP_ICONS],
 }
 
 /** What a caller cannot infer from the tool schemas alone; per-project component/document-type vocabulary is described by the tools instead. */
@@ -45,16 +45,16 @@ const SERVER_INSTRUCTIONS = [
   '',
   'Before authoring a component, call describe_component. Its `defaultProps`',
   'and `defaultSlots` decide the work. A prop omitted entirely is filled from',
-  '`defaultProps`, but that merge is one level deep — naming a key replaces its',
-  'whole value — so send a nested object whole rather than partially, or the',
+  '`defaultProps`, but that merge is one level deep: naming a key replaces its',
+  'whole value, so send a nested object whole rather than partially, or the',
   'defaults nested inside it are lost. A slot named in `defaultSlots` arrives',
   'already holding real child nodes with real copy shared across every document',
-  'using that component — pass `"seedDefaultSlots": false` on the add_component',
+  'using that component. Pass `"seedDefaultSlots": false` on the add_component',
   'to create its slots empty instead of appending to that content, or a list of',
   'slot names to empty only those.',
   '',
-  'Text-bearing props are richtext holding ProseMirror JSON, not strings. Node',
-  'names do not follow the tag name, so copy the `example` document that',
+  'Text props are richtext holding ProseMirror JSON, not strings. Node names',
+  'do not follow the tag name, so copy the `example` document that',
   'describe_component reports for each field. edit_document checks richtext',
   "against that field's own schema and reports violations instead of writing",
   'them.',
@@ -71,13 +71,13 @@ const SERVER_INSTRUCTIONS = [
   'edit_document returns.',
   '',
   'Within ONE batch no id is needed: give the add_component that creates the',
-  'parent a `ref` — a short alias you choose — and address its slots from later',
+  'parent a `ref`, a short alias you choose, and address its slots from later',
   'ops as `@<ref>:<slotName>`. The defining op must come first, refs chain, and',
   '`@` addresses only `parent`; every other field takes a real node id, so a',
   'set_props or edit_richtext on a node this batch creates waits for the next',
   'one.',
   '',
-  'Assets and page links are referenced by id, never by URL or path — resolve',
+  'Assets and page links are referenced by id, never by URL or path. Resolve',
   'one with find_assets or find_documents first. find_assets with no arguments',
   'covers every folder, so an empty result there really is an empty library.',
   'Never invent an id: either add the file with upload_asset, or leave the prop',
@@ -88,14 +88,14 @@ const SERVER_INSTRUCTIONS = [
   'shows under that path is what gets stored, not what you send. Writing part of',
   'one, as in `image.id`, stores a reference the editor cannot render.',
   '',
-  'That shorthand belongs to component props — add_component `props` and',
-  'set_props `patch` — and nowhere else. set_document_meta parses each field',
+  'That shorthand belongs to component props (add_component `props` and',
+  'set_props `patch`) and nowhere else. set_document_meta parses each field',
   'against the document type schema exactly as list_document_types reports it,',
   'so an asset field there takes the whole object (`$asset`, `id`, `kind`,',
   '`width`, `height`, `thumbhash`) and refuses a bare id; find_assets already',
   'reports every value it needs.',
   '',
-  'A document holds one or more variants — time-windowed alternatives sharing',
+  'A document holds one or more variants: time-windowed alternatives sharing',
   'one slug. get_document and edit_document act on the variant the editor opens',
   'unless a `variant` id is passed, and get_document lists the others. Searching',
   'matches content in ANY variant, so a hit whose text you cannot find is',
@@ -121,7 +121,7 @@ export interface McpServerFactoryOptions {
   assetMetadataSchema?: Record<string, unknown>
   /** Hostnames `upload_asset` may fetch a `sourceUrl` from. Empty means any public host. */
   uploadAllowedHosts?: readonly string[]
-  serverInfo?: ServerInfo
+  serverInfo?: Implementation
   fetchFn?: typeof fetch
 }
 

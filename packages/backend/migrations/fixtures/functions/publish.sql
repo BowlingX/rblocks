@@ -499,11 +499,3 @@ $$ language plpgsql volatile security definer;
 comment on function app_public.submit_publish(uuid, text, uuid[]) is 'Submits a draft publish for immediate apply. `pOpIds` null submits the whole draft; an explicit subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[]) to ":DB_ROLE_USER";
 
-
--- Cancellation was removed: a failed publish is a terminal audit record (the
--- failed→cancelled flip is a functional no-op), and the only window where
--- cancelling a non-failed publish is meaningful — pending before the worker
--- flips it to applying — is a worker-busy/down race not worth an endpoint. The
--- UI surfaces in-flight as a loading button instead. Recovery is automatic via
--- app_private.publish_carry_on_failure_trigger.
-drop function if exists app_public.cancel_publish(uuid);

@@ -131,6 +131,33 @@ describe('whenStylesReady', () => {
     expect(state.settled).toBe(false)
   })
 
+  it('resolves once the timeout elapses for a link that never settles', async () => {
+    const stalled = createFakeLink()
+    const doc = createFakeDocument([stalled])
+
+    const state = trackSettled(
+      whenStylesReady(doc, new AbortController().signal, 5),
+    )
+    await flush()
+    expect(state.settled).toBe(false)
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(state.settled).toBe(true)
+  })
+
+  it('stays pending past the timeout once aborted', async () => {
+    const stalled = createFakeLink()
+    const doc = createFakeDocument([stalled])
+    const controller = new AbortController()
+
+    const state = trackSettled(whenStylesReady(doc, controller.signal, 5))
+    controller.abort()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(state.settled).toBe(false)
+  })
+
   it('ignores disabled links', async () => {
     const disabled = createFakeLink({ disabled: true })
     const doc = createFakeDocument([disabled])

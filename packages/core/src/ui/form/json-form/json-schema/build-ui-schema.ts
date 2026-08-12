@@ -56,13 +56,7 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   const unwrapped = unwrapZodSchema(zodField)
   const meta = getFieldMeta(zodField)
 
-  if (unwrapped instanceof z.ZodArray) {
-    const arrayMeta = meta as ArrayFieldMeta | undefined
-    uiSchema['ui:options'] = {
-      ...uiSchema['ui:options'],
-      copyable: arrayMeta?.copyable ?? true,
-    }
-  }
+  applyArrayOptions(unwrapped, meta, uiSchema)
 
   if (meta && applyFieldMeta(meta, zodField, jsonSchema, uiSchema)) {
     return uiSchema
@@ -86,6 +80,23 @@ function buildFieldUiSchema(zodField: z.ZodType, jsonSchema?: RJSFSchema) {
   applyObjectShape(unwrapped, uiSchema)
 
   return uiSchema
+}
+
+function applyArrayOptions(
+  unwrapped: z.ZodType,
+  meta: FieldMeta,
+  uiSchema: UiSchema,
+) {
+  if (!(unwrapped instanceof z.ZodArray)) return
+  const arrayMeta = meta as ArrayFieldMeta | undefined
+  uiSchema['ui:options'] = {
+    ...uiSchema['ui:options'],
+    copyable: arrayMeta?.copyable ?? true,
+    orderable: arrayMeta?.orderable ?? true,
+    ...(arrayMeta?.previewField !== undefined && {
+      previewField: arrayMeta.previewField,
+    }),
+  }
 }
 
 function applyFieldMeta(

@@ -1207,7 +1207,6 @@ enum PublishStatus {
   applying
   applied
   failed
-  cancelled
 }
 
 """A connection to a list of `PublishOperation` values."""
@@ -1809,7 +1808,6 @@ interface AuditLog implements Node {
 enum AuditAction {
   PUBLISH_APPLIED
   PUBLISH_FAILED
-  PUBLISH_CANCELLED
   TEMPLATE_CREATED
   TEMPLATE_UPDATED
   TEMPLATE_MOVED

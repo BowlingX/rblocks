@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -124,6 +126,35 @@ export const NonOrderableArrayCannotReorder = meta.story({
   play: ({ canvasElement }) => expectNoReorderAffordance(canvasElement),
 })
 
+/**
+ * `previewField` names the item property shown on the collapsed row, so the
+ * label does not depend on which property happens to come first.
+ */
+export const PreviewFieldLabelsRows = meta.story({
+  args: {
+    schema: arrayForm.jsonSchema,
+    uiSchema: {
+      ...arrayForm.uiSchema,
+      tasks: {
+        ...arrayForm.uiSchema['tasks'],
+        'ui:options': {
+          ...arrayForm.uiSchema['tasks']?.['ui:options'],
+          previewField: 'priority',
+        },
+      },
+    },
+    validator: arrayForm.validator,
+    formData: TASK_ROWS,
+    onChange: fn(),
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => {
+      expect(
+        within(canvasElement).getByDisplayValue('high'),
+      ).toBeInTheDocument()
+    }),
+})
+
 const simpleArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'simpleArray',
@@ -177,6 +208,209 @@ export const WithEmptyArray = meta.story({
     validator: emptyArrayForm.validator,
     formData: { bookmarks: [] },
     onChange: fn(),
+  },
+})
+
+const checkoutForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'checkout',
+    props: field.object({
+      steps: field
+        .array(field.object({ title: field.string({ label: 'Title' }) }), {
+          label: 'Steps',
+        })
+        .default([
+          { title: 'Cart' },
+          { title: 'Shipping' },
+          { title: 'Payment' },
+        ]),
+    }),
+  }),
+)
+
+function ControlledCheckout() {
+  const [formData, setFormData] = useState<Record<string, unknown>>()
+  return (
+    <JsonForm<Record<string, unknown>>
+      schema={checkoutForm.jsonSchema}
+      uiSchema={checkoutForm.uiSchema}
+      validator={checkoutForm.validator}
+      formData={formData}
+      onChange={(event) => {
+        if (event.formData) setFormData(event.formData)
+      }}
+    />
+  )
+}
+
+function virtualRows(canvasElement: HTMLElement) {
+  const rows = [
+    ...canvasElement.querySelectorAll('[data-index]'),
+  ] as HTMLElement[]
+  return {
+    container: rows[0]?.parentElement ?? null,
+    slots: rows
+      .map((row) => ({
+        row,
+        index: Number(row.dataset['index']),
+        start: Number.parseFloat(
+          getComputedStyle(row).getPropertyValue('--virtual-start'),
+        ),
+        height: row.getBoundingClientRect().height,
+      }))
+      .toSorted((a, b) => a.index - b.index),
+  }
+}
+
+function rowValues(canvasElement: HTMLElement) {
+  return virtualRows(canvasElement).slots.map(
+    (slot) => slot.row.querySelector('input')?.value ?? '',
+  )
+}
+
+async function clickRowButton(
+  canvasElement: HTMLElement,
+  name: RegExp,
+  index: number,
+) {
+  const buttons = within(canvasElement).getAllByRole('button', { name })
+  await userEvent.click(buttons.at(index)!)
+}
+
+/** Rows added after removing defaulted rows stay empty instead of resurfacing the schema default. */
+export const RemovedDefaultRowsStayRemoved = meta.story({
+  render: () => <ControlledCheckout />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => {
+      expect(rowValues(canvasElement)).toEqual(['Cart', 'Shipping', 'Payment'])
+    })
+
+    await clickRowButton(canvasElement, /remove/iu, 2)
+    await clickRowButton(canvasElement, /remove/iu, 1)
+    await waitFor(() => expect(rowValues(canvasElement)).toEqual(['Cart']))
+
+    const addButton = canvas.getByRole('button', { name: /add item/iu })
+    await userEvent.click(addButton)
+    await userEvent.click(addButton)
+
+    await waitFor(() => {
+      const values = rowValues(canvasElement)
+      expect(values).toHaveLength(3)
+      expect(values[0]).toBe('Cart')
+      expect(values[1]).not.toMatch(/Shipping|Payment/u)
+      expect(values[2]).not.toMatch(/Shipping|Payment/u)
+    })
+  },
+})
+
+function expectContiguous(slots: ReturnType<typeof virtualRows>['slots']) {
+  for (let i = 1; i < slots.length; i++) {
+    const prev = slots[i - 1]!
+    expect(slots[i]!.index).toBe(prev.index + 1)
+    expect(
+      Math.abs(slots[i]!.start - (prev.start + prev.height)),
+    ).toBeLessThanOrEqual(1)
+  }
+}
+
+function expectVirtualizedHeightInSync(
+  canvasElement: HTMLElement,
+  expectedRows: number,
+) {
+  return waitFor(() => {
+    const { container, slots } = virtualRows(canvasElement)
+    expect(slots).toHaveLength(expectedRows)
+    expectContiguous(slots)
+    const last = slots.at(-1)!
+    const containerHeight = Number.parseFloat(container!.style.height)
+    expect(
+      Math.abs(containerHeight - (last.start + last.height)),
+    ).toBeLessThanOrEqual(1)
+  })
+}
+
+/** Copying and removing rows keeps the virtualized container's height in sync with the rendered rows. */
+export const CopyKeepsVirtualizedHeightInSync = meta.story({
+  render: () => <ControlledCheckout />,
+  play: async ({ canvasElement }) => {
+    await expectVirtualizedHeightInSync(canvasElement, 3)
+
+    await clickRowButton(canvasElement, /copy/iu, 0)
+    await clickRowButton(canvasElement, /copy/iu, 0)
+    await expectVirtualizedHeightInSync(canvasElement, 5)
+
+    await clickRowButton(canvasElement, /remove/iu, 4)
+    await clickRowButton(canvasElement, /remove/iu, 3)
+    await clickRowButton(canvasElement, /remove/iu, 2)
+    await expectVirtualizedHeightInSync(canvasElement, 2)
+  },
+})
+
+const pageScrollForm = componentSchemaToFormSchemaProps(
+  defineComponent({
+    type: 'pageScroll',
+    props: field.object({
+      tasks: field.array(
+        field.object({ title: field.string({ label: 'Title' }) }),
+        { label: 'Tasks' },
+      ),
+    }),
+  }),
+)
+
+const pageScrollTasks = Array.from({ length: 30 }, (_, i) => ({
+  title: `Task ${i + 1}`,
+}))
+
+function expectRenderedRowsContiguous(canvasElement: HTMLElement) {
+  const { slots } = virtualRows(canvasElement)
+  expect(slots.length).toBeGreaterThan(0)
+  expectContiguous(slots)
+}
+
+/** On a document-scrolled page the array windows against the live window scroll: far rows mount once scrolled into view, and copying keeps the rendered rows contiguous. */
+export const PageScrolledArrayTracksWindowScroll = meta.story({
+  args: {
+    schema: pageScrollForm.jsonSchema,
+    uiSchema: pageScrollForm.uiSchema,
+    validator: pageScrollForm.validator,
+    formData: { tasks: pageScrollTasks },
+    onChange: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div>
+        <div style={{ height: 1600 }} />
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const win = canvasElement.ownerDocument.defaultView!
+    const canvas = within(canvasElement)
+    await waitFor(() => {
+      expect(canvas.getByText('Tasks')).toBeInTheDocument()
+      expect(canvasElement.querySelector('[data-index]')).toBeTruthy()
+    })
+    expect(canvasElement.querySelector('[data-index="29"]')).toBeNull()
+
+    const container = virtualRows(canvasElement).container!
+    const containerBottom =
+      container.getBoundingClientRect().bottom + win.scrollY
+    win.scrollTo(0, containerBottom - win.innerHeight + 40)
+
+    await waitFor(() => {
+      expect(canvasElement.querySelector('[data-index="29"]')).toBeTruthy()
+      expect(canvasElement.querySelector('[data-index="0"]')).toBeNull()
+    })
+    expectRenderedRowsContiguous(canvasElement)
+
+    await clickRowButton(canvasElement, /copy/iu, -1)
+    await waitFor(() => {
+      expect(canvasElement.querySelector('[data-index="30"]')).toBeTruthy()
+    })
+    expectRenderedRowsContiguous(canvasElement)
   },
 })
 

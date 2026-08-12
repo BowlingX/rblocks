@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { NodeOverlayAction } from '../../canvas-controls/types.js'
 
 import {
-  getSpacingRegionRect,
+  getSpacingRegionStyle,
   getToolbarRightShift,
   knobValueFromPointer,
   partitionActions,
@@ -80,45 +80,45 @@ describe('stepKnobValue', () => {
   })
 })
 
-describe('getSpacingRegionRect', () => {
-  it('places inside regions within the rect', () => {
-    expect(getSpacingRegionRect('top', 'inside', 40, rect)).toEqual({
+describe('getSpacingRegionStyle', () => {
+  it('anchors inside regions to the dragged edge', () => {
+    expect(getSpacingRegionStyle('top', 'inside', 40)).toEqual({
       top: 0,
       left: 0,
-      width: 400,
+      width: '100%',
       height: 40,
     })
-    expect(getSpacingRegionRect('bottom', 'inside', 40, rect)).toEqual({
-      top: 260,
+    expect(getSpacingRegionStyle('bottom', 'inside', 40)).toEqual({
+      bottom: 0,
       left: 0,
-      width: 400,
+      width: '100%',
       height: 40,
     })
-    expect(getSpacingRegionRect('right', 'inside', 40, rect)).toEqual({
+    expect(getSpacingRegionStyle('right', 'inside', 40)).toEqual({
       top: 0,
-      left: 360,
+      right: 0,
+      height: '100%',
       width: 40,
-      height: 300,
     })
   })
 
-  it('places outside regions adjacent to the rect', () => {
-    expect(getSpacingRegionRect('top', 'outside', 40, rect)).toEqual({
-      top: -40,
+  it('places outside regions beyond the dragged edge', () => {
+    expect(getSpacingRegionStyle('top', 'outside', 40)).toEqual({
+      bottom: '100%',
       left: 0,
-      width: 400,
+      width: '100%',
       height: 40,
     })
-    expect(getSpacingRegionRect('left', 'outside', 40, rect)).toEqual({
+    expect(getSpacingRegionStyle('left', 'outside', 40)).toEqual({
       top: 0,
-      left: -40,
+      right: '100%',
+      height: '100%',
       width: 40,
-      height: 300,
     })
-    expect(getSpacingRegionRect('bottom', 'outside', 40, rect)).toEqual({
-      top: 300,
+    expect(getSpacingRegionStyle('bottom', 'outside', 40)).toEqual({
+      top: '100%',
       left: 0,
-      width: 400,
+      width: '100%',
       height: 40,
     })
   })

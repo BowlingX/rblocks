@@ -1,0 +1,11 @@
+{
+  "title": "Schemas",
+  "pages": [
+    "index",
+    "components",
+    "fields",
+    "canvas-actions",
+    "documents",
+    "assets"
+  ]
+}

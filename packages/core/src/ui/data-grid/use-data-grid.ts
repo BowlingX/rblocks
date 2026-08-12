@@ -135,6 +135,7 @@ export function useDataGrid<TData extends RowData>(
     enableSorting,
     manualSorting,
     enableExpanding,
+    autoResetExpanded: false,
     enableColumnResizing,
     columnResizeMode: 'onChange',
     getSubRows,

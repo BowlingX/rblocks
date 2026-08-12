@@ -21,6 +21,11 @@ interface UseCanvasKeyBindingsOptions {
   controlsRef: React.RefObject<CanvasControls | null>
   tool: Tool
   canvasRef: React.RefObject<HTMLElement | null>
+  /**
+   * Gates every binding; return false to ignore key events, e.g. when
+   * another canvas on the page should receive them. Defaults to active.
+   */
+  isActive?: () => boolean
   /** Called when space-hold drag starts/stops (for visual feedback). */
   onSpaceHoldChange?: (active: boolean) => void
   /** Called when a tool keyboard shortcut is pressed (e.g. V, H). */
@@ -35,6 +40,7 @@ export function useCanvasKeyBindings({
   controlsRef,
   tool,
   canvasRef,
+  isActive,
   onSpaceHoldChange,
   onToolChange,
   onUndo,
@@ -42,6 +48,8 @@ export function useCanvasKeyBindings({
 }: UseCanvasKeyBindingsOptions) {
   const toolRef = useRef(tool)
   toolRef.current = tool
+  const isActiveRef = useRef(isActive)
+  isActiveRef.current = isActive
   const onSpaceHoldChangeRef = useRef(onSpaceHoldChange)
   onSpaceHoldChangeRef.current = onSpaceHoldChange
   const onToolChangeRef = useRef(onToolChange)
@@ -79,6 +87,8 @@ export function useCanvasKeyBindings({
     window.addEventListener(
       'keydown',
       (e) => {
+        if (isActiveRef.current && !isActiveRef.current()) return
+
         if (e.code === 'Space' && !e.repeat) {
           // Only activate drag mode when using the select tool
           if (toolRef.current !== 'select') return

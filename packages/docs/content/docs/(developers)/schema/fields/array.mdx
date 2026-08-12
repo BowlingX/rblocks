@@ -1,0 +1,71 @@
+---
+title: array
+description: A repeatable list of items.
+---
+
+import {
+  FixedOrderArrayExample,
+  LinksArrayExample,
+  PreviewFieldArrayExample,
+} from '@/components/examples/fields/array-examples'
+
+You can use the `array` field to create a repeatable list of items.
+Array fields are sortable by default.
+
+<Callout type="warn">
+    Large arrays might cause performance issues within the editor.
+    Consider creating dedicated components instead of using array's in case the schema get's too complex.
+
+    You can limit the number of items by using `min` or `max`.
+
+</Callout>
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <LinksArrayExample />
+    </Tab>
+
+</Tabs>
+
+## Fixed order
+
+Set `orderable: false` to lock the item order: the drag handles disappear and
+items can only be added or removed.
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-orderable-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <FixedOrderArrayExample />
+    </Tab>
+
+</Tabs>
+
+## Item label
+
+Collapsed rows are labelled with the first non-empty text property in schema
+order. Set `previewField` to pick the property yourself. It accepts only the
+item's first-level text properties, so renaming one breaks the build instead of
+the label. Rows whose named property is empty fall back to schema order.
+
+<Callout>
+  Richtext properties are stored as placeholders rather than text, so
+  `previewField` does not offer them. Add a plain text property when a list
+  needs a stable label.
+</Callout>
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-preview-field-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <PreviewFieldArrayExample />
+    </Tab>
+
+</Tabs>
+
+<AutoTypeTable path="./src/types/schema.ts" name="ArrayFieldMeta" />

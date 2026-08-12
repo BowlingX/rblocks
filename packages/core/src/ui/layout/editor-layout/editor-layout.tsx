@@ -9,13 +9,20 @@ import styles from './styles.module.css'
 interface RootProps {
   /** Additional class name */
   className?: string
+  /** Marks the layout as an editor instance boundary for input routing. */
+  instanceId?: string
   children: ReactNode
   ref?: Ref<HTMLDivElement>
 }
 
-function Root({ className, children, ref }: RootProps) {
+function Root({ className, instanceId, children, ref }: RootProps) {
   return (
-    <div ref={ref} className={cx(styles['root'], className)}>
+    <div
+      ref={ref}
+      data-editor-root
+      data-editor-instance={instanceId}
+      className={cx(styles['root'], className)}
+    >
       {children}
     </div>
   )

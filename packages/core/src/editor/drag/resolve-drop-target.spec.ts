@@ -4,10 +4,12 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { NODE_TYPE_SYMBOL_REF } from '#cms'
 
+import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import {
   getDropInfo,
   getElementAtPoint,
-  getEmptyRootDropAtPoint,
+  getIframeElementScreenRect,
+  getNearestIframeEntry,
 } from '../utils.js'
 import {
   type DropResolutionContext,
@@ -18,11 +20,13 @@ vi.mock('../utils.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils.js')>()),
   getDropInfo: vi.fn(),
   getElementAtPoint: vi.fn(),
-  getEmptyRootDropAtPoint: vi.fn(),
+  getIframeElementScreenRect: vi.fn(),
+  getNearestIframeEntry: vi.fn(),
 }))
 
 const elementAtPoint = vi.mocked(getElementAtPoint)
-const emptyRootDrop = vi.mocked(getEmptyRootDropAtPoint)
+const nearestIframe = vi.mocked(getNearestIframeEntry)
+const iframeElementRect = vi.mocked(getIframeElementScreenRect)
 const dropInfo = vi.mocked(getDropInfo)
 
 const rect = { top: 10, left: 20, width: 100, height: 50 }
@@ -31,6 +35,7 @@ interface DocStub {
   documentId?: string
   getNodeType?: () => string | null
   canDropType?: (...args: unknown[]) => boolean
+  getChildren?: () => string[]
 }
 
 function makeDoc(stub: DocStub = {}) {
@@ -39,6 +44,7 @@ function makeDoc(stub: DocStub = {}) {
     ydoc: { guid: stub.documentId ?? 'doc-1' },
     getNodeType: stub.getNodeType ?? (() => 'hero'),
     canDropType: stub.canDropType ?? (() => true),
+    getChildren: stub.getChildren ?? (() => []),
   } as unknown as PageDocument<SchemaRegistry>
 }
 
@@ -78,7 +84,7 @@ function makeContext(
 
 beforeEach(() => {
   vi.clearAllMocks()
-  emptyRootDrop.mockReturnValue(null)
+  nearestIframe.mockReturnValue(null)
   elementAtPoint.mockReturnValue(makeHit())
   dropInfo.mockReturnValue({ position: 'before', direction: 'vertical' })
 })
@@ -104,6 +110,7 @@ describe('source guards', () => {
 
     expect(target).toBeNull()
     expect(elementAtPoint).not.toHaveBeenCalled()
+    expect(nearestIframe).not.toHaveBeenCalled()
   })
 
   it('allows dropping a symbol into a different document', () => {
@@ -128,14 +135,19 @@ describe('source guards', () => {
   })
 })
 
-describe('empty root placeholder', () => {
-  it('targets the root placeholder for create drags', () => {
-    emptyRootDrop.mockReturnValue({
-      iframeId: 'if-2',
+describe('root fallback', () => {
+  const iframe = {} as HTMLIFrameElement
+
+  beforeEach(() => {
+    elementAtPoint.mockReturnValue(null)
+    nearestIframe.mockReturnValue({ iframeId: 'if-2', iframe })
+    iframeElementRect.mockReturnValue({
       element: document.createElement('div'),
       rect,
     })
+  })
 
+  it('targets the root placeholder of the nearest frame when the document is empty', () => {
     expect(resolveDropTarget(makeContext())).toEqual({
       iframeId: 'if-2',
       nodeId: 'root',
@@ -144,20 +156,105 @@ describe('empty root placeholder', () => {
       rect,
       slotName: null,
     })
+    expect(iframeElementRect).toHaveBeenCalledWith(
+      expect.anything(),
+      iframe,
+      EMPTY_ROOT_DROP_SELECTOR,
+    )
   })
 
-  it('does not consider the placeholder for internal drags', () => {
+  it('targets after the last root child when the document is not empty', () => {
+    const canDropType = vi.fn(() => true)
+
+    expect(
+      resolveDropTarget(
+        makeContext({
+          doc: makeDoc({ canDropType, getChildren: () => ['a', 'b'] }),
+        }),
+      ),
+    ).toEqual({
+      iframeId: 'if-2',
+      nodeId: 'b',
+      position: 'after',
+      direction: 'vertical',
+      rect,
+    })
+    expect(canDropType).toHaveBeenCalledWith('hero', 'b', 'after')
+    expect(iframeElementRect).toHaveBeenCalledWith(
+      expect.anything(),
+      iframe,
+      '[data-node-id="b"]',
+    )
+  })
+
+  it('falls back to appending when the hovered node rejects the type', () => {
+    elementAtPoint.mockReturnValue(makeHit())
+
     const target = resolveDropTarget(
       makeContext({
-        source: 'internal',
-        draggedIframeId: 'if-1',
-        draggedNodeId: 'dragged',
+        doc: makeDoc({
+          canDropType: (...args) => args[2] === 'after',
+          getChildren: () => ['a', 'b'],
+        }),
       }),
     )
 
-    expect(emptyRootDrop).not.toHaveBeenCalled()
-    expect(target).not.toBeNull()
+    expect(target).toMatchObject({ nodeId: 'b', position: 'after' })
   })
+
+  it('rejects when the type is not allowed after the last child', () => {
+    const target = resolveDropTarget(
+      makeContext({
+        doc: makeDoc({
+          canDropType: () => false,
+          getChildren: () => ['a', 'b'],
+        }),
+      }),
+    )
+
+    expect(target).toBeNull()
+    expect(nearestIframe).not.toHaveBeenCalled()
+  })
+
+  it('rejects when the type is not allowed inside the root', () => {
+    const canDropType = vi.fn(() => false)
+    const target = resolveDropTarget(
+      makeContext({ doc: makeDoc({ canDropType }) }),
+    )
+
+    expect(target).toBeNull()
+    expect(canDropType).toHaveBeenCalledWith('hero', 'root', 'inside')
+    expect(nearestIframe).not.toHaveBeenCalled()
+  })
+
+  it('rejects when the target element is not rendered in the nearest frame', () => {
+    iframeElementRect.mockReturnValue(null)
+
+    expect(resolveDropTarget(makeContext())).toBeNull()
+  })
+
+  it('rejects when no iframe is registered', () => {
+    nearestIframe.mockReturnValue(null)
+
+    expect(resolveDropTarget(makeContext())).toBeNull()
+    expect(iframeElementRect).not.toHaveBeenCalled()
+  })
+
+  it.each(['internal', 'externalMove'] as const)(
+    'does not apply to %s drags',
+    (source) => {
+      const target = resolveDropTarget(
+        makeContext({
+          source,
+          draggedIframeId: 'if-1',
+          draggedNodeId: 'dragged',
+        }),
+      )
+
+      expect(target).toBeNull()
+      expect(nearestIframe).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('target guards', () => {

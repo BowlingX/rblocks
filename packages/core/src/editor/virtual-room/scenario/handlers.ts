@@ -10,25 +10,16 @@ import type {
 import type { RefRegistry } from './refs.js'
 
 import { getActiveEditorCanvasStore } from '../../canvas/editor-canvas-context.js'
+import { getActiveEditorStore } from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
-import { useEditorStore } from '../../store.js'
 import { contentPointForNode, movePointer } from './pointer.js'
 import { delay } from './timing.js'
 import { typeIntoField } from './typing.js'
-
-export interface ScenarioOptions {
-  reducedMotion: boolean
-}
-
-export const DEFAULT_SCENARIO_OPTIONS: ScenarioOptions = {
-  reducedMotion: false,
-}
 
 export interface ScenarioRuntime {
   doc: PageDocument<SchemaRegistry>
   participants: ReadonlyMap<string, VirtualParticipant>
   refs: RefRegistry
-  options: ScenarioOptions
   signal: AbortSignal
   onAction?: (event: ScenarioActionEvent) => void
   onActionError?: (event: ScenarioActionErrorEvent) => void
@@ -40,7 +31,6 @@ export interface ActionContext extends ScenarioRuntime {
 
 const ROOT_PARENT = 'root'
 const POLL_INTERVAL_MS = 100
-const REDUCED_WAIT_MAX_MS = 300
 const NODE_WAIT_MS = 4_000
 
 function deadlineOf(timeoutMs: number | null) {
@@ -71,18 +61,12 @@ function ownerNodeId(target: string) {
   return separator === -1 ? target : target.slice(0, separator)
 }
 
-function motionContext(context: ActionContext) {
-  return {
-    participant: context.participant,
-    signal: context.signal,
-    reducedMotion: context.options.reducedMotion,
-  }
-}
-
 function resolveNodePoint(context: ActionContext, ref: string) {
   const nodeId = context.refs.resolve(ref)
   if (!nodeId) return null
-  return pollUntil(context, NODE_WAIT_MS, () => contentPointForNode(nodeId))
+  return pollUntil(context, NODE_WAIT_MS, () =>
+    contentPointForNode(getActiveEditorStore(), nodeId),
+  )
 }
 
 function nodeTarget(nodeId: string) {
@@ -106,7 +90,7 @@ async function editHeldNode(
 }
 
 function selectionRectForNode(nodeId: string) {
-  const { transformedElementRef, iframes } = useEditorStore.getState()
+  const { transformedElementRef, iframes } = getActiveEditorStore().getState()
   if (!transformedElementRef) return null
   for (const iframeId of iframes.keys()) {
     const info = getSelectionInfo(
@@ -127,10 +111,7 @@ export const HANDLERS: {
   ) => Promise<void> | void
 } = {
   async wait(context, action) {
-    const ms = context.options.reducedMotion
-      ? Math.min(action.ms, REDUCED_WAIT_MAX_MS)
-      : action.ms
-    await delay(ms, context.signal)
+    await delay(action.ms, context.signal)
   },
 
   async waitFor(context, action) {
@@ -173,11 +154,7 @@ export const HANDLERS: {
       (nodeId) => [{ node: nodeId, path: action.path }],
       (nodeId) =>
         typeIntoField(
-          {
-            doc: context.participant.doc,
-            signal: context.signal,
-            reducedMotion: context.options.reducedMotion,
-          },
+          { doc: context.participant.doc, signal: context.signal },
           nodeId,
           action,
         ),
@@ -196,7 +173,11 @@ export const HANDLERS: {
         ? await resolveNodePoint(context, action.to)
         : action.to
     if (!target) return
-    await movePointer(motionContext(context), target, action.durationMs)
+    await movePointer(
+      { participant: context.participant, signal: context.signal },
+      target,
+      action.durationMs,
+    )
   },
 
   pointerAway(context) {

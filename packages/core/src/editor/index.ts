@@ -1,6 +1,7 @@
 export {
   EditorCanvas,
   EditorCanvasProvider,
+  useEditorCanvasContext,
   useEditorCanvasStore,
 } from '#editor/canvas'
 export { DocumentBreadcrumb } from './document-breadcrumb.js'
@@ -29,7 +30,7 @@ export type {
   RichTextEditingState,
   RichTextHoverState,
 } from './richtext/richtext-store.js'
-export { useRichTextEditingStore } from './richtext/richtext-store.js'
+export { useRichTextEditingStore } from './richtext/richtext-store-context.js'
 export {
   ComponentPropsForm,
   useStoreExternalData,
@@ -44,6 +45,11 @@ export type {
   OverlayRect,
   RegisteredIframe,
 } from './store.js'
-export { useEditorStore } from './store.js'
+export { useEditorInstanceId } from './editor-instance-context.js'
+export {
+  EditorStoreProvider,
+  useEditorStore,
+  useEditorStoreApi,
+} from './editor-store-context.js'
 export { UndoManagerProvider, useUndoManager } from './undo-context.js'
 export { useDocumentSwitchReset } from './use-document-switch-reset.js'

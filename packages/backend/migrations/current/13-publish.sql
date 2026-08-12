@@ -1,5 +1,5 @@
 create type app_public.publish_status as enum (
-  'draft', 'pending', 'applying', 'applied', 'failed', 'cancelled'
+  'draft', 'pending', 'applying', 'applied', 'failed'
 );
 
 create type app_public.publish_op_status as enum (

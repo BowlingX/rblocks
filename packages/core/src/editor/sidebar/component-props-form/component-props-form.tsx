@@ -23,7 +23,7 @@ import {
   YjsFormProvider,
 } from '#ui/form/json-form'
 
-import { useEditorStore } from '../../store.js'
+import { useEditorStore } from '../../editor-store-context.js'
 import { FormCustomControls } from '../form-custom-controls.js'
 import { useYjsFormBinding } from '../yjs-form-binding.js'
 

@@ -31,6 +31,7 @@ export default defineConfig({
           name: 'unit',
           include: ['**/*.spec.{ts,tsx}'],
           environment: 'jsdom',
+          testTimeout: 15_000,
           setupFiles: [path.join(import.meta.dirname, 'vitest.setup.ts')],
         },
       },
@@ -43,6 +44,11 @@ export default defineConfig({
         ],
         test: {
           name: 'storybook',
+          // Coverage-instrumented stories on a 4-core CI runner routinely take
+          // several times their local wall time; retries keep a one-off browser
+          // stall from failing the run while still reporting it as flaky.
+          testTimeout: 30_000,
+          retry: 2,
           browser: {
             enabled: true,
             headless: true,

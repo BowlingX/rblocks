@@ -23,8 +23,12 @@ import {
   createPageDocumentDataSource,
 } from '#ui/tree/adapters'
 
+import { useEditorFrames } from '../../editor-frames-context.js'
+import {
+  useEditorStore,
+  useEditorStoreApi,
+} from '../../editor-store-context.js'
 import { getSelectionInfo } from '../../selection.js'
-import { useEditorStore } from '../../store.js'
 import { EmptyStructureDropZone } from './empty-structure-drop-zone.js'
 import { messages } from './structure-tree.lang.js'
 
@@ -36,8 +40,6 @@ const defaultIcon = <Component />
 
 interface StructureTreeProps {
   doc: PageDocument<SchemaRegistry>
-  /** The iframe ID this tree is associated with */
-  iframeId: string
 }
 
 function slotLabel(node: NodeData, intl: IntlShape) {
@@ -110,9 +112,9 @@ function getNodeIcon(node: NodeData, registry: SchemaRegistry) {
 
 export const StructureTree = memo(function StructureTree({
   doc,
-  iframeId,
 }: StructureTreeProps) {
   const intl = useIntl()
+  const iframeId = useEditorFrames().primary
   const { selectedNodeId, hoveredNodeId, transformedElementRef, iframes } =
     useEditorStore(
       useShallow((s) => ({
@@ -122,6 +124,7 @@ export const StructureTree = memo(function StructureTree({
         iframes: s.iframes,
       })),
     )
+  const store = useEditorStoreApi()
   const setSelected = useEditorStore((s) => s.setSelected)
   const setHovered = useEditorStore((s) => s.setHovered)
   const setDragState = useEditorStore((s) => s.setDragState)
@@ -225,7 +228,7 @@ export const StructureTree = memo(function StructureTree({
 
       const draggedType = draggedId
         ? doc.getNodeType(draggedId)
-        : useEditorStore.getState().draggedComponentType
+        : store.getState().draggedComponentType
       if (
         draggedType &&
         !doc.canDropType(draggedType, targetNode.id, position)
@@ -235,7 +238,7 @@ export const StructureTree = memo(function StructureTree({
 
       return true
     },
-    [doc],
+    [doc, store],
   )
 
   const resolveInsideTarget = useCallback(

@@ -203,7 +203,7 @@ export function RestoreDeletedDialogView({
       windowClassName={styles['window']}
     >
       <RestoreRowContext.Provider value={ctxValue}>
-        <DataGrid<OrphanedTreeRow>
+        <DataGrid.Root<OrphanedTreeRow>
           aria-label={intl.formatMessage(messages.gridLabel)}
           className={styles['grid']}
           columns={columns}

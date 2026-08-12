@@ -1,0 +1,113 @@
+---
+title: Database
+description: Schemas, roles, cross-cutting conventions, and how the five table groups relate.
+---
+
+The backend is PostgreSQL exposed through PostGraphile. Migrations live in `packages/backend/migrations/`: `current/` holds the numbered migration files, and `fixtures/functions/` holds the `--!include`d function files. SQL `comment on` statements are the authoritative per-object documentation; PostGraphile surfaces them as GraphQL descriptions.
+
+## Schemas and roles
+
+| Schema        | Contents                                                                     | Accessed by                                                                                    |
+| ------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `app_public`  | All GraphQL-exposed tables and functions; every table is RLS-protected.      | `DB_ROLE_USER` (app queries); `DB_ROLE_ANON` (usage plus a few auth-introspection functions)   |
+| `app_auth`    | better-auth tables: users, sessions, accounts, OAuth provider state.         | `DB_ROLE_CLIENT` (the kysely client used by better-auth; full CRUD)                            |
+| `app_private` | Internal helpers, pipeline functions, and bookkeeping (e.g. `asset_upload`). | `DB_ROLE_USER` has usage so RLS predicates and triggers can call in; never exposed via GraphQL |
+
+Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [/self-hosting/auth](/self-hosting/auth)).
+
+## Conventions
+
+- **uuidv7 primary keys** (`default uuidv7()`) on every table that mints its own ids (mirror/detail rows like `published_tree` and the `audit_*_detail` tables copy an existing id; `app_auth` keeps better-auth's text ids), so id order approximates insertion order. The publish pipeline relies on this to apply operations in queue order.
+- **Fractional-index keys** (`order_index`, `sort_path`) are `text collate "C"`, default `'a0'`: clients compare them by byte, and a libc collation would disagree.
+- **`path` vs `slug_path`**: tree traversal uses an ltree `path` column (GiST-indexed); URL resolution uses a separate plain-text `slug_path` (`/`-separated). `slug_path` is never ltree.
+- **Slug format** (all trees): `^[a-z0-9](?:[a-z0-9._~\-]*[a-z0-9])?$` (allowed chars `[a-z0-9._~-]`; must start and end alphanumeric).
+
+## Permissions and RLS
+
+Policies check the 8-value `app_public.permission` enum, parsed from the space-separated JWT claim `jwt.claims.permissions` by `current_user_permissions()`.
+
+| Permission               | Grants                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content_read`           | Read draft content and trees.                                                                                                              |
+| `content_write`          | Create and edit documents, variants, and content-tree nodes (document, symbol, template); contribute publish operations.                   |
+| `content_read_published` | Published-only read access (renderer, cache invalidation). Sees a draft `document_tree` node only if a `published_tree` mirror row exists. |
+| `document_publish`       | Submit publishes; variant re-ordering, deletion, and other changes that affect published output.                                           |
+| `publish_read`           | Read `publish` rows. Held by every authenticated app role and by OAuth clients with the `publish:read` scope.                              |
+| `audit_read`             | Read the audit log.                                                                                                                        |
+| `asset_read`             | Read assets.                                                                                                                               |
+| `asset_write`            | Update asset editorial fields (`alt_text`, `tags`, `custom_metadata`), mutate the asset tree, and drive the upload lifecycle.              |
+
+`app_private.can_read_content()` (true for `content_read` or `content_read_published`) is the shared select predicate for tables both the editor and the public renderer read.
+
+<Callout>
+  RLS policies must call `has_permission(...)` wrapped in a scalar subquery:
+  `using ((select app_public.has_permission('x')))`. This way the planner
+  evaluates it once as an InitPlan instead of per row.
+</Callout>
+
+## GraphQL naming
+
+Smart-tag comments turn discriminator columns into single-table polymorphism (`@interface mode:single`) and hide server-only columns (`data`, `current_content`, `payload`, …) via `@behavior`:
+
+| Table               | GraphQL types                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `document_tree`     | `DocumentFolder`, `PageNode`                                                                                 |
+| `symbol_tree`       | `SymbolFolder`, `Symbol`                                                                                     |
+| `template_tree`     | `TemplateFolder`, `Template`                                                                                 |
+| `asset_tree`        | `AssetFolder`, `AssetNode`                                                                                   |
+| `asset`             | `ImageAsset`, `VideoAsset`, `FileAsset`                                                                      |
+| `publish_operation` | `PublishOperationAdd`, `…Move`, `…RenameSlug`, `…UpdateMetadata`, `…Delete`, `…PublishContent`, `…Unpublish` |
+
+## Tables at a glance
+
+Solid lines are foreign keys; dashed lines couple rows without one (shared ids, snapshot references).
+
+```mermaid
+erDiagram
+  document ||--o{ document_variant : "cascade"
+  document ||--o{ document_publish_history : "cascade"
+  document_variant |o--o{ document_publish_history : "set null"
+
+  document |o--o{ document_tree : "set null"
+  document |o--o{ symbol_tree : "set null"
+  document |o--o{ template_tree : "set null"
+  document_tree |o--o{ document_tree : "parent_id"
+
+  document_tree |o..o| published_tree : "same id, no FK"
+  document |o--o| published_tree : "cascade, unique"
+  published_tree |o--o{ published_tree : "parent_id"
+
+  publish ||--o{ publish_operation : "cascade"
+  publish_operation }o..o| document_tree : "target_id, no FK"
+  publish_operation }o..o| document_variant : "target_id, no FK"
+
+  publish |o..o| audit_publish_detail : "publish_id, no FK"
+  audit_log ||--o| audit_publish_detail : "cascade"
+  audit_log ||--o| audit_template_detail : "cascade"
+
+  asset |o--o{ asset_tree : "cascade"
+  asset ||--o| asset_upload : "cascade"
+
+  user |o--o{ audit_log : "set null"
+```
+
+Reading notes:
+
+- Every document keeps at least one variant; the row with the lowest `order_index` is the baseline. The variant created with the document shares its id, but a later re-baseline (gated on `document_publish`) can hand baseline status to a variant that does not. The at-least-one rule is enforced by `delete_document_variant`, not a constraint.
+- A document referenced by no row in any of `document_tree` / `symbol_tree` / `template_tree` gets `deleted_at` set, a restorable soft delete (see [/architecture/history-restore](/architecture/history-restore)).
+- `symbol_tree`, `template_tree`, and `asset_tree` self-reference via `parent_id` exactly like `document_tree`.
+- `document_tree` ↔ `published_tree` is 0..1 on both sides: only published nodes have a mirror row, and a mirror row can outlive its draft node between a delete and the applied publish.
+- `publish_operation.target_id` points at a `document_tree` or `symbol_tree` row for tree ops, and at a `document_variant` for `publish_content` / `unpublish`; the target may no longer exist.
+- `user` is `app_auth."user"`; `created_by` / `updated_by` / `published_by` / `user_id` columns across `app_public` reference it with `on delete set null`. The exception is `document_publish_history.published_by`, which is `not null` and blocks deleting a user who has publish history (see [Content](/architecture/database/content)). `asset_upload` lives in `app_private`.
+
+## Concern groups
+
+| Group              | Main tables                                                                     | Details                                         |
+| ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Content            | `document`, `document_variant`, `document_publish_history`                      | [Content](/architecture/database/content)       |
+| Trees              | `document_tree`, `symbol_tree`, `template_tree`, `asset_tree`, `published_tree` | [Trees](/architecture/database/trees)           |
+| Publishing & audit | `publish`, `publish_operation`, `audit_log` + detail tables                     | [Publishing](/architecture/database/publishing) |
+| Assets             | `asset`, `asset_tree`, `app_private.asset_upload`                               | [Assets](/architecture/database/assets)         |
+| Auth & users       | `app_auth.*` plus the `user_profile` / `oauth_client_profile` views             | [Auth](/architecture/database/auth)             |
+
+For the publish pipeline end to end, see [/architecture/publish-flow](/architecture/publish-flow); for variant scheduling semantics, see [/architecture/variants](/architecture/variants).

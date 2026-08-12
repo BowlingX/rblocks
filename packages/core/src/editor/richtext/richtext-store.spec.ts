@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  createRichTextEditingStore,
+  type RichTextEditingStoreApi,
   type RichTextHoverState,
-  useRichTextEditingStore,
 } from './richtext-store.js'
 
 function makeHover(overrides: Partial<RichTextHoverState> = {}) {
@@ -15,58 +16,53 @@ function makeHover(overrides: Partial<RichTextHoverState> = {}) {
   }
 }
 
-let unsubscribe: (() => void) | null = null
+let store: RichTextEditingStoreApi
 
 function subscribeListener() {
   const listener = vi.fn()
-  unsubscribe = useRichTextEditingStore.subscribe(listener)
+  store.subscribe(listener)
   return listener
 }
 
 beforeEach(() => {
-  useRichTextEditingStore.getState().stopEditing()
-})
-
-afterEach(() => {
-  unsubscribe?.()
-  unsubscribe = null
+  store = createRichTextEditingStore()
 })
 
 describe('setRichTextHovered', () => {
   it('skips equal-valued hover writes and keeps the state identity', () => {
     const listener = subscribeListener()
-    useRichTextEditingStore.getState().setRichTextHovered(makeHover())
+    store.getState().setRichTextHovered(makeHover())
     expect(listener).toHaveBeenCalledTimes(1)
-    const first = useRichTextEditingStore.getState().hoveredRichText
-    useRichTextEditingStore.getState().setRichTextHovered(makeHover())
+    const first = store.getState().hoveredRichText
+    store.getState().setRichTextHovered(makeHover())
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(useRichTextEditingStore.getState().hoveredRichText).toBe(first)
+    expect(store.getState().hoveredRichText).toBe(first)
   })
 
   it('resets to the initial hover state once and skips a second null', () => {
-    useRichTextEditingStore.getState().setRichTextHovered(makeHover())
+    store.getState().setRichTextHovered(makeHover())
     const listener = subscribeListener()
-    useRichTextEditingStore.getState().setRichTextHovered(null)
+    store.getState().setRichTextHovered(null)
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(useRichTextEditingStore.getState().hoveredRichText).toEqual({
+    expect(store.getState().hoveredRichText).toEqual({
       iframeId: null,
       nodeId: null,
       fieldPath: null,
       rect: null,
     })
-    useRichTextEditingStore.getState().setRichTextHovered(null)
+    store.getState().setRichTextHovered(null)
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('reuses the rect object when only the fieldPath changes', () => {
     const listener = subscribeListener()
     const first = makeHover()
-    useRichTextEditingStore.getState().setRichTextHovered(first)
-    useRichTextEditingStore
+    store.getState().setRichTextHovered(first)
+    store
       .getState()
       .setRichTextHovered(makeHover({ fieldPath: 'fields.other' }))
     expect(listener).toHaveBeenCalledTimes(2)
-    const next = useRichTextEditingStore.getState().hoveredRichText
+    const next = store.getState().hoveredRichText
     expect(next.fieldPath).toBe('fields.other')
     expect(next.rect).toBe(first.rect)
   })

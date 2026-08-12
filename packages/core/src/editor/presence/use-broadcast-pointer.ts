@@ -4,9 +4,8 @@ import { useEffect } from 'react'
 
 import { throttle } from 'es-toolkit'
 
-import { getLastPointerPosition } from '../pointer-position.js'
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { useEditorStore } from '../store.js'
+import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { getCanvasPointTransform, getScale } from '../utils.js'
 import {
   type PointerAwarenessState,
@@ -33,6 +32,7 @@ export function useBroadcastPointer(
   awareness: PresenceAwareness | null,
   docKey: string,
 ) {
+  const store = useEditorStoreApi()
   const canvasElement = useEditorStore((s) => s.canvasElement)
   const interactiveIframeId = useRichTextEditingStore((s) =>
     s.isEditing ? s.iframeId : null,
@@ -49,7 +49,7 @@ export function useBroadcastPointer(
     }
 
     const throttledMove = throttle((clientX: number, clientY: number) => {
-      const { transformedElementRef } = useEditorStore.getState()
+      const { transformedElementRef } = store.getState()
       if (!transformedElementRef) return
       const point = getCanvasPointTransform(transformedElementRef).toLocal(
         clientX,
@@ -96,28 +96,26 @@ export function useBroadcastPointer(
       { signal },
     )
 
-    const unsubscribeTransformEnd = useEditorStore.subscribe(
-      (state, previous) => {
-        if (!previous.isCanvasTransforming || state.isCanvasTransforming) return
-        if (!didPublish) return
-        const last = getLastPointerPosition()
-        if (!last) return
-        const target = document.elementFromPoint(last.x, last.y)
-        if (target && isCanvasTarget(canvasElement, target)) {
-          throttledMove(last.x, last.y)
-        }
-      },
-    )
+    const unsubscribeTransformEnd = store.subscribe((state, previous) => {
+      if (!previous.isCanvasTransforming || state.isCanvasTransforming) return
+      if (!didPublish) return
+      const last = store.getState().getLastPointerPosition()
+      if (!last) return
+      const target = document.elementFromPoint(last.x, last.y)
+      if (target && isCanvasTarget(canvasElement, target)) {
+        throttledMove(last.x, last.y)
+      }
+    })
 
     const interactiveIframe = interactiveIframeId
-      ? (useEditorStore.getState().iframes.get(interactiveIframeId)?.iframeRef
-          .current ?? null)
+      ? (store.getState().iframes.get(interactiveIframeId)?.iframeRef.current ??
+        null)
       : null
     const iframeDocument = interactiveIframe?.contentDocument
     let removeIframeListener: (() => void) | null = null
     if (interactiveIframe && iframeDocument) {
       const handleIframeMove = (event: PointerEvent) => {
-        const { transformedElementRef } = useEditorStore.getState()
+        const { transformedElementRef } = store.getState()
         if (!transformedElementRef) return
         const iframeRect = interactiveIframe.getBoundingClientRect()
         const scale = getScale(transformedElementRef)
@@ -138,5 +136,5 @@ export function useBroadcastPointer(
       unsubscribeTransformEnd()
       clearPointer()
     }
-  }, [awareness, canvasElement, docKey, interactiveIframeId])
+  }, [awareness, canvasElement, docKey, interactiveIframeId, store])
 }

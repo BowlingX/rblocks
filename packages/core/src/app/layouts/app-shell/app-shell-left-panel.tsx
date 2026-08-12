@@ -128,7 +128,7 @@ export const AppShellLeftPanel = () => {
             disabled={!hasDocument}
           >
             {navigation ? (
-              <StructureTree doc={navigation.currentDoc} iframeId="page-1" />
+              <StructureTree doc={navigation.currentDoc} />
             ) : (
               <EmptyTabBody
                 message={intl.formatMessage(messages.noDocumentOpen)}

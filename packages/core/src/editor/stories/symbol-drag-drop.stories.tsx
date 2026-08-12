@@ -19,11 +19,17 @@ import {
   type StaticDataSourceNode,
 } from '#ui/tree/adapters'
 
-import { useEditorStore } from '../store.js'
+import {
+  EditorStoreProvider,
+  getActiveEditorStore,
+  useEditorStore,
+} from '../editor-store-context.js'
 import {
   awaitCanvasReady,
+  getCanvasBackgroundPoint,
   getCanvasDropPoint,
   simulateDrag,
+  waitForAppendedChild,
 } from './dnd-test-utils.js'
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
@@ -111,12 +117,14 @@ function SymbolDndHarness({
 }) {
   const symbolId = doc.getSymbolIds()[0]!
   return (
-    <div style={{ display: 'flex', height: '100vh' }}>
-      <SymbolSourceTree symbolId={symbolId} name={SYMBOL_NAME} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <Editor registry={storyComponentRegistry} doc={doc} />
+    <EditorStoreProvider>
+      <div style={{ display: 'flex', height: '100vh' }}>
+        <SymbolSourceTree symbolId={symbolId} name={SYMBOL_NAME} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Editor registry={storyComponentRegistry} doc={doc} />
+        </div>
       </div>
-    </div>
+    </EditorStoreProvider>
   )
 }
 
@@ -173,7 +181,7 @@ export const SymbolDragSetsCopyTransfer = meta.story({
       SOURCE_SYMBOL_ID,
     )
 
-    useEditorStore.getState().setDraggedSymbol(null)
+    getActiveEditorStore().getState().setDraggedSymbol(null)
   },
 })
 
@@ -206,7 +214,7 @@ export const DropSymbolOntoCanvas = meta.story({
     try {
       await simulateDrag({ source: row, dropTarget: iframe, dropPoint })
     } finally {
-      useEditorStore.getState().setDraggedSymbol(null)
+      getActiveEditorStore().getState().setDraggedSymbol(null)
     }
 
     await waitFor(() => {
@@ -248,9 +256,40 @@ export const DropPreventedIntoDisallowedSlot = meta.story({
     try {
       await simulateDrag({ source: row, dropTarget: iframe, dropPoint })
     } finally {
-      useEditorStore.getState().setDraggedSymbol(null)
+      getActiveEditorStore().getState().setDraggedSymbol(null)
     }
 
     await expect(doc.getChildren(slotId)).toEqual([])
+  },
+})
+
+/**
+ * A symbol dropped on the canvas background appends after the last root child.
+ */
+export const DropSymbolOntoCanvasBackgroundAppendsLast = meta.story({
+  args: { doc: createDocWithSymbol() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const childrenBefore = doc.getChildren('root')
+    const symbolId = doc.getSymbolIds()[0]!
+
+    const row = await within(canvasElement).findByRole('treeitem', {
+      name: new RegExp(SYMBOL_NAME, 'u'),
+    })
+    const { iframe } = await awaitCanvasReady(canvasElement, childrenBefore[0]!)
+    const wrapper = within(canvasElement).getByRole('application')
+
+    const dropPoint = getCanvasBackgroundPoint(iframe)
+
+    try {
+      await simulateDrag({ source: row, dropTarget: wrapper, dropPoint })
+    } finally {
+      getActiveEditorStore().getState().setDraggedSymbol(null)
+    }
+
+    const appendedId = await waitForAppendedChild(doc, childrenBefore)
+    expect(doc.isSymbolRef(appendedId)).toBe(true)
+    expect(doc.getSymbolRefId(appendedId)).toBe(symbolId)
+    expect(doc.getNodeName(appendedId)).toBe(SYMBOL_NAME)
   },
 })

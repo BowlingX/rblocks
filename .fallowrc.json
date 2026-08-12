@@ -19,7 +19,8 @@
   },
   "publicPackages": ["@rblocks/core"],
   "duplicates": {
-    "ignoreImports": true
+    "ignoreImports": true,
+    "ignore": ["packages/docs/src/components/examples/**"]
   },
   "audit": {
     "deadCodeBaseline": "fallow-baselines/dead-code.json",

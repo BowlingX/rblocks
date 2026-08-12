@@ -256,11 +256,17 @@ export interface ObjectFieldMeta extends BaseFieldMeta {
   widget?: 'object' | 'collapsed'
 }
 
-export interface ArrayFieldMeta extends BaseFieldMeta {
+export interface ArrayFieldMeta<
+  TItemKey extends string = string,
+> extends BaseFieldMeta {
   widget?: 'array'
   uniqueItems?: boolean
   /** Whether the array shows a per-item copy button. Defaults to `true`. */
   copyable?: boolean
+  /** Whether items can be reordered by dragging. Defaults to `true`. */
+  orderable?: boolean
+  /** Text property of the item used as the collapsed row label. Defaults to the first non-empty text property in schema order. */
+  previewField?: TItemKey
 }
 
 export interface DiscriminatedUnionFieldMeta<

@@ -1,0 +1,198 @@
+---
+title: Styling & theming
+description: Loading the @rblocks/core styles, positioning them in your cascade, switching color modes and schemes, and customizing components via tokens and props.
+---
+
+`@rblocks/core` is a styled component library built on [Base UI](https://base-ui.com/). Three facts define its styling surface:
+
+- All of its CSS ships inside a single `blocks` cascade layer.
+- Every public token is a `--blocks-*` custom property.
+- Light/dark is native `light-dark()`.
+
+Theming therefore means positioning one layer and overriding tokens. This page covers the consumer surface; the internal authoring contract is documented in [Authoring components](/architecture/styling/authoring).
+
+## Setup
+
+Import the CSS entry once, before any component import:
+
+```tsx title="app/layout.tsx"
+import '@rblocks/core/style.css'
+
+import { ThemeProvider } from '@rblocks/core/ui/theme'
+```
+
+`@rblocks/core/style.css` contains only the cascade-layer declaration. Component CSS is code-split and loads itself: each built JS chunk imports its own stylesheet, so importing a component brings its styles along (`sideEffects: ["**/*.css"]` keeps those imports alive through tree shaking).
+
+<Callout type="warn">
+  `@layer` order is locked by first sighting, so `style.css` must load before
+  any component stylesheet. Import it first in your root layout or entry file.
+</Callout>
+
+Two more setup facts:
+
+- **Fonts**: the tokens reference Inter (upgraded to InterVariable where supported), but the package ships no font files. Load Inter yourself.
+- **Browser baseline**: the CSS is built for current browsers (target `chrome147`) and uses `light-dark()`, `color-mix()`, `oklch()`, relative color syntax, CSS nesting, and `:has()` without fallbacks.
+
+## Cascade layers
+
+Everything lives in one `blocks` layer with four fixed sub-layers. This is the entire content of `style.css`:
+
+```css
+@layer blocks;
+@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
+```
+
+| Sub-layer           | Contents                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks.reset`      | Scoped reset (Tailwind-preflight-based). Applies only under the ThemeProvider root class, via `:where()` for zero specificity.                          |
+| `blocks.tokens`     | Design tokens: public tokens on `:root`, derived tokens plus base `font-size`/`color-scheme` on the theme root class. Color-scheme files land here too. |
+| `blocks.components` | Per-component styles.                                                                                                                                   |
+| `blocks.modifiers`  | Deterministic cross-component overrides (for example IconButton's sizing on top of Button).                                                             |
+
+There is no global reset: the reset scopes to a hashed CSS-module class that `ThemeProvider` puts on its root element, so the library never restyles the rest of your page. Because the library is one named layer, you can position it in your own cascade:
+
+```css
+@layer reset, blocks, app;
+```
+
+Unlayered CSS beats layered CSS, so plain rules in your stylesheet already win over any library rule. For overrides that should stay _below_ your app layer, write them directly into the `blocks` layer. Rules in a layer rank above all of its sub-layers, regardless of stylesheet load order:
+
+```css
+@layer blocks {
+  :root {
+    --blocks-radius: 0.25rem;
+  }
+}
+```
+
+## ThemeProvider
+
+Wrap your app in `ThemeProvider` from `@rblocks/core/ui/theme`. It renders a `div` carrying the library root class (the scope for reset and derived tokens), `dir`, `data-theme`, and `data-color-scheme`:
+
+| Prop            | Type                                 | Default                    | Notes                                                                                                                           |
+| --------------- | ------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`         | `'light' \| 'dark' \| 'system'`      | internal state, `'system'` | Controlled when set.                                                                                                            |
+| `onThemeChange` | `(theme: 'light' \| 'dark') => void` | —                          | Called by `setTheme` from the theme context.                                                                                    |
+| `direction`     | `'ltr' \| 'rtl' \| 'auto'`           | —                          | Sets `dir` on the root and the portal container; `ltr`/`rtl` also provide Base UI's direction context for RTL-aware components. |
+| `colorScheme`   | `string`                             | `'default'`                | Emitted as `data-color-scheme` (omitted for `'default'`).                                                                       |
+| `className`     | `string`                             | —                          | Merged onto the root element.                                                                                                   |
+
+It also appends a portal container `div` to `document.body` carrying the same root class, direction, and color scheme, so Base UI portals (menus, tooltips, popovers, dialogs) get the reset and tokens outside your app subtree. Menu, Tooltip, and Popover wire this container automatically.
+
+Four hooks are exported alongside it:
+
+- `useTheme()`: theme, color scheme, portal container, `setTheme`; throws outside a provider.
+- `useOptionalTheme()`
+- `usePortalContainer()`
+- `useResolvedColorScheme()`: resolves `'system'` against `prefers-color-scheme`; works without a provider.
+
+`setTheme` wraps the switch in a View Transition and respects reduced motion.
+
+### Color modes
+
+Light/dark is pure `light-dark()`. The theme root sets `color-scheme: light dark`; when `theme` is not `'system'`, a class narrows it to `color-scheme: dark` or `light`. No token values flip per mode: every semantic color token carries both values via `light-dark()`. The `data-theme` attribute is emitted for consumers, but no library CSS keys off it.
+
+A consequence you can use directly: force a mode on any subtree with one plain CSS declaration.
+
+```css
+.always-dark-sidebar {
+  color-scheme: dark;
+}
+```
+
+## Color schemes
+
+Hue schemes are opt-in CSS files. Import the file and pass the matching `colorScheme`:
+
+```tsx
+import '@rblocks/core/ui/theme/color-schemes/cobalt.css'
+;<ThemeProvider colorScheme="cobalt">…</ThemeProvider>
+```
+
+<Callout type="warn">
+  Scheme CSS currently resolves from source via the package's `development`
+  export condition. The build does not yet emit these files under `dist/`, so
+  this import fails for built-package consumers.
+</Callout>
+
+Available schemes: `cobalt`, `ink`, `mauve`, `olive` (plus the built-in `default`, which needs no import). Each file redefines only the tokens its hue changes, under `[data-color-scheme='<name>']` in `blocks.tokens`. Status colors (`--blocks-destructive`, `--blocks-success`, `--blocks-warning`) are identical across schemes.
+
+## Design tokens
+
+All public tokens are `--blocks-`-prefixed, kebab-case custom properties defined on `:root` under `blocks.tokens`, in two tiers. Component CSS reads the semantic tier, so retheming means overriding semantic tokens.
+
+**Primitives:**
+
+| Group       | Tokens                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonts       | `--blocks-font-sans`, `--blocks-font-mono`, plus matching `-feature-settings` / `-variation-settings`                                                         |
+| Type        | `--blocks-font-size-base` (16px), UI sizes `--blocks-font-size-xs/sm/md/lg`, content sizes `--blocks-font-size-body*` / `-heading*`, `--blocks-line-height-*` |
+| Spacing     | `--blocks-spacing-xs/sm/md/lg` (0.25–1rem)                                                                                                                    |
+| Radius      | `--blocks-radius` (0.5rem) with `-xs/-sm/-md/-lg/-xl` as `calc()` multiples, `--blocks-radius-full`                                                           |
+| Motion      | `--blocks-transition-fast` (150ms ease-out)                                                                                                                   |
+| Interaction | `--blocks-hover-mix`, `--blocks-active-mix`, `--blocks-input-mix`, … (hover/active states are `color-mix()` over these percentages)                           |
+| z-index     | `--blocks-z-canvas/-sidebar/-overlay/-sticky/-chrome/-popup` (10–400); portaled surfaces deliberately carry no z-index (Base UI stacks portals by DOM order)  |
+| Brand ramps | `--blocks-brand-lime-*`, `--blocks-brand-cobalt-*`, `--blocks-brand-ink-*` (oklch)                                                                            |
+
+**Semantic tokens** follow shadcn-compatible naming, each mode-aware via `light-dark()`. Aliases like `--blocks-input`/`--blocks-ring` and the derived `--blocks-accent-active` inherit both values from the tokens they reference. The full set:
+
+- `--blocks-background` / `--blocks-foreground`
+- `--blocks-card`, `--blocks-popover`, `--blocks-primary`, `--blocks-secondary`, `--blocks-muted`, `--blocks-accent` (each with a `-foreground` counterpart)
+- `--blocks-accent-active`
+- `--blocks-destructive`, `--blocks-success`, `--blocks-warning`
+- `--blocks-border`, `--blocks-input`, `--blocks-ring`
+- `--blocks-shadow-popup` and `--blocks-logo-mark`
+
+The brand ramps are primitives: only `--blocks-primary` and `--blocks-logo-mark` (and, in scheme files, their per-scheme counterparts) are built on them. Component CSS never references the ramps directly.
+
+To theme, override semantic tokens in your own CSS. Keep `light-dark()` in the override so both modes stay covered:
+
+```css
+:root {
+  --blocks-primary: light-dark(oklch(45% 0.2 260), oklch(75% 0.12 260));
+}
+```
+
+Two single-token levers reach far: all radii derive from `--blocks-radius`, and all type is rem-based against `--blocks-font-size-base` (set as `font-size` on the theme root), so one override rescales corner rounding or typography library-wide.
+
+## Customizing components
+
+### Class names
+
+Every styled component accepts `className`, merged after its own classes with `cx` from `cva`. Exceptions: Menu and ContextMenu parts (Positioner, Popup, Item, Separator) and Accordion _replace_ their default class when you pass one, which also means Base UI's `(state) => string` callback form works there.
+
+### The render prop
+
+Polymorphism uses Base UI's `render` prop (there is no `as` or `asChild`), in element form or state-aware function form:
+
+```tsx
+<Button render={<a href="/docs" />}>Docs</Button>
+```
+
+A custom component passed to `render` must forward `ref` and spread the received props. `render` is available wherever a component forwards a Base UI part's props (Button, Switch, the Menu parts, and every prop bag below), plus Text and Panel.Root, which implement it directly.
+
+It is not universal:
+
+- ToggleButton reserves `render` internally for its icon swap.
+- Panel.Header/Body/Footer take plain `div` props.
+- Tabs.Item is config-only.
+- Accordion renders from data.
+
+### Composition shapes
+
+The library exposes three API shapes:
+
+| Shape            | Components                                  | Consumer surface                                                            |
+| ---------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
+| Namespaced parts | Panel, Menu, ContextMenu, Tabs, ToggleGroup | You compose the tree: `<Panel.Root><Panel.Header title="…" /><Panel.Body>…` |
+| Data-driven      | Accordion, Breadcrumb                       | Pass `items={[…]}`; no exposed parts                                        |
+| Prop bags        | Tooltip, Popover                            | One component; a typed props object per underlying Base UI part             |
+
+Prop bags are typed as `ComponentProps<typeof BasePart>`, so `render`, `className`, `ref`, and event callbacks flow through unchanged. One carve-out: Popover's `triggerProps` excludes `render`; use `renderTrigger` for a custom trigger element.
+
+- Tooltip takes `trigger` plus `triggerProps` / `portalProps` / `popupProps`. There is no `positionerProps`; the offset is fixed.
+- Popover takes `trigger` or `renderTrigger`, plus `triggerProps` / `positionerProps` / `portalProps` / `popupProps` and `title` / `description`.
+
+Bags are added when a real consumer needs them, which is a non-breaking change. If one you need is missing, ask.
+
+For the internal side of this contract (layer rules for component authors, cva recipes, shared helpers, and the RTL convention), see [Authoring components](/architecture/styling/authoring).

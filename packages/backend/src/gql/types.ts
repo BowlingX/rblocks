@@ -671,7 +671,6 @@ export type AssetUploadPartInput = {
 
 export type AuditAction =
   | 'PUBLISH_APPLIED'
-  | 'PUBLISH_CANCELLED'
   | 'PUBLISH_FAILED'
   | 'TEMPLATE_CREATED'
   | 'TEMPLATE_DELETED'
@@ -3284,7 +3283,6 @@ export type PublishOrderBy =
 export type PublishStatus =
   | 'applied'
   | 'applying'
-  | 'cancelled'
   | 'draft'
   | 'failed'
   | 'pending';

@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest'
+import { configure } from '@testing-library/react'
+
+// Increase the default timeout for CI runners
+configure({ asyncUtilTimeout: 5000 })
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}

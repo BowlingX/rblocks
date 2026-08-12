@@ -54,6 +54,30 @@ describe('ComponentEditorConfig typing', () => {
     assertType<ComponentSchemaInput>(schema)
   })
 
+  it('accepts static and props-derived action icons', () => {
+    const schema = defineComponent({
+      type: 'slider',
+      props: sliderProps(),
+      editor: {
+        actions: [
+          { id: 'static', label: 'Static', icon: 'pause', run: () => {} },
+          {
+            id: 'dynamic',
+            label: 'Dynamic',
+            icon: (props) => {
+              assertType<boolean>(props.autoplay)
+              // @ts-expect-error - icon props are read-only
+              props.autoplay = false
+              return props.autoplay ? 'pause' : 'play'
+            },
+            run: () => {},
+          },
+        ],
+      },
+    })
+    assertType<ComponentSchemaInput>(schema)
+  })
+
   it('rejects unknown props and api methods in actions', () => {
     const schema = defineComponent({
       type: 'slider',

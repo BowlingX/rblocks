@@ -17,6 +17,7 @@ import { z } from 'zod'
 import type { McpSchemaRegistry } from './registry/types.js'
 import type { DescribeComponentInput } from './tools/components.js'
 
+import { BLOCKS_MCP_ICONS } from './brand.js'
 import { createMcpRouteHandler } from './handler.js'
 import {
   ASSET_WRITE_SCOPE,
@@ -234,6 +235,14 @@ describe('createMcpRouteHandler CORS', () => {
     expect(response.headers.get('access-control-expose-headers')).toBe(
       'mcp-session-id',
     )
+  })
+})
+
+describe('createMcpRouteHandler server identity', () => {
+  it('advertises the brand icons to a connected client', async () => {
+    expect((await connect(VALID)).getServerVersion()?.icons).toEqual([
+      ...BLOCKS_MCP_ICONS,
+    ])
   })
 })
 

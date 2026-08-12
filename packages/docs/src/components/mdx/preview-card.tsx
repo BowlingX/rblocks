@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 
 import type { LocaleModule } from '@rblocks/core/app/intl/locales'
 import type { ConvertedSchema } from '@rblocks/core/schema'
@@ -15,20 +15,19 @@ import { useResolvedScheme } from '../use-resolved-scheme'
 
 const formContext = { popoverPosition: 'bottom' } as const
 
-export function PreviewCard({
-  jsonSchema,
-  uiSchema,
-  validator,
-}: Pick<ConvertedSchema, 'uiSchema' | 'jsonSchema'> &
-  Partial<Pick<ConvertedSchema, 'validator'>>) {
-  const [formData, setFormData] = useState<Record<string, unknown>>({})
-  const [messages, setMessages] = useState<LocaleModule['messages']>()
-  const theme = useResolvedScheme()
+let cachedMessages: LocaleModule['messages'] | undefined
+let messagesPromise: Promise<LocaleModule> | undefined
+
+function PreviewIntl({ children }: { children: ReactNode }) {
+  const [messages, setMessages] = useState(() => cachedMessages)
 
   useEffect(() => {
+    if (cachedMessages) return
     let active = true
+    const promise = (messagesPromise ??= localeLoaders.en())
     const load = async () => {
-      const localeModule = await localeLoaders.en()
+      const localeModule = await promise
+      cachedMessages = localeModule.messages
       if (active) setMessages(localeModule.messages)
     }
     void load()
@@ -37,6 +36,40 @@ export function PreviewCard({
     }
   }, [])
 
+  if (!messages) return null
+
+  return (
+    <IntlProvider locale="en" defaultLocale="en" messages={messages}>
+      {children}
+    </IntlProvider>
+  )
+}
+
+export function PreviewTheme({ children }: { children: ReactNode }) {
+  const theme = useResolvedScheme()
+  return (
+    <ThemeProvider theme={theme} className="blocks-docs-portal not-prose">
+      {children}
+    </ThemeProvider>
+  )
+}
+
+export function PreviewFrame({ children }: { children: ReactNode }) {
+  return (
+    <PreviewIntl>
+      <PreviewTheme>{children}</PreviewTheme>
+    </PreviewIntl>
+  )
+}
+
+export function PreviewForm({
+  jsonSchema,
+  uiSchema,
+  validator,
+}: Pick<ConvertedSchema, 'uiSchema' | 'jsonSchema'> &
+  Partial<Pick<ConvertedSchema, 'validator'>>) {
+  const [formData, setFormData] = useState<Record<string, unknown>>({})
+
   const handleChange = useCallback(
     (data: IChangeEvent<Record<string, unknown>>) => {
       if (data.formData) setFormData(data.formData)
@@ -44,20 +77,22 @@ export function PreviewCard({
     [],
   )
 
-  if (!messages) return null
-
   return (
-    <IntlProvider locale="en" defaultLocale="en" messages={messages}>
-      <ThemeProvider theme={theme}>
-        <JsonForm<Record<string, unknown>>
-          formContext={formContext}
-          schema={jsonSchema}
-          uiSchema={uiSchema}
-          validator={validator}
-          formData={formData}
-          onChange={handleChange}
-        />
-      </ThemeProvider>
-    </IntlProvider>
+    <JsonForm<Record<string, unknown>>
+      formContext={formContext}
+      schema={jsonSchema}
+      uiSchema={uiSchema}
+      validator={validator}
+      formData={formData}
+      onChange={handleChange}
+    />
+  )
+}
+
+export function PreviewCard(props: Parameters<typeof PreviewForm>[0]) {
+  return (
+    <PreviewFrame>
+      <PreviewForm {...props} />
+    </PreviewFrame>
   )
 }

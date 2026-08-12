@@ -673,7 +673,6 @@ export type AssetUploadPartInput = {
 
 export type AuditAction =
   | 'PUBLISH_APPLIED'
-  | 'PUBLISH_CANCELLED'
   | 'PUBLISH_FAILED'
   | 'TEMPLATE_CREATED'
   | 'TEMPLATE_DELETED'
@@ -2173,7 +2172,7 @@ export type Mutation = {
   createDocument?: Maybe<CreateDocumentPayload>;
   /** Creates a document by copying the baseline content of an existing template, returning the new document id and the template's page type. */
   createDocumentFromTemplate?: Maybe<CreateDocumentFromTemplatePayload>;
-  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side. */
+  /** Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side, and `pOrderIndex` a fractional key computed from the document's existing variants. A key at or below the baseline's makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline's. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. */
   createDocumentVariant?: Maybe<CreateDocumentVariantPayload>;
   /** Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document's id, so a collaboration room keyed by that id resolves to it; later variants do not. */
   createDocumentWithContent?: Maybe<CreateDocumentWithContentPayload>;
@@ -2267,7 +2266,7 @@ export type Mutation = {
   updateDocument?: Maybe<UpdateDocumentPayload>;
   /** Updates a single `Document` using its globally unique id and a patch. */
   updateDocumentById?: Maybe<UpdateDocumentPayload>;
-  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". */
+  /** Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged". Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`. */
   updateDocumentVariantSettings?: Maybe<UpdateDocumentVariantSettingsPayload>;
 };
 
@@ -3286,7 +3285,6 @@ export type PublishOrderBy =
 export type PublishStatus =
   | 'applied'
   | 'applying'
-  | 'cancelled'
   | 'draft'
   | 'failed'
   | 'pending';
@@ -3628,7 +3626,8 @@ export type Query = Node & {
    * Resolves a symbol by its path (e.g. `navigation/header`). Returns the
    * symbol whose resolved content reflects the published version at the given
    * moment. Symbols have no published tree mirror, so the row is read from the
-   * draft symbol tree and requires the `content_read` permission.
+   * draft symbol tree; readable with `content_read` or `content_read_published`
+   * so the public renderer can resolve layout symbols by slug.
    */
   resolvePublishedSymbol?: Maybe<SymbolTree>;
   /**

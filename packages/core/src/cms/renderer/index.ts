@@ -1,3 +1,4 @@
+export { deriveSchemaRegistry } from './derive-schema-registry.js'
 export { PageRenderer, type PageRendererProps } from './page-renderer.js'
 export { useNode } from './hooks.js'
 export { slotFixture } from './slot-fixture.js'

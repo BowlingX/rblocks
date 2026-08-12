@@ -73,6 +73,12 @@ function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
   return { ...uiSchema, 'ui:title': title }
 }
 
+// Without 'never', RJSF re-merges array defaults index-wise into existing
+// rows, resurfacing removed values; initial defaults still populate.
+const DEFAULT_FORM_STATE_BEHAVIOR = {
+  arrayMinItems: { populate: 'never' },
+} as const
+
 export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
   return (
     <ErrorsProvider>
@@ -168,6 +174,7 @@ function JsonFormInner<T>({
       noHtml5Validate
       validator={validator ?? ajvValidator}
       liveValidate={liveValidate}
+      experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
       focusOnFirstError
       showErrorList="top"
       extraErrorsBlockSubmit

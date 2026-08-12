@@ -96,23 +96,13 @@ export async function typeIntoField(
   context: {
     doc: PageDocument<SchemaRegistry>
     signal: AbortSignal
-    reducedMotion: boolean
   },
   nodeId: string,
   action: TypeAction,
 ) {
-  const { doc, signal, reducedMotion } = context
+  const { doc, signal } = context
   const characters = [...action.text]
   if (characters.length === 0) return
-
-  if (reducedMotion) {
-    const target = ensureTypingTarget(doc, nodeId, action.path, action.seed)
-    if (!target) return
-    doc.ydoc.transact(() => {
-      target.insert(target.length, action.text)
-    })
-    return
-  }
 
   for (const character of characters) {
     const target = ensureTypingTarget(doc, nodeId, action.path, action.seed)

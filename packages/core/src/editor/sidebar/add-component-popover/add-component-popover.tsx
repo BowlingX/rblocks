@@ -18,7 +18,7 @@ import { ComponentList } from '#ui/component-list'
 import { IconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
 
-import { useEditorStore } from '../../store.js'
+import { useEditorStore } from '../../editor-store-context.js'
 import { messages } from './add-component-popover.lang.js'
 import styles from './add-component-popover.module.css'
 

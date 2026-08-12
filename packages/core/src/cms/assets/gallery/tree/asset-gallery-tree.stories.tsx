@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloClient, HttpLink } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
 import { HttpResponse, graphql } from 'msw'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { createCmsCache } from '#cms/apollo'
 import { Toast } from '#ui/toast'
 
 import {
@@ -134,13 +135,7 @@ const handlers = [
 
 const storyClient = new ApolloClient({
   link: new HttpLink({ uri: '/api/graphql' }),
-  cache: new InMemoryCache({
-    possibleTypes: { AssetTree: ['AssetFolder', 'AssetNode'] },
-    typePolicies: {
-      AssetFolder: { keyFields: ['rowId'] },
-      AssetNode: { keyFields: ['rowId'] },
-    },
-  }),
+  cache: createCmsCache(),
 })
 
 const FRAME_STYLE = {

@@ -5,8 +5,8 @@ import { useEffect, useRef } from 'react'
 import type { PageDocument, SchemaRegistry } from '#cms'
 
 import { useEditorCanvasStore } from './canvas/index.js'
-import { useRichTextEditingStore } from './richtext/richtext-store.js'
-import { useEditorStore } from './store.js'
+import { useEditorStoreApi } from './editor-store-context.js'
+import { useRichTextEditingStoreApi } from './richtext/richtext-store-context.js'
 import { scheduleAfterDomUpdate } from './utils.js'
 
 export function useDocumentSwitchReset(
@@ -14,14 +14,16 @@ export function useDocumentSwitchReset(
   loading: boolean,
 ) {
   const resetView = useEditorCanvasStore((s) => s.resetView)
+  const store = useEditorStoreApi()
+  const richTextStore = useRichTextEditingStoreApi()
   const didResetRef = useRef(false)
 
   useEffect(() => {
     if (!doc) return
-    useEditorStore.getState().clearInteraction()
-    useRichTextEditingStore.getState().stopEditing()
+    store.getState().clearInteraction()
+    richTextStore.getState().stopEditing()
     didResetRef.current = false
-  }, [doc])
+  }, [doc, store, richTextStore])
 
   useEffect(() => {
     if (loading) {

@@ -8,13 +8,16 @@ import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
 import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
-import { useEditorStore } from '../store.js'
+import { getActiveEditorStore } from '../editor-store-context.js'
+import { EMPTY_ROOT_DROP_SELECTOR } from '../empty-canvas-placeholder.constants.js'
 import { getNodeScreenPosition } from '../utils.js'
 import {
   awaitCanvasReady,
   dispatchDragEvent,
+  getCanvasBackgroundPoint,
   getCanvasDropPoint,
   simulateDrag,
+  waitForAppendedChild,
 } from './dnd-test-utils.js'
 import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
@@ -78,19 +81,19 @@ async function expectHorizontalIndicatorOnActiveSlide(
   const dt = new DataTransfer()
   dt.setData(DRAG_TYPE_CREATE, 'slide')
 
-  useEditorStore.getState().setDraggedComponentType('slide')
+  getActiveEditorStore().getState().setDraggedComponentType('slide')
   try {
     await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
 
     await waitFor(() => {
-      expect(useEditorStore.getState().dropTarget).toMatchObject({
+      expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
         nodeId: activeSlideId,
         direction: 'horizontal',
       })
     })
   } finally {
-    useEditorStore.getState().setDraggedComponentType(null)
+    getActiveEditorStore().getState().setDraggedComponentType(null)
   }
 }
 
@@ -115,30 +118,41 @@ const meta = preview.meta({
   render: ({ doc }) => <Editor registry={storyComponentRegistry} doc={doc} />,
 })
 
+async function setupFlatScene(context: {
+  canvasElement: HTMLElement
+  args: { doc?: ReturnType<typeof createFlatDoc> }
+}) {
+  const doc = context.args.doc!
+  const childrenBefore = doc.getChildren('root')
+  const [bannerId] = childrenBefore
+
+  const { iframe, canvasContent } = await awaitCanvasReady(
+    context.canvasElement,
+    bannerId!,
+  )
+
+  return { doc, childrenBefore, bannerId: bannerId!, iframe, canvasContent }
+}
+
 /**
  * Regression: dragging a node from the structure tree onto itself in the
  * canvas (drop position "before") must be a no-op.
  */
 export const TreeToCanvasSelfDropIsNoop = meta.story({
   args: { doc: createFlatDoc() },
-  play: async ({ canvasElement, args }) => {
-    const { doc } = args
-    const childrenBefore = doc.getChildren('root')
-    const [bannerId] = childrenBefore
+  play: async (context) => {
+    const { doc, childrenBefore, bannerId, iframe, canvasContent } =
+      await setupFlatScene(context)
 
-    const { iframe, canvasContent } = await awaitCanvasReady(
-      canvasElement,
-      bannerId!,
+    const treeItem = await within(context.canvasElement).findByRole(
+      'treeitem',
+      { name: /^Banner/u },
     )
-
-    const treeItem = await within(canvasElement).findByRole('treeitem', {
-      name: /^Banner/u,
-    })
 
     const dropPoint = getCanvasDropPoint(
       canvasContent,
       iframe,
-      bannerId!,
+      bannerId,
       'before',
     )!
 
@@ -407,7 +421,7 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
       'inside',
     )!
 
-    useEditorStore.getState().setDraggedComponentType('section')
+    getActiveEditorStore().getState().setDraggedComponentType('section')
     try {
       await simulateDrag({
         dropTarget: iframe,
@@ -415,7 +429,7 @@ export const CreatePreventedIntoDisallowedSlot = meta.story({
         data: { [DRAG_TYPE_CREATE]: 'section' },
       })
     } finally {
-      useEditorStore.getState().setDraggedComponentType(null)
+      getActiveEditorStore().getState().setDraggedComponentType(null)
     }
 
     expect(doc.getChildren(slotId)).toEqual([])
@@ -477,13 +491,103 @@ export const RepeatedDragOverKeepsDropTargetIdentity = meta.story({
     await dispatchDragEvent(iframe, 'dragEnter', dt, dropPoint)
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
 
-    const firstTarget = useEditorStore.getState().dropTarget
+    const firstTarget = getActiveEditorStore().getState().dropTarget
     await expect(firstTarget).toBeTruthy()
 
     await dispatchDragEvent(iframe, 'dragOver', dt, dropPoint)
-    await expect(useEditorStore.getState().dropTarget).toBe(firstTarget)
+    await expect(getActiveEditorStore().getState().dropTarget).toBe(firstTarget)
 
     await dispatchDragEvent(iframe, 'dragEnd', dt, dropPoint)
+  },
+})
+
+/**
+ * A create drag over the canvas background appends after the last root child.
+ */
+export const CreateOnCanvasBackgroundAppendsAfterLastRoot = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const childrenBefore = doc.getChildren('root')
+    const lastId = childrenBefore.at(-1)!
+
+    const { iframe } = await awaitCanvasReady(canvasElement, lastId)
+
+    await simulateDrag({
+      dropTarget: within(canvasElement).getByRole('application'),
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      data: { [DRAG_TYPE_CREATE]: 'banner' },
+      draggedComponentType: 'banner',
+      afterDragOver: () =>
+        waitFor(() => {
+          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
+            nodeId: lastId,
+            position: 'after',
+          })
+        }),
+    })
+
+    const appendedId = await waitForAppendedChild(doc, childrenBefore)
+    expect(doc.getNodeType(appendedId)).toBe('banner')
+  },
+})
+
+/**
+ * On an empty document a background drag highlights the placeholder and the
+ * drop adds the component to root.
+ */
+export const CreateOnEmptyCanvasBackgroundAddsToRoot = meta.story({
+  args: {
+    doc: createPageDocument({ ydoc: new Y.Doc(), registry: storyRegistry }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const { doc } = args
+    const { iframe } = await awaitCanvasReady(canvasElement)
+    await waitFor(() => {
+      expect(
+        iframe.contentDocument?.querySelector(EMPTY_ROOT_DROP_SELECTOR),
+      ).toBeTruthy()
+    })
+
+    await simulateDrag({
+      dropTarget: within(canvasElement).getByRole('application'),
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      data: { [DRAG_TYPE_CREATE]: 'banner' },
+      draggedComponentType: 'banner',
+      afterDragOver: () =>
+        waitFor(() => {
+          expect(getActiveEditorStore().getState().dropTarget).toMatchObject({
+            nodeId: 'root',
+            position: 'inside',
+          })
+        }),
+    })
+
+    const appendedId = await waitForAppendedChild(doc, [])
+    expect(doc.getNodeType(appendedId)).toBe('banner')
+  },
+})
+
+/**
+ * The background fallback is create-only: a move drag stays a no-op.
+ */
+export const MoveDragOnBackgroundStaysInert = meta.story({
+  args: { doc: createFlatDoc() },
+  play: async (context) => {
+    const { doc, childrenBefore, bannerId, iframe, canvasContent } =
+      await setupFlatScene(context)
+
+    await simulateDrag({
+      source: iframe,
+      dropTarget: within(context.canvasElement).getByRole('application'),
+      startPoint: getNodeScreenPosition(canvasContent, iframe, bannerId)!,
+      dropPoint: getCanvasBackgroundPoint(iframe),
+      afterDragOver: () => {
+        expect(getActiveEditorStore().getState().dropTarget).toBeNull()
+      },
+    })
+
+    expect(doc.getChildren('root')).toEqual(childrenBefore)
   },
 })
 
@@ -554,7 +658,7 @@ async function expectDescendantDropSuppressed(
     (err) => typeof err === 'string' && err.includes('invariant'),
   )
   await expect(hasInvariantError).toBe(false)
-  await expect(useEditorStore.getState().draggedElement).toBe(null)
+  await expect(getActiveEditorStore().getState().draggedElement).toBe(null)
 }
 
 /**

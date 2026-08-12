@@ -13,9 +13,9 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
+import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { useIframeId } from '#editor/iframe/iframe-id-context.js'
-import { useRichTextEditingStore } from '#editor/richtext/richtext-store.js'
-import { useEditorStore } from '#editor/store.js'
+import { useRichTextEditingStore } from '#editor/richtext/richtext-store-context.jsx'
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 import editorResetStyles from '#tiptap/editor-reset.module.css'

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import type { KnobPlacement, KnobSide } from '#schema'
 
 import { clamp } from '#ui/canvas'
@@ -94,40 +96,27 @@ export function stepKnobValue(
   return clamp(next, args.min ?? 0, args.max ?? Infinity)
 }
 
-export function getSpacingRegionRect(
+const OPPOSITE_SIDE: Record<KnobSide, KnobSide> = {
+  top: 'bottom',
+  bottom: 'top',
+  left: 'right',
+  right: 'left',
+}
+
+/**
+ * Region styles are edge-relative (insets and percentages, never measured
+ * rect dimensions): the overlay rect lags a frame behind the document while
+ * a drag resizes the node, so anchoring to the far edge via `rect.height`/
+ * `rect.width` would make the region jump against the fresh drag value.
+ */
+export function getSpacingRegionStyle(
   side: KnobSide,
   placement: KnobPlacement,
   sizePx: number,
-  rect: OverlayRect,
-) {
-  switch (side) {
-    case 'top':
-      return {
-        top: placement === 'inside' ? 0 : -sizePx,
-        left: 0,
-        width: rect.width,
-        height: sizePx,
-      }
-    case 'bottom':
-      return {
-        top: placement === 'inside' ? rect.height - sizePx : rect.height,
-        left: 0,
-        width: rect.width,
-        height: sizePx,
-      }
-    case 'left':
-      return {
-        top: 0,
-        left: placement === 'inside' ? 0 : -sizePx,
-        width: sizePx,
-        height: rect.height,
-      }
-    case 'right':
-      return {
-        top: 0,
-        left: placement === 'inside' ? rect.width - sizePx : rect.width,
-        width: sizePx,
-        height: rect.height,
-      }
-  }
+): CSSProperties {
+  const anchor: CSSProperties =
+    placement === 'inside' ? { [side]: 0 } : { [OPPOSITE_SIDE[side]]: '100%' }
+  return isVerticalSide(side)
+    ? { left: 0, width: '100%', height: sizePx, ...anchor }
+    : { top: 0, height: '100%', width: sizePx, ...anchor }
 }

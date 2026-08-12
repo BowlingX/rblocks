@@ -2,6 +2,8 @@
 
 import { useId } from 'react'
 
+import { MARK_CUT, MARK_RECTS } from '#brand/geometry.js'
+
 export type MarkVariant = 'cut' | 'solid'
 
 interface MarkShapeProps {
@@ -25,9 +27,9 @@ export function MarkShape({ variant, fill }: MarkShapeProps) {
         >
           <rect width="100" height="100" fill="#fff" />
           <path
-            d="M-3.7 80.3 L80.3 -3.7"
+            d={MARK_CUT.d}
             stroke="#000"
-            strokeWidth="15.2"
+            strokeWidth={MARK_CUT.strokeWidth}
             strokeLinecap="round"
           />
         </mask>
@@ -36,8 +38,9 @@ export function MarkShape({ variant, fill }: MarkShapeProps) {
         fill={fill ?? 'currentColor'}
         mask={variant === 'cut' ? `url(#${maskId})` : undefined}
       >
-        <rect x="15" y="8" width="32.7" height="84" rx="11.7" />
-        <rect x="15" y="8" width="70" height="32.7" rx="11.7" />
+        {MARK_RECTS.map((rect) => (
+          <rect key={rect.width} {...rect} />
+        ))}
       </g>
     </>
   )

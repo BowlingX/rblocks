@@ -43,6 +43,47 @@ function getEntryLabel(entry: ComponentListEntry | null) {
   return entry.displayLabel || entry.type
 }
 
+type HighlightHandler = NonNullable<
+  Autocomplete.Root.Props<ComponentListEntry>['onItemHighlighted']
+>
+
+type HighlightReason = Parameters<HighlightHandler>[1]['reason']
+
+function isFullyVisible(virtualizer: Virtualizer, index: number) {
+  const item = virtualizer.getVirtualItems().find((it) => it.index === index)
+  if (!item) return false
+
+  const offset = virtualizer.scrollOffset ?? 0
+  const viewport = virtualizer.scrollRect?.height ?? 0
+  return item.start >= offset && item.end <= offset + viewport
+}
+
+function isRevealHighlight(
+  reason: HighlightReason,
+  index: number,
+  count: number,
+) {
+  if (reason === 'none') return true
+  return reason === 'keyboard' && (index === 0 || index === count - 1)
+}
+
+/**
+ * Alignment to reveal a newly highlighted item with, or `null` when the item
+ * needs no scrolling. Scrolling an already-visible item is not just redundant:
+ * it starts the virtualizer's multi-second scroll reconcile loop.
+ */
+function resolveRevealAlign(
+  virtualizer: Virtualizer,
+  index: number,
+  reason: HighlightReason,
+) {
+  const { count } = virtualizer.options
+  if (!isRevealHighlight(reason, index, count)) return null
+  if (isFullyVisible(virtualizer, index)) return null
+
+  return index === count - 1 ? 'start' : 'end'
+}
+
 export interface ComponentListProps
   extends
     Omit<
@@ -105,25 +146,20 @@ export const ComponentList = memo(function ComponentList({
 
   const viewportValue = useMemo(() => [viewport], [viewport])
 
-  const handleItemHighlighted: NonNullable<
-    Autocomplete.Root.Props<ComponentListEntry>['onItemHighlighted']
-  > = useCallback((item, { reason, index }) => {
-    const virtualizer = virtualizerRef.current
-    if (!item || !virtualizer) return
+  const handleItemHighlighted: HighlightHandler = useCallback(
+    (item, { reason, index }) => {
+      const virtualizer = virtualizerRef.current
+      if (!item || !virtualizer) return
 
-    const isStart = index === 0
-    const isEnd = index === virtualizer.options.count - 1
-    const shouldScroll =
-      reason === 'none' || (reason === 'keyboard' && (isStart || isEnd))
+      const align = resolveRevealAlign(virtualizer, index, reason)
+      if (!align) return
 
-    if (shouldScroll) {
       queueMicrotask(() => {
-        virtualizer.scrollToIndex(index, {
-          align: isEnd ? 'start' : 'end',
-        })
+        virtualizer.scrollToIndex(index, { align })
       })
-    }
-  }, [])
+    },
+    [],
+  )
 
   const headerSuffix = (
     <div className={styles['headerControls']}>

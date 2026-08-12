@@ -253,7 +253,8 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
      * {@link moveNodeRelativeTo} / {@link addNodeRelativeTo} — a `true` result
      * guarantees the corresponding move/add will not throw on type
      * validation. `targetId` may be a node id or a slot id
-     * (`${nodeId}:${slotName}`).
+     * (`${nodeId}:${slotName}`). `inside` drops on the root are always
+     * allowed.
      */
     canDropType(
       childType: string,
@@ -261,6 +262,9 @@ export function createPageDocument<TRegistry extends SchemaRegistry>(
       position: 'before' | 'after' | 'inside',
       slotName?: string,
     ) {
+      if (position === 'inside' && targetId === tree.getRootId() && !slotName) {
+        return true
+      }
       try {
         const parentId =
           position === 'inside'

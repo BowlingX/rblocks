@@ -1,12 +1,15 @@
 import { createEvent, expect, fireEvent, waitFor, within } from 'storybook/test'
 
+import type { PageDocument, SchemaRegistry } from '#cms'
+
 import { getRenderedScale } from '#ui/canvas'
 
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { getElementRect, getNodeScreenPosition } from '../utils.js'
 
 export async function awaitCanvasReady(
   canvasElement: HTMLElement,
-  expectedNodeId: string,
+  expectedNodeId?: string,
 ) {
   const canvas = within(canvasElement)
   const iframe = canvas.getByTestId<HTMLIFrameElement>('canvas-iframe')
@@ -17,10 +20,25 @@ export async function awaitCanvasReady(
     const body = iframe.contentDocument?.body
     expect(body).toBeTruthy()
     expect(iframe.clientHeight).toBeGreaterThanOrEqual(body!.scrollHeight)
+    if (!expectedNodeId) return
     const pos = getNodeScreenPosition(canvasContent, iframe, expectedNodeId)
     expect(pos).toBeTruthy()
   })
   return { iframe, canvasContent }
+}
+
+export async function waitForAppendedChild(
+  doc: PageDocument<SchemaRegistry>,
+  childrenBefore: string[],
+) {
+  let appendedId = ''
+  await waitFor(() => {
+    const children = doc.getChildren('root')
+    expect(children.length).toBe(childrenBefore.length + 1)
+    expect(children.slice(0, -1)).toEqual(childrenBefore)
+    appendedId = children.at(-1)!
+  })
+  return appendedId
 }
 
 export type DropZone = 'before' | 'after' | 'inside'
@@ -49,6 +67,11 @@ export function getCanvasDropPoint(
   const heightOnScreen = getElementRect(node).height * scale
 
   return { x: center.x, y: center.y + heightOnScreen * DROP_ZONE_OFFSETS[zone] }
+}
+
+export function getCanvasBackgroundPoint(iframe: HTMLIFrameElement) {
+  const rect = iframe.getBoundingClientRect()
+  return { x: rect.left + rect.width / 2, y: rect.top - 40 }
 }
 
 interface Point {
@@ -95,21 +118,49 @@ function makeDataTransfer(data: Record<string, string> = {}) {
  * skip dragstart/dragend (for drags whose source is outside the system
  * under test, e.g. a palette element).
  */
-export async function simulateDrag(args: {
+interface SimulateDragArgs {
   source?: Element
   dropTarget: Element
   dropPoint: Point
   startPoint?: Point
   /** Pre-populate the shared `dataTransfer` (e.g. for create drags). */
   data?: Record<string, string>
-}) {
-  const dt = makeDataTransfer(args.data)
-  const start = args.startPoint ?? args.dropPoint
+  draggedComponentType?: string
+  afterDragOver?: () => Promise<void> | void
+}
 
-  if (args.source) await dispatchDragEvent(args.source, 'dragStart', dt, start)
+async function dispatchDragOver(args: SimulateDragArgs, dt: DataTransfer) {
+  if (args.source) {
+    const start = args.startPoint ?? args.dropPoint
+    await dispatchDragEvent(args.source, 'dragStart', dt, start)
+  }
   await dispatchDragEvent(args.dropTarget, 'dragEnter', dt, args.dropPoint)
   await dispatchDragEvent(args.dropTarget, 'dragOver', dt, args.dropPoint)
+}
+
+async function dispatchDrop(args: SimulateDragArgs, dt: DataTransfer) {
   await dispatchDragEvent(args.dropTarget, 'drop', dt, args.dropPoint)
   if (args.source)
     await dispatchDragEvent(args.source, 'dragEnd', dt, args.dropPoint)
+}
+
+async function dispatchDragSequence(args: SimulateDragArgs, dt: DataTransfer) {
+  await dispatchDragOver(args, dt)
+  await args.afterDragOver?.()
+  await dispatchDrop(args, dt)
+}
+
+export async function simulateDrag(args: SimulateDragArgs) {
+  const dt = makeDataTransfer(args.data)
+  if (!args.draggedComponentType) {
+    return dispatchDragSequence(args, dt)
+  }
+
+  const { setDraggedComponentType } = getActiveEditorStore().getState()
+  setDraggedComponentType(args.draggedComponentType)
+  try {
+    await dispatchDragSequence(args, dt)
+  } finally {
+    setDraggedComponentType(null)
+  }
 }

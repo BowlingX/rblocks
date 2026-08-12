@@ -188,7 +188,7 @@ export function HistoryDialogView({
       windowClassName={styles['window']}
     >
       <HistoryRowContext.Provider value={ctxValue}>
-        <DataGrid<HistoryGridRow>
+        <DataGrid.Root<HistoryGridRow>
           aria-label={intl.formatMessage(messages.gridLabel)}
           className={styles['grid']}
           columns={columns}

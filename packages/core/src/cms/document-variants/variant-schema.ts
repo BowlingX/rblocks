@@ -68,6 +68,7 @@ export function createVariantsArrayDefinition(intl: IntlShape) {
         .array(createVariantItemFields(intl), {
           label: intl.formatMessage(messages.variantsLabel),
           copyable: false,
+          previewField: 'displayName',
         })
         .min(1, { message: intl.formatMessage(messages.variantsRequired) }),
     }),

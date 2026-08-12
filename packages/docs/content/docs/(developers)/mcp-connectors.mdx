@@ -1,0 +1,62 @@
+---
+title: MCP Connectors
+description: The tools the MCP server exposes and the wiring to connect Claude, ChatGPT, and other clients.
+---
+
+rblocks exposes an MCP server at `/api/mcp` on the frontend origin. Clients discover it, register
+themselves, and complete an OAuth login with user consent. There is no manual client setup, and
+open registration is safe by design. What agents can do once connected is covered in
+[AI Agents](/agents).
+
+## Tools
+
+Every connection carries the read scopes; write tools appear only when the token includes the
+matching write scope, and the consent screen withholds anything the signed-in user cannot grant
+themselves.
+
+| Scope                                       | Tools                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content:read` + `asset:read` (every token) | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `find_assets`, `describe_asset_metadata`¹ |
+| + `content:write`                           | `create_document`, `edit_document`, `create_variant`, `update_variant`, and `manage_tree` on the page, symbol and template trees            |
+| + `asset:write`                             | `upload_asset`, `finish_asset_upload`, `update_asset`, and `manage_tree` on the asset tree                                                  |
+
+¹ Registered only when the workspace defines an [asset metadata schema](/schema/assets).
+
+Structural changes queue [publish operations](/architecture/publish-flow) exactly as the editor
+does; nothing here publishes.
+
+Users should grant `offline_access` when connecting: access tokens are short-lived, and the
+refreshed connection survives up to 30 days of inactivity.
+
+### Uploading
+
+`upload_asset` has two modes. With a `sourceUrl`, the server fetches the bytes itself (capped at
+100 MB, SSRF-guarded, narrowable via `uploadAllowedHosts` on `createMcpEndpoints`); this is the
+only mode that works from shell-less clients like claude.ai and ChatGPT.
+
+With `contentType` and `sizeBytes` instead, it returns a presigned PUT for the caller to upload
+directly and confirm with `finish_asset_upload`, which suits large files.
+
+## Deployment wiring
+
+The flow spans two origins: the Next.js app (MCP resource) and the backend (authorization
+server). Every URL must agree **exactly**.
+
+| Variable              | Package          | Value in production                                                                                                |
+| --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `BLOCKS_MCP_RESOURCE` | next-integration | Public URL of the MCP endpoint, e.g. `https://app.example.com/api/mcp`; the URL users paste into their MCP client. |
+| `MCP_RESOURCES`       | backend          | JSON array that must contain `BLOCKS_MCP_RESOURCE` verbatim.                                                       |
+| `BLOCKS_AUTH_URL`     | next-integration | Public base URL of the auth server, e.g. `https://api.example.com/api/auth`.                                       |
+| `BLOCKS_AUTH_ISSUER`  | next-integration | Must equal the backend's `AUTH_ISSUER`.                                                                            |
+| `AUTH_AUDIENCE`       | backend          | Public backend origin, e.g. `https://api.example.com`.                                                             |
+| `ALLOWED_HOSTS`       | backend          | Must include the public backend host.                                                                              |
+| `TRUSTED_ORIGINS`     | backend          | Cookie-flow origins (the app itself). MCP clients need **no** entry.                                               |
+
+Operational notes:
+
+- Behind a proxy, forward the original `Host` header; the MCP endpoint validates it against
+  `BLOCKS_MCP_RESOURCE`.
+- If a WAF fronts either origin, allowlist Anthropic's egress range `160.79.104.0/21`; clients
+  allow only ~10 seconds for the connection handshake.
+- Stale anonymous client registrations are purged daily after `OAUTH_CLIENT_RETENTION_DAYS`
+  (default 30); registration is rate-limited per IP.

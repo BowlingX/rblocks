@@ -13,8 +13,8 @@ import { cx } from 'cva'
 
 import { IFrame } from '#frame'
 
-import { useRichTextEditingStore } from '../richtext/richtext-store.js'
-import { useEditorStore } from '../store.js'
+import { useEditorStore } from '../editor-store-context.js'
+import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
 import { useActiveDocument } from '../use-active-document.js'
 import cssStyles from './editor-iframe.module.css'
 import { IframeIdProvider } from './iframe-id-context.js'
@@ -30,6 +30,11 @@ interface EditorIframeProps extends Omit<
   children: ReactNode
   style?: CSSProperties
   className?: string
+  /**
+   * Called when the iframe reveals: content loaded and layout settled, the
+   * moment `data-ready` flips true.
+   */
+  onRevealed?: () => void
 }
 
 export const EditorIframe = memo(function EditorIframe({
@@ -37,6 +42,7 @@ export const EditorIframe = memo(function EditorIframe({
   children,
   style,
   className,
+  onRevealed,
   ...rest
 }: EditorIframeProps) {
   const registerIframe = useEditorStore((s) => s.registerIframe)
@@ -50,6 +56,15 @@ export const EditorIframe = memo(function EditorIframe({
   const containerRef = useRef<HTMLDivElement>(null)
 
   const revealed = useIframeReveal(iframeRef, doc?.ydoc.guid ?? null, loading)
+
+  const onRevealedRef = useRef(onRevealed)
+  useEffect(() => {
+    onRevealedRef.current = onRevealed
+  })
+
+  useEffect(() => {
+    if (revealed) onRevealedRef.current?.()
+  }, [revealed])
 
   useEffect(() => {
     registerIframe({ id, iframeRef })

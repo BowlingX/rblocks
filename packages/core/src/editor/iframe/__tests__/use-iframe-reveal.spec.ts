@@ -3,11 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useIframeReveal } from '../use-iframe-reveal.js'
 
-function createFakeIframe(scrollHeight: number) {
-  const body = { scrollHeight }
+function createFakeIframe(scrollHeight: number, url = 'about:blank') {
+  const body = { scrollHeight, childElementCount: 1 }
+  const contentDocument = { body, URL: url }
   const loadListeners = new Set<() => void>()
   const iframe = {
-    contentDocument: { body },
+    contentDocument,
     addEventListener(
       type: string,
       cb: () => void,
@@ -20,11 +21,15 @@ function createFakeIframe(scrollHeight: number) {
   }
   return {
     ref: { current: iframe as unknown as HTMLIFrameElement },
-    dispatchLoad: () => {
+    commit: () => {
+      contentDocument.URL = 'about:srcdoc'
       for (const cb of loadListeners) cb()
     },
     setHeight: (height: number) => {
       body.scrollHeight = height
+    },
+    setChildElementCount: (count: number) => {
+      body.childElementCount = count
     },
   }
 }
@@ -55,9 +60,9 @@ function flushFrames(count: number) {
   }
 }
 
-function renderReveal(loading = false) {
+function renderReveal(loading = false, url?: string) {
   installRaf()
-  const iframe = createFakeIframe(100)
+  const iframe = createFakeIframe(100, url)
   const { result } = renderHook(() =>
     useIframeReveal(iframe.ref, 'doc-1', loading),
   )
@@ -69,7 +74,7 @@ describe('useIframeReveal', () => {
     vi.unstubAllGlobals()
   })
 
-  it('stays hidden until the iframe load event fires', () => {
+  it('stays hidden until the srcdoc document commits', () => {
     const { result } = renderReveal()
 
     flushFrames(5)
@@ -77,10 +82,10 @@ describe('useIframeReveal', () => {
     expect(result.current).toBe(false)
   })
 
-  it('reveals once the content height settles after load', () => {
+  it('reveals once the content height settles after the commit', () => {
     const { iframe, result } = renderReveal()
 
-    act(() => iframe.dispatchLoad())
+    act(() => iframe.commit())
 
     flushFrames(2)
     expect(result.current).toBe(false)
@@ -89,10 +94,31 @@ describe('useIframeReveal', () => {
     expect(result.current).toBe(true)
   })
 
+  it('reveals when the document committed before the effect ran', () => {
+    const { result } = renderReveal(false, 'about:srcdoc')
+
+    flushFrames(3)
+
+    expect(result.current).toBe(true)
+  })
+
+  it('waits for body content before settling', () => {
+    const { iframe, result } = renderReveal()
+    iframe.setChildElementCount(0)
+
+    act(() => iframe.commit())
+    flushFrames(5)
+    expect(result.current).toBe(false)
+
+    iframe.setChildElementCount(1)
+    flushFrames(3)
+    expect(result.current).toBe(true)
+  })
+
   it('reveals via the safety cap when the height never settles', () => {
     const { iframe, result } = renderReveal()
 
-    act(() => iframe.dispatchLoad())
+    act(() => iframe.commit())
 
     for (let i = 1; i <= 61; i++) {
       iframe.setHeight(100 + i)
@@ -105,7 +131,7 @@ describe('useIframeReveal', () => {
   it('does not reveal while loading', () => {
     const { iframe, result } = renderReveal(true)
 
-    act(() => iframe.dispatchLoad())
+    act(() => iframe.commit())
     flushFrames(5)
 
     expect(result.current).toBe(false)

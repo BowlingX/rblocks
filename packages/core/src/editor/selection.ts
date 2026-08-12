@@ -2,7 +2,9 @@ import type { RefObject } from 'react'
 
 import type { OverlayRect, RegisteredIframe } from './store.js'
 
-import { getElementRect, getScale } from './utils.js'
+import { getElementRect, getScale, toScreenRect } from './utils.js'
+
+export { toScreenRect }
 
 export interface SelectionInfo {
   iframeId: string
@@ -15,23 +17,6 @@ export interface SelectionInfo {
     rect: OverlayRect
     element: Element
   } | null
-}
-
-/**
- * Convert an iframe-local rect to a screen rect, accounting for canvas scale
- */
-export function toScreenRect(
-  rect: DOMRect,
-  iframe: HTMLIFrameElement,
-  scale: number,
-) {
-  const iframeRect = iframe.getBoundingClientRect()
-  return {
-    top: iframeRect.top + rect.top * scale,
-    left: iframeRect.left + rect.left * scale,
-    width: rect.width * scale,
-    height: rect.height * scale,
-  }
 }
 
 /**
