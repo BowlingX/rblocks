@@ -2,6 +2,8 @@ import type { Ref } from 'react'
 
 import { cx } from 'cva'
 
+import { BRAND_LIME_400 } from '#brand'
+
 import { MarkShape } from './mark-shape.js'
 import styles from './styles.module.css'
 
@@ -27,7 +29,7 @@ interface AppIconProps {
 function AppIcon({
   size = 512,
   background = '#0B0B0D',
-  color = '#C6F600',
+  color = BRAND_LIME_400,
   title,
   className,
   ref,

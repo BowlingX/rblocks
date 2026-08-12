@@ -5,6 +5,7 @@ import {
   getOAuthProtectedResourceMetadataUrl,
   verifyBearerToken,
   type AuthInfo,
+  type Implementation,
   type OAuthTokenVerifier,
 } from '@modelcontextprotocol/server'
 import { Hono } from 'hono'
@@ -14,7 +15,6 @@ import type {
   McpDocumentTypeRegistry,
   McpSchemaRegistry,
 } from './registry/types.js'
-import type { ServerInfo } from './server.js'
 
 import { createJwksVerifier } from './auth/verifier.js'
 import {
@@ -44,7 +44,7 @@ export interface McpRouteHandlerOptions {
   jwksUrl: string
   /** Enforced on every request. Keep to the minimum a read-only client needs. */
   requiredScopes: string[]
-  serverInfo?: ServerInfo
+  serverInfo?: Implementation
   /** Hostnames without ports. Defaults to the hostname of `resource`. */
   allowedHosts?: string[]
   verifier?: OAuthTokenVerifier

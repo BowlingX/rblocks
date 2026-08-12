@@ -1,9 +1,10 @@
+import type { Implementation } from '@modelcontextprotocol/server'
+
 import type { McpAssetMetadataSchema } from './registry/asset-metadata.js'
 import type {
   McpDocumentTypeRegistry,
   McpSchemaRegistry,
 } from './registry/types.js'
-import type { ServerInfo } from './server.js'
 
 import { createMcpRouteHandler } from './handler.js'
 import { createProtectedResourceMetadataHandler } from './protected-resource.js'
@@ -28,7 +29,8 @@ export interface McpEndpointsOptions {
   /** Expected `iss` claim. Defaults to `authUrl`. */
   issuer?: string
   resourceName?: string
-  serverInfo?: ServerInfo
+  /** Replaces `DEFAULT_SERVER_INFO` whole; spread `BLOCKS_MCP_ICONS` to keep the branding. */
+  serverInfo?: Implementation
   /** Hostnames without ports. Defaults to the hostname of `resource`. */
   allowedHosts?: string[]
 }
