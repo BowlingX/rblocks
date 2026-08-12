@@ -6,6 +6,7 @@ description: A repeatable list of items.
 import {
   FixedOrderArrayExample,
   LinksArrayExample,
+  PreviewFieldArrayExample,
 } from '@/components/examples/fields/array-examples'
 
 You can use the `array` field to create a repeatable list of items.
@@ -40,6 +41,29 @@ items can only be added or removed.
     </Tab>
     <Tab value="Preview">
         <FixedOrderArrayExample />
+    </Tab>
+
+</Tabs>
+
+## Item label
+
+Collapsed rows are labelled with the first non-empty text property in schema
+order. Set `previewField` to pick the property yourself. It accepts only the
+item's first-level text properties, so renaming one breaks the build instead of
+the label. Rows whose named property is empty fall back to schema order.
+
+<Callout>
+  Richtext properties are stored as placeholders rather than text, so
+  `previewField` does not offer them. Add a plain text property when a list
+  needs a stable label.
+</Callout>
+
+<Tabs items={['Preview', 'Typescript']}>
+    <Tab value="Typescript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/array-preview-field-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <PreviewFieldArrayExample />
     </Tab>
 
 </Tabs>

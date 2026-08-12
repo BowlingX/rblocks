@@ -33,6 +33,16 @@ import { enumField } from './enum.js'
 import { externalField } from './external.js'
 import { formatField, registerField, withMeta } from './register.js'
 
+type StringKeyOf<T> = Extract<
+  { [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T],
+  string
+>
+
+type ArrayItemKey<T extends z.ZodType> =
+  NonNullable<z.infer<T>> extends Record<string, unknown>
+    ? StringKeyOf<NonNullable<z.infer<T>>>
+    : never
+
 export const field = {
   string: (meta?: TextFieldMeta) => withMeta(z.string(), meta),
 
@@ -63,8 +73,10 @@ export const field = {
   object: <T extends z.ZodRawShape>(shape: T, meta?: ObjectFieldMeta) =>
     withMeta(z.object(shape), meta),
 
-  array: <T extends z.ZodType>(item: T, meta?: ArrayFieldMeta) =>
-    withMeta(z.array(item), meta),
+  array: <T extends z.ZodType>(
+    item: T,
+    meta?: ArrayFieldMeta<ArrayItemKey<T>>,
+  ) => withMeta(z.array(item), meta),
 
   richtext: <
     S extends SingleBlockConfig | undefined = undefined,

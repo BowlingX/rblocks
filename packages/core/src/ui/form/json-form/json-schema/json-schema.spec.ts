@@ -375,6 +375,34 @@ describe('componentSchemaToFormSchemaProps', () => {
       )
     })
 
+    it('writes previewField only when set on ArrayFieldMeta', () => {
+      const schema = defineComponent({
+        type: 'test',
+        props: field.object({
+          labelled: field.array(
+            field.object({
+              icon: field.string({ label: 'Icon' }),
+              title: field.string({ label: 'Title' }),
+            }),
+            { label: 'Labelled', previewField: 'title' },
+          ),
+          defaulted: field.array(
+            field.object({ title: field.string({ label: 'Title' }) }),
+            { label: 'Defaulted' },
+          ),
+        }),
+      })
+
+      const { uiSchema } = componentSchemaToFormSchemaProps(schema)
+
+      expect(uiSchema['labelled']?.['ui:options']).toEqual(
+        expect.objectContaining({ previewField: 'title' }),
+      )
+      expect(uiSchema['defaulted']?.['ui:options']).not.toHaveProperty(
+        'previewField',
+      )
+    })
+
     it('sets copyable on arrays even when wrapped with default()', () => {
       const schema = defineComponent({
         type: 'test',

@@ -93,6 +93,9 @@ function applyArrayOptions(
     ...uiSchema['ui:options'],
     copyable: arrayMeta?.copyable ?? true,
     orderable: arrayMeta?.orderable ?? true,
+    ...(arrayMeta?.previewField !== undefined && {
+      previewField: arrayMeta.previewField,
+    }),
   }
 }
 

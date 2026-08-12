@@ -41,4 +41,63 @@ describe('stringifyPreview', () => {
   it('returns an empty string when the only value is empty', () => {
     expect(stringifyPreview({ label: null })).toBe('')
   })
+
+  describe('schema order', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        displayName: { type: 'string' },
+        rowId: { type: 'string' },
+      },
+    } as const
+
+    it('prefers the first schema property over runtime key order', () => {
+      expect(
+        stringifyPreview(
+          { rowId: 'uuid-1', displayName: 'Summer' },
+          { schema },
+        ),
+      ).toBe('Summer')
+    })
+
+    it('falls back to keys missing from the schema', () => {
+      expect(stringifyPreview({ extra: 'Only value' }, { schema })).toBe(
+        'Only value',
+      )
+    })
+
+    it('uses runtime order when the schema declares no properties', () => {
+      expect(
+        stringifyPreview(
+          { rowId: 'uuid-1', displayName: 'Summer' },
+          { schema: { type: 'object' } },
+        ),
+      ).toBe('uuid-1')
+    })
+
+    it('summarizes items whose only values are objects', () => {
+      expect(
+        stringifyPreview({ icon: { a: 1 }, title: null }, { schema }),
+      ).toBe('{…}')
+    })
+  })
+
+  describe('previewField', () => {
+    it('uses the named field over any earlier value', () => {
+      expect(
+        stringifyPreview(
+          { icon: 'calendar', title: 'Fast delivery' },
+          { previewField: 'title' },
+        ),
+      ).toBe('Fast delivery')
+    })
+
+    it.each([
+      ['missing', { icon: 'calendar' }],
+      ['empty', { icon: 'calendar', title: '' }],
+      ['richtext', { icon: 'calendar', title: { type: 'doc' } }],
+    ])('falls back when the named field is %s', (_case, data) => {
+      expect(stringifyPreview(data, { previewField: 'title' })).toBe('calendar')
+    })
+  })
 })

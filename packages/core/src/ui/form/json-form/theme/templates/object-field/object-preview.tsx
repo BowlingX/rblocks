@@ -1,8 +1,11 @@
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
 
-import type { RJSFSchema, StrictRJSFSchema } from '@rjsf/utils'
-
 import { Field as BaseField } from '@base-ui/react/field'
+import {
+  type RJSFSchema,
+  type StrictRJSFSchema,
+  orderProperties,
+} from '@rjsf/utils'
 
 import { fieldLabel } from '#ui/form/field-label.js'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
@@ -30,32 +33,44 @@ type ObjectPreviewProps<
   suffix?: ReactNode
   /** Custom preview string or function to generate preview from formData */
   preview?: string | ((data: unknown) => string)
+  schema?: S
 }
 
-export function stringifyPreview(data: unknown) {
+interface PreviewOptions {
+  schema?: StrictRJSFSchema
+  previewField?: unknown
+}
+
+function previewCandidateKeys(
+  data: Record<string, unknown>,
+  { schema, previewField }: PreviewOptions = {},
+) {
+  const keys = Object.keys(data).filter((key) => key !== ITEM_ID_KEY)
+  const order = [previewField, ...Object.keys(schema?.properties ?? {})].filter(
+    (key): key is string => typeof key === 'string' && key !== '*',
+  )
+  return orderProperties(keys, [...new Set(order), '*'])
+}
+
+export function stringifyPreview(data: unknown, options?: PreviewOptions) {
   if (!data || typeof data !== 'object') {
     return ''
   }
 
-  const values = Object.entries(data)
-    .filter(([key]) => key !== ITEM_ID_KEY)
-    .map(([, value]) => value)
-  if (values.length === 0) {
-    return ''
-  }
+  const record = data as Record<string, unknown>
+  const values = previewCandidateKeys(record, options).map((key) => record[key])
 
-  const firstString = values.find(
+  const label = values.find(
     (value) => typeof value === 'string' && value !== '',
   )
-  if (typeof firstString === 'string') {
-    return firstString
+  if (typeof label === 'string') {
+    return label
   }
 
-  const first = values[0]
-  if (first === null || first === undefined || first === '') {
-    return ''
-  }
-  return '{…}'
+  const hasValue = values.some(
+    (value) => value !== null && value !== undefined && value !== '',
+  )
+  return hasValue ? '{…}' : ''
 }
 
 export function ObjectPreview({
@@ -66,6 +81,7 @@ export function ObjectPreview({
   children,
   suffix,
   preview: customPreview,
+  schema,
 }: ObjectPreviewProps) {
   const preview = useMemo(() => {
     if (typeof customPreview === 'string') {
@@ -74,8 +90,8 @@ export function ObjectPreview({
     if (typeof customPreview === 'function') {
       return customPreview(formData)
     }
-    return stringifyPreview(formData)
-  }, [formData, customPreview])
+    return stringifyPreview(formData, { schema })
+  }, [formData, customPreview, schema])
 
   return (
     <BaseField.Root className={styles['previewRoot']}>

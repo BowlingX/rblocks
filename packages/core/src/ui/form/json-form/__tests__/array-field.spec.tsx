@@ -151,6 +151,29 @@ describe('JsonForm Array Field', () => {
       })
     })
 
+    it('previews the first schema property regardless of runtime key order', () => {
+      renderJsonForm({
+        schema: objectArraySchema,
+        formData: {
+          tasks: [{ completed: false, description: 'Desc 1', title: 'Task 1' }],
+        },
+      })
+
+      expect(screen.getByDisplayValue('Task 1')).toBeInTheDocument()
+    })
+
+    it('previews the field named by previewField', () => {
+      renderJsonForm({
+        schema: objectArraySchema,
+        uiSchema: { tasks: { 'ui:options': { previewField: 'description' } } },
+        formData: {
+          tasks: [{ title: 'Task 1', description: 'Desc 1', completed: false }],
+        },
+      })
+
+      expect(screen.getByDisplayValue('Desc 1')).toBeInTheDocument()
+    })
+
     it('should add new object item with default values', async () => {
       const onChange = vi.fn()
       renderJsonForm({

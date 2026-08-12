@@ -126,6 +126,35 @@ export const NonOrderableArrayCannotReorder = meta.story({
   play: ({ canvasElement }) => expectNoReorderAffordance(canvasElement),
 })
 
+/**
+ * `previewField` names the item property shown on the collapsed row, so the
+ * label does not depend on which property happens to come first.
+ */
+export const PreviewFieldLabelsRows = meta.story({
+  args: {
+    schema: arrayForm.jsonSchema,
+    uiSchema: {
+      ...arrayForm.uiSchema,
+      tasks: {
+        ...arrayForm.uiSchema['tasks'],
+        'ui:options': {
+          ...arrayForm.uiSchema['tasks']?.['ui:options'],
+          previewField: 'priority',
+        },
+      },
+    },
+    validator: arrayForm.validator,
+    formData: TASK_ROWS,
+    onChange: fn(),
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => {
+      expect(
+        within(canvasElement).getByDisplayValue('high'),
+      ).toBeInTheDocument()
+    }),
+})
+
 const simpleArrayForm = componentSchemaToFormSchemaProps(
   defineComponent({
     type: 'simpleArray',
