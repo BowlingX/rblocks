@@ -5,6 +5,9 @@
   "+1phjc": {
     "defaultMessage": "Feldpfad"
   },
+  "+JFCwp": {
+    "defaultMessage": "Bildtransformation"
+  },
   "+bGYBe": {
     "defaultMessage": "Zwei-Faktor-Authentifizierung aktiviert"
   },
@@ -79,6 +82,9 @@
   },
   "2E9pdT": {
     "defaultMessage": "Wähle einen Speicherort."
+  },
+  "2cgMTs": {
+    "defaultMessage": "Automatischer Fokuspunkt"
   },
   "2en0jY": {
     "defaultMessage": "Farbwähler"
@@ -197,6 +203,9 @@
   "7Hux3L": {
     "defaultMessage": "Keine Einträge zum Anzeigen"
   },
+  "7Zo+gf": {
+    "defaultMessage": "Ziehe den Marker, um festzulegen, was im Bild bleiben muss, wenn ein Layout weiter beschneidet. Einschalten, um die Auswahl der Auslieferung zu überlassen."
+  },
   "7jDgLV": {
     "defaultMessage": "Codes kopieren"
   },
@@ -214,6 +223,9 @@
   },
   "7UOvbT": {
     "defaultMessage": "Offline"
+  },
+  "8Mjdsb": {
+    "defaultMessage": "Bildeditor"
   },
   "8b7JuR": {
     "defaultMessage": "Inspektor"
@@ -305,6 +317,36 @@
   "A3ptul": {
     "defaultMessage": "Vorlagen"
   },
+  "Bp65dS": {
+    "defaultMessage": "Sperrt den Zuschnitt auf dieses Verhältnis."
+  },
+  "ENpn6O": {
+    "defaultMessage": "Fokuspunkt vertikal"
+  },
+  "H84yg5": {
+    "defaultMessage": "Zuschnittbreite"
+  },
+  "KtPAop": {
+    "defaultMessage": "Hochformat (9:16)"
+  },
+  "Pc6WhT": {
+    "defaultMessage": "Drittelraster"
+  },
+  "Qy1KjP": {
+    "defaultMessage": "Obere Zuschnittkante"
+  },
+  "TD9a2z": {
+    "defaultMessage": "Horizontal spiegeln"
+  },
+  "Tkui/t": {
+    "defaultMessage": "Breitbild (16:9)"
+  },
+  "VwHYGO": {
+    "defaultMessage": "Nach rechts drehen"
+  },
+  "WAkbIF": {
+    "defaultMessage": "Zuschnittbereich"
+  },
   "a5msuh": {
     "defaultMessage": "Ja"
   },
@@ -331,6 +373,9 @@
   },
   "Af5zIY": {
     "defaultMessage": "Kontoeinstellungen"
+  },
+  "afe/NP": {
+    "defaultMessage": "Querformat (3:2)"
   },
   "agOXPD": {
     "defaultMessage": "Größe"
@@ -383,6 +428,12 @@
   "BakoFg": {
     "defaultMessage": "Auswahlwerkzeug"
   },
+  "bNaRBv": {
+    "defaultMessage": "Die Auslieferung wählt den passenden Bildausschnitt. Ausschalten, um den Punkt selbst zu setzen."
+  },
+  "bY1APp": {
+    "defaultMessage": "Fokuspunkt: manuell"
+  },
   "baRFiF": {
     "defaultMessage": "Formular"
   },
@@ -415,6 +466,12 @@
   },
   "C81/uG": {
     "defaultMessage": "Abmelden"
+  },
+  "c39xBf": {
+    "defaultMessage": "Querformat (4:3)"
+  },
+  "cJfcft": {
+    "defaultMessage": "Hochformat (4:5)"
   },
   "catxSO": {
     "defaultMessage": "Asset entfernen"
@@ -548,6 +605,9 @@
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
   },
+  "eOL7ZU": {
+    "defaultMessage": "Linke Zuschnittkante"
+  },
   "ejqA8E": {
     "defaultMessage": "Veröffentlichungsverlauf"
   },
@@ -586,6 +646,9 @@
   },
   "FazwRl": {
     "defaultMessage": "Erneut versuchen"
+  },
+  "fJ4Q/W": {
+    "defaultMessage": "Zuschnitthöhe"
   },
   "fdCS5/": {
     "defaultMessage": "Neu laden"
@@ -688,6 +751,9 @@
   },
   "hGotRF": {
     "defaultMessage": "{name} über {client}"
+  },
+  "he9IcT": {
+    "defaultMessage": "Original"
   },
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
@@ -1010,6 +1076,9 @@
   "o1ZNnE": {
     "defaultMessage": "Der Ordner konnte nicht umsortiert werden. Bitte versuche es erneut."
   },
+  "oShn7Y": {
+    "defaultMessage": "Quadratisch (1:1)"
+  },
   "obFEg1": {
     "defaultMessage": "Blende"
   },
@@ -1061,6 +1130,9 @@
   "p+kmJg": {
     "defaultMessage": "Passwort zurücksetzen"
   },
+  "p1mpVF": {
+    "defaultMessage": "Seitenverhältnis"
+  },
   "p4N05H": {
     "defaultMessage": "Hochladen"
   },
@@ -1078,6 +1150,9 @@
   },
   "PfxzLv": {
     "defaultMessage": "Wird geprüft…"
+  },
+  "pMBcP0": {
+    "defaultMessage": "Fokuspunkt: automatisch"
   },
   "pgadYT": {
     "defaultMessage": "Die Veröffentlichung konnte nicht eingereiht werden. Bitte versuche es erneut."
@@ -1159,6 +1234,9 @@
   },
   "QZRsyl": {
     "defaultMessage": "Bitte gib einen Namen ein."
+  },
+  "qyKNtc": {
+    "defaultMessage": "Vertikal spiegeln"
   },
   "r0FgVC": {
     "defaultMessage": "Dokument erstellen"
@@ -1316,6 +1394,15 @@
   "TREF5U": {
     "defaultMessage": "Kameradetails"
   },
+  "tYTYvX": {
+    "defaultMessage": "Fokuspunkt horizontal"
+  },
+  "tf1lIh": {
+    "defaultMessage": "Frei"
+  },
+  "tokV53": {
+    "defaultMessage": "{px} px ({percent} %)"
+  },
   "tsx/60": {
     "defaultMessage": "Das Asset konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
@@ -1324,6 +1411,9 @@
   },
   "tzMNF3": {
     "defaultMessage": "Status"
+  },
+  "u+9P6V": {
+    "defaultMessage": "Fokuspunkt"
   },
   "u2dnDo": {
     "defaultMessage": "Slot: „{name}“"
@@ -1534,6 +1624,9 @@
   },
   "YD4qZU": {
     "defaultMessage": "Der ursprüngliche Speicherort existiert nicht mehr – wähle aus, wohin dieses Element wiederhergestellt werden soll."
+  },
+  "y3ckvk": {
+    "defaultMessage": "Nach links drehen"
   },
   "yiM5Wr": {
     "defaultMessage": "Passkey hinzugefügt"

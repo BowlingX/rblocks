@@ -1,6 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { nextFrame } from '#ui/__fixtures__/pointer-events.js'
 import { Button } from '#ui/button'
 
 import { getRenderedScale } from './geometry.js'
@@ -64,11 +65,6 @@ function dispatchZoomWheel(root: HTMLElement, deltaY: number) {
 
 const awaitCameraIdle = (camera: HTMLDivElement) =>
   waitFor(() => expect(parseScale(camera.style.transform)).toBe(1))
-
-const nextFrame = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => resolve())
-  })
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
