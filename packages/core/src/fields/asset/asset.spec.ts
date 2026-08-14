@@ -67,6 +67,21 @@ describe('asset() field', () => {
     expect(options?.maxItems).toBe(5)
   })
 
+  it('refuses the same asset twice in a list (multi)', () => {
+    const schema = asset({ multiple: true })
+    const entry = (image?: { rotate: 90 }) => ({
+      $asset: true,
+      id: UUID,
+      kind: 'image',
+      ...(image ? { image } : {}),
+    })
+    expect(schema.safeParse([entry()]).success).toBe(true)
+    expect(schema.safeParse([entry(), entry()]).success).toBe(false)
+    expect(schema.safeParse([entry(), entry({ rotate: 90 })]).success).toBe(
+      false,
+    )
+  })
+
   it('collects an external descriptor with resolverConfig + select', () => {
     const component = defineComponent({
       type: 'hero',

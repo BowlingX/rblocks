@@ -149,7 +149,14 @@ export function asset<TMeta = Record<string, never>>(
       maxItems ?? ASSET_FIELD_MAX_ITEMS,
       ASSET_FIELD_MAX_ITEMS,
     )
-    const schema = z.array(value).max(cap).default([])
+    const schema = z
+      .array(value)
+      .max(cap)
+      .refine(
+        (items) => new Set(items.map((item) => item.id)).size === items.length,
+        { error: 'Each asset may be selected only once.' },
+      )
+      .default([])
     return registerCmsMeta(schema, {
       ...commonMeta,
       control: {

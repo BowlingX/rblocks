@@ -30,6 +30,7 @@ import {
   type ResolvedGroup,
   getRichtextCapabilities,
 } from './capabilities.js'
+import { EditImageButton } from './edit-image-button.js'
 import { ListToggleGroup } from './list-toggle-group.js'
 import {
   BoldButton,
@@ -80,6 +81,7 @@ const ATOM_RENDERERS: Readonly<Record<AtomKey, AtomRenderer>> = {
   assetLink: ({ editor, assets }) => (
     <AssetLinkButton editor={editor} assets={assets} />
   ),
+  editImage: ({ editor }) => <EditImageButton editor={editor} />,
 }
 
 function renderGroup(items: ResolvedGroup, ctx: RenderContext, key: string) {

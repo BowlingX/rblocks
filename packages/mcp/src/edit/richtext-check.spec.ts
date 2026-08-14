@@ -1,3 +1,4 @@
+import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import { describe, expect, it } from 'vitest'
 
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
@@ -74,6 +75,38 @@ describe('richTextProblems', () => {
     }
     const value = doc({ type: 'asset', attrs: { id: 'a1', kind: 'image' } })
     expect(richTextProblems(value, constraint)).toEqual([])
+  })
+
+  it('reports per-placement attributes the renderer would silently drop', () => {
+    const assets: RichTextSchemaConstraint = {
+      path: 'body',
+      features: 'auto',
+      assetKinds: 'any',
+    }
+    const withAttrs = (attrs: Record<string, unknown>) =>
+      richTextProblems(
+        doc({ type: 'asset', attrs: { id: 'a1', kind: 'image', ...attrs } }),
+        assets,
+      ).join(' ')
+
+    expect(withAttrs({ priority: 'yes' })).toContain('priority')
+    expect(withAttrs({ alt: 42 })).toContain('alt')
+    expect(
+      withAttrs({ image: { crop: { x: 5, y: 0, width: 1, height: 1 } } }),
+    ).toContain('image')
+    expect(withAttrs({ image: { nope: 1 } })).toContain('image')
+
+    // The same cap the asset field enforces; a node reaches no other schema.
+    expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH + 1) })).toContain(
+      'alt',
+    )
+    expect(withAttrs({ alt: 'x'.repeat(ASSET_ALT_MAX_LENGTH) })).toBe('')
+
+    // A cleared flag is stored as null, which the editor itself writes.
+    expect(withAttrs({ alt: null, priority: null, image: null })).toBe('')
+    expect(
+      withAttrs({ alt: 'A goat', priority: true, image: { rotate: 90 } }),
+    ).toBe('')
   })
 
   it('rejects several blocks in a single-block field', () => {

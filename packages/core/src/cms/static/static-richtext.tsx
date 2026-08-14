@@ -3,6 +3,7 @@ import type { z } from 'zod'
 
 import type { AssetDeliveryRaw } from '#fields/asset/types.js'
 
+import { assetVariantKey } from '#cms/assets'
 import { ASSET_RESOLVER_NAME } from '#fields/asset/control-names.js'
 import { collectRichTextAssetMarkers } from '#tiptap/extensions'
 import { isProseMirrorJson } from '#tiptap/json.js'
@@ -23,9 +24,12 @@ import {
 
 type DeliveryRows = Map<string, AssetDeliveryRaw>
 
+// Keyed by the transform the row carries: the document is never re-walked.
 function toRows(resolved: unknown): DeliveryRows {
   const rows = Array.isArray(resolved) ? (resolved as AssetDeliveryRaw[]) : []
-  return new Map(rows.map((row) => [row.id, row]))
+  return new Map(
+    rows.map((row) => [assetVariantKey(row.id, row.transform), row]),
+  )
 }
 
 function renderWithRows(

@@ -12,6 +12,7 @@ import {
   normalizePoint,
   normalizeRect,
   normalizeTransform,
+  outputSize,
 } from '#ui/image-editor/image-transform.js'
 
 /** `$defs` key the per-value image options are emitted under by every JSON Schema consumer. */
@@ -98,6 +99,16 @@ export function toStoredOptions(value: ImageTransform) {
   if (flipH) stored.flipH = true
   if (flipV) stored.flipV = true
   return Object.keys(stored).length === 0 ? undefined : stored
+}
+
+/** The delivered pixel size: intrinsic until a crop or quarter turn changes it. */
+export function outputSizeOf(
+  options: AssetImageOptions | null | undefined,
+  width: number | null,
+  height: number | null,
+) {
+  if (!options || width == null || height == null) return { width, height }
+  return outputSize(toEditorValue(options), { width, height })
 }
 
 /** The stored shape back as the editor's total transform. */

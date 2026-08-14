@@ -2,7 +2,7 @@ import { pick } from 'es-toolkit/compat'
 
 import type { AssetKind } from '#cms/assets'
 
-import { imageEditOptions } from '#cms/assets'
+import { assetVariantKey, imageEditOptions } from '#cms/assets'
 
 import type { AssetFieldValue } from './types.js'
 
@@ -35,6 +35,11 @@ export function imageOptionsOf(value: AssetFieldValue | null | undefined) {
 /** The marker's edit chain, empty when it carries no edits. */
 export function markerEditChain(value: AssetFieldValue | null | undefined) {
   return imageEditOptions(imageOptionsOf(value))
+}
+
+/** The one key a marker is requested and looked up under, so the two agree. */
+export function markerVariantKey(marker: AssetFieldValue) {
+  return assetVariantKey(marker.id, markerEditChain(marker))
 }
 
 /** Keys an author may write beside the id; the rest is rebuilt from the library row. */

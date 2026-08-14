@@ -3,7 +3,10 @@ import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import { ASSET_ID } from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
+import {
+  ASSET_ID,
+  awaitImageEditDialog,
+} from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
@@ -30,6 +33,14 @@ const videoMarker = (id: string): AssetFieldValue => ({
 })
 
 const noop = () => {}
+
+const assetId = (n: number) => `${`${n}`.repeat(8)}-1111-4111-8111-111111111111`
+
+async function rotateAndApply(canvasElement: HTMLElement) {
+  const body = await awaitImageEditDialog(canvasElement)
+  await userEvent.click(body.getByRole('button', { name: /rotate right/iu }))
+  await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+}
 
 /**
  * Built-in asset field controls: a preview + gallery picker that stores the
@@ -158,10 +169,16 @@ export const SingleReadOnly = meta.story({
   },
 })
 
-function MultiHarness({ initial }: { initial?: AssetFieldValue[] }) {
+function MultiHarness({
+  initial,
+  width = 360,
+}: {
+  initial?: AssetFieldValue[]
+  width?: number
+}) {
   const [value, setValue] = useState<AssetFieldValue[]>(initial ?? [])
   return (
-    <div style={{ width: 360 }}>
+    <div style={{ width }}>
       <AssetListPickerControl
         id="assets"
         value={value}
@@ -171,6 +188,9 @@ function MultiHarness({ initial }: { initial?: AssetFieldValue[] }) {
         options={{ maxItems: 4 }}
       />
       <p data-testid="value">{JSON.stringify(value.map((v) => v.id))}</p>
+      <p data-testid="edits">
+        {JSON.stringify(value.map((v) => v.image ?? null))}
+      </p>
     </div>
   )
 }
@@ -180,10 +200,10 @@ export const MultiAtCap = meta.story({
   render: () => (
     <MultiHarness
       initial={[
-        imageMarker('11111111-1111-4111-8111-111111111111'),
-        imageMarker('22222222-2222-4222-8222-222222222222'),
-        imageMarker('33333333-3333-4333-8333-333333333333'),
-        imageMarker('44444444-4444-4444-8444-444444444444'),
+        imageMarker(assetId(1)),
+        imageMarker(assetId(2)),
+        imageMarker(assetId(3)),
+        imageMarker(assetId(4)),
       ]}
     />
   ),
@@ -206,10 +226,7 @@ export const MultiAtCap = meta.story({
 export const MultiWithValues = meta.story({
   render: () => (
     <MultiHarness
-      initial={[
-        imageMarker('11111111-1111-4111-8111-111111111111'),
-        imageMarker('22222222-2222-4222-8222-222222222222'),
-      ]}
+      initial={[imageMarker(assetId(1)), imageMarker(assetId(2))]}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -227,7 +244,7 @@ export const MultiWithValues = meta.story({
     await userEvent.click(removes[0]!)
     await waitFor(() => {
       expect(canvas.getByTestId('value')).toHaveTextContent(
-        JSON.stringify(['22222222-2222-4222-8222-222222222222']),
+        JSON.stringify([assetId(2)]),
       )
     })
     await waitFor(() => {
@@ -248,16 +265,7 @@ export const SingleEditImage = meta.story({
       await canvas.findByRole('button', { name: /edit image/iu }),
     )
 
-    const body = within(canvasElement.ownerDocument.body)
-    await waitFor(
-      () =>
-        expect(
-          body.getByRole('button', { name: /rotate right/iu }),
-        ).toBeInTheDocument(),
-      { timeout: 10000 },
-    )
-    await userEvent.click(body.getByRole('button', { name: /rotate right/iu }))
-    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await rotateAndApply(canvasElement)
 
     await waitFor(() => {
       const stored = JSON.parse(
@@ -267,6 +275,39 @@ export const SingleEditImage = meta.story({
       expect(stored.image).toEqual({ rotate: 90 })
     })
   },
+})
+
+/** Each chip carries its own crop affordance, writing back to that entry alone. */
+export const MultiEditImage = meta.story({
+  render: () => (
+    <MultiHarness initial={[imageMarker(assetId(1)), imageMarker(ASSET_ID)]} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const edits = await canvas.findAllByRole('button', {
+      name: /edit image/iu,
+    })
+    expect(edits).toHaveLength(2)
+    await userEvent.click(edits[1]!)
+
+    await rotateAndApply(canvasElement)
+
+    await waitFor(() => {
+      expect(canvas.getByTestId('edits')).toHaveTextContent(
+        JSON.stringify([null, { rotate: 90 }]),
+      )
+    })
+  },
+})
+
+/** Wrapped rows need more room than columns: the overlays overhang the tile. */
+export const MultiWrapped = meta.story({
+  render: () => (
+    <MultiHarness
+      width={160}
+      initial={[1, 2, 3, 4].map((n) => imageMarker(assetId(n)))}
+    />
+  ),
 })
 
 /** Read-only hides the crop affordance along with removal. */

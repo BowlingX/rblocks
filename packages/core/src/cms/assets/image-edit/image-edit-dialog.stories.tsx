@@ -1,12 +1,15 @@
 import { useState } from 'react'
 
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 
 import type { ImageEditDialogProps } from './image-edit-dialog.js'
 
-import { ASSET_ID } from './__fixtures__/image-edit-story-fixtures.jsx'
+import {
+  ASSET_ID,
+  awaitImageEditDialog,
+} from './__fixtures__/image-edit-story-fixtures.jsx'
 import { ImageEditDialog } from './image-edit-dialog.js'
 import { EMPTY_IMAGE_EDIT } from './image-edit-value.js'
 
@@ -38,22 +41,10 @@ const meta = preview.meta({
   },
 })
 
-async function awaitDialog(canvasElement: HTMLElement) {
-  const body = within(canvasElement.ownerDocument.body)
-  await waitFor(
-    () =>
-      expect(
-        body.getByRole('button', { name: /rotate right/iu }),
-      ).toBeInTheDocument(),
-    { timeout: 10000 },
-  )
-  return body
-}
-
 /** The editor mounts inside the dialog, with a frame the body gave a size. */
 export const Default = meta.story({
   async play({ canvasElement }) {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitImageEditDialog(canvasElement)
     await expect(body.getByRole('button', { name: 'Apply' })).toBeVisible()
     await expect(
       body.getByRole('slider', { name: /crop width/iu }),
@@ -80,7 +71,7 @@ export const Default = meta.story({
 
 /** Rotates once, then leaves through `button`. */
 async function editAndClose(canvasElement: HTMLElement, button: string) {
-  const body = await awaitDialog(canvasElement)
+  const body = await awaitImageEditDialog(canvasElement)
   await userEvent.click(body.getByRole('button', { name: /rotate right/iu }))
   await userEvent.click(body.getByRole('button', { name: button }))
 }
@@ -109,7 +100,7 @@ export const ApplyCommits = meta.story({
 /** Applying without touching anything writes nothing. */
 export const ApplyWithoutChangesIsNoOp = meta.story({
   async play({ args, canvasElement }) {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitImageEditDialog(canvasElement)
     await userEvent.click(body.getByRole('button', { name: 'Apply' }))
     await expect(args.onApply).not.toHaveBeenCalled()
   },
@@ -118,7 +109,7 @@ export const ApplyWithoutChangesIsNoOp = meta.story({
 /** Alt text and priority ride along with the geometry. */
 export const EditsAltAndPriority = meta.story({
   async play({ args, canvasElement }) {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitImageEditDialog(canvasElement)
     await userEvent.type(
       body.getByRole('textbox', { name: /alternative text/iu }),
       'Golden hour',
@@ -137,7 +128,7 @@ export const EditsAltAndPriority = meta.story({
 export const BlankAltBecomesNoOverride = meta.story({
   args: { value: { ...EMPTY_IMAGE_EDIT, alt: 'Old text' } },
   async play({ args, canvasElement }) {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitImageEditDialog(canvasElement)
     await userEvent.clear(
       body.getByRole('textbox', { name: /alternative text/iu }),
     )
@@ -154,7 +145,7 @@ export const BlankAltBecomesNoOverride = meta.story({
 export const ReadOnly = meta.story({
   args: { readOnly: true },
   async play({ canvasElement }) {
-    const body = await awaitDialog(canvasElement)
+    const body = await awaitImageEditDialog(canvasElement)
     await expect(
       body.queryByRole('button', { name: 'Apply' }),
     ).not.toBeInTheDocument()

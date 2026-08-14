@@ -61,6 +61,7 @@ export {
   assetImageOptionsSchema,
   cropCenter,
   isCentered,
+  outputSizeOf,
   toEditorValue,
   toStoredOptions,
 } from './image-options.js'

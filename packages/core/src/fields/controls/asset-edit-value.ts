@@ -1,25 +1,35 @@
 import { isEqual } from 'es-toolkit'
 
+import type { AssetImageOptions, AssetKind } from '#cms/assets'
 import type { ImageEditValue } from '#cms/assets/image-edit'
 
 import { toEditorValue, toStoredOptions } from '#cms/assets'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
-import { imageOptionsOf } from '../asset/helpers.js'
+/** What the dialog reads, held alike by a stored marker and a richtext node. */
+export interface ImagePlacement {
+  kind: AssetKind
+  width?: number | null
+  height?: number | null
+  alt?: string | null
+  priority?: boolean | null
+  image?: AssetImageOptions | null
+}
 
-/** The stored marker as the dialog's working shape. */
-export function toImageEditValue(marker: AssetFieldValue) {
+/** The placement as the dialog's working shape. */
+export function toImageEditValue(placement: ImagePlacement) {
+  const isImage = placement.kind === 'image'
   return {
-    transform: toEditorValue(imageOptionsOf(marker)),
-    alt: marker.alt ?? null,
-    priority: marker.kind === 'image' && marker.priority === true,
+    transform: toEditorValue(isImage ? placement.image : null),
+    alt: placement.alt ?? null,
+    priority: isImage && placement.priority === true,
   }
 }
 
-/** The marker's own dimensions, or null when the snapshot predates them. */
-export function intrinsicSizeOf(marker: AssetFieldValue) {
-  const { width, height } = marker
+/** The placement's own dimensions, or null when the snapshot predates them. */
+export function intrinsicSizeOf(placement: ImagePlacement) {
+  const { width, height } = placement
   return width && height && width > 0 && height > 0 ? { width, height } : null
 }
 

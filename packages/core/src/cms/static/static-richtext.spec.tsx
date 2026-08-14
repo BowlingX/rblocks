@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from '#fields/asset/types.js'
 
+import { imageEditOptions } from '#cms/assets'
 import { field } from '#schema'
 
 import type { CachedResolve } from './resolve-external-fields.js'
@@ -150,6 +151,78 @@ describe('resolveRichTextAssets', () => {
     expect(link?.textContent).toBe('brochure')
     expect(container.textContent).not.toContain('Download')
     expect(container.textContent).toContain('Hello')
+  })
+
+  it('renders two placements of one asset at their own edits', async () => {
+    const placement = (attrs: Record<string, unknown>) => ({
+      type: 'asset',
+      attrs: {
+        id: IMG_ID,
+        kind: 'image',
+        width: 800,
+        height: 500,
+        thumbhash: THUMBHASH,
+        ...attrs,
+      },
+    })
+    const twice = {
+      type: 'doc',
+      content: [
+        placement({}),
+        placement({ alt: 'Sideways', priority: true, image: { rotate: 90 } }),
+      ],
+    }
+
+    // Mirrors the backend: one row per requested variant, echoing its transform.
+    const variantRow = (marker: AssetFieldValue) => {
+      const transform = imageEditOptions(marker.image) || null
+      return {
+        ...ROWS[marker.id]!,
+        transform,
+        src: `signed/${marker.id}/${transform ?? 'base'}`,
+      }
+    }
+    const cachedResolve = vi.fn<CachedResolve>(async (_name, input) =>
+      (input as { value: AssetFieldValue[] }).value.map(variantRow),
+    )
+
+    const { container } = await renderField(twice, cachedResolve)
+    const images = [...container.querySelectorAll('img')]
+
+    expect(images).toHaveLength(2)
+    expect(images[0]?.getAttribute('src')).toBe(`signed/${IMG_ID}/base`)
+    expect(images[1]?.getAttribute('src')).toBe(`signed/${IMG_ID}/rot:90`)
+
+    expect(images[0]?.getAttribute('width')).toBe('800')
+    expect(images[1]?.getAttribute('width')).toBe('500')
+    expect(images[1]?.getAttribute('height')).toBe('800')
+
+    expect(images[0]?.getAttribute('alt')).toBe('A photo')
+    expect(images[1]?.getAttribute('alt')).toBe('Sideways')
+    expect(images[0]?.getAttribute('loading')).toBe('lazy')
+    expect(images[1]?.getAttribute('loading')).toBe('eager')
+    expect(images[1]?.getAttribute('fetchpriority')).toBe('high')
+  })
+
+  it('renders a non-image node whose attributes carry an edit anyway', async () => {
+    // Disagreeing keys would degrade it to a placeholder.
+    const withStrayEdit = {
+      type: 'doc',
+      content: [
+        {
+          type: 'asset',
+          attrs: { id: VID_ID, kind: 'video', image: { rotate: 90 } },
+        },
+      ],
+    }
+    const cachedResolve = vi.fn<CachedResolve>(async (_name, input) =>
+      (input as { value: AssetFieldValue[] }).value.map((m) => ROWS[m.id]!),
+    )
+
+    const { container } = await renderField(withStrayEdit, cachedResolve)
+    expect(container.querySelector('video')?.getAttribute('src')).toBe(
+      `dl/${VID_ID}`,
+    )
   })
 
   it('renders synchronously without any resolver call for asset-free content', async () => {

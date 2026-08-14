@@ -36,7 +36,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--blocks-spacing-sm);
-    padding-block-start: var(--blocks-spacing-sm);
+    /* The overlay buttons overhang their tile at both ends. */
+    row-gap: var(--blocks-spacing-lg);
+    padding-block: var(--blocks-spacing-sm);
   }
 
   .chip {

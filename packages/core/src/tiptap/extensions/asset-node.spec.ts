@@ -13,6 +13,7 @@ import { assetMarker } from '#fields/asset/helpers.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
+import { readAssetNodeAttrs } from './asset-attrs.js'
 import { ASSET_NODE_NAME, collectRichTextAssetMarkers } from './asset-node.js'
 import { buildExtensions } from './extensions.js'
 
@@ -39,6 +40,9 @@ describe('AssetNode', () => {
       'width',
       'height',
       'thumbhash',
+      'alt',
+      'priority',
+      'image',
     ])
   })
 
@@ -100,7 +104,106 @@ describe('AssetNode', () => {
   })
 })
 
+describe('per-placement attributes', () => {
+  const extensions = buildExtensions()
+  const edited = {
+    type: ASSET_NODE_NAME,
+    attrs: {
+      ...assetJson(UUID).attrs,
+      alt: 'A goat on a roof',
+      priority: true,
+      image: { rotate: 90 },
+    },
+  }
+
+  it('round-trips them through HTML', () => {
+    const html = generateHTML(doc(edited), extensions)
+    const back = generateJSON(html, extensions) as JSONContent
+    expect(back.content?.[0]?.attrs).toMatchObject({
+      alt: 'A goat on a roof',
+      priority: true,
+      image: { rotate: 90 },
+    })
+  })
+
+  it('emits none of them for a node that carries none', () => {
+    const html = generateHTML(doc(assetJson(UUID)), extensions)
+    expect(html).not.toContain('data-asset-alt')
+    expect(html).not.toContain('data-asset-priority')
+    expect(html).not.toContain('data-asset-image')
+  })
+
+  it('drops an unreadable image attribute pasted from outside', () => {
+    for (const raw of ['not json', '{"crop":{"x":5}}', '{"nope":1}']) {
+      const html = `<div data-asset-id="${UUID}" data-asset-kind="image" data-asset-image='${raw}'></div>`
+      const back = generateJSON(html, extensions) as JSONContent
+      expect(back.content?.[0]?.attrs?.['image']).toBeNull()
+    }
+  })
+
+  it('normalises attributes that never went through parseHTML', () => {
+    expect(
+      readAssetNodeAttrs({
+        id: UUID,
+        kind: 'image',
+        priority: 'yes',
+        image: { crop: { x: 5, y: 0, width: 1, height: 1 } },
+      }),
+    ).toMatchObject({ priority: null, image: null })
+
+    expect(
+      readAssetNodeAttrs({
+        id: UUID,
+        kind: 'image',
+        priority: true,
+        image: { rotate: 90 },
+      }),
+    ).toMatchObject({ priority: true, image: { rotate: 90 } })
+
+    // A video reads back without the keys even when they were written.
+    expect(
+      readAssetNodeAttrs({
+        id: UUID,
+        kind: 'video',
+        priority: true,
+        image: { rotate: 90 },
+      }),
+    ).toMatchObject({ priority: null, image: null })
+  })
+
+  it('carries an image object through a Yjs fragment', () => {
+    const ydoc = new Y.Doc()
+    const fragment = ydoc.getXmlFragment('body')
+    populateFragment(fragment, doc(edited) as never)
+
+    const json = yXmlFragmentToProseMirrorRootNode(
+      fragment,
+      getPmSchema(),
+    ).toJSON() as JSONContent
+    const asset = json.content?.find((n) => n.type === ASSET_NODE_NAME)
+    expect(asset?.attrs).toMatchObject({
+      alt: 'A goat on a roof',
+      priority: true,
+      image: { rotate: 90 },
+    })
+  })
+})
+
 describe('collectRichTextAssetMarkers', () => {
+  it('keeps two placements of one asset when their edits differ', () => {
+    const markers = collectRichTextAssetMarkers(
+      doc(assetJson(UUID), {
+        type: ASSET_NODE_NAME,
+        attrs: { ...assetJson(UUID).attrs, image: { rotate: 90 } },
+      }),
+    )
+    expect(markers).toHaveLength(2)
+    expect(markers.map((marker) => marker.image)).toEqual([
+      undefined,
+      { rotate: 90 },
+    ])
+  })
+
   it('collects nested markers, dedupes by id and skips id-less nodes', () => {
     const json = doc(
       { type: 'paragraph', content: [{ type: 'text', text: 'x' }] },

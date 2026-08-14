@@ -1,8 +1,6 @@
 import type { ExternalFieldSelect } from '#schema'
-import type { PixelSize } from '#ui/image-editor/image-transform.js'
 
-import { toEditorValue } from '#cms/assets'
-import { outputSize } from '#ui/image-editor/image-transform.js'
+import { outputSizeOf } from '#cms/assets'
 
 import type {
   AssetDeliveryRaw,
@@ -22,19 +20,6 @@ function toSource(raw: AssetDeliveryRaw): AssetMapSource {
     kind: raw.kind,
     mimeType: raw.mimeType,
   }
-}
-
-/** The delivered pixel size: intrinsic until a crop or quarter turn changes it. */
-function outputDimensions(
-  raw: AssetDeliveryRaw,
-  value: AssetFieldValue | undefined,
-) {
-  const options = imageOptionsOf(value)
-  if (!options || raw.width == null || raw.height == null) {
-    return { width: raw.width, height: raw.height }
-  }
-  const intrinsic: PixelSize = { width: raw.width, height: raw.height }
-  return outputSize(toEditorValue(options), intrinsic)
 }
 
 function resolveAlt(
@@ -61,7 +46,7 @@ function projectOne(
   } = raw
   return {
     ...delivery,
-    ...outputDimensions(raw, value),
+    ...outputSizeOf(imageOptionsOf(value), raw.width, raw.height),
     alt: resolveAlt(raw, value, mapped),
     priority: value?.kind === 'image' && value.priority === true,
     meta: mapped.meta ?? {},

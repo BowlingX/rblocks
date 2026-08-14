@@ -1,15 +1,11 @@
 import type { ExternalPreview, ExternalResolver } from '#cms'
 import type { AssetDeliveryConfig } from '#cms/assets'
 
-import {
-  assetDownloadUrl,
-  assetVariantKey,
-  imageProxySources,
-} from '#cms/assets'
+import { assetDownloadUrl, imageProxySources } from '#cms/assets'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
-import { markerEditChain, toAssetMarkers } from './helpers.js'
+import { markerEditChain, markerVariantKey, toAssetMarkers } from './helpers.js'
 
 // The shape the external engine hands the `blocks:asset` resolver.
 interface AssetResolverInput {
@@ -23,7 +19,7 @@ export interface AssetDeliveryRequest {
   transform?: string
 }
 
-/** Transport turning delivery requests into raw rows, keyed by {@link assetVariantKey}. */
+/** Transport turning delivery requests into raw rows, keyed by {@link markerVariantKey}. */
 export type FetchAssetDelivery = (
   requests: AssetDeliveryRequest[],
   config?: AssetDeliveryConfig,
@@ -65,9 +61,11 @@ function missingRaw(marker: AssetFieldValue): AssetDeliveryRaw {
 
 /** The marker's delivery request beside the key its row comes back under. */
 function assetVariantOf(marker: AssetFieldValue) {
-  const transform = markerEditChain(marker) || undefined
-  const request: AssetDeliveryRequest = { id: marker.id, transform }
-  return { request, key: assetVariantKey(marker.id, transform) }
+  const request: AssetDeliveryRequest = {
+    id: marker.id,
+    transform: markerEditChain(marker) || undefined,
+  }
+  return { request, key: markerVariantKey(marker) }
 }
 
 function shapeLike(

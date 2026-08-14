@@ -1,3 +1,5 @@
+import { assetImageOptionsSchema } from '@rblocks/core/cms/assets'
+import { ASSET_ALT_MAX_LENGTH } from '@rblocks/core/fields'
 import {
   ASSET_LINK_MARK_NAME,
   ASSET_NODE_NAME,
@@ -5,6 +7,7 @@ import {
   HEADING_LEVELS,
 } from '@rblocks/core/tiptap/schema'
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
+import { z } from 'zod'
 
 import type { RichTextSchemaConstraint } from '../registry/richtext-constraints.js'
 import type { JsonNode } from './pm-json.js'
@@ -34,10 +37,28 @@ function alignProblem(attrs: Record<string, unknown>) {
   return `unknown text alignment "${align}"`
 }
 
+/**
+ * The same constraints the asset field declares. Nullish, not optional: a node
+ * stores a cleared flag as `null` where the field value omits the key.
+ */
+const authoredAssetAttrs = z.object({
+  alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
+  priority: z.boolean().nullish(),
+  image: assetImageOptionsSchema.nullish(),
+})
+
+/** The ProseMirror schema treats these as opaque, so nothing else checks them. */
+function assetProblem(attrs: Record<string, unknown>) {
+  const parsed = authoredAssetAttrs.safeParse(attrs)
+  if (parsed.success) return null
+  return `an asset node takes \`alt\` for this placement and, on an image, \`priority\` and \`image\`: ${z.prettifyError(parsed.error)}`
+}
+
 const ATTRIBUTE_CHECKS: Record<
   string,
   (attrs: Record<string, unknown>) => string | null
 > = {
+  [ASSET_NODE_NAME]: assetProblem,
   heading: headingProblem,
   textAlign: alignProblem,
   image: () =>

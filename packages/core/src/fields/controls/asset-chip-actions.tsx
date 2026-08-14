@@ -15,7 +15,7 @@ import styles from './asset-picker.module.css'
 
 export interface AssetChipActionsProps {
   marker: AssetFieldValue
-  /** Index in the field's value, so a duplicated id still addresses one entry. */
+  /** Index in the field's value, which is what the edit dialog is keyed by. */
   index: number
   onEdit?: (index: number) => void
   onRemove?: (index: number) => void

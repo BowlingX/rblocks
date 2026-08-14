@@ -135,7 +135,7 @@ export type RichTextAlignItem =
   | 'alignRight'
   | 'alignJustify'
 export type RichTextListItem = 'bulletList' | 'orderedList'
-export type RichTextBlockItem = 'blockquote' | 'codeBlock'
+export type RichTextBlockItem = 'blockquote' | 'codeBlock' | 'editImage'
 export type RichTextStructuralItem = 'tags'
 export type RichTextSeparator = 'separator'
 
