@@ -11,7 +11,7 @@ import type {
 import { getFieldMeta, unwrapZodSchema } from '#schema/schema-utils.js'
 
 import {
-  discriminatorValue,
+  discriminatorValues,
   type ZodDiscriminatedUnionLike,
 } from './discriminated-union.js'
 import { getEmptyValue } from './empty-value.js'
@@ -261,11 +261,11 @@ function applyDiscriminatorLabels(
     }
 
     if (unionMeta.optionLabels) {
-      const labels = def.options.map(
-        (opt) =>
-          unionMeta.optionLabels?.[
-            String(discriminatorValue(opt, discriminatorKey))
-          ] ?? '',
+      // One label per emitted enum entry, to stay aligned with `ui:enumNames`.
+      const labels = def.options.flatMap((opt) =>
+        discriminatorValues(opt, discriminatorKey).map(
+          (value) => unionMeta.optionLabels?.[String(value)] ?? '',
+        ),
       )
       if (labels.some(Boolean)) {
         discUi['ui:enumNames'] = labels

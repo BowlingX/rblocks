@@ -115,4 +115,10 @@
     inset-block-start: -0.375rem;
     inset-inline-end: -0.375rem;
   }
+
+  .chipEdit {
+    position: absolute;
+    inset-block-end: -0.375rem;
+    inset-inline-end: -0.375rem;
+  }
 }

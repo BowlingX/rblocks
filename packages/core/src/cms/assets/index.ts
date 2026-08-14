@@ -54,9 +54,23 @@ export {
   serializeImageDeliveryConfig,
   serializeImageTransform,
 } from './delivery-config.js'
+export { assetVariantKey, imageEditOptions } from './image-edit.js'
 export {
+  ASSET_IMAGE_OPTIONS_SCHEMA_ID,
+  type AssetImageOptions,
+  assetImageOptionsSchema,
+  cropCenter,
+  isCentered,
+  toEditorValue,
+  toStoredOptions,
+} from './image-options.js'
+export {
+  crop,
   dpr,
+  flip,
   format,
+  gravityFocus,
+  gravitySmart,
   type ImgproxyFormat,
   type ImgproxyOptions,
   ImgproxyTransform,
@@ -66,12 +80,16 @@ export {
   parseImgproxyOptions,
   quality,
   resize,
+  rotate,
   width,
 } from './imgproxy.js'
 export {
   DEFAULT_ASSET_PROXY_BASE,
+  EDITOR_MAX_IMAGE_WIDTH,
   type ImageProxyResult,
+  type ImageProxySourcesOptions,
   assetDownloadUrl,
+  ASSET_EDITOR_PREVIEW_OPTIONS,
   assetProxyUrl,
   assetThumbOptions,
   imageProxySources,

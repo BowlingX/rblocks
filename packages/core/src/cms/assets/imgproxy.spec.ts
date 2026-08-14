@@ -2,12 +2,17 @@ import { describe, expect, test } from 'vitest'
 import { z } from 'zod'
 
 import {
+  crop,
   dpr,
+  flip,
   format,
+  gravityFocus,
+  gravitySmart,
   imgproxyTransform,
   parseImgproxyOptions,
   quality,
   resize,
+  rotate,
   width,
 } from './imgproxy.js'
 
@@ -135,8 +140,68 @@ describe('parseImgproxyOptions', () => {
     'f:web p',
     'f:tiff',
     'g:<script>',
+    // `g` is a known modifier now, so these must be rejected by its schema
+    // rather than by the allowlist: the static gravities take pixel offsets.
+    'g:ce',
+    'g:ce:10:10',
+    'g:no:10:20',
+    'g:obj:face',
+    'g:fp:1.5:0',
+    'g:fp:0.5',
+    'g:sm:0.5',
+    // A crop extent of 1 is one pixel to imgproxy; full extent must be 0.
+    'c:1:1:fp:0.5:0.5',
+    'c:0.5:0.5',
+    'c:0.5:0.5:sm',
+    'c:0.5:0.5:ce:0:0',
+    'c:0.5:0.5:fp:0.5',
+    'c:200:200:fp:0.5:0.5',
+    'rot:45',
+    'rot:0',
+    'rot:-90',
+    'fl:1',
+    'fl:2:0',
+    'fl:1:0:1',
   ])('rejects %s', (raw) => {
     expect(parseImgproxyOptions(raw)).toBeNull()
+  })
+
+  test.each([
+    ['c:0.5:0.5:fp:0.25:0.5', 'c:0.5:0.5:fp:0.25:0.5'],
+    ['c:0:0.5:fp:0.5:0.5', 'c:0:0.5:fp:0.5:0.5'],
+    ['g:sm', 'g:sm'],
+    ['g:fp:0.2:0.3', 'g:fp:0.2:0.3'],
+    ['g:fp:1:1', 'g:fp:1:1'],
+    ['rot:90', 'rot:90'],
+    ['rot:270', 'rot:270'],
+    ['fl:1:0', 'fl:1:0'],
+    ['fl:0:0', 'fl:0:0'],
+    ['c:0.12345:0.5:fp:0.00005:0.99999', 'c:0.1235:0.5:fp:0.0001:1'],
+  ])('accepts %s and re-serializes it canonically', (raw, canonical) => {
+    expect([...parseImgproxyOptions(raw)!.values()]).toEqual([canonical])
+  })
+
+  test('builds a crop whose full-extent axis collapses to zero', () => {
+    expect(crop({ width: 0.5, height: 1 }, { x: 0.25, y: 0.5 })).toBe(
+      'c:0.5:0:fp:0.25:0.5',
+    )
+  })
+
+  test('builds the orientation and gravity segments', () => {
+    expect(gravityFocus({ x: 1 / 3, y: 2 / 3 })).toBe('g:fp:0.3333:0.6667')
+    expect(gravitySmart()).toBe('g:sm')
+    expect(rotate(270)).toBe('rot:270')
+    expect(flip(true, false)).toBe('fl:1:0')
+  })
+
+  test('an edit chain stays well inside the option-length cap', () => {
+    const longest = [
+      crop({ width: 0.9999, height: 0.9999 }, { x: 0.9999, y: 0.9999 }),
+      gravityFocus({ x: 0.9999, y: 0.9999 }),
+      rotate(270),
+      flip(true, true),
+    ].join('/')
+    expect(parseImgproxyOptions(`${longest}/w:1920/f:webp`)).not.toBeNull()
   })
 
   test('rejects overlong option strings', () => {

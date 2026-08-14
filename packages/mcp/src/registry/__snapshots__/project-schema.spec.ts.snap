@@ -3,8 +3,113 @@
 exports[`projectSchemaRegistry > projects differently-restricted reference fields onto shared stubs 1`] = `
 {
   "$defs": {
+    "AssetImageOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "crop": {
+          "description": "Region to keep, as 0..1 fractions of the source. Omit for the full frame.",
+          "properties": {
+            "height": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+            "width": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+            "x": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+            "y": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height",
+          ],
+          "type": "object",
+        },
+        "flipH": {
+          "description": "Mirror left to right.",
+          "type": "boolean",
+        },
+        "flipV": {
+          "description": "Mirror top to bottom.",
+          "type": "boolean",
+        },
+        "focus": {
+          "description": "Point to keep in view when the crop is tighter than the slot, as 0..1 fractions of the source. Omit to centre it.",
+          "properties": {
+            "x": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+            "y": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "x",
+            "y",
+          ],
+          "type": "object",
+        },
+        "rotate": {
+          "description": "Clockwise rotation in degrees.",
+          "enum": [
+            90,
+            180,
+            270,
+          ],
+          "type": "number",
+        },
+        "smartFocus": {
+          "description": "Let delivery pick the region of interest instead of \`focus\`.",
+          "type": "boolean",
+        },
+      },
+      "type": "object",
+    },
     "AssetReference": {
-      "description": "How an asset reference is stored, not what to write. Write the prop as an asset id from find_assets and edit_document builds this from the library row; \`references\` lists the paths that take one.",
+      "description": "An asset reference. Write the prop as an asset id from find_assets: \`"<id>"\` or \`{ "id": "<id>", … }\`. edit_document fills \`$asset\`, \`kind\`, \`width\`, \`height\` and \`thumbhash\` from the library row. Beside the id you may set \`alt\` (alt text for this placement) and, on images, \`priority\` (above the fold) and \`image\` (crop, focal point and orientation for this placement). Anything else you send is dropped. \`references\` lists the paths that take one.",
+      "properties": {
+        "alt": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetImageOptions",
+            },
+            {
+              "type": "null",
+            },
+          ],
+        },
+        "priority": {
+          "type": "boolean",
+        },
+      },
       "type": "object",
     },
     "LinkReference": {

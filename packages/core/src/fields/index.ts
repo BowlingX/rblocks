@@ -1,4 +1,5 @@
 export {
+  ASSET_ALT_MAX_LENGTH,
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
@@ -26,8 +27,18 @@ export {
   type ZodMultiAssetField,
   type ZodSingleAssetField,
 } from './asset/asset.js'
-export { assetMarker, collectAssetIds, isAssetValue } from './asset/helpers.js'
 export {
+  ASSET_SLOT_KEYS,
+  AUTHORED_ASSET_KEYS,
+  assetMarker,
+  carryAssetEdits,
+  collectAssetIds,
+  imageOptionsOf,
+  isAssetValue,
+  withAuthoredAssetKeys,
+} from './asset/helpers.js'
+export {
+  type AssetDeliveryRequest,
   type AssetPreviewEnrichment,
   type FetchAssetDelivery,
   type FetchAssetPreviews,

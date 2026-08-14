@@ -39,7 +39,9 @@ const InputSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .describe('Alternative text. Null clears it.'),
+    .describe(
+      'Alternative text for the asset, used everywhere it appears. Null clears it. To word it differently in one place, set `alt` on that prop.',
+    ),
   addTags: z
     .array(z.string())
     .optional()

@@ -7,12 +7,16 @@ import type {
 } from '#cms/assets'
 import type { ExternalRefetchMode, ZodExternalField } from '#schema'
 
-import { serializeImageDeliveryConfig } from '#cms/assets'
+import {
+  assetImageOptionsSchema,
+  serializeImageDeliveryConfig,
+} from '#cms/assets'
 import { registerCmsMeta } from '#schema'
 
 import type { AssetDelivery, AssetFieldValue, AssetMap } from './types.js'
 
 import {
+  ASSET_ALT_MAX_LENGTH,
   ASSET_CONTROL_NAME,
   ASSET_FIELD_MAX_ITEMS,
   ASSET_LIST_CONTROL_NAME,
@@ -63,6 +67,8 @@ export type ZodSingleAssetField<TData> = z.ZodDefault<
 export type ZodMultiAssetField<TData> = z.ZodType<AssetFieldValue[]> &
   ZodExternalField<TData[]>
 
+// Flat, not a discriminated union: RJSF renders the interior of a `oneOf` even
+// behind a custom control, putting a second field in every asset picker.
 const assetValueSchema = z
   .object({
     $asset: z.literal(true),
@@ -71,7 +77,16 @@ const assetValueSchema = z
     width: z.number().nullish(),
     height: z.number().nullish(),
     thumbhash: z.string().nullish(),
+    alt: z.string().max(ASSET_ALT_MAX_LENGTH).nullish(),
+    priority: z.boolean().optional(),
+    image: assetImageOptionsSchema.nullish(),
   })
+  .refine(
+    (value) =>
+      value.kind === 'image' ||
+      (value.priority === undefined && value.image == null),
+    { error: '`priority` and `image` apply to images only.' },
+  )
   .meta({ id: ASSET_REFERENCE_SCHEMA_ID })
 
 function acceptRefine<T extends z.ZodType<AssetFieldValue>>(

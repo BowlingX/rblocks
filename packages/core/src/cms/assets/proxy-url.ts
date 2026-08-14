@@ -1,7 +1,7 @@
 import type { ImageDeliveryConfig } from './delivery-config.js'
 
 import { DEFAULT_IMAGE_DELIVERY_WIDTHS } from './delivery-config.js'
-import { imgproxyTransform, width } from './imgproxy.js'
+import { format, imgproxyTransform, resize, width } from './imgproxy.js'
 
 /** Base path of the auth-gated proxy route. Overridable per workspace. */
 export const DEFAULT_ASSET_PROXY_BASE = '/api/assets'
@@ -66,20 +66,45 @@ function clampWidths(widths: number[], maxWidth: number) {
   return kept
 }
 
+export interface ImageProxySourcesOptions {
+  /** The field's shared delivery config: responsive widths and the developer transform. */
+  image?: ImageDeliveryConfig
+  /** Per-value edit chain, applied after the developer transform. */
+  edit?: string
+  basePath?: string
+  maxWidth?: number
+}
+
 export function imageProxySources(
   id: string,
-  image: ImageDeliveryConfig = {},
-  basePath?: string,
-  maxWidth: number = EDITOR_MAX_IMAGE_WIDTH,
+  {
+    image = {},
+    edit,
+    basePath,
+    maxWidth = EDITOR_MAX_IMAGE_WIDTH,
+  }: ImageProxySourcesOptions = {},
 ) {
   const widths = clampWidths(resolveDeliveryWidths(image), maxWidth)
   const sources = widths.map((w) => ({
     width: w,
     url: assetProxyUrl(
       id,
-      [image.transform, width(w)].filter(Boolean).join('/'),
+      [image.transform, edit, width(w)].filter(Boolean).join('/'),
       basePath,
     ),
   }))
   return { src: sources.at(-1)?.url ?? null, sources }
 }
+
+/**
+ * Options for the crop dialog's preview: the untouched source, bounded on both
+ * axes. Never the delivery chain, because a crop is fractions of the source.
+ */
+export const ASSET_EDITOR_PREVIEW_OPTIONS = [
+  resize({
+    type: 'fit',
+    width: EDITOR_MAX_IMAGE_WIDTH,
+    height: EDITOR_MAX_IMAGE_WIDTH,
+  }),
+  format('webp'),
+].join('/')

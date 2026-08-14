@@ -13,7 +13,6 @@
     background-color: var(--blocks-popover);
     border: 1px solid var(--blocks-border);
     border-radius: var(--blocks-radius-md);
-    box-shadow: var(--blocks-shadow-popup);
 
     /**
      * Toolbar items keep their intrinsic size — no shrinking when the
@@ -22,6 +21,10 @@
     & > * {
       flex-shrink: 0;
     }
+  }
+
+  .raised {
+    box-shadow: var(--blocks-shadow-popup);
   }
 
   .group {

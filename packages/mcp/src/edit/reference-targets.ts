@@ -1,4 +1,5 @@
 import { matchesWildcardPath } from '@rblocks/core/cms'
+import { AUTHORED_ASSET_KEYS } from '@rblocks/core/fields'
 
 import type { ComponentDescriptor } from '../registry/project-schema.js'
 import type { ReferenceFieldConstraint } from '../registry/reference-fields.js'
@@ -27,6 +28,11 @@ export interface ReferenceScan {
   inside: ReferenceInsideWrite[]
 }
 
+const AUTHORED_SUBPATHS: Record<ReferenceFieldConstraint['kind'], string[]> = {
+  asset: [...AUTHORED_ASSET_KEYS],
+  link: [],
+}
+
 function insideWrites(
   constraints: readonly ReferenceFieldConstraint[],
   path: string,
@@ -37,6 +43,11 @@ function insideWrites(
     if (declared.length >= written.length) return []
     const prefix = written.slice(0, declared.length)
     if (!matchesWildcardPath(prefix, declared)) return []
+    // A list reference has the entry index before the key.
+    const rest = written.slice(declared.length)
+    const inside =
+      constraint.multiple && /^\d+$/u.test(rest[0] ?? '') ? rest[1] : rest[0]
+    if (inside && AUTHORED_SUBPATHS[constraint.kind].includes(inside)) return []
     return [{ path, referencePath: prefix.join('.'), constraint }]
   })
 }
@@ -44,6 +55,7 @@ function insideWrites(
 /**
  * Beyond matching declared paths, a write may address a field INSIDE the
  * stored reference (`image.id`), which builds half a reference and is refused.
+ * The authored keys are the exception.
  */
 export function scanReferences(
   descriptor: ComponentDescriptor | undefined,

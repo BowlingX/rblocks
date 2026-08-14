@@ -4,7 +4,7 @@ import { type KeyboardEvent, useCallback, useRef, useState } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import { clamp } from '#ui/canvas'
+import { clamp } from '#ui/canvas/geometry.js'
 
 import type { NormPoint, PixelSize } from './image-transform.js'
 

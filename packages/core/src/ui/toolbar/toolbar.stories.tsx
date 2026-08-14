@@ -30,6 +30,37 @@ const meta = preview.meta({
 })
 
 /**
+ * `flat` keeps the surface and border but drops the shadow, for a toolbar that
+ * sits inside a panel of its own rather than floating over content.
+ */
+export const Flat = meta.story({
+  render: () => (
+    <Toolbar.Root variant="flat" aria-label="Text formatting">
+      <ToggleGroup.Root defaultValue={['left']}>
+        <Toolbar.Button
+          render={
+            <ToggleGroup.Item
+              value="left"
+              icon={<AlignLeft />}
+              aria-label="Align left"
+            />
+          }
+        />
+        <Toolbar.Button
+          render={
+            <ToggleGroup.Item
+              value="center"
+              icon={<AlignCenter />}
+              aria-label="Align center"
+            />
+          }
+        />
+      </ToggleGroup.Root>
+    </Toolbar.Root>
+  ),
+})
+
+/**
  * Basic toolbar with icon buttons
  */
 export const Default = meta.story({

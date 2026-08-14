@@ -3,16 +3,32 @@
 import type { ComponentProps } from 'react'
 
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar'
-import { cx } from 'cva'
+import { cva, type VariantProps } from 'cva'
 
 import styles from './styles.module.css'
 
-export interface ToolbarRootProps extends ComponentProps<
-  typeof BaseToolbar.Root
-> {}
+const toolbar = cva({
+  base: styles['root'],
+  variants: {
+    /** `raised` floats over content; `flat` sits inside a panel of its own. */
+    variant: {
+      raised: styles['raised'],
+      flat: '',
+    },
+  },
+  defaultVariants: { variant: 'raised' },
+})
 
-export function Root({ className, ...props }: ToolbarRootProps) {
+export interface ToolbarRootProps
+  extends
+    ComponentProps<typeof BaseToolbar.Root>,
+    VariantProps<typeof toolbar> {}
+
+export function Root({ className, variant, ...props }: ToolbarRootProps) {
   return (
-    <BaseToolbar.Root className={cx(styles['root'], className)} {...props} />
+    <BaseToolbar.Root
+      className={toolbar({ variant, class: className })}
+      {...props}
+    />
   )
 }

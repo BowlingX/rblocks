@@ -2,28 +2,22 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 
-import { Pencil, X } from 'lucide-react'
-import { useIntl } from 'react-intl'
-
 import type { AssetKind } from '#cms/assets'
 import type { AssetGalleryPickerConfig } from '#cms/assets/gallery'
 import type { AssetGalleryItemFragment } from '#gql/graphql.js'
 import type { CustomControlProps } from '#ui/form/json-form'
 
 import { AssetGalleryDialog } from '#cms/assets/gallery'
-import { Button } from '#ui/button'
-import { IconButton } from '#ui/icon-button'
-import { VisuallyHidden } from '#ui/visually-hidden'
+import { ImageEditDialog } from '#cms/assets/image-edit'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
-import {
-  AssetThumb,
-  PickTileContent,
-  markerFromGalleryItem,
-} from './asset-picker-shared.js'
-import { messages } from './asset-picker.lang.js'
+import { carryAssetEdits } from '../asset/helpers.js'
+import { AssetChipActions } from './asset-chip-actions.js'
+import { AssetChipTrigger } from './asset-chip-trigger.js'
+import { markerFromGalleryItem } from './asset-picker-shared.js'
 import styles from './asset-picker.module.css'
+import { useAssetImageEdit } from './use-asset-image-edit.js'
 
 interface AssetPickerOptions extends Record<string, unknown> {
   accept?: AssetKind[]
@@ -37,7 +31,6 @@ export function AssetPickerControl({
   readOnly,
   options,
 }: CustomControlProps<AssetFieldValue | null, AssetPickerOptions>) {
-  const intl = useIntl()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const accept = options?.accept
@@ -46,9 +39,10 @@ export function AssetPickerControl({
     (items: AssetGalleryItemFragment[]) => {
       const first = items[0]
       const marker = first ? markerFromGalleryItem(first) : null
-      if (marker) onChange(marker)
+      // Rebuilt from the library row, so authored keys need carrying across.
+      if (marker) onChange(carryAssetEdits(marker, value))
     },
-    [onChange],
+    [onChange, value],
   )
 
   const picker = useMemo<AssetGalleryPickerConfig>(
@@ -61,6 +55,13 @@ export function AssetPickerControl({
     [accept, value, handleConfirm],
   )
 
+  const markers = useMemo(() => (value ? [value] : []), [value])
+  const handleEdited = useCallback(
+    (_index: number, marker: AssetFieldValue) => onChange(marker),
+    [onChange],
+  )
+  const edit = useAssetImageEdit(markers, handleEdited)
+
   const handleOpen = useCallback(() => setOpen(true), [])
   const handleClear = useCallback(() => {
     onChange(null)
@@ -70,39 +71,21 @@ export function AssetPickerControl({
   return (
     <div className={styles['single']}>
       <div className={styles['chip']}>
-        <Button
+        <AssetChipTrigger
+          marker={value}
           id={id}
           ref={triggerRef}
-          variant="secondary"
-          className={value ? styles['thumbButton'] : styles['tile']}
           onClick={handleOpen}
           disabled={disabled || readOnly}
-          focusableWhenDisabled
-        >
-          {value ? (
-            <>
-              <AssetThumb marker={value} />
-              <VisuallyHidden>
-                {intl.formatMessage(messages.changeAsset)}
-              </VisuallyHidden>
-              <span className={styles['thumbAction']} aria-hidden>
-                <Pencil />
-              </span>
-            </>
-          ) : (
-            <PickTileContent label={intl.formatMessage(messages.pickSingle)} />
-          )}
-        </Button>
+        />
         {value && !readOnly ? (
-          <IconButton
-            className={styles['chipRemove']}
-            variant="secondary"
-            aria-label={intl.formatMessage(messages.removeItem)}
-            onClick={handleClear}
+          <AssetChipActions
+            marker={value}
+            index={0}
+            onEdit={edit.open}
+            onRemove={handleClear}
             disabled={disabled}
-          >
-            <X />
-          </IconButton>
+          />
         ) : null}
       </div>
       <AssetGalleryDialog
@@ -111,6 +94,7 @@ export function AssetPickerControl({
         picker={picker}
         finalFocus={triggerRef}
       />
+      <ImageEditDialog {...edit.dialogProps} />
     </div>
   )
 }

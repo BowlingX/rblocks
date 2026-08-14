@@ -70,6 +70,45 @@ describe('stubSchemaDefs', () => {
     expect(stub?.description).toContain('find_assets')
   })
 
+  // The authored keys are the whole point of the stub staying partial: without
+  // them `AssetImageOptions` would sit in `$defs` with nothing pointing at it.
+  it('carries the authored keys over from the real body', () => {
+    const result = stubSchemaDefs(
+      {
+        type: 'object',
+        properties: { image: { $ref: '#/$defs/AssetReference' } },
+        $defs: {
+          [ASSET_REFERENCE_SCHEMA_ID]: {
+            type: 'object',
+            properties: {
+              $asset: { type: 'boolean', const: true },
+              kind: { enum: ['image', 'video', 'other'] },
+              alt: { type: 'string' },
+              priority: { type: 'boolean' },
+              image: { $ref: '#/$defs/AssetImageOptions' },
+            },
+          },
+          AssetImageOptions: { type: 'object' },
+        },
+      },
+      STUBBABLE_SCHEMA_IDS,
+    )
+    const stub = defsOf(result)[ASSET_REFERENCE_SCHEMA_ID] as {
+      properties?: Record<string, unknown>
+    }
+
+    expect(Object.keys(stub.properties ?? {})).toEqual([
+      'alt',
+      'priority',
+      'image',
+    ])
+    expect(stub.properties?.['image']).toEqual({
+      $ref: '#/$defs/AssetImageOptions',
+    })
+    expect(stub.properties).not.toHaveProperty('$asset')
+    expect(stub.properties).not.toHaveProperty('kind')
+  })
+
   it('keeps every $ref to a stubbed definition resolvable', () => {
     const result = stubSchemaDefs(
       {

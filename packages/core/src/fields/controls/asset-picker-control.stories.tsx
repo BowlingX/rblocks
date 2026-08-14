@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { ASSET_ID } from '#cms/assets/image-edit/__fixtures__/image-edit-story-fixtures.jsx'
 
 import type { AssetFieldValue } from '../asset/types.js'
 
@@ -111,7 +112,10 @@ export const SingleWithValue = meta.story({
   },
 })
 
-/** Non-image assets render the category icon inside the clickable chip. */
+/**
+ * Non-image assets render the category icon inside the clickable chip, and
+ * offer no crop editor, because only images can be cropped.
+ */
 export const SingleNonImage = meta.story({
   render: () => (
     <SingleHarness
@@ -123,6 +127,9 @@ export const SingleNonImage = meta.story({
     expect(
       await canvas.findByRole('button', { name: /change asset/iu }),
     ).toBeInTheDocument()
+    expect(
+      canvas.queryByRole('button', { name: /edit image/iu }),
+    ).not.toBeInTheDocument()
     await userEvent.click(
       canvas.getByRole('button', { name: /remove asset/iu }),
     )
@@ -226,5 +233,52 @@ export const MultiWithValues = meta.story({
     await waitFor(() => {
       expect(canvas.getByRole('button', { name: /add assets/iu })).toHaveFocus()
     })
+  },
+})
+
+/**
+ * A picked image grows a crop affordance beside the remove one, opening the
+ * per-placement editor. Applying writes the edit back onto the same marker.
+ */
+export const SingleEditImage = meta.story({
+  render: () => <SingleHarness initial={imageMarker(ASSET_ID)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /edit image/iu }),
+    )
+
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(
+      () =>
+        expect(
+          body.getByRole('button', { name: /rotate right/iu }),
+        ).toBeInTheDocument(),
+      { timeout: 10000 },
+    )
+    await userEvent.click(body.getByRole('button', { name: /rotate right/iu }))
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() => {
+      const stored = JSON.parse(
+        canvas.getByTestId('value').textContent!,
+      ) as AssetFieldValue
+      expect(stored.id).toBe(ASSET_ID)
+      expect(stored.image).toEqual({ rotate: 90 })
+    })
+  },
+})
+
+/** Read-only hides the crop affordance along with removal. */
+export const SingleReadOnlyNoEdit = meta.story({
+  render: () => <SingleHarness initial={imageMarker(ASSET_ID)} readOnly />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    expect(
+      await canvas.findByRole('button', { name: /change asset/iu }),
+    ).toBeInTheDocument()
+    expect(
+      canvas.queryByRole('button', { name: /edit image/iu }),
+    ).not.toBeInTheDocument()
   },
 })

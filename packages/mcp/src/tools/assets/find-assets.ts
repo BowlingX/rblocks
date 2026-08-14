@@ -35,7 +35,9 @@ const FIND_ASSETS_DESCRIPTION = [
   'assets follow; pass it back to continue where the listing stopped, and',
   '`foldersTruncated` that the library holds more folders than were listed.',
   'Rows also carry the editable metadata — `altText`, `tags` and any',
-  '`customMetadata` this project defines — which update_asset patches.',
+  '`customMetadata` this project defines — which update_asset patches. This',
+  'alt text belongs to the asset and applies everywhere. To word it',
+  'differently in one place, set `alt` on that prop instead.',
 ].join(' ')
 
 const CategorySchema = z

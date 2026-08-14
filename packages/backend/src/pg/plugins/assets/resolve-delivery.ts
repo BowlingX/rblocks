@@ -1,4 +1,5 @@
 import {
+  assetVariantKey,
   type ImgproxyOptions,
   parseImgproxyOptions,
   resolveDeliveryWidths,
@@ -9,6 +10,7 @@ import { access, context, type Step } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 
 import type {
+  AssetDeliveryRequest,
   ImageDeliveryInput,
   QueryAssetDeliveryArgs,
   QueryAssetPreviewsArgs,
@@ -43,6 +45,7 @@ interface AssetDeliveryOut {
   downloadUrl: string | null
   altText: string | null
   customMetadata: unknown
+  transform: string | null
 }
 
 interface AssetPreviewOut {
@@ -83,14 +86,53 @@ function parseDeliveryInput(image: ImageDeliveryInput | null | undefined): {
   }
 }
 
+/** One asset plus one edit chain: the unit a rendition set is built for. */
+interface DeliveryVariant {
+  id: string
+  transform: string | null
+  options: ImgproxyOptions
+}
+
+const MAX_DELIVERY_REQUESTS = 500
+
+/** Dedupes `(id, transform)` pairs, keeping first-occurrence order. */
+function deliveryVariants(
+  requests: readonly (AssetDeliveryRequest | null | undefined)[],
+) {
+  if (requests.length > MAX_DELIVERY_REQUESTS) {
+    throw new Error(
+      `assetDelivery takes at most ${MAX_DELIVERY_REQUESTS} requests`,
+    )
+  }
+  const variants = new Map<string, DeliveryVariant>()
+  for (const request of requests) {
+    if (!request?.id) continue
+    const transform = request.transform || null
+    // Skip a transform outside the signing allowlist rather than fail the
+    // query: one corrupt stored value must not blank the page.
+    const options = parseImgproxyOptions(transform ?? '')
+    if (!options) continue
+    const key = assetVariantKey(request.id, transform)
+    if (!variants.has(key)) {
+      variants.set(key, { id: request.id, transform, options })
+    }
+  }
+  return [...variants.values()]
+}
+
 function toDeliveryRow(
   row: AssetDeliveryRow,
+  variant: DeliveryVariant,
   widths: number[],
   base: ImgproxyOptions,
   origin: string | null | undefined,
 ): AssetDeliveryOut {
   const { src, sources } = isReadyImage(row.state, row.category)
-    ? buildSources(row.storage_key, widths, base)
+    ? buildSources(
+        row.storage_key,
+        widths,
+        new Map([...base, ...variant.options]),
+      )
     : { src: null, sources: [] }
   return {
     id: row.id,
@@ -104,6 +146,7 @@ function toDeliveryRow(
     downloadUrl: toDownloadUrl(origin, row.id, row.state),
     altText: row.alt_text,
     customMetadata: row.custom_metadata,
+    transform: variant.transform,
   }
 }
 
@@ -138,6 +181,7 @@ const deliveryPlans = {
   downloadUrl: accessor('downloadUrl'),
   altText: accessor('altText'),
   customMetadata: accessor('customMetadata'),
+  transform: accessor('transform'),
 }
 
 const sourcePlans = {
@@ -177,6 +221,21 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
         schemas server-side. A per-rendition \`w:\` segment is appended after
         these, and the output format defaults to \`f:webp\` when no format
         option is given. Invalid options fail the request.
+        """
+        transform: String
+      }
+
+      input AssetDeliveryRequest {
+        """
+        Id of the asset to resolve.
+        """
+        id: UUID!
+        """
+        Per-placement imgproxy options (e.g. \`c:0.5:0:fp:0.25:0.5/rot:90\`),
+        applied after \`image.transform\` and validated against the same
+        allowlist. Echoed back on the row, so one asset can be requested
+        several times with different edits and each result paired with its
+        request. A request with invalid options is skipped.
         """
         transform: String
       }
@@ -237,6 +296,11 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
         App-defined metadata JSON stored on the asset.
         """
         customMetadata: JSON
+        """
+        The \`transform\` of the request that produced this row, echoed
+        verbatim. Null when it carried none.
+        """
+        transform: String
       }
 
       type AssetPreview {
@@ -266,12 +330,14 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
       extend type Query {
         """
         Resolves a batch of assets to imgproxy-signed, secret-free delivery
-        rows for static rendering. Unknown and soft-deleted ids are skipped, so
-        the result may be shorter than \`ids\`; callers map back by \`id\`.
-        \`src\`/\`sources\` are populated only for ready image assets.
+        rows for static rendering. Requests are deduped by \`(id, transform)\`
+        and returned in first-occurrence order. Unknown ids, deleted ids and
+        invalid transforms are skipped, so the result may be shorter than
+        \`requests\`; callers map back by \`(id, transform)\`.
+        \`src\`/\`sources\` are set only for ready image assets.
         """
         assetDelivery(
-          ids: [UUID!]!
+          requests: [AssetDeliveryRequest!]!
           image: ImageDeliveryInput
         ): [AssetDeliveryRow!]!
 
@@ -293,18 +359,25 @@ export const AssetResolveDeliveryPlugin = extendSchema((build) => {
             return loadOneWithPgClient(
               executor,
               [
-                fieldArgs.getRaw('ids'),
+                fieldArgs.getRaw('requests'),
                 fieldArgs.getRaw('image'),
                 context().get('requestOrigin'),
               ],
               (client, batch) =>
                 Promise.all(
-                  batch.map(async ([ids, image, origin]) => {
+                  batch.map(async ([requests, image, origin]) => {
                     const { widths, base } = parseDeliveryInput(image)
-                    const rows = await assetDeliveryRows(client, ids ?? [])
-                    return rows.map((row) =>
-                      toDeliveryRow(row, widths, base, origin),
-                    )
+                    const variants = deliveryVariants(requests ?? [])
+                    const rows = await assetDeliveryRows(client, [
+                      ...new Set(variants.map((variant) => variant.id)),
+                    ])
+                    const byId = new Map(rows.map((row) => [row.id, row]))
+                    return variants.flatMap((variant) => {
+                      const row = byId.get(variant.id)
+                      return row
+                        ? [toDeliveryRow(row, variant, widths, base, origin)]
+                        : []
+                    })
                   }),
                 ),
             )

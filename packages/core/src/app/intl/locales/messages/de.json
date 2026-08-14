@@ -141,6 +141,12 @@
       "pluralType": "cardinal"
     }
   ],
+  "/oY1m/": [
+    {
+      "type": 0,
+      "value": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
+    }
+  ],
   "/seaK6": [
     {
       "type": 0,
@@ -379,6 +385,12 @@
     {
       "type": 0,
       "value": "Duplizieren"
+    }
+  ],
+  "4kN+pz": [
+    {
+      "type": 0,
+      "value": "Bilddetails"
     }
   ],
   "4l6vz1": [
@@ -989,6 +1001,12 @@
       "value": "Das Audit-Protokoll lesen"
     }
   ],
+  "EWw/tK": [
+    {
+      "type": 0,
+      "value": "Übernehmen"
+    }
+  ],
   "EYIw2M": [
     {
       "type": 0,
@@ -1281,6 +1299,12 @@
     {
       "type": 0,
       "value": "Löschen"
+    }
+  ],
+  "KI+Ef4": [
+    {
+      "type": 0,
+      "value": "Mit hoher Priorität laden"
     }
   ],
   "KPMC7r": [
@@ -2049,6 +2073,12 @@
       "value": "Wird gespeichert…"
     }
   ],
+  "WV/R7K": [
+    {
+      "type": 0,
+      "value": "Beschreiben Sie das Bild"
+    }
+  ],
   "WV86p5": [
     {
       "type": 0,
@@ -2101,6 +2131,12 @@
     {
       "type": 0,
       "value": "Deine Sitzung ist abgelaufen oder wurde serverseitig beendet. Bitte lade die Anwendung neu und melde dich erneut an."
+    }
+  ],
+  "Y9yfjW": [
+    {
+      "type": 0,
+      "value": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
     }
   ],
   "YD4qZU": [
@@ -2237,6 +2273,12 @@
     {
       "type": 0,
       "value": "Variante wählen"
+    }
+  ],
+  "b0W2NK": [
+    {
+      "type": 0,
+      "value": "Bild bearbeiten"
     }
   ],
   "bJEU5f": [

@@ -69,6 +69,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     downloadUrl: `dl/${IMG_ID}`,
     altText: 'A photo',
     customMetadata: null,
+    transform: null,
   },
   [VID_ID]: {
     id: VID_ID,
@@ -82,6 +83,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     downloadUrl: `dl/${VID_ID}`,
     altText: 'A clip',
     customMetadata: null,
+    transform: null,
   },
   [FILE_ID]: {
     id: FILE_ID,
@@ -95,6 +97,7 @@ const ROWS: Record<string, AssetDeliveryRaw> = {
     downloadUrl: `dl/${FILE_ID}`,
     altText: null,
     customMetadata: null,
+    transform: null,
   },
 }
 

@@ -301,6 +301,19 @@ export type AssetConnection = {
   totalCount: Scalars['Int']['output'];
 };
 
+export type AssetDeliveryRequest = {
+  /** Id of the asset to resolve. */
+  id: Scalars['UUID']['input'];
+  /**
+   * Per-placement imgproxy options (e.g. `c:0.5:0:fp:0.25:0.5/rot:90`),
+   * applied after `image.transform` and validated against the same
+   * allowlist. Echoed back on the row, so one asset can be requested
+   * several times with different edits and each result paired with its
+   * request. A request with invalid options is skipped.
+   */
+  transform?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type AssetDeliveryRow = {
   __typename?: 'AssetDeliveryRow';
   /** Alternative text as stored on the asset. Null when unset. */
@@ -331,6 +344,11 @@ export type AssetDeliveryRow = {
   src?: Maybe<Scalars['String']['output']>;
   /** Base64 ThumbHash placeholder. Null before processing. */
   thumbhash?: Maybe<Scalars['String']['output']>;
+  /**
+   * The `transform` of the request that produced this row, echoed
+   * verbatim. Null when it carried none.
+   */
+  transform?: Maybe<Scalars['String']['output']>;
   /** Intrinsic pixel width. Null for non-images or before processing. */
   width?: Maybe<Scalars['Int']['output']>;
 };
@@ -3448,9 +3466,11 @@ export type Query = Node & {
   assetChildren?: Maybe<AssetTreeConnection>;
   /**
    * Resolves a batch of assets to imgproxy-signed, secret-free delivery
-   * rows for static rendering. Unknown and soft-deleted ids are skipped, so
-   * the result may be shorter than `ids`; callers map back by `id`.
-   * `src`/`sources` are populated only for ready image assets.
+   * rows for static rendering. Requests are deduped by `(id, transform)`
+   * and returned in first-occurrence order. Unknown ids, deleted ids and
+   * invalid transforms are skipped, so the result may be shorter than
+   * `requests`; callers map back by `(id, transform)`.
+   * `src`/`sources` are set only for ready image assets.
    */
   assetDelivery: Array<AssetDeliveryRow>;
   /** Reads a single `AssetFolder` using its globally unique `ID`. */
@@ -3674,8 +3694,8 @@ export type QueryAssetChildrenArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAssetDeliveryArgs = {
-  ids: Array<Scalars['UUID']['input']>;
   image?: InputMaybe<ImageDeliveryInput>;
+  requests: Array<AssetDeliveryRequest>;
 };
 
 
@@ -6929,12 +6949,12 @@ export type HydratePublishQuery = { __typename?: 'Query', publish?: { __typename
        | null> } } | null };
 
 export type AssetDeliveryQueryVariables = Exact<{
-  ids: Array<Scalars['UUID']['input']> | Scalars['UUID']['input'];
+  requests: Array<AssetDeliveryRequest> | AssetDeliveryRequest;
   image?: InputMaybe<ImageDeliveryInput>;
 }>;
 
 
-export type AssetDeliveryQuery = { __typename?: 'Query', assetDelivery: Array<{ __typename?: 'AssetDeliveryRow', id: string, kind: AssetCategory, mimeType?: string | null, width?: number | null, height?: number | null, thumbhash?: string | null, src?: string | null, downloadUrl?: string | null, altText?: string | null, customMetadata?: unknown | null, sources: Array<{ __typename?: 'AssetDeliverySource', width: number, url: string }> }> };
+export type AssetDeliveryQuery = { __typename?: 'Query', assetDelivery: Array<{ __typename?: 'AssetDeliveryRow', id: string, kind: AssetCategory, mimeType?: string | null, width?: number | null, height?: number | null, thumbhash?: string | null, src?: string | null, downloadUrl?: string | null, altText?: string | null, customMetadata?: unknown | null, transform?: string | null, sources: Array<{ __typename?: 'AssetDeliverySource', width: number, url: string }> }> };
 
 export type OrphanedDocumentRowFragment = { __typename?: 'OrphanedDocument', documentId?: string | null, nodeId?: string | null, parentNodeId?: string | null, baselineVariantId?: string | null, deletedAt?: string | null, lastKnownName?: string | null, lastKnownSlugPath?: string | null, tree?: PublishTreeKind | null, wasPublished?: boolean | null, sourceKind?: string | null, sourceOpId?: string | null, deletedByUser?: { __typename?: 'UserProfile', name?: string | null, image?: string | null } | null };
 
@@ -8189,7 +8209,7 @@ export const mockHydratePublishQueryBlocks = (resolver: GraphQLResponseResolver<
  * @example
  * mockAssetDeliveryQueryBlocks(
  *   ({ query, variables }) => {
- *     const { ids, image } = variables;
+ *     const { requests, image } = variables;
  *     return HttpResponse.json({
  *       data: { assetDelivery }
  *     })

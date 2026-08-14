@@ -1687,5 +1687,26 @@
   },
   "zz6ObK": {
     "defaultMessage": "Wiederherstellen"
+  },
+  "/oY1m/": {
+    "defaultMessage": "Für ein Bild, das ohne Scrollen sichtbar ist. Wird sofort geladen statt erst beim Erscheinen."
+  },
+  "4kN+pz": {
+    "defaultMessage": "Bilddetails"
+  },
+  "EWw/tK": {
+    "defaultMessage": "Übernehmen"
+  },
+  "KI+Ef4": {
+    "defaultMessage": "Mit hoher Priorität laden"
+  },
+  "WV/R7K": {
+    "defaultMessage": "Beschreiben Sie das Bild"
+  },
+  "Y9yfjW": {
+    "defaultMessage": "Ersetzt den Alternativtext des Assets nur an dieser Stelle."
+  },
+  "b0W2NK": {
+    "defaultMessage": "Bild bearbeiten"
   }
 }

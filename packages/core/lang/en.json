@@ -47,6 +47,9 @@
   "/TJQCc": {
     "defaultMessage": "Add {count, plural, =0 {assets} one {# asset} other {# assets}}"
   },
+  "/oY1m/": {
+    "defaultMessage": "For an image visible without scrolling. Loads it immediately instead of when it comes into view."
+  },
   "/seaK6": {
     "defaultMessage": "Heading {level}"
   },
@@ -160,6 +163,9 @@
   },
   "4fHiNl": {
     "defaultMessage": "Duplicate"
+  },
+  "4kN+pz": {
+    "defaultMessage": "Image details"
   },
   "4l6vz1": {
     "defaultMessage": "Copy"
@@ -446,6 +452,9 @@
   "EWXlb+": {
     "defaultMessage": "Read the audit log"
   },
+  "EWw/tK": {
+    "defaultMessage": "Apply"
+  },
   "EYIw2M": {
     "defaultMessage": "Clear selection"
   },
@@ -571,6 +580,9 @@
   },
   "K3r6DQ": {
     "defaultMessage": "Delete"
+  },
+  "KI+Ef4": {
+    "defaultMessage": "Load with high priority"
   },
   "KPMC7r": {
     "defaultMessage": "Align center"
@@ -929,6 +941,9 @@
   "WUV28A": {
     "defaultMessage": "Saving…"
   },
+  "WV/R7K": {
+    "defaultMessage": "Describe the image"
+  },
   "WV86p5": {
     "defaultMessage": "Select a template…"
   },
@@ -955,6 +970,9 @@
   },
   "Y09kHk": {
     "defaultMessage": "Your session has expired or was signed out on the server. Please reload the application and sign in again."
+  },
+  "Y9yfjW": {
+    "defaultMessage": "Replaces the alternative text of the asset in this place only."
   },
   "YD4qZU": {
     "defaultMessage": "The original location no longer exists — choose where to restore this item."
@@ -1021,6 +1039,9 @@
   },
   "ax205x": {
     "defaultMessage": "Choose a variant"
+  },
+  "b0W2NK": {
+    "defaultMessage": "Edit image"
   },
   "bJEU5f": {
     "defaultMessage": "Forgot your current password? Email me a reset link."

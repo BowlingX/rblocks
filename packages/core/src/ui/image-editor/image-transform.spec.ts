@@ -9,6 +9,7 @@ import {
   anchorSourceToDisplay,
   canonicalOrientation,
   clampPointToRect,
+  displayOrientation,
   displaySize,
   flipTransform,
   focalPointInOutput,
@@ -22,7 +23,6 @@ import {
   rectDisplayToSource,
   rectSourceToDisplay,
   rotateTransform,
-  roundFraction,
   visualOrientation,
 } from './image-transform.js'
 
@@ -254,6 +254,49 @@ describe('canonicalOrientation', () => {
   })
 })
 
+describe('displayOrientation', () => {
+  it('keeps the rotation when the source is unmirrored or doubly mirrored', () => {
+    for (const rotate of [0, 90, 180, 270] as const) {
+      for (const [flipH, flipV] of [
+        [false, false],
+        [true, true],
+      ] as const) {
+        expect(displayOrientation({ rotate, flipH, flipV })).toEqual({
+          rotate,
+          flipH,
+          flipV,
+        })
+      }
+    }
+  })
+
+  it('negates the rotation for a single source mirror', () => {
+    for (const [rotate, expected] of [
+      [0, 0],
+      [90, 270],
+      [180, 180],
+      [270, 90],
+    ] as const) {
+      expect(displayOrientation({ rotate, flipH: true, flipV: false })).toEqual(
+        { rotate: expected, flipH: true, flipV: false },
+      )
+      expect(displayOrientation({ rotate, flipH: false, flipV: true })).toEqual(
+        { rotate: expected, flipH: false, flipV: true },
+      )
+    }
+  })
+
+  it('agrees with the turn count visualOrientation reports', () => {
+    for (const orientation of ORIENTATIONS) {
+      expect(visualOrientation(orientation, 0)).toEqual({
+        turns: nextTurns(0, displayOrientation(orientation).rotate),
+        mirrorX: orientation.flipH,
+        mirrorY: orientation.flipV,
+      })
+    }
+  })
+})
+
 describe('rotateTransform', () => {
   const value = transform({
     crop: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
@@ -368,17 +411,6 @@ describe('outputSize', () => {
       width: 4000,
       height: 3000,
     })
-  })
-})
-
-describe('roundFraction', () => {
-  it('quantizes floating point noise', () => {
-    expect(roundFraction(1 - (1 - 0.1))).toBe(0.1)
-  })
-
-  it('clamps out-of-range input', () => {
-    expect(roundFraction(-0.5)).toBe(0)
-    expect(roundFraction(1.5)).toBe(1)
   })
 })
 

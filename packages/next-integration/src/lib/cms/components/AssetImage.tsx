@@ -37,6 +37,10 @@ function imagePlaceholder(thumbhash: string | null | undefined) {
   return { placeholder, blurDataURL }
 }
 
+function priorityProps(priority: boolean) {
+  return priority ? { priority, fetchPriority: 'high' as const } : {}
+}
+
 export function AssetImage({
   delivery,
   sizes,
@@ -48,16 +52,15 @@ export function AssetImage({
 
   if (!delivery.src || !dimensions) return null
 
-  const { placeholder, blurDataURL } = imagePlaceholder(delivery.thumbhash)
   return (
     <Image
       {...dimensions}
+      {...imagePlaceholder(delivery.thumbhash)}
+      {...priorityProps(delivery.priority)}
       src={delivery.src}
       loader={loader}
       sizes={sizes}
       alt={delivery.alt ?? ''}
-      placeholder={placeholder}
-      blurDataURL={blurDataURL}
       className={className}
     />
   )

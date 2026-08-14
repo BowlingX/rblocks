@@ -9,7 +9,7 @@ import {
 
 import { useIntl } from 'react-intl'
 
-import { clamp } from '#ui/canvas'
+import { clamp } from '#ui/canvas/geometry.js'
 import { VisuallyHidden } from '#ui/visually-hidden'
 
 import { messages } from './image-editor.lang.js'

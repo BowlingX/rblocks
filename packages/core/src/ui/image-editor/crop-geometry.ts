@@ -1,4 +1,4 @@
-import { clamp } from '#ui/canvas'
+import { clamp } from '#ui/canvas/geometry.js'
 
 import type {
   Anchor,

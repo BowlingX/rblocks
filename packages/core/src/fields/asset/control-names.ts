@@ -7,3 +7,5 @@ export const ASSET_RESOLVER_NAME = 'blocks:asset'
 export const ASSET_REFERENCE_SCHEMA_ID = 'AssetReference'
 
 export const ASSET_FIELD_MAX_ITEMS = 100
+
+export const ASSET_ALT_MAX_LENGTH = 1000

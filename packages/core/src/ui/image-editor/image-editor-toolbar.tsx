@@ -93,6 +93,7 @@ export const ImageEditorToolbar = memo(function ImageEditorToolbar({
 
   return (
     <Toolbar.Root
+      variant="flat"
       className={styles['toolbar']}
       aria-label={intl.formatMessage(messages.toolbarLabel)}
     >

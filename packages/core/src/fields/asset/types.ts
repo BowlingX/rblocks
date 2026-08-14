@@ -1,9 +1,10 @@
-import type { AssetKind } from '#cms/assets'
+import type { AssetImageOptions, AssetKind } from '#cms/assets'
 
 /**
  * The stored asset reference. `$asset` marks it for schema-less detection
- * (usage scans, future invalidation); `kind`/`width`/`height`/`thumbhash` are
- * immutable snapshots that let the value render layout-stable with no query.
+ * (usage scans, future invalidation); `width`/`height`/`thumbhash` are immutable
+ * snapshots that let the value render layout-stable with no query. `alt`,
+ * `priority` and `image` describe this one placement, not the asset.
  */
 export interface AssetFieldValue {
   /** Marker that identifies asset values inside content JSON, always `true`. */
@@ -18,6 +19,12 @@ export interface AssetFieldValue {
   height?: number | null
   /** ThumbHash placeholder, snapshot from selection time. */
   thumbhash?: string | null
+  /** Alt text for this placement only. Beats the field's `map`, which beats the asset's own alt text. */
+  alt?: string | null
+  /** Marks an above-the-fold image, so delivery loads it eagerly at high priority. Images only. */
+  priority?: boolean
+  /** Crop, focal point and orientation for this placement only. Images only. */
+  image?: AssetImageOptions | null
 }
 
 /** One srcset entry produced by the image proxy. */
@@ -58,6 +65,8 @@ export interface AssetDelivery<TMeta = Record<string, never>> {
   /** srcset entries (images only). */
   sources: AssetDeliverySource[]
   downloadUrl: string | null
+  /** Whether this placement asked to be loaded eagerly at high priority. */
+  priority: boolean
   /** Extra fields derived by the field's `map` function. */
   meta: TMeta
 }
@@ -73,7 +82,12 @@ export type AssetMap<TMeta, TCustomMetadata = Record<string, unknown>> = (
  * What the `blocks:asset` resolver returns per asset, before the field's `map`
  * projects `altText`/`customMetadata` into `alt`/`meta` via `descriptor.select`.
  */
-export type AssetDeliveryRaw = Omit<AssetDelivery, 'alt' | 'meta'> & {
+export type AssetDeliveryRaw = Omit<
+  AssetDelivery,
+  'alt' | 'meta' | 'priority'
+> & {
   altText: string | null
   customMetadata: Record<string, unknown> | null
+  /** The edit chain that produced this rendition set, echoed back for pairing. */
+  transform: string | null
 }

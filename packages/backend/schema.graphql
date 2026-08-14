@@ -3815,6 +3815,20 @@ input ImageDeliveryInput {
   transform: String
 }
 
+input AssetDeliveryRequest {
+  """Id of the asset to resolve."""
+  id: UUID!
+
+  """
+  Per-placement imgproxy options (e.g. `c:0.5:0:fp:0.25:0.5/rot:90`),
+  applied after `image.transform` and validated against the same
+  allowlist. Echoed back on the row, so one asset can be requested
+  several times with different edits and each result paired with its
+  request. A request with invalid options is skipped.
+  """
+  transform: String
+}
+
 type AssetDeliverySource {
   """Target width in pixels of this rendition."""
   width: Int!
@@ -3864,6 +3878,12 @@ type AssetDeliveryRow {
 
   """App-defined metadata JSON stored on the asset."""
   customMetadata: JSON
+
+  """
+  The `transform` of the request that produced this row, echoed
+  verbatim. Null when it carried none.
+  """
+  transform: String
 }
 
 type AssetPreview {
@@ -4991,11 +5011,13 @@ type Query implements Node {
 
   """
   Resolves a batch of assets to imgproxy-signed, secret-free delivery
-  rows for static rendering. Unknown and soft-deleted ids are skipped, so
-  the result may be shorter than `ids`; callers map back by `id`.
-  `src`/`sources` are populated only for ready image assets.
+  rows for static rendering. Requests are deduped by `(id, transform)`
+  and returned in first-occurrence order. Unknown ids, deleted ids and
+  invalid transforms are skipped, so the result may be shorter than
+  `requests`; callers map back by `(id, transform)`.
+  `src`/`sources` are set only for ready image assets.
   """
-  assetDelivery(ids: [UUID!]!, image: ImageDeliveryInput): [AssetDeliveryRow!]!
+  assetDelivery(requests: [AssetDeliveryRequest!]!, image: ImageDeliveryInput): [AssetDeliveryRow!]!
 
   """
   Resolves a batch of assets to lightweight previews (tree node name plus

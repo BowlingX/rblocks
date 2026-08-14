@@ -1,4 +1,5 @@
-import { clamp } from '#ui/canvas'
+import { clamp } from '#ui/canvas/geometry.js'
+import { roundFraction } from '#utils/fraction.js'
 
 export interface NormPoint {
   x: number
@@ -66,14 +67,6 @@ export const DEFAULT_IMAGE_TRANSFORM: ImageTransform = {
   rotate: 0,
   flipH: false,
   flipV: false,
-}
-
-const FRACTION_PRECISION = 1e4
-
-export function roundFraction(value: number) {
-  return (
-    Math.round(clamp(value, 0, 1) * FRACTION_PRECISION) / FRACTION_PRECISION
-  )
 }
 
 export function normalizePoint(point: NormPoint) {
@@ -246,18 +239,27 @@ export function canonicalOrientation(visual: VisualOrientation) {
   }
 }
 
+/** The same orientation the way an image proxy applies it: rotate, then mirror. */
+export function displayOrientation(orientation: Orientation) {
+  const mirrored = orientation.flipH !== orientation.flipV
+  return {
+    rotate: (mirrored
+      ? (360 - orientation.rotate) % 360
+      : orientation.rotate) as Rotation,
+    flipH: orientation.flipH,
+    flipV: orientation.flipV,
+  }
+}
+
 export function visualOrientation(
   orientation: Orientation,
   previousTurns: number,
 ) {
-  const mirrored = orientation.flipH !== orientation.flipV
-  const rotate = (
-    mirrored ? (360 - orientation.rotate) % 360 : orientation.rotate
-  ) as Rotation
+  const display = displayOrientation(orientation)
   return {
-    turns: nextTurns(previousTurns, rotate),
-    mirrorX: orientation.flipH,
-    mirrorY: orientation.flipV,
+    turns: nextTurns(previousTurns, display.rotate),
+    mirrorX: display.flipH,
+    mirrorY: display.flipV,
   }
 }
 

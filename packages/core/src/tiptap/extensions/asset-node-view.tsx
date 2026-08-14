@@ -41,7 +41,10 @@ function AssetMedia({
   if (!attrs.id) return null
 
   if (attrs.kind === 'image') {
-    const { src, sources } = imageProxySources(attrs.id, assets?.image, base)
+    const { src, sources } = imageProxySources(attrs.id, {
+      image: assets?.image,
+      basePath: base,
+    })
     return (
       // oxlint-disable-next-line next/no-img-element
       <img
